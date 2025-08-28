@@ -18,14 +18,12 @@ function onPanelChange(val: Dayjs, mode: string) {
 }
 
 
-
 // //  🌐 i18n setup
 // import { useI18n } from 'vue-i18n';
 // const { t, locale } = useI18n(); // <-- make sure it's inside setup
 // function switchLocale(lang: string) {
 //     locale.value = lang; // reactive, updates all t() calls
 // }
-
 // import { watch } from 'vue';
 // // Reactive value for Antd select
 // const currentLocale = ref(locale.value);
@@ -33,14 +31,8 @@ function onPanelChange(val: Dayjs, mode: string) {
 // watch(locale, (newVal) => {
 //     currentLocale.value = newVal;
 // });
-
 import { useI18n } from 'vue-i18n';
-
 const { t, locale } = useI18n(); // <-- make sure it's inside setup
-
-
-
-
 </script>
 
 <template>

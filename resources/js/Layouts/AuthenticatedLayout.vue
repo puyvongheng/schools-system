@@ -27,7 +27,6 @@ function toggleTheme(checked) {
 // end theme
 // --------------------------
 
-
 //  🌐 i18n setup
 import { useI18n } from 'vue-i18n';
 const { t, locale } = useI18n(); // <-- make sure it's inside setup
@@ -93,7 +92,6 @@ function getCurrentKey() {
 
 
 
-
 import { Link } from '@inertiajs/vue3';
 
 // Role-based menu items
@@ -121,10 +119,6 @@ const allMenuItems = allMenuItemsRaw.map(item => ({
     ...item,
     label: h(Link, { href: item.href }, () => t(item.labelKey))
 }));
-
-
-
-
 
 function filterItemsByRole(items: any[], role: string) {
     return items

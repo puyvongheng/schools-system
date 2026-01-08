@@ -4,7 +4,11 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
-        "dev": "vite"
+        "devo": "concurrently \"vite\" \"php artisan serve\"",
+        "dev": "concurrently \"vite\" \"php artisan serve\" \"php artisan reverb:start\" \"php artisan queue:work\"",
+        "dev1": "concurrently -k -n VITE,LARAVEL,REVERB,QUEUE -c blue,green,yellow,magenta \"vite\" \"php artisan serve --host=127.0.0.1 --port=8000\" \"php artisan reverb:start\" \"php artisan queue:work\"",
+        "dev2": "concurrently -k -n VITE,LARAVEL,REVERB,QUEUE -c blue,green,yellow,magenta \"vite --host=localhost\" \"php artisan serve --host=127.0.0.1 --port=8000\" \"php artisan reverb:start\" \"php artisan queue:work\"\"ngrok http 8000\"",
+        "dev:ngrok": "concurrently -k -n WATCH,LARAVEL,REVERB,QUEUE,NGROK -c blue,green,yellow,magenta,red \"vite build --watch\" \"php artisan serve\" \"php artisan reverb:start\" \"php artisan queue:work\" \"ngrok http 8000\""
     },
     "devDependencies": {
         "@inertiajs/vue3": "^2.0.0",
@@ -18,11 +22,41 @@
         "postcss": "^8.4.31",
         "tailwindcss": "^3.2.1",
         "vite": "^7.0.4",
+        "vite-plugin-ngrok": "^1.1.2",
         "vue": "^3.4.0"
     },
     "dependencies": {
         "@ant-design/icons-vue": "^7.0.1",
+        "@inertiajs/inertia": "^0.11.1",
+        "@inertiajs/inertia-vue3": "^0.6.0",
+        "@panzoom/panzoom": "^4.6.1",
+        "@tinymce/tinymce-vue": "^6.3.0",
+        "@tiptap/extension-link": "^3.11.0",
+        "@tiptap/extension-youtube": "^3.11.0",
+        "@tiptap/starter-kit": "^3.14.0",
+        "@tiptap/vue-3": "^3.14.0",
+        "@vueup/vue-quill": "^1.2.0",
+        "@vueuse/head": "^2.0.0",
         "ant-design-vue": "^4.2.6",
-        "vue-i18n": "^12.0.0-alpha.3"
+        "aos": "^2.3.4",
+        "apexcharts": "^5.3.6",
+        "bootstrap": "^5.3.8",
+        "chart.js": "^4.5.1",
+        "html2canvas": "^1.4.1",
+        "html5-qrcode": "^2.3.8",
+        "jsbarcode": "^3.12.1",
+        "jspdf": "^3.0.3",
+        "laravel-echo": "^2.2.6",
+        "leaflet": "^1.9.4",
+        "nprogress": "^0.2.0",
+        "puppeteer": "^24.25.0",
+        "pusher-js": "^8.4.0",
+        "qrcode.vue": "^3.6.0",
+        "quill": "^2.0.3",
+        "three": "^0.181.0",
+        "three-globe": "^2.45.0",
+        "vue-i18n": "^12.0.0-alpha.3",
+        "vue3-apexcharts": "^1.10.0",
+        "vuedraggable": "^4.1.0"
     }
 }

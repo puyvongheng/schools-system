@@ -1,0 +1,71 @@
+export default {
+
+
+     // 🏷️ Brand & School Management
+  brands: { en: 'Brands', km: 'ម៉ាក' },
+  brand_management: { en: 'Brand Management', km: 'គ្រប់គ្រងម៉ាក' },
+  schools: { en: 'Schools', km: 'សាខាសាលា' },
+  school: { en: 'School', km: 'សាលា' },
+  school_branch: { en: 'School Branch', km: 'សាខារបស់សាលា' },
+    manage_school: { en: 'Manage School', km: 'គ្រប់គ្រងសាលា' },
+  
+
+
+     // 🛒 Shop
+  // 🛒 Shop
+  shop: { en: 'Shop', km: 'ហាង' },
+  products_page: { en: 'Products', km: 'ផលិតផល' },
+  my_products_page: { en: 'My Shop Setup', km: 'កំណត់ហាងរបស់ខ្ញុំ' },
+  product_list: { en: 'Product List', km: 'បញ្ជីផលិតផល' },
+  categories: { en: 'Categories', km: 'ប្រភេទ' },
+  sub_categories: { en: 'Sub Categories', km: 'ប្រភេទរង' },
+  admin_orders: { en: 'Orders', km: 'ការបញ្ជាទិញ' },
+  withdraw: { en: 'Withdraw', km: 'ដកប្រាក់' },
+  coupons_promotions: { en: 'Coupons / Promotions', km: 'គុប៉ុង / បញ្ចុះតម្លៃ' },
+  reports: { en: 'Reports', km: 'របាយការណ៍' },
+  settings: { en: 'Settings', km: 'ការកំណត់' },
+
+
+
+  
+    // 🔐 Permissions & Roles
+  management_permissions: { en: 'Management & Permissions', km: 'គ្រប់គ្រង និង សិទ្ធិ' },
+  permissions: { en: 'Permissions', km: 'សិទ្ធិ' },
+  roles: { en: 'Roles', km: 'តួនាទី' },
+  users: { en: 'Users', km: 'អ្នកប្រើ' },
+
+  // 🕓 Sessions
+  sessionspage: { en: 'Sessions', km: 'សម័យ' },
+  my_sessionspage: { en: 'My Sessions', km: 'សម័យរបស់ខ្ញុំ' },
+  // 🎨 Theme / UI
+    custom_theme: { en: 'Custom Theme', km: 'រចនាបថផ្ទាល់ខ្លួន' },
+  
+    
+
+students: { en: 'Students', km: 'សិស្ស' },
+
+  teachers: { en: 'Teachers', km: 'គ្រូ' },
+  teacher_list: { en: 'Teacher List', km: 'បញ្ជីគ្រូ' },
+  academic_section: { en: 'Academic Section', km: 'ឆ្នាំឆមាស' },
+  education_levels: { en: 'Education Levels', km: 'កម្រិតសិក្សា' },
+  academic_years: { en: 'Academic Years', km: 'ឆ្នាំសិក្សា' },
+  semesters: { en: 'Semesters', km: 'ឆមាស' },
+  trem: { en: 'Trimester', km: 'ត្រីមាស' },
+  programs: { en: 'Study Programs', km: 'កម្មវិធីសិក្សា' },
+  major_pricing_list: { en: 'Major Pricing List', km: 'តារាងតម្លៃជំនាញ' },
+  major_degree_level: { en: 'Major Degree Level', km: 'កម្រិតជំនាញ' },
+  faculties: { en: 'Faculties', km: 'មហាវិទ្យាល័យ' },
+  departments: { en: 'Departments', km: 'នាយកដ្ឋាន' },
+  majors: { en: 'Majors', km: 'ជំនាញ' },
+  courses: { en: 'Courses', km: 'មុខវិជ្ជា' },
+    // 🆕 NEW — Score Module
+  score: { en: 'Score', km: 'ពិន្ទុ' },
+
+  // 🆕 NEW — Room Management
+  room_management: { en: 'Room Management', km: 'ការគ្រប់គ្រងបន្ទប់' },
+
+  // 🆕 NEW — Timetable Module
+  timetable: { en: 'Timetable', km: 'កាលវិភាគ' },
+  timetables: { en: 'Timetables', km: 'កាលវិភាគទាំងអស់' },
+  timeslots: { en: 'Timeslots', km: 'ពេលវេលាសិក្សា' },
+}

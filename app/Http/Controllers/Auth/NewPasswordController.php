@@ -13,6 +13,8 @@ use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Illuminate\Support\Facades\Auth; // ✅ 1. Import Auth
+
 
 class NewPasswordController extends Controller
 {
@@ -29,20 +31,22 @@ class NewPasswordController extends Controller
 
     /**
      * Handle an incoming new password request.
-     *
-     * @throws \Illuminate\Validation\ValidationException
      */
     public function store(Request $request): RedirectResponse
     {
+        // 1. ✅ Validate inputs (Laravel automatically handles errors & redirects back)
         $request->validate([
             'token' => 'required',
             'email' => 'required|email',
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
+        ], [
+            'email.required' => 'សូមបញ្ចូលអ៊ីមែល។',
+            'email.email' => 'អ៊ីមែលមិនត្រឹមត្រូវទេ។',
+            'password.required' => 'សូមបញ្ចូលពាក្យសម្ងាត់ថ្មី។',
+            'password.confirmed' => 'ពាក្យសម្ងាត់មិនត្រូវគ្នា។',
         ]);
 
-        // Here we will attempt to reset the user's password. If it is successful we
-        // will update the password on an actual user model and persist it to the
-        // database. Otherwise we will parse the error and return the response.
+        // 2. ✅ Attempt password reset
         $status = Password::reset(
             $request->only('email', 'password', 'password_confirmation', 'token'),
             function ($user) use ($request) {
@@ -52,16 +56,22 @@ class NewPasswordController extends Controller
                 ])->save();
 
                 event(new PasswordReset($user));
+
+                // ✅ 2. Auto Login the user immediately
+                Auth::login($user);
             }
         );
 
-        // If the password was successfully reset, we will redirect the user back to
-        // the application's home authenticated view. If there is an error we can
-        // redirect them back to where they came from with their error message.
-        if ($status == Password::PASSWORD_RESET) {
-            return redirect()->route('login')->with('status', __($status));
+        // 3. ✅ SUCCESS: Redirect to Login Page
+        // Inertia will treat this redirect properly.
+        if ($status === Password::PASSWORD_RESET) {
+            return redirect('/');
+
+            // return redirect()->route('login')->with('status', 'ពាក្យសម្ងាត់ត្រូវបានផ្លាស់ប្ដូរដោយជោគជ័យ!');
         }
 
+        // 4. ❌ FAILURE: Throw Validation Exception
+        // Inertia catches this and puts the error in `form.errors.email`
         throw ValidationException::withMessages([
             'email' => [trans($status)],
         ]);

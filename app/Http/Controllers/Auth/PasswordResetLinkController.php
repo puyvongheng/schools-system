@@ -10,10 +10,11 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
+
 class PasswordResetLinkController extends Controller
 {
     /**
-     * Display the password reset link request view.
+     * បង្ហាញទំព័រស្នើសុំផ្លាស់ប្ដូរពាក្យសម្ងាត់។
      */
     public function create(): Response
     {
@@ -23,29 +24,31 @@ class PasswordResetLinkController extends Controller
     }
 
     /**
-     * Handle an incoming password reset link request.
+     * ដោះសោ និងផ្ញើតំណភ្ជាប់សម្រាប់ផ្លាស់ប្ដូរពាក្យសម្ងាត់។
      *
      * @throws \Illuminate\Validation\ValidationException
      */
     public function store(Request $request): RedirectResponse
     {
+        // 1. Validate Email
         $request->validate([
             'email' => 'required|email',
+        ], [
+            'email.required' => 'សូមបញ្ចូលអ៊ីមែលរបស់អ្នក។',
+            'email.email' => 'អ៊ីមែលដែលអ្នកបញ្ចូលមិនត្រឹមត្រូវទេ។',
         ]);
 
-        // We will send the password reset link to this user. Once we have attempted
-        // to send the link, we will examine the response then see the message we
-        // need to show to the user. Finally, we'll send out a proper response.
-        $status = Password::sendResetLink(
-            $request->only('email')
-        );
+        // 2. Send Reset Link
+        $status = Password::sendResetLink($request->only('email'));
 
+        // 3. ✅ SUCCESS: Redirect back with status message (Inertia handles this)
         if ($status == Password::RESET_LINK_SENT) {
-            return back()->with('status', __($status));
+            return back()->with('status', 'តំណសម្រាប់ផ្លាស់ប្ដូរពាក្យសម្ងាត់ត្រូវបានផ្ញើទៅអ៊ីមែលរបស់អ្នកហើយ។');
         }
 
+        // 4. ❌ FAILURE: Throw validation error (Inertia puts this in form.errors.email)
         throw ValidationException::withMessages([
-            'email' => [trans($status)],
+            'email' => ['មិនអាចរកឃើញអ៊ីមែលនេះនៅក្នុងប្រព័ន្ធទេ។ សូមពិនិត្យម្តងទៀត។'],
         ]);
     }
 }

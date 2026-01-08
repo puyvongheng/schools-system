@@ -1,154 +1,157 @@
-<script setup lang="ts">
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
-import { Head } from '@inertiajs/vue3'
-import { ref } from 'vue'
-import { Dayjs } from 'dayjs'
+<script setup>
+    import { ref, onMounted, watch, computed, onBeforeUnmount } from 'vue'
+    import { Head, usePage } from '@inertiajs/vue3'
+    import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+    import axios from 'axios'
+    import dayjs from 'dayjs'
 
-// 🗓 Ant Design Vue state
-const value = ref<Dayjs>()
-const value1 = ref<Dayjs>()
-const value2 = ref<Dayjs>()
-const value3 = ref<Dayjs>()
-const value4 = ref<Dayjs>()
-const value5 = ref<Dayjs>()
+    // Import Sub-Components
+    import WelcomeBanner from './Partials/WelcomeBanner.vue'
+    import KpiStatsCard from './Partials/KpiStatsCard.vue'
+    import OrderStatusCards from '@/Pages/Ecommerce/OrderStatusCards.vue'
+    import BarChart from './BarChart.vue'
+    import CambodiaMap from './CambodiaMap.vue'
 
-// Calendar change handler
-function onPanelChange(val: Dayjs, mode: string) {
-    console.log('Panel changed:', val, mode)
-}
+    // Icons
+    import { UserOutlined, RiseOutlined, BarChartOutlined, PieChartOutlined, EnvironmentOutlined } from '@ant-design/icons-vue'
+    import { theme } from 'ant-design-vue'
+
+    const { useToken } = theme
+    const { token } = useToken()
+    const { props: pageProps } = usePage()
+    const user = pageProps.auth.user
+
+    // State
+    const loading = ref(true)
+    const stats = ref([])
+    const provinceData = ref([])
+    const ecommerce = ref([])
+    const studentregisters = ref({ labels: [], datasets: [] })
+    const studentregisterschartType = ref('bar')
+    const filters = ref({ group: 'month', dates: [dayjs().startOf('year'), dayjs()] })
+
+    // Dynamic Styles
+    const cardStyle = computed(() => ({
+        backgroundColor: token.value.colorBgContainer,
+        borderRadius: '16px',
+        border: `1px solid ${token.value.colorBorderSecondary}`,
+        transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
+    }))
+
+    const bannerStyle = computed(() => ({
+        background: `linear-gradient(135deg, ${token.value.colorPrimaryDark || '#001529'} 0%, ${token.value.colorPrimary || '#1677ff'} 100%)`
+    }))
+
+    onMounted(async () => {
+        try {
+            const [totalBalance, res, resUsers, online, today, resecommerce] = await Promise.all([
+                axios.get('/dashboard/total-balance'), axios.get('/dashboard/summary'),
+                axios.get('/dashboard/total-users'), axios.get('/dashboard/online-users'),
+                axios.get('/dashboard/traffic-today'), axios.get('/dashboard/ecommerce-stats')
+            ])
+
+            stats.value = [
+                { title: 'អ្នកមើលថ្ងៃនេះ', value: today.data.traffic_today, icon: RiseOutlined, color: 'linear-gradient(135deg, #722ed1 0%, #b37feb 100%)' },
+                { title: 'កំពុង Online', value: online.data.online_users, icon: RiseOutlined, color: 'linear-gradient(135deg, #52c41a 0%, #95de64 100%)' },
+                { title: 'សិស្សសរុប', value: resUsers.data.total_users, icon: UserOutlined, color: 'linear-gradient(135deg, #1677ff 0%, #80b3ff 100%)', diff: resUsers.data.diff },
+                { title: 'ចំណូលខែនេះ', value: `$${res.data.monthly_income}`, icon: BarChartOutlined, color: 'linear-gradient(135deg, #faad14 0%, #ffc53d 100%)' }
+            ]
+            ecommerce.value = resecommerce.data.statuses
+            const resProv = await axios.get('/students/analysis/province')
+            provinceData.value = resProv.data.data
+            await fetchReport()
+        } finally {
+            loading.value = false
+        }
+    })
+
+    const fetchReport = async () => { /* ទុកដដែលដូចកូដចាស់បង... */ }
 
 
-// //  🌐 i18n setup
-// import { useI18n } from 'vue-i18n';
-// const { t, locale } = useI18n(); // <-- make sure it's inside setup
-// function switchLocale(lang: string) {
-//     locale.value = lang; // reactive, updates all t() calls
-// }
-// import { watch } from 'vue';
-// // Reactive value for Antd select
-// const currentLocale = ref(locale.value);
-// // Watch locale change to update Antd select if changed elsewhere
-// watch(locale, (newVal) => {
-//     currentLocale.value = newVal;
-// });
-import { useI18n } from 'vue-i18n';
-const { t, locale } = useI18n(); // <-- make sure it's inside setup
+    watch(filters, fetchReport, { deep: true })
+
+
+    import VueApexCharts from "vue3-apexcharts";
+    const series = [{ name: "Sales", data: [30, 40, 45, 50, 49] }];
+    const options = {
+        chart: { id: "vuechart-example" },
+        series: [{ name: "Sales", data: [10, 20, 30] }],
+        xaxis: { categories: ["Jan", "Feb", "Mar"] }
+    };
+
+
 </script>
 
 <template>
 
-    <!-- <select @change="switchLocale($event.target.value)">
-        <option value="en">English</option>
-        <option value="km">Khmer</option>
-    </select> -->
-    <!-- 
+  <Head title="Dashboard" />
 
-    <a-select v-model:value="currentLocale" style="width: 120px" @change="switchLocale">
-        <a-select-option value="en">English</a-select-option>
-        <a-select-option value="km">Khmer</a-select-option>
-    </a-select> -->
+
+ <AuthenticatedLayout :nav_buttom_phone="true">
 
 
 
 
 
-    <Head title="Dashboard" />
-    <AuthenticatedLayout :headerTitle="'Dashboard'">
-        <template #header>
-            <h2 class="text-xl font-semibold leading-tight text-gray-800">
-                Dashboard
-            </h2>
-        </template>
-
-
-        <h1>{{ t('dashboard') }}</h1>
-        <p>{{ t('welcome') }}</p>
 
 
 
-        <br />
+<div class="dashboard-wrapper">
+            <WelcomeBanner :userName="user.name" :bannerStyle="bannerStyle" />
 
-        <!-- 🗓 Ant Design Date Pickers -->
-        <a-space direction="vertical" :size="12">
-            <a-date-picker v-model:value="value1" />
-            <a-date-picker v-model:value="value2" picker="week" />
-            <a-date-picker v-model:value="value3" picker="month" />
-            <a-date-picker v-model:value="value4" picker="quarter" />
-            <a-date-picker v-model:value="value5" picker="year" />
-        </a-space>
+          <div class="mt-6">
+                <OrderStatusCards :statuses="ecommerce" />
+            </div>
+            
+           <a-row :gutter="[24, 24]" class="mt-4">
+                <KpiStatsCard v-for="(stat, i) in stats" :key="i" v-bind="stat" :iconBg="stat.color" :loading="loading"
+                    :cardStyle="cardStyle" />
+            </a-row>
 
-        <br /><br />
+          <a-row :gutter="[24, 24]" class="mt-6">
+                <a-col :xs="24" :lg="8">
+                    <a-card class="content-card shadow-sm" :style="cardStyle">
 
-        <!-- 📅 Ant Design Calendar -->
-        <div :style="{ width: '300px' }">
-            <a-calendar v-model:value="value" :fullscreen="false" @panelChange="onPanelChange" />
+                      <VueApexCharts type="bar" :options="options" :series="series" />
+                    </a-card>
+                </a-col>
+                <a-col :xs="24" :lg="8">
+                </a-col>
+            </a-row>
         </div>
-
-        <br />
-
-        <!-- 👤 Ant Design Descriptions -->
-        <a-descriptions title="User Info">
-            <a-descriptions-item label="UserName">Zhou Maomao</a-descriptions-item>
-            <a-descriptions-item label="Telephone">1810000000</a-descriptions-item>
-            <a-descriptions-item label="Live">Hangzhou, Zhejiang</a-descriptions-item>
-            <a-descriptions-item label="Remark">empty</a-descriptions-item>
-            <a-descriptions-item label="Address">
-                No. 18, Wantang Road, Xihu District, Hangzhou, Zhejiang, China
-            </a-descriptions-item>
-        </a-descriptions>
-
-        <h1 class="text-2xl font-bold mb-5 mt-10">📌 Flowbite Calendar Example</h1>
-
-        <!-- 📧 Flowbite Form -->
-        <form class="max-w-sm mx-auto">
-            <div class="mb-5">
-                <label for="email" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Your
-                    email</label>
-                <input type="email" id="email" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg 
-                 focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 
-                 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 
-                 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500" placeholder="name@flowbite.com"
-                    required />
-            </div>
-            <div class="mb-5">
-                <label for="password" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Your
-                    password</label>
-                <input type="password" id="password" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg 
-                 focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 
-                 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 
-                 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500" required />
-            </div>
-            <div class="flex items-start mb-5">
-                <div class="flex items-center h-5">
-                    <input id="remember" type="checkbox" class="w-4 h-4 border border-gray-300 rounded-sm bg-gray-50 
-                   focus:ring-3 focus:ring-blue-300 dark:bg-gray-700 
-                   dark:border-gray-600 dark:focus:ring-blue-600 dark:ring-offset-gray-800" required />
-                </div>
-                <label for="remember" class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">Remember
-                    me</label>
-            </div>
-            <button type="submit" class="text-white bg-blue-700 hover:bg-blue-800 focus:ring-4 
-               focus:outline-none focus:ring-blue-300 font-medium rounded-lg 
-               text-sm w-full sm:w-auto px-5 py-2.5 text-center 
-               dark:bg-blue-600 dark:hover:bg-blue-700 dark:focus:ring-blue-800">
-                Submit
-            </button>
-        </form>
-
-        <!-- ⏰ Flowbite Modal Trigger -->
-        <button type="button" data-modal-target="timepicker-modal" data-modal-toggle="timepicker-modal" class="mt-6 text-gray-900 bg-white hover:bg-gray-100 border border-gray-200 
-             focus:ring-4 focus:outline-none focus:ring-gray-100 font-medium 
-             rounded-lg text-sm px-5 py-2.5 text-center inline-flex items-center 
-             dark:focus:ring-gray-600 dark:bg-gray-800 dark:border-gray-700 
-             dark:text-white dark:hover:bg-gray-700">
-            Schedule appointment
-        </button>
-
-        <!-- 🕑 Flowbite Modal (inline-datepicker + time slots) -->
-        <div id="timepicker-modal" tabindex="-1" aria-hidden="true" class="hidden overflow-y-auto overflow-x-hidden fixed top-0 right-0 left-0 
-             z-50 justify-center items-center w-full md:inset-0 
-             h-[calc(100%-1rem)] max-h-full">
-            <!-- your modal content unchanged... -->
-        </div>
-    </AuthenticatedLayout>
+   </AuthenticatedLayout>
 </template>
+
+<style scoped>
+    .dashboard-wrapper {
+        /* កំណត់ឱ្យពេញ 100% នៃផ្ទៃ Glass Content */
+        width: 100%;
+
+        /* បន្ថែម padding តិចតួចសងខាង ដើម្បីកុំឱ្យ Content ប៉ះគែម Glass ពេក */
+        padding: 16px;
+
+        /* ការពារកុំឱ្យការថែម Padding ធ្វើឱ្យលើស Width 100% */
+        box-sizing: border-box;
+    }
+
+    /* សម្រាប់ Mobile យើងបង្រួម Padding ឱ្យនៅសល់តិចបំផុត */
+    @media (max-width: 576px) {
+        .dashboard-wrapper {
+            padding: 8px 16px;
+            /* បង្រួមសងខាងមកត្រឹម 4px ឱ្យ Content រីកបានធំ */
+        }
+    }
+
+    .mt-4 {
+        margin-top: 16px;
+    }
+
+    .mt-6 {
+        margin-top: 24px;
+    }
+
+    .hover-lift:hover {
+        transform: translateY(-6px);
+        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.1) !important;
+    }
+</style>

@@ -1,0 +1,91 @@
+<script setup>
+import { ref } from 'vue'
+import axios from 'axios'
+
+const treeData = ref([])
+const loadingKeys = ref([])
+
+/**
+ * Load ROOT (Academic Years)
+ */
+const loadRoot = async () => {
+  const { data } = await axios.get('/student-tree/academic-years')
+  treeData.value = data.map(mapNode)
+}
+
+/**
+ * Lazy load children
+ */
+const onLoadData = async (treeNode) => {
+  const node = treeNode.dataRef
+  if (node.children) return
+
+  loadingKeys.value.push(node.key)
+
+  let url = ''
+
+  switch (node.type) {
+    case 'academic_year':
+      url = `/student-tree/year-levels/${node.id}`
+      break
+
+    case 'year_level':
+      url = `/student-tree/semesters/${node.academic_year_id}/${node.id}`
+      break
+
+    case 'semester':
+      url = `/student-tree/shifts/${node.academic_year_id}/${node.year_level}/${node.id}`
+      break
+
+    case 'shift':
+      url = `/student-tree/majors/${node.academic_year_id}/${node.year_level}/${node.semester}/${node.id}`
+      break
+
+    case 'major':
+      url = `/student-tree/students?academic_year_id=${node.academic_year_id}
+             &year_level=${node.year_level}
+             &semester=${node.semester}
+             &shift_id=${node.shift_id}
+             &major_id=${node.id}`
+      break
+  }
+
+  const { data } = await axios.get(url)
+
+  node.children = data.map(child =>
+    mapNode(child, node)
+  )
+
+  loadingKeys.value = loadingKeys.value.filter(k => k !== node.key)
+}
+
+/**
+ * Normalize node
+ */
+const mapNode = (item, parent = null) => ({
+  key: `${item.type}-${item.id}-${Math.random()}`,
+  title: item.label,
+  type: item.type,
+  id: item.id,
+  isLeaf: !item.hasChildren,
+
+  academic_year_id: parent?.academic_year_id ?? (item.type === 'academic_year' ? item.id : null),
+  year_level: parent?.year_level ?? (item.type === 'year_level' ? item.id : null),
+  semester: parent?.semester ?? (item.type === 'semester' ? item.id : null),
+  shift_id: parent?.shift_id ?? (item.type === 'shift' ? item.id : null),
+
+})
+
+loadRoot()
+</script>
+
+<template>
+  <a-card title="📁 Students Explorer" size="small">
+    <a-tree
+      :tree-data="treeData"
+      :load-data="onLoadData"
+      show-line
+      block-node
+    />
+  </a-card>
+</template>

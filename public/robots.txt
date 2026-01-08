@@ -1,2 +1,8 @@
 User-agent: *
-Disallow:
+Allow: /
+Allow: /shops/
+Disallow: /admin/
+Disallow: /login/
+Disallow: /register/
+
+Sitemap: https://koykoy.online/sitemap.xml

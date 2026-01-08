@@ -1,0 +1,31 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class PaymentMethod extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'name',
+        'icon',
+        'slug',
+        'description',
+        'status',
+        ];
+
+    /**
+     * 💳 បង់ប្រាក់ដែលប្រើវិធីនេះ
+     */
+    public function payments()
+    {
+        return $this->hasMany(Payment::class);
+    }
+    public function transactions()
+    {
+        return $this->hasMany(Transaction::class);
+    }
+}

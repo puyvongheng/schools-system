@@ -1,0 +1,88 @@
+<?php
+
+namespace App\Http\Controllers\Educational\Calendar;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use App\Models\Educational\Semester;
+use App\Models\Educational\AcademicYear;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Database\Eloquent\Builder;
+
+class SemesterController extends Controller
+{
+    public function index(Request $request)
+    {
+        $user = Auth::user();
+        $schoolId = $user->teacher?->school_id;
+
+        // 1. Build Query
+        $query = Semester::query()
+            ->with(['academicYear:id,name']) // Optimization: Load only necessary columns
+            ->whereHas('academicYear', fn($q) => $q->where('school_id', $schoolId));
+
+        // 2. Search Logic
+        if ($request->input('search')) {
+            $search = $request->input('search');
+            $query->where(function (Builder $q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhereHas('academicYear', function ($q) use ($search) {
+                        $q->where('name', 'like', "%{$search}%");
+                    });
+            });
+        }
+
+        // 3. Pagination & Execution
+        $semesters = $query->latest()
+            ->paginate(10)
+            ->withQueryString();
+
+        // 4. Load Dropdown Data (Cached or Optimized)
+        $academicYears = AcademicYear::where('school_id', $schoolId)
+            ->select('id', 'name')
+            ->latest()
+            ->get();
+
+        return Inertia::render('Educational/Semester/Index', [
+            'semesters' => $semesters,
+            'academicYears' => $academicYears,
+            'filters' => $request->only(['search']),
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'academic_year_id' => 'required|exists:academic_years,id',
+            'start_date' => 'nullable|date',
+            'end_date' => 'nullable|date|after_or_equal:start_date',
+        ]);
+
+        Semester::create($validated);
+
+        // Inertia expects a redirect back, not JSON
+        return redirect()->back()->with('success', 'Semester created successfully.');
+    }
+
+    public function update(Request $request, Semester $semester)
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'academic_year_id' => 'required|exists:academic_years,id',
+            'start_date' => 'nullable|date',
+            'end_date' => 'nullable|date|after_or_equal:start_date',
+        ]);
+
+        $semester->update($validated);
+
+        return redirect()->back()->with('success', 'Semester updated successfully.');
+    }
+
+    public function destroy(Semester $semester)
+    {
+        $semester->delete();
+        return redirect()->back()->with('success', 'Semester deleted successfully.');
+    }
+}

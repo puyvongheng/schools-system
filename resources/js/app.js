@@ -1,68 +1,84 @@
-import '../css/app.css';
-import './bootstrap';
 
-import { createInertiaApp } from '@inertiajs/vue3';
-import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
-import { createApp, h, ref, watch } from 'vue';
-import { ZiggyVue } from '../../vendor/tightenco/ziggy';
 
-import Antd, { ConfigProvider } from 'ant-design-vue';
-import 'ant-design-vue/dist/reset.css';
+    import './utils/dayjs-km';
+    import './utils/real_time/echo';
+    import './axios';
+    import { setupPWA } from './utils/pwa';
 
-import { i18n } from './i18n';
-import { currentTheme } from './theme/store/theme';
 
-import km_KH from 'ant-design-vue/es/locale/km_KH';
-import en_US from 'ant-design-vue/es/locale/en_US';
 
-import './dayjs-km';
+    import { createInertiaApp, Link } from '@inertiajs/vue3';
+    import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
+    import { createApp, h,  } from 'vue';
+    import { ZiggyVue } from '../../vendor/tightenco/ziggy';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+    import Antd, { ConfigProvider } from 'ant-design-vue';
+    import 'ant-design-vue/dist/reset.css';
 
-createInertiaApp({
-    title: (title) => `${title} - ${appName}`,
-    resolve: (name) =>
-        resolvePageComponent(
-            `./Pages/${name}.vue`,
-            import.meta.glob('./Pages/**/*.vue')
-        ),
-    setup({ el, App, props, plugin }) {
-        // Load saved locale from localStorage or fallback to 'km'
-        const savedLocale = localStorage.getItem('locale') || i18n.global.locale.value;
-        i18n.global.locale.value = savedLocale;
+    import { i18n } from './plugins/i18n';
+    
+    import { ant_them,componentDefaults,componentSize  } from './theme/store/theme';
 
-        const antdLocale = ref(savedLocale === 'km' ? km_KH : en_US);
+    import { createHead } from '@vueuse/head'; // ✅ Import vueuse/head
 
-        // Watch Vue I18n locale and update Antd locale reactively
-        watch(
-            () => i18n.global.locale.value,
-            (newLocale) => {
-                if (newLocale === 'km') antdLocale.value = km_KH;
-                else if (newLocale === 'en') antdLocale.value = en_US;
+    // ✅ Create head manager for SEO
+    const head = createHead();
+    // setupPWA();
 
-                // Save selection to localStorage
-                localStorage.setItem('locale', newLocale);
-            }
-        );
 
-        return createApp({
-            render: () =>
-                h(
-                    ConfigProvider,
-                    {
-                        theme: currentTheme.value,
-                        locale: antdLocale.value, // reactive Antd locale
-                    },
-                    [h(App, props)]
-                ),
-        })
-            .use(Antd)
-            .use(i18n)
-            .use(plugin)
-            .use(ZiggyVue)
-            .mount(el);
-    },
-    progress: {
-        color: '#4B5563',
-    },
+
+import NProgress from 'nprogress'; // make sure installed
+NProgress.configure({
+    minimum: 0.1,   // ចាប់ផ្តើមពី 10%
+    easing: 'ease', // smooth effect
+    speed: 500      // animation duration in ms
 });
+
+
+
+
+import { setupLocale } from './utils/i18nSetup';
+const { antdLocale } = setupLocale();
+    const appName = import.meta.env.VITE_APP_NAME ;
+    createInertiaApp({
+        title: (title) => `${title} - ${appName}`,
+
+        resolve: (name) => resolvePageComponent(`./Pages/${name}.vue`,import.meta.glob('./Pages/**/*.vue') ),
+
+        setup({ el, App, props, plugin }) {
+      
+            return createApp({
+
+                render: () =>
+                    h(
+                        ConfigProvider,
+                        {
+                            theme: ant_them.value, 
+                            component: componentDefaults, // ✅ Inject component defaults
+                            componentSize: componentSize, // ✅ correct
+                            locale: antdLocale.value
+                        },
+                        
+                        [h(App, props)]
+                    ),
+            })
+                .use(Antd)
+                .use(i18n)
+                .use(plugin)
+                .use(head) // ✅ Enable dynamic meta
+
+                .use(ZiggyVue)
+                .component('Link', Link)
+                .mount(el);
+        },
+
+
+        progress: {
+            color: '#00FF04FF', // you can later replace this with Antd token if needed
+
+        },
+
+
+
+
+    });

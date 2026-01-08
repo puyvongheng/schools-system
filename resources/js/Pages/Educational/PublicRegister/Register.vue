@@ -156,18 +156,6 @@
                             </a-form-item>
 
 
-                            <!-- <a-form-item label="Date of Birth" required name="dob" :rules="[{ required: true }]">
-                                <a-date-picker v-model:value="form.dob" class="w-full" size="large"
-                                    value-format="YYYY-MM-DD" />
-                            </a-form-item>
-
-                               <a-form-item label="Date of Birth" name="dob" :rules="[
-                                    { required: true, message: 'សូមជ្រើសរើសថ្ងៃកំណើត' },
-                                    { validator: validateAge17 }
-                                ]">
-                                    <a-date-picker v-model:value="form.dob" class="w-full" size="large"
-                                        value-format="YYYY-MM-DD" />
-                                </a-form-item> -->
 
                                  <a-form-item label="Date of Birth " name="dob" :rules="[
     { required: true, message: 'សូមជ្រើសរើសថ្ងៃកំណើត' },
@@ -175,29 +163,35 @@
                                   ]"
                                   
                                   >
-                              <a-date-picker v-model:value="form.dob"  
-                                    value-format="YYYY-MM-DD"
-                                    :disabled-date="d => d && d > dayjs().subtract(17, 'year')" />
-                               <!-- <p class="text-sm text-gray-500 mt-1" v-if="form.dob">
-                                    អាយុ៖ {{ dayjs().diff(dayjs(form.dob), 'year') }} ឆ្នាំ
-                                </p> -->
-
-                                  <template #extra>
-    <span class="text-gray-500">
-      (១៧ ឆ្នាំឡើងទៅ)
-      <span v-if="form.dob !== null">
-                                               អាយុ៖ {{ dayjs().diff(dayjs(form.dob), 'year') }} ឆ្នាំ
-
-                                    
-      </span>
-    </span>
-  </template>
-
-                            </a-form-item>
+                                   <a-date-picker v-model:value="form.dob" value-format="YYYY-MM-DD"
+                                        :disabled-date="d => d && d > dayjs().subtract(17, 'year')" />
 
 
+                              
+
+                                
+
+                                 <template #extra>
+                                        <span class="text-gray-500">
+                                            (១៧ ឆ្នាំឡើងទៅ)
+                                            <span v-if="form.dob !== null">
+                                                អាយុ៖ {{ dayjs().diff(dayjs(form.dob), 'year') }} ឆ្នាំ
+
+                                          </span>
+                                        </span>
+                                    </template>
+
+                              </a-form-item>
 
 
+
+                            <a-col :span="12">
+
+
+
+
+
+    
 
                           <a-form-item label="Phone" required name="phone" :rules="[
                                 { required: true, message: 'សូមបញ្ចូលលេខទូរសព្ទ!' },
@@ -208,11 +202,12 @@
                                     message: 'មិនបាច់បញ្ចូលលេខ 0 នៅខាងមុខទេ!'
                                 }
                             ]">
-                                <a-input v-model:value="form.phone" size="large" prefix="+855" placeholder="69717070"
-                                    allow-clear
+                                       <a-input v-model:value="form.phone" size="large" prefix="+855"
+                                            placeholder="69717070" allow-clear
+      
                                     @input="form.phone = form.phone.replace(/[^0-9]/g, '').replace(/^0+/, '')" />
                             </a-form-item>
-
+                               </a-col>
 
                             </a-row>
 
@@ -235,52 +230,62 @@
                     <a-row :gutter="[24, 24]">
 
 
-                        <a-col :span="12">
+                     <a-col :xs="24" :lg="12">
                             <a-card  >
-                                <a-divider style="border-color: #7cb305" dashed>Father</a-divider>
+                               <a-divider style="border-color: #7cb305" dashed>ឳពុក</a-divider>
                                     <a-col :span="24">
-                                            <a-form-item label="Father Name" required
+                                   <a-form-item label="ឈ្មោះ" required
                                                 name="father_name_kh" :rules="[{ required: true }]"
                                                 >
                                                 <a-input v-model:value="form.father_name_kh" size="large" />
                                             </a-form-item>
                                         </a-col>
                                         <a-col :span="24">
-                                        <a-form-item label="Father Job"
+                                   <a-form-item label="មុខរបរ"
                                             name="father_job" :rules="[{ required: true }]"
                                         >
                                             <a-input v-model:value="form.father_job" size="large" />
                                         </a-form-item>
                                         </a-col>
                                         <a-col :span="24">
-                                        <a-form-item label="Father Phone"
-                                            name="father_phone" :rules="[{ required: true }]"
-                                        
-                                        >  
-                                            <a-input v-model:value="form.father_phone" size="large" prefix="+855" placeholder="69717070" allow-clear
-                                                @input="form.father_phone = form.father_phone.replace(/[^0-9]/g, '').replace(/^0+/, '')" />
-                                        </a-form-item>
+                                   <a-form-item label="លេខទូរស័ព្ទ" name="father_phone" :rules="[{ required: true }]">
+                                        <a-input v-model:value="form.father_phone" size="large" prefix="+855"
+                                            placeholder="69717070" allow-clear
+                                            @input="form.father_phone = form.father_phone.replace(/[^0-9]/g, '').replace(/^0+/, '')" />
+                                    </a-form-item>
                                         </a-col>
 
                             </a-card>
                         </a-col>
 
-                        <a-col :span="12">
+                      <a-col :xs="24" :lg="12">
                             <a-card>
-                            <a-divider style="border-color: #7cb305" dashed>Mother</a-divider>
+                               <a-divider style="border-color: #7cb305" dashed>ម្តាយ</a-divider>
 
-                            <a-form-item label="Mother Name"
+
+
+
+
+
+
+
+
+
+
+      
+
+            <a-form-item label="ឈ្មោះ"
                                 name="mother_name_kh" :rules="[{ required: true }]">
                                 <a-input v-model:value="form.mother_name_kh" size="large" />
                             </a-form-item>
 
 
-                            <a-form-item label="Mother Job"
+                             <a-form-item label="មុខរបរ"
                                 name="mother_job" :rules="[{ required: true }]">
                                 <a-input v-model:value="form.mother_job" size="large" />
                             </a-form-item>
 
-                            <a-form-item label="Mother Phone"
+                              <a-form-item label="លេខទូរស័ព្ទ"
                                 name="mother_phone" :rules="[{ required: true }]"   >
                                 <a-input v-model:value="form.mother_phone" size="large" prefix="+855" placeholder="69717070" allow-clear
                                     @input="form.mother_phone = form.mother_phone.replace(/[^0-9]/g, '').replace(/^0+/, '')" />
@@ -293,16 +298,18 @@
                     
 
 
-                        <a-col :span="12">
+<a-col :xs="24" :lg="12">
                             <a-card>
 
                             <a-divider style="border-color: #7cb305" dashed>High School /វិទ្យាល័យ</a-divider>
                             
 
-                            <a-form-item label="High School/ឈ្មោះ វិទ្យាល័យ "
+ <!-- <a-form-item label="High School/ឈ្មោះ វិទ្យាល័យ "
                                 name="high_school_name" :rules="[{ required: true }]">
                                 <a-input v-model:value="form.high_school_name" size="large" />
-                            </a-form-item>
+                           </a-form-item> -->
+
+
 
                             <a-form-item label="High School / ឈ្មោះវិទ្យាល័យ"
                                 name="high_school_name" :rules="[{ required: true }]">
@@ -351,29 +358,47 @@
 
                         </a-col>
 
-                        <a-col :span="12">
+                      <a-col :xs="24" :lg="12">
+
+
+
+
+
+
 
 
                         <a-card>
 
-                            <a-divider style="border-color: #7cb305" dashed>document</a-divider>
+                              <a-divider style="border-color: #7cb305" dashed>អែកសា/document</a-divider>
                             
                             <a-row align="middle" justify="center">
 
                               <a-col :xs="24" :lg="12">
-                                    <a-form-item label="ID Card Photo">
+                                       <a-form-item label="អត្តញ្ញាណប័ណ្ធ">
+
+
+
+
+
+
+
+
+          
                                 <ImageUploader v-model="form.identity_card_photo" :preview="previewIdentityCard" :label="'ID Card Photo'" name-prefix="id_card"
                                     :max-width="1200" :quality="0.8"
                                     @optimized="(file) => (form.identity_card_photo = file)" />
                             </a-form-item>
-                      
-          
-                            <a-form-item label="High School Diploma Photo">
-                                <ImageUploader v-model="form.high_school_diploma_image" :preview="previewHighSchoolDiploma"
-                                    :label="'High School Diploma Photo'"
-                                    name-prefix="diploma" :max-width="1200" :quality="0.8"
-                                    @optimized="(file) => (form.high_school_diploma_image = file)" />
-                            </a-form-item>
+                                   </a-col>
+                                    <a-col :xs="24" :lg="12">
+                                        <a-form-item label="សញ្ញាបាត់ទុតិយ្យភូមិ">
+
+
+                                 <ImageUploader v-model="form.high_school_diploma_image"
+                                                :preview="previewHighSchoolDiploma" :label="'High School Diploma Photo'"
+                                                name-prefix="diploma" :max-width="1200" :quality="0.8"
+                                                @optimized="(file) => (form.high_school_diploma_image = file)" />
+                                        </a-form-item>
+  
                                 </a-col>
 
                             </a-row>
@@ -389,7 +414,14 @@
 
 
 
-                        <a-col :span="12">
+                    <a-col :span="24">
+
+
+
+
+
+
+  
                         <a-card>
 
                             <a-divider style="border-color: #7cb305" dashed>កំណើត</a-divider>

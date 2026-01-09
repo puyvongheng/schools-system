@@ -5,12 +5,12 @@
         <img :src="captchaImg" class="captcha-image" alt="CAPTCHA" />
 
         <div class="button-group">
-            <button @click="renderCaptcha" class="btn-refresh">↻ Refresh</button>
+           <button @click="renderCaptcha" class="btn-refresh" type="button">↻ Refresh</button>
         </div>
 
         <input v-model="userInput" placeholder="ចម្លើយ..." class="captcha-input" @keyup.enter="verifyCaptcha" />
 
-        <button @click="verifyCaptcha" class="btn-verify">Verify</button>
+      <button @click="verifyCaptcha" class="btn-verify" type="button">Verify</button>
 
         <p class="captcha-status" :class="status.includes('✅') ? 'success' : 'error'">
             {{ status }}
@@ -61,15 +61,12 @@
         margin: 20px auto;
         text-align: center;
         padding: 24px;
-        border-radius: 16px;
-        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1);
-        background: white;
+       border-radius: 16px;
         transition: transform 0.25s ease, box-shadow 0.25s ease;
     }
 
     .captcha-card:hover {
-        transform: translateY(-4px);
-        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+       transform: translateY(-4px);
     }
 
     .captcha-title {
@@ -112,8 +109,8 @@
         width: 100%;
         padding: 10px;
         text-align: center;
-        border-radius: 8px;
-        border: 1px solid #d1d5db;
+       border-radius: 8px;
+       background-color: #78787847;
         outline: none;
         transition: border-color 0.25s ease, box-shadow 0.25s ease;
     }

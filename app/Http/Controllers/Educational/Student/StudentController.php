@@ -799,6 +799,7 @@ class StudentController extends Controller
                 'parents.userInformation',
 
 
+
             ]);
             $parents = $student->parents
                 ->whereIn('type', ['mom', 'dad'])
@@ -813,6 +814,10 @@ class StudentController extends Controller
                     'student_type' => $student->student_type,
                     'created_at' => $student->created_at?->format('Y-m-d H:i'),
                     'academic_year' => $student->academicYear?? null,
+
+                    'education' => $student->education,
+                    'document' => $student->document,
+
 
                 ],
 
@@ -907,13 +912,10 @@ class StudentController extends Controller
                 'birth_address'    => $request->birth_address,
                 'current_address'  => $request->current_address,
             ]);
+            
 
 
-            $latestAcademicYear = AcademicYear::where('school_id', $schoolId)
-                ->orderBy('id', 'DESC')
-                ->first();
-
-
+            $latestAcademicYear = AcademicYear::where('school_id', $schoolId)->orderBy('id', 'DESC')->first();
             $student = Student::create([
                 'code' => 'STU-' . strtoupper(substr(uniqid(), -6)),
                 'user_information_id' => $userInfo->id,
@@ -924,25 +926,15 @@ class StudentController extends Controller
                 'status' => $validated['status'] ?? 'active',
             ]);
 
-          
-
-            /**
-             * STEP 3 — Add Parent(s)
-             */
             if (!empty($validated['parents'])) {
-
-                // MOM
                 if (!empty($validated['parents']['mom']['first_name'])) {
-
                     $mom = $validated['parents']['mom'];
-
                     $momInfo = UserInformation::create([
                         'first_name' => $mom['first_name'],
                         'last_name' => $mom['last_name'],
                         'gender' => $mom['gender'] ?? null,
                         'phone' => $mom['phone'] ?? null,
                     ]);
-
                     $student->parents()->create([
                         'code' => 'MOM-' . strtoupper(substr(uniqid(), -5)),
                         'type' => 'mom',                      // ⭐ REQUIRED
@@ -962,7 +954,6 @@ class StudentController extends Controller
                         'gender' => $dad['gender'] ?? null,
                         'phone' => $dad['phone'] ?? null,
                     ]);
-
                     $student->parents()->create([
                         'code' => 'DAD-' . strtoupper(substr(uniqid(), -5)),
                         'type' => 'dad',                      // ⭐ REQUIRED
@@ -971,46 +962,8 @@ class StudentController extends Controller
                     ]);
                 }
 
-
-
-
-
-
-
-
-
-          
-
             }
 
-
-            /**
-             * STEP 4 — Scholarship
-             */
-            if (!empty($validated['scholarship']['type']) && $validated['scholarship']['type'] !== 'none') {
-                $student->scholarship()->create([
-                    'school_id' => $schoolId,
-                    'type' => $validated['scholarship']['type'],
-                    'duration_years' => $validated['scholarship']['duration_years'] ?? 4,
-                    'academic_year' => $validated['scholarship']['academic_year'] ?? null,
-                    'is_active' => true,
-                ]);
-            }
-
-            /**
-             * STEP 5 — Transfer
-             */
-            if (
-                !empty($validated['transfer']['old_school']) ||
-                !empty($validated['transfer']['new_school'])
-            ) {
-                $student->transfer()->create([
-                    'old_school_name_kh' => $validated['transfer']['old_school'] ?? null,
-                    'new_school_name_kh' => $validated['transfer']['new_school'] ?? null,
-                    'status' => 'transferred',
-                    'transferred_at' => now(),
-                ]);
-            }
 
             DB::commit();
 

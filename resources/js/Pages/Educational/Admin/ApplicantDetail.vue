@@ -91,9 +91,9 @@
                 });
             }
         });
-        
-    };
 
+
+    };
     const getImageUrl = (path) => {
         // ប្រសិនបើ path already starts with http / https, return directly
         if (!path) return ''
@@ -104,6 +104,38 @@
         // បើមិនមែន, assume stored in /storage
         return `/storage/${path}`
     }
+
+
+
+
+
+    const handleDeleteApplicant = () => {
+
+        Modal.confirm({
+            title: 'Delete Rejected Applicant',
+            icon: h(ExclamationCircleOutlined),
+            content: 'This action will permanently delete this applicant and all related data. This cannot be undone.',
+            okText: 'Delete',
+            okType: 'danger',
+            cancelText: 'Cancel',
+            onOk() {
+                router.delete(
+                    route('admin.applicants.destroy', props.applicant.id),
+                    {
+                        onSuccess: () => {
+                            message.success('Applicant deleted successfully');
+                            router.visit(route('admin.applicants.index'));
+                        },
+                        onError: () => {
+                            message.error('Failed to delete applicant');
+                        }
+                    }
+                );
+            }
+        });
+
+    };
+
 </script>
 
 <template>
@@ -207,7 +239,15 @@
                                 </template>
                                 Reject Application
                             </a-button>
+                        <a-button v-if="applicant.status === 'rejected'" danger size="small"
+                            @click="handleDeleteApplicant">
+                            <template #icon>
+                                <CloseCircleOutlined />
+                            </template>
+                            Delete Applicant
+                        </a-button>
                             </a-flex>
+
 
 
                     </a-card>
@@ -238,11 +278,34 @@
 
                         <div v-if="activeTab === 'personal'">
                             <a-descriptions bordered :column="{ xs: 1, sm: 2 }">
-                                <a-descriptions-item label="ឈ្មោះ (en)">{{ applicant.full_name_en
-                                    }}</a-descriptions-item>
-                                <a-descriptions-item label="ឈ្មោះ (ខ្មែរ)">{{ applicant.full_name_kh
-                                    }}</a-descriptions-item>
+                           <a-descriptions-item label="app_no">
+
+                                {{ applicant.app_no
+                                }}
+
+                            </a-descriptions-item>
+
+
+                            <a-descriptions-item label="ឈ្មោះ">
+
+                                {{ applicant.first_name
+                                }}- {{ applicant.last_name
+                                }}
+
+
+                            </a-descriptions-item>
+
+
+                            <a-descriptions-item label="ឈ្មោះ latin">
+                                {{ applicant.latin_first_name
+                                }}-
+                                {{ applicant.latin_last_name
+                                }}
+
+
+                            </a-descriptions-item>
                                 <a-descriptions-item label="ភេទ">{{ applicant.gender }}</a-descriptions-item>
+                           <a-descriptions-item label="job">{{ applicant.job }}</a-descriptions-item>
                                 <a-descriptions-item label="ថ្ងៃកំណើត">{{ formatDate(applicant.dob)
                                     }}</a-descriptions-item>
                                 <a-descriptions-item label="វិទ្យាល័យ   ">{{ applicant.details?.high_school_name || 'N/A'
@@ -253,14 +316,23 @@
                                 <a-descriptions-item label="និទ្ទេស បាក់ឌុប">
                                     <a-tag color="blue">{{ applicant.details?.diploma_grade || 'N/A' }}</a-tag>
                                 </a-descriptions-item>
+                           <a-descriptions-item label="phone">
+                                {{ applicant.phone || 'N/A' }}
+                            </a-descriptions-item>
                             </a-descriptions>
                         </div>
 
                         <div v-else-if="activeTab === 'family'">
                             <a-divider orientation="left">ពុក </a-divider>
                             <a-descriptions size="small" :column="2">
-                                <a-descriptions-item label="ឈ្មោះ">{{ applicant.details?.father_name_kh || 'N/A'
-                                    }}</a-descriptions-item>
+                           <a-descriptions-item label="ឈ្មោះ">
+
+                                {{ applicant.details?.father_first_name || 'N/A'
+                                }}-
+                                {{ applicant.details?.father_last_name || 'N/A'
+                                }}
+
+                            </a-descriptions-item>
                                 <a-descriptions-item label="មុខរបរ">{{ applicant.details?.father_job || 'N/A'
                                     }}</a-descriptions-item>
                                 <a-descriptions-item label="ទូរសព្ទ">{{ applicant.details?.father_phone || 'N/A'
@@ -269,8 +341,13 @@
 
                             <a-divider orientation="left">ម្តាយ</a-divider>
                             <a-descriptions size="small" :column="2">
-                                <a-descriptions-item label="ឈ្មោះ">{{ applicant.details?.mother_name_kh || 'N/A'
-                                    }}</a-descriptions-item>
+                           <a-descriptions-item label="ឈ្មោះ">
+                                {{ applicant.details?.mother_first_name || 'N/A'
+                                }}
+                                {{ applicant.details?.mother_last_name || 'N/A'
+                                }}
+
+                            </a-descriptions-item>
                                 <a-descriptions-item label="មុខរបរ">{{ applicant.details?.mother_job || 'N/A'
                                     }}</a-descriptions-item>
                                 <a-descriptions-item label="ទូរសព្ទ">{{ applicant.details?.mother_phone || 'N/A'
@@ -280,20 +357,37 @@
 
                         <div v-else-if="activeTab === 'address'">
                             <a-descriptions title="ទីកន្លែងកើត" bordered size="small" :column="1" class="mb-6">
-                                <a-descriptions-item label="Full Address">
-                                    {{ applicant.details?.pob_village }}, {{ applicant.details?.pob_commune }},
-                                    {{ applicant.details?.pob_district }}, {{ applicant.details?.pob_province }}
-                                </a-descriptions-item>
+                           <a-descriptions-item label="pob_village">
+                                {{ applicant.details?.pob_village }}
+                            </a-descriptions-item>
+                            <a-descriptions-item label="pob_commune">
+                                {{ applicant.details?.pob_commune }}
+                            </a-descriptions-item> <a-descriptions-item label="pob_district">
+                                {{ applicant.details?.pob_district }}
+                            </a-descriptions-item> <a-descriptions-item label="pob_province">
+                                {{ applicant.details?.pob_province }}
+                            </a-descriptions-item>
 
                                 <a-descriptions-item label="Detail">{{ applicant.details?.pob_address_detail || 'N/A'
                                     }}</a-descriptions-item>
                             </a-descriptions>
 
                             <a-descriptions title="ទីកន្លែងបច្ចុបន្ន" bordered size="small" :column="1">
-                                <a-descriptions-item label="Full Address">
-                                    {{ applicant.details?.current_village }}, {{ applicant.details?.current_commune }},
-                                    {{ applicant.details?.current_district }}, {{ applicant.details?.current_province }}
-                                </a-descriptions-item>
+                           <a-descriptions-item label="current_village">
+
+                                {{ applicant.details?.current_village }}
+                            </a-descriptions-item>
+                            <a-descriptions-item label="current_commune">
+                                {{ applicant.details?.current_commune }}
+
+                            </a-descriptions-item>
+                            <a-descriptions-item label="current_district">
+
+                                {{ applicant.details?.current_district }}
+                            </a-descriptions-item>
+                            <a-descriptions-item label="current_province">
+                                {{ applicant.details?.current_province }}
+                            </a-descriptions-item>
                                 <a-descriptions-item label="Detail">{{ applicant.details?.current_address_detail ||
                                     'N/A'
                                     }}</a-descriptions-item>

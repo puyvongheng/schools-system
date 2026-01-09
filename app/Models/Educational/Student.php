@@ -25,6 +25,20 @@ class Student extends Model
         'status',
     ];
 
+
+    // 1–1 Education
+    public function education()
+    {
+        return $this->hasOne(StudentEducation::class);
+    }
+
+    // 1–1 Documents
+    public function document()
+    {
+        return $this->hasOne(StudentDocument::class);
+    }
+
+
     public function academicYear()
     {
         return $this->belongsTo(

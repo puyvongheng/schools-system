@@ -149,6 +149,7 @@
 
                     <a-table-column title="Account" key="account">
                         <template #default="{ record }">
+
                             <div v-if="record.user" class="flex items-center gap-2">
                                 <a-tag color="blue" class="rounded-full px-2 border-0 bg-blue-50 text-blue-600">
                                     <UserOutlined /> Linked

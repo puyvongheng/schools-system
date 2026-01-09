@@ -57,7 +57,7 @@ class AcademicYearController extends Controller
             'education_level_id' => 'required|exists:education_levels,id',
             'start_date' => 'required|date',
             'end_date' => 'required|date|after_or_equal:start_date',
-            'generations' => 'required|string|max:50', // ✅ បន្ថែមថ្មី
+            'generations' => 'required|integer|min:1',
 
         ]);
 
@@ -74,8 +74,7 @@ class AcademicYearController extends Controller
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'generations' => 'required|string|max:50', // ✅ បន្ថែមថ្មី
-
+            'generations' => 'required|integer|min:1',
             'education_level_id' => 'required|exists:education_levels,id',
             'start_date' => 'required|date',
             'end_date' => 'required|date|after_or_equal:start_date',

@@ -12,6 +12,14 @@ class Address extends Model
         'name',
         'address_line1',
         'address_line2',
+        'village',
+        'commune',
+        'district',
+        'province',
+
+
+
+
         'city',
         'state',
         'postal_code',

@@ -13,24 +13,31 @@ class ApplicantDetail extends Model
 
     protected $fillable = [
         'applicant_id',
-        'father_name_kh',
+
+
+        'father_first_name',
+        'father_last_name',
         'father_phone',
         'father_job',
-        'mother_name_kh',
+
+
+        'mother_first_name',
+        'mother_last_name',
         'mother_phone',
         'mother_job',
-        'emergency_phone',
+
         'high_school_name',
         'high_school_year',
-        'diploma_no',
-        'diploma_grade',
-        'identity_card_no',
-        'identity_card_photo',
         'high_school_diploma_image',
+        'diploma_grade',
+
+        'identity_card_photo',
+
         'pob_province',
         'pob_district',
         'pob_commune',
         'pob_village',
+
         'pob_address_detail',
         'current_province',
         'current_district',

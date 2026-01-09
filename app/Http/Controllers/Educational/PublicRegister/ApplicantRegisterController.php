@@ -15,6 +15,7 @@ use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Mpdf\Tag\S;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Storage;
 
 use App\Services\Notification\{NotificationService, TelegramFluent};
 
@@ -28,14 +29,10 @@ class ApplicantRegisterController extends Controller
             $existingApplicant = Applicant::where('user_id', $user->id)->first();
             if ($existingApplicant && in_array($existingApplicant->status, ['verified', 'admitted'])) {
 
-                // // Option 1️⃣: Show info page
-            
-               return redirect('/');
+
+                return redirect('/');
             }
-
-
             if ($existingApplicant && $existingApplicant->status === 'pending') {
-                return Inertia::render('Educational/PublicRegister/AlreadySubmitted');
             }
         }
         
@@ -66,41 +63,58 @@ class ApplicantRegisterController extends Controller
                 // photo
                 'photo' => $applicant?->photo,
                 'applicant_id' => $applicant?->id,
-                'full_name_kh' => $applicant?->full_name_kh,
+
+                'first_name' => $applicant?->first_name,
+                'last_name' => $applicant?->last_name,
+
+                'latin_first_name' => $applicant?->latin_first_name,
+                'latin_last_name' => $applicant?->latin_last_name,
+
+
+                'job' => $applicant?->job,
+                'phone' => $applicant?->phone,
+
+
+
                 'gender' => $applicant?->gender,
                 'dob' => $applicant?->dob,
                 'major_degree_level_id' => $applicant?->major_degree_level_id ?? $majorDegreeLevels->first()->id,
                 'major_pricing_id' => $applicant?->major_pricing_id,
 
                 'shift_id' => $applicant?->shift_id ?? 1,
-                'father_name_kh' => $applicant?->details?->father_name_kh,
 
                 'high_school_name' => $applicant?->details?->high_school_name,
 
-                    'high_school_year' => $applicant?->details?->high_school_year,
-                    'diploma_no' => $applicant?->details?->diploma_no,
-                    'diploma_grade' => $applicant?->details?->diploma_grade,
-                    'identity_card_no' => $applicant?->details?->identity_card_no,
-                    'identity_card_photo' => $applicant?->details?->identity_card_photo,
-                    'high_school_diploma_image' => $applicant?->details?->high_school_diploma_image,
+
+                'high_school_year' => $applicant?->details?->high_school_year,
+                'diploma_grade' => $applicant?->details?->diploma_grade,
+                'identity_card_photo' => $applicant?->details?->identity_card_photo,
+                'high_school_diploma_image' => $applicant?->details?->high_school_diploma_image,
 
                 'school_id' => $applicant?->school_id ?? $schools->first()->id,
 
+
+
+                'father_first_name' => $applicant?->details?->father_first_name,
+                'father_last_name' => $applicant?->details?->father_last_name,
                 'father_phone' => $applicant?->details?->father_phone,
                 'father_job' => $applicant?->details?->father_job,
-                'mother_name_kh' => $applicant?->details?->mother_name_kh,
-                'mother_phone' => $applicant?->details?->mother_phone,
 
+
+
+                'mother_first_name' => $applicant?->details?->mother_first_name,
+                'mother_last_name' => $applicant?->details?->mother_last_name,
+                'mother_phone' => $applicant?->details?->mother_phone,
                 'mother_job' => $applicant?->details?->mother_job,
 
 
-            'emergency_phone' => $applicant?->details?->emergency_phone,
-            'pob_province' => $applicant?->details?->pob_province,
+                'pob_province' => $applicant?->details?->pob_province,
             'pob_district' => $applicant?->details?->pob_district,
             'pob_commune' => $applicant?->details?->pob_commune,
             'pob_village' => $applicant?->details?->pob_village,
-            'pob_address_detail' => $applicant?->details?->pob_address_detail,      
-            'current_province' => $applicant?->details?->current_province,
+                'pob_address_detail' => $applicant?->details?->pob_address_detail,
+
+                'current_province' => $applicant?->details?->current_province,
             'current_district' => $applicant?->details?->current_district,
             'current_commune' => $applicant?->details?->current_commune,
             'current_village' => $applicant?->details?->current_village,
@@ -128,7 +142,7 @@ class ApplicantRegisterController extends Controller
     public function save(Request $request)
     {
 
-        $step = $request->input('current_step', 0);
+        $step = $request->integer('current_step', 0);
 
         $userId = Auth::id() ?? $request->input('user_id');
 
@@ -142,128 +156,136 @@ class ApplicantRegisterController extends Controller
                     'email' => ['required', 'email', Rule::unique('users')->ignore($userId)],
                     'password' => $userId ? 'nullable|min:6' : 'required|min:6',
                 ]);
-
-
-                // 1. Create User
                 $tempName = explode('@', $request->email)[0];
                 $userData = ['name' => $tempName, 'email' => $request->email];
-
                 if ($request->filled('password')) {
                     $userData['password'] = Hash::make($request->password);
                 }
 
-                $user = User::updateOrCreate(['id' => $userId], $userData);
 
-                // if (!Auth::check()) Auth::login($user);
+                $user = User::updateOrCreate(
+                    [
+                        'id' => $userId
+                    ],
+                    $userData
+                );
 
                 if (!Auth::check()) {
                     Auth::login($user, true); // true = remember
                 }
                 $userId = $user->id;
-
-                // 2. 🔥 HERE: Create Blank Applicant Immediately
-                // បង្កើត Applicant ភ្លាមៗ ទោះបីមិនទាន់មានឈ្មោះក៏ដោយ
                 $applicant = Applicant::firstOrCreate(
                     ['user_id' => $userId],
                     [
                         'app_no' => 'APP-' . strtoupper(Str::random(8)),
                         'status' => 'draft',
-                        // Field ផ្សេងៗនឹងក្លាយជា NULL (ត្រូវប្រាកដថា DB ដាក់ nullable)
                     ]
                 );
                 $applicantId = $applicant->id;
             }
 
+
             // --- STEP 2: FILL APPLICANT INFO ---
-            // Update ទិន្នន័យនៅពេល User វាយបញ្ចូលឈ្មោះ
-            $shouldSaveApplicant = ($step === 1) || $request->filled('full_name_kh');
+            $shouldSaveApplicant = ($step === 1);
 
-            if ($applicantId && $shouldSaveApplicant) {
+            if ($shouldSaveApplicant) {
 
-                // 2Personal Info
- 
-                if ($step === 1) {
-                    $request->validate([
-                        'photo' => 'nullable|image|max:2048',
-                        'full_name_kh' => 'required',
-                        'full_name_en' => '',
 
-                        'gender' => 'required',
-                        'dob' => 'required|date',
+                // if ($step === 1) {
+                //     $request->validate([
+                //         'photo' => 'required|image|max:2048',
+                //         'first_name' => 'required',
+                //         'last_name' => 'required',
+                //         'latin_first_name' => 'required',
+                //         'latin_last_name' => 'required',
+                //         'job' => 'required',
+                //         'phone' => 'required',
+                //         'gender' => 'required',
+                //         'dob' => 'required|date',
+                //     ]);
+                // }
 
-                    ]);
-                }
 
                 $applicantData = [
                     'status' => $step === 2 ? 'pending' : 'draft',
                 ];
 
+                // Update តែអ្វីដែល User បញ្ជូនមក
+                if ($request->filled('first_name')) $applicantData['first_name'] = $request->first_name;
+                if ($request->filled('last_name')) $applicantData['last_name'] = $request->last_name;
+                if ($request->filled('latin_first_name')) $applicantData['latin_first_name'] = $request->latin_first_name;
+                if ($request->filled('latin_last_name')) $applicantData['latin_last_name'] = $request->latin_last_name;
+                if ($request->filled('job')) $applicantData['job'] = $request->job;
+                if ($request->filled('phone')) $applicantData['phone'] = $request->phone;
+                if ($request->filled('gender')) $applicantData['gender'] = $request->gender;
+                if ($request->filled('dob')) $applicantData['dob'] = $request->dob;
+                if ($request->filled('major_pricing_id')) $applicantData['major_pricing_id'] = $request->major_pricing_id;
+                if ($request->filled('major_degree_level_id')) $applicantData['major_degree_level_id'] = $request->major_degree_level_id;
+                if ($request->filled('shift_id')) $applicantData['shift_id'] = $request->shift_id;
+
 
                 // Handle photo upload
                 if ($request->hasFile('photo')) {
-                    $photoPath = $request->file('photo')->store('applicants/photos', 'public');
-                    $applicantData['photo'] = $photoPath;
+
+                    $oldPhoto = $applicant->photo ?? null;
+
+                    if ($oldPhoto && Storage::disk('public')->exists($oldPhoto)) {
+                        Storage::disk('public')->delete($oldPhoto);
+                    }
+
+                    $applicantData['photo'] = $request
+                        ->file('photo')
+                        ->store('applicants/photos', 'public');
                 }
 
-
-                // Update តែអ្វីដែល User បញ្ជូនមក
-                if ($request->filled('full_name_kh')) $applicantData['full_name_kh'] = $request->full_name_kh;
-                if ($request->filled('full_name_en')) $applicantData['full_name_en'] = $request->full_name_en;
-                if ($request->filled('gender')) $applicantData['gender'] = $request->gender;
-                if ($request->filled('dob')) $applicantData['dob'] = $request->dob;
-
-                if ($request->filled('major_pricing_id')) $applicantData['major_pricing_id'] = $request->major_pricing_id;
-
-
-                if ($request->filled('major_degree_level_id')) $applicantData['major_degree_level_id'] = $request->major_degree_level_id;
-                if ($request->filled('shift_id')) $applicantData['shift_id'] = $request->shift_id;
 
 
                 Applicant::where('id', $applicantId)->update($applicantData);
             }
 
+
             // --- STEP 3: DETAILS ---
             // ... (Logic នៅដដែល) ...
-            $shouldSaveDetails = ($step === 2) || $request->filled('father_name_kh');
+            $shouldSaveDetails = ($step === 2) || $request->filled('father_job');
 
             if ($applicantId && $shouldSaveDetails) {
-
-
                 $detailData = [];
                 // Parent Info 
-                if ($request->filled('father_name_kh')) $detailData['father_name_kh'] = $request->father_name_kh;
+                if ($request->filled('father_first_name')) $detailData['father_first_name'] = $request->father_first_name;
+                if ($request->filled('father_last_name')) $detailData['father_last_name'] = $request->father_last_name;
+
                 if ($request->filled('father_phone')) $detailData['father_phone'] = $request->father_phone;
-                if ($request->filled('father_job')) $detailData['father_job'] = $request->father_job;   
+                if ($request->filled('father_job')) $detailData['father_job'] = $request->father_job;
 
 
-                if ($request->filled('mother_name_kh')) $detailData['mother_name_kh'] = $request->mother_name_kh;
+                if ($request->filled('mother_first_name')) $detailData['mother_first_name'] = $request->mother_first_name;
+                if ($request->filled('mother_last_name')) $detailData['mother_last_name'] = $request->mother_last_name;
+
                 if ($request->filled('mother_phone')) $detailData['mother_phone'] = $request->mother_phone;
                 if ($request->filled('mother_job')) $detailData['mother_job'] = $request->mother_job;
 
 
-                if ($request->filled('emergency_phone')) $detailData['emergency_phone'] = $request->emergency_phone ?? '88888';
 
                 // Emergency Contact
                 if ($request->filled('high_school_name')) $detailData['high_school_name'] = $request->high_school_name;
                 if ($request->filled('high_school_year')) $detailData['high_school_year'] = $request->high_school_year;
-                if ($request->filled('diploma_no')) $detailData['diploma_no'] = $request->diploma_no; // can null
                 if ($request->filled('diploma_grade')) $detailData['diploma_grade'] = $request->diploma_grade; // a b c d e f
-                if ($request->filled('identity_card_no')) $detailData['identity_card_no']   = $request->identity_card_no; // ​ត្រូវបានដាក់លេខអត្តសញ្ញាណប័ណ្ណ
 
 
-                
+                // High School Diploma Image​ សញ្ញាបត្រ បាក់ឌុប
+                if ($request->hasFile('high_school_diploma_image')) {
+                    $diplomaImagePath = $request->file('high_school_diploma_image')->store('applicants/diplomas', 'public');
+                    $detailData['high_school_diploma_image'] = $diplomaImagePath;
+                }
+
+
                 // អត្តសញ្ញាណប័ណ្ណ
                 if ($request->hasFile('identity_card_photo')) {
                     $identityCardPhotoPath = $request->file('identity_card_photo')->store('applicants/identity_cards', 'public');
                     $detailData['identity_card_photo'] = $identityCardPhotoPath;
                 }
 
-                // High School Diploma Image​ សញ្ញាបត្រ បាក់ឌុប
-                if ($request->hasFile('high_school_diploma_image')) {
-                    $diplomaImagePath = $request->file('high_school_diploma_image')->store('applicants/diplomas', 'public');
-                    $detailData['high_school_diploma_image'] = $diplomaImagePath;
-                }   
-                
+
 
                 //  Place of Birth
                 if ($request->filled('pob_province')) $detailData['pob_province'] = $request->pob_province; 
@@ -304,12 +326,9 @@ class ApplicantRegisterController extends Controller
                                 
 
                             )
-                            // ->buttons([
-                            //     ['text' => 'មើលព័ត៌មានសិស្ស', 'url' => config('app.url') . "/students/{$student->id}"],
-                            // ])
-                            ->footer("✔️ ផ្ញើដោយប្រព័ន្ធ Student Management System")
-                            ->send();
 
+                        ->footer("✔️ ផ្ញើដោយប្រព័ន្ធ Student Management System")
+                        ->send();
                         // 2. System Notification (Database)
                         NotificationService::toAdmins()
                             ->title("🎓 ចុះឈ្មោះសិស្សថ្មី")

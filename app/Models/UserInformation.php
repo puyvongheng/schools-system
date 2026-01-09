@@ -9,14 +9,13 @@ use Illuminate\Http\UploadedFile; // បន្ថែម Class នេះ
 class UserInformation extends Model
 {
     use HasFactory;
-
     protected $table = 'user_information';
-
     protected $fillable = [
         'first_name',
         'last_name',
         'latin_first_name',
         'latin_last_name',
+        'profession',
         'gender',
         'dob',
         'avatar',
@@ -32,9 +31,9 @@ class UserInformation extends Model
         'created_at' => 'datetime:Y-m-d-H-i',
         'updated_at' => 'datetime:Y-m-d-H-i',
     ];
-
-
     protected $appends = ['full_name'];
+
+
     public function getFullNameAttribute()
     {
         return "{$this->first_name} {$this->last_name}";
@@ -83,12 +82,6 @@ class UserInformation extends Model
             $data['user_id'] = $userId;
         }
 
-        // Handle avatar
-        // if (!empty($data['avatar'])) {
-        //     $data['avatar'] = $data['avatar']->store('avatars', 'public');
-        // }
-
-        // --- 🛠 Handle avatar (Support both Upload & Copy Path) ---
         if (!empty($data['avatar'])) {
             if ($data['avatar'] instanceof UploadedFile) {
                 // ករណី Upload ថ្មីពី Form
@@ -105,20 +98,12 @@ class UserInformation extends Model
             }
         }
 
-
-        // Handle cover
         if (!empty($data['cover'])) {
             $data['cover'] = $data['cover']->store('covers', 'public');
         }
-
-        // Create user_info row
         $userInfo = self::create($data);
-
-        // Handle birth & current addresses
         foreach (['birth_address', 'current_address'] as $field) {
-
             if (!array_key_exists($field, $data)) continue;
-
             $value = $data[$field];
 
             if (is_string($value) && trim($value) !== '') {
@@ -133,7 +118,6 @@ class UserInformation extends Model
         }
 
         $userInfo->save();
-
         return $userInfo;
     }
 
@@ -141,6 +125,7 @@ class UserInformation extends Model
 
     public function updateForUser(array $data)
     {
+
         // Handle avatar upload / replace / remove
         if (array_key_exists('avatar', $data)) {
             if ($data['avatar']) {
@@ -157,6 +142,7 @@ class UserInformation extends Model
             }
         }
 
+
         // --- 🛠 Handle avatar (Support both Upload & Copy Path) ---
         if (!empty($data['avatar'])) {
             if ($data['avatar'] instanceof UploadedFile) {
@@ -166,14 +152,15 @@ class UserInformation extends Model
                 // ករណីបោះ Path មកពី Applicant (Copy file)
                 $oldPath = $data['avatar'];
                 $newPath = 'avatars/' . basename($oldPath);
-
                 if (Storage::disk('public')->exists($oldPath)) {
                     Storage::disk('public')->copy($oldPath, $newPath);
                     $data['avatar'] = $newPath;
                 }
             }
         }
-        
+
+
+
 
         if (array_key_exists('cover', $data)) {
             if ($data['cover']) {
@@ -204,8 +191,11 @@ class UserInformation extends Model
                 $this->{$field . '_id'} = (int) $value;
             } elseif (is_string($value) && !empty(trim($value))) {
                 // Create a new address record from string input
-                $address = Address::create([
+                $address = Address::firstOrCreate([
                     'name' => trim($value),
+
+
+
                     'address_line1' => trim($value),
                     'country' => 'Cambodia', // optional default
                     'is_default' => false,
@@ -223,4 +213,8 @@ class UserInformation extends Model
         $this->save();
         return $this;
     }
+
+
+
+    
 }

@@ -28,6 +28,8 @@ return new class extends Migration
             //mname
             $table->string('first_name')->nullable();
             $table->string('last_name')->nullable();
+
+
             $table->string('latin_first_name')->nullable();
             $table->string('latin_last_name')->nullable();
 
@@ -67,11 +69,14 @@ return new class extends Migration
             $table->foreignId('applicant_id')->constrained('applicants')->cascadeOnDelete();
 
             // Parent info--------------mather and father----------
-            $table->string('father_name_kh')->nullable();
+            $table->string('father_first_name')->nullable();
+            $table->string('father_last_name')->nullable();
             $table->string('father_phone')->nullable();
             $table->string('father_job')->nullable();
 
-            $table->string('mother_name_kh')->nullable();
+
+            $table->string('mother_first_name')->nullable();
+            $table->string('mother_last_name')->nullable();
             $table->string('mother_phone')->nullable();
             $table->string('mother_job')->nullable();
 
@@ -84,10 +89,12 @@ return new class extends Migration
             $table->string('diploma_no')->nullable()->comment('លេខសញ្ញាបត្រ');
             $table->string('diploma_grade', 2)->nullable()->comment('និទ្ទេស A, B, C...');
 
+
             // ID / Birth certificate
             $table->string('identity_card_no')->nullable()->comment('លេខអត្តសញ្ញាណប័ណ្ណ');
             $table->string('identity_card_photo')->nullable()->comment('រូបថតអត្តសញ្ញាណប័ណ្ណ');
             $table->string('high_school_diploma_image')->nullable()->comment('រូបថតសញ្ញាបត្រមធ្យមសិក្សា');
+
 
             // Place of birth
             $table->string('pob_province')->nullable();

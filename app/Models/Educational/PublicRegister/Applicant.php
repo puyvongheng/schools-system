@@ -18,13 +18,19 @@ class Applicant extends Model
     protected $fillable = [
         'user_id',
         'app_no',
-        'full_name_kh',
-        'full_name_en',
+        'first_name',
+        'last_name',
+        'latin_first_name',
+        'latin_last_name',
+        'job',
+        'note',
+
+
         'gender',
         'dob',
         'major_degree_level_id',
-        'phone',
         'major_pricing_id',
+        'phone',
         'shift_id',
         'photo',
         'status',

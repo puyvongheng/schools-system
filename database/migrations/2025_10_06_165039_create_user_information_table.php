@@ -41,10 +41,10 @@ return new class extends Migration
             $table->string('bank_account')->nullable();
             $table->string('bank_name')->nullable();
             $table->string('phone_number')->nullable(); // For Wing/TrueMoney
-            
             $table->timestamps();
         });
 
+        
         Schema::create('education_levels', function (Blueprint $table) {
             $table->id();
             $table->string('name')->comment('ឈ្មោះកម្រិតសិក្សា ឧ. Primary, High School, Bachelor, Master');
@@ -53,6 +53,7 @@ return new class extends Migration
             $table->foreignId('school_id')->nullable()->constrained('schools')->nullOnDelete()->comment('សាលាដែលស្ថិតក្នុងកម្រិតសិក្សានេះ');
             $table->timestamps();
         });
+
 
 
         if (!Schema::hasTable('user_information')) {
@@ -138,6 +139,28 @@ return new class extends Migration
 
             $table->timestamps();
         });
+
+
+        Schema::create('student_educations', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('student_id')->unique()->constrained()->cascadeOnDelete();
+            $table->string('high_school_name')->nullable();
+            $table->year('high_school_year')->nullable();
+            $table->string('diploma_no')->nullable();
+            $table->string('diploma_grade', 2)->nullable();
+            $table->timestamps();
+        });
+        
+
+        Schema::create('student_documents', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('student_id')->unique()->constrained()->cascadeOnDelete();
+            $table->string('identity_card_no')->nullable();
+            $table->string('identity_card_photo')->nullable();
+            $table->string('high_school_diploma_image')->nullable();
+            $table->timestamps();
+        });
+
 
 
 

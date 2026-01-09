@@ -11,9 +11,14 @@ use Illuminate\Support\Facades\DB; // ប្រើ Transaction
 use App\Models\Educational\{Student, AcademicYear,
     MajorPricing,
     StudentRegister,
+    StudentEducation,
+    StudentDocument
 };
-use App\Models\{UserInformation};
+use App\Models\{Address, UserInformation};
 use App\Models\Educational\{StudentParent, StudentEnrollment, StudentPayment};
+use Illuminate\Support\Facades\Storage;
+use App\Helpers\FileHelper;
+
 
 class AdminApplicantController extends Controller
 {
@@ -23,13 +28,10 @@ class AdminApplicantController extends Controller
         // 1. Optimize Query with Eager Loading
         $query = Applicant::query()
             ->with([
-            // 'majorDegreeLevel',       // major + degree
-
             'majorDegreeLevel.major', 
             'majorDegreeLevel.degreeLevel',
             'shift',
-             'user'
-            
+            'user'
             ]); 
 
 
@@ -124,70 +126,93 @@ class AdminApplicantController extends Controller
 
                 // 1. បើ Status ប្តូរទៅជា 'admitted' ហើយសិស្សនេះមិនទាន់មានទិន្នន័យក្នុង Table students
                 if ($request->status === 'verified' && $applicant->status !== ' ') {
-
-                    // A. បង្កើត User Information សម្រាប់សិស្ស
-                    // យើងប្រើ Function ជំនួយដើម្បីបំបែកឈ្មោះ (បើចាំបាច់) ឬដាក់ចូលត្រង់
-                    $userInfoData = [
-                        'first_name'       => $applicant->full_name_kh, // ដាក់ឈ្មោះពេញខ្មែរ
-                        'last_name'        => '',
-                        'latin_first_name' => $applicant->full_name_en, // ដាក់ឈ្មោះពេញអង់គ្លេស
-                        'latin_last_name'  => '',
-                        'gender'           => $applicant->gender,
-                        'dob'              => $applicant->dob,
-                        'phone'            => $applicant->phone ?? $applicant->details?->emergency_phone,
-                        // Copy រូបភាពពី Applicant ទៅ UserInfo (បើសិនរូបភាពនោះ Public)
-                        'avatar'           => $applicant->photo,
-                    ];
-
-                    // រៀបចំអាសយដ្ឋាន (Convert from detail columns to string for UserInformation logic)
-                    if ($applicant->details) {
-                        $d = $applicant->details;
-                        $userInfoData['birth_address'] = implode(', ', array_filter([$d->pob_address_detail ]));
-                        $userInfoData['current_address'] = implode(', ', array_filter([$d->current_address_detail]));
-                        
+                    $academicYear = AcademicYear::currentYear();
+                    if (!$academicYear) {
+                        throw new \Exception('No active academic year configured.');
                     }
 
+                    $avatar = FileHelper::copyToStudent(
+                        $applicant->photo,
+                        'avatars'
+                    );
 
-                    
+                    $userInfo = UserInformation::updateOrCreate(
+                        [
+                            'user_id' => $applicant->user_id, // unique key
+                        ],
+                        [
+                            'first_name'        => $applicant->first_name,
+                            'last_name'         => $applicant->last_name,
+                            'latin_first_name'  => $applicant->latin_first_name,
+                            'latin_last_name'   => $applicant->latin_last_name,
+                            'gender'            => $applicant->gender,
+                            'dob'               => $applicant->dob,
+                            'profession'        => $applicant->job,
+                            'phone'             => $applicant->phone,
+                            'avatar'            => $avatar,
 
-                    // enrollment info (academic year)
-                    
-               
 
-                    // បង្កើត UserInfo (ប្រើ createForUser ដែលបងមានស្រាប់ក្នុង Model)
-                    // $applicant->user_id គឺជា ID របស់ User account ដែលបានចុះឈ្មោះ
-                    $studentUserInfo = UserInformation::createForUser($applicant->user_id, $userInfoData);
+                        ]
+                    );
 
-                    // B. បង្កើត Student Record
-                    $student = Student::firstOrCreate(
+                    $birthAddress = Address::updateOrCreate(
+                        ['id' => $userInfo->birth_address_id],
+                        [
+                            'address_line1' => $applicant->details->pob_address_detail,
+                            'village'       => $applicant->details->pob_village,
+                            'commune'       => $applicant->details->pob_commune,
+                            'district'      => $applicant->details->pob_district,
+                            'province'      => $applicant->details->pob_province,
+                            'country'       => 'Cambodia',
+                        ]
+                    );
+                    $currentAddress = Address::updateOrCreate(
+                        ['id' => $userInfo->current_address_id],
+                        [
+                            'address_line1' => $applicant->details->current_address_detail,
+                            'village'       => $applicant->details->current_village,
+                            'commune'       => $applicant->details->current_commune,
+                            'district'      => $applicant->details->current_district,
+                            'province'      => $applicant->details->current_province,
+                            'country'       => 'Cambodia',
+                        ]
+                    );
+                    $userInfo->update([
+                        'birth_address_id'   => $birthAddress->id,
+                        'current_address_id' => $currentAddress->id,
+                    ]);
+
+
+
+
+
+                    $student = Student::updateOrCreate(
                         ['code' => $applicant->app_no],
                         [
-                            'user_information_id' => $studentUserInfo->id,
+                            'user_information_id' => $userInfo->id, //get id info
                             'school_id' => 1,
+                            'academic_year_id' => $academicYear->id,
                             'status' => 'active',
                         ]
                     );
 
 
 
-                    // major_pricing_id
-                    // Create Student Enrollment Record
+
+
+
+
                     if ($applicant->major_pricing_id) {
-
-                        $academicYear = AcademicYear::currentYear();
-
-                        if (!$academicYear) {
-                            throw new \Exception('No active academic year configured.');
-                        }
 
                         $studentEnrollment = StudentEnrollment::firstOrCreate(
                             [
-                                'student_id'       => $student->id,
+                                'student_id'       => $student->id, //get id studen 
                                 'academic_year_id' => $academicYear->id,
                             ],
+
                             [
+                                'year_level' => 1,
                                 'major_id'               => $applicant->major_id,
-                                'generation_id'          => $academicYear->generations,
                                 'major_degree_level_id'  => $applicant->major_degree_level_id,
                                 'major_pricing_id'       => $applicant->major_pricing_id,
                                 'shift_id'               => $applicant->shift_id,
@@ -195,9 +220,9 @@ class AdminApplicantController extends Controller
                             ]
                         );
 
-                        //  register student payment record
-                        $tuition_fee =MajorPricing::find($applicant->major_pricing_id)?->tuition_fee ?? 0;
 
+                        //  register student payment record
+                        $tuition_fee = MajorPricing::find($applicant->major_pricing_id)?->tuition_fee ?? 0;
                         $discount_type = MajorPricing::find($applicant->major_pricing_id)?->discount_type ?? null;
                         $discount_value = MajorPricing::find($applicant->major_pricing_id)?->discount_value ?? 0;
 
@@ -206,6 +231,7 @@ class AdminApplicantController extends Controller
                         } elseif ($discount_type === 'percent') {
                             $tuition_fee -= ($tuition_fee * $discount_value / 100);
                         }
+
 
                         StudentRegister::firstOrCreate(
                             [
@@ -218,29 +244,44 @@ class AdminApplicantController extends Controller
                                 'status'      => 'registered',
                             ]
                         );
-
-
-                        // StudentPayment::firstOrCreate(
-                        //     [
-                        //         'student_id'       => $student->id,
-                        //         'academic_year_id' => $academicYear->id,
-                        //     ],
-                        //     [
-                        //         'major_pricing_id' => $applicant->major_pricing_id,
-                        //         'total_amount'     => 0, 
-                        //         'paid_amount'      => 0,
-                        //         'due_amount'       => 0,
-                        //     ]
-                        // );
-
-
-
-
-
-
                     }
 
-                    //regiser 
+                    if ($applicant->details) {
+
+
+
+                        StudentEducation::updateOrCreate(
+                            [
+                                'student_id' => $student->id,
+                            ],
+                            [
+                                'high_school_name' => $applicant->details->high_school_name,
+                                'high_school_year' => $applicant->details->high_school_year,
+                                'diploma_no'       => $applicant->details->diploma_no,
+                                'diploma_grade'    => $applicant->details->diploma_grade,
+                            ]
+                        );
+
+                        $identityCardPhoto = FileHelper::copyToStudent(
+                            $applicant->details->identity_card_photo,
+                            'students/identity_cards'
+                        );
+                        $diplomaImage = FileHelper::copyToStudent(
+                            $applicant->details->high_school_diploma_image,
+                            'students/diplomas'
+                        );
+
+                        StudentDocument::updateOrCreate(
+                            [
+                                'student_id' => $student->id,
+                            ],
+                            [
+                                'identity_card_no'           => $applicant->details->identity_card_no,
+                                'identity_card_photo'       => $identityCardPhoto,
+                                'high_school_diploma_image' => $diplomaImage,
+                            ]
+                        );
+                    }
 
 
 
@@ -250,31 +291,33 @@ class AdminApplicantController extends Controller
                     // C. បង្កើតទិន្នន័យអាណាព្យាបាល (Parents)
                     if ($applicant->details) {
                         // --- 1. ឪពុក (Dad) ---
-                        if ($applicant->details->father_name_kh) {
-                            $dadInfo = UserInformation::firstOrCreate([
-                                'first_name' => $applicant->details->father_name_kh,
+                        if ($applicant->details->father_first_name) {
+                            $dadInfo = UserInformation::updateOrCreate([
+                                'first_name' => $applicant->details->father_first_name,
+                                'last_name' => $applicant->details->father_last_name,
+                                'profession'      => $applicant->job,
                                 'phone'      => $applicant->details->father_phone,
                                 'gender'     => 'male',
-                                // 'job'     => $applicant->details->father_job // បើ UserInfo មាន field job ចាំដាក់
                             ]);
-
-                            StudentParent::create([
+                            StudentParent::updateOrCreate([
                                 'student_id'          => $student->id,
                                 'user_information_id' => $dadInfo->id,
                                 'type'                => 'dad'
                             ]);
                         }
-
                         // --- 2. ម្តាយ (Mom) ---
-                        if ($applicant->details->mother_name_kh) {
-                            $momInfo = UserInformation::firstOrCreate([
-                                'first_name' => $applicant->details->mother_name_kh,
+                        if ($applicant->details->mother_first_name) {
+                            $momInfo = UserInformation::updateOrCreate([
+                                'first_name' => $applicant->details->mother_first_name,
+                                'last_name' => $applicant->details->mother_last_name,
+                                'profession'    => $applicant->mother_job,
+
                                 'phone'      => $applicant->details->mother_phone,
                                 'gender'     => 'female',
-                                // 'job'     => $applicant->details->mother_job
                             ]);
 
-                            StudentParent::create([
+
+                            StudentParent::updateOrCreate([
                                 'student_id'          => $student->id,
                                 'user_information_id' => $momInfo->id,
                                 'type'                => 'mom'
@@ -282,8 +325,6 @@ class AdminApplicantController extends Controller
                         }
                     }
                 }
-
-
 
 
                 // 2. Update Status ចុងក្រោយ
@@ -312,26 +353,47 @@ class AdminApplicantController extends Controller
             return redirect()->back()->with('error', 'Only rejected applicants can be deleted.');
         }
 
+
+
+
         DB::transaction(function () use ($applicant) {
 
-            // 1️⃣ Delete related StudentParent records if user exists
-            if ($applicant->user) {
-                // Delete parents linked to user info
-                StudentParent::where('student_id', $applicant->user->student?->id)->delete();
 
-                // Delete the user information itself
-                $applicant->user->delete();
+
+            // 🗑️ 1. DELETE FILES FIRST (IMPORTANT)
+            if ($applicant->photo) {
+                Storage::disk('public')->delete($applicant->photo);
             }
 
-            // 2️⃣ Delete applicant details
             if ($applicant->details) {
-                $applicant->details->delete();
+                foreach (
+                    [
+                        'identity_card_photo',
+                        'high_school_diploma_image'
+                    ] as $field
+                ) {
+                    if ($applicant->details->$field) {
+                        Storage::disk('public')->delete($applicant->details->$field);
+                    }
+                }
             }
 
-            // 3️⃣ Delete the applicant record itself
+            if ($applicant->payment?->receipt_image) {
+                Storage::disk('public')->delete($applicant->payment->receipt_image);
+            }
+            if ($applicant->user) {
+                $hasUserInformation = $applicant->user->userInformation !== null;
+                $hasStudent         = $applicant->user->student !== null;
+                $hasTeacher         = $applicant->user->teacher !== null;
+                if (!$hasUserInformation && !$hasStudent && !$hasTeacher) {
+                    $applicant->user->delete();
+                }
+            }
+
+            optional($applicant->details)->delete();
+            // optional($applicant->user)->delete();
             $applicant->delete();
         });
-
         return redirect()->back()->with('success', 'Rejected applicant and related data deleted successfully!');
     }
 }

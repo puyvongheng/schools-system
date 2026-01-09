@@ -33,6 +33,7 @@
                                     password</span>
                             </a-form-item>
                         </a-col>
+                       <Captcha @verified="onCaptchaVerified" @failed="onCaptchaFailed" />
                     </a-row>
                 </div>
 
@@ -70,41 +71,41 @@
                                         </a-col> -->
 
                                <a-col :span="12">
-                                    <a-form-item label="នាមត្រកូល" name="full_name_kh" :rules="[
+                                   <a-form-item label="first_name" name="first_name" :rules="[
                                         { required: true, message: 'សូមបញ្ចូលឈ្មោះជាភាសាខ្មែរ' },
                                         {
                                             pattern: /^[\u1780-\u17D3\s]+$/,
                                             message: 'អនុញ្ញាតតែអក្សរខ្មែរ ប៉ុណ្ណោះ (គ្មានលេខ)'
                                         }
                                     ]">
-                                        <a-input v-model:value="form.full_name_kh" size="large" />
+                                       <a-input v-model:value="form.first_name" size="large" />
                                     </a-form-item>
                                 </a-col>
-
-
-
+  
                             <a-col :span="12">
-                                   <a-form-item label="នាម" name="full_name_kh" :rules="[
+                                   <a-form-item label="last_name" name="last_name" :rules="[
                                         { required: true, message: 'សូមបញ្ចូលឈ្មោះជាភាសាខ្មែរ' },
                                         {
                                             pattern: /^[\u1780-\u17D3\s]+$/,
                                             message: 'អនុញ្ញាតតែអក្សរខ្មែរ ប៉ុណ្ណោះ (គ្មានលេខ)'
                                         }
                                     ]">
-                                        <a-input v-model:value="form.full_name_kh" size="large" />
+                                       <a-input v-model:value="form.last_name" size="large" />
                                     </a-form-item>
                             </a-col>
 
 
+
                             <a-col :span="12">
-                                <a-form-item label="នាមត្រកូល (EN)" name="full_name_en" :rules="[
+                                   <a-form-item label="latin_first_name" name="latin_first_name" :rules="[
                                         { required: true, message: 'Please enter full name in English' },
                                         {
                                             pattern: /^[A-Z\s]+$/,
                                             message: 'Use ENGLISH CAPITAL LETTERS only (A–Z)'
                                         }
                                     ]">
-                                        <a-input v-model:value="form.full_name_en" size="large" @input="toUppercaseEN"
+                                       <a-input v-model:value="form.latin_first_name" size="large"
+                                            @input="toUppercaseEN"
                                             placeholder="FULL NAME IN ENGLISH" />
                                     </a-form-item>
                             </a-col>
@@ -113,14 +114,15 @@
    
 
                             <a-col :span="12">
-                                <a-form-item label="នាម (EN)" name="full_name_en" :rules="[
+                                   <a-form-item label="latin_last_name" name="latin_last_name" :rules="[
                                         { required: true, message: 'Please enter full name in English' },
                                         {
                                             pattern: /^[A-Z\s]+$/,
                                             message: 'Use ENGLISH CAPITAL LETTERS only (A–Z)'
                                         }
                                     ]">
-                                        <a-input v-model:value="form.full_name_en" size="large" @input="toUppercaseEN"
+                                       <a-input v-model:value="form.latin_last_name" size="large"
+                                            @input="toUppercaseEN"
                                             placeholder="FULL NAME IN ENGLISH" />
                                     </a-form-item>
                             </a-col>
@@ -234,22 +236,24 @@
                             <a-card  >
                                <a-divider style="border-color: #7cb305" dashed>ឳពុក</a-divider>
                                     <a-col :span="24">
-                                   <a-form-item label="ឈ្មោះ" required
-                                                name="father_name_kh" :rules="[{ required: true }]"
-                                                >
-                                                <a-input v-model:value="form.father_name_kh" size="large" />
-                                            </a-form-item>
+                                   <a-form-item label="father_first_name" required name="father_first_name"
+                                        :rules="[{ required: true }]">
+                                        <a-input v-model:value="form.father_first_name" size="large" />
+                                    </a-form-item>
+
+                                    <a-form-item label="father_last_name" required name="father_last_name"
+                                        :rules="[{ required: true }]">
+                                        <a-input v-model:value="form.father_last_name" size="large" />
+                                    </a-form-item>
                                         </a-col>
                                         <a-col :span="24">
-                                   <a-form-item label="មុខរបរ"
-                                            name="father_job" :rules="[{ required: true }]"
-                                        >
-                                            <a-input v-model:value="form.father_job" size="large" />
-                                        </a-form-item>
+                                   <a-form-item label="មុខរបរ" name="father_job" :rules="[{ required: true }]">
+                                        <a-input v-model:value="form.father_job" size="large" />
+                                    </a-form-item>
                                         </a-col>
                                         <a-col :span="24">
                                    <a-form-item label="លេខទូរស័ព្ទ" name="father_phone" :rules="[{ required: true }]">
-                                        <a-input v-model:value="form.father_phone" size="large" prefix="+855"
+                                       <a-input v-model:value="form.father_phone" size="large" prefix="+855"
                                             placeholder="69717070" allow-clear
                                             @input="form.father_phone = form.father_phone.replace(/[^0-9]/g, '').replace(/^0+/, '')" />
                                     </a-form-item>
@@ -269,15 +273,18 @@
 
 
 
+                       <a-form-item label="ឈ្មោះ" name="mother_first_name" :rules="[{ required: true }]">
+                                    <a-input v-model:value="form.mother_first_name" size="large" />
+                                </a-form-item>
 
 
 
-      
 
-            <a-form-item label="ឈ្មោះ"
-                                name="mother_name_kh" :rules="[{ required: true }]">
-                                <a-input v-model:value="form.mother_name_kh" size="large" />
-                            </a-form-item>
+
+                          <a-form-item label="ឈ្មោះ" name="mother_last_name" :rules="[{ required: true }]">
+                                    <a-input v-model:value="form.mother_last_name" size="large" />
+                                </a-form-item>
+
 
 
                              <a-form-item label="មុខរបរ"
@@ -337,6 +344,7 @@
 
                             <!-- make to option slect  -->
 
+ 
                             <a-form-item label="Diploma Grade/និទ្ទេស"
                                 name="diploma_grade" :rules="[{ required: true }]">
                                 <a-select v-model:value="form.diploma_grade" size="large" placeholder="Select Grade">
@@ -347,10 +355,7 @@
                                     <a-select-option value="F">F</a-select-option>
                                 </a-select>
                             </a-form-item>
-                          
-                            <a-form-item label="Diploma No./លេខសញ្ញាបត្រ">
-                                <a-input v-model:value="form.diploma_no" size="large" />
-                            </a-form-item>
+
 
 
 
@@ -590,6 +595,7 @@
                     </a-row>
                 </div>
 
+
                 <div class="flex justify-between mt-8 pt-4 border-t border-gray-100">
 
                     <a-button v-if="current > 0" @click="current--" size="large">
@@ -598,12 +604,13 @@
                     <div v-else></div>
 
                     <a-space>
-                        <a-button v-if="form.user_id && current < 2" type="dashed" size="large" @click="saveData(false)"
+                       <a-button v-if="form.user_id && current < 3" type="dashed" size="large" @click="saveData(false)"
                             :loading="loading">
                             Sync Update
                         </a-button>
 
-                        <a-button type="primary" html-type="submit" :loading="loading" size="large">
+                      <a-button type="primary" html-type="submit" :loading="loading" size="large"
+                            :disabled="current === 0 && !isCaptchaVerified">
                             {{ current === 2 ? 'Finish Registration' : 'Next Step' }}
                         </a-button>
                     </a-space>
@@ -612,7 +619,6 @@
             </a-form>
         </a-card>
    </a-layout>
-
 
 </template>
 
@@ -629,12 +635,21 @@
 </style>
 
 <script setup>
+
     import { ref, reactive, onMounted , computed } from 'vue'
     import axios from 'axios'
     import { message } from 'ant-design-vue'
     import ImageUploader from '@/Pages/ImageUploader.vue';
     import LocationSelector from '@/Pages/LocationSelector.vue';
+    import Captcha from '@/Pages/components/captcha/captcha.vue'
+    const isCaptchaVerified = ref(false)
+    const onCaptchaVerified = () => {
+        isCaptchaVerified.value = true
+    }
 
+    const onCaptchaFailed = () => {
+        isCaptchaVerified.value = false
+    }
 
 
 
@@ -672,26 +687,10 @@
         existingData: Object,
         initialStep: Number,
         dropdowns: Object,
-
     })
 
     import dayjs from 'dayjs'
 
-
-
-
-    const validateAge17 = (_, value) => {
-        if (!value) return Promise.reject('សូមជ្រើសរើសថ្ងៃកំណើត')
-
-        const today = dayjs()
-        const age = today.diff(dayjs(value), 'year')
-
-        if (age < 17) {
-            return Promise.reject('ត្រូវមានអាយុយ៉ាងតិច ១៧ ឆ្នាំ')
-        }
-
-        return Promise.resolve()
-    }
 
 
 
@@ -704,11 +703,7 @@
 
 
 
-
-
     const dropdowns = props.dropdowns || {}
-
-
     const form = reactive({
         // ID Fields
         user_id: null,
@@ -720,25 +715,32 @@
 
         // Step 1 step personal info    
         photo: null,
-        full_name_kh: '',
-        gender: 'male',
+        first_name: '',
+        last_name: '',
+        latin_first_name: '',
+        latin_last_name: '',
+        job: '',
         dob: '',
+
+        gender: 'male',
         major_degree_level_id: 1,
         shift_id: null,
         major_pricing_id: 1,
 
-        // Step 2 setp background info
-        // father
-        father_name_kh: '',
+        father_first_name: '',
+        father_last_name: '',
+
         father_job: '',
         father_phone: '',
         // mother
-        mother_name_kh: '',
+        mother_first_name: '',
+        mother_last_name: '',
         mother_job: '',
         mother_phone: '',
 
 
         // upladed files
+        high_school_name: '',
         high_school_diploma_image: null,
         high_school_year: null,
         id_card_image: null,
@@ -759,25 +761,17 @@
         current_address_detail: '',
 
 
-        // guardian 
 
-
-        high_school_name: ''
     })
 
     // 3. Load Data
     onMounted(() => {
         if (props.existingData) {
             Object.assign(form, props.existingData)
-            form.password = '' // Security: Clear password
-
-
-            // 2. 🔥 FIX: ដោះស្រាយរឿង Preview រូបភាព
+            form.password = '' 
             if (props.existingData.photo) {
                 // បង្កើត Full URL សម្រាប់ Preview (ត្រូវប្រាកដថាបាន run 'php artisan storage:link')
                 avatarPreview.value = '/storage/' + props.existingData.photo;
-
-        
             }
             if(props.existingData.identity_card_photo){
                 previewIdentityCard.value = '/storage/' + props.existingData.identity_card_photo;
@@ -792,16 +786,12 @@
         }
     })
 
-    // 4. Main Function: Save Data
-    // ក្នុង <script setup>
+
 
     const saveData = async (isNextStep = false) => {
         loading.value = true
         try {
-            // 🔥 FIX: ប្រើ FormData ដើម្បីផ្ញើ File បាន
             const formData = new FormData()
-
-            // Loop យកទិន្នន័យទាំងអស់ពី form ដាក់ចូល FormData
             for (const key in form) {
                 // ពិនិត្យកុំឱ្យបញ្ជូនតម្លៃ null ឬ undefined
                 if (form[key] !== null && form[key] !== undefined) {
@@ -820,11 +810,9 @@
             // Update IDs to track updates
             if (res.data.user_id) form.user_id = res.data.user_id
             if (res.data.applicant_id) form.applicant_id = res.data.applicant_id
-
             if (!isNextStep) {
                 message.success('Data synced successfully!')
             }
-
             return true
         } catch (err) {
             console.error(err)
@@ -846,8 +834,7 @@
                 current.value++
             } else {
                 message.success("Registration Completed! Status: Pending")
-                // Optional: Redirect
-                // window.location.href = '/dashboard';
+
             }
         }
     }

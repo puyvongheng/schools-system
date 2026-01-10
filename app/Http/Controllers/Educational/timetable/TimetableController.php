@@ -90,8 +90,8 @@ class TimetableController extends Controller
                 'name' => $t->userInformation->first_name . ' ' . $t->userInformation->last_name,
             ]),
             'rooms'     => Room::select('id', 'name')->get(),
-            'academic_years' => AcademicYear::latest('id')->get(['id', 'name']),
-            'generations' => Generation::latest('id')->get(['id', 'name']),
+            'academic_years' => AcademicYear::latest('id')->get(['id', 'name', 'generations']),
+            // 'generations' => Generation::latest('id')->get(['id', 'name']),
             'shifts' => StudyShift::select('id', 'name_kh')->get(),
             'subjects' => Subject::select('id', 'name')->get(),
         ];
@@ -190,7 +190,7 @@ class TimetableController extends Controller
 
                 // ជំនាន់
                 'generation_id'    => $request->input('generation_id', null),
-                'generation_name' => $request->input('generation_id') ? Generation::find($request->generation_id)?->name : '-',
+                'generation_name' => $request->input('generation_id') ? AcademicYear::find($request->generation_id)?->name : '-',
 
                 // ឆ្នាំ
                 'year_level'       => $request->input('year_level', null),
@@ -304,7 +304,7 @@ class TimetableController extends Controller
                 'shift_name' => $request->input('shift_id') ? StudyShift::find($request->shift_id)?->name_kh : '-',
                 // ជំនាន់
                 'generation_id'    => $request->input('generation_id', null),
-                'generation_name' => $request->input('generation_id') ? Generation::find($request->generation_id)?->name : '-',
+                'generation_name' => $request->input('generation_id') ? AcademicYear::find($request->generation_id)?->name : '-',
                 // ឆ្នាំ
                 'year_level'       => $request->input('year_level', null),
             ],
@@ -372,7 +372,7 @@ class TimetableController extends Controller
             'subject_id'       => 'required|exists:subjects,id', // គួរតែមាន Subject ផង
             'batch'            => 'nullable|integer',
             'year_level'       => 'required|in:1,2,3,4',
-            'generation_id'    => 'required|exists:generations,id',
+            'generation_id'    => 'required|exists:academic_years,id',
 
         ]);
 

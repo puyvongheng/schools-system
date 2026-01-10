@@ -101,13 +101,6 @@ class WalletController extends Controller
 
 
 
-
-
-    /**
-     * Generate KHQR for wallet top-up
-     * Route: POST /api/wallet/topup
-     */
-
     public function generateTopupQr(Request $request)
     {
         try {
@@ -209,16 +202,7 @@ class WalletController extends Controller
 
 
 
-            // EXPIRED
-            // if ($khqr->expires_at < now() && $khqr->status !== 'success') {
-            //     $khqr->update(['status' => 'expired']);
-            //     return response()->json([
-            //         "status" => "EXPIRED",
-            //         "message" =>   $status
-            //     ]);
-            // }
-
-
+       
     
             if ($status === "PAID") {
                 DB::transaction(function () use ($khqr) {
@@ -256,29 +240,6 @@ class WalletController extends Controller
                     "message" => "Top-up success"
                 ]);
             }
-
-
-
-            // ============ EXPIRED (From KHQR API) ============
-            // if ($status === "EXPIRED") {
-
-            //     $khqr->update(['status' => 'expired']);
-
-            //     return response()->json([
-            //         "status" => "EXPIRED",
-            //         "message" => "QR EXPIRED"
-            //     ]);
-            // }
-
-            // if ($status === "FAILED" || $status === "ERROR") {
-
-            //     $khqr->update(['status' => 'failed']);
-
-            //     return response()->json([
-            //         "status" => "FAILED",
-            //         "message" => "Payment failed"
-            //     ]);
-            // }
 
 
 

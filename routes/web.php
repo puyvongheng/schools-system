@@ -6,8 +6,6 @@ use Illuminate\Support\Facades\Auth;
 
 
 Route::get('/dashboard/students', [\App\Http\Controllers\Dashboard\DashboardStudentController::class, 'index'])->name('dashboard.students');
-
-
 Route::get('/dashboard', [\App\Http\Controllers\Dashboard\DashboardController::class, 'index'])->middleware(['auth', 'role:Admin|Teacher'])->name('dashboard');
 
 
@@ -20,25 +18,19 @@ Route::get('/', function () {
             'canRegister' => Route::has('register'),
         ]);
     }
-
     /** @var \App\Models\User $user */
     $user = Auth::user();
-
     return match (true) {
         method_exists($user, 'student') && $user->student()->exists() => redirect()->route('dashboard.students'),
         method_exists($user, 'hasRole') && $user->hasRole('Admin') => redirect()->route('dashboard'),
 
         // method_exists($user, 'hasRole') && $user->hasRole('Teacher') => redirect()->route('dashboard'),
-
         default => redirect()->route('register.index'),
     };
 });
 
 
 
-Route::middleware(['auth', 'capacity'])->group(function () {
-    Route::get('/my_register', fn() => Inertia::render('Educational/Home_studen'))->name('student.home');
-});
 
 
 require __DIR__ . '/index/err.php';
@@ -93,9 +85,6 @@ Route::middleware(['auth', 'role:Admin'])->group(function () {
     Route::delete('/sessions', [\App\Http\Controllers\SessionController::class, 'clearAll']); // optional
     Route::get('/LoginHistory', [\App\Http\Controllers\SessionController::class, 'LoginHistory']);
     Route::get('/system/control', fn() => Inertia::render('System/SystemControl'));
-
-
-
 
     // Load all settings
     Route::get('/system/settings', [\App\Http\Controllers\SystemController::class, 'settings']);

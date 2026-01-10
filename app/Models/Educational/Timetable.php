@@ -51,7 +51,7 @@ class Timetable extends Model
 
     public function generation()
     {
-        return $this->belongsTo(\App\Models\Educational\Generation::class, 'generation_id');
+        return $this->belongsTo(\App\Models\Educational\AcademicYear::class, 'generation_id');
     }
 
 

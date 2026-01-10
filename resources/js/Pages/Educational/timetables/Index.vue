@@ -302,11 +302,19 @@ import { popup } from "leaflet";
                             <a-select placeholder="academic_years" v-model:value="filter.academic_years_id" allow-clear
                                 style="width: 100px;">
                                 <a-select-option v-for="a in academic_years" :key="a.id" :value="a.id">
-                                    {{ a.name }}
+                                   {{ a.name }}
                                 </a-select-option>
                             </a-select>
                         </a-form-item>
 
+                      <a-form-item label="generations" required name="generation_id">
+                            <a-select placeholder="academic_years" v-model:value="filter.generation_id" allow-clear
+                                style="width: 100px;">
+                                <a-select-option v-for="a in academic_years" :key="a.id" :value="a.id">
+                                    {{ a.generations }}
+                                </a-select-option>
+                            </a-select>
+                        </a-form-item>
                         {{ filter.academic_years_id }}
 
                       <!-- Semester -->
@@ -338,13 +346,14 @@ import { popup } from "leaflet";
       
                       <!-- generations -->
 
-                <a-form-item label="Generation" required name="generation_id">
+                      <!-- <a-form-item label="Generation" required name="generation_id">
                     <a-select placeholder="Generation" v-model:value="filter.generation_id" allow-clear style="width: 100px;">
                     <a-select-option v-for="g in generations" :key="g.id" :value="g.id">
                         {{ g.name }}
                     </a-select-option>
                     </a-select>
-                </a-form-item>
+         </a-form-item> -->
+
 
                       <a-form-item label="ឆ្នាំ" required  name="year_level">
                             <a-radio-group v-model:value="filter.year_level" button-style="solid" class="w-full">
@@ -516,14 +525,24 @@ import { popup } from "leaflet";
                         </a-form-item>
 
 
-                        <a-form-item label="Generation" required name="generation_id">
+                     <!-- <a-form-item label="Generation" required name="generation_id">
                             <a-select placeholder="Generation" v-model:value="form.generation_id" allow-clear
                                 style="width: 100px;">
                                 <a-select-option v-for="g in generations" :key="g.id" :value="g.id">
                                     {{ g.name }}
                                 </a-select-option>
                             </a-select>
+                     </a-form-item> -->
+
+                        <a-form-item label="generations" required name="generation_id">
+                            <a-select placeholder="academic_years" v-model:value="form.generation_id" allow-clear
+                                style="width: 100px;">
+                                <a-select-option v-for="a in academic_years" :key="a.id" :value="a.id">
+                                    {{ a.generations }}
+                                </a-select-option>
+                            </a-select>
                         </a-form-item>
+
 
                         <a-form-item label="ឆ្នាំ" required name="year_level">
                             <a-radio-group v-model:value="form.year_level" button-style="solid" class="w-full">
@@ -594,6 +613,14 @@ import { popup } from "leaflet";
                         <a-select v-model:value="form.academic_year_id" style="width: 150px;">
                             <a-select-option v-for="a in academic_years" :key="a.id" :value="a.id">
                                 {{ a.name }}
+                            </a-select-option>
+                        </a-select>
+                    </a-form-item>
+                   <a-form-item label="generations" required name="generation_id">
+                        <a-select placeholder="academic_years" v-model:value="form.generation_id" allow-clear
+                            style="width: 100px;">
+                            <a-select-option v-for="a in academic_years" :key="a.id" :value="a.id">
+                                {{ a.generations }}
                             </a-select-option>
                         </a-select>
                     </a-form-item>

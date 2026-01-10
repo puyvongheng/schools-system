@@ -16,11 +16,6 @@ Route::middleware('auth:sanctum')->group(function () {
 
 
 
-use Illuminate\Http\Request;
-
-
-
-
 use App\Http\Controllers\TelegramWebhookController;
 Route::post('/telegram/webhook', [TelegramWebhookController::class, 'handle']);
 Route::get('/payment-methods', function () {

@@ -7,6 +7,7 @@ namespace App\Models\Educational;
 use App\Models\Educational\Student;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use App\Models\Educational\MajorDegreeLevel;
 
 class StudentEnrollment extends Model
 {
@@ -18,22 +19,26 @@ class StudentEnrollment extends Model
         'generation_id',
         'major_id',
         'major_pricing_id',
+        'major_degree_level_id',
         'shift_id',
         'year_level',
-        'student_type',
-        'level_type',
+        // 'student_type',
+        // 'level_type',
         'level_value',
         'status',
-        'total_credits',
-        'total_tuition',
-        'is_current',
+        // 'total_credits',
+        // 'total_tuition',
+        // 'is_current',
     ];
 
     public function generation()
     {
-        return $this->belongsTo(Generation::class, 'generation_id');
+        return $this->belongsTo(AcademicYear::class, 'generation_id');
     }
-        
+    public function majorDegreeLevel()
+    {
+        return $this->belongsTo(MajorDegreeLevel::class);
+    }
 
     public function academicYear()
     {

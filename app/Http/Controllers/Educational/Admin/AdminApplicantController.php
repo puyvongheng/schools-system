@@ -33,23 +33,16 @@ class AdminApplicantController extends Controller
             'shift',
             'user'
             ]); 
-
-
-        // 2. Advanced Search (Name, Phone, Email, App No)
         $query->when($request->search, function ($q, $search) {
             $q->where(function ($subQ) use ($search) {
-                // ឆែកក្នុង Table applicants (ប្រាកដថាមាន phone ក្នុង DB សិន)
                 $subQ->where('full_name_kh', 'like', "%{$search}%")
                     ->orWhere('full_name_en', 'like', "%{$search}%")
                     ->orWhere('app_no', 'like', "%{$search}%")
-                ; // នឹងដើរពេលបង migrate រួច
-
-                // ឆែក email ក្នុង Table users តាមរយៈ Relationship
+                ; 
                 $subQ->orWhereHas('user', function ($userQ) use ($search) {
                     $userQ->where('email', 'like', "%{$search}%");
                 });
 
-                // បើបងចង់ឆែក phone របស់ឪពុកម្ដាយក្នុង ApplicantDetail ទៀត ក៏បាន៖
                 $subQ->orWhereHas('details', function ($detailQ) use ($search) {
                     $detailQ->where('father_phone', 'like', "%{$search}%")
                         ->orWhere('mother_phone', 'like', "%{$search}%");

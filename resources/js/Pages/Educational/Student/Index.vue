@@ -842,7 +842,7 @@
                                 style="width: 100%" @change="val => filters.generation_id = val">
                                 <a-select-option v-for="generation in dropdowns.generations" :key="generation.id"
                                     :value="generation.id">
-                                    {{ generation.name }}
+                                   {{ generation.generations }}
                                 </a-select-option>
                             </a-select>
                         </a-form-item>
@@ -1128,18 +1128,20 @@
                       <a-typography-text type="secondary"> ឆ្នាំ</a-typography-text> {{ record.latest_enrollment.year_level }}
         
               <br>            
-                <a-typography-text type="secondary"> ជមនាន់</a-typography-text>{{ record.latest_enrollment.generation.name }}
+           <a-typography-text type="secondary"> ជមនាន់</a-typography-text>
+
+                        {{ record.latest_enrollment.generation?.generations }}
+
 
                       <br>
 
                       <a-typography-text type="secondary"> វេនសិក្សា</a-typography-text>{{ record.latest_enrollment.shift.name_kh }}
                     </span>
                     <span v-else>-</span>
+
                 </template>
             </a-table-column>
 
-
-   
 
 
             <a-table-column :title="$t('gender')"

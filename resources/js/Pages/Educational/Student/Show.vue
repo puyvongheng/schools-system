@@ -14,9 +14,7 @@
     import StudentTuitionManager from './StudentTuitionManager.vue'
     import StudentForm from './StudentForm.vue'
 
-    // --------------------
-    // ✅ PROPS FROM CONTROLLER (Inertia)
-    // --------------------
+
     const props = defineProps({
         student: Object,
         profile: Object,
@@ -30,9 +28,7 @@
     // --------------------
     const activeKey = ref('1')
 
-    // --------------------
-    // 🖨 Print PDF
-    // --------------------
+
     const printProfile = () => {
         if (props.student?.id) {
             window.open(`/students/${props.student.id}/profile-pdf`, '_blank')
@@ -101,12 +97,7 @@
             </template>
         </Card>
 
-        <br />
 
-      <pre>
-                            {{ profile
-                            }}
-                           </pre>
         <div v-if="student" class="max-w-5xl mx-auto space-y-6">
 
             <!-- 👤 Basic Info -->
@@ -190,14 +181,17 @@
                                         <Descriptions.Item label="សញ្ញាបត្រ">
                                             <a-image v-if="student?.document?.high_school_diploma_image"
                                                 :src="`/storage/${student.document.high_school_diploma_image}`"
-                                                width="200" height="200" />
+                                               style="width: 200px; height: 150px; object-fit: cover;" />
                                             <span v-else class="text-gray-400">
                                                 មិនទាន់ upload
                                             </span>
 
+                                      </Descriptions.Item>
+
+                                        <Descriptions.Item label="អត្តសញ្ញាណប័ណ្ណ">
                                             <a-image v-if="student?.document?.identity_card_photo"
-                                                :src="`/storage/${student.document.identity_card_photo}`" width="200"
-                                                height="200" />
+                                               :src="`/storage/${student.document.identity_card_photo}`"
+                                                style="width: 200px; height: 150px; object-fit: cover;" />
                                             <span v-else class="text-gray-400">
                                                 មិនទាន់ upload
                                             </span>

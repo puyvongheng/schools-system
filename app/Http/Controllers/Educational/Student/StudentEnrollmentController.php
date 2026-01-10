@@ -11,7 +11,6 @@ use App\Models\Educational\{
     StudentEnrollment,
     DegreeLevel,
     Major,
-    Generation,
     AcademicYear,
     StudyShift,
     Semester,
@@ -122,10 +121,9 @@ class StudentEnrollmentController extends Controller
         $generation_id = $lastEnrollment->generation_id ?? $request->generation_id;
 
         if (!$generation_id) {
-            $latestGeneration = Generation::latest('id')->first(); // assumes 'id' increments
+            $latestGeneration = AcademicYear::latest('id')->first(); // assumes 'id' increments
 
-
-          $generation_id = $latestGeneration?->id; // optional chaining avoids null crash
+            $generation_id = $latestGeneration?->id; // optional chaining avoids null crash
 
         }
 

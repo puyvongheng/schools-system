@@ -4,23 +4,15 @@ namespace App\Http\Controllers\Dashboard;
 
 use App\Http\Controllers\Controller;
 use App\Models\Educational\Timetable;
-use Inertia\Inertia;
-use Carbon\Carbon;
-
-
-use App\Models\Educational\Student;
-use App\Models\Educational\StudentEnrollment;
-use App\Models\Educational\PublicRegister\Applicant;
+use App\Models\Educational\Score\Score;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
 
 class DashboardStudentController extends Controller
 {
     public function index()
-
-
     {
-
-
         /** @var \App\Models\User $user */
         $user = Auth::user();
 
@@ -28,72 +20,68 @@ class DashboardStudentController extends Controller
             abort(403, 'Student record not found');
         }
 
-        // 🛑 Safety check
-        if (!$user || !$user->student) {
-            abort(403, 'Student record not found');
-        }
         $student = $user->student;
 
+        // Load basic relations
         $student->load([
             'userInformation:id,first_name,last_name,avatar,phone,dob,gender,user_id',
             'latestEnrollment.major:id,name',
             'latestEnrollment.academicYear:id,name',
         ]);
 
-
         $latestEnrollment = $student->latestEnrollment;
 
-        $timetables = collect();
+        $timetables   = collect();
         $all_subjects = collect();
-
-
 
         if ($latestEnrollment) {
 
-
+            /* ================= TIMETABLE ================= */
             $timetables = Timetable::with([
-            'subject:id,name',
-            'teacher.userInformation:id,first_name,last_name',
-            'room:id,name',
-            'timeSlot',
-        ])
-            ->where('major_id', $latestEnrollment->major_id)
-            ->where('academic_year_id', $latestEnrollment->academic_year_id)
-            // ->where('semester_id', $latestEnrollment->semester_id)
-            ->where('year_level', $latestEnrollment->year_level)
-            ->where('generation_id', $latestEnrollment->generation_id)
-            ->orderBy('time_slots_id')
-            ->get();
-
-
-        $all_subjects = $timetables
-            ->pluck('subject')
-            ->filter()
-            ->unique('id')
-            ->map(fn($subject) => [
-                'id'    => $subject->id,
-                'name'  => $subject->name,
-                'score' => null, // 👈 ពិន្ទុអាច null
+                'subject:id,name',
+                'teacher.userInformation:id,first_name,last_name',
+                'room:id,name',
+                'timeSlot',
             ])
-            ->values();
+
+                ->where('major_id', $latestEnrollment->major_id)
+                ->where('academic_year_id', $latestEnrollment->academic_year_id)
+                ->where('year_level', $latestEnrollment->year_level)
+                ->where('generation_id', $latestEnrollment->generation_id)
+                ->orderBy('time_slots_id')
+                ->get();
+
+            /* ================= STUDENT SCORES ================= */
+            $scores = Score::where('student_enrollment_id', $latestEnrollment->id)
+                ->select(
+                    'subject_id',
+                    DB::raw('SUM(score) as total_score')
+                )
+                ->groupBy('subject_id')
+                ->get()
+                ->keyBy('subject_id');
+
+
+            /* ================= SUBJECT LIST + SCORE ================= */
+            $all_subjects = $timetables
+                ->pluck('subject')
+                ->filter()
+                ->unique('id')
+                ->map(function ($subject) use ($scores) {
+                    return [
+                        'id'    => $subject->id,
+                        'name'  => $subject->name,
+                        'score' => $scores[$subject->id]->total_score ?? null,
+                    ];
+                })
+                ->values();
         }
 
-
-
-        // // បន្ទាប់មកបងអាចទាញយកតែឈ្មោះមុខវិជ្ជាមកបង្ហាញ
-        // $subjects = $results->pluck('subject.name')->unique();
-        /* =========================
-         |  Inertia Render
-         |=========================*/
-
         return Inertia::render('Dashboard/DashboardStudent', [
-            // 'chart'              => $chart,
             'student'          => $student,
-            'latestEnrollment' => $student->latestEnrollment,
+            'latestEnrollment' => $latestEnrollment,
             'timetables'       => $timetables,
-            'all_subjects' => $all_subjects,
-
-
+            'all_subjects'     => $all_subjects,
         ]);
     }
 }

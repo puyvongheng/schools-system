@@ -19,24 +19,27 @@
 </script>
 
 <template>
-    <AuthenticatedLayout>
+
+
+    <AuthenticatedLayout header-title="Student Dashboard">
         <a-row :gutter="[24, 24]" class="mt-6">
 
 
-            <!-- <a-col :xs="24" :lg="12">
-                <YearScoreBar v-if="" />
-            </a-col> -->
-
+         <pre>{{ all_subjects }}</pre>
+            <!-- Radar chart if has score -->
             <a-col :xs="24" :lg="12" v-if="hasScore">
                 <SubjectRadar :subjects="all_subjects" />
             </a-col>
 
+          <!-- List only if no score -->
             <a-col :xs="24" :lg="12" v-else>
                 <SubjectList :subjects="all_subjects" />
             </a-col>
 
         </a-row>
 
+      <!-- Timetable -->
         <Timetable :timetables="timetables" />
+
     </AuthenticatedLayout>
 </template>

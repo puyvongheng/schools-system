@@ -165,16 +165,7 @@
                 $table->timestamps();
             });
 
-            Schema::create('sub_categories', function (Blueprint $table) {
-                $table->id();
-                $table->foreignId('category_id')->constrained('categories')->onDelete('cascade');      // Links sub-category to a main category
-                $table->string('name');
-                $table->string('icon')->nullable(); // Optional icon for category                
-                // Example: Shirt, Pants, Coffee
-                $table->string('slug')->unique(); // URL-friendly
-                $table->text('description')->nullable();
-                $table->timestamps();
-            });
+
 
             Schema::create('product_labels', function (Blueprint $table) {
                 $table->id();

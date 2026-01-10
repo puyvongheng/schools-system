@@ -326,7 +326,7 @@ class StudentController extends Controller
                     'student_enrollments.year_level',
                 ])->with([
                         'major:id,name',
-                        'generation:id,name',
+                    'generation:id,generations',
                         'shift:id,name_kh'
                     ]);
                 }])
@@ -354,7 +354,7 @@ class StudentController extends Controller
             ],
             'degree_levels'  => DegreeLevel::select('id', 'name')->get(),
             'majors'         => Major::select('id', 'name')->get(),
-            'generations'    => Generation::select('id', 'name')->get(),
+            'generations'    => AcademicYear::select('id', 'generations')->get(),
             'academic_years' => AcademicYear::select('id', 'name')->get(),
             'shifts'         => StudyShift::select('id', 'name_kh')->get(), // ប្រើ name_kh ជា name
         ];
@@ -881,13 +881,6 @@ class StudentController extends Controller
 
 
 
-            // Scholarship
-            'scholarship.type' => 'nullable|in:none,partial,full',
-            'scholarship.duration_years' => 'nullable|integer',
-            'scholarship.academic_year' => 'nullable|string',
-            // Transfer
-            'transfer.old_school' => 'nullable|string|max:255',
-            'transfer.new_school' => 'nullable|string|max:255',
 
 
 
@@ -994,17 +987,14 @@ class StudentController extends Controller
 
 
 
+
     public function showJson($id)
     {
         $student = Student::with([
             'userInformation.birthAddress',
             'userInformation.currentAddress',
-                // 'parents.userInformation',
             'mom',
             'dad'
-
-            // 'scholarship',
-            // 'transfer'
         ])->findOrFail($id);
 
         return response()->json([
@@ -1012,7 +1002,6 @@ class StudentController extends Controller
             'data' => $student
         ]);
     }
-
 
 
     public function update(Request $request, Student $student)
@@ -1030,9 +1019,8 @@ class StudentController extends Controller
 
         // 🔍 Validation
         $validated = $request->validate([
-            
-            'code' => 'required|string|max:255|unique:students,code,' . $student->id,
 
+            'code' => 'required|string|max:255|unique:students,code,' . $student->id,
             // User info
             'first_name' => 'required|string|max:255',
             'last_name' => 'required|string|max:255',
@@ -1050,7 +1038,6 @@ class StudentController extends Controller
             'birth_address' => 'nullable|string|max:255',
             'current_address' => 'nullable|string|max:255',
 
-            // Parents
 
             // Parents (mom & dad)
             'parents.mom.first_name' => 'nullable|string|max:255',
@@ -1064,15 +1051,6 @@ class StudentController extends Controller
             'parents.dad.gender'     => 'nullable|in:male',
 
 
-
-            // Scholarship
-            // 'scholarship.type' => 'nullable|in:none,partial,full',
-            // 'scholarship.duration_years' => 'nullable|integer',
-            // 'scholarship.academic_year' => 'nullable|string',
-
-            // Transfer
-            'transfer.old_school' => 'nullable|string|max:255',
-            'transfer.new_school' => 'nullable|string|max:255',
         ]);
 
         try {
@@ -1087,14 +1065,9 @@ class StudentController extends Controller
                 'code' => $validated['code'],
             ]);
 
-            /*
-        |--------------------------------------------------------------------------
-        | STEP 2 — Update UserInformation
-        |--------------------------------------------------------------------------
-        */
+
 
             $info = $student->userInformation;
-            // Prepare data for updateForUser()
             $userInfoData = [
                 'first_name'       => $validated['first_name'],
                 'last_name'        => $validated['last_name'],
@@ -1119,9 +1092,6 @@ class StudentController extends Controller
 
             // Now update using your custom function ✔
             $info->updateForUser($userInfoData);
-
-
-
 
 
             // Upload avatar
@@ -1252,6 +1222,13 @@ class StudentController extends Controller
                 'file' => $e->getFile(),
             ], 500);
         }}
+
+
+
+
+
+
+
 
 
 

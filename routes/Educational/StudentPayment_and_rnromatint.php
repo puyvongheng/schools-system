@@ -1,0 +1,16 @@
+
+<?php
+
+use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
+
+
+// todo StudentPayment
+Route::get('/studentpayments-report', [\App\Http\Controllers\Educational\Student\StudentPaymentController::class, 'report']);
+
+Route::resource('studentpayments', \App\Http\Controllers\Educational\Student\StudentPaymentController::class)->only(['index', 'store', 'update', 'destroy']);
+
+
+// palyment
+Route::get('/invoice', [\App\Http\Controllers\Educational\Student\StudentPaymentController::class, 'showInvoice']);
+Route::get('/invoice/pdf', [\App\Http\Controllers\Educational\Student\StudentPaymentController::class, 'invoicePdf']);

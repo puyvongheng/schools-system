@@ -347,8 +347,6 @@ class ApplicantRegisterController extends Controller
                             ])
                             ->success("ការចុះឈ្មោះត្រូវបានបញ្ចប់ដោយជោគជ័យ")
                             ->send();
-
-
                 }   
 
 

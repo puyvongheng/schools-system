@@ -678,11 +678,6 @@
             });
 
 
-
-
-
-
-
             // ----------------------- Reviews / Ratings-------------------- ---//
             Schema::create('reviews', function (Blueprint $table) {
                 $table->id();
@@ -693,7 +688,6 @@
                 $table->enum('status', ['pending', 'approved', 'rejected'])->default('pending');
                 $table->timestamps();
             });
-
 
             //មានក៏បានអត់ក៏បាន
             Schema::create('review_images', function (Blueprint $table) {

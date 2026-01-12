@@ -1,32 +1,28 @@
 <template>
-    <AuthenticatedLayout>
-        <div class="container mx-auto py-6">
+   <AuthenticatedLayout>
 
             <!-- HEADER & TOOLBAR -->
-            <div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
-                <div>
-                    <h1 class="text-2xl font-bold text-gray-800">Semesters</h1>
-                    <p class="text-gray-500 text-sm">Manage academic terms and schedules</p>
-                </div>
+       <a-typography-title :level="2">
+            Semesters
+        </a-typography-title>
 
-                <div class="flex items-center gap-2 w-full md:w-auto">
-                    <!-- Search Input -->
-                    <a-input v-model:value="searchForm.search" placeholder="Search..." allow-clear style="width: 250px">
-                        <template #prefix><search-outlined /></template>
-                    </a-input>
+      <a-typography-paragraph type="secondary">
+            Manage academic terms and schedules
+        </a-typography-paragraph>
 
-                    <!-- Add Button -->
-                    <BtnCreate @click="openModal()" />
-                </div>
-            </div>
+        <a-card>
+            <a-input v-model:value="searchForm.search" placeholder="Search..." allow-clear style="width: 250px">
+                <template #prefix><search-outlined /></template>
+            </a-input>
+                        <BtnCreate @click="openModal()" />
+        </a-card>
 
             <!-- TABLE -->
-            <a-card :bordered="false" class="shadow-sm">
+       <a-card :bordered="false">
                 <a-table :dataSource="semesters.data" :columns="columns" :pagination="false" rowKey="id"
                     :loading="isLoading">
                     <!-- Body Customization -->
                     <template #bodyCell="{ column, record }">
-
                         <!-- Academic Year -->
                         <template v-if="column.key === 'academic_year'">
                             <a-tag color="blue" v-if="record.academic_year">{{ record.academic_year.name }}</a-tag>
@@ -35,14 +31,10 @@
 
                         <!-- Actions -->
                         <template v-else-if="column.key === 'actions'">
-                            <div class="flex gap-2">
-                                <BtnEdit @click="openModal(record)" />
-
-                                <a-popconfirm title="Delete this semester?" ok-text="Yes" cancel-text="No"
-                                    @confirm="deleteSemester(record.id)">
-                                    <BtnDelete />
+                        <a-space><BtnEdit @click="openModal(record)" />
+                          <a-popconfirm title="Delete this semester?" @confirm="deleteSemester(record.id)"><BtnDelete />
                                 </a-popconfirm>
-                            </div>
+                       </a-space>
                         </template>
 
                     </template>
@@ -59,6 +51,7 @@
             <a-modal v-model:open="showModal" :title="isEditing ? 'Edit Semester' : 'Add Semester'" @ok="submitForm"
                 :confirmLoading="form.processing" ok-text="Save" cancel-text="Cancel">
                 <a-form layout="vertical">
+
 
                     <a-form-item label="Name" required v-bind="validate('name')">
                         <a-input v-model:value="form.name" placeholder="e.g. Semester 1" />
@@ -85,11 +78,10 @@
                                     value-format="YYYY-MM-DD" />
                             </a-form-item>
                         </a-col>
-                    </a-row>
-
+               </a-row>
                 </a-form>
-            </a-modal>
-        </div>
+
+      </a-modal>
     </AuthenticatedLayout>
 </template>
 
@@ -101,27 +93,23 @@
     import { debounce } from 'lodash';
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 
-    // Import Custom Buttons
     import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
     import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
     import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue';
 
     const props = defineProps({
-        semesters: Object, // Paginator Object
+        semesters: Object,
         academicYears: Array,
         filters: Object
     });
 
-    // State
     const showModal = ref(false);
     const isEditing = ref(false);
     const currentId = ref(null);
     const isLoading = ref(false);
 
-    // Search State
     const searchForm = ref({ search: props.filters?.search || '' });
 
-    // Form Definition
     const form = useForm({
         name: "",
         academic_year_id: null,
@@ -129,7 +117,6 @@
         end_date: null,
     });
 
-    // Columns Definition
     const columns = [
         { title: 'Name', dataIndex: 'name', key: 'name' },
         { title: 'Academic Year', key: 'academic_year' },
@@ -138,7 +125,6 @@
         { title: 'Actions', key: 'actions', width: 150, align: 'right' },
     ];
 
-    // --- Watcher for Search (Debounced) ---
     watch(() => searchForm.value.search, debounce((val) => {
         isLoading.value = true;
         router.get(route('semesters.index'), { search: val }, {
@@ -148,7 +134,7 @@
         });
     }, 300));
 
-    // --- Pagination ---
+
     const handlePageChange = (page) => {
         isLoading.value = true;
         router.get(route('semesters.index'), {
@@ -161,12 +147,10 @@
         });
     };
 
-    // --- Modal Logic ---
+
     function openModal(record = null) {
         form.clearErrors();
-
         if (record) {
-            // Edit Mode
             isEditing.value = true;
             currentId.value = record.id;
             form.name = record.name;
@@ -174,7 +158,6 @@
             form.start_date = record.start_date;
             form.end_date = record.end_date;
         } else {
-            // Create Mode
             isEditing.value = false;
             currentId.value = null;
             form.reset();
@@ -182,7 +165,6 @@
         showModal.value = true;
     }
 
-    // --- Submit Logic ---
     function submitForm() {
         const options = {
             onSuccess: () => {
@@ -199,16 +181,12 @@
             form.post(route('semesters.store'), options);
         }
     }
-
-    // --- Delete Logic ---
     function deleteSemester(id) {
         router.delete(route('semesters.destroy', id), {
             onSuccess: () => message.success("Semester deleted successfully"),
             onError: () => message.error("Failed to delete semester"),
         });
     }
-
-    // --- Validation Helper ---
     const validate = (field) => ({
         help: form.errors[field],
         validateStatus: form.errors[field] ? 'error' : ''

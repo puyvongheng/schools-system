@@ -3,16 +3,16 @@
 
         <Head title="Academic Years" />
 
-        <div class="container mx-auto py-6">
 
-            <!-- HEADER & TOOLBAR -->
-            <div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
-                <div>
-                    <h1 class="text-2xl font-bold text-gray-800">Academic Years</h1>
-                    <p class="text-gray-500 text-sm">Manage school years and sessions</p>
-                </div>
+     <a-typography-title :level="2">
+            Academic Years
+        </a-typography-title>
 
-                <div class="flex items-center gap-2 w-full md:w-auto">
+      <a-typography-paragraph type="secondary">
+            Manage school years and sessions
+        </a-typography-paragraph>
+
+        <a-card>
                     <!-- Search Input -->
                     <a-input v-model:value="searchForm.search" placeholder="Search..." allow-clear style="width: 250px">
                         <template #prefix>
@@ -22,14 +22,12 @@
 
                     <!-- Add Button -->
                     <BtnCreate @click="openModal()" />
-                </div>
-            </div>
+       </a-card>
 
             <!-- TABLE -->
-            <a-card :bordered="false" class="shadow-sm">
+       <a-card :bordered="false">
                 <a-table :columns="columns" :dataSource="academicYears.data" :pagination="false" rowKey="id"
-                    :loading="isLoading">
-                    <!-- Body Customization -->
+               :loading="isLoading">
                     <template #bodyCell="{ column, record, index }">
 
                         <!-- Index -->
@@ -37,11 +35,7 @@
                             {{ (academicYears.current_page - 1) * academicYears.per_page + index + 1 }}
                         </template>
 
-                        <!-- Education Level -->
-                        <template v-else-if="column.key === 'education_level'">
-                            <a-tag color="blue" v-if="record.education_level">{{ record.education_level.name }}</a-tag>
-                            <span v-else>-</span>
-                        </template>
+
 
                         <!-- Actions -->
                         <template v-else-if="column.key === 'actions'">
@@ -62,6 +56,7 @@
                     <a-pagination v-model:current="academicYears.current_page" :total="academicYears.total"
                         :pageSize="academicYears.per_page" show-less-items @change="handlePageChange" />
                 </div>
+
             </a-card>
 
             <!-- ADD/EDIT MODAL -->
@@ -78,13 +73,7 @@
                         <a-input v-model:value="form.generations" placeholder="e.g. 16" />
                     </a-form-item>
 
-                    <a-form-item label="Education Level" required v-bind="validate('education_level_id')">
-                        <a-select v-model:value="form.education_level_id" placeholder="Select Level">
-                            <a-select-option v-for="level in educationLevels" :key="level.id" :value="level.id">
-                                {{ level.name }}
-                            </a-select-option>
-                        </a-select>
-                    </a-form-item>
+
 
                     <a-row :gutter="16">
                         <a-col :span="12">
@@ -104,7 +93,6 @@
                 </a-form>
             </a-modal>
 
-        </div>
     </AuthenticatedLayout>
 </template>
 
@@ -141,9 +129,7 @@
     // Main Form (Removed is_active)
     const form = useForm({
         name: '',
-        generations: '', // ✅ Init variable
-
-        education_level_id: null,
+        generations: '', 
         start_date: null,
         end_date: null,
     })
@@ -152,9 +138,7 @@
     const columns = [
         { title: '#', key: 'index', width: 60 },
         { title: 'Name', dataIndex: 'name', key: 'name' },
-        { title: 'Gen', dataIndex: 'generations', key: 'generations' }, // ✅ Show in Table
-
-        { title: 'Level', key: 'education_level' },
+        { title: 'Gen', dataIndex: 'generations', key: 'generations' },
         { title: 'Start Date', dataIndex: 'start_date', key: 'start_date' },
         { title: 'End Date', dataIndex: 'end_date', key: 'end_date' },
         { title: 'Actions', key: 'actions', align: 'right' },
@@ -199,7 +183,6 @@
         form.generations = record.generations // ✅ Load data
 
         form.name = record.name
-        form.education_level_id = record.education_level_id
         form.start_date = record.start_date
         form.end_date = record.end_date
 

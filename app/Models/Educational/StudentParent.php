@@ -20,8 +20,7 @@ class StudentParent extends Model
         'student_id',
         'user_information_id',
         'user_id',
-        'type', // ⭐ ADD THIS
-
+        'type', 
 
     ];
 

@@ -5,8 +5,6 @@ use Inertia\Inertia;
 Route::resource('schools', \App\Http\Controllers\Educational\SchoolController::class);
 Route::resource('academic-years', \App\Http\Controllers\Educational\Calendar\AcademicYearController::class);
 Route::resource('semesters', \App\Http\Controllers\Educational\Calendar\SemesterController::class);
-Route::resource('terms', \App\Http\Controllers\Educational\Calendar\TermController::class);
-Route::resource('education-levels', \App\Http\Controllers\Educational\structure\EducationLevelController::class);
 Route::resource('faculties', \App\Http\Controllers\Educational\structure\FacultyController::class);
 Route::resource('departments', \App\Http\Controllers\Educational\structure\DepartmentController::class);
 Route::resource('majors', \App\Http\Controllers\Educational\structure\MajorController::class);

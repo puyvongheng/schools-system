@@ -4,7 +4,6 @@
            
     <a-card class="filter-bar mb-4">
         <BtnCreate @click="openModal" />
-
     </a-card>
             <!-- Table -->
             <a-table :dataSource="faculties" rowKey="id">
@@ -12,11 +11,7 @@
                     <template #default="{ index }">{{ index + 1 }}</template>
                 </a-table-column>
                 <a-table-column title="Name" dataIndex="name" key="name" />
-                <a-table-column title="Education Level" key="education_level">
-                    <template #default="{ record }">
-                        {{ getEducationLevelName(record.education_level_id) }}
-                    </template>
-                </a-table-column>
+
                 <a-table-column title="Actions" key="actions">
                     <template #default="{ record }">
                         <a-space>
@@ -35,15 +30,6 @@
                     <a-form-item label="Name" required :validate-status="errors.name ? 'error' : ''"
                         :help="errors.name">
                         <a-input v-model:value="form.name" placeholder="Enter faculty name" />
-                    </a-form-item>
-
-                    <a-form-item label="Education Level" required
-                        :validate-status="errors.education_level_id ? 'error' : ''" :help="errors.education_level_id">
-                        <a-select v-model:value="form.education_level_id" placeholder="Select education level">
-                            <a-select-option v-for="level in educationLevels" :key="level.id" :value="level.id">
-                                {{ level.name }}
-                            </a-select-option>
-                        </a-select>
                     </a-form-item>
                 </a-form>
             </a-modal>
@@ -67,13 +53,11 @@
 
     const props = defineProps({
         faculties: Array,
-        educationLevels: Array
     })
 
     const page = usePage()
 
     const faculties = ref([...props.faculties])
-    const educationLevels = ref([...props.educationLevels])
 
     const isModalVisible = ref(false)
     const loading = ref(false)
@@ -82,7 +66,6 @@
     const form = reactive({
         id: null,
         name: '',
-        education_level_id: null
     })
 
     const openModal = () => {
@@ -93,7 +76,6 @@
     const editFaculty = (record) => {
         form.id = record.id
         form.name = record.name
-        form.education_level_id = record.education_level_id
         isModalVisible.value = true
     }
 
@@ -105,20 +87,15 @@
     const resetForm = () => {
         form.id = null
         form.name = ''
-        form.education_level_id = null
         Object.keys(errors).forEach(k => (errors[k] = ''))
     }
 
-    const getEducationLevelName = (id) => {
-        const level = educationLevels.value.find(l => l.id === id)
-        return level ? level.name : ''
-    }
+
 
     const submitForm = () => {
         loading.value = true
         const payload = {
             name: form.name,
-            education_level_id: form.education_level_id
         }
 
         if (form.id) {

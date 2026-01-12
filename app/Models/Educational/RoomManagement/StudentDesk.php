@@ -1,9 +1,7 @@
 <?php
 
 namespace App\Models\Educational\RoomManagement;
-
 use Illuminate\Database\Eloquent\Model;
-
 class StudentDesk extends Model
 {
     protected $fillable = ['student_id', 'room_item_id'];

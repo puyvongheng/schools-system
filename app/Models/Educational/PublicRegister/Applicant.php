@@ -66,15 +66,12 @@ class Applicant extends Model
     {
         return $this->hasOne(ApplicantDetail::class, 'applicant_id');
     }
-
-    // ✅ 1. Relationship សម្រាប់យក List ការបង់ប្រាក់ទាំងអស់ (History)
     public function payments()
     {
         return $this->hasMany(ApplicantPayment::class);
     }
 
-    // 🔥 2. Relationship សម្រាប់យកតែការបង់ប្រាក់ចុងក្រោយ (Current Payment)
-    // ដាក់អាមួយនេះទៅគឺបាត់ Error ហើយបង!
+
     public function payment()
     {
         return $this->hasOne(ApplicantPayment::class)->latestOfMany();

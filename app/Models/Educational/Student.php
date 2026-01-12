@@ -4,6 +4,7 @@ namespace App\Models\Educational;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 
 use App\Models\User;
 
@@ -49,7 +50,7 @@ class Student extends Model
 
     public function generation()
     {
-        return $this->belongsTo(\App\Models\Educational\Generation::class, 'generation_id');
+        return $this->belongsTo(\App\Models\Educational\AcademicYear::class, 'generation_id');
     }
 
     public function school()
@@ -69,12 +70,6 @@ class Student extends Model
         return $this->hasMany(\App\Models\Educational\Score\Score::class, 'student_id');
     }
 
-
-    // ✅ អាហារូបករណ៍
-    public function scholarships()
-    {
-        return $this->hasMany(\App\Models\Educational\StudentScholarship::class, 'student_id');
-    }
 
     // ✅ ឪពុកម្តាយ
     public function parents()
@@ -98,11 +93,6 @@ class Student extends Model
             ->with('userInformation');
     }
 
-    // ✅ ប្រវត្តិផ្ទេរ
-    public function transfers()
-    {
-        return $this->hasMany(\App\Models\Educational\StudentTransfer::class, 'student_id');
-    }
 
     // 🧩 ទំនាក់ទំនងទៅនឹងការចុះឈ្មោះសិក្សា
     public function enrollments()

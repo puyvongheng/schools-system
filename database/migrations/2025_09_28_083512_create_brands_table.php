@@ -12,8 +12,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('brands', function (Blueprint $table) {
-            $table->id();                      // បង្កើត ID ផ្ទាល់ខ្លួនសម្រាប់ brand (Primary Key)
-            $table->string('name');            // ឈ្មោះ brand//  // ឈ្មោះសាខា
+            $table->id();                   
+            $table->string('name');           
+            
+
+            
             $table->string('slug')->unique();  // slug URL-friendly (តួអក្សរ​អាចប្រើក្នុង URL) ដែលមិនអាចចំលងបាន
             $table->string('logo')->nullable(); // រូបតំណាង logo របស់ brand (អាចទទេ)
             // Verification

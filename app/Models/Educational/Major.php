@@ -4,7 +4,7 @@ namespace App\Models\Educational;
 
 use Illuminate\Database\Eloquent\Model;
 
-use App\Models\Educational\{Subject, Department, Course};
+use App\Models\Educational\{Subject, Department};
 
 
 
@@ -25,11 +25,6 @@ class Major extends Model
         return $this->belongsTo(Department::class);
     }
 
-
-    public function courses()
-    {
-        return $this->hasMany(Course::class);
-    }
 
     public function majorDegreeLevel()
     {

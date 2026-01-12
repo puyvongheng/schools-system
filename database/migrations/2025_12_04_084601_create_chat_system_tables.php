@@ -32,9 +32,6 @@ return new class extends Migration
             $table->enum('type', ['private', 'group'])->default('private')->comment('private = 1-on-1, group = chat ជាក្រុម');
             $table->timestamps();
         });
-
-
-
         // ------------------- Chat Participants ------------------- //
         Schema::create('chat_participants', function (Blueprint $table) {
             $table->id();
@@ -48,8 +45,6 @@ return new class extends Migration
             $table->timestamp('left_at')->nullable()->comment('ថ្ងៃចាកចេញពីក្រុម');
             $table->timestamps();
         });
-
-
         // ------------------ Chat Messages ------------------- //
         Schema::create('chat_messages', function (Blueprint $table) {
             $table->id();

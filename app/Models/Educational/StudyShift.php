@@ -17,10 +17,6 @@ class StudyShift extends Model
         'is_weekend',
     ];
 
-    /**
-     * 🧩 One Shift → Many StudentEnrollments
-     * វេនសិក្សាមួយអាចមានសិស្សច្រើន (Morning, Weekend, etc.)
-     */
     public function enrollments()
     {
         return $this->hasMany(StudentEnrollment::class, 'shift_id');

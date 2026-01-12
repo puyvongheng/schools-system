@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Educational\Calendar;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Educational\AcademicYear;
-use App\Models\Educational\EducationLevel;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Database\Eloquent\Builder;
@@ -17,16 +16,10 @@ class AcademicYearController extends Controller
         $user = Auth::user();
         $schoolId = $user->teacher?->school_id;
 
-        // 1. Get Dropdown Data
-        $educationLevels = EducationLevel::where('school_id', $schoolId)
-            ->select('id', 'name')
-            ->get();
 
         // 2. Build Query
         $query = AcademicYear::query()
-            ->with('educationLevel:id,name')
             ->where('school_id', $schoolId);
-
         // 3. Search
         if ($request->input('search')) {
             $search = $request->input('search');
@@ -40,9 +33,9 @@ class AcademicYearController extends Controller
             ->paginate(10)
             ->withQueryString();
 
+
         return Inertia::render('Educational/academicyears/Index', [
             'academicYears' => $academicYears,
-            'educationLevels' => $educationLevels,
             'filters' => $request->only(['search']),
         ]);
     }
@@ -54,7 +47,6 @@ class AcademicYearController extends Controller
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'education_level_id' => 'required|exists:education_levels,id',
             'start_date' => 'required|date',
             'end_date' => 'required|date|after_or_equal:start_date',
             'generations' => 'required|integer|min:1',

@@ -1,8 +1,8 @@
 <script setup>
-  import { ref, watch, onMounted, computed } from 'vue'
+  import { ref, watch, computed } from 'vue'
   import CanPermission from '@/Pages/Permissions/CanPermission.vue'
   import { Link } from "@inertiajs/vue3";
-  import { PieChartOutlined, BookOutlined, DesktopOutlined, BankOutlined, ShopOutlined ,UserOutlined, LockOutlined, TeamOutlined, SettingOutlined, BgColorsOutlined, AppstoreOutlined } from '@ant-design/icons-vue'
+  import { UserOutlined, LockOutlined, TeamOutlined } from '@ant-design/icons-vue'
   import { isDarkMode } from '../theme/store/theme'
   import { useI18n } from 'vue-i18n'
   const { t } = useI18n()
@@ -11,12 +11,6 @@
   watch(openKeys, (val) => {
     localStorage.setItem("openKeys", JSON.stringify(val))
   }, { deep: true })
-
-
-
-
-
-
 
     function getCurrentKey() {
         const path = window.location.pathname
@@ -549,20 +543,6 @@
 
 
 
-    const renderGradientIcon = (svgCode, isActive = false) => {
-        if (!svgCode) return null
-        const replacedSvg = svgCode.replace(
-            /url\(#grad(In)?active\)/gi,
-            `url(#${isActive ? 'gradActive' : 'gradInactive'})`
-        )
-        return h('span', {
-            innerHTML: replacedSvg,
-            style: 'width:18px;height:18px;display:inline-block;'
-        })
-    }
-
-
-
   const props = defineProps({
     menuMode: {
       type: String,
@@ -579,12 +559,12 @@
 </script>
 
 <style scoped>
-  .ant-menu-item,
+  /* .ant-menu-item,
   .ant-menu-submenu-title {
     height: 44px;
     line-height: 44px;
     font-size: 14px;
-  }
+} */
   .ant-menu a {
     text-decoration: none !important;
   }
@@ -596,6 +576,7 @@
 <template>
 
   <a-menu  
+
 :mode="antMode" :multiple="false" :overflowed-indicator="'⋯'" :theme="isDarkMode ? 'dark' : 'light'"
     :inline-collapsed="collapsed" :selected-keys="selectedKeys" :open-keys="openKeys" @openChange="handleOpenChange">
 
@@ -644,11 +625,10 @@
         <Link href="/brands">{{ $t('menu.brands') }}</Link>
       </a-menu-item>
       <a-menu-item key="/schools">
+
         <template #icon>
           <span style="display: inline-flex; align-items: center; gap: 4px;">
-            <span v-html="icons.school" style="width:18px;height:18px;display:inline-block"></span>
-
-
+           <span v-html="icons.school" style="width:18px;height:18px;display:inline-block"></span>
           </span>
         </template>
 
@@ -734,14 +714,7 @@
             </template>
             <Link href="/educational/scores">{{ $t('menu.score') }}</Link>
           </a-menu-item>
-          <a-menu-item key="/educational/score/exams">
-            <template #icon>
-              <span style="display: inline-flex; align-items: center; gap: 4px;">
-                <span v-html="icons.score" style="width:18px;height:18px;display:inline-block"></span>
-              </span>
-            </template>
-            <Link href="/educational/score/exams">{{ $t('menu.exams') }}</Link>
-          </a-menu-item>
+
           <a-menu-item key="/educational/score/score-types">
             <template #icon>
               <span style="display: inline-flex; align-items: center; gap: 4px;">
@@ -800,24 +773,16 @@
             </span>
           </template>
 
-          <a-menu-item key="/education-levels">
-            <template #icon>
-              <span style="display: inline-flex; align-items: center; gap: 4px;">
-                <span v-html="icons.education_levels" style="width:18px;height:18px;display:inline-block"></span>
-              </span>
-            </template>
 
-            <Link href="/education-levels">{{ $t('menu.education_levels') }}</Link>
-          </a-menu-item>
           <a-menu-item key="/academic-years">
             <template #icon>
               <span style="display: inline-flex; align-items: center; gap: 4px;">
                 <span v-html="icons.academic_years" style="width:18px;height:18px;display:inline-block"></span>
               </span>
-            </template>
-
+           </template>
             <Link href="/academic-years">{{ $t('menu.academic_years') }}</Link>
           </a-menu-item>
+
           <a-menu-item key="/semesters">
             <template #icon>
               <span style="display: inline-flex; align-items: center; gap: 4px;">
@@ -826,14 +791,7 @@
             </template>
             <Link href="/semesters">{{ $t('menu.semesters') }}</Link>
           </a-menu-item>
-          <a-menu-item key="/terms">
-            <template #icon>
-              <span style="display: inline-flex; align-items: center; gap: 4px;">
-                <span v-html="icons.academic_years" style="width:18px;height:18px;display:inline-block"></span>
-              </span>
-            </template>
-            <Link href="/terms">{{ $t('menu.trem') }}</Link>
-          </a-menu-item>
+
         </a-sub-menu>
 
         <a-sub-menu key="programs" :title="$t('menu.programs')">
@@ -843,26 +801,16 @@
             </span>
           </template>
 
-          <a-menu-item key="/major-pricings">
-
-
+        <a-menu-item key="/major-pricings">
             <template #icon>
               <span style="display: inline-flex; align-items: center; gap: 4px;">
                 <span v-html="icons.MajorPricingList" style="width:18px;height:18px;display:inline-block"></span>
               </span>
-            </template>
-
+           </template>
             <Link href="/major-pricings">{{ $t('menu.major-pricings') }}</Link>
           </a-menu-item>
 
-          <a-menu-item key="/major-degree-levels">
-            <template #icon>
-              <span style="display: inline-flex; align-items: center; gap: 4px;">
-                <span v-html="icons.MajorDegreeLevel" style="width:18px;height:18px;display:inline-block"></span>
-              </span>
-            </template>
-            <Link href="/major-degree-levels">{{ $t('menu.major_degree_level') }}</Link>
-          </a-menu-item>
+
 
           <a-menu-item key="/faculties">
             <template #icon>
@@ -890,6 +838,16 @@
             </template>
             <Link href="/majors">{{ $t('menu.majors') }}</Link>
           </a-menu-item>
+          
+         <a-menu-item key="/major-degree-levels">
+            <template #icon>
+              <span style="display: inline-flex; align-items: center; gap: 4px;">
+                <span v-html="icons.MajorDegreeLevel" style="width:18px;height:18px;display:inline-block"></span>
+              </span>
+            </template>
+            <Link href="/major-degree-levels">{{ $t('menu.major_degree_level') }}</Link>
+          </a-menu-item>
+
 
           <a-menu-item key="/educational/subjects">
             <template #icon>
@@ -897,8 +855,9 @@
                 <span v-html="icons.majors" style="width:18px;height:18px;display:inline-block"></span>
               </span>
             </template>
-            <Link href="/educational/subjects">{{ $t('menu.courses') }}</Link>
+           <Link href="/educational/subjects">{{ $t('menu.subjects') }}</Link>
           </a-menu-item>
+
         </a-sub-menu>
 
 
@@ -941,23 +900,6 @@
 
       </a-sub-menu>
 
-      <!-- <a-sub-menu key="Finance" :title="'Finance'">
-            <template #icon>
-                <BankOutlined />
-            </template>
-            <a-menu-item key="/Finance">
-                <Link href="/Finance">Finance</Link>
-            </a-menu-item>
-        </a-sub-menu>
-
-        <a-sub-menu key="Pharmacy" :title="'Pharmacy'">
-            <template #icon>
-                <BankOutlined />
-            </template>
-            <a-menu-item key="/Pharmacy">
-                <Link href="/Pharmacy">Pharmacy</Link>
-            </a-menu-item>
-        </a-sub-menu> -->
 
 
     </CanPermission>
@@ -966,18 +908,13 @@
 
     <CanPermission :can="['manage_shop']">
 
+
       <a-sub-menu :title="$t('menu.shop')" key="sub-shop">
         <template #icon>
           <span style="display:inline-flex;align-items:center;gap:4px;">
             <span v-html="icons.shop" style="width:18px;height:18px;display:inline-block"></span>
           </span>
         </template>
-
-
-
-
-
-
 
         <a-menu-item key="/product">
           <template #icon>
@@ -1050,18 +987,6 @@
         </a-menu-item>
 
 
-        <a-menu-item key="/sub-categories">
-          <template #icon>
-            <span style="display:inline-flex;align-items:center;gap:4px;">
-              <span v-html="icons.shop" style="width:18px;height:18px;display:inline-block"></span>
-            </span>
-          </template>
-          <Link href="/sub-categories">{{ $t('menu.sub_categories') }}</Link>
-        </a-menu-item>
-
-
-
-
 
         <a-menu-item key="/my-products_page">
           <template #icon>
@@ -1071,18 +996,6 @@
           </template>
           <Link href="/my-products_page">{{ $t('menu.my_products_page') }}</Link>
         </a-menu-item>
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
@@ -1124,38 +1037,7 @@
 
 
 
-        <a-menu-item key="/Reports">
-          <template #icon>
-            <span style="display:inline-flex;align-items:center;gap:4px;">
-              <span v-html="icons.shop" style="width:18px;height:18px;display:inline-block"></span>
-            </span>
-          </template>
-          <Link href="/Reports">{{ $t('menu.reports') }}</Link>
-        </a-menu-item>
 
-
-
-
-        <a-menu-item key="/Settings">
-          <template #icon>
-            <span style="display:inline-flex;align-items:center;gap:4px;">
-              <span v-html="icons.shop" style="width:18px;height:18px;display:inline-block"></span>
-            </span>
-          </template>
-
-          <Link href="/Settings">{{ $t('menu.settings') }}</Link>
-        </a-menu-item>
-
-
-
-
-
-        <!-- <a-menu-item key="/products/create">
-                    <template #icon>
-                        <ShoppingOutlined />
-                    </template>
-                    <Link href="/products/create">{{ $t('menu.product_create') }}</Link>
-                </a-menu-item> -->
       </a-sub-menu>
     </CanPermission>
 

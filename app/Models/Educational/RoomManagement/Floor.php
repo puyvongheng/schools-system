@@ -3,9 +3,7 @@
 namespace App\Models\Educational\RoomManagement;
 
 use Illuminate\Database\Eloquent\Model;
-
-use App\Models\Educational\RoomManagement\Building;
-use App\Models\Educational\RoomManagement\Room;
+use App\Models\Educational\RoomManagement\{Building, Room};
 class Floor extends Model
 {
     protected $fillable = [

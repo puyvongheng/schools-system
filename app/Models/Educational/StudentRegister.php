@@ -13,13 +13,6 @@ class StudentRegister extends Model
 {
     use HasFactory;
 
-    /**
-     * 🔖 Table name (for clarity)
-     */
-
-    /**
-     * 🧾 Mass assignable attributes
-     */
     protected $fillable = [
         'student_id',
         'student_enrollment_id',
@@ -61,14 +54,6 @@ class StudentRegister extends Model
     }
 
 
-
-
-
-
-
-    /**
-     * 🧩 វគ្គសិក្សា (Subject) — Optional
-     */
     public function subject()
     {
         return $this->belongsTo(Subject::class);

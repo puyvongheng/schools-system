@@ -14,7 +14,6 @@ class MajorPricing extends Model
         'major_degree_level_id',
         'tuition_fee',
 
-
         'discount_type',
         'discount_value',
         'is_active',
@@ -28,14 +27,10 @@ class MajorPricing extends Model
         'effective_date' => 'date',
         'expiry_date' => 'date',
         'tuition_fee' => 'decimal:2',
-        // 'final_fee' => 'decimal:2',
         'discount_value' => 'decimal:2',
     ];
 
 
-    /**
-     * 📘 Relationship to Academic Year
-     */
     public function academicYear()
     {
         return $this->belongsTo(AcademicYear::class);
@@ -43,11 +38,8 @@ class MajorPricing extends Model
 
     public function DegreeLevel()
     {
-        return $this->belongsTo(MajorDegreeLevel::class, 'major_degree_level_id');
-           
+        return $this->belongsTo(MajorDegreeLevel::class, 'major_degree_level_id');   
     }
-
-
 
     public function majorDegreeLevel()
     {

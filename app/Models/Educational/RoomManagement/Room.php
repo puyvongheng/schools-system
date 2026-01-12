@@ -1,11 +1,8 @@
 <?php
 
 namespace App\Models\Educational\RoomManagement;
-
 use Illuminate\Database\Eloquent\Model;
-
-use App\Models\Educational\RoomManagement\Floor;
-use App\Models\Educational\RoomManagement\RoomItem;
+use App\Models\Educational\RoomManagement\{RoomItem, Floor};
 
 
 class Room extends Model

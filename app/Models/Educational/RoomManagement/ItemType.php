@@ -1,7 +1,6 @@
 <?php
 
 namespace App\Models\Educational\RoomManagement;
-
 use Illuminate\Database\Eloquent\Model;
 
 class ItemType extends Model

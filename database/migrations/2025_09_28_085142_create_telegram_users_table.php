@@ -11,6 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
+
         Schema::create('telegram_users', function (Blueprint $table) {
             $table->id();
             $table->string('telegram_id')->unique(); // Telegram ID ផ្ទាល់ខ្លួន
@@ -20,6 +21,7 @@ return new class extends Migration
             $table->string('photo_url')->nullable(); // Optional profile photo
             $table->timestamps();
         });
+        
     }
 
     /**

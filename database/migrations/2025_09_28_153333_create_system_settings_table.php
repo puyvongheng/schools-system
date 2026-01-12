@@ -13,14 +13,11 @@ return new class extends Migration
     {
         Schema::create('system_settings', function (Blueprint $table) {
             $table->id();
-            // Basic site info
             $table->string('site_name')->nullable();
             $table->string('favicon')->nullable();  // store file path or URL
             $table->string('logo')->nullable();     // store file path or URL
             $table->text('description')->nullable();
-            // Web type: admin, school, shop, blog
             $table->enum('type', ['admin', 'school', 'shop', 'blog'])->default('admin');
-
             $table->timestamps();
         });
     }

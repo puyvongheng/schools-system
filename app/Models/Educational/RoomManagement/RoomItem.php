@@ -1,9 +1,7 @@
 <?php
 
 namespace App\Models\Educational\RoomManagement;
-
 use Illuminate\Database\Eloquent\Model;
-
 class RoomItem extends Model
 {
     protected $fillable = [

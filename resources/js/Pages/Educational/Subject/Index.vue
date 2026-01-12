@@ -1,15 +1,12 @@
 <template>
-    <AuthenticatedLayout>
-        <div class="p-4">
+   <AuthenticatedLayout header-title="Subject">
 
-            <!-- HEADER -->
-            <div class="flex justify-between mb-4">
-                <h1 class="text-xl font-bold">Subjects</h1>
 
-                <a-button type="primary" @click="openCreate">
-                    + Add Subject
-                </a-button>
-            </div>
+     <a-card>
+            <BtnCreate @click="openCreate" />
+
+
+        </a-card>
 
             <!-- SUBJECT TABLE -->
             <a-table :dataSource="subjects" :columns="columns" rowKey="id" bordered
@@ -26,12 +23,12 @@
                     </template>
 
                     <!-- ACTION BUTTONS -->
-                    <template v-else-if="column.dataIndex === 'actions'">
-                        <a-button type="link" @click="openEdit(record)">Edit</a-button>
+               <template v-else-if="column.dataIndex === 'actions'">
+                   <BtnEdit @click="openEdit(record)" />
 
-                        <a-popconfirm title="Are you sure you want to delete?" ok-text="Yes" cancel-text="No"
+                  <a-popconfirm title="Are you sure you want to delete?"
                             @confirm="destroy(record.id)">
-                            <a-button type="link" danger>Delete</a-button>
+                       <BtnDelete />
                         </a-popconfirm>
                     </template>
 
@@ -40,7 +37,7 @@
 
             <!-- CREATE / EDIT MODAL -->
             <a-modal v-model:open="modalOpen" :title="isEdit ? 'Edit Subject' : 'Create Subject'" @ok="submit"
-                @cancel="closeModal" okText="Save">
+           @cancel="closeModal">
                 <a-form layout="vertical">
 
                     <a-form-item label="Name">
@@ -57,12 +54,10 @@
                                 {{ m.name }}
                             </a-select-option>
                         </a-select>
-                    </a-form-item>
-
+               </a-form-item>
                 </a-form>
             </a-modal>
 
-        </div>
     </AuthenticatedLayout>
 </template>
 
@@ -70,15 +65,16 @@
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
     import { ref } from 'vue';
     import { useForm, router } from '@inertiajs/vue3';
+    import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue'
+    import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue'
+    import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue'
 
     const props = defineProps({
         subjects: Array,
-        majors: Array, // must come from controller
+        majors: Array, 
     });
 
-    // =========================
-    // TABLE COLUMN DEFINITIONS
-    // =========================
+
     const columns = [
         { title: "#", dataIndex: "id" },
         { title: "Name", dataIndex: "name" },
@@ -88,11 +84,6 @@
     ];
 
 
-
-    
-    // =========================
-    // MODAL + FORM LOGIC
-    // =========================
     const modalOpen = ref(false);
     const isEdit = ref(false);
     const editingId = ref(null);
@@ -103,7 +94,6 @@
         major_id: null,
     });
 
-    // OPEN CREATE MODAL
     function openCreate() {
         isEdit.value = false;
         editingId.value = null;
@@ -111,7 +101,6 @@
         modalOpen.value = true;
     }
 
-    // OPEN EDIT MODAL
     function openEdit(record) {
         isEdit.value = true;
         editingId.value = record.id;
@@ -123,12 +112,10 @@
         modalOpen.value = true;
     }
 
-    // CLOSE MODAL
     function closeModal() {
         modalOpen.value = false;
     }
 
-    // SUBMIT FORM (CREATE or UPDATE)
     function submit() {
         if (isEdit.value) {
             form.put(`/educational/subjects/${editingId.value}`, {
@@ -141,7 +128,6 @@
         }
     }
 
-    // DELETE SUBJECT
     function destroy(id) {
         router.delete(`/educational/subjects/${id}`);
     }

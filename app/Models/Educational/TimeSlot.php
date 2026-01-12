@@ -20,7 +20,6 @@ class TimeSlot extends Model
         'is_active',
     ];
 
-    // Format session_time_start → HH:MM
     protected function sessionTimeStart(): Attribute
     {
         return Attribute::make(
@@ -28,7 +27,6 @@ class TimeSlot extends Model
         );
     }
 
-    // Format session_time_end → HH:MM
     protected function sessionTimeEnd(): Attribute
     {
         return Attribute::make(

@@ -157,6 +157,7 @@ Route::get('/test-notification', [\App\Http\Controllers\Notifications\Notificati
 
 
 Route::get('/chat', fn() => Inertia::render('Chat'));
+
 Route::get('/send', [\App\Http\Controllers\ChatController::class, 'send']);
 Route::middleware(['auth'])->group(function () {
     Route::get('/messenger', [\App\Http\Controllers\Mesger\MessengerController::class, 'index'])->name('messenger.index');
@@ -183,17 +184,19 @@ Route::middleware(['auth'])->group(function () {
 
 
 
-// Company Info Group
 Route::prefix('company-info')->group(function () {
     Route::inertia('/about-us', 'company-info/about-us')->name('about-us');
     Route::inertia('/privacy-policy', 'company-info/privacy-policy')->name('privacy-policy');
 });
-// Customer Care Group
+
 Route::prefix('customer-care')->group(function () {
     Route::inertia('/contact-us', 'customer-care/contact-us')->name('contact-us');
     Route::inertia('/help-center', 'customer-care/help-center')->name('help-center');
 });
 
+
+
+//  for seo 
 Route::get('/sitemap.xml', [\App\Http\Controllers\SitemapController::class, 'index']);
 Route::get('/sitemap-shops-{page}.xml', [\App\Http\Controllers\SitemapController::class, 'shops'])->where('page', '[0-9]+');
 Route::get('/sitemap-products-{page}.xml', [\App\Http\Controllers\SitemapController::class, 'products'])->where('page', '[0-9]+');
@@ -202,8 +205,6 @@ Route::get('/sitemap-general.xml', [\App\Http\Controllers\SitemapController::cla
 
 
 
-
 Route::post('/userinformation', [\App\Http\Controllers\UserInformationController::class, 'store']);
 Route::get('/userinformation/{userInformation}', [\App\Http\Controllers\UserInformationController::class, 'show']);
-
 Route::put('/userinformation/{userInformation}', [\App\Http\Controllers\UserInformationController::class, 'update']);

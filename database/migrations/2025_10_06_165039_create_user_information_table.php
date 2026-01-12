@@ -31,15 +31,6 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        Schema::create('education_levels', function (Blueprint $table) {
-            $table->id();
-            $table->string('name')->comment('ឈ្មោះកម្រិតសិក្សា ឧ. Primary, High School, Bachelor, Master');
-            $table->string('code')->nullable()->comment('កូដកម្រិតសិក្សា ឧ. HS, BD, MD');
-            $table->text('description')->nullable()->comment('បរិយាយបន្ថែមអំពីកម្រិតសិក្សា');
-            $table->foreignId('school_id')->nullable()->constrained('schools')->nullOnDelete()->comment('សាលាដែលស្ថិតក្នុងកម្រិតសិក្សានេះ');
-            $table->timestamps();
-        });
-
 
 
         if (!Schema::hasTable('user_information')) {
@@ -55,23 +46,22 @@ return new class extends Migration
             $table->date('dob')->nullable(); // date of birth
             // Job & Contact
             $table->string('profession')->nullable(); // មុខរបរ
-            $table->string('phone')->nullable();      // ទូរស័ព្ទ
-            // Media
-            $table->string('avatar')->nullable(); // profile image
-            $table->string('cover')->nullable();  // cover/banner image
-            // Contact
-            $table->foreignId('contact_id')->nullable()->constrained('contacts')->nullOnDelete();
-            $table->foreignId('birth_address_id')->nullable()->constrained('addresses')->nullOnDelete();
+                $table->string('phone')->nullable();      // ទូរស័ព្ទ
+                $table->string('avatar')->nullable(); // profile image
+                $table->string('cover')->nullable();  // cover/banner image
+                // Contact
+                $table->foreignId('birth_address_id')->nullable()->constrained('addresses')->nullOnDelete();
             $table->foreignId('current_address_id')->nullable()->constrained('addresses')->nullOnDelete();
             $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete()->after('id');
             $table->timestamps();
         });
         }
+
         if (!Schema::hasTable('teachers')) {
             Schema::create('teachers', function (Blueprint $table) {
             $table->id();
-            $table->string('code')->unique()->nullable(); // e.g., "RHS-PNP"
-            $table->foreignId('user_information_id')->constrained('user_information')->onDelete('cascade');
+                $table->string('code')->unique()->nullable();
+                $table->foreignId('user_information_id')->constrained('user_information')->onDelete('cascade');
             $table->foreignId('school_id')->nullable()->constrained('schools')->nullOnDelete();
             $table->enum('position', ['teacher', 'principal', 'head_of_department', 'vice_principal'])->default('teacher');
             $table->timestamps();
@@ -149,14 +139,10 @@ return new class extends Migration
 
 
 
-
-
-
         if (!Schema::hasTable('student_parents')) {
             Schema::create('student_parents', function (Blueprint $table) {
                 $table->id();
                 $table->string('code')->unique()->nullable();
-                // ⭐ MOM or DAD
                 $table->enum('type', ['mom', 'dad'])->default('mom');
                 $table->foreignId('student_id')->constrained()->onDelete('cascade');
                 $table->foreignId('user_information_id')->constrained('user_information')->onDelete('cascade');
@@ -164,55 +150,6 @@ return new class extends Migration
                 $table->timestamps();
             });
         }
-
-        Schema::create('student_scholarships', function (Blueprint $table) {
-            $table->id();
-            // សិស្សដែលទទួលអាហារូបករណ៍
-            $table->foreignId('student_id')->constrained('students')->onDelete('cascade');
-            // សាលាដែលផ្តល់អាហារូបករណ៍
-            $table->foreignId('school_id')->nullable()->constrained('schools')->nullOnDelete();
-            // ប្រភេទអាហារូបករណ៍
-            $table->enum('type', ['none', 'partial', 'full'])->default('none')->comment('ប្រភេទអាហារូបករណ៍');
-            // រយៈពេល (ឧ. 4 ឆ្នាំ)
-            $table->integer('duration_years')->default(4)->comment('រយៈពេលអាហារូបករណ៍ (ឆ្នាំ)');
-            // ឆ្នាំសិក្សា និងកាលបរិច្ឆេទចាប់ផ្តើម/បញ្ចប់
-            $table->string('academic_year')->nullable()->comment('ឧ. 2024-2025');
-            $table->date('granted_date')->nullable()->comment('ថ្ងៃចាប់ផ្តើមអាហារូបករណ៍');
-            $table->date('expired_date')->nullable()->comment('ថ្ងៃផុតកំណត់អាហារូបករណ៍');
-            // ព័ត៌មានបន្ថែម
-            $table->text('description')->nullable();
-            // តើអាហារូបករណ៍នៅសកម្មឬទេ
-            $table->boolean('is_active')->default(true)->comment('សកម្ម ឬផុតកំណត់');
-            $table->timestamps();
-        });
-
-
-        // ✅ student_transfers — តារាងប្រវត្តិផ្ទេរ
-        Schema::create('student_transfers', function (Blueprint $table) {
-            $table->id();
-            // សិស្សដែលផ្ទេរ
-            $table->foreignId('student_id')->constrained('students')->onDelete('cascade');
-            // សាលាចាស់ និងថ្មី
-            $table->foreignId('old_school_id')->nullable()->constrained('schools')->nullOnDelete();
-            $table->foreignId('new_school_id')->nullable()->constrained('schools')->nullOnDelete();
-            $table->string('old_school_name_kh')->nullable()->comment('ឈ្មោះសាលាចាស់ជាភាសាខ្មែរ');
-            $table->string('new_school_name_kh')->nullable()->comment('ឈ្មោះសាលាថ្មីជាភាសាខ្មែរ');
-            // ឈ្មោះសាលា និងវិទ្យាល័យជាភាសាខ្មែរ (ថេរទុកសម្រាប់ប្រវត្តិ)
-            $table->string('high_school_name_kh')->nullable()->comment('ឈ្មោះវិទ្យាល័យជាភាសាខ្មែរ');
-            $table->year('high_school_graduation_year')->nullable()->comment('ឆ្នាំបញ្ចប់វិទ្យាល័យ');
-            // មូលហេតុផ្ទេរ និងថ្ងៃផ្ទេរ
-            $table->text('reason')->nullable();
-            $table->enum('status', [
-                'active',
-                'graduated',
-                'transferred',
-                'dropped',
-                'suspended',
-            ])->default('active')->comment('ស្ថានភាពសិស្ស');
-            $table->timestamp('transferred_at')->useCurrent()->comment('ថ្ងៃផ្ទេរ');
-            $table->timestamps();
-        });
-
 
 
         Schema::create('semesters', function (Blueprint $table) {
@@ -224,7 +161,6 @@ return new class extends Migration
             $table->timestamps();
         });
 
-
         // study_shifts
         Schema::create('study_shifts', function (Blueprint $table) {
             $table->id();
@@ -235,13 +171,6 @@ return new class extends Migration
             $table->boolean('is_weekend')->default(false);
             $table->timestamps();
         });
-
-
-
-
-
-
-
 
         // school_id→ Faculties → 
         Schema::create('faculties', function (Blueprint $table) {
@@ -321,15 +250,11 @@ return new class extends Migration
             $table->foreignId('major_degree_level_id')->constrained('major_degree_levels')->onDelete('cascade')->comment('ជំនាញ និងសញ្ញាបត្រដែលតម្លៃនេះប្រើប្រាស់');
 
             $table->foreignId('shift_id')->nullable()->constrained('study_shifts')->nullOnDelete()->comment('វេនសិក្សា (ឧ. ចន្ទ-សុក្រ, សៅរ៍-អាទិត្យ)');
-           
+
             $table->enum('year_level', ['1', '2', '3', '4'])->nullable()->comment('ឆ្នាំសិក្សា (ឆ្នាំទី១,២,៣...)');
-            // $table->enum('student_type', ['normal', 'scholarship'])->default('normal')->comment('ប្រភេទសិស្ស (ធម្មតា ឬ អាហារូបករណ៍)');
-            // $table->enum('level_type', ['grade', 'year', 'level'])->nullable()->comment('ប្រភេទថ្នាក់៖ Grade=វិទ្យាល័យ, Year=សាកលវិទ្យាល័យ, Level=វគ្គបណ្តុះបណ្តាល');
             $table->string('level_value')->nullable()->comment('ឈ្មោះថ្នាក់ ឧ. ថ្នាក់ទី១២, ឆ្នាំទី៣, Level A');
 
             $table->enum('status', ['pending',      'registered',   'active',    'graduated', 'dropped',     'transferred', 'suspended'])->default('pending')->comment(' ស្ថានភាពសិស្ស៖  pending=រង់ចាំចុះឈ្មោះ,  registered=បានចុះឈ្មោះ, active=សិក្សា,   graduated=បញ្ចប់, dropped=បោះបង់,  transferred=ផ្ទេរ,suspended=ព្យួរ');
-
-
             $table->timestamps();
         });
 
@@ -344,39 +269,6 @@ return new class extends Migration
             $table->timestamps();       
         });
 
-
-
-        Schema::create('student_register_semesters', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('student_register_id') ->constrained('student_registers')  ->onDelete('cascade');
-            $table->enum('semester', ['1', '2'])->comment('ឆមាសទី១ ឬ ឆមាសទី២');
-            $table->decimal('semester_fee', 12, 2)->default(0);
-            $table->enum('status', [  'pending','ongoing', 'completed', 'failed' ])->default('pending');
-            $table->timestamps();
-        });
-
-        
-
-
-
-        Schema::create('courses', function (Blueprint $table) {
-            $table->id();
-            $table->string('name'); // e.g., "Full-time", "Short course"
-            $table->string('description')->nullable(); // បរិយាយ
-            $table->foreignId('major_id')->nullable()->constrained('majors')->nullOnDelete();
-            $table->decimal('normal_price', 12, 2)->default(0)->comment('តម្លៃសិក្សាសម្រាប់សិស្សធម្មតា');
-            $table->decimal('scholarship_price', 12, 2)->default(0)->comment('តម្លៃសិក្សាសម្រាប់សិស្សអាហារូបករណ៍');
-            $table->enum('discount_type', ['percent', 'fixed'])->default('percent')->comment('ប្រភេទបញ្ចុះតម្លៃ (percent ឬ fixed)');
-            $table->decimal('discount_value', 8, 2)->default(0)->comment('តម្លៃបញ្ចុះតម្លៃ (% ឬ ចំនួន)');
-            // តម្លៃសរុបបន្ទាប់ពីបញ្ចុះតម្លៃ (optional)
-            $table->decimal('final_price', 12, 2)->nullable()->comment('តម្លៃបន្ទាប់ពីបញ្ចុះតម្លៃ');
-            $table->decimal('price', 12, 2)->default(0); // តម្លៃវគ្គសិក្សា
-            $table->integer('duration_weeks')->nullable(); // រយៈពេលវគ្គសិក្សា ជាសប្តាហ៍
-            $table->string('duration_text')->nullable(); // optional: "3 months", "6 weeks" display text
-            $table->enum('type', ['full_time', 'short_course', 'online', 'offline'])->default('full_time'); // ប្រភេទវគ្គ
-            $table->timestamps();
-        });
-
         Schema::create('subjects', function (Blueprint $table) {
             $table->id();
             $table->string('code')->nullable(); // e.g., "MATH101"
@@ -386,26 +278,15 @@ return new class extends Migration
             $table->decimal('tuition_per_credit', 8, 2)->default(0)->comment('តម្លៃសិក្សា ក្នុងមួយគ្រឿងវិស្ស័យ');
             $table->timestamps();
         });
-        
 
-        //course​១ មាន subject ច្រើន subject មួយអាចមានcourseច្រើន
-        Schema::create('course_subject', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('course_id')->constrained('courses')->onDelete('cascade');
-            $table->foreignId('subject_id')->constrained('subjects')->onDelete('cascade');
-            $table->timestamps();
-        });
 
-        
         Schema::create('subject_teacher', function (Blueprint $table) {
             $table->id();
             $table->foreignId('subject_id')->constrained('subjects')->onDelete('cascade');
             $table->foreignId('teacher_id')->constrained('teachers')->onDelete('cascade');
             $table->timestamps();
         });
-        
 
-        //កាបង់ប្រាក់ student_payments==studen_register
         Schema::create('student_payments', function (Blueprint $table) {
             $table->id();
             $table->foreignId('student_id')->constrained('students')->onDelete('cascade');
@@ -433,10 +314,8 @@ return new class extends Migration
                 ->constrained('users')
                 ->nullOnDelete()
                 ->comment('អ្នកប្រើដែលបានបញ្ចូលការបង់ប្រាក់នេះ');
-
             // 🧾 រូបថតវិក្កយបត្រ (Receipt)
             $table->string('receipt_image')->nullable()->comment('ផ្លូវទៅឯកសាររូបថតវិក្កយបត្រ');
-
             // ✅ Verify Info
             $table->enum('verify_status', ['pending', 'verified', 'rejected'])->default('pending')->comment('ស្ថានភាពការពិនិត្យបង់ប្រាក់');
             $table->foreignId('verified_by')->nullable()->constrained('users')->nullOnDelete()->comment('អ្នកដែលបានពិនិត្យមើលការបង់ប្រាក់');
@@ -444,23 +323,6 @@ return new class extends Migration
 
             $table->timestamps();
         });
-
-
-        
-
-        // តារាងផាកពិន័យបង់យឺត
-        Schema::create('payment_penalties', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('student_payment_id')->constrained('student_payments')->onDelete('cascade');
-            $table->decimal('amount', 12, 2)->comment('ចំនួនផាកពិន័យ');
-            $table->string('reason')->nullable()->comment('មូលហេតុផាកពិន័យ (ឧ. បង់យឺត)');
-            $table->date('applied_at')->comment('ថ្ងៃផាកពិន័យ');
-            $table->boolean('paid')->default(false)->comment('បានបង់ផាកពិន័យរួចឬនៅ');
-            $table->timestamps();
-        });
-
-      
-
     }
 
     /**
@@ -471,14 +333,11 @@ return new class extends Migration
         Schema::disableForeignKeyConstraints(); // Disable FK checks
 
         // 💰 បង់ប្រាក់
-        Schema::dropIfExists('payment_penalties');
         Schema::dropIfExists('student_payments');
 
         // 📚 ពិន្ទុ និងវគ្គសិក្សា
         Schema::dropIfExists('subject_teacher');
-        Schema::dropIfExists('course_subject');
         Schema::dropIfExists('subjects');
-        Schema::dropIfExists('courses');
 
         // 🏫 ការចុះឈ្មោះ និងតម្លៃសិក្សា
         Schema::dropIfExists('student_enrollments');
@@ -488,21 +347,17 @@ return new class extends Migration
         Schema::dropIfExists('majors');
         Schema::dropIfExists('departments');
         Schema::dropIfExists('faculties');
-        Schema::dropIfExists('generations');
         Schema::dropIfExists('study_shifts');
-        Schema::dropIfExists('terms');
         Schema::dropIfExists('semesters');
         Schema::dropIfExists('academic_years');
 
-        // 👨‍🎓 សិស្ស និងឪពុកម្តាយ
-        Schema::dropIfExists('student_transfers');
-        Schema::dropIfExists('student_scholarships');
+
         Schema::dropIfExists('student_parents');
         Schema::dropIfExists('students');
 
         Schema::dropIfExists('student_registers');
 
-        
+
         // 👨‍🏫 គ្រូ
         Schema::dropIfExists('teachers');
 
@@ -510,8 +365,6 @@ return new class extends Migration
         Schema::dropIfExists('user_documents');
         Schema::dropIfExists('user_information');
 
-        // 🏫 សាលា និងកម្រិតសិក្សា
-        Schema::dropIfExists('education_levels');
         Schema::dropIfExists('schools');
 
         Schema::enableForeignKeyConstraints(); // Enable FK checks

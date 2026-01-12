@@ -42,14 +42,14 @@ return new class extends Migration
         Schema::create('timetables', function (Blueprint $table) {
             $table->id()->comment('លេខសម្គាល់តារាងម៉ោងសិក្សា (Primary Key)');
             $table->foreignId('major_id')->nullable()->constrained('majors')->nullOnDelete()->comment('ជំនាញសិក្សា (Major) ឧ. Computer Science, Accounting');
-          //  $table->foreignId('course_id')->nullable()->constrained('courses')->nullOnDelete()->comment('វគ្គសិក្សាខ្លី ឧ. Drawing, Photoshop, Digital Art');
+            $table->foreignId('major_degree_level_id')->constrained('major_degree_levels')->onDelete('cascade')->comment('ជំនាញ និងសញ្ញាបត្រដែលតម្លៃនេះប្រើប្រាស់');
+
             $table->foreignId('academic_year_id')->nullable()->constrained('academic_years')->nullOnDelete()->comment('ឆ្នាំសិក្សា ឧ. 2024-2025');
             $table->foreignId('time_slots_id')->nullable()->constrained('time_slots')->nullOnDelete()->comment('time_slots');
-            $table->foreignId('room_id')->nullable()
-                ->constrained('rooms')->nullOnDelete()
-                ->comment('បន្ទប់សិក្សា');
+            $table->foreignId('room_id')->nullable()->constrained('rooms')->nullOnDelete()->comment('បន្ទប់សិក្សា');
             $table->foreignId('shift_id')->nullable()->constrained('study_shifts')->nullOnDelete()->comment('វេនសិក្សា ឧ. ព្រឹក / ល្ងាច / យប់');
-        
+
+
             $table->foreignId('subject_id')->nullable()->constrained('subjects')->nullOnDelete()->comment('មុខវិជ្ជា (Subject)');
 
             $table->foreignId('teacher_id')->nullable()->constrained('teachers')->nullOnDelete()->comment('គ្រូដែលបង្រៀនម៉ោងនេះ');

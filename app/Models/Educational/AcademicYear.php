@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 use App\Models\Educational\EducationLevel;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Cache;
 
 
 
@@ -49,5 +50,29 @@ class AcademicYear extends Model
     public function semesters()
     {
         return $this->hasMany(Semester::class);
+    }
+
+
+
+
+
+
+    /* ---------------------------------
+       CACHE INVALIDATION លុប Cache ស្វ័យប្រវត្តិ (សំខាន់ណាស់)
+    ---------------------------------- */
+
+    protected static function booted()
+    {
+        static::saved(function ($academicYear) {
+            self::clearCache($academicYear->id);
+        });
+        static::deleted(function ($academicYear) {
+            self::clearCache($academicYear->id);
+        });
+    }
+
+    public static function clearCache(int $id): void
+    {
+        Cache::forget("academic_year_{$id}");
     }
 }

@@ -1,18 +1,41 @@
-<template>
-    <AuthenticatedLayout>
-        <span v-if="user.student">
-            <StudentHistory :id="user.student.id" />
-            <StudentTuitionManager :id="user.student.id" />
-        </span>
-    </AuthenticatedLayout>
-
-</template>
-
 <script setup>
+    import { ref } from 'vue'
     import { usePage } from '@inertiajs/vue3'
-    const { props } = usePage()
-    const user = props.auth.user
-    import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+
+    import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
     import StudentHistory from '@/Pages/Educational/Student/StudentHistory.vue'
     import StudentTuitionManager from '@/Pages/Educational/Student/StudentTuitionManager.vue'
-</script> 
+
+    // Inertia props
+    const { props } = usePage()
+    const user = props.auth.user
+
+    // Modal state
+    const showTuitionModal = ref(false)
+</script>
+
+<template>
+    <AuthenticatedLayout>
+       <div v-if="user.student">
+
+            <div class="mt-4">
+                <a-button type="primary" block @click="showTuitionModal = true">
+                    ចុះឈ្មោះ
+                </a-button>
+            </div>
+
+            <!-- Student history always visible -->
+            <StudentHistory :id="user.student.id" />
+
+            <!-- Tuition modal -->
+            <a-modal v-model:open="showTuitionModal" title="Student Tuition Manager" width="80%" :footer="null"
+                destroy-on-close>
+                <StudentTuitionManager v-if="showTuitionModal" :id="user.student.id" />
+            </a-modal>
+
+        </div>
+    </AuthenticatedLayout>
+</template>
+
+
+

@@ -129,6 +129,7 @@
                                                 </a-button>
                                             </a-tooltip>
 
+                      <BtnEdit @click="openEditUserInformation(record.user_information.id)" />
                                             <BtnEdit @click="openEditModal1(record)" />
                                             <BtnView @click="openViewDrawer(record)" />
 
@@ -174,10 +175,19 @@
         <SubjectModal :open="showSubjectModal" :teacherId="selectedTeacher?.id" @close="showSubjectModal = false"
             @success="fetchTeachers(paginationConfig.current)" />
 
+      <a-drawer v-model:open="showUserInfoDrawer" width="520">
+            <UserInformationForm v-if="selectedUserInfoId" :user-information-id="selectedUserInfoId" mode="update"
+                @cancel="showUserInfoDrawer = false" @updatesuccess="updatesuccess" ; " />
+        </a-drawer>
+
+
+
     </AuthenticatedLayout>
 </template>
 
 <script setup>
+
+
     import { ref, reactive, computed, h } from 'vue';
     import { router, Link } from '@inertiajs/vue3';
     import { message, theme } from 'ant-design-vue';
@@ -193,6 +203,24 @@
     import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
     import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
     import BtnView from '@/Pages/components/buttons/BtnView.vue';
+
+
+    import UserInformationForm from '@/Pages/Educational/UserInformation/Form.vue'
+
+    const selectedUserInfoId = ref(null)
+    const showUserInfoDrawer = ref(false)
+    const openEditUserInformation = (id) => {
+        selectedUserInfoId.value = id
+        showUserInfoDrawer.value = true
+    }
+    const updatesuccess = () => {
+        showUserInfoDrawer.value = false
+        fetchTeachers()
+    }
+
+
+
+
 
     // Icons
     import {

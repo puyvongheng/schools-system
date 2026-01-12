@@ -33,7 +33,14 @@ Route::get('students_explorer', [\App\Http\Controllers\Educational\Student\Stude
 
 
 
+Route::get('/students/{student}/education', [App\Http\Controllers\Educational\Student\StudentEducationController::class, 'show']);
+Route::put('/students/{student}/education', [App\Http\Controllers\Educational\Student\StudentEducationController::class, 'update']);
 
+Route::get('/students/{student}/documents', [App\Http\Controllers\Educational\Student\StudentDocumentController::class, 'show']);
+
+
+
+Route::put('/students/{student}/documents', [App\Http\Controllers\Educational\Student\StudentDocumentController::class, 'update']);
 
 
 
@@ -47,19 +54,7 @@ Route::get('/students/register', [\App\Http\Controllers\Educational\Student\Stud
 Route::get('/students/register/{id}', [\App\Http\Controllers\Educational\Student\StudentRegistrationController::class, 'show']);
 Route::post('/students/register', [\App\Http\Controllers\Educational\Student\StudentRegistrationController::class, 'store']);
 
-
-
 Route::get('/students/analysis/province', [\App\Http\Controllers\Dashboard\DashboardSummaryController::class, 'analyzeProvinceDistribution']);
 
 
 
-
-Route::prefix('filters')->group(function () {
-    Route::get('/academic-years/{school_id}', [\App\Http\Controllers\Educational\structure\FilterController::class, 'getAcademicYears']);
-    Route::get('/degree-levels', [\App\Http\Controllers\Educational\structure\FilterController::class, 'getDegreeLevels']);
-    Route::get('/faculties/{school_id}', [\App\Http\Controllers\Educational\structure\FilterController::class, 'getFaculties']);
-    Route::get('/departments/{faculty_id}', [\App\Http\Controllers\Educational\structure\FilterController::class, 'getDepartments']);
-    Route::get('/major-degree-levels/{major_id}', [\App\Http\Controllers\Educational\structure\FilterController::class, 'getMajorDegreeLevels']);
-    Route::get('/majors/{department_id}', [\App\Http\Controllers\Educational\structure\FilterController::class, 'getMajors']);
-    Route::get('/major-pricing', [\App\Http\Controllers\Educational\structure\FilterController::class, 'getMajorPricing']);
-});

@@ -127,20 +127,20 @@ class UserInformation extends Model
     {
 
         // Handle avatar upload / replace / remove
-        if (array_key_exists('avatar', $data)) {
-            if ($data['avatar']) {
-                // Delete old avatar
-                if ($this->avatar && Storage::disk('public')->exists($this->avatar)) {
-                    Storage::disk('public')->delete($this->avatar);
-                }
-                $data['avatar'] = $data['avatar']->store('avatars', 'public');
-            } else {
-                if ($this->avatar && Storage::disk('public')->exists($this->avatar)) {
-                    Storage::disk('public')->delete($this->avatar);
-                }
-                $data['avatar'] = null;
+        if ($data['avatar'] instanceof UploadedFile) {
+            // Delete old avatar
+            if ($this->avatar && Storage::disk('public')->exists($this->avatar)) {
+                Storage::disk('public')->delete($this->avatar);
+             
             }
+
+            // Store new avatar
+            $data['avatar'] = $data['avatar']->store('avatars', 'public');
+        } else {
+            // ❗ Do NOT touch avatar at all
+            unset($data['avatar']);
         }
+
 
 
         // --- 🛠 Handle avatar (Support both Upload & Copy Path) ---

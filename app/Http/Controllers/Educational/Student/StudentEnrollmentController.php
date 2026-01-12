@@ -68,30 +68,23 @@ class StudentEnrollmentController extends Controller
     {
         $request->validate([
 
-            // 🧾 Student Info
-
             'student_id' => 'required|exists:students,id',
-            // 📘 Enrollment Info
-
-            //ចុះវគ្គសិក្សា
             'tuition_fee' => 'required|numeric|min:0',
-            'status',
+
+            'academic_year_id' => 'required|exists:academic_years,id',
 
             // 🏷️ Major Pricing Info
             'major_pricing_id' => 'required|exists:major_pricings,id',
+            'major_degree_level_id' => 'required|exists:major_degree_levels,id',
 
-            'academic_year_id' => 'required|exists:academic_years,id',
             'major_id' => 'nullable|exists:majors,id',
             'shift_id' => 'required|exists:study_shifts,id',
-    
-            
-            'student_type' => 'in:normal,scholarship',
+            'status',
             // 💵 Payment Info
             'amount_due' => 'required|numeric|min:0',
             'amount_paid' => 'required|numeric|min:0',
             'payment_method_id' => 'nullable|exists:payment_methods,id',
             'payment_method' => 'nullable',
-
         ]);
 
 
@@ -122,9 +115,7 @@ class StudentEnrollmentController extends Controller
 
         if (!$generation_id) {
             $latestGeneration = AcademicYear::latest('id')->first(); // assumes 'id' increments
-
             $generation_id = $latestGeneration?->id; // optional chaining avoids null crash
-
         }
 
 
@@ -141,12 +132,11 @@ class StudentEnrollmentController extends Controller
                 'academic_year_id' => $request->academic_year_id,
                 'major_id' => $request->major_id,
                 'major_pricing_id' => $request->major_pricing_id,
+                'major_pricing_id' => $request->major_pricing_id,
+                'major_degree_level_id' => $request->major_degree_level_id,
                 'year_level'=> $year_level,
                 'shift_id' => $request->shift_id,
-                'generation_id'=> $generation_id,
-                'level_type' => $request->level_type ?? null,
-                'is_current' => 1,
-                'student_type' => $request->student_type ?? 'normal',
+                'generation_id' => $generation_id,
                 'status' => 'registered',
             ]);
 
@@ -161,7 +151,7 @@ class StudentEnrollmentController extends Controller
                 'student_id' => $request->student_id,
                 'student_enrollment_id' => $enrollment->id,
                 'major_pricing_id' => $request->major_pricing_id, // ✅ added major_pricing_id
-                'tuition_fee' => $request->tuition_fee,
+                'tuition_fee' => $request->amount_due,
                 'status' => 'pending',
             ]);
 
@@ -180,7 +170,14 @@ class StudentEnrollmentController extends Controller
             DB::commit();
 
             return response()->json([
+                'success' => true,
                 'message' => '✅ ចុះឈ្មោះ + វគ្គសិក្សា + បង់ប្រាក់ បានជោគជ័យ!',
+                'data' => [
+                    'enrollment' => $enrollment,
+                    'register' => $register,
+                    'year_level' => $year_level,
+                    'payment_status' => $request->amount_due <= $request->amount_paid ? 'paid' : 'partial',
+                ],
            
             ]);
 
@@ -211,19 +208,23 @@ class StudentEnrollmentController extends Controller
 
                 // 🧩 Enrollments (ចុះឈ្មោះសិក្សា)
                 'enrollments' => function ($q) {
+
                     $q->with([
 
-                        'shift:id,name_kh',
-                        'generation:id,name',
-                        'majorPricing.DegreeLevel.degreeLevel',
+                        'shift:id,name_kh as name',
+                        'generation:id,generations as name',
+                        'academicYear:id,name',
+
+                        'majorDegreeLevel.degreeLevel:id,name',
+                        'majorDegreeLevel.major:id,name',
+
+
 
                         // 🧩 Registers ក្នុង Enrollment នោះៗ
                         'registers' => function ($r) {
                             
                             $r->with([
                                 'majorPricing',
-
-                                // 🧩 បញ្ចូលការបង់ប្រាក់ជាប់នឹង register នីមួយៗ
                                 'payments' => function ($p) {
                                     $p->orderBy('payment_date', 'desc')
                                     
@@ -233,12 +234,6 @@ class StudentEnrollmentController extends Controller
                             ]);
                         },
 
-                        'major:id,name',
-
-                        'academicYear' => function ($a) {
-                            $a->select('id', 'name')
-                                ->with('semesters:id,academic_year_id,name');
-                        },
 
 
                     ]);

@@ -1,35 +1,16 @@
 <template>
-    <div class="page-container">
-       <a-card :bordered="false" class="header-card">
-            <a-space align="center" size="small" style="width: 100%; justify-content: space-between;">
-
-                <!-- LEFT -->
-                <a-space align="center" size="middle">
-                    <a-avatar :size="24">
-                        <template #icon>
-                            <UserOutlined />
-                        </template>
-                    </a-avatar>
-
-                    <a-typography>
-                        <a-typography-text type="secondary">
-                            Enrollments, Major & Payment Records
-                        </a-typography-text>
-                    </a-typography>
-                </a-space>
 
                 <!-- RIGHT -->
-                <a-button type="primary" size="small" shape="round" :loading="loading" @click="fetchHistory">
+   <a-button type="primary" block size="small" shape="round" :loading="loading" @click="fetchHistory">
                     <template #icon>
                         <ReloadOutlined />
                     </template>
                     Refresh Data
                 </a-button>
 
-            </a-space>
-        </a-card>
 
         <a-spin :spinning="loading" tip="Loading data..." size="large">
+            
             <div v-if="error" class="section-spacer"><a-alert type="error" show-icon :message="error" /></div>
 
 
@@ -58,7 +39,6 @@
         />
 
 
-    </div>
 </template>
 
 <script setup>

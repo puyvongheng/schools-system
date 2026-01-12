@@ -8,21 +8,20 @@
 
             :expand-row-by-click="true" >
 
-            <a-table-column title="ID" dataIndex="id" width="60px" align="center">
+      <a-table-column title="ID" dataIndex="id">
                 <template #default="{ record }">
                     <span >#{{ record.id }}</span>
                 </template>
             </a-table-column>
 
-          <a-table-column title="Total Amount" width="100px" align="center">
+      <a-table-column title="តម្លែនៅសល">
                 <template #default="{ record }">
                     <a-space>
                     <a-typography-text strong :type="getTotalAmount(record) > 0 ? 'danger' : 'success'">
                         {{ formatCurrency(getTotalAmount(record)) }}
                     </a-typography-text>
 
-                    <a-tag v-if="getTotalAmount(record) <= 0" color="success" 
-class="ml-2 rounded-0"                    >
+                  <a-tag v-if="getTotalAmount(record) <= 0" color="success">
                         Paid
                     </a-tag>
                     </a-space>
@@ -30,7 +29,7 @@ class="ml-2 rounded-0"                    >
             </a-table-column>
 
 
-            <a-table-column title="Tuition Fee" width="100px" align="center">
+     <a-table-column title="តម្លែ">
                 <template #default="{ record }">
                     <span class="font-bold text-gray-700">{{ formatCurrency(record.tuition_fee) }}</span>
                 </template>
@@ -38,13 +37,13 @@ class="ml-2 rounded-0"                    >
 
   
 
-            <a-table-column title="Status" align="center" width="80px">
+  <!-- <a-table-column title="Status" align="center" width="80px">
                 <template #default="{ record }">
                         {{ record.status }}
                 </template>
-            </a-table-column>
+         </a-table-column> -->
 
-            <a-table-column title="Action" align="center" width="80px">
+      <a-table-column title="Action" align="center">
                 <template #default="{ record }">
                     <a-space>
                         <a-tooltip title="បង់ប្រាក់ (Pay)">
@@ -71,9 +70,11 @@ class="ml-2 rounded-0"                    >
                                 </a-button>
                             </a>
                         </a-tooltip>
+
                     </a-space>
                 </template>
             </a-table-column>
+
 
             <template #expandedRowRender="{ record: reg }">
                     <div class="mb-3 flex justify-between items-center">
@@ -138,7 +139,6 @@ class="ml-2 rounded-0"                    >
                                 <!-- <span v-else class="text-xs text-gray-400" style="height: 50px; "></span> -->
 
                                 <a-empty v-else :image="simpleImage"  style="height: 20px; " />
-
                             </template>
                         </a-table-column>
 

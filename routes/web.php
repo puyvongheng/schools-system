@@ -134,7 +134,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/wallet/transactions', [\App\Http\Controllers\Finance\WalletController::class, 'showMyTransactions']);
     // Admin
     Route::get('/admin/transactions', [\App\Http\Controllers\Finance\WalletController::class, 'showAllTransactions']);
-    // ->middleware('admin')// if you have admin middleware
     Route::get("/qr/create", [\App\Http\Controllers\Finance\PaymentController::class, "create"]);
     Route::get("/qr/status/{md5}", [\App\Http\Controllers\Finance\PaymentController::class, "check"]);
 });
@@ -199,3 +198,12 @@ Route::get('/sitemap.xml', [\App\Http\Controllers\SitemapController::class, 'ind
 Route::get('/sitemap-shops-{page}.xml', [\App\Http\Controllers\SitemapController::class, 'shops'])->where('page', '[0-9]+');
 Route::get('/sitemap-products-{page}.xml', [\App\Http\Controllers\SitemapController::class, 'products'])->where('page', '[0-9]+');
 Route::get('/sitemap-general.xml', [\App\Http\Controllers\SitemapController::class, 'general']);
+
+
+
+
+
+Route::post('/userinformation', [\App\Http\Controllers\UserInformationController::class, 'store']);
+Route::get('/userinformation/{userInformation}', [\App\Http\Controllers\UserInformationController::class, 'show']);
+
+Route::put('/userinformation/{userInformation}', [\App\Http\Controllers\UserInformationController::class, 'update']);

@@ -10,9 +10,11 @@ use App\Models\Educational\{MajorPricing,
     StudentEnrollment, DegreeLevel, Major, Generation, AcademicYear,
     StudyShift,
     Semester,
+    StudentDocument,
+    StudentEducation
 };
 use Illuminate\Http\Request;
-use App\Models\UserInformation;
+use App\Models\{UserInformation,};
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Storage;
@@ -642,136 +644,6 @@ class StudentController extends Controller
 
 
 
-    public function show100(Student $student)
-    {
-      
-        $user = Auth::user();
-        $schoolId = $user->teacher?->school_id;
-
-        // បញ្ជាក់ថា user មានសិទ្ធិចូលមើលសិស្សនោះ
-        if ($schoolId && $student->school_id !== $schoolId) {
-            return response()->json([
-                'success' => false,
-                'message' => 'អ្នកមិនមានសិទ្ធិមើលសិស្សនេះទេ ❌',
-            ], 403);
-        }
-        try {
-
-            $student->load([
-
-                'userInformation',
-                'userInformation.user',
-
-                'scholarships',
-
-                'parents' => function ($q) {
-                    $q->with([
-                        'userInformation' => function ($u) {
-                            $u->with(['birthAddress', 'currentAddress']);
-                        }
-                    ]);
-                },
-
-            ]);
-
-
-          
-            // 2) Enrollment + Registers + Payments
-            foreach ($student->enrollments as $en) {
-
-                $timeline[] = [
-                    'title' => 'ចុះឈ្មោះសិក្សា',
-                    'date'  => optional($en->created_at)->format('Y-m-d'),
-                    'type'  => 'enrollment',
-                    'data'  => [
-                        'academic_year' => $en->academicYear->name ?? null,
-                        'major' => $en->major->name_kh ?? null,
-                        'shift' => $en->shift->name_kh ?? null,
-                    ]
-                ];
-
-                foreach ($en->registers as $reg) {
-                    $timeline[] = [
-                        'title' => 'ចុះវគ្គសិក្សា',
-                        'date'  => optional($reg->created_at)->format('Y-m-d'),
-                        'type'  => 'register',
-                        'data'  => [
-                            'tuition_fee' => $reg->tuition_fee,
-                            'subject' => $reg->subject->name_kh ?? null,
-                        ]
-                    ];
-
-                    foreach ($reg->payments as $pay) {
-                        $timeline[] = [
-                            'title' => 'ការបង់ប្រាក់',
-                            'date'  => optional($pay->created_at)->format('Y-m-d'),
-                            'type'  => 'payment',
-                            'data'  => [
-                                'amount_paid' => $pay->amount_paid,
-                                'status' => $pay->payment_status,
-                            ]
-                        ];
-                    }
-                }
-            }
-
-
-            // 4) Scholarships
-            foreach ($student->scholarships as $sch) {
-                $timeline[] = [
-                    'title' => 'អាហារូបករណ៍',
-                    'date'  => $sch->created_at->format('Y-m-d'),
-                    'type'  => 'scholarship',
-                    'data'  => [
-                        'type' => $sch->type,
-                        'academic_year' => $sch->academic_year,
-                        'duration_years' => $sch->duration_years,
-                    ]
-                ];
-            }
-
-            // Sort ascending
-            $timeline = collect($timeline)->sortBy('date')->values();
-
-            // --------------------------
-            // 🟦 BUILD TIMELINE (simple)
-            // --------------------------
-
-            $response = [
-
-                'id' => $student->id,
-                'code' => $student->code,
-                'student_type' => $student->student_type,
-                'status' => $student->status,
-                'created_at' => optional($student->created_at)->format('Y-m-d H:i'),
-                'school_id' => $student->school_id,
-                'user_information' => $student->userInformation ?? null,
-                'birth_address' => $student->userInformation->birthAddress ?? null,
-                'current_address' => $student->userInformation->currentAddress ?? null,
-                'scholarships' => $student->scholarships ?? [],
-                'parents' => $student->parents ?? [],
-                'transfers' => $student->transfers ?? [],
-            ];
-
-
-          
-
-            return response()->json([
-                'success' => true,
-                'message' => 'ទាញយកព័ត៌មានសិស្សដោយជោគជ័យ ✅',
-                'data' => $response,
-            ], 200);
-        } catch (\Exception $e) {
-        
-            return response()->json([    // 🧾 Log the full error details into storage/logs/laravel.log
-       
-                'success' => false,
-                'message' => 'បរាជ័យក្នុងការទាញយកព័ត៌មានសិស្ស ❌',
-                'error' => 'Please check log file for details.',
-            ], 500);
-        }
-    }
-
 
 
 
@@ -808,6 +680,8 @@ class StudentController extends Controller
 
             return Inertia::render('Educational/Student/Show', [
                 'student' => [
+                    'user_information_id' => $student->user_information_id,
+
                     'id' => $student->id,
                     'code' => $student->code,
                     'status' => $student->status,
@@ -825,8 +699,9 @@ class StudentController extends Controller
                 'birth_address' => $student->userInformation?->birthAddress,
                 'current_address' => $student->userInformation?->currentAddress,
 
+
                 'parents' => $parents,
-                'scholarships' => $student->scholarships,
+
             ]);
         } catch (\Exception $e) {
 
@@ -865,25 +740,17 @@ class StudentController extends Controller
             // Address
             'birth_address' => 'nullable|string|max:255',
             'current_address' => 'nullable|string|max:255',
-            // Parents
-    
+
 
             'parents.mom.first_name' => 'nullable|string|max:255',
             'parents.mom.last_name' => 'nullable|string|max:255',
             'parents.mom.gender' => 'nullable|string|max:10',
             'parents.mom.phone' => 'nullable|string|max:30',
 
-            
             'parents.dad.first_name' => 'nullable|string|max:255',
             'parents.dad.last_name' => 'nullable|string|max:255',
             'parents.dad.gender' => 'nullable|string|max:10',
             'parents.dad.phone' => 'nullable|string|max:30',
-
-
-
-
-
-
         ]);
 
         try {
@@ -905,23 +772,48 @@ class StudentController extends Controller
                 'birth_address'    => $request->birth_address,
                 'current_address'  => $request->current_address,
             ]);
-            
 
 
-            $latestAcademicYear = AcademicYear::where('school_id', $schoolId)->orderBy('id', 'DESC')->first();
+            $latestAcademicYearId = AcademicYear::where('school_id', $schoolId)
+                ->latest('id')
+                ->value('id');
+
+            if (!$latestAcademicYearId) {
+
+                $latestAcademicYearId = AcademicYear::latest('id')
+                    ->value('id');
+            }
+
+
             $student = Student::create([
                 'code' => 'STU-' . strtoupper(substr(uniqid(), -6)),
                 'user_information_id' => $userInfo->id,
                 'school_id' => $schoolId,
-                'academic_year_id'    => $latestAcademicYear?->id,  // ⭐ AUTO SET HERE
+                'academic_year_id'    => $latestAcademicYearId ?? null,  // ⭐ AUTO SET HERE
                 'verification_status' => $validated['verification_status'] ?? 'pending',
                 'student_type' => $validated['student_type'] ?? 'normal',
                 'status' => $validated['status'] ?? 'active',
             ]);
 
-            if (!empty($validated['parents'])) {
-                if (!empty($validated['parents']['mom']['first_name'])) {
-                    $mom = $validated['parents']['mom'];
+            StudentDocument::create([
+                'student_id' => $student->id,
+                'identity_card_no' => $validated['documents']['identity_card_no'] ?? null,
+                'identity_card_photo' => $request->file('documents.identity_card_photo')
+                    ? $request->file('documents.identity_card_photo')->store('student_documents/identity_cards', 'public')
+                    : null,
+                'high_school_diploma_image' => $request->file('documents.high_school_diploma_image')
+                    ? $request->file('documents.high_school_diploma_image')->store('student_documents/diplomas', 'public')
+                    : null,
+            ]);
+            StudentEducation::create([
+                'student_id' => $student->id,
+                'high_school_name' => $validated['education']['high_school_name'] ?? null,
+                'high_school_year' => $validated['education']['high_school_year'] ?? null,
+                'diploma_no' => $validated['education']['diploma_no'] ?? null,
+                'diploma_grade' => $validated['education']['diploma_grade'] ?? null,
+            ]);
+
+            $mom = $validated['parents']['mom'];
                     $momInfo = UserInformation::create([
                         'first_name' => $mom['first_name'],
                         'last_name' => $mom['last_name'],
@@ -933,14 +825,10 @@ class StudentController extends Controller
                         'type' => 'mom',                      // ⭐ REQUIRED
                         'user_information_id' => $momInfo->id,
                         'user_id' => Auth::id(),
-                    ]);
-                }
+            ]);
 
-
-
-                // DAD
-                if (!empty($validated['parents']['dad']['first_name'])) {
-                    $dad = $validated['parents']['dad'];
+            // DAD
+            $dad = $validated['parents']['dad'];
                     $dadInfo = UserInformation::create([
                         'first_name' => $dad['first_name'],
                         'last_name' => $dad['last_name'],
@@ -952,14 +840,11 @@ class StudentController extends Controller
                         'type' => 'dad',                      // ⭐ REQUIRED
                         'user_information_id' => $dadInfo->id,
                         'user_id' => Auth::id(),
-                    ]);
-                }
+            ]);
 
-            }
 
 
             DB::commit();
-
             return response()->json([
                 'success' => true,
                 'message' => 'Student created successfully.722',
@@ -970,11 +855,6 @@ class StudentController extends Controller
 
             Log::error('❌ Student creation failed', [
                 'error_message' => $e->getMessage(),
-                'file' => $e->getFile(),
-                'line' => $e->getLine(),
-                'trace' => $e->getTraceAsString(),
-                'request_data' => $request->all(),
-                'user_id' => Auth::id(),
             ]);
 
             return response()->json([
@@ -1125,14 +1005,8 @@ class StudentController extends Controller
                 ]);
             }
 
-            /*
-        |--------------------------------------------------------------------------
-        | STEP 4 — Update Parents
-        |--------------------------------------------------------------------------
-        */
             $parents = $request->input('parents', []);
 
-            /* ------------------ MOM ------------------ */
             if (!empty($parents['mom'])) {
                 $momData = $parents['mom'];
 
@@ -1252,25 +1126,13 @@ class StudentController extends Controller
     public function cards_pdf(Request $request)
     {
 
-
-
-
-
-      
-
-
-        // 1️⃣ Base query: use existing filterStudents for consistent filtering
         $query = $this->filterStudents($request)
             ->with([
-                'userInformation:id,first_name,last_name,avatar,phone,dob,gender,user_id',
-
-
-     
-
-
+            'userInformation:id,first_name,last_name,avatar,phone,dob,gender,user_id',
                 'school:id,name',
             ])->when(
             fn($query) =>
+
             $query->with(['latestEnrollment' => function ($q) {
                 $q->select([
                     'student_enrollments.id',
@@ -1286,8 +1148,8 @@ class StudentController extends Controller
                     'shift:id,name_kh'
                 ]);
             }])
-        );
 
+        );
 
         // 2️⃣ Determine if single student export or all
         if ($request->filled('student_register_id')) {
@@ -1299,11 +1161,8 @@ class StudentController extends Controller
             $viewFile = 'Educational.Idcard.id-card-pdf-all';
             $chunkSize = 2; // multiple students per page
         }
-
-        // 3️⃣ Chunk for layout
         $chunks = $students->chunk($chunkSize);
 
-        // 4️⃣ Render HTML
         $html = view($viewFile, [
             'chunks' => $chunks,
             'students' => $students,
@@ -1333,8 +1192,6 @@ class StudentController extends Controller
         $mpdf->WriteHTML($html);
         return $mpdf->Output('id-card.pdf', 'I');
     }
-
-
 
 
 

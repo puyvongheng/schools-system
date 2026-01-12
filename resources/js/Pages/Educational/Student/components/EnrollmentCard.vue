@@ -1,6 +1,5 @@
 <template>
-    <a-card hoverable :bordered="false"
-        style="border-radius: 8px; box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); margin-bottom: 24px;">
+   <a-card hoverable :bordered="false">
 
 
       
@@ -9,32 +8,29 @@
                 <a-col>
                     <a-space size="middle">
 
-                        <!-- <a-avatar size="large" >
-                            <template #icon>
-                                <ReadOutlined />
-                            </template>
-                        </a-avatar> -->
+
 
                         <a-space direction="vertical" :size="0">
 
                             <a-space size="small">
 
-      
                                 <a-typography-text type="secondary" style="font-size: 12px;">
                                     ឆ្នាំសិក្សា : {{ enrollment.academic_year?.name || 'N/A' }}
                                 </a-typography-text>
 
                                 <a-divider type="vertical" />
                                 <a-typography-text type="secondary" style="font-size: 12px;">
-                                   ជំនាញោ : {{ enrollment.major?.name || 'Unknown Major' }}( {{
-                                        enrollment.major_pricing?.degree_level?.degree_level.name }}
+                                   ជំនាញោ : {{ enrollment.major_degree_level?.major?.name || 'Unknown Major' }}
+                                    ( {{
+                                        enrollment.major_degree_level?.degree_level?.name
+                                    }}
                                     )
                                 </a-typography-text>
 
                                 <a-divider type="vertical" />
 
                                 <a-typography-text type="secondary" style="font-size: 12px;">
-                                    វេនសិក្សា : {{ enrollment.shift?.name_kh }}
+                                   វេនសិក្សា : {{ enrollment.shift?.name }}
                                 </a-typography-text>
 
                                 <a-divider type="vertical" />
@@ -110,12 +106,8 @@
                 </a-dropdown>
                 </CanPermission>
             </a-space>
-        </template>
-      <!-- ឆមាស: {{ semester.name }}   -->
+       </template>
 
-               <!-- /timetables/pdf?generation_id={{ enrollment.generation_id }}&major_id={{ enrollment.major_id
-                }}&&semester_id={{ semester.name }}&shift_id={{ enrollment.shift_id }}
-                {{ enrollment.year_level }} -->
               <a-space >
 
 
@@ -131,32 +123,10 @@
                 </a-space>
 
       
-<!-- <pre>
-           {{ enrollment.major_pricing.degree_level.degree_level.name }}
-</pre>  -->
-
-        <a-space direction="vertical" size="middle" style="width: 100%;">
-<!-- 
-            <a-collapse ghost :bordered="false" expand-icon-position="right">
-                <a-collapse-panel key="1" style=" border-radius: 4px; border: 1px solid #f0f0f0;">
 
 
-          
+<a-space direction="vertical" size="middle" style="width: 100%;">
 
-                    <template #header>
-                        <a-typography-text strong type="secondary" style="font-size: 12px; text-transform: uppercase;">
-                            <ScheduleOutlined /> Class Timetable
-                        </a-typography-text>
-                    </template>
-
-                    <div
-                        style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden;">
-                        <iframe src="/timetables/pdf?"
-                            style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0;"
-                            loading="lazy"></iframe>
-                    </div>
-                </a-collapse-panel>
-            </a-collapse> -->
 
             <div v-if="enrollment.registers?.length">
                 <RegisterTable :registers="enrollment.registers" @pay="$emit('pay', $event)"
@@ -181,14 +151,10 @@
     import CanPermission from '@/Pages/Permissions/CanPermission.vue'
 
     import {
-        ReadOutlined,
-        CalendarOutlined,
-        TeamOutlined,
+
         MoreOutlined,
         DeleteOutlined,
-        ScheduleOutlined,
         CheckCircleOutlined,
-        CloseCircleOutlined
     } from '@ant-design/icons-vue'
     import RegisterTable from './RegisterTable.vue'
 
@@ -215,6 +181,5 @@
         }
     }
 
-    // Note: We don't need 'showTimetable' ref anymore because a-collapse handles the open/close state internally.
 </script>
 

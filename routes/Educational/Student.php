@@ -11,21 +11,23 @@ Route::middleware(['auth', 'capacity'])->group(function () {
 Route::get('/img/avatar/{filename}', [\App\Http\Controllers\Educational\Student\StudentController::class, 'avatar'])->name('image.avatar');
 
 Route::get('/students/tree', [\App\Http\Controllers\Educational\Student\StudentController::class, 'getTreeData']);
-Route::get('/students/{id}/profile-pdf',  [\App\Http\Controllers\Educational\Student\StudentController::class, 'studentProfilePdf']);
 
-Route::get('/studentspage/{id}', fn($id) => Inertia::render('Educational/Student/Show', ['id' => (int) $id,]));
+
+// export
+
+Route::get('/students/{id}/profile-pdf',  [\App\Http\Controllers\Educational\Student\StudentController::class, 'studentProfilePdf']);
 Route::get('/students/export/pdf', [\App\Http\Controllers\Educational\Student\StudentController::class, 'pdf']);
 Route::get('/students/export/xls', [\App\Http\Controllers\Educational\Student\StudentController::class, 'xls']);
-Route::get('/students/export/xls', [\App\Http\Controllers\Educational\Student\StudentController::class, 'xls']);
+Route::get('/students/export/cards_pdf', [\App\Http\Controllers\Educational\Student\StudentController::class, 'cards_pdf']);
+
+
 
 Route::get('/students_edit', [\App\Http\Controllers\Educational\Student\StudentController::class, 'edit']);
 
 
-Route::get('/students/export/cards_pdf', [\App\Http\Controllers\Educational\Student\StudentController::class, 'cards_pdf']);
 Route::resource('students', \App\Http\Controllers\Educational\Student\StudentController::class);
 Route::post('/students/{id}/verify-status', [\App\Http\Controllers\Educational\Student\StudentController::class, 'updateVerificationStatus']);
 Route::get('/students/{id}/json', [\App\Http\Controllers\Educational\Student\StudentController::class, 'showJson']);
-
 Route::get('/students_show', [\App\Http\Controllers\Educational\Student\StudentController::class, 'show']);
 
 

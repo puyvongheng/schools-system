@@ -36,10 +36,17 @@
                 <SubjectList :subjects="all_subjects" />
             </a-col>
 
+
         </a-row>
 
       <!-- Timetable -->
         <Timetable :timetables="timetables" />
 
+      <Link href="/my_register">
+        <a-button block type="primary">
+            My Register
+        </a-button>
+        </Link>
+        
     </AuthenticatedLayout>
 </template>

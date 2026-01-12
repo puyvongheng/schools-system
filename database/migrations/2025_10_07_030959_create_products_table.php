@@ -164,6 +164,7 @@
                 $table->enum('status', ['active', 'inactive'])->default('active');
                 $table->timestamps();
             });
+            
 
 
 

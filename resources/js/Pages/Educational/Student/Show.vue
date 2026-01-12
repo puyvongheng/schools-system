@@ -15,6 +15,22 @@
     import StudentForm from './StudentForm.vue'
 
 
+
+
+    import UserInformationForm from '@/Pages/Educational/UserInformation/Form.vue'
+
+    const selectedUserInfoId = ref(null)
+    const showUserInfoDrawer = ref(false)
+    const openEditUserInformation = (id) => {
+        selectedUserInfoId.value = id
+        showUserInfoDrawer.value = true
+    }
+    const updatesuccess = () => {
+        showUserInfoDrawer.value = false
+        fetchTeachers()
+    }
+
+
     const props = defineProps({
         student: Object,
         profile: Object,
@@ -64,14 +80,56 @@
             only: ['student', 'profile', 'parents', 'scholarships', 'timeline'],
         })
     }
+
+    const relationLabel = (type) => {
+        switch (type) {
+            case 'mom':
+                return 'ម្តាយ'
+            case 'dad':
+                return 'ឪពុក'
+            default:
+                return 'ផ្សេងទៀត'
+        }
+    }
+
+    import StudentEducationForm from '@/Pages/Educational/Student/StudentEducationForm.vue'
+    import StudentEducationDocumentForm from '@/Pages/Educational/Student/StudentEducationDocumentForm.vue'
+
+    const showEducationModal = ref(false)
+    const showDocumentModal = ref(false)
+    const onEducationSaved = () => {
+        showEducationModal.value = false
+    }
+
+    const onDocumentSaved = () => {
+        showDocumentModal.value = false
+    }
+
+
 </script>
 
 <template>
     <AuthenticatedLayout header-title="ព័ត៌មានផ្ទាល់ខ្លួន">
 
+      <!-- ACTION BUTTONS -->
+
+
+        <!-- EDUCATION MODAL -->
+        <a-drawer v-model:open="showEducationModal" title="ព័ត៌មានការសិក្សា" width="700px" :footer="null"
+            destroy-on-close>
+            <StudentEducationForm :student-id="student.id" @saved="onEducationSaved" />
+        </a-drawer>
+
+        <!-- DOCUMENT MODAL -->
+        <a-drawer v-model:open="showDocumentModal" title="ឯកសារសិស្ស" width="700px" :footer="null" destroy-on-close>
+            <StudentEducationDocumentForm :student-id="student.id" @saved="onDocumentSaved" />
+        </a-drawer>
         <!-- <pre>{{ student }}</pre> -->
 
-
+      <a-drawer v-model:open="showUserInfoDrawer" width="520">
+            <UserInformationForm v-if="selectedUserInfoId" :user-information-id="selectedUserInfoId" mode="update"
+                @cancel="showUserInfoDrawer = false" @updatesuccess="updatesuccess" ; " />
+        </a-drawer>
 
         
         <!-- ✏️ Edit Draw
@@ -115,45 +173,109 @@
                        <a-tabs v-model:student_info_tap="student_info_tap">
 
                             <a-tab-pane key="1" tab="info">
-                               <Descriptions bordered :column="2">
-                                    <Descriptions.Item label="កូដ">
-                                        {{ student.code || '-' }}
-                                    </Descriptions.Item>
-                                   <Descriptions.Item label="ចុះឈ្មោះនៅឆ្នាំ">
-                                       {{ student?.academic_year?.name || '-' }}
-                                    </Descriptions.Item>
-                                    <Descriptions.Item label="ជំនាន់">
-                                        {{ student?.academic_year?.generations || '-' }}
-                                    </Descriptions.Item>
+                               <a-card title="ពីមានស្សិស្ស" :bordered="false">
+                                    <template #extra>
+                                        <a-button type="primary" size="small"
+                                            @click="openEditUserInformation(student.user_information_id)">edit</a-button>
 
-                                  <Descriptions.Item label="ភេទ">
-                                        {{
-                                            profile?.gender === 'male'
-                                                ? 'ប្រុស'
-                                                : profile?.gender === 'female'
-                                                    ? 'ស្រី'
-                                                    : 'ផ្សេងទៀត'
-                                        }}
-                                    </Descriptions.Item>
-                                    <Descriptions.Item label="នាមខ្លួន">
-                                        {{ profile?.first_name || '-' }}
-                                    </Descriptions.Item>
-                                    <Descriptions.Item label="នាមត្រកូល">
-                                        {{ profile?.last_name || '-' }}
-                                    </Descriptions.Item>
-                                    <Descriptions.Item label="ថ្ងៃកំណើត">
-                                        {{ profile?.dob || '-' }}
-                                    </Descriptions.Item>
-                                   <Descriptions.Item label="profession">
-                                        {{ profile.profession }}
-                                    </Descriptions.Item>
-                                   <Descriptions.Item label="អាសយដ្ឋានកំណើត">
-                                        {{ birth_address?.address_line1 || '-' }}
-                                    </Descriptions.Item>
-                                    <Descriptions.Item label="អាសយដ្ឋានបច្ចុប្បន្ន">
-                                        {{ current_address?.address_line1 || '-' }}
-                                    </Descriptions.Item>
-                                </Descriptions>
+                                    </template>
+
+
+
+
+                                    <a-typography>
+
+                                        <a-typography-title :level="5">
+                                            ព័ត៌មានផ្ទាល់ខ្លួន
+                                        </a-typography-title>
+
+                                        <div class="grid grid-cols-2 gap-4">
+
+                                            <a-typography-paragraph>
+                                                <a-typography-text strong>កូដ៖ </a-typography-text>
+                                                <a-typography-text>
+                                                    {{ student.code || '-' }}
+                                               </a-typography-text>
+                                            </a-typography-paragraph>
+
+                                            <a-typography-paragraph>
+                                                <a-typography-text strong>ចុះឈ្មោះនៅឆ្នាំ៖ </a-typography-text>
+                                                <a-typography-text>
+                                                    {{ student?.academic_year?.name || '-' }}
+                                               </a-typography-text>
+                                            </a-typography-paragraph>
+
+                                            <a-typography-paragraph>
+                                                <a-typography-text strong>ជំនាន់៖ </a-typography-text>
+                                                <a-typography-text>
+                                                    {{ student?.academic_year?.generations || '-' }}
+
+                                              </a-typography-text>
+                                            </a-typography-paragraph>
+
+
+
+                                            <a-typography-paragraph>
+                                                <a-typography-text strong>ភេទ៖ </a-typography-text>
+                                                <a-typography-text>
+                                                    {{
+                                                        profile?.gender === 'male'
+                                                            ? 'ប្រុស'
+                                                            : profile?.gender === 'female'
+                                                                ? 'ស្រី'
+                                                                : 'ផ្សេងទៀត'
+                                                    }}
+                                               </a-typography-text>
+                                            </a-typography-paragraph>
+
+                                            <a-typography-paragraph>
+                                                <a-typography-text strong>នាមខ្លួន៖ </a-typography-text>
+                                                <a-typography-text>
+                                                    {{ profile?.first_name || '-' }}
+                                               </a-typography-text>
+                                            </a-typography-paragraph>
+
+                                            <a-typography-paragraph>
+                                                <a-typography-text strong>នាមត្រកូល៖ </a-typography-text>
+                                                <a-typography-text>
+                                                    {{ profile?.last_name || '-' }}
+                                               </a-typography-text>
+                                            </a-typography-paragraph>
+
+                                            <a-typography-paragraph>
+                                                <a-typography-text strong>ថ្ងៃកំណើត៖ </a-typography-text>
+                                                <a-typography-text>
+                                                    {{ profile?.dob || '-' }}
+                                               </a-typography-text>
+                                            </a-typography-paragraph>
+
+                                            <a-typography-paragraph>
+                                                <a-typography-text strong>មុខរបរ៖ </a-typography-text>
+                                                <a-typography-text>
+                                                    {{ profile?.profession || '-' }}
+                                                </a-typography-text>
+                                            </a-typography-paragraph>
+
+                                            <a-typography-paragraph>
+                                                <a-typography-text strong>អាសយដ្ឋានកំណើត៖ </a-typography-text>
+                                                <a-typography-text>
+                                                    {{ birth_address?.address_line1 || '-' }}
+                                               </a-typography-text>
+                                            </a-typography-paragraph>
+
+                                            <a-typography-paragraph>
+                                                <a-typography-text strong>អាសយដ្ឋានបច្ចុប្បន្ន៖ </a-typography-text>
+                                                <a-typography-text>
+                                                    {{ current_address?.address_line1 || '-' }}
+                                               </a-typography-text>
+                                            </a-typography-paragraph>
+
+                                        </div>
+
+                                    </a-typography>
+
+                                </a-card>
+
                            </a-tab-pane>
 
 
@@ -162,62 +284,115 @@
                             <a-tab-pane key="2" tab="ប្រវត្តិសិក្សា">
 
 
-                                <Card title="ប្រវត្តិសិក្សា" :bordered="false">
+                             <a-card title="ប្រវត្តិសិក្សា" :bordered="false">
+                                    <template #extra>
+                                        <a-button size="small" type="primary" @click="showEducationModal = true">
+                                            កែប្រែព័ត៌មានការសិក្សា
+                                        </a-button>
 
-                                    <Descriptions bordered :column="2">
-                                        <Descriptions.Item label="វិទ្យាល័យ">
-                                            {{ student?.education?.high_school_name || '-' }}
-                                        </Descriptions.Item>
+                                        <a-button size="small" @click="showDocumentModal = true">
+                                            កែប្រែឯកសារ
+                                        </a-button>
 
-                                        <Descriptions.Item label="ឆ្នាំបញ្ចប់">
-                                            {{ student?.education?.high_school_year || '-' }}
-                                        </Descriptions.Item>
+                                    </template>
 
-                                        <Descriptions.Item label="និទ្ទេស">
-                                            {{ student?.education?.diploma_grade || '-' }}
-                                        </Descriptions.Item>
+                                    <a-typography>
 
+                                        <a-typography-title :level="5">
+                                            ព័ត៌មានការសិក្សា
+                                        </a-typography-title>
 
-                                        <Descriptions.Item label="សញ្ញាបត្រ">
-                                            <a-image v-if="student?.document?.high_school_diploma_image"
-                                                :src="`/storage/${student.document.high_school_diploma_image}`"
-                                               style="width: 200px; height: 150px; object-fit: cover;" />
-                                            <span v-else class="text-gray-400">
-                                                មិនទាន់ upload
-                                            </span>
+                                        <div class="grid grid-cols-2 gap-4">
 
-                                      </Descriptions.Item>
+                                          <a-typography-paragraph>
+                                                <a-typography-text strong>វិទ្យាល័យ៖ </a-typography-text>
+                                                <a-typography-text>
+                                                    {{ student?.education?.high_school_name || '-' }}
+                                               </a-typography-text>
+                                            </a-typography-paragraph>
 
-                                        <Descriptions.Item label="អត្តសញ្ញាណប័ណ្ណ">
-                                            <a-image v-if="student?.document?.identity_card_photo"
-                                               :src="`/storage/${student.document.identity_card_photo}`"
-                                                style="width: 200px; height: 150px; object-fit: cover;" />
-                                            <span v-else class="text-gray-400">
-                                                មិនទាន់ upload
-                                            </span>
-                                        </Descriptions.Item>
+                                          <a-typography-paragraph>
+                                                <a-typography-text strong>ឆ្នាំបញ្ចប់៖ </a-typography-text>
+                                                <a-typography-text>
+                                                    {{ student?.education?.high_school_year || '-' }}
+                                               </a-typography-text>
+                                            </a-typography-paragraph>
 
+                                          <a-typography-paragraph>
+                                                <a-typography-text strong>និទ្ទេស៖ </a-typography-text>
+                                                <a-typography-text>
+                                                    {{ student?.education?.diploma_grade || '-' }}
+                                               </a-typography-text>
+                                            </a-typography-paragraph>
 
+                                        </div>
 
-                                    </Descriptions>
-                                </Card>
+                                        <a-divider />
+
+                                        <a-typography-title :level="5">
+                                            ឯកសារ
+                                        </a-typography-title>
+
+                                        <div class="grid grid-cols-2 gap-6">
+
+                                          <!-- Diploma -->
+                                            <div>
+                                                <a-typography-text strong>សញ្ញាបត្រ</a-typography-text>
+
+                                              <div class="mt-2">
+                                                    <a-image v-if="student?.document?.high_school_diploma_image"
+                                                        :src="`/storage/${student.document.high_school_diploma_image}`"
+                                                       width="200" />
+                                                    <a-typography-text v-else type="secondary">
+                                                        មិនទាន់ upload
+                                                   </a-typography-text>
+                                                </div>
+                                            </div>
+
+                                          <!-- ID Card -->
+                                            <div>
+                                                <a-typography-text strong>អត្តសញ្ញាណប័ណ្ណ</a-typography-text>
+
+                                              <div class="mt-2">
+                                                    <a-image v-if="student?.document?.identity_card_photo"
+                                                        :src="`/storage/${student.document.identity_card_photo}`"
+                                                       width="200" />
+                                                    <a-typography-text v-else type="secondary">
+                                                        មិនទាន់ upload
+                                                   </a-typography-text>
+                                                </div>
+                                            </div>
+
+                                      </div>
+
+                                  </a-typography>
+
+                              </a-card>
 
                           </a-tab-pane>
 
 
                          <a-tab-pane key="3" tab="ឪពុកម្តាយ">
-                               <Card v-if="parents?.length" title="ព័ត៌មានឪពុកម្តាយ" :bordered="false">
+                               <span v-if="parents?.length" title="ព័ត៌មានឪពុកម្តាយ" :bordered="false">
                                     <a-row :gutter="[16, 16]">
                                         <a-col v-for="(p, i) in parents" :key="i" :xs="24" :md="12">
-                                            <a-card size="small">
+                                           <a-card :bordered="false" :title="relationLabel(p.type)">
+                                                <template #extra>
+
+
+
+                                                    <a-button type="primary" size="small"
+                                                        @click="openEditUserInformation(p.user_information.id)">កែប្រែ</a-button>
+                                                </template>
                                                 <p><b>ឈ្មោះ:</b> {{ p.user_information?.full_name || '-' }}</p>
                                                 <p><b>ទូរស័ព្ទ:</b> {{ p.user_information?.phone || '-' }}</p>
                                                {{ p.type }}
                                            </a-card>
                                         </a-col>
                                     </a-row>
-                                </Card>
+                               </span>
                             </a-tab-pane>
+
 
                       </a-tabs>
                     </a-col>

@@ -78,12 +78,6 @@ class User extends Authenticatable
         );
     }
 
-    //     select * from `teachers`
-    // inner join `user_information`
-    // on `user_information`.`id` = `teachers`.`user_information_id`
-    // where `user_information`.`user_id` = 1
-    // limit 1;
-
 
     public function teachers()
     {
@@ -96,6 +90,7 @@ class User extends Authenticatable
             'id'                     // local key នៅលើ user_information
         );
     }
+
 
     // 👨‍🎓 User → Student (via UserInformation)
     public function student()

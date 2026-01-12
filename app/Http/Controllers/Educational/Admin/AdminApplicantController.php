@@ -180,9 +180,14 @@ class AdminApplicantController extends Controller
 
 
                     $student = Student::updateOrCreate(
-                        ['code' => $applicant->app_no],
                         [
-                            'user_information_id' => $userInfo->id, //get id info
+                            // 'code' => $applicant->app_no
+
+                            'code' => 'STU-' . strtoupper(substr(uniqid(), -6)),
+
+                        ],
+                        [
+                            'user_information_id' => $userInfo->id,
                             'school_id' => 1,
                             'academic_year_id' => $academicYear->id,
                             'status' => 'active',

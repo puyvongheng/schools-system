@@ -155,17 +155,12 @@
     });
 
 
-
-
-
     import StudentForm from './StudentForm.vue'
     const modalVisible = ref(false)
     const formMode = ref('create')
     const selectedStudent = ref(null)
     const modalTitle = computed(() =>
-        formMode.value === 'create'
-            ? 'Create Student'
-            : 'Edit Student'
+        formMode.value === 'create' ? 'Create Student' : 'Edit Student'
     )
 
     function openCreateModal() {
@@ -206,7 +201,6 @@
 
 
 
-    import StatCard from './StatCard.vue'
     // Helper to generate dynamic URL
     const getImageUrl = (path, size = 'auto') => {
         if (!path) return '/default-avatar.jpg';
@@ -318,17 +312,6 @@
         // ២. Update filters object
         filters.per_page = pagination.pageSize;
 
-        // ៣. ចាប់យក Filter ភេទ (បើមាន)
-        // if (tableFilters.gender && tableFilters.gender.length > 0) {
-        //     // ទាញយកតែមួយមកទុកក្នុង filters object ជា String
-        //     filters.gender = tableFilters.gender[0];
-        // } else {
-        //     filters.gender = ''; // បើគេចុច Reset ឬដោះធីក
-        // }
-
-
-     
-
         // ៤. ផ្ញើទៅ Backend (ប្រើ pagination.current ជំនួស page)
         router.get(
             route('students.index'),
@@ -423,10 +406,10 @@
 
 
 
-    <SmsActionModal :open="isChatModalOpen" :user="selectedUser" :authUser="$page.props.auth.user.id" @close="isChatModalOpen = false" />
 
     <AuthenticatedLayout header-title="គ្រប់គ្រងស្សិស្ស">
-       <!-- <StudentTree  style="width: 80%;"/> -->
+       <SmsActionModal :open="isChatModalOpen" :user="selectedUser" :authUser="$page.props.auth.user.id"
+            @close="isChatModalOpen = false" />
 
        <BulkActionPanel :selectedRowKeys="selectedRowKeys" @enrollCompleted="onEnrollCompleted" />
         <a-card class="mb-4">
@@ -463,234 +446,6 @@
             </a-row>
         </a-card>
 
-
-        <a-card class="filter-bar mb-4">
-
-        
-<!-- 
-            <a-form layout="vertical">
-                <a-row :gutter="[16, 16]" align="bottom">
-                    <a-col :xs="24" :sm="12" :md="8" :lg="6">
-                        <a-form-item label="ស្វែងរកតាមកូដ ឬឈ្មោះ">
-                            <a-input v-model:value="filters.search" allow-clear placeholder="បញ្ចូលកូដ ឬឈ្មោះ...">
-                                <template #prefix>
-                                    <SearchOutlined />
-                                </template>
-                            </a-input>
-                        </a-form-item>
-                    </a-col>
-                    <a-col :xs="24" :sm="12" :md="8" :lg="4">
-                        <a-form-item label="ភេទ">
-                            <a-select v-model:value="filters.gender" placeholder="ជ្រើសរើសភេទ" allow-clear
-                                style="width: 100%">
-                                <a-select-option v-for="g in dropdowns.genders" :key="g" :value="g">
-                                    {{ g === 'male' ? 'ប្រុស' : g === 'female' ? 'ស្រី' : 'ផ្សេងទៀត' }}
-                                </a-select-option>
-                            </a-select>
-                        </a-form-item>
-                    </a-col>
-
-                    
-
-
-                    <a-col :xs="24" :sm="12" :md="8" :lg="4">
-                        <a-form-item label="សិស្សថ្មី (ចំនួនថ្ងៃ)">
-                            <a-select v-model:value="filters.is_new_days" placeholder="New (days)" allowClear>
-                                <a-select-option value="2">2 Days</a-select-option>
-                                <a-select-option value="3">3 Days</a-select-option>
-                                <a-select-option value="5">5 Days</a-select-option>
-                                <a-select-option value="7">7 Days</a-select-option>
-                                <a-select-option value="10">10 Days</a-select-option>
-                                <a-select-option value="30">30 Days</a-select-option>
-                            </a-select>
-                        </a-form-item>
-                    </a-col>
-
-                    <a-col :xs="24" :sm="12" :md="8" :lg="4">
-                        <a-form-item label="ចាប់ពីថ្ងៃ">
-                            <a-date-picker v-model:value="filters.start_date" placeholder="Start Date"
-                                valueFormat="YYYY-MM-DD" style="width: 100%" />
-                        </a-form-item>
-                    </a-col>
-
-                    <a-col :xs="24" :sm="12" :md="8" :lg="4">
-                        <a-form-item label="ដល់ថ្ងៃ">
-                            <a-date-picker v-model:value="filters.end_date" placeholder="End Date"
-                                valueFormat="YYYY-MM-DD" style="width: 100%" />
-                        </a-form-item>
-                    </a-col>
-
-                    <a-col :xs="24" :sm="12" :md="8" :lg="4">
-                        <a-form-item label="តម្រៀបតាម">
-                            <a-select v-model:value="filters.sort_field" placeholder="Sort by" allowClear>
-                                <a-select-option value="id">ID</a-select-option>
-                                <a-select-option value="code">Code</a-select-option>
-                                <a-select-option value="name">Name</a-select-option>
-                                <a-select-option value="created_at">Created Date</a-select-option>
-                            </a-select>
-                        </a-form-item>
-                    </a-col>
-
-                    <a-col :xs="24" :sm="12" :md="8" :lg="4">
-                        <a-form-item label="លំដាប់">
-                            <a-select v-model:value="filters.sort_order" placeholder="Order" allowClear>
-                                <a-select-option value="ascend">Ascending (A → Z)</a-select-option>
-                                <a-select-option value="descend">Descending (Z → A)</a-select-option>
-                            </a-select>
-                        </a-form-item>
-                    </a-col>
-
-
-
-
-
-                    <a-col :xs="24" :sm="12" :md="8" :lg="5">
-                        <a-form-item label="ស្ថានភាពផ្ទៀងផ្ទាត់">
-                            <a-select v-model:value="filters.verification_status" placeholder="ជ្រើសរើសស្ថានភាព"
-                                allow-clear  style="width: 100%" @change="applyFilters">
-                                <a-select-option value="">
-                                    <span class="status-dot all"></span> ទាំងអស់
-                                </a-select-option>
-
-                                <a-select-option value="unverified">
-                                    <span class="status-dot unverified"></span> មិនទាន់ផ្ទៀងផ្ទាត់
-                                </a-select-option>
-
-                                <a-select-option value="pending">
-                                    <span class="status-dot pending"></span> កំពុងរង់ចាំ
-                                </a-select-option>
-
-                                <a-select-option value="verified">
-                                    <span class="status-dot verified"></span> ផ្ទៀងផ្ទាត់រួច
-                                </a-select-option>
-                                <a-select-option value="rejected">
-                                    <span class="status-dot rejected"></span> បដិសេធ
-                                </a-select-option>
-                            </a-select>
-                        </a-form-item>
-                    </a-col>
-
-
-
-
-                    <a-col :xs="24" :sm="12" :md="8" :lg="4">
-                        <a-form-item label="កម្រិតសិក្សា">
-                            <a-select v-model:value="filters.degree_level_id" placeholder="ជ្រើសរើស" allow-clear
-                                style="width: 100%" @change="val => filters.degree_level_id = val">
-                                <a-select-option v-for="degree in dropdowns.degree_levels" :key="degree.id"
-                                    :value="degree.id">
-                                    {{ degree.name }}
-                                </a-select-option>
-                            </a-select>
-                        </a-form-item>
-                    </a-col>
-
-
-                                      <a-col :xs="24" :sm="12" :md="8" :lg="4">
-                        <a-form-item label="លំដាប់">
-                            <a-select v-model:value="filters.sort_order" placeholder="Order" allowClear>
-                                <a-select-option value="ascend">Ascending (A → Z)</a-select-option>
-                                <a-select-option value="descend">Descending (Z → A)</a-select-option>
-                            </a-select>
-                        </a-form-item>
-                    </a-col>
-                    <a-col :xs="24" :sm="12" :md="8" :lg="4">
-                        <a-form-item label="ជំនាន់">
-                            <a-select v-model:value="filters.generation_id" placeholder="ជ្រើសរើស" allow-clear
-                                style="width: 100%" @change="val => filters.generation_id = val">
-                                <a-select-option v-for="generation in dropdowns.generations" :key="generation.id"
-                                    :value="generation.id">
-                                    {{ generation.name }}
-                                </a-select-option>
-                            </a-select>
-                        </a-form-item>
-                    </a-col>
-
-
-                    <a-col :xs="24" :sm="12" :md="8" :lg="4">
-                        <a-form-item label="ជំនាញ">
-                            <a-select v-model:value="filters.major_id" placeholder="ជ្រើសរើស" allow-clear
-                                style="width: 100%" @change="val => filters.major_id = val">
-                                <a-select-option v-for="major in dropdowns.majors" :key="major.id" :value="major.id">
-                                    {{ major.name }}
-                                </a-select-option>
-                            </a-select>
-                        </a-form-item>
-                    </a-col>
-
-
-                    <a-col :xs="24" :sm="12" :md="8" :lg="4">
-                        <a-form-item label="year">
-                            <a-select v-model:value="filters.academic_year_id" placeholder="ជ្រើសរើស" allow-clear
-                                style="width: 100%" @change="val => filters.academic_year_id = val">
-                                <a-select-option v-for="year in dropdowns.academic_years" :key="year.id"
-                                    :value="year.id">
-                                    {{ year.name }}
-                                </a-select-option>
-                            </a-select>
-                        </a-form-item>
-                    </a-col>
-
-
-
-
-                    <a-col :xs="24" :sm="24" :md="24" :lg="24">
-                        <a-form-item label="ជម្រើសបន្ថែម">
-                            <a-space direction="horizontal" wrap>
-                                <a-checkbox v-model:checked="filters.has_register" @change="applyFilters">
-                                    មានការចុះវគ្គសិក្សា
-                                </a-checkbox>
-                                <a-checkbox v-model:checked="filters.no_has_register" @change="toggleRegisterFilters">
-                                    មិនទាន់ចុះវគ្គសិក្សា
-                                </a-checkbox>
-                            </a-space>
-                        </a-form-item>
-
-
-
-
-
-
-
-                    </a-col>
-
-
-
-
-                    <PdfExporter :pdfUrl="exportPdfUrl">
-                        <template #button-label>
-                            <span>{{ $t('export_pdf') }}</span>
-                        </template>
-                    </PdfExporter>
-
-                    <PdfExporter :pdfUrl="exportXlsUrl" :show-drawer="false">
-                        <template #button-label>
-                            <span>{{ $t('export_xls') }}</span>
-                        </template>
-                    </PdfExporter>
-
-
-
-
-
-                    <PdfExporter :pdfUrl="exportPdfUrlcard">
-                        <template #button-label>
-                            <span>{{ $t('export_id_card') }}</span>
-                        </template>
-                    </PdfExporter>
-
-
-                    <div>
-                        <a-button type="primary" @click="openCreateModal">+ Add Student</a-button>
-
-
-                   
-                    </div>
-                </a-row>
-            </a-form> -->
-
-
-        </a-card>
 
 
         <a-modal v-model:open="modalVisible" :title="modalTitle" width="800px" destroyOnClose :footer="false">
@@ -740,8 +495,7 @@
                         </a-form-item>
                     </a-col>
 
-                    <a-col :span="12" :lg="5">
-                 
+                  <a-col :span="12" :lg="5">
                         <a-form-item label="ភេទ">
                             <a-select v-model:value="filters.gender" placeholder="ជ្រើសរើសភេទ" allow-clear
                                 style="width: 100%">
@@ -813,11 +567,7 @@
                                 </a-select-option>
                             </a-select>
                         </a-form-item>
-                    </a-col>
-
-
-
-          
+                   </a-col>
 
                   <a-col :xs="24" :sm="12" :md="8" :lg="5">
                         <a-form-item label="ឆ្នាំ">
@@ -889,8 +639,6 @@
                     </a-col>
 
 
-
-                 
 
 
 
@@ -992,6 +740,7 @@
         </div>
 
 
+
         <a-table :data-source="studentsList" 
         :pagination="paginationConfig"
         @change="handleTableChange"
@@ -1002,40 +751,33 @@
       
 
             <a-table-column :title="$t('avatar')" key="avatar">
-                <template #default="{ record }">
-             
+               <template #default="{ record }">
 
 
-            <a-image :src="getImageUrl(record.user_information?.avatar, '30')" :preview="{
+                 <a-image :src="getImageUrl(record.user_information?.avatar, '30')" :preview="{
                         src: record.user_information?.avatar
                             ? getImageUrl(record.user_information.avatar, '')
-                            : '/default-avatar.jpg'
-                    }" width="40" style="border-radius: 50%; object-fit: cover; aspect-ratio: 1/1;" >
+        : '/default-avatar.jpg'
+}" width="40" style="border-radius: 50%; object-fit: cover; aspect-ratio: 1/1;">
 
 
-                <template #placeholder>
+                     <template #placeholder>
                             <div
                                 style="width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; background: #f0f0f0; border-radius: 50%;">
                                 Loading
                             </div>
-                 </template>
-            </a-image>
+                       </template>
+                    </a-image>
 
-
-
-              
                 </template>
             </a-table-column>
 
 
-            <a-table-column :title="$t('id')" key="id"
-            :sorter="(a, b) => a.id - b.id">
+         <a-table-column :title="$t('id')" key="id" :sorter="(a, b) => a.id - b.id">
                 <template #default="{ record }">
-                    {{ record.id }}
+                   {{ record.id }}
 
-<!-- 
-<pre>                    {{ record }}
-</pre> -->
+  
             </template>
             </a-table-column>
 
@@ -1071,26 +813,9 @@
 
             
 
-            <a-table-column :title="$t('សាខា')" key="school"
-        v-if="filters.school_id"
-        >
-
-
-
-
-
-
-
-
-        
+<a-table-column v-if="filters.school_id" :title="$t('សាខា')" key="school">
                 <template #default="{ record }">
-
-                    <span v-if="record.school">
-                        {{ record.school.name }}
-                    </span>
-                    <span v-else>
-                        -
-                    </span>
+                   {{ record.school?.name || 'N/A' }}
                 </template>
             </a-table-column>
 
@@ -1099,22 +824,8 @@
 
 
             <a-table-column :title="$t('name')">
-                <template #default="{ record }">
-        
-        
-                    {{ record.user_information.first_name }} {{ record.user_information.last_name }}
-
-
-
-                  
-<!-- <pre>
-
-    {{ filters }}
-</pre>
-
-                    <pre>
-                        {{ record }}
-                    </pre> -->
+               <template #default="{ record }">
+                   {{ record.user_information.first_name }} {{ record.user_information.last_name }}
                 </template>
             </a-table-column>
 
@@ -1123,15 +834,14 @@
                 <template #default="{ record }">
                     <span v-if="record.latest_enrollment?.major">
                         <a-typography-text type="secondary"> ជំនាញ</a-typography-text>  {{ record.latest_enrollment.major.name }}
-<br>
+                       <br>
                         
                       <a-typography-text type="secondary"> ឆ្នាំ</a-typography-text> {{ record.latest_enrollment.year_level }}
         
-              <br>            
-           <a-typography-text type="secondary"> ជមនាន់</a-typography-text>
+              <br>
+                        <a-typography-text type="secondary"> ជមនាន់</a-typography-text>
 
-                        {{ record.latest_enrollment.generation?.generations }}
-
+                      {{ record.latest_enrollment.generation?.generations }}
 
                       <br>
 
@@ -1177,8 +887,7 @@
                     size="small" @change="(value) => updateVerification(record.id, value)">
                         <a-select-option value="unverified">
                             <span class="status-dot unverified"></span> មិនទាន់ផ្ទៀងផ្ទាត់
-                        </a-select-option>
-
+                       </a-select-option>
                         <a-select-option value="pending">
                             <span class="status-dot pending"></span> កំពុងរង់ចាំ
                         </a-select-option>
@@ -1231,6 +940,7 @@
                     </a-space>
                 </template>
             </a-table-column>
+
         </a-table>
     </AuthenticatedLayout>
 </template>

@@ -179,8 +179,8 @@ class StudentExplorerController extends Controller
         }
 
 
-        $generationId = \App\Models\Educational\AcademicYear::where(
-            'academic_year_id',
+        $generationId = AcademicYear::where(
+            'id',
             $request->academic_year
         )->orderBy('id', 'desc') // or asc, your choice
             ->value('id');

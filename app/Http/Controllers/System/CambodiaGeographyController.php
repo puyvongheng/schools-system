@@ -62,7 +62,6 @@ class CambodiaGeographyController extends Controller
             if ($commune_code) {
                 $query->where('commune_code', $commune_code);
             }
-
             return $query->get();
         });
     }

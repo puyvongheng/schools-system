@@ -103,9 +103,7 @@
     import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
     import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
     import BtnView from '@/Pages/components/buttons/BtnView.vue';
-    import BtnSave from '@/Pages/components/buttons/BtnSave.vue';
-    import BtnCancel from '@/Pages/components/buttons/BtnCancel.vue';
-    import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue';
+
 
     const updateVerification = async (id, status) => {
         try {
@@ -202,11 +200,11 @@
 
 
     // Helper to generate dynamic URL
-    const getImageUrl = (path, size = 'auto') => {
-        if (!path) return '/default-avatar.jpg';
-        const filename = path.split('/').pop();
-        return `/img/avatar/${filename}?size=${size}`;
-    };
+    // const getImageUrl = (path, size = 'auto') => {
+    //     if (!path) return '/default-avatar.jpg';
+    //     const filename = path.split('/').pop();
+    //     return `/img/avatar/${filename}?size=${size}`;
+    // };
 
 
     // ១. បង្កើត Object សម្រាប់ទុកការរើសក្នុង Drawer
@@ -411,8 +409,7 @@
        <SmsActionModal :open="isChatModalOpen" :user="selectedUser" :authUser="$page.props.auth.user.id"
             @close="isChatModalOpen = false" />
 
-       <BulkActionPanel :selectedRowKeys="selectedRowKeys" @enrollCompleted="onEnrollCompleted" />
-        <a-card class="mb-4">
+      <div class="mb-3">
 
             <a-row :gutter="[16, 16]" align="middle">
 
@@ -444,7 +441,7 @@
                     </a-space>
                 </a-col>
             </a-row>
-        </a-card>
+       </div>
 
 
 
@@ -744,21 +741,20 @@
         <a-table :data-source="studentsList" 
         :pagination="paginationConfig"
         @change="handleTableChange"
-        
-        row-key="id" bordered size="small"
+row-key="id"
+
+         bordered size="small"
            :row-selection="rowSelection"
-            :scroll="{ x: '100%' }">
-      
+:scroll="{ x: '100%' }">
+
+
 
             <a-table-column :title="$t('avatar')" key="avatar">
                <template #default="{ record }">
+                   <a-image :src="`/storage/${record.user_information?.avatar || 'default-avatar.jpg'}`" :preview="{
+                        src: `/storage/${record.user_information?.avatar || 'default-avatar.jpg'}`
 
-
-                 <a-image :src="getImageUrl(record.user_information?.avatar, '30')" :preview="{
-                        src: record.user_information?.avatar
-                            ? getImageUrl(record.user_information.avatar, '')
-        : '/default-avatar.jpg'
-}" width="40" style="border-radius: 50%; object-fit: cover; aspect-ratio: 1/1;">
+}" :lazy="true" width="40" style="border-radius: 50%; object-fit: cover; aspect-ratio: 1/1;">
 
 
                      <template #placeholder>

@@ -20,7 +20,7 @@
 
 <script setup>
     import { CAPTCHA } from './captcha.js'
-    import { ref, onMounted, defineEmits } from 'vue'
+    import { ref, onMounted } from 'vue'
 
     // 🎯 emit events to parent
     const emit = defineEmits(['verified', 'failed'])

@@ -577,7 +577,7 @@
 
   <a-menu  
 
-:mode="antMode" :multiple="false" :overflowed-indicator="'⋯'" :theme="isDarkMode ? 'dark' : 'light'"
+:mode="antMode" :multiple="false" :overflowed-indicator="'⋯'" :theme="'light'"
     :inline-collapsed="collapsed" :selected-keys="selectedKeys" :open-keys="openKeys" @openChange="handleOpenChange">
 
     <CanPermission :can="['manage_brands']">

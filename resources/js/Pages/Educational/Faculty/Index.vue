@@ -2,20 +2,29 @@
     <AuthenticatedLayout header-title="Faculties">
 
            
-    <a-card class="filter-bar mb-4">
+<a-form layout="vertical" class="mb-3">
+
+
+
+
+
+
+
+  
         <BtnCreate @click="openModal" />
-    </a-card>
+       </a-form>
             <!-- Table -->
-            <a-table :dataSource="faculties" rowKey="id">
-                <a-table-column title="#" key="index">
+       <a-table :dataSource="faculties.data" rowKey="id" :pagination="false" @change="handleTableChange">
+
+            <a-table-column title="#" key="index" dataIndex="id" :sorter="true">
                     <template #default="{ index }">{{ index + 1 }}</template>
                 </a-table-column>
-                <a-table-column title="Name" dataIndex="name" key="name" />
+           <a-table-column title="Name" dataIndex="name" key="name" :sorter="true"
+                :sortOrder="filters?.sort_field === 'name' ? filters.sort_order : null" />
 
                 <a-table-column title="Actions" key="actions">
                     <template #default="{ record }">
-                        <a-space>
-
+                   <a-space>
                             <BtnEdit @click="editFaculty(record)" />
                             <BtnDelete @click="destroy(record.id)" />
                         </a-space>
@@ -48,16 +57,16 @@
     
     import { reactive, ref } from 'vue'
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
-    import { router, usePage } from '@inertiajs/vue3'
+    import { router } from '@inertiajs/vue3'
     import { message, Modal } from 'ant-design-vue'
 
     const props = defineProps({
-        faculties: Array,
+        faculties: Object,
+        filters: Object
+
     })
 
-    const page = usePage()
 
-    const faculties = ref([...props.faculties])
 
     const isModalVisible = ref(false)
     const loading = ref(false)
@@ -89,6 +98,20 @@
         form.name = ''
         Object.keys(errors).forEach(k => (errors[k] = ''))
     }
+
+    const handleTableChange = (pagination, tableFilters, sorter) => {
+        router.get(
+            route('faculties.index'),
+            {
+                sort_field: sorter.field,
+                sort_order: sorter.order,
+            },
+            {
+                preserveState: true,
+                preserveScroll: true,
+            }
+        );
+    };
 
 
 
@@ -139,8 +162,3 @@
     }
 </script>
 
-<style scoped>
-    .container {
-        max-width: 1200px;
-    }
-</style>

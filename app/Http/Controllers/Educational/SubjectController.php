@@ -12,13 +12,47 @@ use Inertia\Inertia;
 class SubjectController extends Controller
 {
 
-    public function index()
+    public function index(Request $request)
     {
+        $query = Subject::with('major');
+
+        // 🔍 Filter by major
+        if ($request->filled('major_id')) {
+            $query->where('major_id', $request->major_id);
+        }
+
+        // 🔃 Sorting
+        if ($request->filled('sort_field') && $request->filled('sort_order')) {
+            $allowedSorts = ['name', 'code', 'created_at'];
+
+            $field = in_array($request->sort_field, $allowedSorts)
+                ? $request->sort_field
+                : 'created_at';
+
+            $order = $request->sort_order === 'ascend' ? 'asc' : 'desc';
+
+            $query->orderBy($field, $order);
+        } else {
+            $query->orderBy('created_at', 'desc');
+        }
+
+        // 📄 Pagination
+        $subjects = $query
+            ->paginate(10)
+            ->withQueryString();
+
         return Inertia::render('Educational/Subject/Index', [
-            'subjects' => Subject::with('major')->get(),
-            'majors'   => Major::all(),
+            'subjects' => $subjects,
+            'majors'   => Major::select('id', 'name')->get(),
+            'filters'  => $request->only([
+                'major_id',
+                'sort_field',
+                'sort_order',
+            ]),
         ]);
     }
+
+
 
     public function store(Request $request)
     {

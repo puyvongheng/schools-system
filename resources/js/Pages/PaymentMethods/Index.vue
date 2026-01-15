@@ -1,25 +1,15 @@
 <template>
     <AuthenticatedLayout header-title="Payment Methods">
-        <div>
-            <div class="flex justify-between items-center mb-4">
-                <a-typography-title :level="3" style="margin: 0">Payment Methods</a-typography-title>
+       <div class=" mb-3">
                 <btn-create @click="openCreate" />
             </div>
 
-            <!-- TABLE -->
             <a-table :data-source="methods" :columns="columns" row-key="id" bordered>
-                <template #bodyCell="{ column, record }">
-
-                    <!-- ICON -->
+           <template #bodyCell="{ column, record }">
                     <template v-if="column.key === 'icon'">
-                        <a-avatar :src="record.icon" shape="square" size="large" style="background-color: #f0f2f5">
-                            <template #icon v-if="!record.icon">
-                                <span class="text-xs">No Icon</span>
-                            </template>
-                        </a-avatar>
-                    </template>
-
-                    <!-- STATUS -->
+                   <a-image v-if="record.icon" :src="record.icon" :preview="false" :lazy="false" width="40"
+                        height="40" />
+                </template>
                     <template v-if="column.key === 'status'">
                         <a-tag :color="record.status === 'active' ? 'green' : 'red'">
                             {{ record.status.toUpperCase() }}
@@ -40,7 +30,6 @@
                 </template>
             </a-table>
 
-            <!-- MODAL -->
             <a-modal :title="isEdit ? 'Edit Payment Method' : 'Create Payment Method'" v-model:open="modalOpen"
                 @ok="handleSubmit" ok-text="Save" :confirmLoading="form.processing">
                 <a-form layout="vertical">
@@ -55,10 +44,19 @@
                         <a-input v-model:value="form.slug" placeholder="e.g. aba-pay" />
                     </a-form-item>
 
-                    <a-form-item label="Icon URL" :help="form.errors.icon">
-                        <a-input v-model:value="form.icon" placeholder="https://example.com/icon.png" />
-                    </a-form-item>
+          
 
+                <a-form-item label="Icon (URL or File)" :help="form.errors.icon">
+                    <div class="flex flex-col gap-4">
+                        <ImageUploader v-model="form.icon_file" :preview="iconPreview" style="width:120px"
+                            @optimized="(file) => (form.icon_file = file)" />
+
+
+                        <div class="text-gray-400">OR</div>
+
+                        <a-input v-model:value="form.icon_url" placeholder="https://example.com/icon.png" />
+                    </div>
+               </a-form-item>
                     <!-- PREVIEW -->
                     <div v-if="form.icon" class="mb-4 text-center">
                         <a-image :src="form.icon" width="80"
@@ -79,12 +77,13 @@
                 </a-form>
             </a-modal>
 
-        </div>
+
     </AuthenticatedLayout>
 </template>
 
 <script setup>
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+    import ImageUploader from '@/Pages/ImageUploader.vue'
 
     // Components
     import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
@@ -110,12 +109,13 @@
     const modalOpen = ref(false);
     const isEdit = ref(false);
     const editId = ref(null);
-
+    const iconPreview = ref(null);
     // Inertia Form (Handling errors & processing state)
     const form = useForm({
         name: "",
         slug: "",
-        icon: "",
+        icon_url: "",   // សម្រាប់ URL ស្រាប់
+        icon_file: null, // សម្រាប់ File ថ្មី
         status: "active",
         description: "",
     });
@@ -142,23 +142,29 @@
 
         form.name = item.name;
         form.slug = item.slug;
-        form.icon = item.icon;
-        form.status = item.status;
-        form.description = item.description;
+        form.icon_url = item.icon; // ដាក់រូបចាស់ចូល URL field
+        form.icon_file = null;
+        iconPreview.value = item.icon; // បង្ហាញរូបចាស់ក្នុង uploader
 
         modalOpen.value = true;
     };
-
     const handleSubmit = () => {
+        // បង្កើត Object ទិន្នន័យដើម្បីផ្ញើ
+        const url = isEdit.value ? route('payment-methods.update', editId.value) : route('payment-methods.store');
+
+        // ប្រសិនបើជា Edit យើងត្រូវប្រើ POST រួចបន្លំជា PUT ទើប Laravel ទទួល File បានស្រួល
         if (isEdit.value) {
-            form.put(route('payment-methods.update', editId.value), {
+            form.transform((data) => ({
+                ...data,
+                _method: 'PUT',
+            })).post(url, {
                 onSuccess: () => {
                     modalOpen.value = false;
                     message.success('Updated successfully');
                 }
             });
         } else {
-            form.post(route('payment-methods.store'), {
+            form.post(url, {
                 onSuccess: () => {
                     modalOpen.value = false;
                     message.success('Created successfully');

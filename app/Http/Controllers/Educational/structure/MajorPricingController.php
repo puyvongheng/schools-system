@@ -67,25 +67,59 @@ class MajorPricingController extends Controller
 
     public function index(Request $request)
     {
-        // 🔹 Fetch data for table dropdowns
         $academicYears = AcademicYear::all();
-        $majorDegreeLevels = MajorDegreeLevel::with(['major.department.faculty', 'degreeLevel'])->get();
+        $majorDegreeLevels = MajorDegreeLevel::with([
+            'major.department.faculty',
+            'degreeLevel'
+        ])->get();
 
-        // Optional: fetch pricings for table
-        $pricings = MajorPricing::with([
+        $query = MajorPricing::with([
             'majorDegreeLevel.major.department.faculty',
             'academicYear',
             'majorDegreeLevel.degreeLevel',
-        ])
-            ->when($request->academic_year_id, fn($q) => $q->where('academic_year_id', $request->academic_year_id))
-            ->when($request->major_degree_level_id, fn($q) => $q->where('major_degree_level_id', $request->major_degree_level_id))
-            ->orderBy('id', 'desc')
-            ->get();
+        ]);
+
+        // 🔍 Filter
+        if ($request->filled('academic_year_id')) {
+            $query->where('academic_year_id', $request->academic_year_id);
+        }
+
+        // 🔃 Sorting
+        if ($request->filled('sort_field') && $request->filled('sort_order')) {
+            $allowedSorts = [
+                'id',
+                'academic_year_id',
+                'tuition_fee',
+                'effective_date',
+                'expiry_date',
+                'is_active',
+            ];
+
+            $field = in_array($request->sort_field, $allowedSorts)
+                ? $request->sort_field
+                : 'id';
+
+            $order = $request->sort_order === 'ascend' ? 'asc' : 'desc';
+
+            $query->orderBy($field, $order);
+        } else {
+            $query->orderBy('id', 'desc');
+        }
+
+        // 📄 Pagination (NO latest())
+        $pricings = $query
+            ->paginate(10)
+            ->withQueryString();
 
         return Inertia::render('Educational/MajorPricingList', [
             'pricings' => $pricings,
             'academicYears' => $academicYears,
             'majorDegreeLevels' => $majorDegreeLevels,
+            'filters' => $request->only([
+                'academic_year_id',
+                'sort_field',
+                'sort_order',
+            ]),
         ]);
     }
 

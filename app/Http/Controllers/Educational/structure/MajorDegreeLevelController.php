@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Educational\structure;
 
 use App\Http\Controllers\Controller;
-use App\Models\Educational\MajorDegreeLevel;
+use App\Models\Educational\{MajorDegreeLevel, DegreeLevel, Major};
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+
+
 
 
 class MajorDegreeLevelController extends Controller
@@ -18,18 +20,49 @@ class MajorDegreeLevelController extends Controller
     {
         $query = MajorDegreeLevel::with(['major', 'degreeLevel']);
 
-        if ($request->major_id) {
+        // 🔍 Filters
+        if ($request->filled('major_id')) {
             $query->where('major_id', $request->major_id);
         }
 
-        if ($request->degree_level_id) {
+        if ($request->filled('degree_level_id')) {
             $query->where('degree_level_id', $request->degree_level_id);
         }
 
+        // 🔃 Sorting
+        if ($request->filled('sort_field') && $request->filled('sort_order')) {
+            $allowedSorts = [
+                'major_id',
+                'degree_level_id',
+                'created_at',
+            ];
+
+            $field = in_array($request->sort_field, $allowedSorts)
+                ? $request->sort_field
+                : 'created_at';
+
+            $order = $request->sort_order === 'ascend' ? 'asc' : 'desc';
+
+            $query->orderBy($field, $order);
+        } else {
+            $query->orderBy('created_at', 'desc');
+        }
+
+        // 📄 Pagination
+        $data = $query
+            ->paginate(10)
+            ->withQueryString();
+
         return Inertia::render('Educational/Major/MajorDegreeLevel', [
-            'data' => $query->get(),
-            'majors' => \App\Models\Educational\Major::all(),
-            'degreeLevels' => \App\Models\Educational\DegreeLevel::all(),
+            'data' => $data,
+            'majors' => Major::select('id', 'name')->get(),
+            'degreeLevels' => DegreeLevel::select('id', 'name')->get(),
+            'filters' => $request->only([
+                'major_id',
+                'degree_level_id',
+                'sort_field',
+                'sort_order',
+            ]),
         ]);
     }
 

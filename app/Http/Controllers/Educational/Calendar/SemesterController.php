@@ -18,9 +18,7 @@ class SemesterController extends Controller
         $schoolId = $user->teacher?->school_id;
 
         // 1. Build Query
-        $query = Semester::query()
-            ->with(['academicYear:id,name']) // Optimization: Load only necessary columns
-            ->whereHas('academicYear', fn($q) => $q->where('school_id', $schoolId));
+        $query = Semester::query()->with(['academicYear:id,name'])->whereHas('academicYear', fn($q) => $q->where('school_id', $schoolId));
 
         // 2. Search Logic
         if ($request->input('search')) {
@@ -32,6 +30,23 @@ class SemesterController extends Controller
                     });
             });
         }
+        if ($request->filled('academic_year_id')) {
+            $query->where('academic_year_id', $request->academic_year_id);
+        }
+
+        if ($request->filled('sort_field') && $request->filled('sort_order')) {
+            $allowedSorts = ['id', 'name', 'academic_year_id', 'start_date', 'end_date', 'created_at'];
+
+            $field = in_array($request->sort_field, $allowedSorts)
+                ? $request->sort_field
+                : 'created_at';
+            $order = $request->sort_order === 'ascend' ? 'asc' : 'desc';
+            $query->orderBy($field, $order);
+        } else {
+            // Default sorting
+            $query->orderBy('created_at', 'desc');
+        }
+
 
         // 3. Pagination & Execution
         $semesters = $query->latest()
@@ -44,10 +59,17 @@ class SemesterController extends Controller
             ->latest()
             ->get();
 
+
         return Inertia::render('Educational/Semester/Index', [
             'semesters' => $semesters,
             'academicYears' => $academicYears,
-            'filters' => $request->only(['search']),
+            'filters' => $request->only([
+                'search',
+                'academic_year_id',
+                'sort_field',
+                'sort_order',
+            ]),
+
         ]);
     }
 

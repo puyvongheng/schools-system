@@ -1,72 +1,55 @@
 <template>
-    <a-layout-header :class="['app-header', isMobile ? 'mobile-mode' : 'desktop-mode']" :style="headerStyle">
+   <a-layout-header :class="[
+        'app-header',
+        isMobile ? 'mobile-mode' : 'desktop-mode',
+        { 'SCROLLDOWN': !isHeaderVisible }
+    ]
+        " :style="headerStyle">
+        <!-- 📱 MOBILE -->
 
-        <!-- =========================== -->
-        <!-- 📱 MOBILE VIEW              -->
-        <!-- =========================== -->
-        <div v-if="isMobile" class="mobile-wrapper">
-            <!-- Left: Toggle & Back -->
-
-            <div class="mobile-left">
-                <a-button type="text" class="icon-btn" @click="toggleDrawer">
+      <div v-if="isMobile" class="mobile-wrapper">
+           <a-button type="primary" @click="toggleDrawer">
                     <MenuUnfoldOutlined />
-                </a-button>
-                <goBack v-if="headerTitle" />
-            </div>
+           </a-button>
 
-            <!-- Center: Title -->
-            <div class="mobile-center" >
-                <span class="header-title">{{ headerTitle }}</span>
-            </div>
 
-            <!-- Right: Notifications (Optional for mobile) -->
-            <div class="mobile-right">
-                <NotificationBell/>
+         {{ headerTitle }}
 
-                <Usermenu/>
 
-            </div>
+         <a-space :size="[8, 8]" wrap>
+                <NotificationBell />
+                <Usermenu />
+            </a-space>
+
         </div>
 
-        <!-- =========================== -->
-        <!-- 💻 DESKTOP VIEW             -->
-        <!-- =========================== -->
+      <!-- 💻 DESKTOP -->
         <div v-else class="desktop-wrapper">
-            <!-- Left: Back Button & Title -->
+
             <div class="desktop-left">
-                <goBack :headerTitle="headerTitle" v-if="headerTitle" />
+               <goBack v-if="headerTitle" :headerTitle="headerTitle" />
             </div>
 
-            <!-- Right: Controls -->
-            <div class="desktop-right">
-                <div class="action-group">
-                    <!-- <Locale />
-                    <Theme /> -->
-                    <NotificationBell  />
+          <a-space :size="[8, 8]" wrap>
+                <NotificationBell />
                     <Usermenu />
-                </div>
-            </div>
-        </div>
-
+           </a-space>
+       </div>
     </a-layout-header>
 </template>
 
 <script setup>
-    import { computed } from 'vue'
+    import { ref, computed, onMounted, onUnmounted } from 'vue'
     import { MenuUnfoldOutlined } from '@ant-design/icons-vue'
     import { theme } from 'ant-design-vue'
 
-    // Components
     import NotificationBell from '@/Pages/Notification/NotificationBell.vue'
-    import Locale from './Locale.vue'
-    import Theme from './Theme.vue'
     import Usermenu from './user_menu.vue'
     import goBack from './goBack.vue'
 
     const { useToken } = theme
     const { token } = useToken()
 
-    // Props
     const props = defineProps({
         isMobile: Boolean,
         headerTitle: {
@@ -75,49 +58,82 @@
         }
     })
 
-    // Emit
     const emit = defineEmits(['toggle-drawer'])
 
+    /* ------------------ SCROLL LOGIC ------------------ */
+    const isHeaderVisible = ref(true)
+    let lastScrollTop = 0
+    let scrollEl = null
+
+    const handleScroll = () => {
+        if (!scrollEl) return
+
+        const currentScroll = scrollEl.scrollTop
+
+        if (currentScroll > lastScrollTop && currentScroll > 40) {
+            // scrolling DOWN
+            isHeaderVisible.value = false
+        } else {
+            // scrolling UP
+            isHeaderVisible.value = true
+        }
+
+        lastScrollTop = currentScroll <= 0 ? 0 : currentScroll
+    }
+
+    onMounted(() => {
+        scrollEl = document.querySelector('.content-body')
+        if (scrollEl) {
+            scrollEl.addEventListener('scroll', handleScroll, { passive: true })
+        }
+    })
+
+    onUnmounted(() => {
+        if (scrollEl) {
+            scrollEl.removeEventListener('scroll', handleScroll)
+        }
+    })
+
+    /* ------------------ ACTIONS ------------------ */
     function toggleDrawer() {
         emit('toggle-drawer')
     }
 
-    // Dynamic Style based on mode
+    /* ------------------ STYLE ------------------ */
     const headerStyle = computed(() => {
         if (props.isMobile) {
-            // Mobile: Transparent background to let the CSS blur work
             return {
-                padding: '10px 16px',
-                height: 'auto',
-                background: 'transparent',
-                lineHeight: 'normal'
+                background: 'transparent'
             }
-        } else {
-            // Desktop: Solid primary color (or white depending on preference)
-            return {
-                padding: '0 24px',
-                height: '64px',
-                backgroundColor: token.value.colorBgContainer, // Use container bg instead of primary for cleaner look
-                boxShadow: '0 1px 4px rgba(0,0,0,0.05)',
-                zIndex: 10
-            }
+        }
+        return {
+            backgroundColor: token.value.colorBgContainer
         }
     })
 </script>
 
 <style scoped>
 
-    /* =========================================
-   GLOBAL HEADER RESET
-   ========================================= */
+  /* BASE */
     .app-header {
-        transition: all 0.3s ease;
-        width: 100%;
+       height: 60px;
+        padding: 0 0px;
     }
 
-    /* =========================================
-   📱 MOBILE STYLES (Glassmorphism)
-   ========================================= */
+  /* HIDE ON SCROLL DOWN */
+    .SCROLLDOWN {
+        /* transform: translateY(-110%);
+        opacity: 0;
+        pointer-events: none; */
+        /* display: none; */
+        /* បន្ថែមភាពស្រអាប់ស្អាត */
+        box-shadow: 0 4px 30px rgba(117, 117, 117, 0.472);
+    }
+
+    .SCROLLDOWN .app-header {
+        transform: scale(0.95);
+        transition: transform 0.3s ease;
+    }
     .mobile-mode {
         position: sticky;
         top: 0;
@@ -127,87 +143,19 @@
     .mobile-wrapper {
         display: flex;
         align-items: center;
-        justify-content: space-between;
-
-        /* GLASS EFFECT */
-        backdrop-filter: blur(20px) saturate(180%);
-        -webkit-backdrop-filter: blur(20px) saturate(180%);
-
-        border-radius: 16px;
-        padding: 8px 12px;
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
-        border: 1px solid rgba(255, 255, 255, 0.3);
+       justify-content: space-between;
     }
 
-    /* Dark mode adjustment for glass */
-    :deep([data-theme='dark']) .mobile-wrapper {
-        background: rgba(0, 0, 0, 0.6);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-    }
-
-    .mobile-left,
-    .mobile-right {
-        display: flex;
-        align-items: center;
-        flex: 0 0 40px;
-        gap: 10px;
-        /* Fixed width for balance */
-    }
-
-    .mobile-center {
-        flex: 1;
-        display: flex;
-        justify-content: center;
-    }
-
-    .header-title {
-        font-weight: 700;
-        font-size: 16px;
-        background: linear-gradient(90deg, #1890ff, #0050b3);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-
-    .icon-btn {
-        font-size: 18px;
-        padding: 4px;
-        height: auto;
-        color: #1890ff;
-    }
-
-    /* =========================================
-   💻 DESKTOP STYLES (Clean & Professional)
-   ========================================= */
+  /* DESKTOP */
     .desktop-wrapper {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        height: 100%;
-        width: 100%;
+       height: 100%;
     }
 
-    .desktop-right {
-        display: flex;
-        align-items: center;
-    }
 
-    .action-group {
-        display: flex;
-        align-items: center;
-        gap: 16px;
-        /* Spacing between icons */
-    }
 
-    /* Hover effects for icons */
-    .action-group>* {
-        cursor: pointer;
-        transition: transform 0.2s;
-    }
 
-    .action-group>*:hover {
-        transform: translateY(-2px);
-    }
 </style>
+

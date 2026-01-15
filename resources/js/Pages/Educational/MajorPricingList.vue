@@ -1,8 +1,9 @@
 <template>
     <AuthenticatedLayout header-title="តម្លៃសិក្សា (Major Pricings)">
-        <a-card class="filter-bar mb-4">
+       <div class="mb-3">
             <a-form layout="vertical">
                 <a-row :gutter="[16, 16]" align="middle">
+
                     <a-col :xs="24" :sm="12" :md="8" :lg="6">
                         <a-form-item label="ឆ្នាំសិក្សា">
                             <a-select v-model:value="filterForm.academic_year_id" style="width: 100%"
@@ -25,16 +26,16 @@
                     </a-col>
                 </a-row>
             </a-form>
-        </a-card>
+       </div>
 
         <a-table :data-source="pricings.data || pricings" :loading="isLoading" row-key="id" bordered
-            :scroll="{ x: 'max-content' }" :pagination="false">
+           :scroll="{ x: 'max-content' }" :pagination="false" @change="handleTableChange">
 
             <a-table-column title="#" key="id">
                 <template #default="{ record }">{{ record.id }}</template>
             </a-table-column>
 
-            <a-table-column title="ឆ្នាំសិក្សា" key="academic_year">
+          <a-table-column title="ឆ្នាំសិក្សា" dataIndex="academic_year_id" key="academic_year_id" :sorter="true">
                 <template #default="{ record }">
                     {{ record.academic_year?.name || '-' }}
                 </template>
@@ -43,13 +44,18 @@
             <a-table-column title="ជំនាញ" key="major">
                 <template #default="{ record }">
                     <a-space direction="vertical" :size="0">
-                        <span class="font-bold">{{ record.major_degree_level?.major?.name || '-' }}</span>
-                        <small class="text-muted">{{ record.major_degree_level?.major?.department?.name }}</small>
+                       <a-typography-text strong>
+                            {{ record.major_degree_level?.major?.name || '-' }}
+                        </a-typography-text>
+
+                        <a-typography-text type="secondary">
+                            {{ record.major_degree_level?.major?.department?.name || '' }}
+                        </a-typography-text>
                     </a-space>
                 </template>
             </a-table-column>
 
-            <a-table-column title="កម្រិត" key="degree">
+            <a-table-column title="កម្រិត" key="degree" >
                 <template #default="{ record }">
                     <a-tag :color="getDegreeColor(record.major_degree_level?.degree_level?.name)">
                         {{ record.major_degree_level?.degree_level?.name || '-' }}
@@ -57,10 +63,11 @@
                 </template>
             </a-table-column>
 
-            <a-table-column title="ថ្លៃសិក្សា" key="tuition">
+          <a-table-column title="ថ្លៃសិក្សា" key="tuition" dataIndex="tuition_fee" :sorter="true">
                 <template #default="{ record }">
                     <span class="text-primary font-bold">${{ Number(record.tuition_fee || 0).toFixed(2) }}</span>
                 </template>
+
             </a-table-column>
 
             <a-table-column title="បញ្ចុះតម្លៃ" key="discount">
@@ -74,7 +81,7 @@
                 </template>
             </a-table-column>
 
-            <a-table-column title="សុពលភាព" key="effective_date">
+          <a-table-column title="សុពលភាព" key="effective_date" dataIndex="effective_date" :sorter="true">
                 <template #default="{ record }">
                     <div style="font-size: 12px;">
                         <div>ចាប់ផ្តើម: {{ record.effective_date ? dayjs(record.effective_date).format('DD/MM/YYYY') :
@@ -90,14 +97,14 @@
                 </template>
             </a-table-column>
 
-            <a-table-column title="ស្ថានភាព" key="status">
+          <a-table-column title="ស្ថានភាព" key="status" dataIndex="is_active" :sorter="true">
                 <template #default="{ record }">
                     <a-badge :status="record.is_active ? 'success' : 'error'"
                         :text="record.is_active ? 'Active' : 'Inactive'" />
                 </template>
             </a-table-column>
 
-            <a-table-column title="ប្រតិបត្តិការ" key="actions">
+          <a-table-column title="ប្រតិបត្តិការ" key="actions">
                 <template #default="{ record }">
                     <a-space>
                         <BtnEdit @click="editPricing(record)" />
@@ -231,6 +238,25 @@
             onFinish: () => isLoading.value = false
         });
     };
+
+    const handleTableChange = (pagination, tableFilters, sorter) => {
+        isLoading.value = true;
+
+        router.get(
+            route(route().current()),
+            {
+                academic_year_id: filterForm.value.academic_year_id || null,
+                sort_field: sorter.field,
+                sort_order: sorter.order,
+            },
+            {
+                preserveState: true,
+                replace: true,
+                onFinish: () => (isLoading.value = false),
+            }
+        );
+    };
+
 
     // 📝 Form Logic (Using Inertia useForm)
     const form = useForm({

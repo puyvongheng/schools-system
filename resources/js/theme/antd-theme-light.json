@@ -1,9 +1,8 @@
 {
   "token": {
-    "colorPrimary": "#0b3559",
+    "colorPrimary": "#0011FE",
     "colorPrimaryHover": "#503675",
-    "fontSize": 10,
-    "borderRadius": 11,
+    "borderRadius": 13,
     "fontFamily": "'Kantumruy Pro', 'Noto Sans Khmer', 'Khmer OS', sans-serif"
   },
   "components": {
@@ -12,7 +11,9 @@
       "itemSelectedColor": "#ffffff",
       "itemHoverBg": "rgba(140, 99, 255, 0.1)"
     },
-    "Table": {
+ "Table": {
+     "borderRadius": 5,
+      "borderRadiusLG": 5,
       "headerBg": "#8c63ff",
       "headerColor": "#ffffff",
       "headerSortActiveBg": "#7a52e0",

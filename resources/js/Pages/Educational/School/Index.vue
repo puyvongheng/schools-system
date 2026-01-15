@@ -1,9 +1,7 @@
 <template>
     <AuthenticatedLayout :header-title="'🏫 គ្រប់គ្រងសាលា (School Management)'">
-        <!-- Header Section -->
-        <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
-            <BtnCreate @click="openModal()" />
-
+       <!-- Header Section -->
+       <div class="mb-3">
             <div class="d-flex gap-2 align-items-center">
                 <!-- 🔍 Search -->
                 <a-input-search v-model:value="searchText" placeholder="ស្វែងរកសាលា ឬ Brand..." allow-clear
@@ -22,9 +20,10 @@
                     <a-select-option value="main">សាខាមេ</a-select-option>
                     <a-select-option value="branch">សាខារង</a-select-option>
                 </a-select>
+               <BtnCreate @click="openModal()" />
             </div>
         </div>
-        
+
 
         <!-- Schools Table -->
         <a-table :dataSource="schools" rowKey="id" class="mt-4">
@@ -54,30 +53,13 @@
         <!-- Add/Edit School Modal -->
         <a-modal :title="form.id ? 'Edit School' : 'Add School'" :visible="isModalVisible" @ok="submitForm"
             @cancel="closeModal" :confirmLoading="loading" okText="Save">
-            <a-form layout="vertical">
-
-                <InputField label="School Name" required v-model="form.name" placeholder="Enter school name" />
-
-
-
-
-                <InputField label="Address" required v-model="form.address" placeholder="Enter Address" />
-
-
-                <InputField label="Phone" required v-model="form.phone" placeholder="Phone" />
-
-
-                <InputField label="Email" required v-model="form.email" placeholder="Email" />
-
-
-                <InputField label="Website" required v-model="form.website" placeholder="Enter website URL" />
-
-
-                <InputField label="Description" required v-model="form.description" placeholder="Enter description " />
-
-
-
-
+           <a-form layout="vertical">
+               <InputField label="School Name" required v-model="form.name" placeholder="Enter school name" />
+               <InputField label="Address" required v-model="form.address" placeholder="Enter Address" />
+               <InputField label="Phone" required v-model="form.phone" placeholder="Phone" />
+               <InputField label="Email" required v-model="form.email" placeholder="Email" />
+               <InputField label="Website" required v-model="form.website" placeholder="Enter website URL" />
+               <InputField label="Description" required v-model="form.description" placeholder="Enter description " />
             </a-form>
         </a-modal>
 
@@ -88,7 +70,6 @@
 
 
     import InputField from '@/Pages/components/form/InputField.vue'
-    import SelectField from '@/Pages/components/form/SelectField.vue'
 
 
     import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
@@ -192,12 +173,3 @@
     }
 </script>
 
-<style scoped>
-    .mb-4 {
-        margin-bottom: 1rem;
-    }
-
-    .mt-4 {
-        margin-top: 1rem;
-    }
-</style>

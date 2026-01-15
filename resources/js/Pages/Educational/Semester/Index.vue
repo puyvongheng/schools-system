@@ -10,42 +10,83 @@
             Manage academic terms and schedules
         </a-typography-paragraph>
 
-        <a-card>
+      <div class="mb-3">
             <a-input v-model:value="searchForm.search" placeholder="Search..." allow-clear style="width: 250px">
                 <template #prefix><search-outlined /></template>
             </a-input>
+           <a-select v-model:value="selectedAcademicYear" placeholder="Filter by Academic Year" allow-clear
+                style="width: 220px">
+                <a-select-option v-for="year in academicYears" :key="year.id" :value="year.id">
+                    {{ year.name }}
+                </a-select-option>
+            </a-select>
+            
                         <BtnCreate @click="openModal()" />
-        </a-card>
+       </div>
 
-            <!-- TABLE -->
-       <a-card :bordered="false">
-                <a-table :dataSource="semesters.data" :columns="columns" :pagination="false" rowKey="id"
-                    :loading="isLoading">
-                    <!-- Body Customization -->
-                    <template #bodyCell="{ column, record }">
-                        <!-- Academic Year -->
-                        <template v-if="column.key === 'academic_year'">
-                            <a-tag color="blue" v-if="record.academic_year">{{ record.academic_year.name }}</a-tag>
-                            <span v-else class="text-gray-400">-</span>
-                        </template>
+      <!-- TABLE -->
+       <a-table :dataSource="semesters.data" :pagination="false" rowKey="id" :loading="isLoading"
+            @change="handleTableChange">
+            <!-- Index -->
+            <a-table-column title="#" key="index">
+                <template #default="{ index }">
+                    {{ (semesters.current_page - 1) * semesters.per_page + index + 1 }}
+                </template>
+            </a-table-column>
 
-                        <!-- Actions -->
-                        <template v-else-if="column.key === 'actions'">
-                        <a-space><BtnEdit @click="openModal(record)" />
-                          <a-popconfirm title="Delete this semester?" @confirm="deleteSemester(record.id)"><BtnDelete />
-                                </a-popconfirm>
-                       </a-space>
-                        </template>
+            <!-- Semester Name -->
+            <a-table-column title="Name" dataIndex="name" key="name" :sorter="true"
+                :sortOrder="filters?.sort_field === 'name' ? filters.sort_order : null" />
 
-                    </template>
-                </a-table>
+            <!-- Academic Year -->
+           <a-table-column title="Academic Year" dataIndex="academic_year_id" key="academic_year_id" :sorter="true"
+                :filters="academicYearFilters"
+                :filteredValue="filters?.academic_year_id ? [filters.academic_year_id] : null"
+                :sortOrder="filters?.sort_field === 'academic_year_id' ? filters.sort_order : null">
+                <template #default="{ record }">
+                    <a-tag color="blue">
+
+                        {{ record.academic_year?.name ?? '-' }}
+                    </a-tag>
+                </template>
+           </a-table-column>
+
+            <!-- Start Date -->
+            <a-table-column title="Start Date" key="start_date" :sorter="true"
+                :sortOrder="filters?.sort_field === 'start_date' ? filters.sort_order : null">
+                <template #default="{ record }">
+                    {{ record.start_date ? dayjs(record.start_date).format('DD/MM/YYYY') : '-' }}
+                </template>
+            </a-table-column>
+
+            <!-- End Date -->
+            <a-table-column title="End Date" key="end_date" :sorter="true"
+                :sortOrder="filters?.sort_field === 'end_date' ? filters.sort_order : null">
+                <template #default="{ record }">
+                    {{ record.end_date ? dayjs(record.end_date).format('DD/MM/YYYY') : '-' }}
+                </template>
+            </a-table-column>
+
+          <!-- Actions -->
+           <a-table-column title="Actions" key="actions" align="right">
+                <template #default="{ record }">
+                    <a-space>
+                        <BtnEdit @click="openModal(record)" />
+                        <a-popconfirm title="Delete this semester?" @confirm="deleteSemester(record.id)">
+                            <BtnDelete />
+                        </a-popconfirm>
+                    </a-space>
+                </template>
+           </a-table-column>
+        </a-table>
+
 
                 <!-- PAGINATION -->
                 <div class="flex justify-end mt-4" v-if="semesters.links.length > 3">
                     <a-pagination v-model:current="semesters.current_page" :total="semesters.total"
                         :pageSize="semesters.per_page" show-less-items @change="handlePageChange" />
-                </div>
-            </a-card>
+       </div>
+
 
             <!-- ADD/EDIT MODAL -->
             <a-modal v-model:open="showModal" :title="isEditing ? 'Edit Semester' : 'Add Semester'" @ok="submitForm"
@@ -86,12 +127,13 @@
 </template>
 
 <script setup>
-    import { ref, watch } from "vue";
+    import { ref, watch, computed } from "vue";
     import { useForm, router } from "@inertiajs/vue3";
     import { message } from "ant-design-vue";
     import { SearchOutlined } from '@ant-design/icons-vue';
     import { debounce } from 'lodash';
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+    import dayjs from 'dayjs'
 
     import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
     import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
@@ -108,7 +150,13 @@
     const currentId = ref(null);
     const isLoading = ref(false);
 
-    const searchForm = ref({ search: props.filters?.search || '' });
+    const searchForm = ref({
+        search: props.filters?.search || '',
+
+    });
+    const selectedAcademicYear = ref(
+        props.filters?.academic_year_id || null
+    );
 
     const form = useForm({
         name: "",
@@ -117,13 +165,13 @@
         end_date: null,
     });
 
-    const columns = [
-        { title: 'Name', dataIndex: 'name', key: 'name' },
-        { title: 'Academic Year', key: 'academic_year' },
-        { title: 'Start Date', dataIndex: 'start_date', key: 'start_date' },
-        { title: 'End Date', dataIndex: 'end_date', key: 'end_date' },
-        { title: 'Actions', key: 'actions', width: 150, align: 'right' },
-    ];
+
+    const academicYearFilters = computed(() =>
+        props.academicYears.map(year => ({
+            text: year.name,
+            value: year.id,
+        }))
+    );
 
     watch(() => searchForm.value.search, debounce((val) => {
         isLoading.value = true;
@@ -134,18 +182,45 @@
         });
     }, 300));
 
-
-    const handlePageChange = (page) => {
+    watch(selectedAcademicYear, (val) => {
         isLoading.value = true;
-        router.get(route('semesters.index'), {
-            page: page,
-            search: searchForm.value.search
-        }, {
-            preserveState: true,
-            preserveScroll: true,
-            onFinish: () => isLoading.value = false
-        });
+        router.get(
+            route('semesters.index'),
+            {
+                search: searchForm.value.search,
+                academic_year_id: val,
+            },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                onFinish: () => (isLoading.value = false),
+            }
+        );
+    });
+
+
+    const handleTableChange = (pagination, tableFilters, filters, sorter) => {
+        isLoading.value = true;
+
+        router.get(
+            route('semesters.index'),
+            {
+                search: searchForm.value.search,
+                // academic_year_id: selectedAcademicYear.value,
+                academic_year_id: tableFilters.academic_year_id?.[0] ?? null,
+
+                sort_field: sorter.field,
+                sort_order: sorter.order,
+            },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                onFinish: () => (isLoading.value = false),
+            }
+        );
     };
+
+
 
 
     function openModal(record = null) {

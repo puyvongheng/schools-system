@@ -3,7 +3,7 @@ import { defineProps, defineEmits } from 'vue';
 import { Button, Space, Modal, message } from 'ant-design-vue';
 import { router } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
-
+    import { DeleteOutlined } from '@ant-design/icons-vue';
 const props = defineProps({
     id: [String, Number],
     deleteRoute: String,
@@ -49,7 +49,12 @@ function destroy() {
 <template>
     <Space>
         <Button type="primary" danger size="small" @click="destroy">
-          🗑️  {{ text || t('buttons.delete') }}
+           <template #icon>
+                <DeleteOutlined />
+            </template>
+
+            <!-- 
+            {{ text || t('buttons.delete') }} -->
         </Button>
     </Space>
 </template>

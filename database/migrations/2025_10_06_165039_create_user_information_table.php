@@ -224,20 +224,20 @@ return new class extends Migration
         Schema::create('major_pricings', function (Blueprint $table) {
             $table->id();
             $table->foreignId('academic_year_id')->nullable()->constrained('academic_years')->nullOnDelete()->comment('ឆ្នាំសិក្សាដែលតម្លៃនេះប្រើប្រាស់');
-            // majordegreelavels
             $table->foreignId('major_degree_level_id')->constrained('major_degree_levels')->onDelete('cascade')->comment('ជំនាញ និងសញ្ញាបត្រដែលតម្លៃនេះប្រើប្រាស់');
             $table->decimal('tuition_fee', 12, 2)->default(0)->comment('តម្លៃសិក្សា (per semester or per year)');
 
             $table->enum('discount_type', ['percent', 'fixed'])->default('percent');
             $table->decimal('discount_value', 8, 2)->default(0);
-            // តម្លៃសរុបបន្ទាប់ពីបញ្ចុះតម្លៃ
             $table->boolean('is_active')->default(true)->comment('ប្រើតម្លៃនេះសម្រាប់ឆ្នាំបច្ចុប្បន្ន');
-            // កាកំណត់ចំនួនស្សិ្សចុះឈ្មោះ
             $table->date('effective_date')->nullable()->comment('ថ្ងៃចាប់ផ្តើមប្រើតម្លៃនេះ');
             $table->date('expiry_date')->nullable()->comment('ថ្ងៃផុតកំណត់ប្រើតម្លៃនេះ');
             $table->integer('max_students')->nullable()->comment('ចំនួនសិស្សអតិបរមាដែលអាចចុះឈ្មោះតម្លៃនេះបាន (null = មិនកំណត់)');
             $table->timestamps();
         });
+
+
+
 
         // student_enrollments  ត្រូវតែមានសម្រាប់កតត្រាការចុះឈ្មោះសិក្សា  
         Schema::create('student_enrollments', function (Blueprint $table) {

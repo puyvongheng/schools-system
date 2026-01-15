@@ -31,6 +31,11 @@ Route::get('students_explorer', [\App\Http\Controllers\Educational\Student\Stude
 
 
 
+
+use App\Http\Controllers\Educational\AnnouncementController;
+
+Route::resource('announcements', App\Http\Controllers\Educational\AnnouncementController::class);
+
 Route::get('/students/{student}/education', [App\Http\Controllers\Educational\Student\StudentEducationController::class, 'show']);
 Route::put('/students/{student}/education', [App\Http\Controllers\Educational\Student\StudentEducationController::class, 'update']);
 

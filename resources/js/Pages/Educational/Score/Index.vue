@@ -2,7 +2,7 @@
     <AuthenticatedLayout header-title="Student Grading">
 
       <!-- FILTERS -->
-        <a-card>
+       <div class="mb-3">
            <a-form layout="vertical">
                <a-flex wrap="wrap" gap="small">
 
@@ -61,7 +61,7 @@
 
               </a-flex>
             </a-form>
-        </a-card>
+       </div>
 
       <!-- WARNING -->
        <a-alert v-if="!filters.academic_year_id || !filters.major_id || !filters.subject_id" type="info" show-icon

@@ -54,23 +54,6 @@
 
 
 
-     <!-- <div class="product-layout-logic">
-            <template v-for="(item, index) in enrichedProducts" :key="index">
-                <div v-if="item.isAd" class="item-wrapper ad-item-box">
-                    <div v-if="item.isAd" class="item-wrapper">
-                       <AdCard v-if="index % 12 === 0" variant="flash_sale" :adTitle="item.adTitle"
-                            :adImage="item.adImage" />
-                        <AdCard v-else variant="tiktok" :adTitle="item.adTitle" :adImage="item.adImage"
-                            description="Check out our latest collection!" />
-                    </div>
-                </div>
-
-                <div v-else class="item-wrapper product-item-box" @click="viewProduct(item)">
-                    <ProductCard :layout="viewMode"  :product="item" @view="() => $inertia.visit(`/product/${item.slug}`)"@wishlist="addToWishlist(item.id)" />
-                    <div class="tiktok-tag" v-if="index % 5 === 0">TRENDING </div>
-                </div>
-            </template>
-        </div> -->
     </div>
 
     
@@ -86,6 +69,8 @@
     const props = defineProps({
         products: { type: Array, required: true }
     });
+
+
 
     const enrichedProducts = computed(() => {
         let result = [];
@@ -275,10 +260,6 @@
 </style>
 
 
-
-
-
-<!--  n -->
 
 
 

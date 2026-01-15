@@ -101,47 +101,50 @@ class ProductController extends Controller
     // List all products
     public function index(Request $request)
     {
-        $query = Product::with([ ]);
+        // $query = Product::with([ ]);
 
-        $this->applyFilters($query, $request);
-        $products = $query->orderBy('id', 'desc')->paginate(10);
+        $products = Product::query()
+            ->select('id', 'name', 'price', 'slug', 'image')
+            ->orderBy('id', 'desc')
+            ->simplePaginate(11);
+        // ->paginate(10);
+
+
+        // $this->applyFilters($query, $request);
+        // $products = $query->orderBy('id', 'desc')->paginate(10);
         // ======== TRANSFORM OUTPUT ========
-        $products->getCollection()->transform(function ($p) {
-            $isExternal = str_starts_with($p->image, 'http');
-          
-            if ($isExternal) {
-                return [
-                    'id'           => $p->id,
-                    'name'         => $p->name,
-                    'price'        => $p->price,
-                    'slug'        => $p->slug, // no signed route
-                    'image'        => $p->image, // no signed route
+        // $products->getCollection()->transform(function ($p) {
 
-                ];
-            }
+        //     $isExternal = str_starts_with($p->image, 'http');
 
-            // LOCAL FILE → use signed watermark route
-            $signedImage = url()->temporarySignedRoute(
-                'watermark',
-                now()->addMinutes(5),
-                [
-                    'filename' => basename($p->image),
-                    'size'     => request()->get('image_size', '200')
-                ]
-            );
+        //     if ($isExternal) {
+        //         return [
+        //             'id'           => $p->id,
+        //             'name'         => $p->name,
+        //             'price'        => $p->price,
+        //             'slug'        => $p->slug, // no signed route
+        //             'image'        => $p->image, // no signed route
+        //         ];
+        //     }
 
-            return [
-                'id'             => $p->id,
-                'name'           => $p->name,
-                'price'          => $p->price,
-                'image'          => $signedImage,
-                'slug'        => $p->slug, // no signed route
+        //     // LOCAL FILE → use signed watermark route
+        //     $signedImage = url()->temporarySignedRoute(
+        //         'watermark',
+        //         now()->addMinutes(5),
+        //         [
+        //             'filename' => basename($p->image),
+        //             'size'     => request()->get('image_size', '200')
+        //         ]
+        //     );
 
-
-
-    
-            ];
-        });
+        //     return [
+        //         'id'             => $p->id,
+        //         'name'           => $p->name,
+        //         'price'          => $p->price,
+        //         'image'          => $signedImage,
+        //         'slug'        => $p->slug, // no signed route
+        //     ];
+        // });
         return response()->json($products);
     }
 

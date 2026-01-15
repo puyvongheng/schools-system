@@ -9,8 +9,7 @@
 
         
         <span class="logo-text" :style="{ fontSize: fontSize + 'px' }">
-
-            <span>{{appName}}</span>
+           <a-typography-text>{{ appName }}</a-typography-text>
 
         </span>
 
@@ -66,8 +65,8 @@
         align-items: center;
         justify-content: center;
         padding: 12px;
-        background-color: v-bind('token.colorPrimary');
-        color: v-bind('token.colorText');
+       /* background-color: v-bind('token.colorPrimary');
+        color: v-bind('token.colorText'); */
     }
 
     .logo-img {

@@ -1,12 +1,11 @@
 <script setup>
     import { ref, computed ,reactive, watch } from "vue";
-    import { usePage, router , useForm } from "@inertiajs/vue3";
+    import {  router , useForm } from "@inertiajs/vue3";
     import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
     import axios from "axios";
     import { message } from "ant-design-vue";
-import { popup } from "leaflet";
+    import { popup } from "leaflet";
 
-    // const props = usePage().props;
 
 
     const props = defineProps({
@@ -278,26 +277,14 @@ import { popup } from "leaflet";
 <template>
     <AuthenticatedLayout header-title="📅 Timetable">
 
-<!-- <pre>
-               {{ filters.major_name }}
-</pre>
-       {{ filters.academic_year_name }}
-       {{ filters.semester_name }}
-       {{ filters.shift_name }}
-       {{ filters.generation_name }} -->
 
-        <a-card  >
-     
+     <div class="mb-3">
 
-
-           <a-form layout="vertical" :model="filter" @finish="applyFilter">
-                <a-row :gutter="16">
+      <a-form layout="vertical" :model="filter" @finish="applyFilter">
 
 
                     
-                <a-flex wrap="wrap" gap="small">
-
-    
+<a-flex wrap="wrap" gap="small">
                     <a-form-item label="academic_years" required name="academic_years_id">
                             <a-select placeholder="academic_years" v-model:value="filter.academic_years_id" allow-clear
                                 style="width: 100px;">
@@ -396,7 +383,7 @@ import { popup } from "leaflet";
                 <!-- Day -->
                 </a-flex>
                 <!-- BUTTONS -->
-                   <a-form-item label=" ">
+               <a-form-item label=" ">
                         <a-flex wrap="wrap" gap="small">
                     <a-button type="primary"  html-type="submit">Apply</a-button>
                     <a-button @click="resetFilter">Reset</a-button>
@@ -405,11 +392,10 @@ import { popup } from "leaflet";
                     </a-button>
                </a-flex>
                </a-form-item>
-      
-               </a-row>
-               </a-form>
 
-        </a-card>
+    </a-form>
+
+      </div>
         <div class="filters-info text-center">
             <span><strong>ឆ្នាំសិក្សា:</strong> {{ filters.academic_year_name }}</span>
             <span><strong>ឆមាស:</strong> {{ filters.semester_name }}</span>

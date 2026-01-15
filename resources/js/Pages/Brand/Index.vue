@@ -1,12 +1,12 @@
 <template>
     <AuthenticatedLayout :header-title="$t('menu.brands')">
         <!-- Header -->
-        <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
-            <BtnCreate @click="openModal" />
+       <div class="mb-3">
             <div class="d-flex gap-2 align-items-center">
                 <!-- Search Input -->
                 <a-input-search v-model:value="searchText" placeholder="ស្វែងរកម៉ាក (ឧទាហរណ៍: Apple)" allow-clear
                     style="width: 240px" />
+               <BtnCreate @click="openModal" />
             </div>
         </div>
 
@@ -57,6 +57,7 @@
                     @optimized="(file) => (form.logo = file)" style="width: 100%;" />
             </a-form>
         </a-modal>
+        
     </AuthenticatedLayout>
 </template>
 

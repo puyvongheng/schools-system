@@ -23,14 +23,6 @@
 
                     <div class="product-info-wrapper">
 
-
-
-
-
-
-
-
-
                         <ShopCardMini :shop="product.shop" />
 
                         <!-- Desktop Actions (Hidden on Mobile) -->
@@ -155,8 +147,7 @@
         product: Object,
         shop: Array,
 
-        seoTitle: String,
-        seoDescription: String
+
 
     })
 

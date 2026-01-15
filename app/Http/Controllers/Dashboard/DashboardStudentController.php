@@ -24,10 +24,13 @@ class DashboardStudentController extends Controller
 
         // Load basic relations
         $student->load([
-            'userInformation:id,first_name,last_name,avatar,phone,dob,gender,user_id',
+            'userInformation:id,first_name,last_name,gender,user_id',
             'latestEnrollment.major:id,name',
             'latestEnrollment.academicYear:id,name',
+            'latestEnrollment.payments'
         ]);
+
+
 
         $latestEnrollment = $student->latestEnrollment;
 
@@ -76,12 +79,19 @@ class DashboardStudentController extends Controller
                 })
                 ->values();
         }
+        $announcements = \App\Models\Educational\Announcement::where('is_active', true)
+            ->orderByDesc('publish_date')
+            ->orderByDesc('created_at')
+            ->take(5)
+            ->get();
 
         return Inertia::render('Dashboard/DashboardStudent', [
             'student'          => $student,
             'latestEnrollment' => $latestEnrollment,
             'timetables'       => $timetables,
             'all_subjects'     => $all_subjects,
+            'announcements'    => $announcements,
+
         ]);
     }
 }

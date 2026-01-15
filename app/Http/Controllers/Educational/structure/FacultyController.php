@@ -11,20 +11,41 @@ use Illuminate\Support\Facades\Auth;
 
 class FacultyController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-
         $user = Auth::user();
         $schoolId = $user->teacher?->school_id;
-        $faculties = Faculty::with('departments')
-                ->where('school_id', $schoolId)
-            ->get();
+
+        $query = Faculty::with('departments')
+            ->where('school_id', $schoolId);
+
+        // 🔃 Sorting
+        if ($request->filled('sort_field') && $request->filled('sort_order')) {
+            $allowedSorts = ['id', 'name', 'created_at'];
+
+            $field = in_array($request->sort_field, $allowedSorts)
+                ? $request->sort_field
+                : 'id';
+
+            $order = $request->sort_order === 'ascend' ? 'asc' : 'desc';
+
+            $query->orderBy($field, $order);
+        } else {
+            $query->orderBy('id', 'desc');
+        }
+
+        // 📄 Pagination
+        $faculties = $query
+            ->paginate(10)
+            ->withQueryString();
 
         return Inertia::render('Educational/Faculty/Index', [
             'faculties' => $faculties,
-
+            'filters' => $request->only(['sort_field', 'sort_order']),
         ]);
     }
+
+
 
     // Show create form
     public function create()

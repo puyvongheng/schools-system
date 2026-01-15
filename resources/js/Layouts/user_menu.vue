@@ -1,15 +1,13 @@
 <template>
     <a-dropdown :trigger="['click']" placement="bottomRight">
 
-        <!-- 🧑 Clickable Avatar -->
-        <div class="avatar-trigger">
+      <!-- 🧑 Clickable Avatar -->
 
-            <a-avatar :size="30" class="user-avatar shadow-sm" :src="userAvatar ? getImageUrl(userAvatar, '50') : null"
+      <a-avatar :size="28" :src="userAvatar ? getImageUrl(userAvatar, '50') : null"
              alt="User Avatar">
 
                 {{ userInitials }}
-            </a-avatar>
-        </div>
+       </a-avatar>
 
         <!-- 📂 Dropdown Menu -->
         <template #overlay>
@@ -162,6 +160,7 @@
 
             </a-menu>
         </template>
+
     </a-dropdown>
 </template>
 
@@ -228,8 +227,7 @@
         locale.value = lang
         currentLocale.value = lang
         localStorage.setItem("app-locale", lang)
-        // Optional: Reload page if translations are server-side
-        // window.location.reload() 
+
     }
 
     // Init Locale
@@ -253,35 +251,7 @@
     }
 </script>
 
-<style scoped>
-    .avatar-trigger {
-        cursor: pointer;
-        display: inline-block;
-        transition: transform 0.2s;
-    }
 
-    .avatar-trigger:hover {
-        transform: scale(1.05);
-    }
 
-    .user-avatar {
-        border: 2px solid #fff;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-    }
 
-    /* Menu Customization */
-    .user-dropdown-menu {
-        min-width: 260px;
-        border-radius: 12px;
-        overflow: hidden;
-        padding-bottom: 0;
-    }
 
-    /* Group Title Styling */
-    :deep(.ant-dropdown-menu-item-group-title) {
-        font-size: 11px;
-        font-weight: 600;
-        color: #999;
-        padding: 8px 12px 4px;
-    }
-</style>

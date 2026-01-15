@@ -142,14 +142,14 @@
 <!-- 1. Main Animated Container -->
   <div class="app-layout-container" :class="{ 'dark-mode': isDarkMode }">
     <!-- Desktop Header / Nav -->
-    <Nav v-if="!isMobile && props.nav_top_desktop" :header-title="headerTitle" :isMobile="isMobile"
-      @toggle-drawer="showDrawer = true" />
+
 
   <a-layout class="bg-transparent" style="height: calc(100vh - 64px);">
       <!-- 2. Glass Sidebar (Desktop) -->
       <a-layout-sider v-if="!isMobile && props.show_sider_desktop" v-model:collapsed="collapsed" :width="260"
         :collapsed-width="80" class="glass-sider" :trigger="null" collapsible>
         <hader :collapsed="collapsed" style="width: 100%; " />
+
         <!-- Menu Area -->
         <div class="menu-container custom-scrollbar">
           <Menu />
@@ -161,7 +161,7 @@
             <span v-else v-html="icons.menuFold"></span>
             <span v-if="!collapsed" class="ml-2 text-sm"></span>
           </div>
-                </div>
+       </div>
 
     </a-layout-sider>
 
@@ -170,23 +170,23 @@
         class="glass-drawer" :header-style="{ display: 'none' }" :body-style="{ padding: 0 }">
         <div class="drawer-content">
           <hader />
-
-        <div class="drawer-actions">
+         <a-space align="center" direction="vertical">
             <Theme />
             <Locale />
+         </a-space>
 
-        </div>
 
 
-       <div class="menu-container custom-scrollbar">
-            <Menu menu-mode="" />
+
+     <div class="menu-container custom-scrollbar">
+           <Menu />
             <div class="mt-auto" v-if="$page.props.auth.user">
               <Usermenu />
-              <div class="p-4 text-xs text-center">
-                {{ $page.props.auth.user.email }}
+             <div class="p-4  text-center">
+                <a-typography-text type="secondary"> {{ $page.props.auth.user.email }}</a-typography-text>
               </div>
             </div>
-          </div>
+         </div>
 
 
                 </div>
@@ -205,6 +205,8 @@
 
           <!-- Glass Sheet for Content -->
           <div class="glass-content" :style="{ marginBottom: isMobile && props.nav_buttom_phone ? '200px' : '0' }">
+           <Nav v-if="!isMobile && props.nav_top_desktop" :header-title="headerTitle" :isMobile="isMobile"
+              @toggle-drawer="showDrawer = true" />
             <div class="content-body custom-scrollbar">
               <slot />
             </div>
@@ -227,9 +229,8 @@
 
 /* --- 1. Global Animated Background --- */
   .app-layout-container {
-    background-color: v-bind("token.colorBgContainer") !important;
-
-  color: v-bind('token.colorText') !important;
+   background-color: v-bind("token.colorBgContainer") !important;
+   color: v-bind('token.colorText') !important;
     min-height: 100vh;
     background-size: 400% 400%;
     display: flex;
@@ -291,18 +292,13 @@
 
 
 .glass-sider {
-    margin-top: 10px;
-    /* Floating margin */
     border-radius: 0px 20px 20px 0px;
     backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    box-shadow: 0 0px 3px 1px rgba(0, 0, 0, 0.2);
-    border: 0;
-    backdrop-filter: blur(12px);
+   -webkit-backdrop-filter: blur(12px);
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    height: calc(100vh - 82px);
+   /* height: calc(100vh - 82px); */
     z-index: 10;
   }
 
@@ -313,6 +309,7 @@
     border-bottom: 1px solid rgba(0, 0, 0, 0.05);
   }
 
+
 .menu-container {
     flex: 1;
     overflow-y: auto;
@@ -321,8 +318,7 @@
 
 /* Sidebar Footer / Toggle */
   .sider-footer {
-    padding: 15px;
-    border-top: 1px solid rgba(0, 0, 0, 0.05);
+   padding: 5px;
   }
 
 .collapse-trigger {
@@ -331,15 +327,11 @@
     align-items: center;
     justify-content: center;
     padding: 10px;
-    border-radius: 12px;
-    background: rgba(103, 103, 103, 0.511);
-    transition: all 0.3s;
-    color: #e3e3e3;
+   border-radius: 12px;
   }
 
 .collapse-trigger:hover {
-    background: rgb(187, 187, 187);
-    color: #1890ff;
+   background: rgb(187, 187, 187);
   }
 
 /* --- 3. Main Content Glass Sheet --- */
@@ -351,11 +343,7 @@
  }
 
 .glass-content {
-    background-color: rgba(v-bind("token.Layout.bodyBg"), 0.6) !important;
-    backdrop-filter: blur(8px);
-    border-radius: 0px;
-    border: 0px solid rgba(255, 255, 255, 0.4);
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
+
     height: 100%;
     width: 100%;
     overflow: hidden;
@@ -366,17 +354,24 @@
 .content-body {
     flex: 1;
     overflow-y: auto;
+   overflow-x: hidden;
+    width: 100%;
+    max-width: 100%;
  }
 
 /* --- 4. Custom Scrollbar --- */
-  .custom-scrollbar::-webkit-scrollbar {
-    width: 6px;
+ /* .custom-scrollbar::-webkit-scrollbar {
+   /* width: 6px;
     height: 6px;
-  }
+background-color: aqua;
+}
 
-.custom-scrollbar::-webkit-scrollbar-track {
+*/
+
+
+  /* .custom-scrollbar::-webkit-scrollbar-track {
     background: transparent;
-  }
+} */
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
     background: rgba(0, 0, 0, 0.1);
@@ -384,54 +379,34 @@
   }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: rgba(0, 0, 0, 0.2);
+   background: rgba(0, 0, 0, 0.397);
   }
 
 /* --- 5. Transitions --- */
-  .fade-enter-active,
-  .fade-leave-active {
-    transition: opacity 0.3s ease;
-  }
 
-.fade-enter-from,
-  .fade-leave-to {
-    opacity: 0;
-  }
 
-.loading-state {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    height: 100%;
-  }
+
 
 /* --- 6. Ant Design Menu Overrides for Glass Effect --- */
-  :deep(.ant-menu) {
-    background: transparent !important;
-    border-inline-end: none !important;
-    padding: 0px;
+ :deep(.ant-menu) {
+   border-inline-end: none !important;
 
   }
+
 
 :deep(.ant-menu-item),
-  :deep(.ant-menu-submenu-title) {
-    height: 44px !important;
-    font-size: 14px !important;
-    margin-top: 10px !important;
-
-  }
-
-
+ :deep(.ant-menu-submenu-title) {}
 
 
 :deep(.ant-menu-item-selected) {
-    background: linear-gradient(90deg, #DED1EC4A 0%, rgba(230, 247, 255, 0.2) 100%) !important;
-    border-bottom: 3px solid #1890ff;
+   /* background: linear-gradient(90deg, #7B00FFDF 0%, rgb(2, 209, 241) 100%) !important;
+    color: #ffffff;
+    border-bottom: 3px solid #1890ff; */
   }
 
-  .mobile-padding {
+/* .mobile-padding {
     padding: 10px;
-  }
+} */
 
   .drawer-content {
     height: 100%;
@@ -439,10 +414,4 @@
     flex-direction: column;
   }
 
-  .drawer-actions {
-    display: flex;
-    justify-content: flex-end;
-    padding: 10px 20px;
-    gap: 10px;
-  }
 </style>

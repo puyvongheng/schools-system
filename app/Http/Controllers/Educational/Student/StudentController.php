@@ -39,54 +39,78 @@ class StudentController extends Controller
 
     public function avatar(Request $request, $filename)
     {
-        $sizeParam = $request->query('size', 'auto');
-        $hasWatermark = $request->has('watermark');
+        $sizeParam    = $request->query('size', 'auto');
+        $hasWatermark = $request->boolean('watermark');
 
-        // ១. បង្កើតឈ្មោះ File សម្រាប់ Cache (ឧទាហរណ៍៖ avatar_100x100_w_vong.webp)
-        $cacheFilename = "cache/avatars/{$sizeParam}_" . ($hasWatermark ? 'w_' : '') . $filename . '.webp';
-
-        // ២. បើមានរូបភាពដែលធ្លាប់ Process រួចហើយក្នុង Storage ឱ្យទាញយកមកប្រើភ្លាម (លឿនខ្លាំង)
-        if (Storage::disk('public')->exists($cacheFilename)) {
-            $data = Storage::disk('public')->get($cacheFilename);
-            return $this->imageResponse($data);
-        }
-
-        // ៣. រកមើល File ដើម
+        // ១. រករូបដើម
         $originalPath = storage_path('app/public/avatars/' . $filename);
         if (!file_exists($originalPath)) {
             $originalPath = public_path('images/default-avatar.png');
             if (!file_exists($originalPath)) abort(404);
         }
 
-        // ៤. ចាប់ផ្ដើម Process រូបភាព (ប្រើតែពេលគ្មាន Cache ប៉ុណ្ណោះ)
-        $manager = new \Intervention\Image\ImageManager(new \Intervention\Image\Drivers\Gd\Driver());
-        $image = $manager->read($originalPath);
+        // ២. យកពេលកែចុងក្រោយ (cache busting)
+        $lastModified = filemtime($originalPath);
 
+        // ៣. បង្កើត cache filename (ប្តូរពេលរូបប្តូរ)
+        $cacheFilename = sprintf(
+            'cache/avatars/%s_%s%s_%s.webp',
+            $sizeParam,
+            $hasWatermark ? 'w_' : '',
+            pathinfo($filename, PATHINFO_FILENAME),
+            $lastModified
+        );
 
-        // Dynamic Resize
-        if (preg_match('/^(\d+)x(\d+)$/', $sizeParam, $m)) {
-            $image->resize(intval($m[1]), intval($m[2]));
-        } elseif (is_numeric($sizeParam)) {
-            $s = intval($sizeParam);
-            if ($s > 0) $image->cover($s, $s);
+        // ៤. ប្រើ cache បើមាន
+        if (Storage::disk('public')->exists($cacheFilename)) {
+            return $this->imageResponse(
+                Storage::disk('public')->get($cacheFilename)
+            );
         }
 
+        // ៥. Process រូប (ពេលចាំបាច់)
+        $manager = new \Intervention\Image\ImageManager(
+            new \Intervention\Image\Drivers\Gd\Driver()
+        );
+
+        $image = $manager->read($originalPath);
+
+        // Resize
+        if (preg_match('/^(\d+)x(\d+)$/', $sizeParam, $m)) {
+            $image->resize(
+                (int) $m[1],
+                (int) $m[2],
+                fn($c) => $c->aspectRatio()->upsize()
+            );
+        } elseif (is_numeric($sizeParam)) {
+            $s = (int) $sizeParam;
+            if ($s > 0) $image->cover($s, $s);
+        }
 
         // Watermark
         if ($hasWatermark) {
             $watermarkPath = public_path('img/watermark/logo_small.png');
             if (file_exists($watermarkPath)) {
                 $watermark = $manager->read($watermarkPath);
-                $watermark->scaleDown(intval($image->width() * 0.2));
+                $watermark->scaleDown((int) ($image->width() * 0.2));
                 $image->place($watermark, 'bottom-right', 10, 10);
             }
         }
 
-        // ៥. Encode ជា WebP និងរក្សាទុកក្នុង Cache Folder សម្រាប់ប្រើលើកក្រោយ
-        $encoded = $image->encode(new \Intervention\Image\Encoders\WebpEncoder(80));
-        Storage::disk('public')->put($cacheFilename, $encoded->toString());
+        // ៦. Encode + Save cache
+        $encoded = $image->encode(
+            new \Intervention\Image\Encoders\WebpEncoder(80)
+        );
+
+        Storage::disk('public')->put(
+            $cacheFilename,
+            $encoded->toString()
+        );
+
         return $this->imageResponse($encoded->toString());
     }
+
+
 
     /**
      * ជំនួយដល់ការបង្កើត Response ជាមួយ Cache Header (Browser Cache)
@@ -290,7 +314,6 @@ class StudentController extends Controller
     public function index(Request $request)
     {
 
-        // ហៅ Function ស្ថិតិមកប្រើនៅទីនេះ
 
 
         $stats = $this->getSummaryStats();

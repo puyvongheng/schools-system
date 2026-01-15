@@ -7,11 +7,11 @@
 
 
 <div class="tops">
-        <Banner  />
+               <!-- <Banner  /> -->
 
 
     
-        <CategorySection />
+        <!-- <CategorySection /> -->
             </div>
 
                 <div>
@@ -37,8 +37,9 @@
                     <template #icon><i class="bi bi-arrow-down-circle"></i></template>
                     See More
                 </a-button>
-            </div>
+                   </div>
 
+     
             <!-- End -->
             <div v-if="!hasMore && !loading" style="text-align:center;color:#6b7280;margin:12px 0;">
                 🎉 You’ve reached the end!
@@ -77,12 +78,15 @@
 
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
     import ProductGrid from './components/ProductGrid.vue'
-    import { ref, nextTick, onMounted, onBeforeUnmount, watch } from 'vue'
+    import { ref, nextTick, onMounted, onBeforeUnmount, watch, shallowRef } from 'vue'
     import axios from 'axios'
     import { message } from 'ant-design-vue'
 
     // 🌟 States
-    const products = ref([])
+    // const products = ref([])
+
+    // 🌟 States (ប្រើ shallowRef សម្រាប់ Array ធំៗដើម្បីឱ្យល្បឿន Render លឿនជាងមុន ២ដង)
+    const products = shallowRef([]);
     const page = ref(1)
     const loading = ref(false)
     const hasMore = ref(true)
@@ -124,32 +128,32 @@
 
 
     // ⚡ Fetch Products (with pagination)
+    // ⚡ Fetch Products Logic
     const fetchProducts = async () => {
-        if (loading.value || !hasMore.value) return
 
-        loading.value = true
+        // if (loading.value || !hasMore.value) return;
+        // loading.value = true;
+
 
         try {
-            const params = {
-                page: page.value,
-                ...filters.value // merge filters automatically
-            }
+            const { data } = await axios.get('/products', {
+                params: { page: page.value, ...filters.value }
+            });
 
-            const res = await axios.get('/products', { params })
-            const newProducts = res.data.data
-
-            if (newProducts.length) {
-                products.value.push(...newProducts)
-                page.value++
+            const newItems = data.data || [];
+            if (newItems.length > 0) {
+                products.value = [...products.value, ...newItems];
+                page.value++;
+                hasMore.value = !!data.next_page_url;
             } else {
-                hasMore.value = false
+                hasMore.value = false;
             }
         } catch (error) {
-            message.error("Failed to load products.")
+            message.error("Network error. Please try again.");
         } finally {
-            loading.value = false
+            loading.value = false;
         }
-    }
+    };
 
 
     // 🧭 Detect scroll bottom (Auto load)
@@ -206,54 +210,36 @@
 
 
 
-
+    // 🧭 Infinite Scroll Observer
     const createObserver = () => {
-        // disconnect previous
-        if (observer) {
-            observer.disconnect()
-            observer = null
-        }
+        if (observer) observer.disconnect();
 
-        observer = new IntersectionObserver((entries) => {
-            for (const entry of entries) {
-                // debug
-                // console.log('Intersection entry', entry.isIntersecting, entry)
-                if (entry.isIntersecting && hasMore.value && !loading.value) {
-                    // call fetch
-                    fetchProducts()
-                }
+        observer = new IntersectionObserver(([entry]) => {
+            if (entry.isIntersecting && hasMore.value && !loading.value) {
+                fetchProducts();
             }
         }, {
-            root: null,
-            rootMargin: '200px', // trigger earlier
-            threshold: 0.1
-        })
+            root: null,   
+            rootMargin: '100px',
+            threshold: 0.01
+        });
 
-        // observe if element exists
-        if (loadMoreTrigger.value) {
-            observer.observe(loadMoreTrigger.value)
-            // debug
-            // console.log('Observer attached to trigger')
-        } else {
-            // debug
-            // console.log('Trigger not found to observe (yet)')
-        }
-    }
-    
+        if (loadMoreTrigger.value) observer.observe(loadMoreTrigger.value);
+    };
 
     // 🎬 Lifecycle
     onMounted(() => {
 
 
+        fetchProducts()
 
         nextTick().then(() => {
             createObserver()
         })
 
-        createObserver()
+        // createObserver()
 
-        loadFilters()
-        fetchProducts()
+        // loadFilters()
 
 
        

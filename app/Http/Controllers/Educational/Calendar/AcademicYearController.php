@@ -28,6 +28,23 @@ class AcademicYearController extends Controller
             });
         }
 
+
+        if ($request->filled('sort_field') && $request->filled('sort_order')) {
+            $allowedSorts = ['name', 'generations', 'start_date', 'end_date', 'created_at'];
+
+            $field = in_array($request->sort_field, $allowedSorts)
+                ? $request->sort_field
+                : 'created_at';
+
+            $order = $request->sort_order === 'ascend' ? 'asc' : 'desc';
+
+            $query->orderBy($field, $order);
+        } else {
+            // Default sorting
+            $query->orderBy('created_at', 'desc');
+        }
+
+
         // 4. Pagination
         $academicYears = $query->latest()
             ->paginate(10)
@@ -36,7 +53,7 @@ class AcademicYearController extends Controller
 
         return Inertia::render('Educational/academicyears/Index', [
             'academicYears' => $academicYears,
-            'filters' => $request->only(['search']),
+            'filters' => $request->only(['search', 'sort_field', 'sort_order']),
         ]);
     }
 
@@ -67,7 +84,6 @@ class AcademicYearController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'generations' => 'required|integer|min:1',
-            'education_level_id' => 'required|exists:education_levels,id',
             'start_date' => 'required|date',
             'end_date' => 'required|date|after_or_equal:start_date',
         ]);

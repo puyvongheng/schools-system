@@ -25,53 +25,68 @@ class AdminApplicantController extends Controller
     // 1. List All Applicants
     public function index(Request $request)
     {
-        // 1. Optimize Query with Eager Loading
         $query = Applicant::query()
             ->with([
-            'majorDegreeLevel.major', 
-            'majorDegreeLevel.degreeLevel',
-            'shift',
-            'user'
-            ]); 
-        $query->when($request->search, function ($q, $search) {
-            $q->where(function ($subQ) use ($search) {
-                $subQ->where('full_name_kh', 'like', "%{$search}%")
+                'majorDegreeLevel:id,major_id,degree_level_id',
+                'majorDegreeLevel.major:id,name',
+                'majorDegreeLevel.degreeLevel:id,name',
+                'shift:id,name_en',
+                'user:id,email',
+            ]);
+
+        /* 🔍 SEARCH */
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('full_name_kh', 'like', "%{$search}%")
                     ->orWhere('full_name_en', 'like', "%{$search}%")
                     ->orWhere('app_no', 'like', "%{$search}%")
-                ; 
-                $subQ->orWhereHas('user', function ($userQ) use ($search) {
-                    $userQ->where('email', 'like', "%{$search}%");
-                });
-
-                $subQ->orWhereHas('details', function ($detailQ) use ($search) {
-                    $detailQ->where('father_phone', 'like', "%{$search}%")
-                        ->orWhere('mother_phone', 'like', "%{$search}%");
-                });
+                    ->orWhereHas(
+                        'user',
+                        fn($u) =>
+                        $u->where('email', 'like', "%{$search}%")
+                    )
+                    ->orWhereHas(
+                        'details',
+                        fn($d) =>
+                        $d->where('father_phone', 'like', "%{$search}%")
+                            ->orWhere('mother_phone', 'like', "%{$search}%")
+                    );
             });
-        });
+        }
 
-        // 3. Filter by Status
-        $query->when($request->status, function ($q, $status) {
-            $q->where('status', $status);
-        });
+        /* 🔎 FILTERS */
+        $query->when($request->status, fn($q, $v) => $q->where('status', $v));
+        $query->when($request->program_id, fn($q, $v) => $q->where('major_degree_level_id', $v));
+        $query->when($request->shift_id, fn($q, $v) => $q->where('shift_id', $v));
 
-        
-        // 4. 🔥 Filter by Program (Major/Degree)
-        $query->when($request->program_id, fn($q, $id) => $q->where('major_degree_level_id', $id));
+        /* 🔃 SORTING */
+        $allowedSorts = ['created_at', 'updated_at', 'app_no', 'status'];
 
-        // 5. 🔥 Filter by Shift
-        $query->when($request->shift_id, fn($q, $id) => $q->where('shift_id', $id));
+        if ($request->filled('sort_field') && in_array($request->sort_field, $allowedSorts)) {
+            $query->orderBy(
+                $request->sort_field,
+                $request->sort_order === 'ascend' ? 'asc' : 'desc'
+            );
+        } else {
+            $query->orderBy('created_at', 'desc');
+        }
 
-
-
-        // 4. Pagination
-        $applicants = $query->latest()
+        /* 📄 PAGINATION */
+        $applicants = $query
             ->paginate(10)
             ->withQueryString();
 
         return Inertia::render('Educational/Admin/ApplicantList', [
             'applicants' => $applicants,
-            'filters' => $request->only(['search', 'status'])
+            'filters' => $request->only([
+                'search',
+                'status',
+                'program_id',
+                'shift_id',
+                'sort_field',
+                'sort_order',
+            ]),
         ]);
     }
 

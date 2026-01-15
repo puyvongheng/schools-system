@@ -104,21 +104,15 @@
     import { ref, onMounted, onUnmounted } from "vue";
     import { Link, usePage } from "@inertiajs/vue3";
     import { MenuOutlined, DownOutlined } from "@ant-design/icons-vue";
-    import { theme } from "ant-design-vue";
 
     // Components
     import hader from "@/Layouts/Sidebar_hader.vue";
     import logo_with_title from "@/Layouts/logo_with_title.vue";
     import Theme from "@/Layouts/Theme.vue";
     import Locale from "@/Layouts/Locale.vue";
-
-    const { useToken } = theme;
-    const { token } = useToken();
     const $page = usePage();
-
     const showDrawer = ref(false);
     const isScrolled = ref(false);
-
     // Handle Scroll Effect
     const handleScroll = () => {
         isScrolled.value = window.scrollY > 50;

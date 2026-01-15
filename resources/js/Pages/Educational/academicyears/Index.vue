@@ -12,44 +12,57 @@
             Manage school years and sessions
         </a-typography-paragraph>
 
-        <a-card>
-                    <!-- Search Input -->
+      <div class="mb-3">
                     <a-input v-model:value="searchForm.search" placeholder="Search..." allow-clear style="width: 250px">
                         <template #prefix>
                             <SearchOutlined />
                         </template>
-                    </a-input>
-
-                    <!-- Add Button -->
+           </a-input>
                     <BtnCreate @click="openModal()" />
-       </a-card>
+       </div>
 
-            <!-- TABLE -->
-       <a-card :bordered="false">
-                <a-table :columns="columns" :dataSource="academicYears.data" :pagination="false" rowKey="id"
-               :loading="isLoading">
-                    <template #bodyCell="{ column, record, index }">
+      <a-table :dataSource="academicYears.data" :pagination="false" rowKey="id" :loading="isLoading"
+            @change="handleTableChange">
 
-                        <!-- Index -->
-                        <template v-if="column.key === 'index'">
-                            {{ (academicYears.current_page - 1) * academicYears.per_page + index + 1 }}
-                        </template>
+          <a-table-column title="id" dataIndex="id" key="id" :sorter="true" />
 
 
 
-                        <!-- Actions -->
-                        <template v-else-if="column.key === 'actions'">
-                            <a-space>
-                                <BtnEdit @click="editAcademicYear(record)" />
-                                <a-popconfirm title="Delete this academic year?" ok-text="Yes" cancel-text="No"
-                                    @confirm="destroy(record.id)">
-                                    <BtnDelete />
-                                </a-popconfirm>
-                            </a-space>
-                        </template>
+            <a-table-column title="#" key="index" :sorter="true">
+                <template #default="{ index }">
+                    {{ (academicYears.current_page - 1) * academicYears.per_page + index + 1 }}
+                </template>
+           </a-table-column>
 
-                    </template>
-                </a-table>
+          <a-table-column title="ឆ្នាំសិក្សារ" dataIndex="name" key="name" :sorter="true" />
+
+          <a-table-column title="ជនាន់" dataIndex="generations" key="generations" :sorter="true" />
+
+          <a-table-column title="ថ្ងែចាប់ផ្តើម" key="start_date" :sorter="true">
+                <template #default="{ record }">
+                    {{ record.start_date ? dayjs(record.start_date).format('DD/MM/YYYY') : '-' }}
+                </template>
+            </a-table-column>
+
+            <a-table-column title="បញ្ចប់នៅថ្ងែ" key="end_date" :sorter="true">
+                <template #default="{ record }">
+                    {{ record.end_date ? dayjs(record.end_date).format('DD/MM/YYYY') : '-' }}
+                </template>
+            </a-table-column>
+
+            <a-table-column title="Actions" key="actions" align="right">
+                <template #default="{ record }">
+                    <a-space>
+                        <BtnEdit @click="editAcademicYear(record)" />
+                        <a-popconfirm title="Delete this academic year?" ok-text="Yes" cancel-text="No"
+                            @confirm="destroy(record.id)">
+                            <BtnDelete />
+                        </a-popconfirm>
+                    </a-space>
+                </template>
+           </a-table-column>
+        </a-table>
+
 
                 <!-- PAGINATION -->
                 <div class="flex justify-end mt-4" v-if="academicYears.links.length > 3">
@@ -57,7 +70,7 @@
                         :pageSize="academicYears.per_page" show-less-items @change="handlePageChange" />
                 </div>
 
-            </a-card>
+
 
             <!-- ADD/EDIT MODAL -->
             <a-modal :title="isEditing ? 'Edit Academic Year' : 'Add Academic Year'" v-model:open="isModalVisible"
@@ -109,11 +122,11 @@
     import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
     import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
     import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue';
+    import dayjs from 'dayjs'
 
     // Props
     const props = defineProps({
-        academicYears: Object, // Paginator Object
-        educationLevels: Array,
+        academicYears: Object, 
         filters: Object
     })
 
@@ -134,15 +147,7 @@
         end_date: null,
     })
 
-    // Columns (Removed Status)
-    const columns = [
-        { title: '#', key: 'index', width: 60 },
-        { title: 'Name', dataIndex: 'name', key: 'name' },
-        { title: 'Gen', dataIndex: 'generations', key: 'generations' },
-        { title: 'Start Date', dataIndex: 'start_date', key: 'start_date' },
-        { title: 'End Date', dataIndex: 'end_date', key: 'end_date' },
-        { title: 'Actions', key: 'actions', align: 'right' },
-    ]
+
 
     // --- Search Watcher ---
     watch(() => searchForm.value.search, debounce((val) => {
@@ -155,11 +160,13 @@
     }, 300))
 
     // --- Pagination ---
-    const handlePageChange = (page) => {
+    const handleTableChange = (pagination, filters, sorter) => {
         isLoading.value = true
         router.get(route('academic-years.index'), {
-            page: page,
-            search: searchForm.value.search
+            // page: page,
+            search: searchForm.value.search,
+            sort_field: sorter.field,
+            sort_order: sorter.order,
         }, {
             preserveState: true,
             preserveScroll: true,
@@ -180,12 +187,11 @@
         isEditing.value = true
         currentId.value = record.id
         form.clearErrors()
-        form.generations = record.generations // ✅ Load data
 
+        form.generations = record.generations // ✅ Load data
         form.name = record.name
         form.start_date = record.start_date
         form.end_date = record.end_date
-
         isModalVisible.value = true
     }
 
@@ -203,7 +209,6 @@
             },
             onError: () => message.error('Please fix validation errors')
         }
-
         if (isEditing.value) {
             form.put(route('academic-years.update', currentId.value), options)
         } else {
@@ -219,7 +224,6 @@
         })
     }
 
-    // --- Validation Helper ---
     const validate = (field) => ({
         help: form.errors[field],
         validateStatus: form.errors[field] ? 'error' : ''

@@ -1,6 +1,6 @@
 {
   "token": {
-    "colorPrimary": "#0b3559",
+    "colorPrimary": "#0088FF",
     "colorPrimaryHover": "#503675",
     "fontSize": 12,
     "borderRadius": 16,
@@ -12,11 +12,13 @@
       "itemSelectedColor": "#ffffff",
       "itemHoverBg": "rgba(255, 255, 255, 0.15)"
     },
-    "Table": {
-      "headerBg": "#0b3559",
+ "Table": {
+      "borderRadius": 5,
+      "borderRadiusLG": 5,
+      "headerBg": "#8c63ff",
       "headerColor": "#ffffff",
-      "headerSortActiveBg": "#503675",
-      "borderColor": "#333333"
+      "headerSortActiveBg": "#7a52e0",
+      "borderColor": "#e8e8e8"
     },
     "Layout": {
       "bodyBg": "#1a1a1a",

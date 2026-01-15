@@ -8,12 +8,25 @@ use App\Models\PaymentMethod;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule; // Import Rule
 use Inertia\Inertia; // 2. Check Import
-
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 class PaymentMethodController extends Controller
 {
     public function index()
     {
-        $methods = PaymentMethod::orderBy('id', 'desc')->get();
+
+        $methods = PaymentMethod::orderBy('id', 'desc')
+            ->get()
+            ->map(function ($method) {
+                return [
+                    ...$method->toArray(),
+                    'icon' => $method->icon
+                        ? (str_starts_with($method->icon, 'http')
+                            ? $method->icon
+                            : asset('storage/' . $method->icon))
+                        : null,
+                ];
+            });
 
         // You must return Inertia::render
         return Inertia::render('PaymentMethods/Index', [
@@ -27,11 +40,25 @@ class PaymentMethodController extends Controller
             'name' => 'required|string|max:255',
             'slug' => 'required|string|max:255|unique:payment_methods,slug',
             'status' => 'required|in:active,inactive',
-            'icon' => 'nullable|string', // Validated icon as string/url
+            // 'icon' => 'nullable|string', // Validated icon as string/url
+
+            'icon_url' => 'nullable|string',
+            'icon_file' => 'nullable|image|mimes:jpeg,png,jpg,svg|max:2048',
+
             'description' => 'nullable|string'
         ]);
+        $data = $request->only(['name', 'slug', 'status', 'description']);
 
-        PaymentMethod::create($request->all());
+        // បើមាន File គឺទុក File បើអត់ទេ យកតាម URL field
+        if ($request->hasFile('icon_file')) {
+            $path = $request->file('icon_file')->store('payment_icons', 'public');
+            $data['icon'] = $path;
+        } else {
+            $data['icon'] = $request->icon_url;
+        }
+
+
+        PaymentMethod::create($data);
 
         return redirect()->back()->with('success', 'Payment Method Created');
     }
@@ -43,11 +70,34 @@ class PaymentMethodController extends Controller
             // Ignore current ID during unique check
             'slug' => ['required', 'string', 'max:255', Rule::unique('payment_methods')->ignore($paymentMethod->id)],
             'status' => 'required|in:active,inactive',
-            'icon' => 'nullable|string',
+            // 'icon' => 'nullable|string',
+            'icon_url' => 'nullable|string',
+            'icon_file' => 'nullable|image|mimes:jpeg,png,jpg,svg|max:2048',
+
             'description' => 'nullable|string'
         ]);
 
-        $paymentMethod->update($request->all());
+        $data = $request->only(['name', 'slug', 'status', 'description']);
+
+        if ($request->hasFile('icon_file')) {
+            if (
+                $paymentMethod->icon &&
+                !Str::startsWith($paymentMethod->icon, ['http://', 'https://']) &&
+                Storage::disk('public')->exists($paymentMethod->icon)
+            ) {
+                Storage::disk('public')->delete($paymentMethod->icon);
+            }
+
+            // 💾 store new icon
+            $path = $request->file('icon_file')->store('payment_icons', 'public');
+            $data['icon'] = $path;
+        } else {
+            // no new file uploaded → keep existing icon
+            $data['icon'] = $paymentMethod->icon;
+        }
+
+
+        $paymentMethod->update($data);
 
         return redirect()->back()->with('success', 'Payment Method Updated');
     }

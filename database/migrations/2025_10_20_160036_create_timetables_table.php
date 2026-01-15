@@ -13,6 +13,82 @@ return new class extends Migration
     {
         // timetables
 
+
+        Schema::create('major_curriculum', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('generation_id')->nullable()->constrained('academic_years')->nullOnDelete()->comment('ជំនាន់សិក្សា (ឧ. ជំនាន់ទី១៦)');
+            $table->foreignId('academic_year_id')->nullable()->constrained('academic_years')->nullOnDelete()->comment('ឆ្នាំសិក្សា ឧ. 2024-2025');
+            $table->foreignId('semester_id')->nullable()->constrained('semesters')->nullOnDelete()->comment('ឧ. Semester 1, Term 2 ឬ ឆមាសទី១');
+            $table->unsignedTinyInteger('year_level');   // 1–8
+
+            $table->foreignId('major_degree_level_id')->constrained('major_degree_levels')->onDelete('cascade');
+            $table->foreignId('major_id')->constrained('majors')->cascadeOnDelete();
+            $table->foreignId('subject_id')->constrained('subjects')->restrictOnDelete();
+
+
+            $table->integer('credits');
+            $table->unique(['major_id', 'subject_id', 'year_level', 'semester_id']);
+            $table->timestamps();
+        });
+
+
+        //         CREATE TABLE major_curriculum (
+        //     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+
+        //     generation_id BIGINT UNSIGNED NULL COMMENT 'ជំនាន់សិក្សា (ឧ. ជំនាន់ទី១៦)',
+        //     academic_year_id BIGINT UNSIGNED NULL COMMENT 'ឆ្នាំសិក្សា ឧ. 2024-2025',
+        //     semester_id BIGINT UNSIGNED NULL COMMENT 'ឧ. Semester 1, Term 2 ឬ ឆមាសទី១',
+
+        //     year_level TINYINT UNSIGNED NOT NULL COMMENT 'ឆ្នាំសិក្សា (1–8)',
+
+        //     major_degree_level_id BIGINT UNSIGNED NOT NULL,
+        //     major_id BIGINT UNSIGNED NOT NULL,
+        //     subject_id BIGINT UNSIGNED NOT NULL,
+
+        //     credits INT NOT NULL,
+
+        //     created_at TIMESTAMP NULL DEFAULT NULL,
+        //     updated_at TIMESTAMP NULL DEFAULT NULL,
+
+        //     CONSTRAINT fk_major_curriculum_generation
+        //         FOREIGN KEY (generation_id)
+        //         REFERENCES academic_years(id)
+        //         ON DELETE SET NULL,
+
+        //     CONSTRAINT fk_major_curriculum_academic_year
+        //         FOREIGN KEY (academic_year_id)
+        //         REFERENCES academic_years(id)
+        //         ON DELETE SET NULL,
+
+        //     CONSTRAINT fk_major_curriculum_semester
+        //         FOREIGN KEY (semester_id)
+        //         REFERENCES semesters(id)
+        //         ON DELETE SET NULL,
+
+        //     CONSTRAINT fk_major_curriculum_major_degree_level
+        //         FOREIGN KEY (major_degree_level_id)
+        //         REFERENCES major_degree_levels(id)
+        //         ON DELETE CASCADE,
+
+        //     CONSTRAINT fk_major_curriculum_major
+        //         FOREIGN KEY (major_id)
+        //         REFERENCES majors(id)
+        //         ON DELETE CASCADE,
+
+        //     CONSTRAINT fk_major_curriculum_subject
+        //         FOREIGN KEY (subject_id)
+        //         REFERENCES subjects(id)
+        //         ON DELETE RESTRICT,
+
+        //     UNIQUE KEY uq_major_curriculum (
+        //         major_id,
+        //         subject_id,
+        //         year_level,
+        //         semester_id
+        //     )
+        // );
+
+
         Schema::create('time_slots', function (Blueprint $table) {
             $table->id()->comment('លេខសម្គាល់ម៉ោងសិក្សា (Primary Key)');
             $table->foreignId('shift_id')->nullable()->constrained('study_shifts')->nullOnDelete()->comment('វេនសិក្សា ឧ. ព្រឹក / ល្ងាច / យប់');
@@ -65,10 +141,21 @@ return new class extends Migration
 
 
 
-   
 
+        Schema::create('announcements', function (Blueprint $table) {
+            $table->id();
 
+            $table->string('title')->comment('ចំណងជើងដំណឹង');
+            $table->text('content')->comment('ខ្លឹមសារដំណឹង');
 
+            $table->string('image')->nullable()
+                ->comment('រូបភាពដំណឹង (path ឬ filename)');
+
+            $table->enum('type', ['global', 'group'])->default('global')->comment('global=សិស្សទាំងអស់, group=ក្រុមជាក់លាក់');
+            $table->date('publish_date')->nullable();
+            $table->boolean('is_active')->default(true);
+            $table->timestamps();
+        });
     }
 
     /**

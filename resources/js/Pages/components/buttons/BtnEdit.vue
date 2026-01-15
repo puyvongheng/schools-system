@@ -7,7 +7,7 @@ import { defineProps, ref } from 'vue';
 import { Button, Space, Modal } from 'ant-design-vue';
 import { Link } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
-
+    import { EditOutlined } from '@ant-design/icons-vue';
 const props = defineProps({
     id: [String, Number],
     editRoute: String,        // optional, can be ignored if using modal
@@ -45,13 +45,16 @@ function closeModal() {
     <Space>
 
         <Button :type="type" :size="size" @click="useModal ? openModal() : null">
+           <template #icon>
+                <EditOutlined />
+            </template>
             <template v-if="!useModal & !props" >
                 <Link :href="route(editRoute, id)">
-                {{ text || t('buttons.edit') }}
+                   <!-- {{ text || t('buttons.edit') }} -->
                 </Link>
             </template>
             <template v-else >
-         ✏️       {{ text || t('buttons.edit') }}
+               <!-- ✏️      {{ text || t('buttons.edit') }} -->
             </template>
         </Button>
 

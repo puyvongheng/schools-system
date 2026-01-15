@@ -1,48 +1,58 @@
 <template>
-    <AuthenticatedLayout header-title="Departments">
-        <!-- Header -->
+   <AuthenticatedLayout header-title="Departments">
 
+      <!-- Toolbar -->
+        <a-form layout="vertical" class="mb-3">
+            <a-select v-model:value="selectedFaculty" placeholder="Filter by Faculty" allow-clear style="width: 220px"
+                @change="handleFilter">
+                <a-select-option v-for="faculty in faculties" :key="faculty.id" :value="faculty.id">
+                    {{ faculty.name }}
+                </a-select-option>
+            </a-select>
 
-        <a-card class="filter-bar mb-4">
             <BtnCreate @click="openModal" />
-
-        </a-card>
-
-
+       </a-form>
         <!-- Table -->
-        <a-table :data-source="departments" row-key="id" bordered>
+       <a-table :data-source="departments.data" row-key="id" bordered :pagination="false" @change="handleTableChange">
+            <!-- Index -->
             <a-table-column title="#" key="index">
                 <template #default="{ index }">
-                    {{ index + 1 }}
+                   {{ (departments.current_page - 1) * departments.per_page + index + 1 }}
                 </template>
             </a-table-column>
 
-            <a-table-column title="Name" dataIndex="name" key="name" />
-            <a-table-column title="Faculty" key="faculty">
+          <!-- Name (sortable) -->
+            <a-table-column title="Name" dataIndex="name" key="name" :sorter="true"
+                :sortOrder="filters?.sort_field === 'name' ? filters.sort_order : null" />
+
+            <!-- Faculty (display only) -->
+            <a-table-column title="Faculty">
                 <template #default="{ record }">
-                    {{ record.faculty?.name }}
+                   {{ record.faculty?.name || '-' }}
                 </template>
             </a-table-column>
 
-            <a-table-column title="Actions" key="actions">
+          <!-- Actions -->
+            <a-table-column title="Actions">
                 <template #default="{ record }">
-                    <a-space>
-
-                        <BtnEdit @click="editDepartment(record)" />
-
-
-                        <BtnDelete @click="deleteDepartment(record.id)" />
-
+                   <a-space>
+                       <BtnEdit @click="editDepartment(record)" />
+                       <BtnDelete @click="deleteDepartment(record.id)" />
                     </a-space>
                 </template>
             </a-table-column>
         </a-table>
 
+      <!-- Pagination -->
+        <div class="flex justify-end mt-4" v-if="departments.links.length > 3">
+            <a-pagination v-model:current="departments.current_page" :total="departments.total"
+                :pageSize="departments.per_page" show-less-items @change="handlePageChange" />
+        </div>
         <!-- Modal -->
         <a-modal :title="form.id ? 'Edit Department' : 'Add Department'" :open="isModalVisible" @ok="submitForm"
             @cancel="closeModal" :confirmLoading="loading" okText="Save">
             <a-form layout="vertical">
-                <InputField label="Name" v-model="form.name" placeholder="PUYVONG" />
+               <InputField label="Name" v-model="form.name" placeholder="Department name" />
                 <SelectField label="Faculty" v-model="form.faculty_id" :data="faculties" placeholder="Select faculty" />
             </a-form>
         </a-modal>
@@ -51,33 +61,28 @@
 </template>
 
 <script setup>
-
-   
-    import InputField from '@/Pages/components/form/InputField.vue'
-    import SelectField from '@/Pages/components/form/SelectField.vue'
-
-
-    import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
-    import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
-    import BtnView from '@/Pages/components/buttons/BtnView.vue';
-    import BtnSave from '@/Pages/components/buttons/BtnSave.vue';
-    import BtnCancel from '@/Pages/components/buttons/BtnCancel.vue';
-    import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue';
-
-
     import { ref, reactive } from 'vue'
+    import { router } from '@inertiajs/vue3'
     import axios from 'axios'
     import { message, Modal } from 'ant-design-vue'
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 
+    import InputField from '@/Pages/components/form/InputField.vue'
+    import SelectField from '@/Pages/components/form/SelectField.vue'
+    import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue'
+    import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue'
+    import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue'
+
     const props = defineProps({
-        departments: Array,
+        departments: Object, // paginator
         faculties: Array,
+        filters: Object,
     })
 
-    // reactive state
-    const departments = ref([...props.departments])
-    const faculties = ref([...props.faculties])
+    // Filter state
+    const selectedFaculty = ref(props.filters?.faculty_id || null)
+
+    // Modal & form
     const isModalVisible = ref(false)
     const loading = ref(false)
     const errors = reactive({})
@@ -88,13 +93,61 @@
         faculty_id: null,
     })
 
-    // 🟢 Open Add Modal
+    // -------------------- Table handlers --------------------
+
+    const handleTableChange = (pagination, tableFilters, sorter) => {
+        router.get(
+            route('departments.index'),
+            {
+                faculty_id: selectedFaculty.value,
+                sort_field: sorter.field,
+                sort_order: sorter.order,
+            },
+            {
+                preserveState: true,
+                preserveScroll: true,
+            }
+        )
+    }
+
+    const handleFilter = () => {
+        router.get(
+            route('departments.index'),
+            {
+                faculty_id: selectedFaculty.value,
+                sort_field: props.filters?.sort_field,
+                sort_order: props.filters?.sort_order,
+            },
+            {
+                preserveState: true,
+                preserveScroll: true,
+            }
+        )
+    }
+
+    const handlePageChange = (page) => {
+        router.get(
+            route('departments.index'),
+            {
+                page,
+                faculty_id: selectedFaculty.value,
+                sort_field: props.filters?.sort_field,
+                sort_order: props.filters?.sort_order,
+            },
+            {
+                preserveState: true,
+                preserveScroll: true,
+            }
+        )
+    }
+
+    // -------------------- Modal logic --------------------
+
     function openModal() {
         resetForm()
         isModalVisible.value = true
     }
 
-    // 🟢 Edit Modal
     function editDepartment(record) {
         form.id = record.id
         form.name = record.name
@@ -102,7 +155,6 @@
         isModalVisible.value = true
     }
 
-    // 🟢 Close Modal
     function closeModal() {
         resetForm()
         isModalVisible.value = false
@@ -112,27 +164,25 @@
         form.id = null
         form.name = ''
         form.faculty_id = null
-        Object.keys(errors).forEach((key) => (errors[key] = ''))
+        Object.keys(errors).forEach(k => (errors[k] = ''))
     }
 
-    // 🟢 Submit (Create or Update)
+    // -------------------- CRUD --------------------
+
     async function submitForm() {
         loading.value = true
         const payload = { name: form.name, faculty_id: form.faculty_id }
 
         try {
             if (form.id) {
-                // Update existing
-                const res = await axios.put(`/departments/${form.id}`, payload)
-                message.success(res.data.message)
-                updateDepartmentInList(res.data.data)
+                await axios.put(`/departments/${form.id}`, payload)
+                message.success('Department updated successfully')
             } else {
-                const res = await axios.post('/departments', payload)
-                departments.value.push(res.data.data)
-                message.success(res.data.message)
-
+                await axios.post('/departments', payload)
+                message.success('Department created successfully')
             }
             closeModal()
+            router.reload({ preserveScroll: true })
         } catch (err) {
             handleError(err)
         } finally {
@@ -140,45 +190,28 @@
         }
     }
 
-    // 🟢 Delete
     function deleteDepartment(id) {
         Modal.confirm({
             title: 'Are you sure you want to delete this department?',
+            okType: 'danger',
             onOk: async () => {
-                try {
-                    await axios.delete(`/departments/${id}`)
-                    departments.value = departments.value.filter((d) => d.id !== id)
-                    message.success('Department deleted successfully')
-                } catch {
-                    message.error('Failed to delete department')
-                }
+                await axios.delete(`/departments/${id}`)
+                message.success('Department deleted successfully')
+                router.reload({ preserveScroll: true })
             },
         })
     }
 
+    // -------------------- Error handling --------------------
 
-    // 🟢 Update in List after editing
-    function updateDepartmentInList(updated) {
-        const idx = departments.value.findIndex((d) => d.id === updated.id)
-        if (idx !== -1) departments.value[idx] = { ...departments.value[idx], ...updated }
-    }
-
-    // 🧠 Handle Validation Errors
     function handleError(err) {
         if (err.response?.data?.errors) {
             Object.assign(errors, err.response.data.errors)
-            const firstError = Object.values(err.response.data.errors)[0][0]
-            message.error(firstError)
-        } else if (err.response?.data?.error) {
-            message.error(err.response.data.error)
+            const first = Object.values(err.response.data.errors)[0][0]
+            message.error(first)
         } else {
-            message.error('Something went wrong!')
+            message.error('Something went wrong')
         }
     }
 </script>
 
-<style scoped>
-    .container {
-        max-width: 900px;
-    }
-</style>

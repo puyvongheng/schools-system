@@ -5,251 +5,105 @@ namespace App\Http\Controllers\Dashboard;
 use App\Http\Controllers\Controller;
 use App\Models\Educational\MajorDegreeLevel;
 use App\Models\Educational\RoomManagement\Room;
-use Inertia\Inertia;
-use Carbon\Carbon;
-
 use App\Models\Educational\Student;
-use App\Models\Educational\StudentEnrollment;
 use App\Models\Educational\StudentPayment;
 use App\Models\Educational\Teacher;
-
-
-
-
 use App\Models\Educational\PublicRegister\Applicant;
+use Inertia\Inertia;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
-
 
 class DashboardController extends Controller
 {
     public function index()
     {
+        // 1. Optimize Dates: គណនាម្តង ប្រើបានគ្រប់កន្លែង (លឿនជាងហៅ function ក្នុង SQL)
+        $startOfYear = now()->startOfYear();
+        $endOfYear   = now()->endOfYear();
 
-        $totalNewApplicants = Applicant::where('status', 'pending')
-            // ->whereYear('created_at', now()->year)
-            ->count();
+        // 2. Aggregate Counts: ទាញចំនួនសរុបទាំងអស់ក្នុង Query តែមួយ (លឿនជាងហៅ DB ៥ដង)
+        $counts = DB::query()
+            ->selectRaw('(SELECT COUNT(*) FROM applicants WHERE status = "pending") as totalNewApplicants')
+            ->selectRaw('(SELECT COUNT(*) FROM rooms) as totalRoom')
+            ->selectRaw('(SELECT COUNT(*) FROM major_degree_levels) as totalMajorDegreeLevel')
+            ->selectRaw('(SELECT COUNT(*) FROM teachers) as totalTeacher')
+            ->selectRaw('(SELECT COUNT(*) FROM students) as totalStudents')
+            ->first();
 
-        $totalRoom = Room::count();
-
-        
-        $totalMajorDegreeLevel = MajorDegreeLevel::count();
-
-        $totalTeacher = Teacher::count();
-
-        $applicantsByMonth = Applicant::selectRaw('MONTH(created_at) as month, COUNT(*) as total')
-            ->whereYear('created_at', now()->year)
-            ->groupBy('month')
-            ->orderBy('month')
-            ->get();
-
-
-
-
-        $topMajors = Applicant::selectRaw('major_pricing_id, COUNT(*) as total')
-            ->whereNotNull('major_pricing_id')
-            ->groupBy('major_pricing_id')
-            ->orderByDesc('total')
-            ->with([
-                'majorPricing.majorDegreeLevel.major',
-                'majorPricing.majorDegreeLevel.degreeLevel',
-            ])
-            ->take(5)
-            ->get();
-
-            
-
-
-
-
-
-
-
-
-
-
-                   // 1️⃣ Total students
-        $totalStudents = Student::count();
-
-        $studentsByAcademicYearGender = Student::join(
-            'user_information',
-            'students.user_information_id',
-            '=',
-            'user_information.id'
-        )
-            ->join(
-                'academic_years',
-                'students.academic_year_id',
-                '=',
-                'academic_years.id'
-            )
-
-             ->selectRaw("
-                academic_years.name AS academic_year,
-                COUNT(students.id) AS total_students,
-                SUM(CASE WHEN user_information.gender = 'male' THEN 1 ELSE 0 END) AS male,
-                SUM(CASE WHEN user_information.gender = 'female' THEN 1 ELSE 0 END) AS female
+        // 3. Payment Stats: ទាញទិន្នន័យលុយ និងចំនួនរង់ចាំ ក្នុង Query តែមួយ
+        $paymentStats = StudentPayment::query()
+            ->selectRaw("
+                SUM(CASE WHEN verify_status = 'verified' THEN amount_paid ELSE 0 END) as verified_amount,
+                COUNT(CASE WHEN verify_status = 'pending' THEN 1 END) as pending_count
             ")
-            ->groupBy('academic_years.name')
-            ->orderBy('academic_years.name')
-            ->get();
+            ->whereBetween('created_at', [$startOfYear, $endOfYear])
+            ->first();
 
-
-        $totalStudentPaymentVerifiedThisYear = StudentPayment::where('verify_status', 'verified')
-            ->whereYear('created_at', now()->year)
-            ->sum('amount_paid');
-
-
-        $totalStudentPaymentpendingThisYear = StudentPayment::where('verify_status', 'pending')
-            ->whereYear('created_at', now()->year)
-            ->count();
-
-            
-
-        // 2️⃣ Total students by Major (LATEST enrollment only)
-        $studentsByMajor = StudentEnrollment::selectRaw('major_id, COUNT(*) as total')
-            ->whereIn('id', function ($q) {
-                $q->selectRaw('MAX(id)')
-                  ->from('student_enrollments')
-                  ->groupBy('student_id');
-            })
-            ->groupBy('major_id')
-            ->with('major:id,name')
-            ->orderByDesc('total')
+        // 4. Recent Payments: Select តែ field ដែលចាំបាច់ប៉ុណ្ណោះ
+        $recentPayments = StudentPayment::select('id', 'amount_paid', 'transaction_ref', 'payment_method_id', 'payment_date', 'created_at')
+            ->with(['paymentMethod:id,name'])
+            ->where('verify_status', 'verified')
+            ->latest('payment_date')
+            ->limit(5) // ប្រើ limit លឿនជាង take
             ->get()
-            ->map(fn ($row) => [
-                'major' => $row->major->name ?? '-',
-                'total' => $row->total,
+            ->map(fn($p) => [
+                'id'      => $p->id,
+                'amount'  => $p->amount_paid,
+                'invoice' => $p->transaction_ref ?? 'N/A',
+                'method'  => $p->paymentMethod->name ?? 'Cash',
+                'date'    => Carbon::parse($p->payment_date)->format('d M Y'),
             ]);
 
-
-        // 3️⃣ Total students by Major + Year Level (LATEST only)
-        $studentsByMajorYear = StudentEnrollment::selectRaw(
-                'major_id, year_level, COUNT(*) as total'
-            )
-            ->whereIn('id', function ($q) {
-                $q->selectRaw('MAX(id)')
-                  ->from('student_enrollments')
-                  ->groupBy('student_id');
-            })
-            ->groupBy('major_id', 'year_level')
+        // 5. Recent Applicants: Select តែ field ដែលចាំបាច់
+        $recentApplicants = Applicant::select([
+            'id',
+            'app_no',
+            'latin_last_name',   // ត្រកូលអង់គ្លេស
+            'latin_first_name',  // ឈ្មោះអង់គ្លេស
+            'last_name',         // ត្រកូលខ្មែរ
+            'first_name',        // ឈ្មោះខ្មែរ
+            'major_degree_level_id',
+            'status',
+            'created_at'
+        ])
             ->with([
-                'major:id,name',
-                'major.majorDegreeLevel.degreeLevel:id,name',
+            'majorDegreeLevel.major:id,name',
+            'majorDegreeLevel.degreeLevel:id,name',
             ])
-          ->orderByDesc('total')
+            ->latest()
+            ->limit(5)
             ->get()
-            ->map(fn ($row) => [
-                'major'      => $row->major->name ?? '-',
-            'degree'     => $row->major
-                ?->majorDegreeLevel
-                ?->degreeLevel
-                ?->name ?? '-',
-                'year_level' => $row->year_level,
-                'total'      => $row->total,
+            ->map(fn($a) => [
+                'id'      => $a->id,
+                'app_no'  => $a->app_no,
+
+            // ផ្គុំឈ្មោះអង់គ្លេស (Latin Name)
+            'name_en' => trim(($a->latin_last_name ?? '') . ' ' . ($a->latin_first_name ?? '')),
+
+            // ផ្គុំឈ្មោះខ្មែរ
+            'name_kh' => trim(($a->last_name ?? '') . ' ' . ($a->first_name ?? '')),
+
+                'major'   => $a->majorDegreeLevel?->major?->name,
+                'degree'  => $a->majorDegreeLevel?->degreeLevel?->name,
+                'status'  => $a->status,
+                'date'    => $a->created_at->diffForHumans(),
             ]);
-
-
-
-
-
-
-        $applicantsByProvince = Applicant::selectRaw(
-            'tb_province.khmer as province, COUNT(*) as total'
-        )
-            ->join('applicant_details', 'applicants.id', '=', 'applicant_details.applicant_id')
-            ->join(
-                'tb_province',
-                DB::raw('tb_province.code COLLATE utf8mb4_unicode_ci'),
-                '=',
-                DB::raw('applicant_details.current_province COLLATE utf8mb4_unicode_ci')
-            )
-            ->groupBy('tb_province.khmer')
-            ->orderByDesc('total')
-            ->get();
-
-
-
-        $applicantsByDistrict = Applicant::selectRaw(
-            'tb_district.khmer as district, COUNT(*) as total'
-        )
-            ->join('applicant_details', 'applicants.id', '=', 'applicant_details.applicant_id')
-            ->join(
-                'tb_district',
-                DB::raw('tb_district.code COLLATE utf8mb4_unicode_ci'),
-                '=',
-                DB::raw('applicant_details.current_district COLLATE utf8mb4_unicode_ci')
-            )
-            ->groupBy('tb_district.khmer')
-            ->orderByDesc('total')
-            ->get();
-
-
-      
 
 
         return Inertia::render('Dashboard/Index', [
-            'totalNewApplicants' => $totalNewApplicants,
+            'recentPayments'   => $recentPayments,
+            'recentApplicants' => $recentApplicants,
 
-            'totalStudentPaymentVerifiedThisYear' => $totalStudentPaymentVerifiedThisYear,
-            'totalStudentPaymentpendingThisYear' => $totalStudentPaymentpendingThisYear,
-
-            
-            'totalRoom' => $totalRoom,
-
-
-
-            
-            'totalMajorDegreeLevel' => $totalMajorDegreeLevel,
-            'totalTeacher' => $totalTeacher,
-            'studentsByAcademicYearGender'=> $studentsByAcademicYearGender,
-
-            
-            
-
-            'chart' => [
-                'categories' => $applicantsByMonth->map(
-                    fn($i) =>
-                    Carbon::create()->month($i->month)->format('M')
-                ),
-                'data' => $applicantsByMonth->pluck('total'),
+            // Rename 'data' -> 'total' ដើម្បីឱ្យត្រូវនឹង Vue Props
+            'total' => [
+                'totalNewApplicants'                  => $counts->totalNewApplicants,
+                'totalRoom'                           => $counts->totalRoom,
+                'totalMajorDegreeLevel'               => $counts->totalMajorDegreeLevel,
+                'totalTeacher'                        => $counts->totalTeacher,
+                'totalStudents'                       => $counts->totalStudents,
+                'totalStudentPaymentVerifiedThisYear' => $paymentStats->verified_amount ?? 0,
+                'totalStudentPaymentpendingThisYear'  => $paymentStats->pending_count ?? 0,
             ],
-
-
-            'topMajors' => $topMajors->map(function ($row) {
-                return [
-                    'major'  => $row->majorPricing->majorDegreeLevel->major->name ?? '-',
-                    'degree' => $row->majorPricing->majorDegreeLevel->degreeLevel->name ?? '-',
-                    'total'  => $row->total,
-                ];
-            }),
-
-
-            'studentsByLocation' => [
-                'province' => $applicantsByProvince,
-                'district' => $applicantsByDistrict,
-            ],
-
-
-
-            'totalStudents'          => $totalStudents,
-            'studentsByMajor'        => $studentsByMajor,
-            'studentsByMajorYear'    => $studentsByMajorYear,
-
-
         ]);
-
-
-
-
-
-
-
-        
-    
     }
-    
-
-
-
-
 }

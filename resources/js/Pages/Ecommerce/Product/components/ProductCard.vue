@@ -2,24 +2,24 @@
     <a-card hoverable :bordered="true" :class="['modern-card', layout]" @click="$emit('view', props.product.slug)">
 
         <!-- 1. IMAGE SECTION -->
-        <div class="image-wrapper">
-            <img v-if="imageSrc" :src="imageSrc" alt="Product Image" class="product-img" loading="lazy"  decoding="async"
-            
-         />
+       <div class="image-wrapper">
+
+          <img v-if="imageSrc" :src="imageSrc" :alt="product.name" class="product-img" loading="lazy" decoding="async"
+                @load="loaded = true" />
             <div v-else class="placeholder-img">
                 <span>No Image</span>
-            </div>
+           </div>
 
 
             <!-- 🛒 Action Buttons Overlay (Grid Only) -->
-            <div class="action-overlay" v-if="layout !== 'list'">
+           <!-- <div class="action-overlay" v-if="layout !== 'list'">
                 <a-button type="primary" class="action-btn cart-btn" block @click.stop="showVariantModal = true">
                     Add to Cart
                 </a-button>
                 <a-button class="action-btn buy-btn" block @click.stop="$emit('buyNow', product)">
                     Buy Now
                 </a-button>
-            </div>
+        </div> -->
         </div>
 
         <!-- 2. INFO SECTION -->
@@ -66,7 +66,7 @@
 
 <script setup>
     import { computed, ref } from "vue";
-    import { HeartOutlined, StarFilled } from "@ant-design/icons-vue";
+    import { StarFilled } from "@ant-design/icons-vue";
     import { theme } from 'ant-design-vue';
     import VariantModal from '@/Pages/Ecommerce/Product/components/VariantModal.vue';
 
@@ -95,9 +95,7 @@
 
 <style scoped>
 
-    /* ==========================================
-   DEFAULT / GRID STYLES
-   ========================================== */
+
     .modern-card {
         border-radius: 16px;
         overflow: hidden;
@@ -111,7 +109,6 @@
         display: flex;
         flex-direction: column;
     }
-
     .image-wrapper {
         position: relative;
         width: 100%;
@@ -119,13 +116,16 @@
         overflow: hidden;
         background: #f0f2f5;
     }
-
     .product-img {
         width: 100%;
         height: 100%;
         object-fit: cover;
+       transition: transform 0.4s ease;
     }
-
+    .product-img:hover {
+        transform: scale(1.08);
+        filter: brightness(0.9);
+    }
     .card-info {
         padding: 12px 14px;
     }

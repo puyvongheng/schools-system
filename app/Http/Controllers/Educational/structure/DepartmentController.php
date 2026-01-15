@@ -13,31 +13,56 @@ use Illuminate\Support\Facades\Auth;
 class DepartmentController extends Controller
 {
     // List all departments
-    public function index()
+
+    public function index(Request $request)
     {
         $user = Auth::user();
         $schoolId = $user->teacher?->school_id;
-        $departments = collect();
-        $faculties = collect();
-        if ($schoolId) {
-            // Only departments belonging to faculties of this school
-            $departments = Department::with('faculty')
-                ->whereHas('faculty', function ($query) use ($schoolId) {
-                    $query->where('school_id', $schoolId);
-                })
-                ->get();
-            // Faculties of this school for dropdown
-            $faculties = Faculty::where('school_id', $schoolId)->get();
+
+        // Faculties for filter dropdown
+        $faculties = Faculty::where('school_id', $schoolId)->get();
+
+        $query = Department::with('faculty')
+            ->whereHas('faculty', function ($q) use ($schoolId) {
+                $q->where('school_id', $schoolId);
+            });
+
+        // 🔍 Filter by faculty
+        if ($request->filled('faculty_id')) {
+            $query->where('faculty_id', $request->faculty_id);
         }
 
+        // 🔃 Sorting
+        if ($request->filled('sort_field') && $request->filled('sort_order')) {
+            $allowedSorts = ['name', 'created_at'];
 
+            $field = in_array($request->sort_field, $allowedSorts)
+                ? $request->sort_field
+                : 'created_at';
 
- return Inertia::render('Educational/Department/Index', [
+            $order = $request->sort_order === 'ascend' ? 'asc' : 'desc';
+
+            $query->orderBy($field, $order);
+        } else {
+            $query->orderBy('created_at', 'desc');
+        }
+
+        // 📄 Pagination
+        $departments = $query
+            ->paginate(10)
+            ->withQueryString();
+
+        return Inertia::render('Educational/Department/Index', [
             'departments' => $departments,
-            'faculties'   => $faculties
-
+            'faculties'   => $faculties,
+            'filters'     => $request->only([
+                'faculty_id',
+                'sort_field',
+                'sort_order',
+            ]),
         ]);
     }
+
 
 
     // Store new department

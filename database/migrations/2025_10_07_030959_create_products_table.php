@@ -331,8 +331,10 @@
                     Schema::create('product_variant_images', function (Blueprint $table) {
                         $table->id();
                         $table->foreignId('product_variant_id')->constrained('product_variants')->onDelete('cascade');
-                        $table->string('image_path');
-                        $table->boolean('is_primary')->default(false);
+                // $table->string('image_path');
+                $table->text('image_url')->nullable();
+
+                $table->boolean('is_primary')->default(false);
                         $table->timestamps();
                     });
 

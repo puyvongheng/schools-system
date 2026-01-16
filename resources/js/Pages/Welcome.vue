@@ -6,29 +6,17 @@
         <meta name="description" content="សាកលវិទ្យាល័យជាតិមានជ័យ - ការអប់រំល្អ និងសិក្សាដែលមានគុណភាព">
         <meta name="robots" content="index, follow">
         <link rel="canonical" href="https://nmu.edu.kh"> <!-- ប្ដូរ URL ផ្លូវការ -->
-
-      <!-- Open Graph / Facebook -->
-
-
-
-
-
-
-
-<meta property="og:title" content="សាកលវិទ្យាល័យជាតិមានជ័យ">
+        <meta property="og:title" content="សាកលវិទ្យាល័យជាតិមានជ័យ">
         <meta property="og:description" content="សាកលវិទ្យាល័យជាតិមានជ័យ - ការអប់រំល្អ និងសិក្សាដែលមានគុណភាព">
         <meta property="og:image"
             content="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQEan2MdKi7N57D2ZeaZ7Y3iUauNq99Tdopcw&s">
-
-
      <!-- Twitter Card -->
 
 
      <meta name="twitter:card" content="summary_large_image">
         <meta name="twitter:title" content="សាកលវិទ្យាល័យជាតិមានជ័យ">
         <meta name="twitter:description" content="សាកលវិទ្យាល័យជាតិមានជ័យ - ការអប់រំល្អ និងសិក្សាដែលមានគុណភាព">
-        <meta name="twitter:image"
-            content="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQEan2MdKi7N57D2ZeaZ7Y3iUauNq99Tdopcw&s">
+        <meta name="twitter:image"content="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQEan2MdKi7N57D2ZeaZ7Y3iUauNq99Tdopcw&s">
 
 
 

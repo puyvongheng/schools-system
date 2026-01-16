@@ -38,6 +38,11 @@ class AcademicYear extends Model
         return $this->hasMany(Semester::class);
     }
 
+    public function lastSemester()
+    {
+        return $this->hasOne(Semester::class)
+            ->orderByRaw('end_date IS NULL, end_date DESC, id DESC');
+    }
 
 
 

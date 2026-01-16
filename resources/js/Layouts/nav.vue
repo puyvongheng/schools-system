@@ -31,14 +31,19 @@
             </div>
 
           <a-space :size="[8, 8]" wrap>
-                <NotificationBell />
-                    <Usermenu />
+  <Theme />
+            <Locale />
+
+            <NotificationBell />
+            <Usermenu />
            </a-space>
        </div>
     </a-layout-header>
 </template>
 
 <script setup>
+      import Locale from './Locale.vue'
+  import Theme from './Theme.vue'
     import { ref, computed, onMounted, onUnmounted } from 'vue'
     import { MenuUnfoldOutlined } from '@ant-design/icons-vue'
     import { theme } from 'ant-design-vue'

@@ -11,7 +11,6 @@ class Timetable extends Model
     protected $table = 'timetables';
 
     protected $fillable = [
-        'major_id',
         'academic_year_id',
         'major_degree_level_id',
         'time_slots_id',
@@ -40,10 +39,6 @@ class Timetable extends Model
         return $this->belongsTo(Teacher::class);
     }
 
-    public function major()
-    {
-        return $this->belongsTo(Major::class);
-    }
 
     public function subject()
     {

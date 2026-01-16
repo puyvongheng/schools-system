@@ -13,7 +13,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
-use Mpdf\Tag\S;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Storage;
 
@@ -28,8 +27,6 @@ class ApplicantRegisterController extends Controller
             $user = Auth::user();
             $existingApplicant = Applicant::where('user_id', $user->id)->first();
             if ($existingApplicant && in_array($existingApplicant->status, ['verified', 'admitted'])) {
-
-
                 return redirect('/');
             }
             if ($existingApplicant && $existingApplicant->status === 'pending') {
@@ -49,19 +46,20 @@ class ApplicantRegisterController extends Controller
         $major_pricing = \App\Models\Educational\MajorPricing::with([
             'majorDegreeLevel.major',
             'majorDegreeLevel.degreeLevel'
-        ])
-            ->where('is_active', true)
-            ->get();
+        ])->where('is_active', true)->get();
 
         if (Auth::check()) {
             $user = Auth::user();
             $applicant = Applicant::where('user_id', $user->id)->with('details')->first();
+
 
             $userData = [
                 'user_id' => $user->id,
                 'email' => $user->email,
                 // photo
                 'photo' => $applicant?->photo,
+                'note' => $applicant?->note,
+
                 'applicant_id' => $applicant?->id,
 
                 'first_name' => $applicant?->first_name,
@@ -109,16 +107,16 @@ class ApplicantRegisterController extends Controller
 
 
                 'pob_province' => $applicant?->details?->pob_province,
-            'pob_district' => $applicant?->details?->pob_district,
-            'pob_commune' => $applicant?->details?->pob_commune,
-            'pob_village' => $applicant?->details?->pob_village,
+                'pob_district' => $applicant?->details?->pob_district,
+                'pob_commune' => $applicant?->details?->pob_commune,
+                'pob_village' => $applicant?->details?->pob_village,
                 'pob_address_detail' => $applicant?->details?->pob_address_detail,
 
                 'current_province' => $applicant?->details?->current_province,
-            'current_district' => $applicant?->details?->current_district,
-            'current_commune' => $applicant?->details?->current_commune,
-            'current_village' => $applicant?->details?->current_village,
-            'current_address_detail' => $applicant?->details?->current_address_detail,
+                'current_district' => $applicant?->details?->current_district,
+                'current_commune' => $applicant?->details?->current_commune,
+                'current_village' => $applicant?->details?->current_village,
+                'current_address_detail' => $applicant?->details?->current_address_detail,
 
 
             ];

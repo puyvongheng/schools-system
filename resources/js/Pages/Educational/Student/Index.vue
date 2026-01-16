@@ -341,6 +341,26 @@
     import StudentExplorer from './StudentExplorer.vue';
 
 
+
+
+
+    const allColumns = [
+        { title: 'Avatar', dataIndex: 'avatar', key: 'avatar', width: 80 },
+        { title: 'ID', dataIndex: 'id', key: 'id', width: 80 },
+        { title: 'Student Code', dataIndex: 'code', key: 'code' },
+        { title: 'Name', dataIndex: 'name', key: 'name' }, // Name might combine first/last name
+        { title: 'Major', dataIndex: 'major', key: 'major' },
+        { title: 'Gender', dataIndex: 'gender', key: 'gender' },
+        { title: 'DOB', dataIndex: 'dob', key: 'dob' },
+        { title: 'Phone', dataIndex: 'phone', key: 'phone' },
+        { title: 'Status', dataIndex: 'status', key: 'status' },
+        { title: 'Account Status', dataIndex: 'account_status', key: 'account_status' },
+        { title: 'Action', key: 'action', fixed: 'right', width: 100 },
+    ];
+
+
+
+
 </script>
 
 <style scoped>
@@ -744,27 +764,32 @@
 row-key="id"
 
          bordered size="small"
-           :row-selection="rowSelection"
-:scroll="{ x: '100%' }">
-
-
+:row-selection="rowSelection" :scroll="{ x: '100%' }">
 
             <a-table-column :title="$t('avatar')" key="avatar">
                <template #default="{ record }">
-                   <a-image :src="`/storage/${record.user_information?.avatar || 'default-avatar.jpg'}`" :preview="{
-                        src: `/storage/${record.user_information?.avatar || 'default-avatar.jpg'}`
-
-}" :lazy="true" width="40" style="border-radius: 50%; object-fit: cover; aspect-ratio: 1/1;">
+                   <a-image v-if="record.user_information?.avatar" :src="`/storage/${record.user_information?.avatar}`"
+                        :preview="{
+                            src: `/storage/${record.user_information?.avatar}`
+                        }" :width="46" :height="46" style="border-radius: 30%; object-fit: cover; aspect-ratio: 1/1;">
 
 
                      <template #placeholder>
-                            <div
-                                style="width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; background: #f0f0f0; border-radius: 50%;">
-                                Loading
-                            </div>
-                       </template>
+                           <a-avatar :size="46" shape="square">
+                                <template #icon>
+                                    {{ record.user_information.first_name?.charAt(0) }}
+                                </template>
+                            </a-avatar>
+                        </template>
                     </a-image>
 
+                  <a-avatar v-if="!record.user_information?.avatar" :size="46" :src="record.user_information?.avatar
+                        ? `/storage/${record.user_information.avatar}`
+                        : null" shape="square">
+                        <template #icon>
+                            {{ record.user_information.first_name?.charAt(0) }}
+                        </template>
+                    </a-avatar>
                 </template>
             </a-table-column>
 
@@ -772,7 +797,6 @@ row-key="id"
          <a-table-column :title="$t('id')" key="id" :sorter="(a, b) => a.id - b.id">
                 <template #default="{ record }">
                    {{ record.id }}
-
   
             </template>
             </a-table-column>
@@ -791,7 +815,8 @@ row-key="id"
                 </template>
             </a-table-column>
 
-            <a-table-column :title="$t('address_show_details')" key="address_show_details"   v-if="filters.address_show_details">
+          <a-table-column :title="$t('address_show_details')" key="address_show_details"
+                v-if="filters.address_show_details">
 
                 <template #default="{ record }">
                    <span v-if="record.user_information?.birth_address">
@@ -826,7 +851,7 @@ row-key="id"
             </a-table-column>
 
 
-            <a-table-column :title="$t('major')" width="120px">
+         <a-table-column :title="$t('major')" width="120px">
                 <template #default="{ record }">
                     <span v-if="record.latest_enrollment?.major">
                         <a-typography-text type="secondary"> ជំនាញ</a-typography-text>  {{ record.latest_enrollment.major.name }}

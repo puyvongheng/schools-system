@@ -1,16 +1,39 @@
 <template>
     <a-layout-header class="glass-header" :class="{ 'scrolled': isScrolled }">
+
+
         <div class="header-container">
 
             <!-- 🔹 Left: Logo -->
+
             <div class="header-left">
                 <logo_with_title class="logo-scale" />
             </div>
+
             <!-- 🔹 Center: Navigation -->
             <div class="header-center desktop-only">
                 <nav class="nav-links">
                     <!-- Dropdown Menu -->
-                    <a-dropdown :trigger="['hover']" placement="bottom">
+                
+
+                    <!-- Standard Links -->
+                    <Link href="/" class="nav-item" :class="{ 'active': $page.url === '/' }">
+                        ទំព័រដើម
+                    </Link>
+                      <Link href="/public-register" class="nav-item" :class="{ 'active': $page.url === '/public-register' }">
+                    ចុះឈ្មោះ                
+                    </Link>
+                    
+
+
+                    <Link href="/about" class="nav-item" :class="{ 'active': $page.url === '/about' }">
+                        អំពីយើង
+                    </Link>
+                    <Link href="/contact" class="nav-item" :class="{ 'active': $page.url === '/contact' }">
+                        ទាក់ទង
+                    </Link>
+
+                        <a-dropdown :trigger="['hover']" placement="bottom">
                         <a class="nav-item dropdown-trigger" @click.prevent>
                             សេវាកម្មនិស្សិត
                             <DownOutlined class="arrow-icon" />
@@ -25,17 +48,6 @@
                             </a-menu>
                         </template>
                     </a-dropdown>
-
-                    <!-- Standard Links -->
-                    <Link href="/" class="nav-item" :class="{ 'active': $page.url === '/' }">
-                        ទំព័រដើម
-                    </Link>
-                    <Link href="/about" class="nav-item" :class="{ 'active': $page.url === '/about' }">
-                        អំពីយើង
-                    </Link>
-                    <Link href="/contact" class="nav-item" :class="{ 'active': $page.url === '/contact' }">
-                        ទាក់ទង
-                    </Link>
                 </nav>
             </div>
 
@@ -46,10 +58,29 @@
                     <Locale />
                 </div>
                 <div class="divider-vertical"></div>
-                <Link href="/login" class="login-btn">
-                    ចូលគណនី
-                </Link>
+              <!-- Login -->
+           <!-- Login (Guest only) -->
+  <Link
+    v-if="isGuest"
+    href="/login"
+    class="login-btn"
+  >
+    ចូលគណនី
+  </Link>
+
+  <!-- Logout (Authenticated only) -->
+  <a-button
+    v-else
+    type="text"
+    danger
+    @click="logout"
+  >
+    ចាកចេញ
+  </a-button>
+
+
             </div>
+
 
             <!-- 🔹 Mobile Toggle -->
             <div class="mobile-only">
@@ -78,6 +109,10 @@
                     <a-menu-item key="2">អនុស្សរណៈ</a-menu-item>
                     <a-menu-item key="3">ព្រឹត្តិការណ៍</a-menu-item>
                 </a-sub-menu>
+
+                
+                <a-menu-item key="/public-register">ចុះឈ្មោះ</a-menu-item>
+
                 <a-menu-item key="/about">អំពីយើង</a-menu-item>
                 <a-menu-item key="/contact">ទាក់ទង</a-menu-item>
 
@@ -88,29 +123,60 @@
                     </div>
                     <br>
 
-                    <Link href="/login" class="mobile-login-btn">
-                        ចូលគណនី
-                    </Link>
+                    <a-space direction="vertical" style="width: 100%;">
+                                <!-- Login -->
+                                <Link
+                                v-if="!isGuest"
+                                href="/login"
+                                class="mobile-login-btn"
+                                >
+                                ចូលគណនី
+                                </Link>
+
+                                <!-- Register -->
+                                <Link
+                                v-if="isGuest"
+                                href="/register"
+                                class="mobile-register-btn"
+                                >
+                                ចុះឈ្មោះ
+                                </Link>
+                            </a-space>
+
+
+
+
+
+
                 </div>
 
             </a-menu>
 
 
         </a-drawer>
+
+        
+
     </a-layout-header>
+
+
 </template>
 
 <script setup>
-    import { ref, onMounted, onUnmounted } from "vue";
+    import { ref, onMounted, onUnmounted ,computed} from "vue";
     import { Link, usePage } from "@inertiajs/vue3";
     import { MenuOutlined, DownOutlined } from "@ant-design/icons-vue";
+        import { router } from '@inertiajs/vue3'
+    import axios from 'axios'
 
     // Components
     import hader from "@/Layouts/Sidebar_hader.vue";
     import logo_with_title from "@/Layouts/logo_with_title.vue";
     import Theme from "@/Layouts/Theme.vue";
     import Locale from "@/Layouts/Locale.vue";
-    const $page = usePage();
+    const page = usePage();
+    const isGuest = computed(() => !page.props.auth?.user)
+
     const showDrawer = ref(false);
     const isScrolled = ref(false);
     // Handle Scroll Effect
@@ -129,6 +195,22 @@
     function handleMobileMenuClick() {
         showDrawer.value = false;
     }
+
+        // --- Logout Logic ---
+    const logout = async () => {
+        try {
+            await axios.post(route('logout'))
+            window.location.href = '/' // Hard reload to clear state
+        } catch (error) {
+
+        }
+    }
+
+    // const logout = () => {
+    // router.post('/logout')
+    // }
+
+
 </script>
 
 <style scoped>
@@ -142,10 +224,11 @@
         height: 80px;
         /* Slightly taller for modern look */
         z-index: 1000;
-        background: rgba(0, 0, 0, 0.2);
         /* Transparent initially */
         backdrop-filter: blur(10px);
         border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+                background: rgba(55, 55, 55, 0.85);
+
         transition: all 0.4s ease;
         padding: 0;
         display: flex;
@@ -154,10 +237,9 @@
 
     /* Scrolled State (Darker & blurrier) */
     .glass-header.scrolled {
-        background: rgba(0, 0, 0, 0.85);
+        background: rgba(55, 55, 55, 0.85);
         backdrop-filter: blur(20px);
         height: 70px;
-        box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
     }
 
     .header-container {
@@ -200,9 +282,6 @@
     }
 
     .nav-item.active {
-        color: #000;
-        background: #fff;
-        /* High contrast active state */
         font-weight: 600;
         box-shadow: 0 4px 15px rgba(255, 255, 255, 0.3);
     }
@@ -231,7 +310,6 @@
     .divider-vertical {
         width: 1px;
         height: 24px;
-        background: rgba(255, 255, 255, 0.2);
     }
 
     .login-btn {
@@ -281,22 +359,15 @@
 
     /* --- Ant Design Override for Dropdown --- */
     :deep(.modern-dropdown) {
-        background: rgba(20, 20, 20, 0.95) !important;
-        backdrop-filter: blur(10px) !important;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        border-radius: 12px !important;
-        padding: 8px !important;
+        padding: 20px !important;
+
     }
 
     :deep(.ant-dropdown-menu-item) {
-        color: rgba(255, 255, 255, 0.8) !important;
-        border-radius: 8px !important;
         margin-bottom: 2px !important;
     }
 
     :deep(.ant-dropdown-menu-item:hover) {
-        background: rgba(255, 255, 255, 0.1) !important;
-        color: white !important;
     }
 
     /* Mobile Drawer Styling */

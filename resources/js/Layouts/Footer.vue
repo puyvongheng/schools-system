@@ -1,4 +1,6 @@
 <template>
+    
+    <a-layout>
     <footer class="modern-footer pt-5">
         <div class="container">
             <div class="row g-4 justify-content-between">
@@ -48,36 +50,40 @@
                     </ul>
                 </div>
 
+
                 <!-- 4. App & Social -->
                 <div class="col-lg-3 col-md-4 mb-4">
                     <h6 class="footer-heading">ទាញយកកម្មវិធី</h6>
-                    <p class="text-white-50 small mb-3">Get access to NMU Portal anywhere</p>
+                    <p class=" small mb-3">Get access to NMU Portal anywhere</p>
+
 
                     <div class="app-buttons d-flex flex-column gap-2 mb-4">
-                        <button class="btn-app-store">
+
+                        <a-button class="btn-app-store">
                             <AppleFilled class="app-icon" />
                             <div class="text-start">
                                 <small>Download on the</small>
                                 <span>App Store</span>
                             </div>
-                        </button>
-                        <button class="btn-app-store">
+                        </a-button>
+                        <a-button class="btn-app-store">
                             <AndroidFilled class="app-icon" />
                             <div class="text-start">
                                 <small>Get it on</small>
                                 <span>Google Play</span>
                             </div>
-                        </button>
+                        </a-button>
 
 
-                      <button class="btn-app-store" :disabled="installing" @click="installApp">
+
+                      <a-button class="btn-app-store" :disabled="installing" @click="installApp">
                             <AndroidFilled class="app-icon" :class="{ spinning: installing }" />
                             <div class="text-start">
                                 <small v-if="!installing">Download for </small>
                                 <small v-else>Installing…</small>
                                 <span>{{ installing ? 'Please wait' : 'PWA' }}</span>
                             </div>
-                        </button>
+                        </a-button>
 
 
 
@@ -106,21 +112,24 @@
             <div class="footer-bottom py-4 mt-4 border-top border-secondary-subtle">
                 <div class="row align-items-center">
                     <div class="col-md-6 text-center text-md-start">
-                        <p class="mb-0 text-white-50 small">
+                        <p class="mb-0  small">
                             © 2025 National Meanchey University. All rights reserved.
                         </p>
                     </div>
                     <div class="col-md-6 text-center text-md-end mt-2 mt-md-0">
                         <ul class="list-inline mb-0 small">
-                            <li class="list-inline-item"><a href="#" class="text-white-50">Privacy Policy</a></li>
-                            <li class="list-inline-item"><span class="text-white-50">|</span></li>
-                            <li class="list-inline-item"><a href="#" class="text-white-50">Terms of Use</a></li>
+                            <li class="list-inline-item"><a href="#" >Privacy Policy</a></li>
+                            <li class="list-inline-item"><span>|</span></li>
+                            <li class="list-inline-item"><a href="#">Terms of Use</a></li>
                         </ul>
                     </div>
                 </div>
             </div>
+
+            
         </div>
     </footer>
+    </a-layout>
 </template>
 
 <script setup>
@@ -153,9 +162,9 @@
 
     /* Base Footer Style */
     .modern-footer {
-        background-color: #0b0c10;
+        /* background-color: #00000079; */
         /* Dark Navy/Black */
-        color: #c5c6c7;
+        /* color: #c5c6c7; */
         font-family: 'Kantumruy Pro', sans-serif;
         position: relative;
         overflow: hidden;
@@ -164,13 +173,13 @@
     /* Typography */
     .footer-title {
         font-family: 'Moul', serif;
-        color: #fff;
+        /* color: #fff; */
         font-size: 1.1rem;
         margin-bottom: 1rem;
     }
 
     .footer-heading {
-        color: #fff;
+        /* color: #fff; */
         font-weight: 700;
         margin-bottom: 1.2rem;
         font-family: 'Kantumruy Pro', sans-serif;
@@ -182,7 +191,7 @@
     .footer-desc {
         font-size: 0.9rem;
         line-height: 1.6;
-        color: #8892b0;
+        /* color: #8892b0; */
     }
 
     /* Links */
@@ -192,7 +201,7 @@
 
     .footer-links a {
         text-decoration: none;
-        color: #8892b0;
+        /* color: #8892b0; */
         font-size: 0.95rem;
         transition: all 0.3s ease;
         display: inline-block;
@@ -206,15 +215,17 @@
     }
 
     /* Contact Icons */
-    .icon-gold {
+    /* .icon-gold {
         color: #66fcf1;
-    }
+    } */
 
     /* App Buttons (Custom CSS instead of images) */
     .btn-app-store {
-        background: rgba(255, 255, 255, 0.05);
-        border: 1px solid rgba(255, 255, 255, 0.1);
+        /* background: rgba(255, 255, 255, 0.05); */
+        /* border: 1px solid rgba(255, 255, 255, 0.1); */
         border-radius: 8px;
+
+        
         padding: 8px 16px;
         display: flex;
         align-items: center;
@@ -223,16 +234,19 @@
         cursor: pointer;
         transition: all 0.3s;
         width: fit-content;
+        height: 46px;
+
     }
 
     .btn-app-store:hover {
-        background: rgba(255, 255, 255, 0.15);
+        /* background: rgba(255, 255, 255, 0.15); */
         border-color: #66fcf1;
         transform: translateY(-2px);
     }
 
     .btn-app-store .app-icon {
         font-size: 24px;
+        
     }
 
     .btn-app-store span {
@@ -258,7 +272,7 @@
         width: 36px;
         height: 36px;
         border-radius: 50%;
-        background: rgba(255, 255, 255, 0.05);
+        /* background: rgba(255, 255, 255, 0.05); */
         display: flex;
         align-items: center;
         justify-content: center;

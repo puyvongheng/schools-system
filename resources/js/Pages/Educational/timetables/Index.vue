@@ -20,6 +20,9 @@
     const timeSlots = computed(() => props.timeSlots);
     
     const majors = computed(() => props.options.majors);
+    const major_degree_levels = computed(() => props.options.major_degree_levels);
+
+
     const teachers = computed(() => props.options.teachers);
     const rooms = computed(() => props.options.rooms);
     const semesters = computed(() => props.options.semesters);
@@ -46,7 +49,8 @@
 
     const form = useForm({
         id: null,
-        major_id: null,
+        // major_id: null,
+        major_degree_level_id: null,
         academic_year_id: null,
         subject_id:null,
         
@@ -70,7 +74,10 @@
 
         // Assign តម្លៃថ្មីចូលផ្ទាល់ (អត់មាន .value ទេ)
         form.id = null;
-        form.major_id = props.filters?.major_id ? Number(props.filters.major_id) : null;
+        // form.major_id = props.filters?.major_id ? Number(props.filters.major_id) : null;
+        form.major_degree_level_id = props.filters?.major_degree_level_id ? Number(props.filters.major_degree_level_id) : null;
+
+
 
         form.academic_year_id = props.filters?.academic_year_id != null ? Number(props.filters.academic_year_id) : null;
 
@@ -84,6 +91,8 @@
         form.shift_id =props.filters?.shift_id !=null? Number(props.filters?.shift_id):null
 
         form.teacher_id = props.filters?.teacher_id ? Number(props.filters.teacher_id) : null;
+
+
 
         form.room_id = props.filters?.room_id ? Number(props.filters.room_id) : null;
         form.semester_id = props.filters?.semester_id ? Number(props.filters.semester_id) : null;
@@ -109,7 +118,8 @@
     const openEdit = (slot) => {
         form.clearErrors();
         form.id = slot.id;
-        form.major_id = slot.major_id;
+        // form.major_id = slot.major_id;
+
         form.teacher_id = slot.teacher_id;
         form.room_id = slot.room_id;
         form.semester_id = slot.semester_id;
@@ -129,7 +139,9 @@
             },
             onError: () => {
                 // មិនបាច់សរសេរអីទេ Inertia បោះចូល form.errors ស្វ័យប្រវត្តិ
-                message.error("សូមពិនិត្យមើលទិន្នន័យដែលជាន់គ្នា!");
+
+                const firstError = Object.values(errors)[0];
+                message.error(firstError || "មានបញ្ហាកើតឡើង");
             }
         });
     };
@@ -182,7 +194,9 @@
     // ===================== FILTERS ====================='
     // used  Number  '
     const filter = reactive({
-        major_id: props.filters?.major_id != null ? Number(props.filters.major_id) : null,
+        // major_id: props.filters?.major_id != null ? Number(props.filters.major_id) : null,
+        major_degree_level_id: props.filters?.major_degree_level_id != null ? Number(props.filters.major_degree_level_id) : null,
+
         academic_years_id: props.filters?.academic_year_id != null ? Number(props.filters.academic_year_id) : null, // match template
         generation_id: props.filters?.generation_id != null ? Number(props.filters.generation_id) : null,
         shift_id: props.filters?.shift_id != null ? Number(props.filters.shift_id) : null,
@@ -192,6 +206,9 @@
         year_level: props.filters?.year_level || null,
         subject_id: props.filters?.subject_id != null ? Number(props.filters.subject_id) : null,
         time_slots_id: props.filters?.time_slots_id != null ? Number(props.filters.time_slots_id) : null,
+
+
+
     });
 
     const applyFilter = () => {
@@ -202,7 +219,6 @@
                 payload[key] = filter[key];
             }
         });
-
 
         router.get(route('timetables.index'), payload, {
             preserveState: true,
@@ -233,7 +249,11 @@
 
 
     const resetFilter = () => {
-        filter.major_id = null;
+        // filter.major_id = null;
+
+        filter.major_degree_level_id = null;
+
+
         filter.academic_years_id = null;
         filter.generation_id = null;
         filter.shift_id = null;
@@ -301,8 +321,7 @@
                                     {{ a.generations }}
                                 </a-select-option>
                             </a-select>
-                        </a-form-item>
-                        {{ filter.academic_years_id }}
+                   </a-form-item>
 
                       <!-- Semester -->
                         <a-form-item label="Semester" required name="semester_id">
@@ -319,15 +338,26 @@
     
 
                 <!-- Major -->
-                 <a-form-item label="Major" required name="major_id">
+                   <!-- <a-form-item label="Major" required name="major_id">
                 <a-select placeholder="Select Major" v-model:value="filter.major_id" allow-clear  style="width: 100px;">
                     <a-select-option v-for="m in majors" :key="m.id" :value="m.id">
                         {{ m.name }}
                     </a-select-option>
                 </a-select>
-                </a-form-item>
+</a-form-item> -->
 
-       
+
+                    <a-form-item label="major_degree_levels" required name="major_degree_level_id">
+                        <a-select placeholder="Selectmajor_degree_levels" v-model:value="filter.major_degree_level_id"
+                            allow-clear style="width: 300px;">
+                            <a-select-option v-for="m in major_degree_levels" :key="m.id" :value="m.id">
+                                {{ m.major.name }}-
+                                {{ m.degree_level.name }}
+                            </a-select-option>
+                        </a-select>
+                   </a-form-item>
+
+                  <!-- <pre>{{ major_degree_levels }}</pre> -->
       
            
       
@@ -437,6 +467,7 @@
                                     <div class="text-xs"> គ្រូ /{{ r[d].teacher }}</div>
                                     <div class="text-xs">បន្ទប់/{{ r[d].room }}</div>
 
+
                                     <a-space class="p-2">
                                     <a-button size="small" @click="openEdit(r[d])">Edit</a-button>
 
@@ -501,16 +532,35 @@
                                 </a-select-option>
                             </a-select>
                         </a-form-item>
-                       <a-form-item label="Major" :validate-status="form.errors.major_id ? 'error' : ''"
+                       <!-- <a-form-item label="Major" :validate-status="form.errors.major_id ? 'error' : ''"
                             :help="form.errors.major_id" required name="major_id">
                             <a-select v-model:value="form.major_id" style="width: 100px;">
                                 <a-select-option v-for="m in majors" :key="m.id" :value="m.id">
                                     {{ m.name }}
                                 </a-select-option>
                             </a-select>
+                 </a-form-item> -->
+
+                        <a-form-item label="major_degree_levels" required name="major_degree_level_id"
+                            :validate-status="form.errors.major_degree_level_id ? 'error' : ''"
+                            :help="form.errors.major_degree_level_id">
+                            <a-select placeholder="Selectmajor_degree_levels" v-model:value="form.major_degree_level_id"
+                                allow-clear style="width: 300px;">
+                                <a-select-option v-for="m in major_degree_levels" :key="m.id" :value="m.id">
+                                    {{ m.major.name }}-
+                                    {{ m.degree_level.name }}
+                                </a-select-option>
+                            </a-select>
                         </a-form-item>
 
 
+
+
+
+
+
+
+ 
                      <!-- <a-form-item label="Generation" required name="generation_id">
                             <a-select placeholder="Generation" v-model:value="form.generation_id" allow-clear
                                 style="width: 100px;">
@@ -621,14 +671,41 @@
                     </a-form-item>
 
   
-                <a-form-item label="Major">
+               <!-- <a-form-item label="Major">
                     <a-select v-model:value="form.major_id" style="width: 100px;">
                         <a-select-option v-for="m in majors" :key="m.id" :value="m.id">
                             {{ m.name }}
                         </a-select-option>
                     </a-select>
-                </a-form-item>
+         </a-form-item> -->
 
+
+                    <a-form-item label="major_degree_levels" required name="major_degree_level_id">
+                        <a-select placeholder="Selectmajor_degree_levels" v-model:value="form.major_degree_level_id"
+                            allow-clear style="width: 300px;">
+                            <a-select-option v-for="m in major_degree_levels" :key="m.id" :value="m.id">
+                                {{ m.major.name }}-
+                                {{ m.degree_level.name }}
+                            </a-select-option>
+                        </a-select>
+                   </a-form-item>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
                 <a-form-item label="Teacher">
                     <a-select v-model:value="form.teacher_id" style="width: 100px;">
                         <a-select-option v-for="t in teachers" :key="t.id" :value="t.id">

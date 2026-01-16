@@ -10,7 +10,7 @@ use App\Models\Educational\StudentRegister;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-
+use Inertia\Inertia; // <--- IMPORTANT IMPORT
 
 use Illuminate\Support\Facades\Schema;
 
@@ -24,59 +24,101 @@ class StudentPaymentController extends Controller
     {
         $baseQuery = StudentPayment::query();
 
-        // ✅ Subquery to get latest payment ID per student_register_id
+        // Subquery for latest payment (Logic kept from your code)
         $latestPayments = $baseQuery
             ->select(DB::raw('MAX(id) as id'))
             ->groupBy('student_register_id');
 
-        // ✅ Join to get full record info
-        $query = StudentPayment::with(['student', 'major', 'academicYear', 'paymentMethod', 'register'])
-            ->whereIn('id', $latestPayments);
+        $query = StudentPayment::with([
+            'student:id,code',
+            'major:id,name',
+            'academicYear:id,name',
+            'paymentMethod:id,name,icon',
+            'register'
+        ])->whereIn('id', $latestPayments);
 
-        // ✅ Filters
-        if ($request->filled('student_id')) {
-            $query->where('student_id', $request->student_id);
-        }
-
-        if ($request->filled('major_id')) {
-            $query->where('major_id', $request->major_id);
-        }
-
-        if ($request->filled('academic_year_id')) {
-            $query->where('academic_year_id', $request->academic_year_id);
+        // --- Filters ---
+        if ($request->filled('search')) {
+            $query->whereHas('student', function ($q) use ($request) {
+                $q->where('code', 'like', '%' . $request->search . '%')
+                    ->orWhereHas('userInformation', function ($u) use ($request) {
+                        $u->where('first_name', 'like', '%' . $request->search . '%')
+                            ->orWhere('last_name', 'like', '%' . $request->search . '%');
+                    });
+            });
         }
 
         if ($request->filled('payment_status')) {
             $query->where('payment_status', $request->payment_status);
         }
 
-        if ($request->filled('payment_method')) {
-            $query->where('payment_method', $request->payment_method);
+        if ($request->filled('verify_status')) {
+            $query->where('verify_status', $request->verify_status);
+        }
+
+        if ($request->filled('due_status')) {
+            if ($request->due_status == 'overdue') {
+                $query->where('balance', '>', 0)->where('date_due', '<', now());
+            } elseif ($request->due_status == 'due_soon') {
+                $query->where('balance', '>', 0)->whereBetween('date_due', [now(), now()->addDays(7)]);
+            }
         }
 
         if ($request->filled('from_date') && $request->filled('to_date')) {
-            $from = Carbon::parse($request->from_date)->startOfDay();
-            $to = Carbon::parse($request->to_date)->endOfDay();
-            $query->whereBetween('payment_date', [$from, $to]);
+            $query->whereBetween('payment_date', [
+                Carbon::parse($request->from_date)->startOfDay(),
+                Carbon::parse($request->to_date)->endOfDay()
+            ]);
         }
 
-        $query->orderByDesc('payment_date');
 
-        // ✅ Pagination
-        $payments = $query->paginate(20);
-
-        // ✅ Summary
-        $summary = [
-            'total_due' => $query->sum('amount_due'),
-            'total_paid' => $query->sum('amount_paid'),
-            'total_balance' => $query->sum('balance'),
-            'count' => $query->count(),
+        $allowedSorts = [
+            'id' => 'student_payments.id',
+            'payment_date' => 'student_payments.payment_date',
+            'amount_due' => 'student_payments.amount_due',
+            'amount_paid' => 'student_payments.amount_paid',
+            'balance' => 'student_payments.balance',
+            'payment_status' => 'student_payments.payment_status',
         ];
 
-        return response()->json([
-            'success' => true,
-            'data' => $payments,
+        // --- Sorting ---
+        $sortField = $request->input('sort_field', 'payment_date');
+        $sortOrder = $request->input('sort_order', 'desc') === 'ascend' ? 'asc' : 'desc';
+
+        if (isset($allowedSorts[$sortField])) {
+            $query->orderBy($allowedSorts[$sortField], $sortOrder);
+        } else {
+            $query->orderBy('student_payments.payment_date', 'desc');
+        }
+
+
+        $query->orderBy($sortField, $sortOrder);
+
+
+
+        // --- Pagination ---
+        $perPage = $request->input('per_page', 20);
+        $payments = $query->paginate($perPage)->withQueryString();
+
+        // --- Summary ---
+        // Note: Use a separate clone query for summary to ignore pagination limits
+        $summaryQuery = clone $query;
+        // Remove order and pagination for correct summary totals
+        $summaryQuery->getQuery()->orders = null;
+        $summaryQuery->getQuery()->limit = null;
+        $summaryQuery->getQuery()->offset = null;
+
+        $summary = [
+            'total_due' => $query->sum('amount_due'), // Or use $summaryQuery if you want total of ALL pages
+            'total_paid' => $query->sum('amount_paid'),
+            'total_balance' => $query->sum('balance'),
+        ];
+
+        // 🔴 CHANGE: Use Inertia::render instead of response()->json
+        return Inertia::render('Educational/Student/Payment/Index', [
+            'payments' => $payments,
             'summary' => $summary,
+            'filters' => $request->only(['search', 'payment_status', 'verify_status', 'due_status', 'from_date', 'to_date', 'sort_field', 'sort_order']),
         ]);
     }
 

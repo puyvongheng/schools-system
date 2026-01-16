@@ -33,31 +33,38 @@
 
         <!-- Glass Card -->
         <div class="login-card-wrapper">
-            <div class="login-card">
+            
+            <a-card class="login-card">
 
-                <!-- Header Section -->
-                <div class="header-section">
-                    <div class="logo-placeholder">
-                        <!-- You can replace this icon with your <img> logo -->
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"
-                            class="app-logo">
-                            <path
-                                d="M12 2L2 7l10 5 10-5-10-5zm0 9l2.5-1.25L12 8.5l-2.5 1.25L12 11zm0 2.5l-5-2.5-5 2.5L12 22l10-8.5-5-2.5-5 2.5z" />
-                        </svg>
-                    </div>
-                    <h1 class="login-title">{{ t('welcome_back') || 'Welcome Back' }}</h1>
-                    <p class="login-subtitle">{{ t('login_subtitle') || 'Please sign in to continue' }}</p>
-                </div>
+                  <a-row :gutter="32" align="middle">
 
+
+
+                  <a-col :xs="0" :md="12">
+
+                        <div class="header-section">
+                            <div class="logo-placeholder">
+                                    <a-avatar :size="60"
+                                :src="'/img/logo/logo.png'"
+                                    alt="User Avatar"  />
+                            </div>
+                            <a-typography-title :level="2">{{ t('welcome_back') || 'Welcome Back' }}</a-typography-title>
+                        </div>
+                    </a-col>
+
+
+
+                        <a-col :xs="24" :md="12">
+
+                <a-form layout="vertical" @submit.prevent="submit" class="custom-form">
+                    
                 <Alert v-if="status" type="success" :message="status" class="mb-4 rounded-alert" show-icon />
 
                 <Alert v-if="Object.keys(form.errors).length > 0 && !form.isDirty" type="error"
                     :message="t('check_inputs') || 'Incorrect credentials.'" class="mb-4 rounded-alert" show-icon />
 
-                <a-form layout="vertical" @submit.prevent="submit" class="custom-form">
-
                     <!-- Email -->
-                    <a-form-item :validate-status="form.errors.email ? 'error' : ''" :help="form.errors.email">
+                <a-form-item :validate-status="form.errors.email ? 'error' : ''" :help="form.errors.email">
                         <template #label>
                             <span class="input-label">{{ t('email') }}</span>
                         </template>
@@ -91,20 +98,32 @@
                     <!-- Submit Button -->
                     <a-form-item class="mt-4">
                         <a-button type="primary" html-type="submit" block :loading="form.processing" size="large"
-                            class="submit-btn">
+                           >
                             {{ t('login') }}
                         </a-button>
                     </a-form-item>
-                </a-form>
 
-                <!-- Footer -->
-                <div class="footer-section">
-                    <span>{{ t('no_account') }}</span>
-                    <Link :href="route('register')" class="register-link">
-                        {{ t('create_account') || 'Create Account' }}
-                    </Link>
-                </div>
-            </div>
+                                <!-- Footer -->
+                        <div class="footer-section">
+                            <span>{{ t('no_account') }}</span>
+                            <Link :href="route('register')" class="register-link">
+                                {{ t('create_account') || 'Create Account' }}
+                            </Link>
+                        </div>
+
+                </a-form>
+                    </a-col>
+
+
+
+            
+  </a-row>
+
+
+            </a-card>
+
+         
+
         </div>
     </div>
 </template>
@@ -118,10 +137,26 @@
         align-items: center;
         min-height: 100vh;
         padding: 20px;
-        background: linear-gradient(-45deg, #1677ff, #00b96b, #722ed1, #faad14);
-        background-size: 400% 400%;
+        background:
+            linear-gradient(
+            -45deg,
+            rgba(22, 119, 255, 0.75),
+            rgba(0, 185, 107, 0.75),
+            rgba(114, 46, 209, 0.75),
+            rgba(250, 173, 20, 0.75)
+            ),
+            url("https://nmu.edu.kh/wp-content/uploads/2023/07/photo_2023-07-19_14-05-10.jpg");
+
+    
+  background-size: 400% 400%, cover;
         animation: gradientBG 15s ease infinite;
-        font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+
+          background-position: center;
+  background-repeat: no-repeat;
+
+    animation: gradientBG 15s ease infinite;
+
+
     }
 
     @keyframes gradientBG {
@@ -141,29 +176,26 @@
     /* 2. Glassmorphism Card */
     .login-card-wrapper {
         width: 100%;
-        max-width: 420px;
+        max-width: 720px;
         perspective: 1000px;
         /* For 3D feel */
     }
 
     .login-card {
-        background: rgba(255, 255, 255, 0.9);
-        backdrop-filter: blur(20px);
-        -webkit-backdrop-filter: blur(20px);
-        border-radius: 24px;
+         background: rgba(255, 255, 255, 0.34);
+        backdrop-filter: blur(3px);
+        -webkit-backdrop-filter: blur(5px);
         padding: 40px 32px;
-        box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
-        border: 1px solid rgba(255, 255, 255, 0.18);
-        transition: transform 0.3s ease;
+     
+        padding: 40px 32px;
+
+        
+
+        
+        
     }
 
     /* Hover effect on desktop */
-    @media (min-width: 768px) {
-        .login-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 12px 40px 0 rgba(31, 38, 135, 0.25);
-        }
-    }
 
     /* 3. Typography & Header */
     .header-section {
@@ -171,17 +203,19 @@
         margin-bottom: 30px;
     }
 
+    
+
     .logo-placeholder {
         width: 60px;
         height: 60px;
-        background: linear-gradient(135deg, #1677ff 0%, #0050b3 100%);
         border-radius: 16px;
         display: flex;
         align-items: center;
         justify-content: center;
         margin: 0 auto 16px;
-        box-shadow: 0 4px 15px rgba(22, 119, 255, 0.3);
+        box-shadow: 0 4px 15px rgba(130, 130, 130, 0.3);
     }
+
 
     .app-logo {
         width: 32px;
@@ -189,62 +223,36 @@
         fill: white;
     }
 
-    .login-title {
-        font-size: 26px;
-        font-weight: 800;
-        color: #1f1f1f;
-        margin-bottom: 4px;
-        letter-spacing: -0.5px;
-    }
+    
 
-    .login-subtitle {
-        color: #8c8c8c;
-        font-size: 14px;
-    }
 
-    /* 4. Inputs Customization (Making them feel like an App) */
-    .input-label {
-        font-weight: 600;
-        color: #333;
-        font-size: 13px;
-    }
 
     /* Deep selector to override Ant Design defaults safely */
     :deep(.ant-input-affix-wrapper),
     :deep(.ant-input) {
-        border-radius: 12px;
-        padding-top: 8px;
-        padding-bottom: 8px;
-        border-color: #f0f0f0;
+        /* border-color: #f0f0f0;
         background-color: #f7f9fc;
-        color: #000000FF !important;
+        color: #000000FF !important; */
 
-        font-size: 15px;
-        box-shadow: none !important;
         /* Remove blue glow */
-        transition: all 0.3s ease;
     }
 
     :deep(.ant-input-affix-wrapper:hover),
     :deep(.ant-input:hover) {
-        background-color: #fff;
-        border-color: #1677ff;
-        color: #000000FF !important;
+        /* background-color: #fff;
+        border-color: #1677ff; */
 
     }
 
     :deep(.ant-input-affix-wrapper:focus),
     :deep(.ant-input-affix-wrapper-focused),
     :deep(.ant-input:focus) {
-        background-color: #fff;
+        /* background-color: #fff;
         border-color: #1677ff;
-        box-shadow: 0 0 0 4px rgba(22, 119, 255, 0.1) !important;
+        box-shadow: 0 0 0 4px rgba(22, 119, 255, 0.1) !important; */
     }
 
-    .icon-muted {
-        color: #bfbfbf;
-        font-weight: bold;
-    }
+   
 
     /* 5. Actions & Buttons */
     .actions-row {
@@ -254,66 +262,24 @@
         margin-bottom: 24px;
     }
 
-    .custom-checkbox {
-        font-size: 14px;
-        color: #555;
-    }
 
-    .forgot-link {
-        font-size: 14px;
-        color: #1677ff;
-        font-weight: 500;
-        text-decoration: none;
-        transition: color 0.2s;
-    }
+ 
 
-    .submit-btn {
-        height: 48px;
-        /* Taller button for mobile touch */
-        border-radius: 12px;
-        font-size: 16px;
-        font-weight: 600;
-        background: linear-gradient(90deg, #1677ff 0%, #4096ff 100%);
-        border: none;
-        box-shadow: 0 4px 15px rgba(22, 119, 255, 0.35);
-        transition: transform 0.2s ease, box-shadow 0.2s ease;
-    }
-
-    .submit-btn:hover {
-        transform: translateY(-1px);
-        box-shadow: 0 6px 20px rgba(22, 119, 255, 0.45);
-        background: linear-gradient(90deg, #1677ff 0%, #4096ff 100%);
-        /* Maintain gradient */
-    }
-
-    .submit-btn:active {
-        transform: scale(0.98);
-    }
-
+  
     /* 6. Footer */
     .footer-section {
         text-align: center;
         margin-top: 16px;
         font-size: 14px;
-        color: #666;
     }
 
-    .register-link {
-        color: #1677ff;
-        font-weight: 700;
-        margin-left: 4px;
-        cursor: pointer;
-    }
+   
 
-    .rounded-alert {
-        border-radius: 10px;
-    }
 
     /* 7. Mobile Specific Tweaks */
     @media (max-width: 576px) {
         .login-container {
             padding: 0;
-            background: #fff;
             /* Optional: Solid background on mobile for performance or cleaner look */
         }
 
@@ -324,11 +290,11 @@
             border-radius: 0;
             box-shadow: none;
             border: none;
-            background: #fff;
             display: flex;
             flex-direction: column;
             justify-content: center;
             padding: 24px;
+            
         }
 
         .header-section {

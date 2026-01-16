@@ -34,6 +34,9 @@ class DashboardStudentController extends Controller
 
         $latestEnrollment = $student->latestEnrollment;
 
+        $academicYear = $latestEnrollment?->academicYear;
+        $semesters = $academicYear?->lastSemester;
+
         $timetables   = collect();
         $all_subjects = collect();
 
@@ -46,11 +49,12 @@ class DashboardStudentController extends Controller
                 'room:id,name',
                 'timeSlot',
             ])
-
-                ->where('major_id', $latestEnrollment->major_id)
+                ->where('major_degree_level_id', $latestEnrollment->major_degree_level_id)
                 ->where('academic_year_id', $latestEnrollment->academic_year_id)
                 ->where('year_level', $latestEnrollment->year_level)
                 ->where('generation_id', $latestEnrollment->generation_id)
+                ->where('shift_id', $latestEnrollment->shift_id)
+                ->where('semester_id', $semesters->id)
                 ->orderBy('time_slots_id')
                 ->get();
 
@@ -91,6 +95,7 @@ class DashboardStudentController extends Controller
             'timetables'       => $timetables,
             'all_subjects'     => $all_subjects,
             'announcements'    => $announcements,
+            'semesters' => $semesters
 
         ]);
     }

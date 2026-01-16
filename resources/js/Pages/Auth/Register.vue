@@ -30,26 +30,35 @@
         <Head :title="t('register')" />
 
         <div class="register-card-wrapper">
-            <div class="register-card">
+            <a-card class="register-card">
+
+                    <a-row :gutter="32" align="middle">
+
+
+
+                  <a-col :xs="0" :md="12">
 
                 <!-- Header / Logo -->
                 <div class="header-section">
                     <div class="logo-placeholder">
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"
-                            class="app-logo">
-                            <path
-                                d="M12 2L2 7l10 5 10-5-10-5zm0 9l2.5-1.25L12 8.5l-2.5 1.25L12 11zm0 2.5l-5-2.5-5 2.5L12 22l10-8.5-5-2.5-5 2.5z" />
-                        </svg>
+                                 
+                            <a-avatar :size="60"
+                        :src="'/img/logo/logo.png'"
+                            alt="User Avatar"  />
                     </div>
                     <h1 class="register-title">{{ t('create_account') || 'Create Account' }}</h1>
-                    <p class="register-subtitle">{{ t('register_subtitle') || 'Join us today!' }}</p>
                 </div>
 
-                <!-- Global Error Message -->
-                <Alert v-if="form.errors.name && form.errors.name.includes('generic')" type="error"
-                    :message="form.errors.name" class="mb-4 rounded-alert" show-icon />
+                                             </a-col>
+
+          
+
+                                                                     <a-col :xs="24" :md="12">
 
                 <a-form layout="vertical" @submit.prevent="submit" class="custom-form">
+                          <!-- Global Error Message -->
+                <Alert v-if="form.errors.name && form.errors.name.includes('generic')" type="error"
+                    :message="form.errors.name" class="mb-4 rounded-alert" show-icon />
 
                     <!-- Name -->
                     <a-form-item :validate-status="form.errors.name ? 'error' : ''" :help="form.errors.name">
@@ -87,16 +96,25 @@
                             {{ t('register') }}
                         </a-button>
                     </a-form-item>
-                </a-form>
-
-                <!-- Footer / Login Link -->
+                         <!-- Footer / Login Link -->
                 <div class="footer-section">
                     <span class="text-muted">{{ t('already_registered') }}</span>
                     <Link :href="route('login')" class="login-link">
                         {{ t('login') }}
                     </Link>
                 </div>
-            </div>
+
+                </a-form>
+
+                             </a-col>
+
+
+
+            
+  </a-row>
+
+           
+            </a-card>
         </div>
     </div>
 </template>
@@ -105,15 +123,30 @@
 
     /* 1. Animated Gradient Background */
     .register-container {
-        display: flex;
+       display: flex;
         justify-content: center;
         align-items: center;
         min-height: 100vh;
         padding: 20px;
-        background: linear-gradient(-45deg, #1677ff, #00b96b, #722ed1, #faad14);
-        background-size: 400% 400%;
+        background:
+            linear-gradient(
+            -45deg,
+            rgba(22, 119, 255, 0.75),
+            rgba(0, 185, 107, 0.75),
+            rgba(114, 46, 209, 0.75),
+            rgba(250, 173, 20, 0.75)
+            ),
+            url("https://nmu.edu.kh/wp-content/uploads/2023/07/photo_2023-07-19_14-05-10.jpg");
+
+    
+  background-size: 400% 400%, cover;
         animation: gradientBG 15s ease infinite;
-        font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+
+          background-position: center;
+  background-repeat: no-repeat;
+
+    animation: gradientBG 15s ease infinite;
+
     }
 
     @keyframes gradientBG {
@@ -133,28 +166,19 @@
     /* 2. Glassmorphism Card */
     .register-card-wrapper {
         width: 100%;
-        max-width: 440px;
+        max-width: 720px;
         /* Slightly wider than login to accommodate fields */
         perspective: 1000px;
     }
 
     .register-card {
-        background: rgba(255, 255, 255, 0.9);
-        backdrop-filter: blur(20px);
-        -webkit-backdrop-filter: blur(20px);
-        border-radius: 24px;
+      background: rgba(255, 255, 255, 0.34);
+        backdrop-filter: blur(3px);
+        -webkit-backdrop-filter: blur(5px);
         padding: 40px 32px;
-        box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
-        border: 1px solid rgba(255, 255, 255, 0.18);
-        transition: transform 0.3s ease;
+     
     }
 
-    @media (min-width: 768px) {
-        .register-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 12px 40px 0 rgba(31, 38, 135, 0.25);
-        }
-    }
 
     /* 3. Header & Typography */
     .header-section {
@@ -165,7 +189,6 @@
     .logo-placeholder {
         width: 56px;
         height: 56px;
-        background: linear-gradient(135deg, #1677ff 0%, #0050b3 100%);
         border-radius: 14px;
         display: flex;
         align-items: center;
@@ -180,71 +203,23 @@
         fill: white;
     }
 
-    .register-title {
-        font-size: 24px;
-        font-weight: 800;
-        color: #1f1f1f;
-        margin-bottom: 4px;
-        letter-spacing: -0.5px;
-    }
 
-    .register-subtitle {
-        color: #8c8c8c;
-        font-size: 14px;
-    }
 
-    /* 4. Custom App-Like Inputs */
-    .input-label {
-        font-weight: 600;
-        color: #444;
-        font-size: 13px;
-    }
+
+
 
     :deep(.ant-input-affix-wrapper),
-    :deep(.ant-input) {
-        border-radius: 12px;
-        color: #000000FF !important;
-
-        padding-top: 8px;
-        padding-bottom: 8px;
-        border-color: #f0f0f0;
-        background-color: #f7f9fc;
-        font-size: 15px;
-        box-shadow: none !important;
-        transition: all 0.3s ease;
-    }
+ 
 
     :deep(.ant-input-affix-wrapper:hover),
-    :deep(.ant-input:hover) {
-        background-color: #fff;
-        border-color: #1677ff;
-    }
+
 
     :deep(.ant-input-affix-wrapper:focus),
     :deep(.ant-input-affix-wrapper-focused),
-    :deep(.ant-input:focus) {
-        background-color: #fff;
-        border-color: #1677ff;
-        box-shadow: 0 0 0 4px rgba(22, 119, 255, 0.1) !important;
-    }
 
     /* 5. Button & Footer */
-    .submit-btn {
-        height: 48px;
-        border-radius: 12px;
-        font-size: 16px;
-        font-weight: 600;
-        background: linear-gradient(90deg, #1677ff 0%, #4096ff 100%);
-        border: none;
-        box-shadow: 0 4px 15px rgba(22, 119, 255, 0.35);
-        transition: transform 0.2s ease, box-shadow 0.2s ease;
-    }
+   
 
-    .submit-btn:hover {
-        transform: translateY(-1px);
-        box-shadow: 0 6px 20px rgba(22, 119, 255, 0.45);
-        background: linear-gradient(90deg, #1677ff 0%, #4096ff 100%);
-    }
 
     .submit-btn:active {
         transform: scale(0.98);
@@ -257,12 +232,6 @@
         color: #666;
     }
 
-    .login-link {
-        color: #1677ff;
-        font-weight: 700;
-        margin-left: 4px;
-        cursor: pointer;
-    }
 
     .rounded-alert {
         border-radius: 10px;

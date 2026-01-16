@@ -3,17 +3,43 @@
     <AuthenticatedLayout>
     <div class="explorer-root">
         <div class="container-fluid h-100">
-            <div class="row h-100">
+               <div class="row h-100">
 
+ 
                 <!-- ========== SIDEBAR ========== -->
-                <div class="col-2 explorer-sidebar">
-                    <div class="sidebar-header">
-                        🖥️ Student Explorer
-                    </div>
+                   <div class="col-2 explorer-sidebar">
 
-                    <button class="btn btn-sm btn-outline-secondary w-100" @click="goRoot">
+                      <a-button @click="goRoot">
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
                         📁 Academic Years
-                    </button>
+                       </a-button>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
                 </div>
 
                 <!-- ========== CONTENT ========== -->
@@ -21,23 +47,35 @@
 
                     <!-- TOOLBAR -->
                     <div class="explorer-toolbar">
-                        <a-button  :disabled="breadcrumb.length === 0" @click="goBack">
-                            ⬅️ Back
-                        </a-button>
+                           <a-page-header title="Student Explorer" @back="goBack"
+                                :back-icon="breadcrumb.length === 0 ? null : undefined">
+                                <!-- EXTRA ACTIONS -->
 
-                        <!-- BREADCRUMB -->
-                        <div class="explorer-breadcrumb">
-                            <span class="breadcrumb-item" @click="goRoot">
-                                Academic Years
-                            </span>
+                              <template #breadcrumb>
 
-                            <template v-for="(b, index) in breadcrumb" :key="index">
-                                <span class="separator"> / </span>
-                                <span class="breadcrumb-item" @click="goToBreadcrumb(index)">
-                                    {{ b.label }}
-                                </span>
-                            </template>
-                        </div>
+                                    <a-breadcrumb>
+                                        <a-breadcrumb-item @click="goRoot" style="cursor: pointer">
+                                            Academic Years
+                                       </a-breadcrumb-item>
+
+                                      <a-breadcrumb-item v-for="(b, index) in breadcrumb" :key="index"
+                                            @click="goToBreadcrumb(index)" style="cursor: pointer">
+                                            {{ b.label }}
+                                       </a-breadcrumb-item>
+                                    </a-breadcrumb>
+
+
+                                </template>
+                           </a-page-header>
+
+
+
+
+
+
+
+
+  
                     </div>
 
                     <!-- EMPTY -->
@@ -46,59 +84,84 @@
                     </div>
 
                     <!-- FOLDERS -->
-                    <div v-if="items.length" class="row g-4">
+                       <div v-if="items.length" class="row ">
+
+
+
+
+
+
+
+
+
+
+  
                         <div v-for="item in items" :key="item.type + item.id" class="col-2" @click="open(item)">
                             <div class="folder-tile">
-                                <div class="folder-icon">📁</div>
-                                <div class="folder-name">
-                                    {{ item.label }}
+                                   <div class="folder-icon">
+                                        <FolderOpenOutlined />
+
+                                    </div>
+
+
+
+
+
+                                    <div class="folder-name">
+                                        {{ item.label }}
+                                    </div>
                                 </div>
                             </div>
                         </div>
-                    </div>
 
 
 
                     <!-- STUDENTS -->
-                    <div v-if="students.length" class="row g-4">
-                        <div v-for="s in students" :key="s.id" class="col-3">
-                            <div class="student-card">
+                       <a-table v-if="students.length" :dataSource="students" :rowKey="record => record.id" bordered
+                            size="middle">
+                            <!-- Avatar -->
+                            <a-table-column title="Avatar" width="80">
+                                <template #default="{ record }">
+                                    <a-avatar :src="record.avatar" :size="48">
+                                        👩‍🎓
+                                    </a-avatar>
+                                </template>
+                            </a-table-column>
 
-                              <a-avatar :src="s.avatar" :size="64" />
-
-                                <div class="student-icon">👩‍🎓</div>
-                                <div class="fw-bold">{{ s.code }}</div>
-                                <div class="t">{{ s.name }}</div>
-                            </div>
-                        </div>
+                          <!-- Student Code -->
+                            <a-table-column title="Student Code" dataIndex="code" key="code" />
 
 
+                         <!-- Student Name -->
+                            <a-table-column title="Name" dataIndex="name" key="name" />
 
 
-                        <!-- ========== SCORE & ANALYSIS ========== -->
-                        <div class="student-meta mt-2">
-                            <span class="badge bg-primary">
-                                ពិន្ទុ: 
-                            </span>
+                         <!-- Score -->
+                            <a-table-column title="ពិន្ទុ" width="120">
+                                <template #default="{ record }">
+                                    <a-tag color="blue">
+                                        {{ record.score ?? 'N/A' }}
+                                    </a-tag>
+                                </template>
+                            </a-table-column>
 
-                            
-                            <span class="badge ms-2" >
-                               <a type="button" target="_blank" :href="`/timetables/pdf?major_id=${filters?.major}&academic_years_id=${filters.academic_year}&generation_id=${filters.generation_id}&shift_id=${filters.shift}&semester_id=${filters.semester}&year_level=${filters.year_level}
-                              
-                          ` ">
-
-                                    <a-button type="primary">
-                                        📄 Open timetable PDF
+                          <!-- Actions -->
+                            <a-table-column title="Actions" width="200">
+                                <template #default>
+                                    <a-button type="primary" size="small" :href="`/timetables/pdf
+                    ?major_id=${filters?.major}
+                    &academic_years_id=${filters.academic_year}
+                    &generation_id=${filters.generation_id}
+                    &shift_id=${filters.shift}
+                    &semester_id=${filters.semester}
+                    &year_level=${filters.year_level}`" target="_blank">
+                                        📄 Timetable PDF
                                     </a-button>
+                               </template>
+                            </a-table-column>
+                        </a-table>
 
-
-                                </a>
-
-                            </span>
-                        </div>
-
-
-                    </div>
+                     
 <!-- 
                     <pre>
 
@@ -115,6 +178,7 @@
 
 <script setup>
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+    import { FolderOpenOutlined } from '@ant-design/icons-vue'
 
     import { router } from '@inertiajs/vue3'
 
@@ -220,35 +284,13 @@
 <style scoped>
   
 
-    /* SIDEBAR */
-    .explorer-sidebar {
-        padding: 12px;
-    }
-
-    .sidebar-header {
-        font-weight: 600;
-        margin-bottom: 12px;
-    }
-
-    /* CONTENT */
-    .explorer-content {
-        padding: 16px;
-        overflow-y: auto;
-    }
 
     /* TOOLBAR */
     .explorer-toolbar {
         display: flex;
-        align-items: center;
-        gap: 12px;
-        margin-bottom: 16px;
+       align-items: center;
     }
 
-    /* BREADCRUMB */
-    .explorer-breadcrumb {
-        font-size: 14px;
-        color: #9ca3af;
-    }
 
     .breadcrumb-item {
         cursor: pointer;
@@ -259,52 +301,41 @@
         color: #60a5fa;
     }
 
-    .separator {
-        margin: 0 4px;
-    }
-
-
 
     /* FOLDERS */
     .folder-tile {
         text-align: center;
-        padding: 5px;
-        border-radius: 8px;
+       border-radius: 20px;
         cursor: pointer;
     }
 
-    .folder-tile:hover {
-        background: rgba(255, 255, 255, 0.08);
-    }
 
     .folder-icon {
-        font-size: 88px;
+       font-size: 100px;
+        display: inline-block;
+        /* ចាំបាច់ដាក់ ដើម្បីឱ្យ Transform ដំណើរការ */
+        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        /* ធ្វើឱ្យវាមានចលនាដូចជ័រ (Bouncy) */
+        cursor: pointer;
+        color: #ffd666;
+        /* ពណ៌ Folder */
     }
 
-    .folder-name {
-        margin-top: 6px;
-        font-size: 13px;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
+  .folder-icon:hover {
+        /* ប្រើ scale ដើម្បីបង្រួមរូប ដោយមិនប៉ះពាល់ Layout */
+        transform: scale(0.9) rotate(-5deg);
+        filter: drop-shadow(0 0 20px rgba(255, 214, 102, 0.8));
+
+        /* ប្តូរពណ៌ Folder ឱ្យភ្លឺជាងមុនបន្តិច */
+        color: #ffec3d;
+        /* ថែមស្រមោលបន្តិចពេល Hover */
     }
 
-    /* STUDENTS */
-    .student-card {
-        background: rgba(255, 255, 255, 0.05);
-        padding: 16px;
-        border-radius: 10px;
+  /* ថែម Effect ពេលចុច */
+    .folder-icon:active {
+        transform: scale(0.85) rotate(0deg);
     }
 
-    .student-icon {
-        font-size: 32px;
-        margin-bottom: 8px;
-    }
 
-    /* EMPTY */
-    .empty-state {
-        text-align: center;
-        color: #9ca3af;
-        margin-top: 60px;
-    }
+
 </style>

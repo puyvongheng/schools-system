@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Educational\timetable;
 
-use App\Models\Educational\{Student, AcademicYear, Timetable, Generation, StudyShift, Semester, Subject};
+use App\Models\Educational\{Student, AcademicYear, MajorDegreeLevel, Timetable, Generation, StudyShift, Semester, Subject};
 
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
@@ -36,7 +36,8 @@ class TimetableController extends Controller
 
         
         return $query
-            ->when($request->major_id, fn($q, $v) => $q->where('major_id', $v))
+            ->when($request->major_degree_level_id, fn($q, $v) => $q->where('major_degree_level_id', $v))
+
             ->when($request->academic_year_id, fn($q, $v) => $q->where('academic_year_id', $v))
 
             ->when($request->batch, fn($q, $v) => $q->where('batch', $v))
@@ -62,9 +63,10 @@ class TimetableController extends Controller
     private function hasSufficientFilters(Request $request): bool
     {
         return $request->filled([
+            'major_degree_level_id',
             'academic_years_id',
             'generation_id',
-            'major_id',
+            // 'major_id',
             'semester_id',
             'shift_id',
             'year_level',
@@ -79,12 +81,15 @@ class TimetableController extends Controller
     {
 
 
-
-
-
         // 4. Dropdown Options (Compact)
         $options = [
-            'majors'    => Major::select('id', 'name')->get(),
+
+            'major_degree_levels' => MajorDegreeLevel::with([
+                'major:id,name',
+                'degreeLevel:id,name'
+            ])
+                ->get(['id', 'major_id', 'degree_level_id']),
+
             'teachers' => Teacher::with('userInformation:id,first_name,last_name')->get()->map(fn($t) => [
                 'id' => $t->id,
                 'name' => $t->userInformation->first_name . ' ' . $t->userInformation->last_name,
@@ -108,6 +113,12 @@ class TimetableController extends Controller
 
         $grouped = [];
         $timeSlots = TimeSlot::orderBy('session_time_start')
+            ->when(
+                $request->shift_id,
+                fn($q, $v) => $q->where('shift_id', $v)
+            )
+
+
             ->get()
             ->map(function ($ts) {
                 return [
@@ -126,19 +137,17 @@ class TimetableController extends Controller
 
 
             $Query = Timetable::with([
-                    'major:id,name',
-                    'teacher.userInformation',
+                'majorDegreeLevel',
+                // 'major:id,name',
+                'teacher.userInformation',
                     'room:id,name',
                     'subject:id,name',
                     'timeSlot',
                 ]);
 
-                $timetables = $this->applyFilters($Query, $request)->get();
+            $timetables = $this->applyFilters($Query, $request)->get();
 
-
-
-
-                foreach ($timeSlots as $ts) {
+            foreach ($timeSlots as $ts) {
                     $timeKey = $ts['session_time_start'] . ' - ' . $ts['session_time_end'];
                     // Initialize row if not exists
                     if (!isset($grouped[$timeKey])) { $grouped[$timeKey] = ['time' => $timeKey, 'days' => []];}
@@ -148,9 +157,8 @@ class TimetableController extends Controller
                         'subject' => $matched->subject->name ?? '-',
                         'teacher' => $matched->teacher->userInformation->last_name ?? '-',
                         'room' => $matched->room->name ?? '-',
-                        'time_slots_id' => $matched->time_slots_id,
-                        'major_id' => $matched->major_id,
-                        'teacher_id' => $matched->teacher_id,
+                    'time_slots_id' => $matched->time_slots_id,
+                    'teacher_id' => $matched->teacher_id,
                         'room_id' => $matched->room_id,
                         'semester_id' => $matched->semester_id,
                     ] : null;
@@ -168,14 +176,12 @@ class TimetableController extends Controller
             // Dropdowns
             'options'   => $options, // Pass as 'options' object
 
-
-            // Return active filters
             'filters' => [
-                // major 
-                'major_name' => $request->major_id ? Major::find($request->major_id)?->name : '-',
                 'major_id'         => $request->input('major_id', null),
+                'major_degree_level_id'         => $request->input('major_degree_level_id', null),
 
-                // year datae 
+
+
                 'academic_year_id' => $request->input('academic_years_id', null),
                 'academic_year_name' => $request->input('academic_years_id') ? AcademicYear::find($request->academic_years_id)?->name : '-',
 
@@ -252,7 +258,6 @@ class TimetableController extends Controller
 
             // Base query
             $timetableQuery = Timetable::with([
-            'major',
             'teacher.userInformation',
             'room',
             'subject',
@@ -291,9 +296,7 @@ class TimetableController extends Controller
 
             'filters' => [
                 // major 
-                'major_name' => $request->major_id ? Major::find($request->major_id)?->name : '-',
-                'major_id'         => $request->input('major_id', null),
-                // year datae 
+                'major_name' =>   $request->input('major_degree_level_id') ?  MajorDegreeLevel::find($request->major_degree_level_id)?->major->name : '-',
                 'academic_year_id' => $request->input('academic_years_id', null),
                 'academic_year_name' => $request->input('academic_years_id') ? AcademicYear::find($request->academic_years_id)?->name : '-',
                 // semmer 
@@ -363,13 +366,19 @@ class TimetableController extends Controller
     {
         // ១. Validate ទិន្នន័យជាមុន
         $data = $request->validate([
-            'major_id'         => 'required|exists:majors,id',
+            // 'major_id'         => 'required|exists:majors,id',
+            'major_degree_level_id'         => 'required|exists:major_degree_levels,id',
+
+
+
             'academic_year_id' => 'required|exists:academic_years,id',
             'time_slots_id'    => 'required|exists:time_slots,id',
             'room_id'          => 'required|exists:rooms,id',
             'teacher_id'       => 'required|exists:teachers,id',
             'semester_id'      => 'required|exists:semesters,id',
             'subject_id'       => 'required|exists:subjects,id', // គួរតែមាន Subject ផង
+            'shift_id'         => 'required|exists:study_shifts,id',
+
             'batch'            => 'nullable|integer',
             'year_level'       => 'required|in:1,2,3,4',
             'generation_id'    => 'required|exists:academic_years,id',
@@ -383,8 +392,8 @@ class TimetableController extends Controller
         $roomBusy = Timetable::where('time_slots_id', $data['time_slots_id'])
             ->where('academic_year_id', $data['academic_year_id'])
             ->where('semester_id', $data['semester_id'])
+            ->where('shift_id',    $data['shift_id'])
             ->where('room_id', $data['room_id'])
-
             ->exists();
         if ($roomBusy) {
             return back()->withErrors(['room_id' => 'បន្ទប់នេះមានគេរៀនហើយ!']);
@@ -398,6 +407,8 @@ class TimetableController extends Controller
             ->where('teacher_id', $data['teacher_id'])
             ->where('academic_year_id', $data['academic_year_id'])
             ->where('semester_id', $data['semester_id'])
+            ->where('shift_id',    $data['shift_id'])
+
             ->exists();
         if ($teacherBusy) {
 
@@ -415,12 +426,13 @@ class TimetableController extends Controller
             ->where('semester_id',      $data['semester_id'])
             ->where('year_level',       $data['year_level'])
             ->where('generation_id',    $data['generation_id'])
-            ->where('major_id',         $data['major_id']) // ថែម major បើចង់ឱ្យកាន់តែច្បាស់
+            ->where('shift_id',    $data['shift_id'])
+            ->where('major_degree_level_id',         $data['major_degree_level_id']) // ថែម major បើចង់ឱ្យកាន់តែច្បាស់
+
+            // ->where('major_id',         $data['major_id']) // ថែម major បើចង់ឱ្យកាន់តែច្បាស់
             ->exists();
         if ($classBusy) {
-
-
-            return back()->withErrors(['time_slots_id' => 'សិស្សក្រុមនេះ (ឆ្នាំទី/ជំនាន់/ឆមាស) មានម៉ោងរៀនរួចហើយ!']);
+            return back()->withErrors(['major_degree_level_id' => 'សិស្សក្រុមនេះ (ឆ្នាំទី/ជំនាន់/ឆមាស) មានម៉ោងរៀនរួចហើយ!']);
         }
 
 

@@ -658,6 +658,7 @@
           </template>
           <Link href="/students">{{ $t('menu.students') }}</Link>
         </a-menu-item>
+
         <a-menu-item key="/students_explorer">
           <template #icon>
             <span style="display: inline-flex; align-items: center; gap: 4px;">
@@ -690,6 +691,14 @@
           <Link href="/teachers">{{ $t('menu.teacher_list') }}</Link>
         </a-menu-item>
         
+<a-menu-item key="/announcements">
+          <template #icon>
+            <span style="display: inline-flex; align-items: center; gap: 4px;">
+              <span v-html="icons.students" style="width:18px;height:18px;display:inline-block"></span>
+            </span>
+          </template>
+          <Link href="/announcements">{{ $t('menu.announcements') }}</Link>
+        </a-menu-item>
         <a-menu-item key="/educational/room-management/buildings">
           <template #icon>
             <span style="display: inline-flex; align-items: center; gap: 4px;">

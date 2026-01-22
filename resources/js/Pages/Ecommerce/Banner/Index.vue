@@ -1,133 +1,84 @@
+
 <template>
     <AuthenticatedLayout>
         <div class="banner-manager-container">
-            
-            <div class="header-section">
-                <h1 class="page-title">
-                    <appstore-outlined /> Banner Manager
-                </h1>
-                <p class="subtitle">Drag items to reorder. No extra libraries required.</p>
-            </div>
 
-            <!-- ALERTS -->
             <div class="alert-section" v-if="successMessage || errorMessage">
-                <a-alert v-if="successMessage" type="success" :message="successMessage" show-icon closable @close="successMessage = ''" />
-                <a-alert v-if="errorMessage" type="error" :message="errorMessage" show-icon closable @close="errorMessage = ''" />
+                <a-alert v-if="successMessage" type="success" :message="successMessage" show-icon closable
+                    @close="successMessage = ''" />
+                <a-alert v-if="errorMessage" type="error" :message="errorMessage" show-icon closable
+                    @close="errorMessage = ''" />
             </div>
 
             <a-row :gutter="24">
-                
-                <!-- 👈 LEFT: FORM & LIST -->
+
                 <a-col :xs="24" :lg="14">
+
+                    <BtnCreate @click="openCreateModal" />
+
                     
-                    <!-- ➕ ADD SLIDE -->
-                    <a-card class="action-card mb-6" title="Add New Slide" :bordered="false">
-                        <div class="upload-area" @click="triggerFileInput" @dragover.prevent @drop.prevent="handleDropUpload">
-                            <input type="file" ref="fileInput" class="hidden-input" @change="handleImage" accept="image/*" />
-                            
-                            <div v-if="previewImage" class="preview-box">
-                                <img :src="previewImage" class="preview-img" />
-                                <div class="overlay"><span class="change-text">Change Image</span></div>
-                            </div>
-                            <div v-else class="placeholder-box">
-                                <cloud-upload-outlined class="upload-icon" />
-                                <p class="upload-text">Click or Drag image here</p>
-                            </div>
-                        </div>
 
-                        <a-form layout="vertical" class="mt-4">
-                            <a-row :gutter="16">
-                                <a-col :span="16">
-                                    <a-form-item label="Target Link">
-                                        <a-input v-model:value="link" placeholder="e.g., /products/sale" prefix="🔗" />
-                                    </a-form-item>
-                                </a-col>
-                                <a-col :span="8">
-                                    <a-form-item label="Sort Order">
-                                        <a-input-number v-model:value="sortOrder" :min="0" class="w-full" />
-                                    </a-form-item>
-                                </a-col>
-                            </a-row>
-                            <a-button type="primary" block size="large" @click="storeSlide" :loading="loadingAdd">
-                                <plus-circle-outlined /> Add Slide
-                            </a-button>
-                        </a-form>
-                    </a-card>
+                    <a-card  :bordered="true">
 
-                    <!-- 📋 NATIVE DRAGGABLE LIST -->
-                    <a-card class="list-card" title="Current Slides (Drag to Reorder)" :bordered="false">
-                        
                         <div v-if="loadingList" class="p-4 text-center">
                             <a-spin />
                         </div>
 
                         <div v-else class="custom-drag-list">
-                            
-                            <!-- VUE TRANSITION GROUP FOR ANIMATION -->
                             <transition-group name="flip-list" tag="div">
-                                <div 
-                                    v-for="(slide, index) in slides" 
-                                    :key="slide.id"
-                                    class="slide-row"
-                                    :class="{ 'dragging': draggedIndex === index }"
-                                    draggable="true"
-                                    @dragstart="onDragStart(index)"
-                                    @dragover.prevent
-                                    @dragenter.prevent
-                                    @drop="onDrop(index)"
-                                >
-                                    <!-- Drag Handle Icon -->
-                                    <div class="drag-handle">
-                                        <holder-outlined />
-                                    </div>
+                                <div v-for="(slide, index) in slides" :key="slide.id" class="slide-row"
+                                    :class="{ 'dragging': draggedIndex === index }" draggable="true"
+                                    @dragstart="onDragStart(index)" @dragover.prevent @dragenter.prevent
+                                    @drop="onDrop(index)">
+                                    <div class="drag-handle"><holder-outlined /></div>
 
-                                    <!-- Image -->
                                     <div class="row-thumb">
-                                        <img :src="'/storage/' + slide.image" />
+                                        <img :src="getImageUrl(slide.image)" />
                                     </div>
 
-                                    <!-- Info -->
                                     <div class="row-info">
                                         <div class="row-link" :title="slide.link">{{ slide.link || 'No Link' }}</div>
                                         <a-tag color="blue" class="mt-1">#{{ index + 1 }}</a-tag>
                                     </div>
 
-                                    <!-- Actions -->
-                                    <div class="row-actions">
-                                        <a-button type="text" size="small" @click="openEdit(slide)">
-                                            <edit-outlined style="color: #1890ff;" />
-                                        </a-button>
-                                        <a-popconfirm title="Delete?" ok-text="Yes" cancel-text="No" @confirm="destroySlide(slide.id)">
-                                            <a-button type="text" danger size="small">
-                                                <delete-outlined />
-                                            </a-button>
+                                    
+                                        <a-space >
+                                        <BtnEdit @click="openEditModal(slide)" />
+                                        <a-popconfirm title="Delete?" ok-text="Yes" cancel-text="No"
+                                            @confirm="destroySlide(slide.id)">
+                                            <BtnDelete/>
                                         </a-popconfirm>
-                                    </div>
+                                        </a-space>
                                 </div>
                             </transition-group>
 
                             <div v-if="slides.length === 0" class="text-center text-gray-400 py-4">
-                                No slides found.
+                                No slides found. Click "Add New Slide" to start.
                             </div>
                         </div>
 
                     </a-card>
                 </a-col>
 
-                <!-- 👉 RIGHT: PREVIEW -->
                 <a-col :xs="24" :lg="10">
                     <div class="preview-sticky">
                         <div class="phone-mockup">
-                            <div class="phone-header"><div class="notch"></div></div>
+                            <div class="phone-header">
+                                <div class="notch"></div>
+                            </div>
                             <div class="phone-screen">
                                 <div class="mock-nav"><span>My Shop</span> <span>🛒</span></div>
                                 <div class="carousel-wrapper">
+                                    
                                     <a-carousel autoplay v-if="slides.length > 0" arrows>
+
                                         <div v-for="slide in slides" :key="slide.id" class="slide-item">
-                                            <img :src="'/storage/' + slide.image" />
+                                            <img :src="getImageUrl(slide.image)" />
                                         </div>
                                     </a-carousel>
-                                    <div v-else class="empty-slide-state"><file-image-outlined style="font-size:32px;"/></div>
+
+                                    <div v-else class="empty-slide-state"><file-image-outlined
+                                            style="font-size:32px;" /></div>
                                 </div>
                                 <div class="mock-content">
                                     <div class="mock-line" style="width: 80%"></div>
@@ -139,13 +90,32 @@
                 </a-col>
             </a-row>
 
-            <!-- EDIT MODAL -->
-            <a-modal v-model:open="editModal" title="Edit Slide" ok-text="Save" cancel-text="Cancel" @ok="submitUpdate" :confirm-loading="loadingUpdate">
-                <div class="current-img-box mb-4">
-                    <img :src="editData.image_preview" class="edit-preview-img" />
-                    <input type="file" @change="handleEditImage" class="mt-2" />
-                </div>
-                <a-input v-model:value="editData.link" placeholder="Link" />
+            <a-modal v-model:open="modalVisible" :title="isEditing ? 'Edit Slide' : 'Add New Slide'"  @ok="handleModalSubmit" :confirm-loading="loadingSubmit">
+                <a-form layout="vertical" class="mt-4">
+
+                    <a-form-item label="Slide Image (Recommend 1200px+)" required>
+                  
+
+                        <ImageUploader 
+                        v-model="form.image" 
+                        
+                        :label="isEditing ? 'Change Image' : 'Choose Banner'" name-prefix="slide"
+                            :max-width="1200" :quality="0.9" :preview="currentImagePreview"
+                            @optimized="(file) => (form.image = file)" />
+                            {{ form }}
+
+                        <span v-if="!isEditing && !form.image && submitAttempted" class="text-red-500 text-sm">Please
+                            select an image</span>
+                    </a-form-item>
+
+                    <a-form-item label="Target Link">
+                        <a-input v-model:value="form.link" placeholder="e.g., /products/sale" prefix="🔗" />
+                    </a-form-item>
+
+                    <a-form-item label="Sort Order">
+                        <a-input-number v-model:value="form.sort_order" :min="0" class="w-full" />
+                    </a-form-item>
+                </a-form>
             </a-modal>
 
         </div>
@@ -153,129 +123,180 @@
 </template>
 
 <script setup>
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
-import { ref, onMounted } from "vue";
-import axios from "axios";
-import { notification } from 'ant-design-vue';
-import { 
-    AppstoreOutlined, CloudUploadOutlined, PlusCircleOutlined, 
-    EditOutlined, DeleteOutlined, LeftCircleOutlined, 
-    RightCircleOutlined, HolderOutlined, FileImageOutlined 
-} from '@ant-design/icons-vue';
+    import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+    import { ref, onMounted, reactive } from "vue";
 
-// STATE
-const slides = ref([]);
-const loadingList = ref(false);
-const loadingAdd = ref(false);
-const loadingUpdate = ref(false);
-const successMessage = ref("");
-const errorMessage = ref("");
-const fileInput = ref(null);
-const props = defineProps({ featureId: Number });
+    import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
+    import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
+    import BtnView from '@/Pages/components/buttons/BtnView.vue';
+    import BtnSave from '@/Pages/components/buttons/BtnSave.vue';
+    import BtnCancel from '@/Pages/components/buttons/BtnCancel.vue';
+    import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue';
 
-// --- NATIVE DRAG & DROP LOGIC (NO LIBRARY) ---
-const draggedIndex = ref(null);
+    import ImageUploader from '@/Pages/ImageUploader.vue';
+    import axios from "axios";
+    import { notification } from 'ant-design-vue';
+    import {
+        CloudUploadOutlined, PlusCircleOutlined,
+        EditOutlined, DeleteOutlined,
+        HolderOutlined, FileImageOutlined
+    } from '@ant-design/icons-vue';
 
-const onDragStart = (index) => {
-    draggedIndex.value = index;
-};
+    // STATE
+    const slides = ref([]);
+    const loadingList = ref(false);
+    const loadingSubmit = ref(false); // Used for both Add & Update loading state
+    const successMessage = ref("");
+    const errorMessage = ref("");
+    const submitAttempted = ref(false);
 
-const onDrop = (dropIndex) => {
-    const itemToMove = slides.value[draggedIndex.value];
-    // Remove from old position
-    slides.value.splice(draggedIndex.value, 1);
-    // Insert at new position
-    slides.value.splice(dropIndex, 0, itemToMove);
-    
-    draggedIndex.value = null; // Reset
+    // MODAL STATE
+    const modalVisible = ref(false);
+    const isEditing = ref(false);
+    const currentImagePreview = ref(null); // For showing existing image in edit mode
 
-    // Send new order to backend
-    saveOrder();
-};
+    // FORM DATA
+    const form = reactive({
+        id: null,
+        image: null,
+        link: "",
+        sort_order: 0
+    });
 
-const saveOrder = () => {
-    const orderedIds = slides.value.map((slide, index) => ({
-        id: slide.id,
-        sort_order: index + 1
-    }));
+    // Helper: Fix Image URLs
+    const getImageUrl = (path) => {
+        if (!path) return '';
+        if (path.startsWith('http')) return path;
+        return '/storage/' + path;
+    };
 
-    axios.post('/slideshows/reorder', { slides: orderedIds })
-        .then(() => notification.success({ message: 'Order Saved', duration: 1.5 }))
-        .catch(() => {
-            notification.error({ message: 'Save Failed' });
-            loadSlides(); // Revert on error
-        });
-};
+    // --- DRAG & DROP LOGIC ---
+    const draggedIndex = ref(null);
+    const onDragStart = (index) => { draggedIndex.value = index; };
+    const onDrop = (dropIndex) => {
+        const itemToMove = slides.value[draggedIndex.value];
+        slides.value.splice(draggedIndex.value, 1);
+        slides.value.splice(dropIndex, 0, itemToMove);
+        draggedIndex.value = null;
+        saveOrder();
+    };
 
-// --- CRUD LOGIC ---
-const loadSlides = () => {
-    loadingList.value = true;
-    axios.get(`/slideshows/${props.featureId ?? 'null'}`)
-        .then(res => slides.value = res.data.sort((a, b) => a.sort_order - b.sort_order))
-        .catch(() => errorMessage.value = "Load failed")
-        .finally(() => loadingList.value = false);
-};
-onMounted(loadSlides);
+    const saveOrder = () => {
+        const orderedIds = slides.value.map((slide, index) => ({
+            id: slide.id,
+            sort_order: index + 1
+        }));
+        axios.post('/slideshows/reorder', { slides: orderedIds })
+            .then(() => notification.success({ message: 'Order Saved', duration: 1.5 }))
+            .catch(() => { notification.error({ message: 'Save Failed' }); loadSlides(); });
+    };
 
-const imageFile = ref(null);
-const previewImage = ref(null);
-const link = ref("");
-const sortOrder = ref(0);
+    // --- CRUD LOGIC ---
+    const loadSlides = () => {
+        loadingList.value = true;
+        axios.get(`/slideshows`)
+            .then(res => slides.value = res.data.sort((a, b) => a.sort_order - b.sort_order))
+            .catch(() => errorMessage.value = "Load failed")
+            .finally(() => loadingList.value = false);
+    };
+    onMounted(loadSlides);
 
-const triggerFileInput = () => fileInput.value.click();
-const handleImage = (e) => {
-    const file = e.target.files[0];
-    if (file) { imageFile.value = file; previewImage.value = URL.createObjectURL(file); }
-};
-const handleDropUpload = (e) => {
-    const file = e.dataTransfer.files[0];
-    if (file && file.type.startsWith('image/')) { imageFile.value = file; previewImage.value = URL.createObjectURL(file); }
-};
+    // ✅ OPEN CREATE MODAL
+    const openCreateModal = () => {
+        isEditing.value = false;
+        submitAttempted.value = false;
+        currentImagePreview.value = null;
 
-const storeSlide = () => {
-    if (!imageFile.value) return errorMessage.value = "Select an image";
-    loadingAdd.value = true;
-    const form = new FormData();
-    form.append("feature_id", props.featureId ?? "");
-    form.append("image", imageFile.value);
-    form.append("link", link.value);
-    form.append("sort_order", sortOrder.value || (slides.value.length + 1));
+        form.id = null;
+        form.image = null;
+        form.link = "";
+        form.sort_order = slides.value.length + 1; // Auto suggest next order
 
-    axios.post("/slideshows", form)
-        .then(() => {
-            successMessage.value = "Added!";
-            imageFile.value = null; previewImage.value = null; link.value = ""; sortOrder.value = 0;
+        modalVisible.value = true;
+    };
+
+    // ✅ OPEN EDIT MODAL
+    const openEditModal = (slide) => {
+        isEditing.value = true;
+        submitAttempted.value = false;
+
+        // Set Form Data
+        form.id = slide.id;
+        form.image = null; // Reset new image input
+        form.link = slide.link;
+        form.sort_order = slide.sort_order;
+        currentImagePreview.value = getImageUrl(slide.image); // Set preview for existing image
+
+        modalVisible.value = true;
+    };
+
+    // ✅ HANDLE SUBMIT (DECIDE STORE OR UPDATE)
+    const handleModalSubmit = () => {
+        if (isEditing.value) {
+            updateSlide();
+        } else {
+            storeSlide();
+        }
+    };
+
+    const storeSlide = () => {
+        submitAttempted.value = true;
+        if (!form.image) return;
+
+        loadingSubmit.value = true;
+        const formData = new FormData();
+        formData.append("image", form.image);
+        formData.append("link", form.link);
+        formData.append("sort_order", form.sort_order);
+
+        axios.post("/slideshows", formData)
+            .then(() => {
+                successMessage.value = "Added Successfully!";
+                modalVisible.value = false;
+                loadSlides();
+            })
+            .catch(err => {
+                if (err.response && err.response.data && err.response.data.error) {
+                    errorMessage.value = err.response.data.error;
+                } else {
+                    errorMessage.value = "Failed to add slide";
+                }
+            })
+            .finally(() => loadingSubmit.value = false);
+    };
+
+    const updateSlide = () => {
+        loadingSubmit.value = true;
+        const formData = new FormData();
+        formData.append("link", form.link);
+        formData.append("sort_order", form.sort_order);
+
+        // Only append image if user selected a new one
+        if (form.image) {
+            formData.append("image", form.image);
+        }
+
+        axios.post(`/slideshows/${form.id}`, formData)
+            .then(() => {
+                successMessage.value = "Updated Successfully!";
+                modalVisible.value = false;
+                loadSlides();
+            })
+            .catch(() => notification.error({ message: 'Update Failed' }))
+            .finally(() => loadingSubmit.value = false);
+    };
+
+    const destroySlide = (id) => {
+        axios.delete(`/slideshows/${id}`).then(() => {
+            successMessage.value = "Deleted";
             loadSlides();
-        })
-        .catch(err => errorMessage.value = "Add failed")
-        .finally(() => loadingAdd.value = false);
-};
-
-// Edit / Delete
-const editModal = ref(false);
-const editData = ref({ id: null, link: "", image: null, image_preview: null });
-const openEdit = (item) => {
-    editData.value = { id: item.id, link: item.link, image: null, image_preview: "/storage/" + item.image };
-    editModal.value = true;
-};
-const handleEditImage = (e) => {
-    const file = e.target.files[0];
-    editData.value.image = file;
-    editData.value.image_preview = URL.createObjectURL(file);
-};
-const submitUpdate = () => {
-    loadingUpdate.value = true;
-    const form = new FormData();
-    form.append("link", editData.value.link);
-    if (editData.value.image) form.append("image", editData.value.image);
-    axios.post(`/slideshows/${editData.value.id}`, form)
-        .then(() => { successMessage.value = "Updated!"; editModal.value = false; loadSlides(); })
-        .finally(() => loadingUpdate.value = false);
-};
-const destroySlide = (id) => {
-    axios.delete(`/slideshows/${id}`).then(() => { successMessage.value = "Deleted"; loadSlides(); });
-};
+        });
+    };
 </script>
+
+
+
+
 
 <style scoped>
 /* 🎨 DRAGGABLE LIST STYLING */
@@ -325,7 +346,6 @@ const destroySlide = (id) => {
     border-radius: 4px;
     overflow: hidden;
     margin-right: 15px;
-    background: #eee;
 }
 .row-thumb img { width: 100%; height: 100%; object-fit: cover; }
 
@@ -348,15 +368,12 @@ const destroySlide = (id) => {
 /* 📱 MOCKUP */
 .preview-sticky { position: sticky; top: 20px; }
 .phone-mockup { width: 280px; height: 560px; background: #000; border-radius: 36px; margin: 0 auto; padding: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
-.phone-screen { background: #fff; width: 100%; height: 100%; border-radius: 24px; overflow: hidden; display: flex; flex-direction: column; }
+.phone-screen { width: 100%; height: 100%; border-radius: 24px; overflow: hidden; display: flex; flex-direction: column; }
 .mock-nav { height: 45px; border-bottom: 1px solid #eee; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font-weight: bold; }
 .carousel-wrapper { height: 140px; background: #f0f0f0; }
 :deep(.slick-slide img) { width: 100%; height: 140px; object-fit: cover; }
 .empty-slide-state { height: 100%; display: flex; align-items: center; justify-content: center; color: #ccc; }
 .mock-content { padding: 15px; flex: 1; background: #f9f9f9; }
-.mock-line { height: 12px; background: #eee; border-radius: 6px; margin-bottom: 10px; }
 
-/* ✏️ EDIT */
-.current-img-box { height: 120px; border-radius: 6px; overflow: hidden; border: 1px solid #eee; }
-.edit-preview-img { width: 100%; height: 100%; object-fit: cover; }
+
 </style>

@@ -77,6 +77,7 @@
 
     import axios from 'axios'
     import { message } from 'ant-design-vue'
+import BtnView from '@/Pages/components/buttons/BtnView.vue'
 
 
     const updateVerifyStatus = async (id, status) => {
@@ -122,12 +123,15 @@
 
             <a-card :bordered="false" class="mb-6 rounded-2xl shadow-sm">
                 <a-space :size="[12, 16]" wrap>
+
+
                    <a-input v-model:value="state.filters.search" placeholder="Search Code/Name..." class="w-64"
                         allow-clear @pressEnter="handleSearch">
                         <template #prefix>
                             <SearchOutlined class="text-gray-400" />
                         </template>
                     </a-input>
+
 
                     <a-select v-model:value="state.filters.payment_status" placeholder="Payment Status" class="w-40"
                         allow-clear @change="handleSearch">
@@ -186,10 +190,7 @@
                         <template #default="{ record }">
                             <a-space align="center">
                                 <!-- Receipt thumbnail -->
-                                <a-image v-if="record.receipt_image" :src="`/storage/${record.receipt_image}`"
-                                    :preview="{ src: `/storage/${record.receipt_image}` }" width="48" height="48"
-                                    style="object-fit: cover; border-radius: 8px" />
-
+                          
                                 <!-- Payment method -->
                                 <a-space direction="horizontal" size="small">
                                     <a-tag v-if="record.payment_method?.name" color="blue">
@@ -200,18 +201,18 @@
                                     <a-avatar v-if="record.payment_method?.icon" :src="record.payment_method.icon.startsWith('/')
                                         ? record.payment_method.icon
                                         : `${record.payment_method.icon}`" :size="34" />
+
+                                        <a-image v-if="record.receipt_image" :src="`/storage/${record.receipt_image}`"
+                                        :preview="{ src: `/storage/${record.receipt_image}` }" width="48" height="48"
+                                        style="object-fit: cover; border-radius: 8px ;width: 48px; height: 48px;" />
+
                                 </a-space>
                             </a-space>
                         </template>
                     </a-table-column>
 
 
-                    <a-table-column title="verify_status" key="verify_status">
-                        <template #default="{ record }">
-                            {{ record.verify_status }}
-
-                        </template>
-                    </a-table-column>
+           
 
                     
                     
@@ -235,6 +236,7 @@
                            <a-space>
 
 
+
                               <CanPermission :can="['edit_studentpayments']">
 
                                     <a-select v-if="can('edit_studentpayments')" v-model:value="record.verify_status"
@@ -249,8 +251,9 @@
 
                                 <a-tooltip title="View Profile">
                                     <Link :href="`/students/${record.student_id}`"
-                                        class="ant-btn ant-btn-default ant-btn-sm ant-btn-icon-only">
-                                        <UserOutlined />
+                                      >
+                                     
+                                        <BtnView />
                                     </Link>
                                </a-tooltip>
 

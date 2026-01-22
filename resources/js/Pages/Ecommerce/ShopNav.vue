@@ -1,291 +1,325 @@
 <template>
-    <div class="shop-layout ">
-        <!-- 1. TOP NAVBAR -->
-        <header class="  py-lg-3">
-            <div class="container-xl">
-                <div class="d-flex align-items-center justify-content-between gap-3  ">
+    <a-layout :style="{ minHeight: '100vh', backgroundColor: '#f8f9fa' }">
 
-                    <!-- Logo -->
-                    <div class="logo fs-3 fw-bold flex-shrink-0 cursor-pointer  " @click="goTo('/')">
-                        <span class="text-primary">SHOP</span><span >MART</span>
-                    </div>
-                    <!-- Desktop Search -->
-                    <div class="flex-grow-1 d-none d-lg-block mx-4" style="max-width: 700px">
-                        <a-input-search v-model:value="searchQuery" placeholder="ស្វែងរកទំនិញដែលអ្នកចង់បាន..."
-                            size="large" enter-button @search="onSearch" />
-                    </div>
+        <a-affix :offset-top="0" style="z-index: 100;">
+            <a-layout-header class="glass-header px-0">
+                <div class="container-xl">
+                    <a-flex justify="space-between" align="center" gap="middle" style="height: 100%;">
 
-                    <!-- Actions -->
-                    <div class="d-flex align-items-center gap-2">
-                        <a-button type="text" >
-                            <template #icon>
-                                <HeartOutlined />
-                            </template>
-                        </a-button>
+                        <div class="logo-wrapper cursor-pointer" @click="goTo('/')">
+                            <span class="gradient-text">SHOP</span><span class="text-dark fw-bold">MART</span>
+                        </div>
 
-                        <a-badge :count="cartCount" color="#1677ff">
-                            <a-button type="text" >
+                        <div v-if="!isMobile" class="search-wrapper">
+                            <a-input-search v-model:value="searchQuery" placeholder="Search for something..."
+                                size="large" class="modern-search" :bordered="false" @search="onSearch">
+                                <template #enterButton>
+                                    <a-button type="primary" shape="round" size="large">
+                                        <SearchOutlined />
+                                    </a-button>
+                                </template>
+                            </a-input-search>
+                        </div>
+
+                        <a-space size="middle">
+                            <a-button type="text" shape="circle" size="large" class="icon-btn">
                                 <template #icon>
-                                    <ShoppingCartOutlined />
+                                    <HeartOutlined />
                                 </template>
                             </a-button>
-                        </a-badge>
 
-                        <a-dropdown placement="bottomRight">
-                            <a-avatar :size="24" icon="user" class="cursor-pointer" />
+                            <a-badge :count="cartCount" :offset="[-5, 5]" color="#ff4d4f">
+                                <a-button type="text" shape="circle" size="large" class="icon-btn">
+                                    <template #icon>
+                                        <ShoppingCartOutlined />
+                                    </template>
+                                </a-button>
+                            </a-badge>
 
-                            <template #overlay>
-                                <a-menu>
-                                    <a-menu-item key="1">Profile</a-menu-item>
-                                    <a-menu-item key="2">Orders</a-menu-item>
-                                    <a-menu-divider />
-                                    <a-menu-item key="3">Logout</a-menu-item>
-                                </a-menu>
-                            </template>
-                        </a-dropdown>
-                    </div>
+                            <a-dropdown placement="bottomRight" :trigger="['click']">
+                                <a-avatar size="large" class="user-avatar cursor-pointer"
+                                    src="https://i.pravatar.cc/150?img=12" />
+                                <template #overlay>
+                                    <a-menu class="modern-dropdown">
+                                        <div class="p-3 border-bottom">
+                                            <div class="fw-bold">Vong Heng</div>
+                                            <div class="text-muted small">Gold Member</div>
+                                        </div>
+                                        <a-menu-item key="1">
+                                            <UserOutlined /> Profile
+                                        </a-menu-item>
+                                        <a-menu-item key="2">
+                                            <ShoppingOutlined /> My Orders
+                                        </a-menu-item>
+                                        <a-menu-divider />
+                                        <a-menu-item key="3" danger>
+                                            <LogoutOutlined /> Logout
+                                        </a-menu-item>
+                                    </a-menu>
+                                </template>
+                            </a-dropdown>
+                        </a-space>
+                    </a-flex>
                 </div>
+            </a-layout-header>
+        </a-affix>
 
-                <!-- Mobile Search Row -->
-                <div class="d-lg-none mt-3" v-if="isMobile">
-                    <a-input-search placeholder="ស្វែងរក..." size="middle" />
-                </div>
-            </div>
-        </header>
-
-        <!-- 2. MAIN CATEGORY NAV (Desktop) -->
-        <nav class="d-none d-lg-block">
+        <div class="nav-bar bg-white shadow-sm d-none d-lg-block">
             <div class="container-xl">
-                <ul class="nav align-items-center">
-                    <li v-for="cat in categories" :key="cat.id" class="nav-item">
-                        <a-dropdown v-if="cat.children?.length" :mouseEnterDelay="0.1">
-                            <Link :href="`/category/${cat.slug}`"
-                                class="nav-link px-3 py-3 d-flex align-items-center gap-1">
-                            {{ cat.name }}
-                            <DownOutlined style="font-size: 10px" />
-                            </Link>
-
-
-                            <!-- Mega Menu Overlay -->
-                            <template #overlay>
-                                <a-layout>
-                                <div class=" shadow-lg border rounded p-4 mega-menu-container">
-                                    <a-row :gutter="[24, 24]">
-                                        <a-col :span="6" v-for="child in cat.children" :key="child.id">
-                                            <Link :href="`/category/${child.slug}`"
-                                                class="d-flex align-items-center gap-2 mb-3 text-decoration-none">
-                                            <div class="category-icon-sm bg-light rounded p-1">
-                                                <img v-if="child.icon" :src="`/storage/${child.icon}`" :alt="child.name"
-                                                    width="30" height="30" class="object-fit-cover" />
-                                            </div>
-                                            <span class="fw-bold ">{{ child.name }}</span>
-                                            </Link>
-
-                                            <div class="d-flex flex-column gap-1">
-                                                <NavTree v-for="grand in child.children" :key="grand.id"
-                                                    :item="grand" />
-                                            </div>
-                                        </a-col>
-                                    </a-row>
-                                </div>
-                                </a-layout>
-                            </template>
-                        </a-dropdown>
-
-                        <Link v-else :href="`/category/${cat.slug}`" class="nav-link   ">
-                        {{ cat.name }}
-                        </Link>
-                    </li>
-                </ul>
-            </div>
-        </nav>
-
-
-
-
-        
-
-        <!-- 3. FILTER BAR (Sticky & Mobile Scrollable) -->
-        <div class="filter-bar   sticky-top shadow-sm">
-            <div class="container-xl py-2">
-                <div class="d-flex align-items-center justify-content-between">
-
-                    <div class="d-flex align-items-center overflow-x-auto no-scrollbar gap-2 flex-grow-1 me-2"
-                        style="white-space: nowrap;">
-                        <a-select v-model:value="filters.location" placeholder="ទីតាំង" style="width: 130px"
-                            allow-clear>
-                            <a-select-option value="near">ជិតខ្ញុំបំផុត</a-select-option>
-                            <a-select-option value="pp">ភ្នំពេញ</a-select-option>
-                            <a-select-option value="sr">សៀមរាប</a-select-option>
-                        </a-select>
-
-                        <a-dropdown :trigger="['click']">
-                            <a-button>តម្លៃ
-                                <DownOutlined />
-                            </a-button>
-                            <template #overlay>
-                                <a-card class="shadow border-0" style="width: 250px">
-                                    <div class="fw-bold mb-2">ចន្លោះតម្លៃ ($)</div>
-                                    <a-slider range v-model:value="filters.priceRange" :max="2000" />
-                                    <div class="d-flex justify-content-between">
-                                        <a-tag color="blue">${{ filters.priceRange[0] }}</a-tag>
-                                        <a-tag color="blue">${{ filters.priceRange[1] }}</a-tag>
-                                    </div>
-                                </a-card>
-                            </template>
-                        </a-dropdown>
-
-                        <a-checkable-tag v-model:checked="filters.discount"  >
-                            % បញ្ចុះតម្លៃ
-                        </a-checkable-tag>
-
-                
-                        <a-checkable-tag v-model:checked="filters.freeDelivery" >
-                            ដឹកជញ្ជូនឥតគិតថ្លៃ
-                        </a-checkable-tag>
-                    </div>
-
-                    <a-button type="primary"  @click="showMoreFilters = true" >
-                        <template #icon>
-                            <ControlOutlined />
+                <a-flex gap="large" align="center">
+                    <a-dropdown :trigger="['hover']">
+                        <a-button type="primary" size="large" class="category-btn">
+                            <AppstoreOutlined /> Categories
+                        </a-button>
+                        <template #overlay>
+                            <div class="mega-menu-content shadow-lg">
+                            </div>
                         </template>
-                     ចម្រាញ់បន្ថែម
-                    </a-button>
-                </div>
+                    </a-dropdown>
+
+                    <a-space size="large" class="nav-links">
+                        <a v-for="cat in categories.slice(0, 5)" :key="cat.id" :href="`/category/${cat.slug}`"
+                            class="nav-item">
+                            {{ cat.name }}
+                        </a>
+                        <a href="/deals" class="nav-item highlight">🔥 Flash Deals</a>
+                    </a-space>
+                </a-flex>
             </div>
         </div>
 
-        <!-- 4. MORE FILTERS DRAWER -->
-        <a-drawer v-model:open="showMoreFilters" title="តម្រងស្វែងរកលម្អិត" placement="right"
-            :width="isMobile ? '100%' : 380">
-            <a-space direction="vertical" size="large" class="w-100">
-                <!-- Stock -->
-                <section>
-                    <div class="fw-bold mb-2">ស្ថានភាពទំនិញ</div>
-                    <a-radio-group v-model:value="filters.stockStatus" button-style="solid">
-                        <a-radio-button value="all">ទាំងអស់</a-radio-button>
-                        <a-radio-button value="instock">មានក្នុងស្តុក</a-radio-button>
-                    </a-radio-group>
-                </section>
+        <div class="container-xl mt-3">
+            <div class="filter-wrapper hide-scrollbar">
 
-                <!-- Delivery -->
-                <section>
-                    <div class="fw-bold mb-2">សេវាកម្មដឹកជញ្ជូន</div>
-                    <a-checkbox-group v-model:value="filters.deliveryOptions" class="d-flex flex-column gap-2">
-                        <a-checkbox value="fast">ដឹកជញ្ជូនរហ័ស (Instant)</a-checkbox>
-                        <a-checkbox value="standard">ដឹកជញ្ជូនធម្មតា</a-checkbox>
-                    </a-checkbox-group>
-                </section>
+                <a-select v-model:value="filters.location" :bordered="false" class="filter-pill-select"
+                    placeholder="📍 Location">
+                    <a-select-option value="pp">Phnom Penh</a-select-option>
+                </a-select>
 
-                <!-- Ratings -->
-                <section>
-                    <div class="fw-bold mb-2">ការវាយតម្លៃ</div>
-                    <div v-for="rate in [5, 4, 3]" :key="rate" class="d-flex align-items-center gap-2 mb-1">
-                        <a-checkbox />
-                        <a-rate :value="rate" disabled style="font-size: 14px" />
-                        <span class="text-muted small">ឡើងទៅ</span>
-                    </div>
-                </section>
-            </a-space>
+                <a-popover trigger="click" placement="bottomLeft">
+                    <template #content>
+                        <div class="p-3 w-64">
+                            <a-slider range v-model:value="filters.priceRange" :max="500" />
+                        </div>
+                    </template>
+                    <button class="filter-pill">
+                        Price
+                        <DownOutlined class="text-xs ml-1" />
+                    </button>
+                </a-popover>
 
-            <template #footer>
-                <div class="d-flex gap-2 p-2">
-                    <a-button class="flex-grow-1" @click="resetFilters">កំណត់ឡើងវិញ</a-button>
-                    <a-button class="flex-grow-1" type="primary" @click="showMoreFilters = false">អនុវត្ត</a-button>
-                </div>
-            </template>
-        </a-drawer>
-    </div>
+                <button class="filter-pill" :class="{ active: filters.freeDelivery }"
+                    @click="filters.freeDelivery = !filters.freeDelivery">
+                    🚚 Free Delivery
+                </button>
+
+                <button class="filter-pill" :class="{ active: filters.discount }"
+                    @click="filters.discount = !filters.discount">
+                    🏷️ Discount
+                </button>
+
+                <div class="spacer"></div>
+
+                <a-button type="text" class="text-muted" @click="showMoreFilters = true">
+                    <FilterOutlined /> More Filters
+                </a-button>
+
+            </div>
+        </div>
+
+    </a-layout>
 </template>
 
 <script setup>
-    import { ref, reactive, onMounted, onUnmounted, shallowRef } from 'vue';
-    import NavTree from './NavTree.vue';
+    import { ref, reactive, onMounted, shallowRef } from 'vue';
+    import { theme } from 'ant-design-vue';
     import {
-        ShoppingCartOutlined, HeartOutlined, DownOutlined, ControlOutlined
+        SearchOutlined, HeartOutlined, ShoppingCartOutlined, UserOutlined,
+        LogoutOutlined, ShoppingOutlined, AppstoreOutlined, DownOutlined, FilterOutlined
     } from '@ant-design/icons-vue';
-    import axios from 'axios';
 
-    // Use shallowRef for data that doesn't need deep observation to boost performance
-    const categories = shallowRef([]);
+    const { useToken } = theme;
+    const { token } = useToken();
+
+    const categories = shallowRef([
+        { id: 1, name: 'Electronics', slug: 'electronics' },
+        { id: 2, name: 'Fashion', slug: 'fashion' },
+        { id: 3, name: 'Home & Living', slug: 'home' },
+        { id: 4, name: 'Beauty', slug: 'beauty' }
+    ]);
     const isMobile = ref(false);
-    const showMoreFilters = ref(false);
     const searchQuery = ref('');
-    const cartCount = ref(3);
+    const cartCount = ref(2);
+    const filters = reactive({ location: undefined, priceRange: [0, 500], discount: false, freeDelivery: false });
 
-    const filters = reactive({
-        location: undefined,
-        priceRange: [0, 1000],
-        discount: false,
-        freeDelivery: false,
-        stockStatus: 'all',
-        deliveryOptions: []
-    });
-
-    const resetFilters = () => {
-        Object.assign(filters, {
-            location: undefined,
-            priceRange: [0, 1000],
-            discount: false,
-            freeDelivery: false,
-            stockStatus: 'all',
-            deliveryOptions: []
-        });
-    };
-
-    const fetchCategories = async () => {
-        try {
-            const { data } = await axios.get('/categories/tree');
-            categories.value = data;
-        } catch (err) {
-            console.error("Failed to fetch categories:", err);
-        }
-    };
-
-    const updateSize = () => { isMobile.value = window.innerWidth < 992; };
-
-    onMounted(() => {
-        fetchCategories();
-        updateSize();
-        window.addEventListener('resize', updateSize, { passive: true });
-    });
-
-    onUnmounted(() => {
-        window.removeEventListener('resize', updateSize);
-    });
-
-    const onSearch = (val) => console.log('Searching for:', val);
-    const goTo = (url) => console.log('Redirecting to:', url);
+    const onSearch = () => { };
+    const goTo = (url) => window.location.href = url;
 </script>
 
 <style scoped>
 
-    /* Mega Menu Custom Width */
-    .mega-menu-container {
-        width: 900px;
-        max-width: 95vw;
+    /* --- 1. GLASS HEADER --- */
+    .glass-header {
+        background: rgba(255, 255, 255, 0.85);
+        backdrop-filter: blur(12px);
+        /* 🌟 The Modern Blur Effect */
+        border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+        height: 72px;
+        line-height: 72px;
+        padding: 0;
+        transition: all 0.3s ease;
     }
 
-    .cursor-pointer {
+    /* --- 2. LOGO --- */
+    .logo-wrapper {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .gradient-text {
+        background: linear-gradient(45deg, #1677ff, #00d2ff);
+        /* Modern Gradient */
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        font-weight: 900;
+        font-size: 24px;
+        letter-spacing: -1px;
+    }
+
+    /* --- 3. MODERN SEARCH --- */
+    .search-wrapper {
+        flex: 1;
+        max-width: 600px;
+        margin: 0 40px;
+    }
+
+    .modern-search :deep(.ant-input) {
+        background: #f3f4f6;
+        /* Light Grey BG */
+        border-radius: 50px 0 0 50px !important;
+        /* Round Left */
+        padding-left: 20px;
+        transition: all 0.3s;
+    }
+
+    .modern-search :deep(.ant-input):focus {
+        background: #fff;
+        box-shadow: 0 0 0 2px rgba(22, 119, 255, 0.1);
+    }
+
+    .modern-search :deep(.ant-input-search-button) {
+        border-radius: 0 50px 50px 0 !important;
+        /* Round Right */
+        height: 40px;
+        width: 60px;
+    }
+
+    /* --- 4. ICONS & AVATAR --- */
+    .icon-btn {
+        color: #4b5563;
+        transition: transform 0.2s;
+    }
+
+    .icon-btn:hover {
+        background: rgba(0, 0, 0, 0.03);
+        color: #1677ff;
+        transform: scale(1.1);
+    }
+
+    .user-avatar {
+        border: 2px solid #fff;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    /* --- 5. NAV BAR --- */
+    .nav-bar {
+        padding: 10px 0;
+    }
+
+    .category-btn {
+        border-radius: 12px;
+        font-weight: 600;
+        box-shadow: none;
+    }
+
+    .nav-item {
+        color: #4b5563;
+        font-weight: 500;
+        text-decoration: none;
+        font-size: 15px;
+        padding: 8px 12px;
+        border-radius: 8px;
+        transition: all 0.2s;
+    }
+
+    .nav-item:hover {
+        background: rgba(0, 0, 0, 0.03);
+        color: #1677ff;
+    }
+
+    .nav-item.highlight {
+        color: #ff4d4f;
+        font-weight: 700;
+    }
+
+    /* --- 6. FILTER PILLS (VERY MODERN) --- */
+    .filter-wrapper {
+        display: flex;
+        gap: 12px;
+        overflow-x: auto;
+        align-items: center;
+        padding-bottom: 5px;
+    }
+
+    .filter-pill {
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        padding: 6px 16px;
+        border-radius: 100px;
+        /* Fully Round */
+        font-size: 14px;
+        color: #374151;
         cursor: pointer;
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
     }
 
+    .filter-pill:hover {
+        border-color: #d1d5db;
+        background: #f9fafb;
+    }
 
+    .filter-pill.active {
+        background: #eff6ff;
+        border-color: #1677ff;
+        color: #1677ff;
+        font-weight: 500;
+    }
 
-    /* Hide Scrollbar for filter bar on mobile */
-    .no-scrollbar::-webkit-scrollbar {
+    /* Select override for pill look */
+    .filter-pill-select :deep(.ant-select-selector) {
+        background: #fff !important;
+        border: 1px solid #e5e7eb !important;
+        border-radius: 100px !important;
+        padding: 0 16px !important;
+        height: 36px !important;
+        display: flex;
+        align-items: center;
+    }
+
+    .spacer {
+        flex: 1;
+    }
+
+    .hide-scrollbar::-webkit-scrollbar {
         display: none;
     }
 
-    .no-scrollbar {
-        -ms-overflow-style: none;
-        scrollbar-width: none;
+    .container-xl {
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 0 16px;
     }
-
-    .category-icon-sm {
-        transition: background 0.3s;
-    }
-
-
-
 </style>

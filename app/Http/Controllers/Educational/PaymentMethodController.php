@@ -27,17 +27,14 @@ class PaymentMethodController extends Controller
         ]);
 
         $method = PaymentMethod::create($data);
-
         return response()->json($method, 201);
     }
 
-    // Show single payment method
     public function show(PaymentMethod $paymentMethod)
     {
         return response()->json($paymentMethod);
     }
 
-    // Update payment method
     public function update(Request $request, PaymentMethod $paymentMethod)
     {
         $data = $request->validate([
@@ -49,11 +46,9 @@ class PaymentMethodController extends Controller
         ]);
 
         $paymentMethod->update($data);
-
         return response()->json($paymentMethod);
     }
 
-    // Delete payment method
     public function destroy(PaymentMethod $paymentMethod)
     {
         $paymentMethod->delete();

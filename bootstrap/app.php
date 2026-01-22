@@ -5,6 +5,9 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Spatie\Permission\Middleware\RoleMiddleware;
 
+use Spatie\Permission\Middleware\PermissionMiddleware;
+use Spatie\Permission\Middleware\RoleOrPermissionMiddleware;
+
 
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -23,17 +26,15 @@ return Application::configure(basePath: dirname(__DIR__))
     $middleware->web(append: [
         \App\Http\Middleware\HandleInertiaRequests::class,
         \Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets::class,
-        // \App\Http\Middleware\CheckSystemHealth::class,   // ✅ FIXED HERE
     ]);
 
 
     // ដាក់ឈ្មោះកាត់ (alias) middleware ដើម្បីងាយប្រើin routes
     $middleware->alias([
         'capacity'  => \App\Http\Middleware\CheckSystemCapacity::class,   // ✅ FIXED HERE
-
         'role' => RoleMiddleware::class,
-        // 'permission' => \Spatie\Permission\Middlewares\PermissionMiddleware::class,
-        // 'role_or_permission' => \Spatie\Permission\Middlewares\RoleOrPermissionMiddleware::class,
+        'permission' => PermissionMiddleware::class,
+        'role_or_permission' => RoleOrPermissionMiddleware::class,
     ]);
 
     // ✅ API middleware stack (with Sanctum)

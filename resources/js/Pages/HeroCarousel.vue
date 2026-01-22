@@ -167,7 +167,6 @@
         font-family: 'Kantumruy Pro', sans-serif;
         font-size: 1.25rem;
         letter-spacing: 1px;
-        font-weight: 300;
     }
 
     .admission-badge {
@@ -180,7 +179,6 @@
         text-transform: uppercase;
         font-size: 0.8rem;
         letter-spacing: 2px;
-        font-weight: 700;
     }
 
     .date-info {
@@ -201,7 +199,6 @@
         padding: 14px 40px;
         font-size: 1rem;
         font-family: 'Kantumruy Pro', sans-serif;
-        font-weight: 600;
         border-radius: 50px;
         cursor: pointer;
         transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
@@ -229,7 +226,6 @@
         color: white;
         border: 1px solid rgba(255, 255, 255, 0.5);
         padding: 14px 30px;
-        font-size: 1rem;
         font-family: 'Kantumruy Pro', sans-serif;
         border-radius: 50px;
         cursor: pointer;

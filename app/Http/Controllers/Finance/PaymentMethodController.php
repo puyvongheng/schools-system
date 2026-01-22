@@ -17,6 +17,7 @@ class PaymentMethodController extends Controller
 
         $methods = PaymentMethod::orderBy('id', 'desc')
             ->get()
+
             ->map(function ($method) {
                 return [
                     ...$method->toArray(),
@@ -41,10 +42,8 @@ class PaymentMethodController extends Controller
             'slug' => 'required|string|max:255|unique:payment_methods,slug',
             'status' => 'required|in:active,inactive',
             // 'icon' => 'nullable|string', // Validated icon as string/url
-
             'icon_url' => 'nullable|string',
             'icon_file' => 'nullable|image|mimes:jpeg,png,jpg,svg|max:2048',
-
             'description' => 'nullable|string'
         ]);
         $data = $request->only(['name', 'slug', 'status', 'description']);
@@ -57,17 +56,27 @@ class PaymentMethodController extends Controller
             $data['icon'] = $request->icon_url;
         }
 
-
         PaymentMethod::create($data);
-
         return redirect()->back()->with('success', 'Payment Method Created');
     }
+    public function updateStatus(Request $request, PaymentMethod $paymentMethod)
+    {
+        $request->validate([
+            'status' => 'required|in:active,inactive',
+        ]);
+
+        $paymentMethod->update([
+            'status' => $request->status,
+        ]);
+
+        return redirect()->back()->with('success', 'Payment Method status updated');
+    }
+
 
     public function update(Request $request, PaymentMethod $paymentMethod)
     {
         $request->validate([
             'name' => 'required|string|max:255',
-            // Ignore current ID during unique check
             'slug' => ['required', 'string', 'max:255', Rule::unique('payment_methods')->ignore($paymentMethod->id)],
             'status' => 'required|in:active,inactive',
             // 'icon' => 'nullable|string',
@@ -98,7 +107,6 @@ class PaymentMethodController extends Controller
 
 
         $paymentMethod->update($data);
-
         return redirect()->back()->with('success', 'Payment Method Updated');
     }
 

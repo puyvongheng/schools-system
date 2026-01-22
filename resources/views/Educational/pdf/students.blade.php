@@ -1,30 +1,25 @@
 <!DOCTYPE html>
 <html lang="km">
 <head>
-    <meta charset="UTF-8">
-    <title>Student Report</title>
-    <style>
-        /* ១. ការកំណត់ Font */
-        @font-face {
-            font-family: 'Battambang';
-            src: url("{{ public_path('fonts/KhmerOSbattambang.ttf') }}") format("truetype");
-        }
-        @font-face {
-            font-family: 'Moul';
-            src: url("{{ public_path('fonts/KHMMOOL.TTF') }}") format("truetype");
-        }
-        @font-face {
-            font-family: 'Tacteng';
-            src: url("{{ public_path('fonts/TACTENG.TTF') }}") format("truetype");
-        }
+<meta charset="UTF-8">
+<style>
+    @page {
+        margin: 20px 30px;
+    }
 
-        /* ២. Global Styles */
-        body {
-            font-family: 'Battambang', sans-serif;
-            font-size: 10pt;
-            color: #333;
-            line-height: 1.4;
-        }
+    body {
+        font-family: 'Kantumruy_Pro', sans-serif;
+        font-size: 11px;
+        line-height: 1.9;
+        color: #333;
+    }
+
+    /* Typography Utilities */
+    .muol { font-family: 'muol', sans-serif; }
+    .bold { font-weight: bold; }
+    .Kantumruy_Pro { font-family: 'Kantumruy_Pro'; }
+
+
 
         /* ៣. Helper Classes */
         .text-center { text-align: center; }
@@ -105,8 +100,8 @@
             </td>
             
             <td width="50%" class="text-center">
-                <div class="font-moul text-primary" style="font-size: 14pt;">ព្រះរាជាណាចក្រកម្ពុជា</div>
-                <div class="font-moul text-primary" style="font-size: 12pt;">ជាតិ សាសនា ព្រះមហាក្សត្រ</div>
+                <div class="moul text-primary" style="font-size: 14pt;">ព្រះរាជាណាចក្រកម្ពុជា</div>
+                <div class="moul text-primary" style="font-size: 12pt;">ជាតិ សាសនា ព្រះមហាក្សត្រ</div>
                 <div class="font-tacteng" style="font-size: 30pt; color: #D4AF37; line-height: 0.5;">3</div>
                 
                 <div class="font-moul" style="font-size: 16pt; margin-top: 15px;">បញ្ជីរាយនាមនិស្សិត</div>
@@ -122,6 +117,8 @@
             </td>
         </tr>
     </table>
+
+    
 
     <table class="data-table">
         <thead>

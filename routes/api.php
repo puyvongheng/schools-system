@@ -15,16 +15,10 @@ Route::middleware('auth:sanctum')->group(function () {
 
 
 
-
-use App\Http\Controllers\TelegramWebhookController;
-Route::post('/telegram/webhook', [TelegramWebhookController::class, 'handle']);
+Route::post('/telegram/webhook', [App\Http\Controllers\TelegramWebhookController::class, 'handle']);
 Route::get('/payment-methods', function () {
-    return \App\Models\PaymentMethod::orderBy('id', 'desc')->get();
+    return \App\Models\PaymentMethod::active()->get();
 });
-
-
-
-
 
 
 use App\Http\Controllers\Notifications\NotificationController;

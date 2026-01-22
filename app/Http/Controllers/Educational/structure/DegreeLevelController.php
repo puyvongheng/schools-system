@@ -15,7 +15,6 @@ class DegreeLevelController extends Controller
     public function index()
     {
         $levels = DegreeLevel::orderBy('id', 'asc')->get();
-
         return Inertia::render(
             'Educational/DegreeLevel/Index',
             [
@@ -36,10 +35,7 @@ class DegreeLevelController extends Controller
         ]);
 
         DegreeLevel::create($validated);
-
-        return redirect()
-            ->route('degree-levels.index')
-            ->with('success', 'Degree Level created successfully.');
+        return redirect()->route('degree-levels.index')->with('success', 'Degree Level created successfully.');
     }
 
     /**
@@ -48,18 +44,13 @@ class DegreeLevelController extends Controller
     public function update(Request $request, $id)
     {
         $level = DegreeLevel::findOrFail($id);
-
         $validated = $request->validate([
             'name' => 'required|string|max:255|unique:degree_levels,name,' . $id,
             'description' => 'nullable|string|max:500',
             'duration_years' => 'nullable|integer|min:1|max:10',
         ]);
-
         $level->update($validated);
-
-        return redirect()
-            ->back()
-            ->with('success', 'Degree Level updated successfully.');
+        return redirect()->back()->with('success', 'Degree Level updated successfully.');
     }
 
     /**
@@ -69,9 +60,6 @@ class DegreeLevelController extends Controller
     {
         $level = DegreeLevel::findOrFail($id);
         $level->delete();
-
-        return redirect()
-            ->back()
-            ->with('success', 'Degree Level deleted successfully.');
+        return redirect()->back()->with('success', 'Degree Level deleted successfully.');
     }
 }

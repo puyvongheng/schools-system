@@ -4,31 +4,20 @@ namespace App\Http\Controllers\Educational\Student;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use App\Models\Educational\StudentPayment;
-use App\Models\Educational\Student;
-use App\Models\Educational\StudentRegister;
+use App\Models\Educational\{StudentPayment, StudentRegister};
 use Carbon\Carbon;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
-use Inertia\Inertia; // <--- IMPORTANT IMPORT
+use Illuminate\Support\Facades\{Auth,DB};
+use Inertia\Inertia; 
 
 use Illuminate\Support\Facades\Schema;
 
 class StudentPaymentController extends Controller
 {
-    /**
-     * 🟢 Get all student payments (with filters)
-     */
-
+   
     public function index(Request $request)
     {
         $baseQuery = StudentPayment::query();
-
-        // Subquery for latest payment (Logic kept from your code)
-        $latestPayments = $baseQuery
-            ->select(DB::raw('MAX(id) as id'))
-            ->groupBy('student_register_id');
-
+        $latestPayments = $baseQuery->select(DB::raw('MAX(id) as id'))->groupBy('student_register_id');
         $query = StudentPayment::with([
             'student:id,code',
             'major:id,name',
@@ -37,7 +26,6 @@ class StudentPaymentController extends Controller
             'register'
         ])->whereIn('id', $latestPayments);
 
-        // --- Filters ---
         if ($request->filled('search')) {
             $query->whereHas('student', function ($q) use ($request) {
                 $q->where('code', 'like', '%' . $request->search . '%')
@@ -91,19 +79,12 @@ class StudentPaymentController extends Controller
             $query->orderBy('student_payments.payment_date', 'desc');
         }
 
-
         $query->orderBy($sortField, $sortOrder);
 
-
-
-        // --- Pagination ---
         $perPage = $request->input('per_page', 20);
         $payments = $query->paginate($perPage)->withQueryString();
 
-        // --- Summary ---
-        // Note: Use a separate clone query for summary to ignore pagination limits
         $summaryQuery = clone $query;
-        // Remove order and pagination for correct summary totals
         $summaryQuery->getQuery()->orders = null;
         $summaryQuery->getQuery()->limit = null;
         $summaryQuery->getQuery()->offset = null;
@@ -123,9 +104,7 @@ class StudentPaymentController extends Controller
     }
 
 
-    /**
-     * 🟢 Store new payment
-     */
+
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -143,12 +122,9 @@ class StudentPaymentController extends Controller
             'payment_date' => 'nullable|date',
         ]);
 
-        // ✅ Calculate balance
         $validated['balance'] = $validated['amount_due'] - $validated['amount_paid'];
-
         $validated['created_by'] = Auth::id();
         $validated['payment_date'] = $validated['payment_date'] ?? now();
-
         $payment = StudentPayment::create($validated);
 
         return response()->json([
@@ -158,9 +134,7 @@ class StudentPaymentController extends Controller
         ], 201);
     }
 
-    /**
-     * 🟡 Update payment
-     */
+
     public function update(Request $request, $id)
     {
         $payment = StudentPayment::findOrFail($id);
@@ -187,9 +161,7 @@ class StudentPaymentController extends Controller
         ]);
     }
 
-    /**
-     * 🔴 Delete payment
-     */
+
     public function destroy($id)
     {
         $payment = StudentPayment::findOrFail($id);
@@ -201,28 +173,21 @@ class StudentPaymentController extends Controller
         ]);
     }
 
-    /**
-     * 📊 Summary report by date or student
-     */
+ 
 
     public function report(Request $request)
     {
         // Subquery: get latest payment ID for each student_register_id
-        $latestIds = StudentPayment::select(DB::raw('MAX(id) as id'))
-            ->groupBy('student_register_id');
+        $latestIds = StudentPayment::select(DB::raw('MAX(id) as id')) ->groupBy('student_register_id');
 
-        // Main query: only latest payments
         $query = StudentPayment::whereIn('id', $latestIds);
 
-        // Filters
         if ($request->filled('student_id')) {
             $query->where('student_id', $request->student_id);
         }
-
         if ($request->filled('major_id')) {
             $query->where('major_id', $request->major_id);
         }
-
         if ($request->filled('from_date') && $request->filled('to_date')) {
             $query->whereBetween('payment_date', [
                 Carbon::parse($request->from_date)->startOfDay(),
@@ -230,7 +195,6 @@ class StudentPaymentController extends Controller
             ]);
         }
 
-        // Summary
         $summary = [
             'total_due' => (float) $query->sum('amount_due'),
             'total_paid' => (float) $query->sum('amount_paid'),
@@ -251,7 +215,6 @@ class StudentPaymentController extends Controller
     public function idCard(Request $request)
     {
         if ($request->filled('student_register_id')) {
-            // ទាញព័ត៌មានចេញពី StudentRegister
             $register = StudentRegister::with([
                 'student.userInformation', // ព័ត៌មានសិស្ស
                 'majorPricing.majorDegreeLevel.major.department.faculty', // ជំនាញ
@@ -264,16 +227,6 @@ class StudentPaymentController extends Controller
 
         abort(400, 'សូមផ្ដល់ student_register_id');
     }
-
- 
-
-
-    
-
-
-
-
-
 
 
 
@@ -289,35 +242,32 @@ class StudentPaymentController extends Controller
                 'register.majorPricing.majorDegreeLevel.major',
             ])
                 ->where('student_register_id', $request->student_register_id)
-                ->orderBy('payment_date', 'asc')
-                ->get();
+                ->orderBy('payment_date', 'asc')->get();
 
             $student = $payments->first()->student ?? null;
 
             $html = view('Educational.invoice.invoice-multi-pdf', compact('payments', 'student'))->render();
         }
 
+
         // Case 2 — Single Invoice
         elseif ($request->filled('student_payment_id')) {
-
             $payment = StudentPayment::with([
                 'student.userInformation',
                 'register.majorPricing.academicYear',
                 'register.majorPricing.majorDegreeLevel.major',
-            ])
-                ->findOrFail($request->student_payment_id);
+                'enrollment.generation', // ទាញយកជំនាន់
+                'enrollment.shift',      // ទាញយកវេនសិក្សា
+                'paymentMethod'          // ទាញយកឈ្មោះវិធីសាស្ត្របង់ប្រាក់ (ABA, Cash...)
+            ])->findOrFail($request->student_payment_id);
 
+            
             $html = view('Educational.invoice.invoice-single-pdf', compact('payment'))->render();
         } else {
             abort(400, 'សូមផ្ដល់ student_register_id ឬ student_payment_id');
         }
 
 
-
-
-
-
-        // ១. កំណត់ទំហំស្តង់ដារ
         $width = 80; // ទទឹង 80mm
         $minHeight = 150; // កម្ពស់អប្បបរមា (សម្រាប់ Header/Footer)
         $rowHeight = 15;  // កម្ពស់ប៉ាន់ស្មានក្នុងមួយជួរ (គិតជា mm)
@@ -344,8 +294,7 @@ class StudentPaymentController extends Controller
             'autoScriptToLang' => true,
             'autoLangToFont' => true,
             'fontDir' => [public_path('fonts')],
-            'useGraphs' => true,   // ⬅️ អនុញ្ញាត SVG / Graph drawing
-
+            'useGraphs' => true,
             'fontdata' => [
                 'battambang' => [
                     'R' => 'KhmerOSbattambang.ttf',
@@ -425,5 +374,86 @@ class StudentPaymentController extends Controller
         $mpdf->WriteHTML($html);
 
         return $mpdf->Output('invoice.pdf', 'I');
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    public function studentFullHistoryPdf(Request $request)
+    {
+        // ឆែករក student_id ជាលក្ខខណ្ឌចម្បង
+        if (!$request->filled('student_id')) {
+            abort(400, 'សូមផ្ដល់ student_id ដើម្បីទាញយកប្រវត្តិបង់ប្រាក់');
+        }
+
+        // ទាញយកទិន្នន័យបង់ប្រាក់ទាំងអស់របស់សិស្សម្នាក់ (គ្រប់ការចុះឈ្មោះ និងគ្រប់ឆ្នាំសិក្សា)
+        $payments = StudentPayment::with([
+            'student.userInformation',
+            'register.majorPricing.majorDegreeLevel.major',
+            'enrollment.academicYear',
+            'enrollment.generation',
+            'enrollment.shift',
+            'paymentMethod'
+        ])
+            ->where('student_id', $request->student_id)
+            ->orderBy('payment_date', 'desc') // បង្ហាញការបង់ប្រាក់ថ្មីៗនៅខាងលើ
+            ->get();
+
+        if ($payments->isEmpty()) {
+            abort(404, 'មិនមានប្រវត្តិបង់ប្រាក់សម្រាប់សិស្សនេះឡើយ');
+        }
+
+        $student = $payments->first()->student;
+
+        // រៀបចំ HTML View (ប្រើប្រាស់ Template សម្រាប់ប្រវត្តិសរុប)
+        $html = view('Educational.invoice.student-full-history-pdf', compact('payments', 'student'))->render();
+
+        // បង្កើត mPDF Object
+        $mpdf = new \Mpdf\Mpdf([
+            'mode' => 'utf-8',
+            'format' => 'A4',
+            'margin_top' => 35,
+            'margin_bottom' => 20,
+            'default_font' => 'battambang',
+            'margin_top' => 30,
+            'margin_bottom' => 20,
+            'autoScriptToLang' => true,
+            'autoLangToFont' => true,
+            'fontDir' => [public_path('fonts')],
+            'useGraphs' => true,
+            'fontdata' => [
+                'battambang' => [
+                    'R' => 'KhmerOSbattambang.ttf',
+                    'useOTL' => 0xFF,
+                ],
+                'muol' => [
+                    'R' => 'KHMMOOL.TTF',
+                    'useOTL' => 0xFF,
+                ],
+
+                'tacteng' => [
+                    'R' => 'TACTENG.TTF',
+                ],
+
+            ],
+        ]);
+
+        // កំណត់ Header & Footer ដូចមុន...
+        $mpdf->SetHTMLHeader('...');
+        $mpdf->SetHTMLFooter('...');
+
+        $mpdf->WriteHTML($html);
+        return $mpdf->Output('History_' . $student->code . '.pdf', 'I');
     }
 }

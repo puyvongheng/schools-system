@@ -12,15 +12,11 @@ use Inertia\Inertia;
 
 class MajorDegreeLevelController extends Controller
 {
-    /**
-     * Display a listing of all Major + Degree Level combinations.
-     */
-
+   
     public function index(Request $request)
     {
         $query = MajorDegreeLevel::with(['major', 'degreeLevel']);
 
-        // 🔍 Filters
         if ($request->filled('major_id')) {
             $query->where('major_id', $request->major_id);
         }
@@ -29,7 +25,6 @@ class MajorDegreeLevelController extends Controller
             $query->where('degree_level_id', $request->degree_level_id);
         }
 
-        // 🔃 Sorting
         if ($request->filled('sort_field') && $request->filled('sort_order')) {
             $allowedSorts = [
                 'major_id',
@@ -66,10 +61,6 @@ class MajorDegreeLevelController extends Controller
         ]);
     }
 
-
-    /**
-     * Store a new MajorDegreeLevel.
-     */
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -91,7 +82,6 @@ class MajorDegreeLevelController extends Controller
         }
 
 
-
         $mdl = MajorDegreeLevel::create($validated);
 
         return response()->json([
@@ -101,9 +91,7 @@ class MajorDegreeLevelController extends Controller
         ], 201);
     }
 
-    /**
-     * Update a specific MajorDegreeLevel.
-     */
+
     public function update(Request $request, $id)
     {
         $mdl = MajorDegreeLevel::findOrFail($id);

@@ -1,139 +1,78 @@
 <template>
-    <AuthenticatedLayout :nav_buttom_phone="true" :show_sider_desktop="false" :nav_top_desktop="false" :nav_top_phone="false" :header-title="null">
+    <AuthenticatedLayout :nav_buttom_phone="true" :show_sider_desktop="false" :nav_top_desktop="false"
+        :nav_top_phone="false" :header-title="null">
 
         <ShopNav />
 
         <div class="contain">
-
-
-<div class="tops">
-               <!-- <Banner  /> -->
-
-
-    
-        <!-- <CategorySection /> -->
+            <div class="tops">
+                <Banner />
             </div>
 
-                <div>
-
-      ->
-
-        
-        <div class="container py-4">
+            <div>
+                <div class="container py-4">
                     <FlashSaleBanner variant="neon" bg-color="#00E5FF" title="CYBER MONDAY"
                         end-time="2024-11-20 00:00:00" />
 
-            <!-- 🛍 Product List -->
-            <ProductGrid :products="products" />
+                    <ProductGrid :products="products" />
 
-            <!-- 🌀 Loading Spinner -->
-            <div v-if="loading" class="text-center my-4">
-                <a-spin size="large" tip="Loading more products..." />
+                    <div v-if="loading" class="text-center my-6">
+                        <a-spin size="large" tip="Loading..." />
+                    </div>
+
+                    <div ref="loadMoreTrigger" class="h-4 w-full" v-show="hasMore && !loading"></div>
+
+                    <div v-if="!hasMore && products.length > 0" class="text-center text-gray-400 my-4">
+                        🎉 You’ve reached the end!
+                    </div>
+
+                    <div v-if="error" class="text-center my-4">
+                        <span class="text-red-500 mr-2">Failed to load.</span>
+                        <a-button @click="fetchProducts">Try Again</a-button>
+                    </div>
+
+                </div>
             </div>
-
-            <!-- ✅ See More Button -->
-            <div v-if="hasMore && !loading" ref="loadMoreTrigger" style="text-align:center;margin:16px 0;">
-                <a-button type="primary" shape="round" size="large" :loading="loading" @click="fetchProducts">
-                    <template #icon><i class="bi bi-arrow-down-circle"></i></template>
-                    See More
-                </a-button>
-                   </div>
-
-     
-            <!-- End -->
-            <div v-if="!hasMore && !loading" style="text-align:center;color:#6b7280;margin:12px 0;">
-                🎉 You’ve reached the end!
-            </div>
-
         </div>
-
-         </div>
-
-
-
-        </div>
-
-
     </AuthenticatedLayout>
 </template>
 
-
 <script setup>
-
-    import ShopNav from '@/Pages/Ecommerce/ShopNav.vue';
-
-    import FlashSaleBanner from '@/Pages/Ecommerce/Product/components/FlashSaleBanner.vue';
-
-
-    import Banner from "./Banner.vue"
-
-
-    import FeatureBar from "./FeatureBar.vue"
-    import CategorySection from "./CategorySection.vue"
-    import FilterBar from "./FilterBar.vue"
-    import ProductInfinite from "./ProductInfinite.vue"
-
-    import { ecommerceIcons } from './ecommerceIcons.js'
-    const icons = ecommerceIcons
-
-    import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
-    import ProductGrid from './components/ProductGrid.vue'
-    import { ref, nextTick, onMounted, onBeforeUnmount, watch, shallowRef } from 'vue'
+    import { ref, onMounted, onBeforeUnmount, nextTick } from 'vue'
     import axios from 'axios'
     import { message } from 'ant-design-vue'
 
+    // Components
+    import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+    import ShopNav from '@/Pages/Ecommerce/ShopNav.vue'
+    import FlashSaleBanner from '@/Pages/Ecommerce/Product/components/FlashSaleBanner.vue'
+    import Banner from "./Banner.vue"
+    import ProductGrid from './components/ProductGrid.vue'
+
     // 🌟 States
-    // const products = ref([])
+    const products = ref([]); // ប្រើ ref ធម្មតាគឺមានសុវត្ថិភាពបំផុតសម្រាប់ Vue 3 + Ant Design
+    const page = ref(1);
+    const loading = ref(false);
+    const hasMore = ref(true);
+    const error = ref(false);
 
-    // 🌟 States (ប្រើ shallowRef សម្រាប់ Array ធំៗដើម្បីឱ្យល្បឿន Render លឿនជាងមុន ២ដង)
-    const products = shallowRef([]);
-    const page = ref(1)
-    const loading = ref(false)
-    const hasMore = ref(true)
-
-
-    const loadMoreTrigger = ref(null)
-
-
-    let observer = null
+    const loadMoreTrigger = ref(null);
+    let observer = null;
 
     const filters = ref({
         category_id: null,
         sub_category_id: null,
         shop_id: null,
         search: "",
-    })
+    });
 
-
-
-
-
-
-
-    // Dropdown data (from API)
-    const categories = ref([])
-    const subCategories = ref([])
-  
-
-    const selectCategory = (id) => {
-        filters.category_id = id;
-        filters.sub_category_id = null;
-        reload();
-    };
-
-    const selectSubCategory = (id) => {
-        filters.sub_category_id = id;
-        reload();
-    };
-
-
-    // ⚡ Fetch Products (with pagination)
-    // ⚡ Fetch Products Logic
+    // ⚡ Fetch Products Logic (Optimized)
     const fetchProducts = async () => {
+        // Prevent Duplicate Calls
+        if (loading.value || !hasMore.value) return;
 
-        // if (loading.value || !hasMore.value) return;
-        // loading.value = true;
-
+        loading.value = true;
+        error.value = false;
 
         try {
             const { data } = await axios.get('/products', {
@@ -141,133 +80,71 @@
             });
 
             const newItems = data.data || [];
+
             if (newItems.length > 0) {
-                products.value = [...products.value, ...newItems];
+                // Push ចូល Array ជំនួសឱ្យការ Spread (...) ដើម្បីសន្សំ Memory បន្តិច
+                products.value.push(...newItems);
+
                 page.value++;
+                // Check next page url to determine hasMore
                 hasMore.value = !!data.next_page_url;
             } else {
                 hasMore.value = false;
             }
-        } catch (error) {
-            message.error("Network error. Please try again.");
+
+        } catch (err) {
+            console.error(err);
+            error.value = true;
+            // message.error("Network error."); // មិនបាច់ pop up រំខាន user ទេ
         } finally {
             loading.value = false;
         }
     };
 
-
-    // 🧭 Detect scroll bottom (Auto load)
-    const handleScroll = () => {
-        const { scrollTop, scrollHeight, clientHeight } = document.documentElement
-        if (scrollTop + clientHeight >= scrollHeight - 200) {
-            fetchProducts()
-        }
-    }
-
-    const reload = () => {
-        page.value = 1
-        products.value = []
-        hasMore.value = true
-        fetchProducts()
-    }
-
-
-
-
-
-    const loadCategories = async () => {
-        try {
-            const res = await axios.get("/categories")
-            categories.value = res.data
-        } catch (err) {
-            console.error("Category load error:", err)
-            message.error("Failed to load categories!")
-        }
-    }
-
-    // =========================
-    // 🔹 Load SubCategories
-    // =========================
-    const loadSubCategories = async () => {
-        try {
-            const res = await axios.get("/subcategories")
-            subCategories.value = res.data
-        } catch (err) {
-            console.error("Subcategory load error:", err)
-            message.error("Failed to load subcategories!")
-        }
-    }
-
- 
-    const loadFilters = async () => {
-        await Promise.all([
-            loadCategories(),
-            loadSubCategories(),
-        ])
-    }
-
-
-
-
-
-    // 🧭 Infinite Scroll Observer
-    const createObserver = () => {
+    // 🧭 Optimized Infinite Scroll Observer
+    const setupObserver = () => {
         if (observer) observer.disconnect();
 
-        observer = new IntersectionObserver(([entry]) => {
-            if (entry.isIntersecting && hasMore.value && !loading.value) {
+        observer = new IntersectionObserver((entries) => {
+            const entry = entries[0];
+            // ត្រង់នេះសំខាន់៖ ចាប់តែពេលឃើញ Trigger និងមិនទាន់ Load
+            if (entry.isIntersecting && hasMore.value && !loading.value && !error.value) {
                 fetchProducts();
             }
         }, {
-            root: null,   
-            rootMargin: '100px',
-            threshold: 0.01
+            root: null,
+            rootMargin: '200px', // Load មុនពេល User អូសដល់ក្រោម ២០០px
+            threshold: 0.1
         });
 
-        if (loadMoreTrigger.value) observer.observe(loadMoreTrigger.value);
+        if (loadMoreTrigger.value) {
+            observer.observe(loadMoreTrigger.value);
+        }
+    };
+
+    // 🔄 Reload Function (ពេលប្តូរ Category)
+    const reload = () => {
+        page.value = 1;
+        products.value = [];
+        hasMore.value = true;
+        error.value = false;
+        fetchProducts(); // Load first page immediately
     };
 
     // 🎬 Lifecycle
     onMounted(() => {
-
-
-        fetchProducts()
-
-        nextTick().then(() => {
-            createObserver()
-        })
-
-        // createObserver()
-
-        // loadFilters()
-
-
-       
-    })
-
-
-
-    watch([hasMore, loading], async () => {
-        await nextTick()
-        if (hasMore.value && !loading.value && loadMoreTrigger.value) {
-            // reattach if needed
-            if (!observer) createObserver()
-            else {
-                try {
-                    observer.observe(loadMoreTrigger.value)
-                } catch (e) { /* ignore */ }
-            }
-        } else {
-            // if no more or loading, disconnect to avoid duplicate calls
-            if (observer) observer.disconnect()
-        }
-    })
+        // Load ដំបូង
+        fetchProducts().then(() => {
+            // ចាំឱ្យ Render ចប់សិន ចាំដាក់ Observer
+            nextTick(() => {
+                setupObserver();
+            });
+        });
+    });
 
     onBeforeUnmount(() => {
-
-        if (observer) observer.disconnect()
-        observer = null
-    })
+        if (observer) observer.disconnect();
+    });
 </script>
 
 <style scoped>

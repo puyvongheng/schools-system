@@ -1,6 +1,5 @@
 <template>
-    <div class="profile-tabs-wrapper">
-        <a-tabs v-model:activeKey="activeKey" type="card" class="modern-tabs">
+   <a-tabs v-model:activeKey="activeKey">
 
             <!-- 🎭 1. ROLE TAB -->
             <a-tab-pane key="1">
@@ -10,7 +9,7 @@
                     </span>
                 </template>
 
-                <a-card :bordered="false" class="info-card">
+          <a-card :bordered="true" class="info-card">
                     <div class="role-container">
                         <div class="role-icon-wrapper">
                             <SafetyCertificateTwoTone two-tone-color="#52c41a" class="role-big-icon" />
@@ -44,52 +43,8 @@
                 </a-card>
             </a-tab-pane>
 
-            <!-- 👨‍🏫 2. TEACHER INFO (Conditional) -->
-            <a-tab-pane key="2" v-if="user?.teacher">
-                <template #tab>
-                    <span>
-                        <SolutionOutlined /> Teacher Info
-                    </span>
-                </template>
 
-                <a-card :bordered="false" class="info-card">
-                    <a-descriptions title="Teacher Information" bordered :column="{ xs: 1, sm: 2 }">
-                        <a-descriptions-item label="Teacher Code">
-                            <a-tag color="purple">{{ user.teacher.code }}</a-tag>
-                        </a-descriptions-item>
-                        <a-descriptions-item label="Status">
-                            <a-badge status="processing" text="Active" />
-                        </a-descriptions-item>
-                        <!-- Add more fields here safely -->
-                        <a-descriptions-item label="Joined Date">
-                            {{ formatDate(user.teacher.created_at) }}
-                        </a-descriptions-item>
-                    </a-descriptions>
-                </a-card>
-            </a-tab-pane>
 
-            <!-- 🎓 3. STUDENT INFO (Conditional) -->
-            <a-tab-pane key="3" v-if="user?.student">
-                <template #tab>
-                    <span>
-                        <ReadOutlined /> Student Info
-                    </span>
-                </template>
-
-                <a-card :bordered="false" class="info-card">
-                    <a-descriptions title="Student Details" bordered :column="{ xs: 1, sm: 2 }">
-                        <a-descriptions-item label="Student ID">
-                            <a-typography-text copyable>{{ user.student.code }}</a-typography-text>
-                        </a-descriptions-item>
-                        <a-descriptions-item label="School">
-                            {{ user.student.school?.name || 'N/A' }}
-                        </a-descriptions-item>
-                        <a-descriptions-item label="Major">
-                            {{ user.student.major?.name || 'General' }}
-                        </a-descriptions-item>
-                    </a-descriptions>
-                </a-card>
-            </a-tab-pane>
 
             <!-- 💰 4. WALLET -->
             <a-tab-pane key="4">
@@ -113,24 +68,23 @@
 
                 <div class="settings-grid">
                     <!-- Update Password -->
-                    <a-card title="Security" :bordered="false" class="setting-card">
+               <a-card title="Security">
                         <UpdatePasswordForm />
                     </a-card>
 
                     <!-- Update Info -->
-                    <a-card title="Profile Information" :bordered="false" class="setting-card">
+               <a-card title="Profile Information">
                         <UpdateProfileInformationForm />
                     </a-card>
 
                     <!-- Danger Zone -->
-                    <a-card title="Danger Zone" :bordered="false" class="setting-card danger-zone">
+               <!-- <a-card title="Danger Zone" :bordered="false" class="setting-card danger-zone">
                         <DeleteUserForm />
-                    </a-card>
+               </a-card> -->
                 </div>
             </a-tab-pane>
 
-        </a-tabs>
-    </div>
+  </a-tabs>
 </template>
 
 <script setup>
@@ -166,7 +120,7 @@
     const { token } = useToken();
 
     // State
-    const activeKey = ref('1');
+    const activeKey = ref('4');
 
     // Computed User Data (Safe Access)
     const user = computed(() => page.props.auth.user);
@@ -178,17 +132,8 @@
 
 <style scoped>
 
-    /* 🎨 Layout & Spacing */
-    .profile-tabs-wrapper {
-        background: transparent;
-        padding: 0;
-    }
 
-    /* 🃏 Card Styles */
-    .info-card {
-        border-radius: 8px;
-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-    }
+
 
     /* 🎭 Role Tab Styling */
     .role-container {

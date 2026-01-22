@@ -1,9 +1,7 @@
 <template>
     <AuthenticatedLayout :nav_buttom_phone="false" :header-title="t('profile.edit_title') || 'Edit Profile'">
 
-        <!-- 🟢 Main Container using Token Background -->
-        <div class="profile-wrapper" :style="{ backgroundColor: token.colorBgLayout }">
-            <div class="profile-container">
+      <!-- 🟢 Main Container using Token Background -->
 
                 <a-spin :spinning="loading">
 
@@ -166,9 +164,7 @@
 
                     </a-form>
 
-                </a-spin>
-            </div>
-        </div>
+      </a-spin>
     </AuthenticatedLayout>
 </template>
 
@@ -289,32 +285,8 @@
 <style scoped>
     /* Only functional CSS, colors are handled via style binding and AntDV defaults */
 
-    .profile-wrapper {
-        min-height: 100vh;
-        padding: 24px 0;
-    }
 
-    .profile-container {
-        max-width: 1200px;
-        margin: 0 auto;
-        padding: 0 16px;
-    }
 
-    /* Card Improvements */
-    .shadow-card {
-        border-radius: 8px;
-        /* Or bind to token.borderRadiusLG */
-    }
-
-    /* Profile Banner Area */
-    .profile-banner {
-        padding: 24px;
-        margin: -24px -24px 24px -24px;
-        /* Pull to edges of card */
-        display: flex;
-        justify-content: center;
-        align-items: center;
-    }
 
     .banner-content {
         text-align: center;
@@ -325,16 +297,5 @@
         padding: 16px;
     }
 
-    /* Sticky Footer */
-    .action-bar {
-        position: sticky;
-        bottom: 0;
-        padding: 16px 24px;
-        display: flex;
-        justify-content: flex-end;
-        gap: 12px;
-        z-index: 10;
-        margin-top: 24px;
-    }
 
 </style>

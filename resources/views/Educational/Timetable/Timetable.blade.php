@@ -5,10 +5,14 @@
     <title>Timetable</title>
 
     <style>
-        body {
-            font-family: "Battambang", sans-serif;
-            padding: 20px;
-        }
+     body {
+        font-family: 'Battambang', sans-serif;
+        font-size: 12px;
+        line-height: 1.8;
+        color: #1a1a1a;
+    }
+    .muol { font-family: 'muol', sans-serif; }
+    
 
         .header {
             display: flex;

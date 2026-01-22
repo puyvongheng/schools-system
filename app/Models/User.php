@@ -2,15 +2,15 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 
-use App\Models\Ecommerce\Shop;
-use App\Models\Educational\Student;
+use App\Models\Ecommerce\{Shop, ShippingAddress, Employee};
+use App\Models\Educational\{Student, StudentParent};
 use App\Models\Educational\Teacher;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
+
 
 use Laravel\Sanctum\HasApiTokens;
 
@@ -111,11 +111,11 @@ class User extends Authenticatable
      */
     public function shop()
     {
-        return $this->hasOne(\App\Models\Ecommerce\Shop::class, 'user_id');
+        return $this->hasOne(Shop::class, 'user_id');
     }
     public function shops()
     {
-        return $this->hasMany(\App\Models\Ecommerce\Shop::class, 'user_id');
+        return $this->hasMany(Shop::class, 'user_id');
     }
 
 
@@ -125,7 +125,7 @@ class User extends Authenticatable
      */
     public function employeeShops()
     {
-        return $this->hasMany(\App\Models\Ecommerce\Employee::class, 'user_id');
+        return $this->hasMany(Employee::class, 'user_id');
     }
 
 
@@ -137,7 +137,7 @@ class User extends Authenticatable
 
     public function defaultShippingAddress()
     {
-        return $this->hasOne(\App\Models\Ecommerce\ShippingAddress::class)
+        return $this->hasOne(ShippingAddress::class)
             ->where('is_default', true);
     }
 }

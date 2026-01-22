@@ -4,21 +4,15 @@ namespace App\Http\Controllers\Educational\Student;
 
 use App\Http\Controllers\Controller;
 use App\Models\Educational\{
-    MajorPricing,
     StudentRegister,
     StudentPayment,
     Student,
     StudentEnrollment,
-    DegreeLevel,
-    Major,
     AcademicYear,
-    StudyShift,
-    Semester,
 };
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\Log;
 use App\Services\Notification\{NotificationService, TelegramFluent};
 
 
@@ -60,23 +54,15 @@ class StudentEnrollmentController extends Controller
 
 
 
- 
-    /**
-     * 🟢 ចុះឈ្មោះសិក្សា + វគ្គសិក្សា + បង់ប្រាក់ ក្នុងសំណើតែមួយ
-     */
     public function enrollWithPayment(Request $request)
     {
         $request->validate([
 
             'student_id' => 'required|exists:students,id',
             'tuition_fee' => 'required|numeric|min:0',
-
             'academic_year_id' => 'required|exists:academic_years,id',
-
-            // 🏷️ Major Pricing Info
             'major_pricing_id' => 'required|exists:major_pricings,id',
             'major_degree_level_id' => 'required|exists:major_degree_levels,id',
-
             'major_id' => 'nullable|exists:majors,id',
             'shift_id' => 'required|exists:study_shifts,id',
             'status',
@@ -87,15 +73,10 @@ class StudentEnrollmentController extends Controller
             'payment_method' => 'nullable',
         ]);
 
-
-
         $lastEnrollment = StudentEnrollment::where('student_id', $request->student_id)->orderBy('year_level', 'desc') ->first();
         $nextYear = $lastEnrollment ? ($lastEnrollment->year_level + 1) : 1;
-
         $year_level = min(max($nextYear, 1), 4);
 
-
-        // Prevent creating enrollment if already in final year
         if ($lastEnrollment && $lastEnrollment->year_level >= 4) {
             return response()->json([
                 'success' => false,
@@ -109,8 +90,6 @@ class StudentEnrollmentController extends Controller
             ], 400);
         }
 
-
-
         $generation_id = $lastEnrollment->generation_id ?? $request->generation_id;
 
         if (!$generation_id) {
@@ -122,11 +101,6 @@ class StudentEnrollmentController extends Controller
         DB::beginTransaction();
         try {
 
-
-            
-
-
-            // 🧾 ១. ចុះឈ្មោះសិក្សា
             $enrollment = StudentEnrollment::create([
                 'student_id' => $request->student_id,
                 'academic_year_id' => $request->academic_year_id,
@@ -140,13 +114,9 @@ class StudentEnrollmentController extends Controller
                 'status' => 'registered',
             ]);
 
-
-            // ❗ STOP IF ENROLLMENT FAILED
             if (!$enrollment || !$enrollment->id) {
                 throw new \Exception("❌ Enrollment failed — cannot create StudentRegister.");
             }
-            // 📘 ២. ចុះវគ្គសិក្សា
-
             $register = StudentRegister::create([
                 'student_id' => $request->student_id,
                 'student_enrollment_id' => $enrollment->id,
@@ -158,38 +128,65 @@ class StudentEnrollmentController extends Controller
             if (!$register) {
                 throw new \Exception("❌ Failed creating StudentRegister.");
             }
-
-
             // ❗ If enrollment creation failed → stop
             if (!$enrollment || !$enrollment->id) {
                 throw new \Exception('❌ Enrollment failed. Cannot create register.');
             }
-            
+
+
+
+            // 3. បង្កើត Payment (ចំណុចដែលខ្ញុំបន្ថែម) ✅
+            // if ($request->amount_paid > 0) {
+            //     \App\Models\Educational\StudentPayment::create([
+            //         'student_id' => $request->student_id,
+            //         'student_enrollment_id' => $enrollment->id,
+            //         'student_register_id' => $register->id,
+            //         'amount' => $request->amount_paid,
+            //         'payment_method_id' => $request->payment_method_id,
+            //         'paid_date' => now(),
+            //         'status' => 'paid',
+            //         // បងអាចថែម field ផ្សេងៗទៀតតាម table ជាក់ស្តែង
+            //     ]);
+
+            //     // Update status របស់ register បើបង់គ្រប់
+            //     if ($request->amount_paid >= $request->amount_due) {
+            //         $register->update(['status' => 'paid']);
+            //     } else {
+            //         $register->update(['status' => 'partial']);
+            //     }
+            // }
+
 
 
             DB::commit();
 
+            $enrollment->load(['academicYear', 'shift', 'generation', 'major', 'majorDegreeLevel']);
+
             return response()->json([
                 'success' => true,
-                'message' => '✅ ចុះឈ្មោះ + វគ្គសិក្សា + បង់ប្រាក់ បានជោគជ័យ!',
+                'message' => '  បានជោគជ័យ!',
+
                 'data' => [
-                    'enrollment' => $enrollment,
-                    'register' => $register,
+                    'academic_year' => $enrollment->academicYear->name, // កែមក camelCase
+                    'shift' => $enrollment->shift->name,
+
+                    // កែឈ្មោះ relation ឱ្យត្រូវនឹង Model (generation)
+                    'generation' => $enrollment->generation ? $enrollment->generation->name : 'N/A',
+
+                    'major' => $enrollment->major->name,
+
+                    // កែឈ្មោះ relation ឱ្យត្រូវនឹង Model (majorDegreeLevel)
+                    'degree' => $enrollment->majorDegreeLevel ? $enrollment->majorDegreeLevel->name : 'N/A',
+
                     'year_level' => $year_level,
                     'payment_status' => $request->amount_due <= $request->amount_paid ? 'paid' : 'partial',
                 ],
-           
+
+
+
             ]);
-
-
         } catch (\Exception $e) {
             DB::rollBack();
-
-            Log::error("❌ EnrollWithPayment FAILED", [
-                'msg' => $e->getMessage(),
-                'line' => $e->getLine(),
-                'file' => $e->getFile(),
-            ]);
 
             return response()->json([
                 'message' => '❌ មានបញ្ហា! មិនអាចបញ្ចូលទិន្នន័យបានទេ។',
@@ -200,15 +197,11 @@ class StudentEnrollmentController extends Controller
     }
 
 
- 
     public function history($studentId)
     {
         try {
             $student = Student::with([
-
-                // 🧩 Enrollments (ចុះឈ្មោះសិក្សា)
                 'enrollments' => function ($q) {
-
                     $q->with([
 
                         'shift:id,name_kh as name',
@@ -218,22 +211,14 @@ class StudentEnrollmentController extends Controller
                         'majorDegreeLevel.degreeLevel:id,name',
                         'majorDegreeLevel.major:id,name',
 
-
-
-                        // 🧩 Registers ក្នុង Enrollment នោះៗ
                         'registers' => function ($r) {
-                            
                             $r->with([
                                 'majorPricing',
                                 'payments' => function ($p) {
-                                    $p->orderBy('payment_date', 'desc')
-                                    
-                                        ->with('paymentMethod:id,name'); // ប្រសិនបើមានតារាង payment_methods
+                                    $p->orderBy('payment_date', 'desc')->with('paymentMethod:id,name');
                                 }
-
                             ]);
                         },
-
 
 
                     ]);
@@ -256,14 +241,12 @@ class StudentEnrollmentController extends Controller
                                         'balance',
                                         'payment_status',
                                         'payment_date'
-                                    ])
-                                    ->with('paymentMethod');
+                                ])->with('paymentMethod');
                             }
                         ]);
                 },
 
             ])->findOrFail($studentId);
-
 
 
             return response()->json([
@@ -287,22 +270,16 @@ class StudentEnrollmentController extends Controller
             'amount_paid' => 'required|numeric|min:0.01',
             'payment_method' => 'nullable|string|max:50',
             'receipt_image' => 'nullable|image|mimes:jpg,jpeg,png|max:2048', // 🖼️ រូបវិក្កយបត្រ
-
         ]);
 
         try {
             DB::beginTransaction();
-
-            // 🔹 ទាញព័ត៌មានវគ្គសិក្សា និងសិស្ស
             $register = StudentRegister::with(['student', 'majorPricing'])->findOrFail($request->student_register_id);
-            
             $student = $register->student;
             $pricing = $register->majorPricing;
             $user = $student->user; // ទាញយក User ដើម្បីទៅរក Wallet
-
             $amountDue = $pricing->final_fee ?? $register->tuition_fee;
 
-            // 🔹 ១. Logic បង់ប្រាក់តាម Wallet
             if ($request->payment_method === 'wallet') {
                 $wallet = $user->wallet;
 
@@ -364,11 +341,9 @@ class StudentEnrollmentController extends Controller
                 'balance' => max($balance, 0),
                 'payment_status' => $status,
                 'payment_method' => $request->payment_method ?? 'Cash',
-                'payment_method_id' => $request->payment_method_id ,
-
+                'payment_method_id' => $request->payment_method_id,
                 'transaction_ref' => 'PAY-' . strtoupper(uniqid()),
                 'payment_date' => Carbon::now(),
-
                 'created_by' => auth()->id(),
                 'receipt_image' => $receiptPath, // ✅ រូបវិក្កយបត្រ
 
@@ -376,18 +351,9 @@ class StudentEnrollmentController extends Controller
 
 
 
-    
-            DB::commit();
-            Log::info("💰 Payment success", [
-                'student_id' => $student->id,
-                'student_register_id' => $register->id,
-                'amount_paid' => $request->amount_paid,
-                'total_paid' => $newTotalPaid,
-                'balance' => $balance,
-                'status' => $status,
-            ]);
 
-            // 1. Telegram
+            DB::commit();
+
             TelegramFluent::make()
                 ->chat("7797068349")
                 ->title("💰 វិក្កយបត្របង់ប្រាក់ថ្មី{$payment->transaction_ref}")
@@ -455,13 +421,6 @@ class StudentEnrollmentController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
 
-            // 🔴 កត់ត្រាកំហុសក្នុង Log
-            Log::error('❌ Student payment failed', [
-                'error' => $e->getMessage(),
-                'request' => $request->all(),
-                'line' => $e->getLine(),
-                'file' => $e->getFile(),
-            ]);
 
             return response()->json([
                 'success' => false,
@@ -504,9 +463,7 @@ class StudentEnrollmentController extends Controller
         if (!$payment) {
             return response()->json(['success' => false, 'message' => 'រកមិនឃើញការបង់ប្រាក់នេះ'], 404);
         }
-
         try {
-            // បើមាន receipt image -> លុបពី storage ផងដែរ
             if ($payment->receipt_image && \Storage::disk('public')->exists($payment->receipt_image)) {
                 \Storage::disk('public')->delete($payment->receipt_image);
             }
@@ -573,10 +530,8 @@ class StudentEnrollmentController extends Controller
         ]);
 
         $enrollment = StudentEnrollment::findOrFail($enrollmentId);
-
         $enrollment->status = $request->status;
         $enrollment->save();
-
         return redirect()->back()->with('success', 'ប្តូរស្ថានភាពបានជោគជ័យ ✅');
     }
 }

@@ -1,0 +1,69 @@
+<?php
+
+namespace App\Http\Controllers\Permissions;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use Spatie\Permission\Models\Permission;
+use Inertia\Inertia;
+use Illuminate\Validation\Rule;
+
+class PermissionController extends Controller
+{
+    /**
+     * Display a listing of permissions.
+     */
+    public function index(Request $request)
+    {
+        $query = Permission::query()->orderBy('created_at', 'desc');
+
+        if ($request->filled('search')) {
+            $query->where('name', 'like', "%{$request->search}%");
+        }
+
+        return Inertia::render('Permissions/permissions', [
+            'permissions' => $query->paginate(15), // Pagination
+            'filters' => $request->only(['search'])
+        ]);
+    }
+
+    /**
+     * Store a newly created permission.
+     */
+    public function store(Request $request)
+    {
+        $request->validate([
+            'name' => 'required|string|unique:permissions,name|max:255',
+        ]);
+
+        Permission::create(['name' => $request->name]);
+
+        return redirect()->back()->with('success', 'Permission created successfully.');
+    }
+
+    /**
+     * Update the specified permission.
+     */
+    public function update(Request $request, $id)
+    {
+        $request->validate([
+            'name' => ['required', 'string', 'max:255', Rule::unique('permissions', 'name')->ignore($id)],
+        ]);
+
+        $permission = Permission::findOrFail($id);
+        $permission->update(['name' => $request->name]);
+
+        return redirect()->back()->with('success', 'Permission updated successfully.');
+    }
+
+    /**
+     * Remove the specified permission.
+     */
+    public function destroy($id)
+    {
+        $permission = Permission::findOrFail($id);
+        $permission->delete();
+
+        return redirect()->back()->with('success', 'Permission deleted successfully.');
+    }
+}

@@ -3,300 +3,167 @@
 <head>
 <meta charset="UTF-8">
 <style>
-    @page {
-        margin: 20px 30px;
-    }
-
+    @page { margin: 20px 40px; }
     body {
         font-family: 'Battambang', sans-serif;
-        font-size: 11px;
-        line-height: 1.4;
-        color: #333;
+        font-size: 12px;
+        line-height: 1.8;
+        color: #1a1a1a;
     }
-
-    /* Typography Utilities */
-    .muol { font-family: 'Moul', sans-serif; }
+    .muol { font-family: 'muol', sans-serif; }
     .bold { font-weight: bold; }
     .text-right { text-align: right; }
     .text-center { text-align: center; }
-    .text-uppercase { text-transform: uppercase; }
-    .text-primary { color: #0056b3; } /* University Blue */
-    .text-muted { color: #6c757d; }
-    
-    /* Layout Utilities */
+    .text-primary { color: #0056b3; }
     .w-100 { width: 100%; }
-    .w-50 { width: 50%; }
-    .mb-1 { margin-bottom: 5px; }
-    .mb-2 { margin-bottom: 10px; }
-    .mt-2 { margin-top: 10px; }
-    .mt-4 { margin-top: 20px; }
     
-    /* Header Section */
-    .header-nation {
-        line-height: 1.6;
-        margin-bottom: 20px;
-    }
+    /* Header Styles */
+    .nation-header { margin-bottom: 10px; line-height: 1.5; }
+    .brand-section { border-bottom: 2px solid #0056b3; padding-bottom: 10px; margin-bottom: 20px; }
 
-    .brand-section {
-        border-bottom: 2px solid #0056b3;
-        padding-bottom: 10px;
-        margin-bottom: 20px;
-    }
-
-    /* Info Cards (Student & Academic) */
-    .info-table {
-        width: 100%;
-        border-collapse: separate;
-        border-spacing: 0;
-        margin-bottom: 20px;
-    }
-    .info-box {
-        background-color: #f8f9fa;
-        border: 1px solid #e9ecef;
+    /* Container for Student & Academic Info */
+    .info-container {
+        border: 1px solid #0056b3;
         border-radius: 5px;
-        padding: 10px;
-        vertical-align: top;
+        margin-bottom: 20px;
+        background-color: #fcfdfe;
     }
-    .info-label {
-        color: #6c757d;
-        font-size: 10px;
-        margin-bottom: 2px;
+    .info-title {
+        background-color: #0056b3;
+        color: white;
+        padding: 5px 15px;
+        font-family: 'muol';
+        font-size: 11px;
     }
-    .info-value {
-        font-size: 12px;
-        font-weight: bold;
-        color: #000;
-        margin-bottom: 8px;
-    }
+    .info-content { padding: 10px; }
+    .dotted-underline { border-bottom: 1px dotted #888; padding: 0 5px; font-weight: bold; }
 
-    /* Main Data Table */
+    /* Table Styles */
     .styled-table {
         width: 100%;
         border-collapse: collapse;
-        margin: 25px 0;
-        font-size: 11px;
+        margin-top: 15px;
+    }
+    .styled-table thead tr { background-color: #0056b3; color: white; }
+    .styled-table th { padding: 8px; font-family: 'muol'; font-size: 11px; border: 1px solid #0056b3; }
+    .styled-table td { padding: 10px; border: 1px solid #ccc; text-align: center; }
 
-    }
-    .styled-table thead tr {
-        background-color: #0056b3;
-        color: #ffffff;
-    }
-    .styled-table th, .styled-table td {
-        padding: 10px 12px;
-        border-bottom: 1px solid #dddddd;
-    }
-    .styled-table tbody tr:nth-of-type(even) {
-        background-color: #f3f3f3;
-    }
-    .styled-table tbody tr:last-of-type {
-        border-bottom: 2px solid #0056b3;
-    }
-
-    /* Summary Section */
-    .summary-section {
-        width: 100%;
-        margin-top: 10px;
-    }
-    .total-box {
-        background-color: #e6f7ff;
+    .summary-box {
+        border: 1px solid #0056b3;
         padding: 10px;
-        border-radius: 4px;
-        border: 1px solid #b3e0ff;
-    }
-    .grand-total {
-        font-size: 14px;
-        color: #0056b3;
-        font-weight: bold;
-        border-top: 1px solid #b3e0ff;
-        padding-top: 5px;
-        margin-top: 5px;
-    }
-
-    /* Footer */
-    .footer {
-        margin-top: 40px;
-        font-size: 10px;
-        color: #888;
-        border-top: 1px solid #eee;
-        padding-top: 10px;
-    }
-
-    /* Helper for Barcode alignment */
-    .barcode-container {
-        margin-top: 5px;
+        background-color: #e6f7ff;
+        margin-top: 15px;
     }
 </style>
 </head>
 
 <body>
 
-    <div class="header-nation text-center">
-        <div class="muol" style="font-size:14px; color: #0056b3;">ព្រះរាជាណាចក្រកម្ពុជា</div>
-        <div class="muol" style="font-size:13px;">ជាតិ សាសនា ព្រះមហាក្សត្រ</div>
-        <div style="font-family: tacteng; font-size: 36px; color: #D4AF37; line-height: 0.5;">3</div>
+    <div class="nation-header text-center">
+        <div class="muol" style="font-size: 16px;">ព្រះរាជាណាចក្រកម្ពុជា</div>
+        <div class="muol" style="font-size: 14px;">ជាតិ សាសនា ព្រះមហាក្សត្រ</div>
+        <div style="font-family: tacteng; font-size: 30px; color: #D4AF37; margin-top: -10px;">3</div>
     </div>
 
     <table class="w-100 brand-section">
         <tr>
-            <td width="60%" style="vertical-align: bottom;">
+            <td width="60%">
                 <table>
                     <tr>
-                        <td><img src="{{ public_path('logo.png') }}" width="65" style="margin-right: 10px;"></td>
-                        <td>
-                            <div class="muol text-primary" style="font-size:16px;">សាកលវិទ្យាល័យជាតិមានជ័យ</div>
-                            <div style="font-size: 10px; color: #555;">National University of Meanchey</div>
+                        <td><img src="{{ public_path('logo.png') }}" width="70"></td>
+                        <td style="padding-left: 10px;">
+                            <div class="muol text-primary" style="font-size: 16px;">សាកលវិទ្យាល័យជាតិមានជ័យ</div>
+                            <div style="font-size: 11px;">NATIONAL UNIVERSITY OF MEANCHEY</div>
                         </td>
                     </tr>
                 </table>
             </td>
-            <td width="40%" class="text-right" style="vertical-align: bottom;">
-                <div class="muol" style="font-size: 16px; margin-bottom: 5px;">វិក្កយបត្របង់ប្រាក់</div>
-                <div class="text-uppercase" style="font-size: 10px; letter-spacing: 1px; color: #777;">Transaction History Report</div>
+            <td width="40%" class="text-right">
+                <div class="muol" style="font-size: 18px; color: #0056b3;">វិក្កយបត្របង់ប្រាក់</div>
+                <div style="font-size: 11px; font-style: italic;">កាលបរិច្ឆេទ៖ {{ date('d / m / Y') }}</div>
             </td>
         </tr>
     </table>
 
-    @php
-        $reg = $payments->first()->register ?? null;
-    @endphp
-
-    <table class="info-table">
-        <tr>
-            <td width="48%" class="info-box">
-                <div style="border-bottom: 1px solid #ddd; margin-bottom: 8px; padding-bottom: 4px;">
-                    <span class="bold text-primary">ព័ត៌មានសិស្ស / Student Info</span>
-                </div>
-                
-                <table width="100%">
-                    <tr>
-                        <td>
-                            <div class="info-label">ឈ្មោះសិស្ស / Name</div>
-                            <div class="info-value muol" style="font-size: 11px;">{{ $student->userInformation->full_name_kh ?? 'N/A' }}</div>
-                            <div class="info-label">លេខសម្គាល់ / ID</div>
-                            <div class="info-value"> {{ $student->code ?? 'N/A' }}</div>
-
-                                                                                                <barcode code="{{ $student->code }}" type="C128A" size="0.7" height="0.5"  />
-
-
-                        </td>
-                        <td class="text-right" style="vertical-align: top;">
-                            <div class="barcode-container">
-                                <barcode code="{{ $student->code ?? ''}}" type="C128" size="0.8" height="0.6" text="false" />
-                            </div>
-                        </td>
-                    </tr>
-                </table>
-            </td>
-
-            <td width="4%"></td> <td width="48%" class="info-box">
-                <div style="border-bottom: 1px solid #ddd; margin-bottom: 8px; padding-bottom: 4px;">
-                    <span class="bold text-primary">ព័ត៌មានសិក្សា / Academic Info</span>
-                </div>
-                
-                <table width="100%">
-                    <tr>
-                        <td width="50%">
-                            <div class="info-label">ជំនាញ / Major</div>
-                            <div class="info-value">{{ $reg?->majorPricing?->majorDegreeLevel?->major?->name ?? '-' }}</div>
-                            
-                            <div class="info-label">កម្រិត / Degree</div>
-                            <div class="info-value">{{ $reg?->majorPricing?->majorDegreeLevel?->degreeLevel?->name ?? '-' }}</div>
-                        </td>
-                        <td width="50%">
-                            <div class="info-label">ឆ្នាំសិក្សា / Academic Year</div>
-                            <div class="info-value">{{ $reg?->majorPricing?->academicYear?->name ?? '-' }}</div>
-
-                            <div class="info-label">មហាវិទ្យាល័យ / Faculty</div>
-                            <div class="info-value">{{ $reg?->majorPricing?->majorDegreeLevel?->major?->department?->faculty?->name ?? '-' }}</div>
-                        </td>
-                    </tr>
-                </table>
-            </td>
-        </tr>
-    </table>
+    <div class="info-container">
+        <div class="info-title">ព័ត៌មានបេក្ខជន និងការសិក្សា / CANDIDATE INFO</div>
+        <div class="info-content">
+            <table width="100%">
+                <tr>
+                    <td width="60%">
+                        ឈ្មោះសិស្ស៖ <span class="muol dotted-underline">{{ $student->userInformation->full_name_kh ?? '................' }}</span>
+                        ភេទ៖ <span class="dotted-underline">{{ $student->userInformation->gender ?? '....' }}</span>
+                    </td>
+                    <td width="40%" class="text-right">
+                        លេខសម្គាល់៖ <span class="bold text-primary">{{ $student->code ?? 'N/A' }}</span>
+                    </td>
+                </tr>
+                <tr style="margin-top: 5px;">
+                    <td colspan="2">
+                        កម្រិតសិក្សា៖ <span class="dotted-underline">{{ $payments->first()->register->majorPricing->majorDegreeLevel->degreeLevel->name ?? '........' }}</span>
+                        ជំនាញ៖ <span class="dotted-underline">{{ $payments->first()->register->majorPricing->majorDegreeLevel->major->name ?? '........' }}</span>
+                        ឆ្នាំសិក្សា៖ <span class="dotted-underline">{{ $payments->first()->register->majorPricing->academicYear->name ?? '........' }}</span>
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </div>
 
     <table class="styled-table">
         <thead>
-            <tr >
-                <th class="text-center" width="5%">No.</th>
-                <th width="15%">កាលបរិច្ឆេទ<br><small>Date</small></th>
-                <th width="20%">បរិយាយ<br><small>Description</small></th>
-                <th width="15%">វិធីសាស្ត្រ<br><small>Method</small></th>
-                <th class="text-right" width="15%">តម្លៃត្រូវបង់<br><small>Due</small></th>
-                <th class="text-right" width="15%">បានបង់<br><small>Paid</small></th>
-                <th class="text-right" width="15%">នៅសល់<br><small>Balance</small></th>
+            <tr>
+                <th>ល.រ</th>
+                <th>កាលបរិច្ឆេទ</th>
+                <th>បរិយាយ</th>
+                <th>តម្លៃត្រូវបង់</th>
+                <th>បានបង់</th>
+                <th>នៅសល់</th>
             </tr>
         </thead>
         <tbody>
-            @php 
-                $total_due = 0;
-                $total_paid = 0;
-                $total_balance = 0;
-            @endphp
-
+            @php $total_paid = 0; $last_balance = 0; @endphp
             @foreach ($payments as $index => $p)
-                @php
-                    $total_due += $p->amount_due;
-                    $total_paid += $p->amount_paid;
-                    // Usually balance isn't summed up in a ledger, but we take the latest. 
-                    // However, based on your logic:
-                    $total_balance = $p->balance; 
+                @php 
+                    $total_paid += $p->amount_paid; 
+                    $last_balance = $p->balance;
                 @endphp
                 <tr>
-                    <td class="text-center">{{ $index + 1 }}</td>
-                    <td>{{ \Carbon\Carbon::parse($p->payment_date)->format('d-M-Y') }}</td>
-                    <td>
-                        <span class="bold">Tuition Fee</span><br>
-                        <span class="text-muted" style="font-size:9px;">{{ $p->transaction_ref ?? '-' }}</span>
+                    <td>{{ $index + 1 }}</td>
+                    <td>{{ \Carbon\Carbon::parse($p->payment_date)->format('d/m/Y') }}</td>
+                    <td style="text-align: left;">
+                        <span class="bold">បង់ថ្លៃសិក្សា</span><br>
+                        <small class="text-primary">{{ $p->transaction_ref ?? '-' }}</small>
                     </td>
-
-                    <td>
-                        {{ $p->payment_method ?? 'Cash' }} <br>
-
-                        <span style="font-size:9px; color: {{ $p->payment_status == 'paid' ? 'green' : 'orange' }}">
-                            ({{ ucfirst($p->payment_status) }})
-                        </span>
-
-                                                    ({{ ucfirst($p->verify_status) }})
-
-
-                        
-                    </td>
-
-
-
                     <td class="text-right">${{ number_format($p->amount_due, 2) }}</td>
                     <td class="text-right bold text-primary">${{ number_format($p->amount_paid, 2) }}</td>
-                    <td class="text-right text-muted">${{ number_format($p->balance, 2) }}</td>
+                    <td class="text-right" style="color: #dc3545;">${{ number_format($p->balance, 2) }}</td>
                 </tr>
             @endforeach
         </tbody>
     </table>
 
-    <table class="w-100" style="margin-top: 10px;">
+    <table width="100%">
         <tr>
-            <td width="60%" style="vertical-align: top;">
-                <p style="font-size: 10px; color: #666;">
-                    <strong>Note:</strong><br>
-                    - សូមរក្សាវិក្កយបត្រនេះទុកជាឯកសារយោង។<br>
-                    - Please keep this invoice for your reference.<br>
-                    - Generated by: <span class="text-primary">{{ Auth::user()->name ?? 'System' }}</span> on {{ now()->format('d/m/Y h:i A') }}
-                </p>
+            <td width="60%" style="vertical-align: top; padding-top: 15px;">
+                <div style="font-size: 11px; line-height: 1.6;">
+                    <span class="muol" style="text-decoration: underline;">សម្គាល់៖</span><br>
+                    - សូមរក្សាវិក្កយបត្រនេះទុក ដើម្បីផ្ទៀងផ្ទាត់នៅពេលចាំបាច់។<br>
+                    - បង្កើតដោយ៖ <span class="bold">{{ Auth::user()->name ?? 'ប្រព័ន្ធគ្រប់គ្រង' }}</span> នៅថ្ងៃទី {{ now()->format('d/m/Y H:i') }}
+                </div>
             </td>
-
             <td width="40%">
-                <div class="total-box">
+                <div class="summary-box">
                     <table width="100%">
                         <tr>
-                            <td class="text-right">ទឹកប្រាក់បានបង់សរុប (Total Paid):</td>
-                            <td class="text-right bold" style="font-size: 12px;">${{ number_format($total_paid, 2) }}</td>
+                            <td>បានបង់សរុប៖</td>
+                            <td class="text-right bold" style="font-size: 14px;">${{ number_format($total_paid, 2) }}</td>
                         </tr>
                         <tr>
-                            <td class="text-right">ទឹកប្រាក់នៅសល់ (Balance):</td>
-                            <td class="text-right" style="color: #dc3545;">${{ number_format($total_balance, 2) }}</td>
+                            <td>ប្រាក់នៅសល់៖</td>
+                            <td class="text-right bold" style="color: #dc3545;">${{ number_format($last_balance, 2) }}</td>
                         </tr>
                         <tr>
-                            <td colspan="2"><div class="grand-total text-center">THANK YOU</div></td>
+                            <td colspan="2" class="text-center muol" style="border-top: 1px solid #0056b3; padding-top: 5px; margin-top: 5px;">សូមអរគុណ!</td>
                         </tr>
                     </table>
                 </div>
@@ -304,18 +171,32 @@
         </tr>
     </table>
 
-    <table class="w-100" style="margin-top: 50px; text-align: center;">
+    <table class="w-100" style="margin-top: 60px;">
         <tr>
-            <td width="33%">
-                <div class="bold mb-2">បេឡាករ / Cashier</div>
-                <br><br><br>
-                <div style="border-top: 1px dotted #ccc; width: 60%; margin: 0 auto;"></div>
+            <td width="40%">
+                <div class="muol">បេឡាករ</div>
+                <div style="font-size: 11px; font-style: italic;">(ហត្ថលេខា និងឈ្មោះ)</div>
+                <div style="margin-top: 70px;">..................................</div>
             </td>
-            <td width="33%"></td>
-            <td width="33%">
-                <div class="bold mb-2">សិស្ស / Student</div>
-                <br><br><br>
-                <div style="border-top: 1px dotted #ccc; width: 60%; margin: 0 auto;"></div>
+            
+
+        <td width="20%">
+    <div class="text-center">
+        @if($student && $student->code)
+            {{-- ប្រើ Tag barcode ជាមួយ type="QR" --}}
+            <barcode code="{{ url('/verify-invoice/'.$student->code) }}" type="QR" size="1.2" error="M" />
+            <div style="font-size: 9px; margin-top: 5px;">ស្កេនដើម្បីផ្ទៀងផ្ទាត់</div>
+        @else
+            <div style="font-size: 9px; color: red;">មិនមានទិន្នន័យ</div>
+        @endif
+    </div>
+</td>
+
+
+            <td width="40%">
+                <div class="muol">សាមីខ្លួន / សិស្ស</div>
+                <div style="font-size: 11px; font-style: italic;">(ហត្ថលេខា និងឈ្មោះ)</div>
+                <div style="margin-top: 70px;">..................................</div>
             </td>
         </tr>
     </table>

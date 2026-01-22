@@ -11,9 +11,7 @@ use Illuminate\Support\Facades\Log;
 
 class NotificationController extends Controller
 {
-    /**
-     * 📌 GET /api/notifications
-     */
+ 
     public function index()
     {
         try {
@@ -21,7 +19,7 @@ class NotificationController extends Controller
             $items = UserNotification::with('notification')
                 ->where('user_id', $userId)
                 ->latest()
-                ->take(10) // 👉 Limit 10 results
+                ->take(10) 
                 ->get()
                 ->map(function ($n) {
                     $notif = $n->notification;
@@ -61,18 +59,12 @@ class NotificationController extends Controller
     }
     
 
-
-
-    /**
-     * 📌 POST /api/notifications/{id}/read
-     */
     public function markRead($id)
     {
         try {
             UserNotification::where('id', $id)
                 ->where('user_id', Auth::id())
                 ->update(['is_read' => true]);
-
             return response()->json(['success' => true]);
         } catch (\Exception $e) {
             Log::error("❌ NotificationController@markRead failed", [

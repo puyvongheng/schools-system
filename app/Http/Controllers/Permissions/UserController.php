@@ -3,85 +3,78 @@
 namespace App\Http\Controllers\Permissions;
 
 use App\Http\Controllers\Controller;
-
-use Inertia\Inertia;
 use App\Models\User;
 use Spatie\Permission\Models\Role;
 use Illuminate\Http\Request;
-
-
+use Inertia\Inertia;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
-    // List users page
-    public function page_index()
-    {
-        return Inertia::render('Permissions/User_role');
-    }
-
-    // Page to edit a user's roles
-    public function edit_roles_page($id)
-    {
-        return Inertia::render('Users/EditRoles', ['user_id' => $id]);
-    }
-
+    /**
+     * Display a listing of the resource.
+     */
     public function index(Request $request)
     {
-        $query = User::select('id', 'name', 'email', 'created_at') // រើសតែ field ចាំបាច់
-            ->with(['roles' => function ($q) {
-                $q->select('roles.id', 'roles.name'); // យកតែ id, name របស់ Role
-            }]);
+        $query = User::with('roles:id,name');
 
-        // 🔍 មុខងារ Search
+        // 1. 🔍 Search Logic (រក្សាទុកដដែល)
         if ($request->filled('search')) {
-            $query->where(function ($q) use ($request) {
-                $q->where('name', 'like', "%{$request->search}%")
-                    ->orWhere('email', 'like', "%{$request->search}%");
+            $term = $request->search;
+            $query->where(function ($q) use ($term) {
+                $q->where('name', 'like', "%{$term}%")
+                    ->orWhere('email', 'like', "%{$term}%");
             });
         }
 
-        // ↕️ មុខងារ Sorting
-        $sortField = $request->input('sort_field', 'id');
-        $sortOrder = $request->input('sort_order', 'desc');
-        $query->orderBy($sortField, $sortOrder);
+        // 2. 🛡️ Filter by Role (បន្ថែមថ្មី)
+        if ($request->filled('role_filter')) {
+            $roleIds = $request->role_filter; // ឥឡូវវាជា Array [1, 2]
 
-        // 📄 ធ្វើ Pagination
-        $users = $query->paginate($request->input('per_page', 10));
+            // ប្រើ whereIn ដើម្បីឆែកមើលថា User មាន Role ណាមួយក្នុងចំណោម Role ដែលបានរើស
+            $query->whereHas('roles', function ($q) use ($roleIds) {
+                // ប្រាកដថា $roleIds ជា array (ដើម្បីសុវត្ថិភាព)
+                $ids = is_array($roleIds) ? $roleIds : [$roleIds];
+                $q->whereIn('id', $ids);
+            });
+        }
 
-        // ✨ លុប Pivot data ចេញឱ្យស្អាត (Clean JSON)
-        $users->getCollection()->transform(function ($user) {
-            $user->roles->makeHidden('pivot');
-            return $user;
+        // 3. ↕️ Sorting Logic (បន្ថែមថ្មី)
+        $sortField = $request->input('sort_field', 'id'); // Default sort by ID
+        $sortOrder = $request->input('sort_order'); // យកតម្លៃពី Request សិន
+
+        $sortOrder = in_array($sortOrder, ['asc', 'desc']) ? $sortOrder : 'desc';
+        // ការពារកុំឱ្យ sort field ខុសពី column ដែលមាន
+        $allowedSorts = ['id', 'name', 'email', 'created_at'];
+        if (in_array($sortField, $allowedSorts)) {
+            $query->orderBy($sortField, $sortOrder);
+        } else {
+            $query->orderBy('id', 'desc');
+        }
+
+        // 4. Pagination
+        $users = $query->paginate(10)->through(function ($user) {
+            return [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'created_at' => $user->created_at,
+                'roles' => $user->roles->map(fn($r) => ['id' => $r->id, 'name' => $r->name]),
+            ];
         });
 
-        return response()->json($users);
-    }
-
-    
-
-    // API: list all roles
-    public function roles()
-    {
-        return Role::all();
-    }
-
-    // API: update roles for a user
-    public function updateRoles(Request $request, $id)
-    {
-        $request->validate([
-            'roles' => 'array',
-        ]);
-        $user = User::findOrFail($id);
-        $user->syncRoles($request->roles);
-        return response()->json([
-            'success' => true,
-            'user' => $user->load('roles')
+        return Inertia::render('Permissions/User_role', [
+            'users' => $users,
+            'allRoles' => Role::select('id', 'name')->get(),
+            // បញ្ជូន State ត្រឡប់ទៅ Vue វិញ ដើម្បីកុំឱ្យបាត់ពេល Refresh
+            'filters' => $request->only(['search', 'role_filter', 'sort_field', 'sort_order']),
         ]);
     }
 
-
-
-    // API: create user
+    /**
+     * Store a newly created resource in storage.
+     */
     public function store(Request $request)
     {
         $request->validate([
@@ -90,21 +83,46 @@ class UserController extends Controller
             'password' => 'required|string|min:6',
             'roles' => 'array',
         ]);
+
         $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
-            'password' => $request->password, // hashed automatically in User model
+            'password' => Hash::make($request->password),
         ]);
-        // Assign roles if provided
+
         if (!empty($request->roles)) {
-            $user->assignRole($request->roles);
+            $user->syncRoles($request->roles);
         }
-        return response()->json([
-            'success' => true,
-            'user' => $user->load('roles')
-        ], 201);
+
+        // Redirect back with Success Message
+        return redirect()->back()->with('success', 'User created successfully.');
     }
 
+    /**
+     * Update roles specifically.
+     */
+    public function updateRoles(Request $request, User $user)
+    {
+        $request->validate([
+            'roles' => 'array'
+        ]);
 
+        $user->syncRoles($request->roles);
 
+        return redirect()->back()->with('success', 'Roles updated successfully.');
+    }
+
+    /**
+     * Remove the specified resource from storage.
+     */
+    public function destroy(User $user)
+    {
+        if ($user->id === auth()->id()) {
+            return redirect()->back()->with('error', 'Cannot delete yourself!');
+        }
+
+        $user->delete();
+
+        return redirect()->back()->with('success', 'User deleted successfully.');
+    }
 }

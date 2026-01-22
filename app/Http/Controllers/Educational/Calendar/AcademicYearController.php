@@ -6,31 +6,26 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Educational\AcademicYear;
 use Inertia\Inertia;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Database\Eloquent\Builder;
 
 class AcademicYearController extends Controller
 {
     public function index(Request $request)
     {
-        $user = Auth::user();
-        $schoolId = $user->teacher?->school_id;
+        $query = AcademicYear::query();
 
-
-        // 2. Build Query
-        $query = AcademicYear::query()
-            ->where('school_id', $schoolId);
-        // 3. Search
+        // Search
         if ($request->input('search')) {
             $search = $request->input('search');
             $query->where(function (Builder $q) use ($search) {
-                $q->where('name', 'like', "%{$search}%");
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('generations', 'like', "%{$search}%");
             });
         }
 
-
+        // Sorting
         if ($request->filled('sort_field') && $request->filled('sort_order')) {
-            $allowedSorts = ['name', 'generations', 'start_date', 'end_date', 'created_at'];
+            $allowedSorts = ['name', 'generations', 'start_date', 'end_date', 'created_at', 'status'];
 
             $field = in_array($request->sort_field, $allowedSorts)
                 ? $request->sort_field
@@ -40,16 +35,12 @@ class AcademicYearController extends Controller
 
             $query->orderBy($field, $order);
         } else {
-            // Default sorting
             $query->orderBy('created_at', 'desc');
         }
 
-
-        // 4. Pagination
-        $academicYears = $query->latest()
+        $academicYears = $query
             ->paginate(10)
             ->withQueryString();
-
 
         return Inertia::render('Educational/academicyears/Index', [
             'academicYears' => $academicYears,
@@ -59,18 +50,15 @@ class AcademicYearController extends Controller
 
     public function store(Request $request)
     {
-        $user = Auth::user();
-        $schoolId = $user->teacher?->school_id;
-
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'start_date' => 'required|date',
-            'end_date' => 'required|date|after_or_equal:start_date',
+            'name'        => 'required|string|max:255',
+            'start_date'  => 'required|date',
+            'end_date'    => 'required|date|after_or_equal:start_date',
             'generations' => 'required|integer|min:1',
-
         ]);
 
-        $validated['school_id'] = $schoolId;
+        // default status true
+        $validated['status'] = true;
 
         AcademicYear::create($validated);
 
@@ -82,10 +70,10 @@ class AcademicYearController extends Controller
         $academicYear = AcademicYear::findOrFail($id);
 
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
+            'name'        => 'required|string|max:255',
             'generations' => 'required|integer|min:1',
-            'start_date' => 'required|date',
-            'end_date' => 'required|date|after_or_equal:start_date',
+            'start_date'  => 'required|date',
+            'end_date'    => 'required|date|after_or_equal:start_date',
         ]);
 
         $academicYear->update($validated);
@@ -99,5 +87,19 @@ class AcademicYearController extends Controller
         $academicYear->delete();
 
         return redirect()->back()->with('success', 'Academic Year deleted successfully.');
+    }
+
+    // ✅ STATUS UPDATE
+    public function updateStatus(Request $request, $id)
+    {
+        $request->validate([
+            'status' => 'required|boolean',
+        ]);
+
+        $academicYear = AcademicYear::findOrFail($id);
+        $academicYear->status = $request->status;
+        $academicYear->save();
+
+        return redirect()->back()->with('success', 'Status updated successfully.');
     }
 }

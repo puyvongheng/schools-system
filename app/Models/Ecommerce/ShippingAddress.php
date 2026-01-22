@@ -2,8 +2,10 @@
 
 namespace App\Models\Ecommerce;
 
+use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+
 
 class ShippingAddress extends Model
 {
@@ -19,13 +21,13 @@ class ShippingAddress extends Model
         'state',
         'postal_code',
         'country',
-        'is_default', // <-- Add this
+        'is_default',
 
 
     ];
 
     protected $casts = [
-        'is_default' => 'boolean',   // <-- Ensure true/false when returned as JSON
+        'is_default' => 'boolean',
     ];
 
 
@@ -49,17 +51,12 @@ class ShippingAddress extends Model
     }
 
 
-    /**
-     * The user who owns this shipping address
-     */
+
     public function user()
     {
-        return $this->belongsTo(\App\Models\User::class);
+        return $this->belongsTo(User::class);
     }
 
-    /**
-     * Orders associated with this shipping address
-     */
     public function orders()
     {
         return $this->hasMany(Order::class);

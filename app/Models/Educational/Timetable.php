@@ -11,17 +11,21 @@ class Timetable extends Model
     protected $table = 'timetables';
 
     protected $fillable = [
-        'academic_year_id',
-        'major_degree_level_id',
         'time_slots_id',
         'shift_id',
+
+
+        'academic_year_id',
+        'generation_id',
+        'semester_id',
+        'year_level',
+        'batch',
+
+
+        'teacher_id',
+        'major_degree_level_id',
         'subject_id',
         'room_id',
-        'teacher_id',
-        'semester_id',
-        'batch',
-        'year_level',
-        'generation_id'
     ];
 
     public function timeSlot()
@@ -42,7 +46,7 @@ class Timetable extends Model
 
     public function subject()
     {
-        return $this->belongsTo(\App\Models\Educational\Subject::class, 'subject_id');
+        return $this->belongsTo(Subject::class, 'subject_id');
     }
 
     public function academicYear()
@@ -52,7 +56,7 @@ class Timetable extends Model
 
     public function generation()
     {
-        return $this->belongsTo(\App\Models\Educational\AcademicYear::class, 'generation_id');
+        return $this->belongsTo(AcademicYear::class, 'generation_id');
     }
 
 

@@ -11,7 +11,6 @@ class TimeSlot extends Model
 
     protected $fillable = [
         'shift_id',
-        'school_id',
         'slot_type',
         'label',
         'session_time_start',
@@ -40,10 +39,7 @@ class TimeSlot extends Model
         return $this->belongsTo(StudyShift::class, 'shift_id');
     }
 
-    public function school()
-    {
-        return $this->belongsTo(School::class, 'school_id');
-    }
+
 
     public function teachers()
     {

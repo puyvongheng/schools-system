@@ -5,6 +5,15 @@ use App\Http\Controllers\Ecommerce\ProductController;
 use Inertia\Inertia;
 
 
+Route::middleware(['auth'])->prefix('admin')->group(function () {
+    Route::get('/products', [App\Http\Controllers\Ecommerce\Admin\ProductController::class, 'index'])
+        ->name('admin.products.index');
+    Route::get('/products/{id}', [App\Http\Controllers\Ecommerce\Admin\ProductController::class, 'show'])
+        ->name('admin.products.show');
+});
+
+
+
 // Create product page
 Route::get('/products/create', function () {
     return Inertia::render('Ecommerce/Product/Create');
@@ -86,7 +95,7 @@ Route::middleware(['auth'])->group(function () {
 
 
 
-Route::get('/myproduct', [ProductController::class, 'myProduct']);
+Route::get('/myproductss', [ProductController::class, 'myProduct']);
 Route::get('/myproduct/{id}', [ProductController::class, 'myProductDetail']);
 
 
@@ -149,8 +158,9 @@ Route::get('/Banner', function () {
 });
 
 Route::prefix('slideshows')->group(function () {
+    Route::get('/', [ShopSlideshowController::class, 'index']);
+
     Route::post('/reorder', [ShopSlideshowController::class, 'reorder'])->name('slideshows.reorder');
-    Route::get('/{feature_id}', [ShopSlideshowController::class, 'index']);
     Route::post('/', [ShopSlideshowController::class, 'store']);
     Route::post('/{id}', [ShopSlideshowController::class, 'update']);
     Route::delete('/{id}', [ShopSlideshowController::class, 'destroy']);

@@ -20,13 +20,11 @@ class ShipmentStatusLog extends Model
         'time_at' => 'datetime',
     ];
 
-    // Parent shipment
     public function shipment()
     {
         return $this->belongsTo(OrderShipment::class, 'order_shipment_id');
     }
 
-    // Status of this log
     public function shippingStatus()
     {
         return $this->belongsTo(ShippingStatus::class);

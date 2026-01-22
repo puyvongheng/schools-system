@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 use Illuminate\Support\Facades\Cache;
+use DateTimeInterface;
 
 
 
@@ -16,16 +17,20 @@ class AcademicYear extends Model
 
     protected $fillable = [
         'name',
-        'start_date',
         'generations',
+        'start_date',
         'end_date',
-        'school_id',
+        'status', // ✅ add this
+
     ];
 
     protected $casts = [
         'start_date' => 'date',
         'end_date' => 'date',
+        'status'     => 'boolean', // ✅ important
+
     ];
+
 
     public static function currentYear()
     {

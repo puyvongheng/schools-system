@@ -15,9 +15,7 @@ class ProductVariantImage extends Model
         'is_primary',
     ];
 
-    /**
-     * The product variant this image belongs to
-     */
+
     public function productVariant()
     {
         return $this->belongsTo(ProductVariant::class);

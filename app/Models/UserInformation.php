@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use App\Models\Educational\{StudentParent, Teacher, Student};
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Http\UploadedFile; // បន្ថែម Class នេះ
+use Illuminate\Http\UploadedFile;
+
 class UserInformation extends Model
 {
     use HasFactory;
@@ -20,7 +22,6 @@ class UserInformation extends Model
         'dob',
         'avatar',
         'cover',
-        'contact_id',
         'birth_address_id',
         'current_address_id',
         'user_id',
@@ -39,11 +40,6 @@ class UserInformation extends Model
         return "{$this->first_name} {$this->last_name}";
     }
 
-
-    public function contact()
-    {
-        return $this->belongsTo(Contact::class, 'contact_id');
-    }
 
     public function birthAddress()
     {
@@ -67,12 +63,12 @@ class UserInformation extends Model
 
     public function student()
     {
-        return $this->hasOne(\App\Models\Educational\Student::class, 'user_information_id');
+        return $this->hasOne(Student::class, 'user_information_id');
     }
 
     public function teacher()
     {
-        return $this->hasOne(\App\Models\Educational\Teacher::class, 'user_information_id');
+        return $this->hasOne(Teacher::class, 'user_information_id');
     }
 
     public static function createForUser(?int $userId, array $data)
@@ -184,8 +180,8 @@ class UserInformation extends Model
                 continue;
             }
 
+            
             $value = $data[$field];
-
             if (is_numeric($value)) {
                 // Existing address ID
                 $this->{$field . '_id'} = (int) $value;
@@ -193,12 +189,8 @@ class UserInformation extends Model
                 // Create a new address record from string input
                 $address = Address::firstOrCreate([
                     'name' => trim($value),
-
-
-
                     'address_line1' => trim($value),
                     'country' => 'Cambodia', // optional default
-                    'is_default' => false,
                 ]);
                 $this->{$field . '_id'} = $address->id;
             } elseif (is_null($value)) {

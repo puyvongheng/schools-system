@@ -2,8 +2,10 @@
 
 namespace App\Models\Ecommerce;
 
+use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+
 
 class Cart extends Model
 {
@@ -11,7 +13,6 @@ class Cart extends Model
 
     protected $fillable = [
         'user_id',
-        // 'session_id',
     ];
 
     public function items()
@@ -21,18 +22,15 @@ class Cart extends Model
 
     public function user()
     {
-        return $this->belongsTo(\App\Models\User::class);
+        return $this->belongsTo(User::class);
     }
 
-    /** Load cart by user OR session */
     public static function getCurrentCart()
     {
         $userId = auth()->id();
-        // $sessionId = session()->getId();
 
         return static::firstOrCreate([
             'user_id' => $userId,
-            // 'session_id' => $userId ? null : $sessionId,
         ]);
     }
 }

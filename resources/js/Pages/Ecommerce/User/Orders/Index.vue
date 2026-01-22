@@ -1,11 +1,8 @@
 <template>
-    <AuthenticatedLayout>
-ddddddddd
+   <AuthenticatedLayout>
         <div class="orders-container">
             <!-- 🏷️ PAGE HEADER -->
-            <div class="page-header">
-                <h2 class="title">My Orders</h2>
-            </div>
+
 
             <!-- 📑 STATUS TABS -->
             <a-tabs v-model:activeKey="activeTab" class="custom-tabs" @change="filterOrders">
@@ -27,11 +24,10 @@ ddddddddd
             <!-- 📭 EMPTY STATE -->
             <div v-else-if="filteredOrders.length === 0" class="empty-state">
                 <a-empty 
-                    image="https://gw.alipayobjects.com/zos/antfincdn/ZHrcdLPrvN/empty.svg"
-                    :image-style="{ height: '120px' }"
+
                 >
                     <template #description>
-                        <span class="text-gray-500">No orders found in this tab</span>
+                       No orders found in this tab
                     </template>
                     <Link href="/products">
                         <a-button type="primary">Go Shopping</a-button>
@@ -205,14 +201,12 @@ ddddddddd
     /* 📭 EMPTY STATE */
     .empty-state {
         padding: 60px 0;
-        text-align: center;
-        background: #fff;
+       text-align: center;
         border-radius: 12px;
     }
 
     /* 📦 ORDER CARD */
-    .order-card {
-        background: #ffffff;
+   .order-card {
         border-radius: 12px;
         box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
         margin-bottom: 20px;
@@ -266,7 +260,9 @@ ddddddddd
         transition: background 0.2s;
     }
     .item-row:last-child { border-bottom: none; }
-    .item-row:hover { background: #fafafa; }
+    .item-row:hover {
+        background: #6C6C6C53;
+    }
 
     .img-wrapper {
         width: 70px;
@@ -302,9 +298,7 @@ ddddddddd
     }
 
     .variant-badge {
-        font-size: 12px;
-        color: #888;
-        background: #f5f5f5;
+       font-size: 12px;
         padding: 2px 6px;
         border-radius: 4px;
     }

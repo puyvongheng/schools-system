@@ -17,22 +17,10 @@ class Subject extends Model
         'name',
         'major_id',
         'credit',
-        'tuition_per_credit',
     ];
 
     public function major()
     {
         return $this->belongsTo(Major::class);
     }
-
-
-    public function scopeBySchool($query, $schoolId)
-    {
-        return $query->whereHas('major.department.faculty', function ($q) use ($schoolId) {
-            $q->where('school_id', $schoolId);
-        });
-    }
-
-
-
 }

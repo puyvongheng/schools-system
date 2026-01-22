@@ -4,7 +4,6 @@ namespace App\Models\Educational;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-
 class StudyShift extends Model
 {
     use HasFactory;

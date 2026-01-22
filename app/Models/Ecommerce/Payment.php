@@ -17,25 +17,16 @@ class Payment extends Model
         'payment_method_id',
     ];
 
-    /**
-     * The order this payment belongs to
-     */
     public function order()
     {
         return $this->belongsTo(Order::class);
     }
 
-    /**
-     * The payment method used
-     */
     public function paymentMethod()
     {
         return $this->belongsTo(PaymentMethod::class);
     }
 
-    /**
-     * Transactions related to this payment
-     */
     public function transactions()
     {
         return $this->hasMany(Transaction::class);

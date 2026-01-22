@@ -37,8 +37,7 @@ class ShopController extends Controller
 
     public function showBySlug($slug)
     {
-        $shop = Shop::with('brand')
-            ->where('slug', $slug)
+        $shop = Shop::where('slug', $slug)
             ->firstOrFail();
 
         $products = Product::with('category')

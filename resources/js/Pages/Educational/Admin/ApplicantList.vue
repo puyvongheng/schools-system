@@ -1,285 +1,424 @@
 <script setup>
-    import { ref, computed } from 'vue'
-    import { router, Link } from '@inertiajs/vue3'
-    import debounce from 'lodash/debounce'
-    import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+    import { ref, computed } from 'vue';
+    import { router, Link } from '@inertiajs/vue3';
+    import debounce from 'lodash/debounce';
+    import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
     import {
         SearchOutlined,
         FilterOutlined,
         UserOutlined,
-        CheckCircleFilled,
-        CloseCircleFilled,
-        EyeOutlined,
         MailOutlined,
         PhoneOutlined,
-    } from '@ant-design/icons-vue'
-    import dayjs from 'dayjs'
+        DeleteOutlined,
+        ReloadOutlined,
+        ManOutlined,
+        WomanOutlined,
+        SafetyCertificateOutlined
+    } from '@ant-design/icons-vue';
+    import { message, Modal } from 'ant-design-vue';
+    import dayjs from 'dayjs';
+
+    // Import buttons
+    import BtnView from '@/Pages/components/buttons/BtnView.vue';
 
     /* ---------------- PROPS ---------------- */
     const props = defineProps({
         applicants: Object,
         filters: Object,
-    })
+    });
 
-    /* ---------------- FILTER STATE ---------------- */
-    const filters = ref({
+    /* ---------------- CONSTANTS ---------------- */
+    // 🔥 1. កំណត់ Options សម្រាប់ Filter ក្នុង Table
+    const statusFilters = [
+        { text: 'Pending', value: 'pending' },
+        { text: 'Verified', value: 'verified' },
+        { text: 'Rejected', value: 'rejected' },
+    ];
+
+    /* ---------------- STATE ---------------- */
+    const loading = ref(false);
+    const selectedRowKeys = ref([]);
+
+    // Status អាចជា Array ឬ null
+    const filtersState = ref({
         search: props.filters?.search || '',
         status: props.filters?.status || null,
         sort_field: props.filters?.sort_field || null,
         sort_order: props.filters?.sort_order || null,
-    })
+    });
+
+    /* ---------------- COMPUTED ---------------- */
+    const paginationConfig = computed(() => ({
+        total: props.applicants.total,
+        current: props.applicants.current_page,
+        pageSize: props.applicants.per_page,
+        showSizeChanger: true,
+        showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} items`,
+        pageSizeOptions: ['10', '20', '50', '100']
+    }));
+
+    const rowSelection = computed(() => ({
+        selectedRowKeys: selectedRowKeys.value,
+        onChange: (keys) => selectedRowKeys.value = keys,
+    }));
 
     /* ---------------- HELPERS ---------------- */
-    const formatDate = (date) => dayjs(date).format('DD-MMM-YYYY')
+    const formatDate = (date) => date ? dayjs(date).format('DD-MMM-YYYY') : '-';
 
-    /* ---------------- SEARCH (DEBOUNCED) ---------------- */
+    const getStatusColor = (status) => {
+        const colors = {
+            verified: 'success',
+            pending: 'warning',
+            rejected: 'error',
+            admitted: 'processing'
+        };
+        return colors[status] || 'default';
+    };
+
+    /* ---------------- ACTIONS ---------------- */
     const performSearch = debounce(() => {
-        reloadTable()
-    }, 300)
+        reloadTable();
+    }, 300);
 
-    /* ---------------- TABLE CHANGE (SORT) ---------------- */
-    const handleTableChange = (_, __, sorter) => {
-        filters.value.sort_field = sorter.field || null
-        filters.value.sort_order = sorter.order || null
-        reloadTable()
-    }
+    // 🔥 2. Handle Table Change (Sort + Filter + Page)
+    const handleTableChange = (pagination, tableFilters, sorter) => {
 
-    /* ---------------- RELOAD ---------------- */
+        // A. Sorting
+        filtersState.value.sort_field = sorter.field || null;
+        filtersState.value.sort_order = sorter.order === 'ascend' ? 'asc' : (sorter.order === 'descend' ? 'desc' : null);
+
+        // B. Filtering (ចាប់យក Status ដែលបានធីក)
+        // tableFilters.status នឹង return ជា Array (e.g. ['pending', 'verified']) ឬ null
+        filtersState.value.status = tableFilters.status;
+
+        // C. Pagination
+        const params = {
+            page: pagination.current,
+            per_page: pagination.pageSize
+        };
+
+        reloadTable(params);
+    };
+
     const reloadTable = (extra = {}) => {
+        loading.value = true;
         router.get(
             route('admin.applicants.index'),
-            {
-                ...filters.value,
-                ...extra,
-            },
+            { ...filtersState.value, ...extra },
             {
                 preserveState: true,
                 preserveScroll: true,
                 replace: true,
+                onFinish: () => loading.value = false
             }
-        )
-    }
-
-    /* ---------------- DELETE ---------------- */
-    const deleteApplicant = (id) => {
-        if (!confirm('This will permanently delete the applicant. Continue?')) return
-
-        router.delete(route('admin.applicants.destroy', id), {
-            preserveState: true,
-            onSuccess: () => reloadTable(),
-        })
-    }
-
-
-
-
-    // ១. បង្កើត Variable សម្រាប់រក្សាទុក ID ដែលបាន Select
-    const selectedRowKeys = ref([]);
-    // ២. Function នៅពេលអ្នកប្រើ Select ឬ Deselect
-    const onSelectChange = (keys) => {
-        console.log('Selected IDs: ', keys);
-        selectedRowKeys.value = keys;
+        );
     };
 
-    // ៣. Configuration សម្រាប់ a-table
-    const rowSelection = computed(() => ({
-        selectedRowKeys: selectedRowKeys.value,
-        onChange: onSelectChange,
-        // បើចង់កំណត់លក្ខខណ្ឌ (ឧទាហរណ៍៖ មិនឲ្យ select សិស្សដែលបដិសេធរួច)
-        // getCheckboxProps: (record) => ({
-        //   disabled: record.verification_status === 'rejected',
-        // }),
-    }));
+    const resetFilters = () => {
+        filtersState.value.search = '';
+        filtersState.value.status = null;
+        filtersState.value.sort_field = null;
+        filtersState.value.sort_order = null;
+        reloadTable({ page: 1 });
+    };
 
-    import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
-    import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
-    import BtnView from '@/Pages/components/buttons/BtnView.vue';
-    import BtnSave from '@/Pages/components/buttons/BtnSave.vue';
-    import BtnCancel from '@/Pages/components/buttons/BtnCancel.vue';
-    import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue';
+    const handleBatchDelete = () => {
+        if (selectedRowKeys.value.length === 0) return;
+        Modal.confirm({
+            title: `Are you sure you want to delete ${selectedRowKeys.value.length} applicants?`,
+            okText: 'Yes, Delete',
+            okType: 'danger',
+            onOk() {
+                router.delete(route('admin.applicants.bulk_destroy'), {
+                    data: { ids: selectedRowKeys.value },
+                    preserveState: true,
+                    onSuccess: () => {
+                        selectedRowKeys.value = [];
+                        message.success('Applicants deleted successfully');
+                        reloadTable();
+                    }
+                });
+            }
+        });
+    };
 
-
+    const deleteApplicant = (id) => {
+        router.delete(route('admin.applicants.destroy', id), {
+            preserveState: true,
+            onSuccess: () => {
+                message.success('Deleted successfully');
+                reloadTable();
+            }
+        });
+    };
 </script>
 
 <template>
     <AuthenticatedLayout>
 
-      <!-- HEADER -->
-        <a-row justify="space-between" align="middle">
-            <a-col :xs="24" :md="16">
-                <a-typography>
-                   <a-typography-title :level="2">
-                        គ្រប់គ្រងបញ្ជីបេក្ខជន
-                    </a-typography-title>
-                   <a-typography-paragraph type="secondary">
-                        ពិនិត្យមើលពាក្យសុំ និងផ្ទៀងផ្ទាត់ទិន្នន័យរបស់សិស្ស។
-                    </a-typography-paragraph>
-                </a-typography>
-            </a-col>
-       </a-row>
 
-      <!-- FILTERS -->
-        <a-form layout="vertical" class="mt-4">
-            <a-flex wrap="wrap" gap="small">
-                <a-form-item label="Search">
-                   <a-input v-model:value="filters.search" allow-clear @input="performSearch"
-                        placeholder="Name, App No, Email...">
+
+      
+        <a-drawer title="ចម្រោះទិន្នន័យលម្អិត" placement="right" :width="drawerWidth" :open="drawerVisible"
+            @close="onDrawerClose">
+            <template #extra>
+                <a-button style="margin-right: 8px" @click="resetFilters">Reset</a-button>
+                <a-button type="primary" @click="applyFilter">យល់ព្រម</a-button>
+
+
+            </template>
+
+            <a-divider style="border-color: #7cb305" dashed orientation="left">
+                table</a-divider>
+
+            <a-col :xs="24" :sm="12" :md="8">
+              
+            </a-col>
+
+
+
+            <a-col :xs="24" :sm="12" :md="8">
+                <a-form-item label="Account">
+                    <a-checkbox :checked="filters.Account === 1"
+                        @change="e => filters.Account = e.target.checked ? 1 : 0">
+                        Account
+                    </a-checkbox>
+                </a-form-item>
+                <a-form-item label="Account">
+                    <a-checkbox :checked="filters.photo === 1"
+                        @change="e => filters.photo = e.target.checked ? 1 : 0">
+                        photo
+                    </a-checkbox>
+                </a-form-item>
+
+                
+                <a-form-item label="created_at">
+                    <a-checkbox :checked="filters.created_at === 1"
+                        @change="e => filters.created_at = e.target.checked ? 1 : 0">
+                        created_at
+                    </a-checkbox>
+                </a-form-item>
+
+                dob
+                app_no
+                note
+                job
+                phone
+
+
+
+                applicant_details.high_school_name
+                high_school_year
+                diploma_grade
+
+
+
+                <a-form-item label="created_at">
+                    <a-checkbox :checked="filters.created_at === 1"
+                        @change="e => filters.created_at = e.target.checked ? 1 : 0">
+                        created_at
+                    </a-checkbox>
+                </a-form-item>
+
+            </a-col>
+
+
+
+
+            </a-drawer>
+
+            <a-button @click="showDrawer">
+            <template #icon>
+                <FilterOutlined />
+            </template>
+            ចម្រោះកម្រិតខ្ពស់
+        </a-button>
+
+
+
+            <a-row :gutter="[16, 16]" align="middle" class="mb-3">
+                <a-col :xs="24" :sm="12" :md="8">
+                    <a-input v-model:value="filtersState.search" placeholder="Search..." allow-clear
+                        @change="performSearch">
                         <template #prefix>
-                           <SearchOutlined />
+                            <SearchOutlined class="text-muted" />
                         </template>
                     </a-input>
-               </a-form-item>
+                </a-col>
 
-              <a-form-item label="Status">
-                   <a-select v-model:value="filters.status" allow-clear @change="performSearch"
-                        placeholder="Filter Status">
-                        <template #suffixIcon>
-                            <FilterOutlined />
-                        </template>
-                        <a-select-option value="pending">Pending</a-select-option>
-                        <a-select-option value="verified">Verified</a-select-option>
-                        <a-select-option value="rejected">Rejected</a-select-option>
-                    </a-select>
-                </a-form-item>
-           </a-flex>
-        </a-form>
-
-      <div v-if="selectedRowKeys.length > 0" class="mt-2">
-            <a-button type="primary" danger size="small">
-                លុបទិន្នន័យដែលជ្រើសរើស ({{ selectedRowKeys.length }})
-            </a-button>
-        </div>
+                <a-col :xs="24" :sm="4" :md="4">
+                    <a-button @click="resetFilters">
+                        <ReloadOutlined /> Reset
+                    </a-button>
+                </a-col>
 
 
-     <!-- TABLE -->
-        <a-table :dataSource="applicants.data" rowKey="id" :pagination="false" size="middle" @change="handleTableChange"
-            :row-selection="rowSelection" :scroll="{ x: 'max-content' }">
-            <!-- PHOTO -->
+            </a-row>
 
 
 
 
+        <transition name="slide-fade">
+            <a-alert v-if="selectedRowKeys.length > 0" type="info" show-icon class="mb-3 border-blue-200 bg-blue-50">
+                <template #message>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span>Selected <strong>{{ selectedRowKeys.length }}</strong> items</span>
+                        <a-button type="primary" danger size="small" @click="handleBatchDelete">
+                            <DeleteOutlined /> Delete Selected
+                        </a-button>
+                    </div>
+                </template>
+            </a-alert>
+        </transition>
 
 
+            <a-table :dataSource="applicants.data" rowKey="id" :loading="loading" :pagination="paginationConfig"
+            size="small"
+                :row-selection="rowSelection" @change="handleTableChange" :scroll="{ x: 'max-content' }">
 
 
+                <a-table-column title="photo"  dataIndex="photo" >
+                    <template #default="{ record }">
+                            <a-avatar :src="record.photo ? `/storage/${record.photo}` : null" :size="48" shape="square"
+                               >
+                                <template #icon>{{ record.first_name?.charAt(0) }}</template>
+                            </a-avatar>
+                    </template>
+                </a-table-column>
 
-    
 
-<a-table-column title="Photo" align="center">
+                <a-table-column title="id" dataIndex="id" :sorter="true" />
+           
+                <a-table-column title="app_no"  dataIndex="app_no" :sorter="true"/>
+             
+
+                <a-table-column title="name" dataIndex="first_name" :sorter="true">
+                    <template #default="{ record }">
+
+                        {{ record.first_name }}-
+                          {{ record.last_name }}
+                        
+                    </template>
+                </a-table-column>
+
+
+                <a-table-column title="gender"  dataIndex="gender"/>
+              
+
+
+                <a-table-column title="Account" :width="120">
+                    <template #default="{ record }">
+                            <span v-if="record.user" class="text-xs text-success">
+                                <UserOutlined /> Linked
+                            </span>
+                            <span v-else class="text-xs text-muted">Guest</span>
+                    </template>
+                </a-table-column>
+
+<!--
+                <a-table-column title="high_school_name" >
                 <template #default="{ record }">
-                    <a-avatar :size="46" :src="record.photo ? `/storage/${record.photo}` : null">
-                       <template v-if="!record.photo">
-                            {{ record.full_name_en?.charAt(0) }}
-                        </template>
-                   </a-avatar>
-               </template>
-            </a-table-column>
+                    {{ record.details.high_school_name }}
+                 
+                </template>
+                </a-table-column>
 
-          <a-table-column :title="'id'" key="id" :sorter="(a, b) => a.id - b.id">
+                <a-table-column title="high_school_year">
                 <template #default="{ record }">
-                   {{ record.id }}
-
-
-             </template>
-            </a-table-column>
-
-
-
-        <!-- APP NO -->
-            <a-table-column title="App No" dataIndex="app_no" key="app_no" :sorter="true"
-                :sortOrder="filters.sort_field === 'app_no' ? filters.sort_order : null" />
-
-          <!-- NAME -->
-            <a-table-column title="Name">
+                    {{ record.details.high_school_year }}
+                </template>
+                </a-table-column>
+            
+                <a-table-column title="diploma_grade">
                 <template #default="{ record }">
-                   <div class="text-sm font-medium">{{ record.full_name_en }}</div>
-                    <div class="text-xs text-gray-500">{{ record.full_name_kh }}</div>
+                    {{ record.details.diploma_grade }}
                 </template>
             </a-table-column>
 
-          <!-- ACCOUNT -->
-            <a-table-column title="Account">
+            <a-table-column title="diploma_grade">
                 <template #default="{ record }">
-                    <a-tag v-if="record.user" color="blue">
-                        <UserOutlined /> Linked
-                    </a-tag>
-                   <span v-else class="text-gray-400 text-xs">
-                        <CloseCircleFilled /> Guest
-                    </span>
-               </template>
-            </a-table-column>
-
-          <!-- CONTACT -->
-            <a-table-column title="Contact">
-                <template #default="{ record }">
-                   <div v-if="record.phone">
-                        <PhoneOutlined /> {{ record.phone }}
-                    </div>
-                   <div v-if="record.user?.email">
-                        <MailOutlined /> {{ record.user.email }}
-                    </div>
-               </template>
-            </a-table-column>
-
-          <!-- PROGRAM -->
-            <a-table-column title="Program">
-                <template #default="{ record }">
-                   <div>
-                        {{ record.major_degree_level?.major?.name }}
-                        ({{ record.major_degree_level?.degreeLevel?.name }})
-                    </div>
-                   <div class="text-xs text-gray-500">
-                        Shift: {{ record.shift?.name_en || 'N/A' }}
-                    </div>
-               </template>
-            </a-table-column>
-
-          <!-- STATUS -->
-            <a-table-column title="Status" key="status" :sorter="true"
-                :sortOrder="filters.sort_field === 'status' ? filters.sort_order : null">
-                <template #default="{ record }">
-                   <a-tag :color="record.status === 'verified'
-                        ? 'success'
-                        : record.status === 'pending'
-                            ? 'warning'
-                            : 'error'
-                        ">
-                        {{ record.status }}
-                    </a-tag>
-
-                  <div class="text-xs text-gray-500 mt-1">
-                        Created: {{ formatDate(record.created_at) }}<br />
-                        Updated: {{ formatDate(record.updated_at) }}
-                    </div>
-               </template>
-            </a-table-column>
-
-          <!-- ACTION -->
-            <a-table-column title="Action">
-                <template #default="{ record }">
-                   <a-popconfirm v-if="record.status === 'rejected'" title="Delete this applicant?"
-                        @confirm="deleteApplicant(record.id)">
-                        <a-button type="text" danger>Delete</a-button>
-                    </a-popconfirm>
-
-                  <Link :href="route('admin.applicants.show', record.id)">
-                       <BtnView />
-                    </Link>
+                    {{ record.details.diploma_grade }}
                 </template>
             </a-table-column>
-        </a-table>
+-->
 
-      <!-- PAGINATION -->
-        <div class="flex justify-between items-center mt-6">
-            <span class="text-xs text-gray-400">
-               Total: {{ applicants.total }}
-            </span>
 
-          <a-pagination v-model:current="applicants.current_page" :total="applicants.total"
-               :pageSize="applicants.per_page" show-less-items @change="page => reloadTable({ page })" />
-        </div>
+                
 
+                
+
+<!-- 
+                <a-table-column title="email" :width="500">
+                    <template #default="{ record }">
+                  {{ record.user?.email || record.email }}
+
+                  <pre>
+                                     {{ record }}
+                  </pre>
+
+                    </template>
+                </a-table-column> -->
+
+
+                <a-table-column title="ទូរស័ព្ទ" dataIndex="phone"/>
+              
+                <a-table-column title="ជំនាញ">
+                    <template #default="{ record }">
+
+
+                     {{ record.major_degree_level?.major?.name }}(
+                        {{ record.major_degree_level?.degreeLevel?.name }})
+                     
+                    </template>
+                </a-table-column>
+
+                <a-table-column title="shift">
+                    <template #default="{ record }">
+                        <a-tag v-if="record.shift" color="purple" class="me-0">
+                            {{ record.shift.name_en }}
+                        </a-tag>
+                    </template>
+                </a-table-column>
+
+
+
+                <a-table-column title="created_at">
+                        <template #default="{ record }">
+                                {{ formatDate(record.created_at) }}
+                        </template>
+                </a-table-column>
+
+
+            
+                <a-table-column title="Status" dataIndex="status" key="status" :sorter="true" :filters="statusFilters"
+                    :filter-multiple="true">
+
+                    <template #default="{ record }">
+                        <a-tag :color="getStatusColor(record.status)">
+                            <template #icon>
+                                <SafetyCertificateOutlined v-if="record.status === 'verified'" />
+                            </template>
+                            {{ record.status }}
+                        </a-tag>
+                    </template>
+                </a-table-column>
+
+                <a-table-column title="Action" fixed="right" :width="100" align="center">
+                    <template #default="{ record }">
+                        <a-space>
+                            <Link :href="route('admin.applicants.show', record.id)">
+                                <BtnView />
+                            </Link>
+                            <a-popconfirm v-if="record.status === 'rejected'" title="Delete?" ok-type="danger"
+                                @confirm="deleteApplicant(record.id)">
+                                <a-button type="text" danger size="small">
+                                    <DeleteOutlined />
+                                </a-button>
+                            </a-popconfirm>
+                        </a-space>
+                    </template>
+                </a-table-column>
+
+            </a-table>
     </AuthenticatedLayout>
 </template>
-

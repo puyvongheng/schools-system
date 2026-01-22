@@ -28,9 +28,6 @@ class RoomController extends Controller
             'width' => 'required|integer',
             'height' => 'required|integer',
         ]);
-
-
-        
         Room::create($request->all());
         return back()->with('success', 'Room created.');
     }

@@ -4,31 +4,16 @@ namespace App\Http\Controllers\Educational\Student;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\{DB, Hash, Auth, Log};
 
-use App\Models\User;
-use App\Models\UserInformation;
-use App\Models\Educational\Student;
-use App\Models\Educational\StudentTransfer;
-use App\Models\Educational\StudentScholarship;
-use App\Models\Address;
-use App\Models\Educational\StudentParent;
-use App\Models\Educational\StudentPayment;
-use App\Models\Educational\StudentRegister;
-use Illuminate\Support\Facades\Log; // ✅ add Log
-use Carbon\Carbon; // ✅ Add this
-use Illuminate\Support\Facades\Auth;
-use App\Models\Educational\AcademicYear;
-use App\Models\Educational\Major;
-use App\Models\Educational\Generation;
-use App\Models\Educational\StudyShift;
+use App\Models\{User,UserInformation};
+use App\Models\Educational\{Student, Major,AcademicYear, StudyShift, StudentPayment, StudentRegister};
+
+use Carbon\Carbon; 
 
 
-use App\Services\Notification\NotificationService;
-use App\Services\Notification\TelegramService;
-use App\Services\Notification\EmailService;
-use App\Services\Notification\TelegramFluent;
+use App\Services\Notification\{NotificationService, TelegramFluent};
+
 
 class StudentRegistrationController extends Controller
 {
@@ -38,8 +23,6 @@ class StudentRegistrationController extends Controller
     public function index(Request $request)
     {
         try {
-         
-
             $query = StudentRegister::select([
                 'id',
                 'student_id',
@@ -47,14 +30,8 @@ class StudentRegistrationController extends Controller
                 'major_pricing_id',
                 'status',
             ])
-            ->with([
-                'student:id,code', 
-         
-            ]);
+            ->with(['student:id,code',  ]);
 
-
-
-            // 🔍 Filters
             if ($request->filled('academic_year_id')) {
                 $query->whereHas('studentEnrollment', function ($q) use ($request) {
                     $q->where('academic_year_id', $request->academic_year_id);
@@ -89,7 +66,6 @@ class StudentRegistrationController extends Controller
             $data = $query->latest()->get();
 
 
-            // 🧩 Filters Dropdown Data
             $filters = [
                 'academic_years' => AcademicYear::select('id', 'name')->orderBy('id', 'desc')->get(),
                 'majors' => Major::select('id', 'name')->orderBy('name')->get(),
@@ -98,7 +74,6 @@ class StudentRegistrationController extends Controller
             ];
 
 
-            // 🧮 Optional: Grouped by major
             if ($request->get('group_by') === 'major') {
                 $grouped = $data->groupBy(fn($item) => $item->studentEnrollment->major->name ?? 'មិនមានជំនាញ');
                 $summary = $grouped->map(fn($group) => [
@@ -140,11 +115,7 @@ class StudentRegistrationController extends Controller
      */
     public function store(Request $request)
     {
-        Log::info('📥 Incoming Student Register Request', [
-            'data' => $request->except(['avatar', 'password']) // Don't log passwords or binary files
-        ]);
-
-        // 🔍 Validation rules
+     
         $validated = $request->validate([
             'email'            => 'required|email|unique:users,email',
             'password'         => 'required|min:6',
@@ -152,11 +123,10 @@ class StudentRegistrationController extends Controller
             'last_name'        => 'required|string',
             'latin_first_name' => 'required|string',
             'latin_last_name'  => 'required|string',
-
             'gender'           => 'required|in:male,female,other',
             'dob'              => 'required|date',
             'phone'            => 'required|string',
-            'school_id'        => 'required|integer|exists:schools,id', // Added School ID validation
+            // 'school_id'        => 'required|integer|exists:schools,id', // Added School ID validation
 
             'avatar'           => 'required|image|mimes:jpeg,png,jpg|max:2048',
             'birth_address'    => 'required|string',
@@ -183,8 +153,6 @@ class StudentRegistrationController extends Controller
 
         try {
             DB::beginTransaction();
-
-            // 1. Create User
             $user = User::create([
                 'name'     => $validated['first_name'] . ' ' . $validated['last_name'],
                 'email'    => $validated['email'],
@@ -216,7 +184,7 @@ class StudentRegistrationController extends Controller
             $student = Student::create([
                 'code'                => 'STU-' . strtoupper(substr(uniqid(), -6)), // Consider using a better generator
                 'user_information_id' => $userInfo->id,
-                'school_id'           => $validated['school_id'],
+                //  'school_id'           => $validated['school_id'],
                 'student_type'        => $validated['student_type'],
                 'academic_year_id'    => $latestAcademicYear?->id,
                 'verification_status' => $validated['verification_status'] ?? 'pending',
@@ -252,7 +220,7 @@ class StudentRegistrationController extends Controller
             // 6. Scholarship
             if (!empty($validated['scholarship']['type']) && $validated['scholarship']['type'] !== 'none') {
                 $student->scholarships()->create([
-                    'school_id'       => $student->school_id,
+                    //    'school_id'       => $student->school_id,
                     'type'            => $validated['scholarship']['type'],
                     'duration_years'  => $validated['scholarship']['duration_years'],
                     'academic_year'   => $validated['scholarship']['academic_year'],
@@ -433,7 +401,6 @@ class StudentRegistrationController extends Controller
                 ]
             ]);
         } catch (\Exception $e) {
-            \Log::error('StudentRegister show error: ' . $e->getMessage());
 
             return response()->json([
                 'success' => false,
@@ -456,18 +423,13 @@ class StudentRegistrationController extends Controller
     {
         try {
             $query = StudentRegister::query();
-
-            // ✅ Filter by date range (from - to)
             if ($request->filled('from') && $request->filled('to')) {
                 $query->whereBetween('created_at', [$request->from, $request->to]);
             }
 
-            // ✅ Group by filter type
-            $groupType = $request->input('group', 'month'); // default month
+            $groupType = $request->input('group', 'month'); 
 
             switch ($groupType) {
-
-
                 case 'year':
                     $data = $query->select(
                         DB::raw('YEAR(created_at) as label'),

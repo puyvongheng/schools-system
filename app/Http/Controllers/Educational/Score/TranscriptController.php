@@ -30,7 +30,7 @@ class TranscriptController extends Controller
             'major_id',
             'major_degree_level_id',
             'semester_id',
-            'term_id'
+            //   'term_id'
         ]);
 
         // 2. Load Dropdowns for UI
@@ -43,7 +43,6 @@ class TranscriptController extends Controller
             ];
         });
         $semesters        = Semester::all();
-        $terms            = Term::all();
 
         // 3. Query Students
         $query = Student::with([
@@ -191,7 +190,7 @@ class TranscriptController extends Controller
             'major_id',
             'major_degree_level_id',
             'semester_id',
-            'term_id'
+            // 'term_id'
         ]);
 
         // 2. Query Setup
@@ -235,11 +234,11 @@ class TranscriptController extends Controller
         });
 
         // C. Term Filter (Via Scores/Exam)
-        if (!empty($filters['term_id'])) {
-            $query->whereHas('scores.exam', function ($q) use ($filters) {
-                $q->where('term_id', $filters['term_id']);
-            });
-        }
+        // if (!empty($filters['term_id'])) {
+        //     $query->whereHas('scores.exam', function ($q) use ($filters) {
+        //         $q->where('term_id', $filters['term_id']);
+        //     });
+        // }
 
         // 3. Get Data
         $studentsCollection = $query->get();

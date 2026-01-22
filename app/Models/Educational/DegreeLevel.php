@@ -9,12 +9,14 @@ class DegreeLevel extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['name', 'code', 'duration_years'];
+    protected $fillable = [
+        'code',
+        'name',
+        'duration_years'
+    ];
 
     public function majors()
     {
-        return $this->belongsToMany(Major::class, 'major_degree_levels')
-            ->withPivot(['tuition_fee', 'duration_years', 'is_active'])
-            ->withTimestamps();
+        return $this->belongsToMany(Major::class, 'major_degree_levels')->withPivot(['tuition_fee', 'duration_years', 'is_active'])->withTimestamps();
     }
 }

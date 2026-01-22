@@ -1,56 +1,41 @@
 <template>
-   <a-layout-header :class="[
-        'app-header',
-        isMobile ? 'mobile-mode' : 'desktop-mode',
-        { 'SCROLLDOWN': !isHeaderVisible }
-    ]
-        " :style="headerStyle">
-        <!-- 📱 MOBILE -->
+    <a-layout-header class="app-header" :class="{ 'mobile-mode': isMobile, 'desktop-mode': !isMobile }"
+        :style="headerStyle">
+        <a-flex :gap="isMobile ? 12 : 16" align="center" justify="space-between" class="header-container">
+            <!-- Left side: Menu button -->
+            <a-button type="text" class="menu-btn" @click="isMobile ? toggleDrawer() : sidebar()">
+                <MenuUnfoldOutlined :rotate="isMobile ? 0 : collapsed ? 180 : 0" />
+            </a-button>
 
-      <div v-if="isMobile" class="mobile-wrapper">
-           <a-button type="primary" @click="toggleDrawer">
-                    <MenuUnfoldOutlined />
-           </a-button>
+            <!-- Center: Logo or Title -->
+            <div class="center-part">
+                <!-- <img v-if="!isMobile" src="https://sandbox.payway.com.kh/images/pw-logo-header.svg" alt="PayWay"
+                    class="header-logo" />
+                <span v-else class="header-title">
+                    {{ headerTitle || 'PayWay' }}
+                </span> -->
+            </div>
 
-
-         {{ headerTitle }}
-
-
-         <a-space :size="[8, 8]" wrap>
+            <!-- Right side: Actions -->
+            <a-space :size="[8, 8]" wrap>
+                <Theme v-if="!isMobile" />
+                <Locale v-if="!isMobile" />
                 <NotificationBell />
                 <Usermenu />
             </a-space>
-
-        </div>
-
-      <!-- 💻 DESKTOP -->
-        <div v-else class="desktop-wrapper">
-
-            <div class="desktop-left">
-               <goBack v-if="headerTitle" :headerTitle="headerTitle" />
-            </div>
-
-          <a-space :size="[8, 8]" wrap>
-  <Theme />
-            <Locale />
-
-            <NotificationBell />
-            <Usermenu />
-           </a-space>
-       </div>
+        </a-flex>
     </a-layout-header>
 </template>
 
 <script setup>
-      import Locale from './Locale.vue'
-  import Theme from './Theme.vue'
-    import { ref, computed, onMounted, onUnmounted } from 'vue'
+    import { ref, computed } from 'vue'
     import { MenuUnfoldOutlined } from '@ant-design/icons-vue'
     import { theme } from 'ant-design-vue'
 
     import NotificationBell from '@/Pages/Notification/NotificationBell.vue'
     import Usermenu from './user_menu.vue'
-    import goBack from './goBack.vue'
+    import Locale from './Locale.vue'
+    import Theme from './Theme.vue'
 
     const { useToken } = theme
     const { token } = useToken()
@@ -60,107 +45,116 @@
         headerTitle: {
             type: String,
             default: ''
+        },
+        // Optional: for desktop sidebar collapse state
+        collapsed: {
+            type: Boolean,
+            default: false
         }
     })
 
-    const emit = defineEmits(['toggle-drawer'])
+    const emit = defineEmits(['toggle-drawer', 'sidebar'])
 
-    /* ------------------ SCROLL LOGIC ------------------ */
-    const isHeaderVisible = ref(true)
-    let lastScrollTop = 0
-    let scrollEl = null
+    // Replace with your real theme state later
+    const isDarkMode = ref(false)
 
-    const handleScroll = () => {
-        if (!scrollEl) return
+    const headerStyle = computed(() => {
+        const isDark = isDarkMode.value
 
-        const currentScroll = scrollEl.scrollTop
+        return {
+            background: `linear-gradient(
+        135deg,
+        ${token.value.colorPrimary}cc,
+        ${token.value.colorPrimaryHover || token.value.colorPrimary}99
+    )`,
 
-        if (currentScroll > lastScrollTop && currentScroll > 40) {
-            // scrolling DOWN
-            isHeaderVisible.value = false
-        } else {
-            // scrolling UP
-            isHeaderVisible.value = true
-        }
-
-        lastScrollTop = currentScroll <= 0 ? 0 : currentScroll
-    }
-
-    onMounted(() => {
-        scrollEl = document.querySelector('.content-body')
-        if (scrollEl) {
-            scrollEl.addEventListener('scroll', handleScroll, { passive: true })
+    
+            WebkitBackdropFilter: 'blur(16px) saturate(180%)',
+            borderBottom: `1px solid ${token.value.colorBorderSecondary || 'rgba(255,255,255,0.14)'}`,
+            color: token.value.colorText,
+            padding: '0 16px',
+            height: '56px',
+            transition: 'background 0.4s ease'
         }
     })
 
-    onUnmounted(() => {
-        if (scrollEl) {
-            scrollEl.removeEventListener('scroll', handleScroll)
-        }
-    })
-
-    /* ------------------ ACTIONS ------------------ */
     function toggleDrawer() {
         emit('toggle-drawer')
     }
 
-    /* ------------------ STYLE ------------------ */
-    const headerStyle = computed(() => {
-        if (props.isMobile) {
-            return {
-                background: 'transparent'
-            }
-        }
-        return {
-            backgroundColor: token.value.colorBgContainer
-        }
-    })
+    function sidebar() {
+        emit('sidebar')
+    }
 </script>
 
 <style scoped>
-
-  /* BASE */
     .app-header {
-       height: 60px;
-        padding: 0 0px;
-    }
-
-  /* HIDE ON SCROLL DOWN */
-    .SCROLLDOWN {
-        /* transform: translateY(-110%);
-        opacity: 0;
-        pointer-events: none; */
-        /* display: none; */
-        /* បន្ថែមភាពស្រអាប់ស្អាត */
-        box-shadow: 0 4px 30px rgba(117, 117, 117, 0.472);
-    }
-
-    .SCROLLDOWN .app-header {
-        transform: scale(0.95);
-        transition: transform 0.3s ease;
-    }
-    .mobile-mode {
         position: sticky;
         top: 0;
-        z-index: 100;
+        z-index: 1000;
+        width: 100%;
     }
 
-    .mobile-wrapper {
+    /* Common container */
+    .header-container {
+        height: 100%;
+        width: 100%;
+        max-width: 1600px;
+        margin: 0 auto;
+    }
+
+    /* Menu button */
+    .menu-btn {
+        font-size: 22px;
+        color: inherit;
+        padding: 4px 8px;
+        border-radius: 8px;
+        min-width: 40px;
+        height: 40px;
         display: flex;
         align-items: center;
-       justify-content: space-between;
+        justify-content: center;
     }
 
-  /* DESKTOP */
-    .desktop-wrapper {
+    .menu-btn:hover {
+        background: rgba(255, 255, 255, 0.1);
+    }
+
+    /* Center area */
+    .center-part {
+        flex: 1;
         display: flex;
+        justify-content: center;
         align-items: center;
-        justify-content: space-between;
-       height: 100%;
     }
 
+    .header-logo {
+        height: 34px;
+        object-fit: contain;
+    }
 
+    .header-title {
+        font-size: 18px;
+        font-weight: 600;
+        color: inherit;
+    }
 
+    /* Mobile specific */
+    .mobile-mode .center-part {
+        justify-content: flex-start;
+    }
 
+    .mobile-mode .header-title {
+        margin-left: 12px;
+    }
+
+    /* Desktop specific */
+    .desktop-mode .menu-btn {
+        margin-right: 8px;
+    }
+
+    /* Hover fine-tuning for dark mode */
+    :deep(.dark-mode) .menu-btn:hover {
+        background: rgba(255, 255, 255, 0.08);
+    }
 </style>
-

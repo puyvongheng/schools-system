@@ -45,6 +45,11 @@ return new class extends Migration
                 $table->timestamps();
             });
         }
+
+
+
+
+
         Schema::create('item_types', function (Blueprint $table) {
             $table->id();
             $table->string('name'); // desk, long_table, computer, air_conditioner, chair, etc.
@@ -65,13 +70,6 @@ return new class extends Migration
             $table->text('extra')->nullable(); // JSON for extra info: color, material, notes
             $table->timestamps();
         });
-        Schema::create('student_desks', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('student_id')->constrained('students')->onDelete('cascade'); // សិស្ស១
-            $table->foreignId('room_item_id')->constrained('room_items')->onDelete('cascade'); // Only desks tuk 1
-            $table->timestamps();
-        });
-
     }
 
     /**

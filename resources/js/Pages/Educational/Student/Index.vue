@@ -91,15 +91,11 @@
         )
 
 
-
         // Reset selected semester when academic year changes
         filters.semesters_id = null
     })
 
-
     import { formatDateLocalized, } from '@/utils/browser/dateFormatter'
-
-
     import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
     import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
     import BtnView from '@/Pages/components/buttons/BtnView.vue';
@@ -189,22 +185,6 @@
 
 
 
-    import SmsActionModal from '@/Pages/Mesger/SmsActionModal.vue'; // Adjust path as needed
-    const isChatModalOpen = ref(false);
-    const selectedUser = ref(null);
-    function openChatModal(userRecord) {
-        selectedUser.value = userRecord;
-        isChatModalOpen.value = true;
-    }
-
-
-
-    // Helper to generate dynamic URL
-    // const getImageUrl = (path, size = 'auto') => {
-    //     if (!path) return '/default-avatar.jpg';
-    //     const filename = path.split('/').pop();
-    //     return `/img/avatar/${filename}?size=${size}`;
-    // };
 
 
     // ១. បង្កើត Object សម្រាប់ទុកការរើសក្នុង Drawer
@@ -329,35 +309,36 @@
         );
     };
 
-    import StudentTree from './StudentTree.vue';
-
-    import BulkActionPanel from './components/BulkActionPanel.vue'
 
 
-    const onEnrollCompleted = () => {
-        selectedRowKeys.value = []
-        fetchStudents()
+
+    const deleteStudent = (id) => {
+        router.delete(route('students.destroy', id), {
+            preserveScroll: true,
+            onSuccess: () => {
+
+                message.success('លុបសិស្សបានជោគជ័យ')
+
+                router.get(
+                    route('students.index'),
+                    {
+                        ...filters,
+                    },
+
+                    {
+                        preserveState: true,   // រក្សា state របស់ page
+                        preserveScroll: true,  // រក្សា scroll position
+                        replace: true,         // ប្ដូរ URL ដោយមិន push history ថ្មី
+                    }
+
+                )
+
+            },
+            onError: () => {
+                message.error('លុបសិស្សបរាជ័យ')
+            }
+        })
     }
-    import StudentExplorer from './StudentExplorer.vue';
-
-
-
-
-
-    const allColumns = [
-        { title: 'Avatar', dataIndex: 'avatar', key: 'avatar', width: 80 },
-        { title: 'ID', dataIndex: 'id', key: 'id', width: 80 },
-        { title: 'Student Code', dataIndex: 'code', key: 'code' },
-        { title: 'Name', dataIndex: 'name', key: 'name' }, // Name might combine first/last name
-        { title: 'Major', dataIndex: 'major', key: 'major' },
-        { title: 'Gender', dataIndex: 'gender', key: 'gender' },
-        { title: 'DOB', dataIndex: 'dob', key: 'dob' },
-        { title: 'Phone', dataIndex: 'phone', key: 'phone' },
-        { title: 'Status', dataIndex: 'status', key: 'status' },
-        { title: 'Account Status', dataIndex: 'account_status', key: 'account_status' },
-        { title: 'Action', key: 'action', fixed: 'right', width: 100 },
-    ];
-
 
 
 
@@ -426,8 +407,7 @@
 
 
     <AuthenticatedLayout header-title="គ្រប់គ្រងស្សិស្ស">
-       <SmsActionModal :open="isChatModalOpen" :user="selectedUser" :authUser="$page.props.auth.user.id"
-            @close="isChatModalOpen = false" />
+
 
       <div class="mb-3">
 
@@ -764,7 +744,7 @@
 row-key="id"
 
          bordered size="small"
-:row-selection="rowSelection" :scroll="{ x: '100%' }">
+:row-selection="rowSelection" :scroll="{ x: 'max-content' }">
 
             <a-table-column :title="$t('avatar')" key="avatar">
                <template #default="{ record }">
@@ -932,13 +912,11 @@ row-key="id"
                 </template>
             </a-table-column>
 
-
+          <!--
             <a-table-column :title="$t('account')" key="Account">
                 <template #default="{ record }">
                     <template v-if="record.user_information?.user_id">
-                        <a-button type="primary" size="small" @click="openChatModal(record)">
-                            {{ $t('chat') }}
-                        </a-button>
+
                     </template>
                     <template v-else>
                         <a-button type="primary" size="small" @click="createLogin(record)">
@@ -946,18 +924,23 @@ row-key="id"
                         </a-button>
                     </template>
                 </template>
-            </a-table-column>
+          </a-table-column> -->
 
 
             <!-- ✅ ACTION BUTTONS -->
-            <a-table-column title="Action" key="action" width="250px">
+           <a-table-column title="Action" key="action">
                 <template #default="{ record }">
                     <a-space>
                         <Link :href="`/students/${record.id}`" preserve-scroll>
                         <BtnView />
                         </Link>
                         <BtnEdit @click="openEditModal(record)" />
-                        <BtnDelete @click="confirmDelete(record.id)" />
+                       <!-- Delete (Popconfirm) -->
+                        <a-popconfirm title="តើអ្នកប្រាកដជាចង់លុបសិស្សនេះមែនទេ?" ok-text="លុប" cancel-text="បោះបង់"
+                            ok-type="danger" @confirm="deleteStudent(record.id)">
+                            <BtnDelete />
+                        </a-popconfirm>
+
                     </a-space>
                 </template>
             </a-table-column>

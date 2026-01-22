@@ -26,12 +26,16 @@
  <Master>
 
       <HeroCarousel />
+       <Banner />
+       
         <Footer />
     </Master>
 
 </template>
 
 <script setup>
+
+    import Banner from '@/Pages/Ecommerce/Product/Banner.vue'
 
     import { Head } from '@inertiajs/vue3'
     import HeroCarousel from './HeroCarousel.vue'

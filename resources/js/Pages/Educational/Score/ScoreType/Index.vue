@@ -3,8 +3,7 @@
         <div class="p-6">
 
             <div class="flex justify-between mb-4">
-                <h1 class="text-xl font-bold">Score Types</h1>
-                <a-button type="primary" @click="openCreate">+ Add Score Type</a-button>
+                <BtnCreate @click="openCreate" />
             </div>
 
             <a-table :dataSource="score_types" :columns="columns" bordered rowKey="id">
@@ -17,12 +16,14 @@
 
                     <!-- Action Buttons -->
                     <template v-if="column.dataIndex === 'actions'">
-                        <a-button type="link" @click="openEdit(record)">Edit</a-button>
+                       <a-space>
+                            <BtnEdit @click="openEdit(record)" />
 
                         <a-popconfirm title="Delete this score type?" ok-text="Yes" cancel-text="No"
                             @confirm="destroy(record.id)">
-                            <a-button type="link" danger>Delete</a-button>
+                            <BtnDelete/>
                         </a-popconfirm>
+                        </a-space>
                     </template>
 
                 </template>
@@ -30,7 +31,7 @@
 
             <!-- Modal -->
             <a-modal v-model:open="modalOpen" :title="isEdit ? 'Edit Score Type' : 'Create Score Type'" @ok="submit"
-                @cancel="closeModal" okText="Save">
+                @cancel="closeModal" >
                 <a-form layout="vertical">
 
                     <a-form-item label="Name">
@@ -63,7 +64,12 @@
 <script setup>
     import { ref } from "vue";
     import { useForm, router } from "@inertiajs/vue3";
-    import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
+
+    import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+    import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue'
+    import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue'
+    import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue'
+
 
     const props = defineProps({
         score_types: Array,

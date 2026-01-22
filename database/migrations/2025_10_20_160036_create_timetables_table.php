@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        // timetables
+        // timetables  ot carate 
 
 
         Schema::create('major_curriculum', function (Blueprint $table) {

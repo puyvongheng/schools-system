@@ -6,21 +6,15 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
+   
     public function up(): void
     {
-        // ===============================
-        // 1️⃣ Applicants
-        // ===============================
+       
         Schema::create('applicants', function (Blueprint $table) {
-            $table->id(); // shorthand for bigIncrements('id')
+            $table->id(); 
             $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete()->after('id');
             $table->string('app_no', 50)->unique();
 
-
-            // stusdent information
 
             $table->string('full_name_kh')->nullable();
             $table->string('full_name_en')->nullable();
@@ -121,7 +115,6 @@ return new class extends Migration
             $table->decimal('amount', 10, 2)->default(0);
             $table->enum('payment_method', ['aba', 'acleda', 'wing', 'cash'])->default('aba');
             $table->foreignId('payment_method_id')->nullable()->constrained('payment_methods')->nullOnDelete()->comment('វិធីបង់ប្រាក់ពីតារាង payment_methods');
-
             $table->string('transaction_id', 100)->nullable();
             $table->string('receipt_image')->nullable();
             $table->enum('payment_status', ['pending', 'verified', 'rejected'])->default('pending');

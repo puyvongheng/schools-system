@@ -19,27 +19,15 @@ class Stock extends Model
         'currency_id',
     ];
 
-    /**
-     * Relation to ProductVariant
-     */
+
     public function productVariant()
     {
         return $this->belongsTo(ProductVariant::class);
     }
 
-    /**
-     * Relation to Product
-     */
+
     public function product()
     {
         return $this->belongsTo(Product::class);
-    }
-
-    /**
-     * Relation to Currency
-     */
-    public function currency()
-    {
-        return $this->belongsTo(Currency::class);
     }
 }

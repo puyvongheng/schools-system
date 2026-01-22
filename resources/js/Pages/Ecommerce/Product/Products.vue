@@ -1,38 +1,27 @@
 <template>
     <AuthenticatedLayout>
 
-        <!-- ===================== BREADCRUMB ====================== -->
-        <a-page-header :breadcrumb="{
-            routes: breadcrumb,
-            itemRender: breadcrumbRender
-        }" class="mb-4" />
+        <!-- Header -->
+        <a-page-header title="Products" class="mb-4" />
 
+        <!-- Actions -->
+        <a-card class="mb-4">
+            <a-space wrap>
+                <BtnCreate @click="showCreateModal = true" />
 
+                <a-input-search v-model:value="search" placeholder="Search product name..." allow-clear
+                    style="width: 260px" @search="doSearch" />
+            </a-space>
+        </a-card>
 
-        <div class="p-6">
-            <!-- Header -->
-
-          
-            <BtnCreate @click="showCreateModal = true" />
-            <!-- 🧾 Create Product Modal -->
-            <a-drawer v-model:open="showCreateModal" title="🆕 Create Product" width="90%" :footer="null">
-                <CreateProductForm @created="fetchProducts" @close="showCreateModal = false" />
-            </a-drawer>
-            
-
-            <!-- Search -->
-            <div class="mb-4">
-                <a-input-search v-model:value="search" placeholder="Search product name..." enter-button
-                    @search="doSearch" />
-            </div>
-
-            <!-- Product Table -->
+        <!-- Table -->
+        <a-card>
             <a-table :columns="columns" :data-source="products" row-key="id" bordered>
                 <template #bodyCell="{ column, record }">
 
                     <!-- IMAGE -->
                     <template v-if="column.key === 'image'">
-                        <a-image :src="imageSrc(record.image)" width="60" height="60"
+                        <a-image :src="imageSrc(record.image)" width="56" height="56"
                             style="object-fit: cover; border-radius: 8px" />
                     </template>
 
@@ -43,142 +32,104 @@
 
                     <!-- ACTIONS -->
                     <template v-if="column.key === 'actions'">
-                        <a-row :gutter="[8, 8]" class="action-grid">
-                            <a-col :xs="24" :sm="24" :md="12">
-                                <BtnEdit @click="openDetail(record.id)" block />
-                            </a-col>
+                        <a-space>
+                            <BtnEdit @click="openDetail(record.id)" />
 
-                            <a-col :xs="24" :sm="24" :md="12">
-                                <a-popconfirm title="Delete this product?" ok-text="Yes" cancel-text="No"
-                                    @confirm="deleteProduct(record.id)">
-                                    <BtnDelete block />
-                                </a-popconfirm>
-                            </a-col>
-                        </a-row>
+                            <a-popconfirm title="Delete this product?" ok-text="Yes" cancel-text="No"
+                                @confirm="deleteProduct(record.id)">
+                                <BtnDelete />
+                            </a-popconfirm>
+                        </a-space>
                     </template>
 
                 </template>
             </a-table>
+        </a-card>
 
-        </div>
+        <!-- CREATE DRAWER -->
+        <a-drawer v-model:open="showCreateModal" title="Create Product" width="90%" :footer="null">
+            <CreateProductForm @created="refreshProducts" @close="showCreateModal = false" />
+        </a-drawer>
 
     </AuthenticatedLayout>
 </template>
 
 <script setup>
-
-
-
-
-    import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
-    import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
-    import BtnView from '@/Pages/components/buttons/BtnView.vue';
-    import BtnSave from '@/Pages/components/buttons/BtnSave.vue';
-    import BtnCancel from '@/Pages/components/buttons/BtnCancel.vue';
-    import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue';
-
-    import CreateProductForm from '@/Pages/Ecommerce/Product/CreateForm.vue'
-
-    import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
-    import { h, ref } from 'vue'
+    import { ref } from 'vue'
     import { router } from '@inertiajs/vue3'
-    import axios from 'axios'
     import { message } from 'ant-design-vue'
 
+    import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+    import CreateProductForm from '@/Pages/Ecommerce/Product/CreateForm.vue'
+
+    import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue'
+    import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue'
+    import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue'
+
+    /* ================= PROPS ================= */
     const props = defineProps({
-        products: Array
-    })
-    const showCreateModal = ref(false)
-
-
-    /* =====================================================
-       BREADCRUMB
-    ===================================================== */
-    const breadcrumb = [
-      
-        {
-            breadcrumbName: "ProductsLIst",
-            url: "/admin/products"
+        products: {
+            type: Array,
+            default: () => []
+        },
+        filters: {
+            type: Object,
+            default: () => ({})
         }
+    })
+
+    /* ================= STATE ================= */
+    const showCreateModal = ref(false)
+    const search = ref(props.filters.search || '')
+
+    /* ================= TABLE ================= */
+    const columns = [
+        { title: 'ID', dataIndex: 'id', key: 'id', width: 60 },
+        { title: 'Image', key: 'image', width: 80 },
+        { title: 'Name', dataIndex: 'name', key: 'name' },
+        { title: 'Category', dataIndex: 'category_name', key: 'category_name' },
+        { title: 'Price', key: 'price', width: 100 },
+        { title: 'Actions', key: 'actions', width: 140 }
     ]
 
-    // Custom renderer for breadcrumb navigation
-    const breadcrumbRender = ({ route }) => {
-        return h(
-            "a",
+    /* ================= ACTIONS ================= */
+    const doSearch = () => {
+        router.get(
+            '/myproductss',
+            { search: search.value },
             {
-                style: "cursor: pointer;",
-                onClick: (e) => {
-                    e.preventDefault()
-                    router.visit(route.url)
-                }
-            },
-            route.breadcrumbName
+                preserveState: true,
+                replace: true
+            }
         )
     }
 
-    /* =====================================================
-       SEARCH
-    ===================================================== */
-    const search = ref("")
-
-    const doSearch = () => {
-        router.visit(`/admin/products?search=${search.value}`)
+    const refreshProducts = () => {
+        showCreateModal.value = false
+        router.reload({ only: ['products'] })
     }
 
-    /* =====================================================
-       TABLE COLUMNS
-    ===================================================== */
-    const columns = [
-        { title: "ID", dataIndex: "id", key: "id", width: 60 },
-        { title: "Image", key: "image", width: 80 },
-        { title: "Name", dataIndex: "name", key: "name" },
-        { title: "Category", dataIndex: "category_name", key: "category_name" },
-        { title: "Price", key: "price", width: 100 },
-        { title: "Actions", key: "actions", width: 150 }
-    ]
-
-    /* =====================================================
-       ACTIONS
-    ===================================================== */
     const openDetail = (id) => {
         router.visit(`/myproduct/${id}`)
     }
 
-    const addProduct = () => {
-        router.visit(`/admin/products/create`)
+    const deleteProduct = (id) => {
+        router.delete(`/api/products/${id}`, {
+            onSuccess: () => {
+                message.success('Product deleted')
+                router.reload({ only: ['products'] })
+            },
+            onError: () => {
+                message.error('Delete failed')
+            }
+        })
     }
 
-    const deleteProduct = async (id) => {
-        try {
-            await axios.delete(`/api/products/${id}`)
-            message.success("Product deleted")
-            router.reload()
-        } catch (err) {
-            message.error("Failed to delete product")
-        }
-    }
-
-    /* =====================================================
-       IMAGE HANDLER
-    ===================================================== */
+    /* ================= IMAGE ================= */
     const imageSrc = (img) => {
-        if (!img) return null;
-
-        // If full external URL
-        if (img.startsWith("http://") || img.startsWith("https://")) {
-            return img;
-        }
-
-        // If already starts with /storage/
-        if (img.startsWith("/storage/")) {
-            return img;
-        }
-
-        // Normal storage path
-        return `/storage/${img}`;
-    };
-
-
-
+        if (!img) return null
+        if (img.startsWith('http')) return img
+        if (img.startsWith('/storage')) return img
+        return `/storage/${img}`
+    }
 </script>

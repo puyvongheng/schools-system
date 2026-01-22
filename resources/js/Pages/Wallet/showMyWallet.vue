@@ -1,6 +1,4 @@
 <template>
-
-
     <!-- WALLET BALANCE CARD -->
     <div class="wallet-card ">
         <div class="card-backdrop"></div>
@@ -8,10 +6,7 @@
             <div class="flex items-center justify-between mb-6">
                 <div>
                     <p class="text-sm font-medium text-blue-200 tracking-wider uppercase">
-
                         {{ $t('wallet_balance') }}
-
-                        
                     </p>
                     <h2 class="balance-text">
                       $
@@ -19,15 +14,30 @@
                     </h2>
                 </div>
 
+                <!-- TOPUP BUTTON -->
+                <a-button type="primary" size="large" class="rounded-xl" @click="openTopup">
+                    + {{ $t('top_up') }}
+                </a-button>
+
+
             </div>
             <div class="flex items-center justify-between">
                 <span class="text-blue-100 text-sm">{{ $t('currency_usd') }}</span>
             </div>
         </div>
     </div>
+   <br>
     <!-- TOP-UP COMPONENT -->
-    <Topup v-if="showTopup"  @success="refreshBalance" />
+     <!-- <a-model>
 
+    
+    <Topup v-if="showTopup"  @success="refreshBalance" />
+   </a-model> -->
+
+   <a-modal v-model:open="isTopupVisible" :footer="null" title="Top Up Wallet" class="w-100" destroyOnClose>
+        <Topup v-if="showTopup" @success="handleTopupSuccess" />
+    </a-modal>
+    
 
 </template>
 
@@ -38,15 +48,29 @@
     import Topup from "./Topup.vue"
 
     const balance = ref("0.00")
+    const isTopupVisible = ref(false) // 🔥 ថែមថ្មីសម្រាប់បើក/បិទ Modal
     // ✅ 1. Define Emits
     const emit = defineEmits(['loaded']);
 
     const props = defineProps({
+        
         showTopup: {
             type: Boolean,
             default: true
         }
+
     })
+    // 🔥 Function សម្រាប់បើក Modal (ដែលបងភ្លេច)
+    function openTopup() {
+        isTopupVisible.value = true;
+    }
+
+    // 🔥 Function ពេល Topup ជោគជ័យ
+    function handleTopupSuccess() {
+        isTopupVisible.value = false; // បិទ Modal
+        refreshBalance(); // Load លុយឡើងវិញ
+    }
+
 
     
     async function loadBalance() {
@@ -103,6 +127,7 @@
         border-radius: 24px;
         margin: 0px;
         overflow: hidden;
+       border: 1px solid #1e40af;
    
     }
 

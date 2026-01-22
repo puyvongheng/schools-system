@@ -1,7 +1,7 @@
 <script setup>
     import { useI18n } from 'vue-i18n'
     import { Head, Link, useForm } from '@inertiajs/vue3'
-    import { Alert, Space, theme } from 'ant-design-vue'
+    import { Alert, theme } from 'ant-design-vue'
 
     const { useToken } = theme
     const { token } = useToken()
@@ -42,6 +42,7 @@
 
                   <a-col :xs="0" :md="12">
 
+
                         <div class="header-section">
                             <div class="logo-placeholder">
                                     <a-avatar :size="60"
@@ -60,8 +61,10 @@
                     
                 <Alert v-if="status" type="success" :message="status" class="mb-4 rounded-alert" show-icon />
 
-                <Alert v-if="Object.keys(form.errors).length > 0 && !form.isDirty" type="error"
-                    :message="t('check_inputs') || 'Incorrect credentials.'" class="mb-4 rounded-alert" show-icon />
+                          <!-- <Alert v-if="Object.keys(form.errors).length > 0 && !form.isDirty" type="error"
+                    :message="t('check_inputs') || 'Incorrect credentials.'" class="mb-4 rounded-alert" show-icon /> -->
+
+    
 
                     <!-- Email -->
                 <a-form-item :validate-status="form.errors.email ? 'error' : ''" :help="form.errors.email">
@@ -182,7 +185,7 @@
     }
 
     .login-card {
-         background: rgba(255, 255, 255, 0.34);
+       /* background: rgba(255, 255, 255, 0.34); */
         backdrop-filter: blur(3px);
         -webkit-backdrop-filter: blur(5px);
         padding: 40px 32px;

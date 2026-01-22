@@ -13,3 +13,8 @@ Route::middleware(['auth', 'verified' /* Add 'admin' middleware here */])->prefi
     Route::post('/{id}/status', [AdminApplicantController::class, 'updateStatus'])->name('update-status');
     Route::delete('/{id}', [AdminApplicantController::class, 'destroy'])->name('destroy');
 });
+
+Route::get(
+    '/applicants/{applicant}/registration-form/pdf',
+    [ApplicantRegisterController::class, 'downloadRegistrationPdf']
+)->name('applicants.registration.pdf');

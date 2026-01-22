@@ -43,22 +43,4 @@ class SystemSetting extends Model
             ['value' => (string)$value]
         );
     }
-
-    // Optional: if you want to cast any fields
-    // protected $casts = [
-    //     'some_field' => 'array',
-    // ];
-
-
-    // One system setting has many contacts
-    public function contacts()
-    {
-        return $this->hasMany(Contact::class);
-    }
-
-    // One system setting has many addresses
-    public function addresses()
-    {
-        return $this->hasMany(Address::class);
-    }
 }

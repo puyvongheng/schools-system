@@ -177,6 +177,13 @@
         isCreateModal.value = true;
     };
 
+    import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
+    import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue';
+
+    import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
+    import BtnView from '@/Pages/components/buttons/BtnView.vue';
+
+
 </script>
 
 <!-- ===================================================================================== -->
@@ -223,12 +230,10 @@
 
                                     <div class="flex p-3">
                                    <a-space>
-                                        <a-button size="small" @click="openEdit(row.days[d])">
-                                            Edit
-                                        </a-button>
+                                       <BtnEdit @click="openEdit(row.days[d])" />
 
                                         <a-popconfirm title="Delete?" @confirm="deleteSlot(row.days[d].id)">
-                                            <a-button size="small" danger>Delete</a-button>
+                                           <BtnDelete />
                                         </a-popconfirm>
 </a-space>
                                     </div>
@@ -238,9 +243,7 @@
 
                             <!-- EMPTY CELL WITH ADD -->
                             <td v-else :key="d + '_empty'" class="border  text-center">
-                                <a-button size="small" @click="openCreateFromGrid(row.time, d)">
-                                    + Add
-                                </a-button>
+                           <BtnCreate @click="openCreateFromGrid(row.time, d)" size="small" />
                             </td>
 
                         </template>
@@ -252,7 +255,7 @@
 
             <!-- ADD BUTTON -->
             <div class="mt-4">
-                <a-button type="primary" @click="openCreate">+ Create Time Slot</a-button>
+            <BtnCreate @click="openCreate" />
             </div>
        <!-- <a-float-button @click="handleClick" /> -->
 

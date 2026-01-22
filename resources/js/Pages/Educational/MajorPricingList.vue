@@ -97,12 +97,21 @@
                 </template>
             </a-table-column>
 
-          <a-table-column title="ស្ថានភាព" key="status" dataIndex="is_active" :sorter="true">
+          <a-table-column title="max_students" key="max_students" >
                 <template #default="{ record }">
-                    <a-badge :status="record.is_active ? 'success' : 'error'"
-                        :text="record.is_active ? 'Active' : 'Inactive'" />
+                   
+                        <pre>{{ record.max_students }}</pre>
                 </template>
             </a-table-column>
+
+
+            <a-table-column title="ស្ថានភាព" key="status">
+                <template #default="{ record }">
+                    <a-switch :checked="record.is_active" checked-children="ប្រើ" un-checked-children="ផុត"
+                        @change="(checked) => toggleStatus(record, checked)" />
+                </template>
+            </a-table-column>
+
 
           <a-table-column title="ប្រតិបត្តិការ" key="actions">
                 <template #default="{ record }">
@@ -238,6 +247,25 @@
             onFinish: () => isLoading.value = false
         });
     };
+
+    const toggleStatus = (record, checked) => {
+        router.patch(
+            route('major-pricings.update-status', record.id),
+            {
+                is_active: checked,
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    message.success('ប្តូរស្ថានភាពជោគជ័យ ✅');
+                },
+                onError: () => {
+                    message.error('បរាជ័យក្នុងការប្តូរស្ថានភាព ❌');
+                },
+            }
+        );
+    };
+
 
     const handleTableChange = (pagination, tableFilters, sorter) => {
         isLoading.value = true;

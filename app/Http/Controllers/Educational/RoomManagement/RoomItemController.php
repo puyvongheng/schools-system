@@ -19,7 +19,6 @@ class RoomItemController extends Controller
             'height' => 'integer',
             'rotation' => 'integer',
         ]);
-
         return RoomItem::create($request->all());
     }
 

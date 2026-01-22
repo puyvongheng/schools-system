@@ -4,20 +4,13 @@ namespace App\Http\Controllers\Educational\Student;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\{Log,DB};
 
-use App\Models\Educational\StudentRegister;
-use App\Models\Educational\StudentEnrollment;
-use App\Models\Educational\MajorPricing;
-use App\Models\Educational\Student;
+use App\Models\Educational\{StudentRegister, MajorPricing, Student};
 
 class StudentRegisterController extends Controller
 {
-    /**
-     * 🧾 Fetch all student registrations (with relations)
-     */
+   
     public function index0(Request $request)
     {
         try {
@@ -43,7 +36,6 @@ class StudentRegisterController extends Controller
             // $data = $query->orderBy('id', 'desc')->get();
 
             $data = StudentRegister::all();
-
             return response()->json([
                 'success' => true,
                 'message' => 'ទាញយកព័ត៌មានការចុះឈ្មោះវគ្គសិក្សាបានជោគជ័យ ✅',
@@ -57,19 +49,6 @@ class StudentRegisterController extends Controller
 
 
 
-
-
-
-
-    
-
-
-
-
-
-    /**
-     * ➕ Register student into course (with pricing)
-     */
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -82,9 +61,7 @@ class StudentRegisterController extends Controller
             DB::beginTransaction();
 
             $student = Student::findOrFail($validated['student_id']);
-            $pricing = !empty($validated['major_pricing_id'])
-                ? MajorPricing::find($validated['major_pricing_id'])
-                : null;
+            $pricing = !empty($validated['major_pricing_id']) ? MajorPricing::find($validated['major_pricing_id']) : null;
 
             $tuitionFee = $pricing ? $pricing->final_fee : 0;
 
@@ -107,6 +84,7 @@ class StudentRegisterController extends Controller
                     'majorPricing.majorDegreeLevel.major',
                 ]),
             ], 201);
+
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error('❌ Failed to register student', ['error' => $e->getMessage()]);
@@ -114,9 +92,7 @@ class StudentRegisterController extends Controller
         }
     }
 
-    /**
-     * 📋 Show one student registration
-     */
+  
     public function show($id)
     {
         try {
@@ -136,9 +112,6 @@ class StudentRegisterController extends Controller
         }
     }
 
-    /**
-     * ✏️ Update status or fee
-     */
     public function update(Request $request, $id)
     {
         $validated = $request->validate([
@@ -161,15 +134,12 @@ class StudentRegisterController extends Controller
         }
     }
 
-    /**
-     * 🗑️ Delete registration record
-     */
+ 
     public function destroy($id)
     {
         try {
             $register = StudentRegister::findOrFail($id);
             $register->delete();
-
             return response()->json(['success' => true, 'message' => 'បានលុបការចុះឈ្មោះដោយជោគជ័យ ✅']);
         } catch (\Exception $e) {
             Log::error('❌ Failed to delete register', ['error' => $e->getMessage()]);

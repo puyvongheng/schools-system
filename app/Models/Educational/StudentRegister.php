@@ -4,10 +4,6 @@ namespace App\Models\Educational;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use App\Models\Educational\Student;
-use App\Models\Educational\StudentEnrollment;
-use App\Models\Educational\MajorPricing;
-use App\Models\Educational\Subject;
 
 class StudentRegister extends Model
 {

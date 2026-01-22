@@ -12,7 +12,6 @@ class StudentDeskController extends Controller
     {
         return StudentDesk::with(['student.userInformation', 'roomItem.room'])->get();
     }
-
     public function store(Request $request)
     {
         $data = $request->validate([

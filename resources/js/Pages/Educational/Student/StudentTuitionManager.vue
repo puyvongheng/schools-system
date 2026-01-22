@@ -1,5 +1,4 @@
 <template>
-   <a-card :bordered="false">
                 <a-form layout="vertical" :model="form" ref="formRef">
 
                     <a-row :gutter="24">
@@ -8,13 +7,9 @@
                         ព័ត៌មានការសិក្សា
                     </a-typography-title>
 
-                  <!-- <a-form-item label="លេខសម្គាល់សិស្ស (Student ID)" required>
-                                <a-input v-model:value="form.student_id" disabled/>
-                            </a-form-item> -->
-
 
                             <a-form-item label="វេនសិក្សា (Shift)" required name="shift_id">
-                                <a-select v-model:value="form.shift_id" placeholder="ជ្រើសរើសវេនសិក្សា" allow-clear
+                                <a-select v-model:value="form.shift_id"  placeholder="ជ្រើសរើសវេនសិក្សា" allow-clear
                                     style="width: 100%">
                                     <a-select-option v-for="shift in shifts" :key="shift.id" :value="shift.id">
                                         {{ shift.name_kh }}
@@ -22,47 +17,65 @@
                                 </a-select>
                             </a-form-item>
 
-                            <a-form-item label="ជ្រើសរើសតម្លៃសិក្សា (Major Pricing)" required>
-                                <a-select v-model:value="form.major_pricing_id" show-search :loading="loadingPricings"
-                                    placeholder="ស្វែងរកតាម ឆ្នាំសិក្សា / ជំនាញ..." @change="onSelectPricing"
-                                    style="width: 100%" option-filter-prop="label" class="pricing-select"
-                                    :listHeight="350">
-                                    <a-select-option v-for="p in pricings" :key="p.id" :value="p.id"
-                                        :label="`${p.academic_year?.name} - ${p.major_degree_level?.major?.name}`">
 
-                              <a-flex gap="middle" vertical>
 
-                                  <span> ជំនាញ: {{ p.major_degree_level?.major?.name }}
+                      <a-form-item label="ជ្រើសរើសតម្លៃសិក្សា (Major Pricing)" required>
+                        <a-select v-model:value="form.major_pricing_id" show-search  allowClear :loading="loadingPricings"
+                        placeholder="ស្វែងរកតាម ឆ្នាំសិក្សា / ជំនាញ..." @change="onSelectPricing"
+                        option-filter-prop="label" class="pricing-select" :listHeight="350">
+                        
+                        <a-select-option v-for="p in pricings" :key="p.id" :value="p.id"
+                            :label="`${p.academic_year?.name} - ${p.major_degree_level?.major?.name}`">
+                            <a-row :gutter="[8, 4]" align="middle">
 
+                                <a-col :span="24">
+                                    <a-space>
+                                        <a-typography-text strong>
+                                            {{ p.major_degree_level?.major?.name }}
+                                        </a-typography-text>
                                         <a-tag :color="getDegreeColor(p.major_degree_level?.degree_level?.name)">
                                             {{ p.major_degree_level?.degree_level?.name }}
                                         </a-tag>
+                                    </a-space>
+                                </a-col>
 
-                                  </span>
-                                    <span> ឆ្នាំសិក្សា: {{ p.academic_year?.name }} </span>
-                                                <span>
-                                       {{ formatDate(p.academic_year?.start_date) }} - {{
-                                            formatDate(p.academic_year?.end_date) }}
-                                    </span>
+                                <a-col :span="24">
+                                    <a-space direction="vertical" :size="0">
+                                        <a-typography-text type="secondary">
+                                            ឆ្នាំសិក្សា: {{ p.academic_year?.name }}
+                                        </a-typography-text>
+                                        <a-typography-text type="secondary" style="font-size: 12px;">
+                                            ({{ formatDate(p.academic_year?.start_date) }} - {{
+                                            formatDate(p.academic_year?.end_date) }})
+                                        </a-typography-text>
+                                    </a-space>
+                                </a-col>
 
+                                <a-col :span="24" style="margin-top: 4px;">
+                                    <a-space align="center">
 
+                                        <template v-if="Number(p.discount_value) > 0">
+                                            <a-typography-text delete type="secondary">
+                                                {{ formatCurrency(p.tuition_fee) }}
+                                            </a-typography-text>
 
+                                            <a-tag color="error">
+                                                {{ p.discount_type === 'percent' ? `-${Number(p.discount_value)}%` :
+                                                `-${formatCurrency(p.discount_value)}` }}
+                                            </a-tag>
+                                        </template>
 
-                                                    <div v-if="Number(p.discount_value) > 0"
->
-                                        <span>
-                                                            {{ formatCurrency(p.tuition_fee) }}
-                                                        </span>
-                                       <a-tag color="error"> {{ p.discount_type === 'percent' ?
-                                            `-${Number(p.discount_value)}%` : `-${formatCurrency(p.discount_value)}` }}
-                                        </a-tag>
-                                                    </div>
+                                        <a-typography-text type="success" strong>
+                                            {{ formatCurrency(calculateFinalPrice(p)) }}
+                                        </a-typography-text>
 
-                                  <span> {{ formatCurrency(calculateFinalPrice(p)) }} </span>
-                                </a-flex>
-                                    </a-select-option>
-                                </a-select>
-                            </a-form-item>
+                                    </a-space>
+                                </a-col>
+
+                            </a-row>
+                        </a-select-option>
+                    </a-select>
+                </a-form-item>
 
                             <transition name="fade">
                                 <a-card v-if="selectedPricing" size="small"
@@ -71,6 +84,7 @@
                                         <span class="text-blue-700"><i
                                                 class="bi bi-info-circle me-2"></i>ព័ត៌មានលម្អិត</span>
                                     </template>
+
                                     <a-descriptions :column="1" size="small">
                                         <a-descriptions-item label="សាកលវិទ្យាល័យ">
                                             {{ selectedPricing.major_degree_level?.major?.department?.faculty?.name }}
@@ -118,66 +132,8 @@
                             </a-typography-text>
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-                        
-
-<a-divider style="margin: 12px 0" />
+    
+                    <a-divider style="margin: 12px 0" />
 
                           <a-typography-text>
                                 ប្រាក់ត្រូវបង់សរុប:
@@ -191,43 +147,30 @@
                     </a-card>
                    <br>
                     <a-button type="primary" size="large" block :loading="loading" @click="submitAll">
-                                    <template #icon>
-                                        <CheckCircleOutlined />
-                                    </template>
-                                    បញ្ចប់ការចុះឈ្មោះ (Enroll & Pay)
+                                 
+                                  ចុះឈ្មោះ
                    </a-button>
                         </a-col>
                     </a-row>
                 </a-form>
-            </a-card>
 
 
-        <a-modal v-model:open="showResultModal" :footer="null" :closable="false" centered width="600px">
+        <a-modal v-model:open="showResultModal" :footer="null" :closable="true" centered width="600px">
             <a-result status="success" title="ការចុះឈ្មោះជោគជ័យ!">
            <template #subTitle>
                 </template>
+
                 <template #extra>
-               <a-descriptions-item label="ឆ្នាំសិក្សា">
-                    ឆ្នាំទី {{ result.year_level }}
-                </a-descriptions-item>
-               <a-descriptions-item label="ថ្លៃសិក្សា">
-                    {{ result.register.tuition_fee }} $
-                </a-descriptions-item>
-               <a-descriptions-item label="ស្ថានភាពបង់ប្រាក់">
-                    <a-tag :color="result.payment_status === 'paid' ? 'green' : 'orange'">
-                        {{ result.payment_status === 'paid' ? 'បង់រួច' : 'បង់មិនទាន់ពេញ' }}
-                    </a-tag>
-                </a-descriptions-item>
-               <a-descriptions-item label="ស្ថានភាពចុះឈ្មោះ">
-                    {{ result.enrollment.status }}
-                </a-descriptions-item>
-               <a-button key="reset" type="primary" @click="resetForm">បិទ</a-button>
+
+                    <pre>{{ result }}</pre>
+
+         
+
+
                 </template>
             </a-result>
         </a-modal>
-   <pre>
-{{ form }}
-        </pre>
+ 
 </template>
 
 <script setup>
@@ -392,19 +335,9 @@
     /* ធ្វើឲ្យ Select Dropdown ខ្ពស់ ដើម្បីដាក់ Card បានស្អាត */
     :deep(.pricing-select .ant-select-selector) {
         height: auto !important;
-        min-height: 50px;
-        padding-top: 4px;
-        padding-bottom: 4px;
+        height: 24px;
+      
     }
 
-    /* Custom transitions */
-    .fade-enter-active,
-    .fade-leave-active {
-        transition: opacity 0.3s ease;
-    }
-
-    .fade-enter-from,
-    .fade-leave-to {
-        opacity: 0;
-    }
+ 
 </style>

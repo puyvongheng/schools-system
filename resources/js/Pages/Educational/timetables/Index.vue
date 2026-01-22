@@ -291,6 +291,13 @@
         window.open(pdfUrl.value, '_blank');
     };
 
+    import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
+    import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue';
+
+    import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
+    import BtnView from '@/Pages/components/buttons/BtnView.vue';
+
+
 
 </script>
 
@@ -490,9 +497,7 @@
 
                                 <!-- if time slot exists -->
                                 <template v-else>
-                                    <a-button type="dashed" size="small" @click="openCreateFromGrid(r.time, d)">
-                                        + Add
-                                    </a-button>
+                               <BtnCreate @click="openCreateFromGrid(r.time, d)" size="small" />
                                 </template>
                             </td>
                         </template>
@@ -532,14 +537,7 @@
                                 </a-select-option>
                             </a-select>
                         </a-form-item>
-                       <!-- <a-form-item label="Major" :validate-status="form.errors.major_id ? 'error' : ''"
-                            :help="form.errors.major_id" required name="major_id">
-                            <a-select v-model:value="form.major_id" style="width: 100px;">
-                                <a-select-option v-for="m in majors" :key="m.id" :value="m.id">
-                                    {{ m.name }}
-                                </a-select-option>
-                            </a-select>
-                 </a-form-item> -->
+
 
                         <a-form-item label="major_degree_levels" required name="major_degree_level_id"
                             :validate-status="form.errors.major_degree_level_id ? 'error' : ''"
@@ -560,15 +558,7 @@
 
 
 
- 
-                     <!-- <a-form-item label="Generation" required name="generation_id">
-                            <a-select placeholder="Generation" v-model:value="form.generation_id" allow-clear
-                                style="width: 100px;">
-                                <a-select-option v-for="g in generations" :key="g.id" :value="g.id">
-                                    {{ g.name }}
-                                </a-select-option>
-                            </a-select>
-                     </a-form-item> -->
+
 
                         <a-form-item label="generations" required name="generation_id">
                             <a-select placeholder="academic_years" v-model:value="form.generation_id" allow-clear
@@ -671,13 +661,7 @@
                     </a-form-item>
 
   
-               <!-- <a-form-item label="Major">
-                    <a-select v-model:value="form.major_id" style="width: 100px;">
-                        <a-select-option v-for="m in majors" :key="m.id" :value="m.id">
-                            {{ m.name }}
-                        </a-select-option>
-                    </a-select>
-         </a-form-item> -->
+
 
 
                     <a-form-item label="major_degree_levels" required name="major_degree_level_id">

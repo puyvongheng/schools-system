@@ -11,9 +11,6 @@ class Announcement extends Model
 
     protected $table = 'announcements';
 
-    /**
-     * Mass assignable fields
-     */
     protected $fillable = [
         'title',
         'content',
@@ -39,17 +36,12 @@ class Announcement extends Model
         return $query->where('is_active', true);
     }
 
-    /**
-     * Scope: global announcements
-     */
+  
     public function scopeGlobal($query)
     {
         return $query->where('type', 'global');
     }
 
-    /**
-     * Scope: group announcements
-     */
     public function scopeGroup($query)
     {
         return $query->where('type', 'group');

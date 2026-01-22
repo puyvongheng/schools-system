@@ -3,7 +3,7 @@
         @ok="handleSubmit" :confirmLoading="form.processing" @cancel="handleCancel">
         <a-form layout="vertical">
             <a-row :gutter="16">
-                <a-col :span="12">
+                <!-- <a-col :span="12">
                     <a-form-item label="First Name" v-bind="validate('first_name')">
                         <a-input v-model:value="form.first_name" />
                     </a-form-item>
@@ -12,34 +12,35 @@
                     <a-form-item label="Last Name" v-bind="validate('last_name')">
                         <a-input v-model:value="form.last_name" />
                     </a-form-item>
-                </a-col>
-                <a-col :span="12">
+                </a-col> -->
+                <!-- <a-col :span="12">
                     <a-form-item label="Gender" v-bind="validate('gender')">
                         <a-select v-model:value="form.gender">
                             <a-select-option value="male">Male</a-select-option>
                             <a-select-option value="female">Female</a-select-option>
                         </a-select>
                     </a-form-item>
-                </a-col>
-                <a-col :span="12">
+                </a-col> -->
+                <!-- <a-col :span="12">
                     <a-form-item label="Date of Birth">
                         <a-date-picker v-model:value="form.dob" style="width: 100%" value-format="YYYY-MM-DD" />
                     </a-form-item>
-                </a-col>
-                <a-col :span="12">
+                </a-col> -->
+                <!-- <a-col :span="12">
                     <a-form-item label="Phone">
                         <a-input v-model:value="form.phone" />
                     </a-form-item>
-                </a-col>
-                <a-col :span="12">
-                    <a-form-item label="Position" required>
-                        <a-select v-model:value="form.position">
-                            <a-select-option value="teacher">Teacher</a-select-option>
-                            <a-select-option value="principal">Principal</a-select-option>
-                            <a-select-option value="head_of_department">Head of Dept</a-select-option>
+                </a-col> -->
+               <a-col :span="12">
+                    <a-form-item label="តួនាទី" required>
+                        <a-select v-model:value="form.position" placeholder="ជ្រើសរើសតួនាទី">
+                            <a-select-option value="teacher">គ្រូបង្រៀន</a-select-option>
+                            <a-select-option value="principal">នាយកសាលា</a-select-option>
+                            <a-select-option value="head_of_department">ប្រធានផ្នែក</a-select-option>
                         </a-select>
                     </a-form-item>
                 </a-col>
+                
                 <a-col :span="12">
                     <a-form-item label="Teacher Code" v-bind="validate('code')">
                         <a-input v-model:value="form.code" />

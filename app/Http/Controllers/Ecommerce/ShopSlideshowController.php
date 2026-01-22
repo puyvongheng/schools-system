@@ -6,37 +6,30 @@ use App\Http\Controllers\Controller;
 use App\Models\Ecommerce\ShopSlideshow;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Cache; // <--- កុំភ្លេច Import Cache
 
 class ShopSlideshowController extends Controller
 {
-    public function index($featureId = null)
+    // 1. Get Slides (Clean & Cached)
+    public function index()
     {
         try {
-            $query = ShopSlideshow::orderBy('sort_order');
-
-            if ($featureId !== null && $featureId != "null") {
-                $query->where('feature_id', $featureId);
-            }
-
-            return $query->get();
+            return ShopSlideshow::getSlides();
         } catch (\Exception $e) {
             Log::error("Slideshow index error: " . $e->getMessage());
             return response()->json(['error' => 'Failed to load slides'], 500);
         }
     }
 
-
-
+    // 2. Reorder (Manual Cache Clear)
     public function reorder(Request $request)
     {
-        // 1. Validate that we received an array
         $request->validate([
             'slides' => 'required|array',
             'slides.*.id' => 'required|integer',
             'slides.*.sort_order' => 'required|integer',
         ]);
 
-        // 2. Loop through and update the order
         $slides = $request->input('slides');
 
         foreach ($slides as $slide) {
@@ -44,29 +37,26 @@ class ShopSlideshowController extends Controller
                 ->update(['sort_order' => $slide['sort_order']]);
         }
 
+        // *សំខាន់*: ដោយសារ update() មិន trigger Model Event, យើងត្រូវ Clear Cache ដោយដៃ
+        Cache::forget('shop_slideshows_all');
+
         return response()->json(['success' => true, 'message' => 'Order updated']);
     }
 
-
+    // 3. Store (Handle Limit Error)
     public function store(Request $request)
     {
         try {
-
             $request->validate([
-                // 'feature_id' => 'required|integer',
                 'image' => 'required|image|max:4096',
                 'link' => 'nullable|string',
                 'sort_order' => 'nullable|integer'
             ]);
 
-            if (!$request->hasFile('image')) {
-                return response()->json(['error' => 'Image upload required'], 422);
-            }
-
             $path = $request->file('image')->store('slideshows', 'public');
 
+            // ពេល create, Model នឹង check limit 20 មុនគេ
             $slide = ShopSlideshow::create([
-                // 'feature_id' => $request->feature_id,
                 'image' => $path,
                 'link' => $request->link,
                 'sort_order' => $request->sort_order ?? 0,
@@ -74,11 +64,17 @@ class ShopSlideshowController extends Controller
 
             return response()->json($slide, 201);
         } catch (\Exception $e) {
+            // ចាប់ Error ពី Model (ករណីលើស ២០)
+            if ($e->getMessage() === 'Can not create more than 20 slides.') {
+                return response()->json(['error' => $e->getMessage()], 422);
+            }
+
             Log::error("Slideshow store error: " . $e->getMessage());
             return response()->json(['error' => 'Failed to create slide'], 500);
         }
     }
 
+    // 4. Update (Auto Cache Clear via Model)
     public function update(Request $request, $id)
     {
         try {
@@ -90,21 +86,15 @@ class ShopSlideshowController extends Controller
                 'sort_order' => 'nullable|integer'
             ]);
 
-            // Upload new image if exists
             if ($request->hasFile('image')) {
                 $path = $request->file('image')->store('slideshows', 'public');
                 $slide->image = $path;
             }
 
-            if ($request->has('link')) {
-                $slide->link = $request->link;
-            }
+            if ($request->has('link')) $slide->link = $request->link;
+            if ($request->has('sort_order')) $slide->sort_order = $request->sort_order;
 
-            if ($request->has('sort_order')) {
-                $slide->sort_order = $request->sort_order;
-            }
-
-            $slide->save();
+            $slide->save(); // Trigger 'saved' event -> Clear Cache
 
             return response()->json($slide);
         } catch (\Exception $e) {
@@ -113,11 +103,12 @@ class ShopSlideshowController extends Controller
         }
     }
 
+    // 5. Destroy (Auto Cache Clear via Model)
     public function destroy($id)
     {
         try {
             $slide = ShopSlideshow::findOrFail($id);
-            $slide->delete();
+            $slide->delete(); // Trigger 'deleted' event -> Clear Cache
 
             return response()->json(['message' => 'Deleted successfully']);
         } catch (\Exception $e) {

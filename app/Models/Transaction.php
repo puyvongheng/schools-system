@@ -11,22 +11,20 @@ class Transaction extends Model
 
     protected $fillable = [
         'user_id',
-        'payment_method_id',   // NEW
+        'payment_method_id',  
 
         'amount',
         'type',
         'status',
         'notes',
-        'source',        // ADD
-        'reference',     // ADD
-        'hash',          // ADD
+        'source',        
+        'reference',     
+        'hash',        
 
     ];
 
 
-    /**
-     * 🧍‍♂️ អ្នកធ្វើប្រតិបត្តិការ (Buyer/Seller)
-     */
+ 
     public function user()
     {
         return $this->belongsTo(User::class);

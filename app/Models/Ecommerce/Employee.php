@@ -2,8 +2,10 @@
 
 namespace App\Models\Ecommerce;
 
+use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+
 
 class Employee extends Model
 {
@@ -11,9 +13,9 @@ class Employee extends Model
 
     protected $fillable = [
         'user_information_id',
-         'user_id', 
-         'position',
-          'shop_id',
+        'user_id', 
+        'position',
+        'shop_id',
            'branch_id', 
            'status',
         'invite_status',
@@ -29,7 +31,7 @@ class Employee extends Model
 
     public function user()
     {
-        return $this->belongsTo(\App\Models\User::class);
+        return $this->belongsTo(User::class);
     }
 
 
@@ -68,9 +70,7 @@ class Employee extends Model
         };
     }
 
-    /**
-     * 🔸 Accessor: បង្ហាញ status ជាភាសាខ្មែរ
-     */
+ 
     public function getStatusLabelAttribute()
     {
         return $this->status === 'active' ? 'សកម្ម' : 'អសកម្ម';

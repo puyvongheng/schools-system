@@ -1,72 +1,171 @@
 <template>
-    <AuthenticatedLayout :header-title="'Teacher Profile: ' + teacher.user_information?.last_name">
-        <div class="container-fluid py-4">
+    <AuthenticatedLayout :header-title="'ប្រវត្តិគ្រូ៖ ' + teacher.user_information?.full_name">
+        <a-card title="ព័ត៌មានគ្រូបង្រៀន" :bordered="false">
+            <template #extra>
+                <BtnEdit @click="openEditUserInformation(teacher.user_information_id)" />
+            </template>
+
             <a-row :gutter="24">
-                <a-col :xs="24" :md="8">
-                    <a-card class="text-center shadow-sm">
-                        <a-avatar :size="120"
-                            :src="teacher.user_information?.avatar ? `/storage/${teacher.user_information.avatar}` : null"
-                            class="mb-3">
-                            {{ teacher.user_information?.first_name[0] }}
+
+                <!-- AVATAR -->
+                <a-col :xs="24" :md="6" class="text-center">
+                    <template v-if="teacher.user_information?.avatar">
+                        <a-image :src="`/storage/${teacher.user_information.avatar}`" :width="120"
+                            style="border-radius: 8px" />
+                    </template>
+                    <template v-else>
+                        <a-avatar :size="120">
+                            {{ teacher.user_information?.first_name?.[0] ?? '?' }}
                         </a-avatar>
-                        <h2 class="mb-1">{{ teacher.user_information?.last_name }} {{
-                            teacher.user_information?.first_name }}</h2>
-                        <a-tag color="blue" class="mb-3">{{ teacher.position.toUpperCase() }}</a-tag>
-
-                        <div class="text-start mt-4">
-                            <p><strong>Code:</strong> {{ teacher.code }}</p>
-                            <p><strong>Phone:</strong> {{ teacher.user_information?.phone || 'N/A' }}</p>
-                            <p><strong>Email:</strong> {{ teacher.user?.email || teacher.user_information?.email ||
-                                'N/A' }}</p>
-                        </div>
-                        <a-button type="primary" ghost block @click="editTeacher">Edit Profile</a-button>
-                    </a-card>
+                    </template>
                 </a-col>
 
-                <a-col :xs="24" :md="16">
-                    <a-card class="shadow-sm">
-                        <a-tabs default-active-key="1">
-                            <a-tab-pane key="1" tab="Teaching Subjects">
-                                <template #tab>
-                                    <span>
-                                        <BookOutlined /> Subjects
-                                    </span>
-                                </template>
-                                <div class="py-3">
-                                    <div v-if="teacher.subjects?.length" class="d-flex flex-wrap gap-2">
-                                        <a-tag v-for="sub in teacher.subjects" :key="sub.id" color="cyan"
-                                            class="px-3 py-1">
-                                            {{ sub.name }}
-                                        </a-tag>
-                                    </div>
-                                    <a-empty v-else description="No subjects assigned" />
-                                </div>
-                            </a-tab-pane>
+                <!-- CONTENT -->
+                <a-col :xs="24" :md="18">
+                    <a-tabs default-active-key="info">
 
-                            <a-tab-pane key="2" tab="Schedule">
-                                <template #tab>
-                                    <span>
-                                        <CalendarOutlined /> Weekly Schedule
+                        <!-- TAB: INFO -->
+                        <a-tab-pane key="info" tab="ព័ត៌មានទូទៅ">
+                            <a-typography>
+
+                      
+                                <a-typography-paragraph>
+                                    <strong>កូដគ្រូ:</strong> {{ teacher.code }}
+                                </a-typography-paragraph>
+
+                                <a-typography-paragraph>
+                                    <strong>តួនាទី:</strong>
+                                    <a-tag color="blue">
+                                        {{ getPositionLabel(teacher.position) }}
+                                    </a-tag>
+                                </a-typography-paragraph>
+
+                                <br />
+                               <a-typography-paragraph>
+                                    <strong>ឈ្មោះពេញ (ខ្មែរ):</strong>
+                                    {{ teacher.user_information?.full_name ?? '-' }}
+                                </a-typography-paragraph>
+
+
+                                <a-typography-paragraph>
+                                    <strong>ឈ្មោះឡាតាំង:</strong>
+                                    <span
+                                        v-if="teacher.user_information?.latin_first_name || teacher.user_information?.latin_last_name">
+                                        {{ teacher.user_information?.latin_first_name ?? '' }}
+                                        {{ teacher.user_information?.latin_last_name ?? '' }}
                                     </span>
-                                </template>
-                                <div class="py-3">
-                                    <a-table :data-source="teacher.time_slots" :columns="scheduleColumns"
-                                        pagination="false" size="small" />
+                                    <span v-else>-</span>
+                                </a-typography-paragraph>
+
+
+
+
+                                <a-typography-paragraph>
+                                    <strong>ភេទ:</strong>
+                                    {{ getGenderLabel(teacher.user_information?.gender) }}
+                                </a-typography-paragraph>
+
+                                <a-typography-paragraph>
+                                    <strong>ថ្ងៃកំណើត:</strong>
+                                    {{ teacher.user_information?.dob ?? '-' }}
+                                </a-typography-paragraph>
+
+                                <a-typography-paragraph>
+                                    <strong>លេខទូរស័ព្ទ:</strong>
+                                    {{ teacher.user_information?.phone ?? '-' }}
+                                </a-typography-paragraph>
+
+                            </a-typography>
+                        </a-tab-pane>
+
+                        <!-- TAB: SUBJECTS -->
+                        <a-tab-pane key="subjects" tab="មុខវិជ្ជាបង្រៀន">
+                            <div class="py-3">
+                                <div v-if="teacher.subjects?.length" class="d-flex flex-wrap gap-2">
+                                    <a-tag v-for="sub in teacher.subjects" :key="sub.id" color="cyan" class="px-3 py-1">
+                                        {{ sub.name }}
+                                    </a-tag>
                                 </div>
-                            </a-tab-pane>
-                        </a-tabs>
-                    </a-card>
+                                <a-empty v-else description="មិនមានមុខវិជ្ជាបង្រៀន" />
+                            </div>
+                        </a-tab-pane>
+
+                        <!-- TAB: SCHEDULE -->
+                        <a-tab-pane key="schedule" tab="កាលវិភាគបង្រៀន">
+                            <div class="py-3">
+                                <a-table :data-source="teacher.time_slots" :columns="scheduleColumns" pagination="false"
+                                    size="small" />
+                                <a-empty v-if="!teacher.time_slots?.length" description="មិនមានកាលវិភាគ" />
+                            </div>
+                        </a-tab-pane>
+
+                    </a-tabs>
                 </a-col>
+
             </a-row>
-        </div>
+        </a-card>
+
+        <!-- DRAWER -->
+        <a-drawer v-model:open="showUserInfoDrawer" width="520">
+            <UserInformationForm v-if="selectedUserInfoId" :user-information-id="selectedUserInfoId" mode="update"
+                @cancel="showUserInfoDrawer = false" @updatesuccess="updatesuccess" />
+        </a-drawer>
+
+        <pre>
+            {{ page }}
+        </pre>
+    
     </AuthenticatedLayout>
 </template>
 
 <script setup>
+    import { usePage } from '@inertiajs/vue3'
+
+        const page = usePage()
+
+
     import { BookOutlined, CalendarOutlined } from '@ant-design/icons-vue';
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+    import { ref, computed } from 'vue'
+
+    import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
+    import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
+    import BtnView from '@/Pages/components/buttons/BtnView.vue';
+
+    import UserInformationForm from '@/Pages/Educational/UserInformation/Form.vue'
+    const selectedUserInfoId = ref(null)
+    const showUserInfoDrawer = ref(false)
+
+    const openEditUserInformation = (id) => {
+        selectedUserInfoId.value = id
+        showUserInfoDrawer.value = true
+    }
+    const updatesuccess = () => {
+        showUserInfoDrawer.value = false
+        fetchTeachers()
+    }
+
 
     const props = defineProps({ teacher: Object });
+
+    const genderMap = {
+        male: 'ប្រុស',
+        female: 'ស្រី',
+        other: 'ផ្សេងៗ',
+    };
+
+    const getGenderLabel = (gender) => {
+        return genderMap[gender] ?? '-';
+    };
+    const positionMap = {
+        teacher: 'គ្រូបង្រៀន',
+        principal: 'នាយកសាលា',
+        head_of_department: 'ប្រធានផ្នែក',
+    };
+
+    const getPositionLabel = (position) => {
+        return positionMap[position] ?? '-';
+    };
 
     const scheduleColumns = [
         { title: 'Day', dataIndex: 'day_of_week', key: 'day' },

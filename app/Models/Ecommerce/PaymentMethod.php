@@ -17,9 +17,7 @@ class PaymentMethod extends Model
         'status',
     ];
 
-    /**
-     * Payments associated with this method
-     */
+
     public function payments()
     {
         return $this->hasMany(Payment::class);

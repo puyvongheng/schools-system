@@ -1,49 +1,63 @@
 <template>
-    <a-modal :open="open" :title="null" width="950px" :footer="null" centered destroyOnClose
+    <a-modal :open="open" :title="null" width="950px"   :confirm-loading="submitting"
+    @ok="submitPayment"
+     centered destroyOnClose
         class="modern-payment-modal" @cancel="$emit('update:open', false)">
+
+
         <a-spin :spinning="loading">
-            <div class="modal-header">
-                <div class="header-icon">
-                    <wallet-filled />
-                </div>
-                <div>
-                    <h2 >Process Payment</h2>
-                    <span >Secure transaction for student registration</span>
-                </div>
-            </div>
-
-            <a-row :gutter="[32, 32]" class="mt-4">
+            <a-row :gutter="[32, 32]">
                 <a-col :xs="24" :md="9">
-                    <div class="summary-card" v-if="registerInfo">
-                        <div class="invoice-header">
-                            <span>Payment Summary</span>
-                            <div class="invoice-dot"></div>
-                        </div>
+                    <div  v-if="registerInfo">                
+                    <a-space direction="vertical" size="small">
+                            <a-space justify="space-between" style="width: 100%">
+                                <a-typography-text type="secondary" >តម្លៃសរុប</a-typography-text>
+                                <a-typography-text>
+                                {{ formatCurrency(registerInfo.total_due) }}
+                                </a-typography-text>
+                            </a-space>
 
-                        <div class="invoice-body">
-                            <div class="info-row">
-                                <span class="label">Total Fee</span>
-                                <span class="value">{{ formatCurrency(registerInfo.total_due) }}</span>
-                            </div>
-                            <div class="info-row">
-                                <span class="label">Paid Amount</span>
-                                <span class="value text-success">{{ formatCurrency(registerInfo.total_paid) }}</span>
-                            </div>
+                            <a-space justify="space-between" style="width: 100%">
+                                <a-typography-text type="secondary">ប្រាក់បានបង់</a-typography-text>
+                                <a-typography-text>
+                                {{ formatCurrency(registerInfo.total_paid) }}
+                                </a-typography-text>
+                            </a-space>
 
-                            <a-divider style="margin: 16px 0; border-color: rgba(255,255,255,0.2);" />
+                            <a-space justify="space-between" style="width: 100%">
+                                <a-typography-text type="secondary">នៅសល់សរុប</a-typography-text>
+                                <a-typography-text strong>
+                                {{ formatCurrency(registerInfo.remaining_balance) }}
+                                </a-typography-text>
+                            </a-space>
+                        </a-space>
 
-                            <div class="balance-section">
-                                <span class="label">Outstanding Balance</span>
-                                <div class="balance-amount">
-                                    {{ formatCurrency(registerInfo.remaining_balance) }}
-                                </div>
-                                <a-tag :color="registerInfo.remaining_balance > 0 ? 'error' : 'success'" class="mt-2">
-                                    {{ registerInfo.remaining_balance > 0 ? 'Unpaid' : 'Fully Paid' }}
-                                </a-tag>
-                            </div>
-                        </div>
+                        <br>
 
 
+                            <a-space direction="vertical" size="small">
+                                    <a-typography-text type="secondary">
+                                        Outstanding Balance
+                                    </a-typography-text>
+
+                                    <a-typography-title :level="4" style="margin: 0">
+                                        {{ formatCurrency(registerInfo.remaining_balance) }}
+                                    </a-typography-title>
+
+                                    <a-tag
+                                        :color="registerInfo.remaining_balance > 0 ? 'error' : 'success'"
+                                    >
+                                        <template v-if="registerInfo.remaining_balance > 0">
+                                        Unpaid
+                                        </template>
+                                        <template v-else>
+                                        Fully Paid
+                                        </template>
+                                    </a-tag>
+
+                            </a-space>
+
+                      
 
                         <div class="circle-decoration"></div>
                     </div>
@@ -93,7 +107,6 @@
                         </a-form-item>
 
 
-                        <a-divider />
 
                         <transition name="fade" mode="out-in">
 
@@ -128,21 +141,53 @@
                             </div>
 
                             <div v-else-if="isBankOrQR" class="payment-details-box" key="qr">
+
                                 <a-alert :message="`Scan ${getPaymentMethodName} QR to Pay`" type="info" show-icon
                                     class="mb-3" />
 
-                                <div class="qr-section">
-                                    <div class="qr-frame">
-                                        <img :src="getCurrentQRImage" class="qr-image" alt="QR Code" />
-                                    </div>
+                              <a-row :gutter="[24, 24]" align="middle">
 
-                                    <div class="upload-section">
-                                        <div class="label mb-2">Upload Transaction Receipt <span
-                                                class="text-danger">*</span></div>
-                                        <ImageUploader v-model="form.receipt_image" />
-                                        <span class="text-muted small">Supports: JPG, PNG</span>
-                                    </div>
-                                </div>
+                                    <!-- QR CODE -->
+                                    <a-col :xs="24" :md="12">
+
+                                      <div class="d-flex justify-content-center align-items-center w-100">
+                                            <div class="text-center">
+                                                <img src="https://www.masskh.com/wp-content/uploads/2023/11/photo1700496472-568x800.jpeg"
+                                                    alt="QR Code" class="img-fluid rounded" style="max-width: 260px;" />
+                                            </div>
+                                        </div>
+
+                                    </a-col>
+
+                                    <!-- UPLOAD RECEIPT -->
+                                    <a-col :xs="24" :md="12">
+                                       <div
+                                            class="upload-section d-flex justify-content-center justify-content-md-start w-100">
+                                            <div class="text-center text-md-start">
+
+                                                <div class="label mb-2 fw-semibold">
+                                                    Upload Transaction Receipt
+                                                    <span class="text-danger">*</span>
+                                                </div>
+
+                                                <div
+                                                    class="mb-2 d-flex justify-content-center justify-content-md-start">
+                                                    <ImageUploader v-model="form.receipt_image" style="width: 200px;" />
+                                                </div>
+
+                                                <span class="text-muted small">
+                                                    Supports: JPG, PNG
+                                                </span>
+
+                                            </div>
+                                        </div>
+                                    </a-col>
+
+                                </a-row>
+
+                                
+
+
                             </div>
 
                        
@@ -160,20 +205,11 @@
 
                         </transition>
 
-                        <a-divider />
 
-                        <div class="d-flex justify-content-end gap-2">
-                            <a-button size="large" @click="$emit('update:open', false)" class="px-4">Cancel</a-button>
-                            <a-button type="primary" size="large" @click="submitPayment" :loading="submitting"
-                                class="submit-btn px-5">
-                                Confirm Payment
-                            </a-button>
-                        </div>
+                  
                         
                     </a-form>
 
-                    <pre>                    {{ form }}
-</pre>
 
                 </a-col>
             </a-row>

@@ -22,8 +22,6 @@ class PaymentController extends Controller
     public function create(Request $req)
     {
 
-
-
         $bankAcc     = $req->bank_account     ?? env("BAKONG_ACC");
         $merchant    = $req->merchant_name    ?? env("BAKONG_MERCHANT");
         $city        = $req->merchant_city    ?? env("BAKONG_CITY");
@@ -93,7 +91,6 @@ class PaymentController extends Controller
 
     public function createv2(Request $req)
     {
-
 
         $bankAcc     = $req->bank_account     ?? env("BAKONG_ACC");
         $merchant    = $req->merchant_name    ?? env("BAKONG_MERCHANT");

@@ -4,7 +4,7 @@ namespace App\Models\Educational;
 
 use Illuminate\Database\Eloquent\Model;
 
-use App\Models\Educational\{Subject, Department};
+use App\Models\Educational\{Subject, Department, MajorDegreeLevel};
 
 
 
@@ -18,7 +18,7 @@ class Major extends Model
         'name', 
         'department_id',
         'duration_years'
-         ];
+    ];
 
     public function department()
     {
@@ -28,7 +28,7 @@ class Major extends Model
 
     public function majorDegreeLevel()
     {
-        return $this->hasOne(\App\Models\Educational\MajorDegreeLevel::class, 'major_id', 'id');
+        return $this->hasOne(MajorDegreeLevel::class, 'major_id', 'id');
     }
 
 

@@ -147,10 +147,24 @@
   <a-layout class="bg-transparent" style="height: calc(100vh - 64px);">
       <!-- 2. Glass Sidebar (Desktop) -->
       <a-layout-sider v-if="!isMobile && props.show_sider_desktop" v-model:collapsed="collapsed" :width="260"
-        :collapsed-width="80" class="glass-sider" :trigger="null" collapsible>
-        <hader :collapsed="collapsed" style="width: 100%; " />
-
+        :collapsed-width="80" class="glass-sider  " :trigger="null" collapsible>
+        <!-- <hader :collapsed="collapsed" style="width: 100%; " /> -->
         <!-- Menu Area -->
+
+
+        <div 
+        :style="{
+          height: '55px',
+         background: `linear-gradient(
+  135deg,
+  ${token.colorPrimary}cc
+)`
+
+        }"
+        >
+
+
+        </div>
         <div class="menu-container custom-scrollbar">
           <Menu />
         </div>
@@ -162,12 +176,13 @@
             <span v-if="!collapsed" class="ml-2 text-sm"></span>
           </div>
        </div>
-
     </a-layout-sider>
+
 
     <!-- 3. Mobile Drawer -->
       <a-drawer v-if="isMobile" placement="left" :open="showDrawer" @close="showDrawer = false" width="280"
         class="glass-drawer" :header-style="{ display: 'none' }" :body-style="{ padding: 0 }">
+
         <div class="drawer-content">
           <hader />
          <a-space align="center" direction="vertical">
@@ -192,21 +207,26 @@
                 </div>
      </a-drawer>
 
+
     <!-- 4. Main Content Area -->
       <a-layout class="bg-transparent">
 
       <!-- Mobile Navs -->
         <Nav v-if="isMobile && props.nav_top_phone" :header-title="headerTitle" :isMobile="isMobile"
           @toggle-drawer="showDrawer = true" />
+
+        <Nav v-if="!isMobile && props.nav_top_desktop" :header-title="headerTitle" :isMobile="isMobile"
+          @toggle-drawer="showDrawer = true" @sidebar="toggleCollapsed" />
+          
         <GoBack v-if="isMobile && !props.nav_top_phone" :headerTitle="headerTitle" />
 
       <!-- Content Body -->
         <a-layout-content data-aos="zoom-in-up" class="main-content-wrapper" :class="{ 'mobile-padding': isMobile }">
 
+   
           <!-- Glass Sheet for Content -->
           <div class="glass-content" :style="{ marginBottom: isMobile && props.nav_buttom_phone ? '200px' : '0' }">
-           <Nav v-if="!isMobile && props.nav_top_desktop" :header-title="headerTitle" :isMobile="isMobile"
-              @toggle-drawer="showDrawer = true" />
+      
             <div class="content-body custom-scrollbar">
               <slot />
             </div>
@@ -243,6 +263,7 @@
     display: flex;
     flex-direction: column;
     height: 100%;
+    border-radius: 0px;
     overflow: hidden;
   }
 
@@ -271,7 +292,8 @@
   }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-    border-radius: 10px 0px 0px 10px;
+    /* border-radius: 10px 0px 0px 10px; */
+    border-radius: 0px;
   }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
@@ -280,9 +302,7 @@
 
 
 
-.bg-transparent {
-    background: transparent !important;
-  }
+
 
 :deep(.ant-layout-sider) {
     background: transparent !important;
@@ -292,13 +312,11 @@
 
 
 .glass-sider {
-    border-radius: 0px 20px 20px 0px;
     backdrop-filter: blur(12px);
    -webkit-backdrop-filter: blur(12px);
     display: flex;
     flex-direction: column;
-    overflow: hidden;
-   /* height: calc(100vh - 82px); */
+   overflow: hidden;
     z-index: 10;
   }
 
@@ -359,19 +377,7 @@
     max-width: 100%;
  }
 
-/* --- 4. Custom Scrollbar --- */
- /* .custom-scrollbar::-webkit-scrollbar {
-   /* width: 6px;
-    height: 6px;
-background-color: aqua;
-}
 
-*/
-
-
-  /* .custom-scrollbar::-webkit-scrollbar-track {
-    background: transparent;
-} */
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
     background: rgba(0, 0, 0, 0.1);
@@ -403,10 +409,6 @@ background-color: aqua;
     color: #ffffff;
     border-bottom: 3px solid #1890ff; */
   }
-
-/* .mobile-padding {
-    padding: 10px;
-} */
 
   .drawer-content {
     height: 100%;

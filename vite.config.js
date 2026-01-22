@@ -25,7 +25,6 @@ export default defineConfig({
             },
         }),
 
-//ពន្យល់ជាភាាខ្មែរ
     ],
 
 });

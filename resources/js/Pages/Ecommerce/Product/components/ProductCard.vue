@@ -1,13 +1,46 @@
+<style scoped>
+    .image-wrapper {
+        width: 100%;
+        aspect-ratio: 3 / 4;
+        /* very popular for products */
+        position: relative;
+        border-radius: 8px;
+        overflow: hidden;
+        background: #fafafa;
+    }
+
+    .product-image,
+    .full-skeleton {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    /* Make sure skeleton really fills */
+    :deep(.ant-skeleton-image) {
+        width: 100% !important;
+        height: 100% !important;
+    }
+</style>
+
 <template>
     <a-card hoverable :bordered="true" :class="['modern-card', layout]" @click="$emit('view', props.product.slug)">
 
         <!-- 1. IMAGE SECTION -->
        <div class="image-wrapper">
 
-          <img v-if="imageSrc" :src="imageSrc" :alt="product.name" class="product-img" loading="lazy" decoding="async"
-                @load="loaded = true" />
+        <img v-if="imageSrc && !imageError"
+            :src="imageSrc"
+            @error="imageError = true"
+            @load="imageLoaded = true"
+            />
+
+<a-skeleton-image v-if="!imageLoaded || imageError" class="full-skeleton" />
+
+
             <div v-else class="placeholder-img">
-                <span>No Image</span>
+               <a-skeleton-image />
+
            </div>
 
 
@@ -74,6 +107,9 @@
         product: { type: Object, required: true },
         layout: { type: String, default: 'grid' }
     });
+
+    const imageLoaded = ref(false)
+    const imageError = ref(false)
 
     const emit = defineEmits(['view', 'wishlist', 'buyNow', 'addToCart']);
     const showVariantModal = ref(false);

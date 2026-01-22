@@ -5,9 +5,6 @@ namespace App\Models\Educational;
 use App\Models\UserInformation;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use App\Models\Educational\Faculty;
-use App\Models\Educational\Department;
-use App\Models\Educational\Major;
 use App\Models\Educational\Subject;
 use App\Models\User;
 
@@ -20,7 +17,7 @@ class Teacher extends Model
     protected $fillable = [
         'code',
         'user_information_id',
-        'school_id',
+        // 'school_id',
         'position',
     ];
 
@@ -40,16 +37,6 @@ class Teacher extends Model
         return $this->belongsTo(User::class);
     }
 
-    public function school()
-    {
-        return $this->belongsTo(School::class);
-    }
-
-    // Scope: get only teachers of a given school
-    public function scopeBySchool($query, $schoolId)
-    {
-        return $query->where('school_id', $schoolId);
-    }
 
 
 

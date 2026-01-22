@@ -12,27 +12,33 @@
 
     // Modal state
     const showTuitionModal = ref(false)
+    const showRegisterModal = ref(false)
 </script>
 
 <template>
+    <!--  update ui to used antdv all not used css and not used boostap not used html update to moden ui -->
     <AuthenticatedLayout>
        <div v-if="user.student">
+        <a-flex vertical gap="middle">
 
-            <div class="mt-4">
-                <a-button type="primary" block @click="showTuitionModal = true">
+            <a-flex justify="space-between" align="start">
+                <a-button type="primary"  @click="showTuitionModal = true">
                     ចុះឈ្មោះ
                 </a-button>
-            </div>
+                     <!-- Tuition modal -->
+                <a-modal v-model:open="showTuitionModal" title="Student Tuition Manager" width="80%" :footer="null"
+                    destroy-on-close>
+                    <StudentTuitionManager v-if="showTuitionModal" :id="user.student.id" />
+                </a-modal>
+            </a-flex>
 
             <!-- Student history always visible -->
             <StudentHistory :id="user.student.id" />
 
-            <!-- Tuition modal -->
-            <a-modal v-model:open="showTuitionModal" title="Student Tuition Manager" width="80%" :footer="null"
-                destroy-on-close>
-                <StudentTuitionManager v-if="showTuitionModal" :id="user.student.id" />
-            </a-modal>
 
+       
+
+        </a-flex>
         </div>
     </AuthenticatedLayout>
 </template>

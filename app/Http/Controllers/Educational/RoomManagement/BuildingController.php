@@ -16,8 +16,8 @@ class BuildingController extends Controller
     public function index()
     {
         return Inertia::render('Educational/RoomManagement/Buildings/Index', [
-            'buildings' => Building::with('school')->get(),
-            'schools'   => School::all(),
+            'buildings' => Building::get(),
+            // 'schools'   => School::all(),
         ]);
     }
 
@@ -25,7 +25,7 @@ class BuildingController extends Controller
     {
         $request->validate([
             'name'      => 'required|string',
-            'school_id' => 'nullable|exists:schools,id',
+            // 'school_id' => 'nullable|exists:schools,id',
             'floors'    => 'required|integer|min:1',
         ]);
 
@@ -38,12 +38,11 @@ class BuildingController extends Controller
     {
         $request->validate([
             'name'      => 'required|string',
-            'school_id' => 'nullable|exists:schools,id',
+            // 'school_id' => 'nullable|exists:schools,id',
             'floors'    => 'required|integer|min:1',
         ]);
 
         $building->update($request->all());
-
         return back()->with('success', 'Building updated.');
     }
 

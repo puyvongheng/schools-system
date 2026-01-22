@@ -6,9 +6,10 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 
-use App\Models\User;
+use App\Models\{User, UserInformation};
+use App\Models\Educational\Score\Score;
 
-
+use Illuminate\Support\Facades\DB; // ✅ ADD THIS
 
 class Student extends Model
 {
@@ -18,9 +19,10 @@ class Student extends Model
 
     protected $fillable = [
         'code',
+
         'user_information_id',
-        'school_id',
-        'student_type',
+
+        // 'student_type',
         'academic_year_id',
         'generation_id',
         'status',
@@ -43,43 +45,39 @@ class Student extends Model
     public function academicYear()
     {
         return $this->belongsTo(
-            \App\Models\Educational\AcademicYear::class,
+            AcademicYear::class,
             'academic_year_id'
         );
     }
 
     public function generation()
     {
-        return $this->belongsTo(\App\Models\Educational\AcademicYear::class, 'generation_id');
+        return $this->belongsTo(AcademicYear::class, 'generation_id');
     }
 
-    public function school()
-    {
-        return $this->belongsTo(\App\Models\Educational\School::class, 'school_id');
-    }
-    
+
     // ✅ ព័ត៌មានផ្ទាល់ខ្លួន
     public function userInformation()
     {
-        return $this->belongsTo(\App\Models\UserInformation::class, 'user_information_id');
+        return $this->belongsTo(UserInformation::class, 'user_information_id');
     }
 
 
     public function scores()
     {
-        return $this->hasMany(\App\Models\Educational\Score\Score::class, 'student_id');
+        return $this->hasMany(Score::class, 'student_id');
     }
 
 
     // ✅ ឪពុកម្តាយ
     public function parents()
     {
-        return $this->hasMany(\App\Models\Educational\StudentParent::class, 'student_id');
+        return $this->hasMany(StudentParent::class, 'student_id');
     }
 
     public function mom()
     {
-        return $this->hasOne(\App\Models\Educational\StudentParent::class, 'student_id')
+        return $this->hasOne(StudentParent::class, 'student_id')
             ->where('type', 'mom')
             ->with('userInformation');
     }
@@ -88,7 +86,7 @@ class Student extends Model
 
     public function dad()
     {
-        return $this->hasOne(\App\Models\Educational\StudentParent::class, 'student_id')
+        return $this->hasOne(StudentParent::class, 'student_id')
             ->where('type', 'dad')
             ->with('userInformation');
     }
@@ -124,14 +122,14 @@ class Student extends Model
     // ✅ ការបង់ប្រាក់
     public function payments()
     {
-        return $this->hasMany(\App\Models\Educational\StudentPayment::class, 'student_id');
+        return $this->hasMany(StudentPayment::class, 'student_id');
     }
 
 
 
     public static function createWithUserInformation(User $user, array $stusenData, array $userInfoData)
     {
-        $userInfo = \App\Models\UserInformation::createForUser($user->id, $userInfoData);
+        $userInfo = UserInformation::createForUser($user->id, $userInfoData);
 
         return self::create(array_merge($stusenData, [
             'user_information_id' => $userInfo->id,
@@ -152,28 +150,82 @@ class Student extends Model
     }
 
 
-
-
-
-
-
-
-
-    // Delete student with related files
-    public function deleteWithUserInformation()
+    public function deleteWithUserInformation(): void
     {
-        if ($this->userInformation) {
-            if ($this->userInformation->avatar) {
-                Storage::disk('public')->delete($this->userInformation->avatar);
-            }
-            if ($this->userInformation->cover) {
-                Storage::disk('public')->delete($this->userInformation->cover);
-            }
-            $this->userInformation->delete();
-        }
+        DB::transaction(function () {
 
-        $this->delete();
+            $userInfo = $this->userInformation;
+
+            if ($userInfo) {
+
+                // ✅ 1. Delete avatar & cover files
+                foreach (['avatar', 'cover'] as $file) {
+                    if ($userInfo->$file && Storage::disk('public')->exists($userInfo->$file)) {
+                        Storage::disk('public')->delete($userInfo->$file);
+                    }
+                }
+
+
+                // ✅ 0. Delete student document + files
+                if ($this->document) {
+                    foreach (
+                        [
+                            'identity_card_photo',
+                            'high_school_diploma_image'
+                        ] as $docFile
+                    ) {
+                        if (
+                            $this->document->$docFile &&
+                            Storage::disk('public')->exists($this->document->$docFile)
+                        ) {
+                            Storage::disk('public')->delete($this->document->$docFile);
+                        }
+                    }
+                    $this->document->delete();
+                }
+
+
+
+
+
+                // ✅ 2. Delete addresses ONLY if not used elsewhere
+                foreach (['birth_address_id', 'current_address_id'] as $addressField) {
+                    $addressId = $userInfo->$addressField;
+                    if ($addressId) {
+                        $isUsedElsewhere = UserInformation::where('id', '!=', $userInfo->id)
+                            ->where(function ($q) use ($addressId) {
+                                $q->where('birth_address_id', $addressId)
+                                    ->orWhere('current_address_id', $addressId);
+                            })
+                            ->exists();
+
+                        if (!$isUsedElsewhere) {
+                            \App\Models\Address::where('id', $addressId)->delete();
+                        }
+                    }
+                }
+
+
+                $user = $userInfo->user;
+                $userInfo->delete();
+
+
+                if ($user) {
+                    $hasStudent = $user->student()->exists();
+                    $hasTeacher = $user->teacher()->exists();
+
+                    if (!$hasStudent && !$hasTeacher) {
+                        $user->delete();
+                    }
+                }
+            }
+
+            $this->delete();
+        });
     }
 
-    
-}
+
+
+
+
+    }

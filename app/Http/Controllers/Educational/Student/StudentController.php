@@ -3,11 +3,12 @@
 namespace App\Http\Controllers\Educational\Student;
 
 use App\Http\Controllers\Controller;
-use App\Models\Educational\{MajorPricing,
-    StudentRegister,
-    StudentPayment,
+use App\Models\Educational\{
+
     Student,
-    StudentEnrollment, DegreeLevel, Major, Generation, AcademicYear,
+    DegreeLevel,
+    Major,
+    AcademicYear,
     StudyShift,
     Semester,
     StudentDocument,
@@ -15,14 +16,8 @@ use App\Models\Educational\{MajorPricing,
 };
 use Illuminate\Http\Request;
 use App\Models\{UserInformation,};
-use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
-use Illuminate\Support\Facades\Storage;
-
-use Illuminate\Support\Facades\Log; // ✅ Add this line
-use Illuminate\Support\Facades\DB; // ✅ បន្ថែមនេះ!!
-use Carbon\Carbon;
-use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Support\Facades\{Log, DB, Auth, Storage};
 
 
 use Mpdf\Mpdf;
@@ -110,11 +105,6 @@ class StudentController extends Controller
         return $this->imageResponse($encoded->toString());
     }
 
-
-
-    /**
-     * ជំនួយដល់ការបង្កើត Response ជាមួយ Cache Header (Browser Cache)
-     */
     private function imageResponse($data)
     {
         return response($data, 200)
@@ -126,19 +116,10 @@ class StudentController extends Controller
 
 
 
-
     private function filterStudents(Request $request)
     {
-        $user = Auth::user();
-        $schoolId = $user->teacher?->school_id;
-
 
         $query = Student::query();
-        if ($schoolId) {
-            $query->where('school_id', $schoolId);
-        }
-
-     
         if ($request->filled('gender')) {
             $query->whereHas('userInformation', function ($q) use ($request) {
                 $q->where('gender', $request->gender);
@@ -148,14 +129,9 @@ class StudentController extends Controller
         if ($request->filled('search')) {
             $raw = $request->search;
             $searchTerm = mb_strtolower(preg_replace('/\s+/', '', $raw));
-
             $query->where(function ($q) use ($searchTerm) {
-
-                // student.code (case-insensitive)
                 $q->whereRaw('LOWER(code) LIKE ?', ["%{$searchTerm}%"])
-
                     ->orWhereHas('userInformation', function ($q2) use ($searchTerm) {
-                        // normal name / latin name / phone searches (case-insensitive)
                         $q2->whereRaw('LOWER(first_name) LIKE ?', ["%{$searchTerm}%"])
                             ->orWhereRaw('LOWER(last_name) LIKE ?', ["%{$searchTerm}%"])
                             ->orWhereRaw('LOWER(latin_first_name) LIKE ?', ["%{$searchTerm}%"])
@@ -168,9 +144,7 @@ class StudentController extends Controller
                             ->orWhereRaw(
                                 "LOWER(REPLACE(CONCAT_WS('', COALESCE(latin_first_name, ''), COALESCE(latin_last_name, '')), ' ', '')) LIKE ?",
                                 ["%{$searchTerm}%"]
-                            )
-
-                            // email via related user
+                    )
                             ->orWhereHas('user', function ($q3) use ($searchTerm) {
                                 $q3->whereRaw('LOWER(email) LIKE ?', ["%{$searchTerm}%"]);
                             });
@@ -178,21 +152,13 @@ class StudentController extends Controller
             });
         }
 
-
-        // 🔹 Filter តាមស្ថានភាពផ្ទៀងផ្ទាត់
         if ($request->filled('verification_status')) {
             $query->where('verification_status', $request->verification_status);
         }
 
-
-
-       
-        // 🔹 Filter តែសិស្សដែលបានចុះវគ្គសិក្សា (Student Register)
         if ($request->boolean('has_register')) {
             $query->whereHas('registers');
         }
-
-
 
         if ($request->boolean('no_has_register')) {
             $query->whereDoesntHave('registers');
@@ -203,19 +169,13 @@ class StudentController extends Controller
             $query->where('created_at', '>=', now()->subDays($days));
         }
 
-
-        // 🔹 Filter by start date
         if ($request->filled('start_date')) {
             $query->whereDate('created_at', '>=', $request->start_date);
         }
-        // 🔹 Filter by end date
+
         if ($request->filled('end_date')) {
             $query->whereDate('created_at', '<=', $request->end_date);
         }
-
-
-
-
 
         $query->when(
             $request->filled('degree_level_id') ||
@@ -225,7 +185,6 @@ class StudentController extends Controller
                 $request->filled('academic_year_id') ||
                 $request->filled('shifts'),
             fn($q) => $q->whereHas('latestEnrollment', function ($q2) use ($request) {
-                // 🔹 student_enrollments columns
                 $q2->when(
                     $request->filled('year_level'),
                     fn($q3) =>
@@ -247,7 +206,6 @@ class StudentController extends Controller
                     $q3->where('shift_id', $request->shifts)
                 );
 
-                // 🔹 degree_level_id is on majorDegreeLevel, not majors
                 $q2->when(
                     $request->filled('degree_level_id'),
                     fn($q3) =>
@@ -260,13 +218,6 @@ class StudentController extends Controller
 
             })
         );
-
-
-
-
-
-
-
 
 
 
@@ -286,8 +237,6 @@ class StudentController extends Controller
             }
         }
 
-
-        // ⭐ If frontend did NOT request any custom sorting → default = newest first
         if (!$request->filled('sort_field')) {
             $query->orderBy('created_at', 'desc');
         }
@@ -300,7 +249,6 @@ class StudentController extends Controller
 
     private function getSummaryStats()
     {
-        // ប្រើ selectRaw ដើម្បី Query តែ 1 ដង (លឿនបំផុត)
         return Student::toBase()
             ->selectRaw("count(*) as total")
             ->selectRaw("count(case when verification_status = 'verified' then 1 end) as verified")
@@ -315,27 +263,18 @@ class StudentController extends Controller
     {
 
 
-
         $stats = $this->getSummaryStats();
         $students = $this->filterStudents($request)
             ->with([
             'userInformation:id,first_name,last_name,avatar,phone,dob,gender,user_id'
-
-
         ])->when(
             $request->boolean('address_show_details'),
             fn($query) => $query->with([
                 'userInformation.birthAddress:id,address_line1',
                 'userInformation.currentAddress:id,address_line1',
             ])
-        )->when(
-
-            $request->boolean('school_id'),
-            fn($query)=> $query->with(
-                'school'
-
-            )
         )
+
             ->when(
                 $request->filled('academic_year_id'),
                 fn($query) =>
@@ -356,6 +295,7 @@ class StudentController extends Controller
                     ]);
                 }])
             )
+
 
 
             ->get()
@@ -387,23 +327,20 @@ class StudentController extends Controller
         $semestersQuery = Semester::query()->orderBy('id', 'desc'); // latest first
         if ($request->filled('academic_year_id')) {
             $academicYearId = $request->academic_year_id;
-            // Filter semesters for that academic year only
             $semestersQuery->where('academic_year_id', $academicYearId);
         } else {
-            // Limit to last 2 if no academic year selected
             $semestersQuery->limit(2);
         }
-        $dropdowns['semesters'] = $semestersQuery->get();
 
+        $dropdowns['semesters'] = $semestersQuery->get();
         return Inertia::render('Educational/Student/Index', [
             'students' => $students,
             'dropdowns' => $dropdowns,
-            'stats' => $stats,                // ✅ បញ្ជូនស្ថិតិទៅ Vue
-
+            'stats' => $stats,
             'filters' => [
                 // table dympay
                 'address_show_details'=>$request->input('address_show_details',''),
-                'school_id' => $request->input('school_id', ''),
+                // 'school_id' => $request->input('school_id', ''),
 
                 // 🔹 Dropdown / selects
                 'degree_level_id'      => $request->input('degree_level_id', ''),
@@ -413,9 +350,6 @@ class StudentController extends Controller
                 'semesters_id'            => $request->input('semesters', ''),
                 'shifts_id'               => $request->input('shifts', ''),
                 'academic_year_id'     => $request->input('academic_year_id', ''),
-
-
-
 
                 'gender' => $request->input('gender', ''),
                 'search' => $request->input('search', ''),
@@ -445,7 +379,10 @@ class StudentController extends Controller
     {
         // 🔥 Use same filter + sorting as index page
         $students = $this->filterStudents($request)
-            ->with(['userInformation', 'userInformation.user'])
+            ->with([
+                'userInformation',
+                'userInformation.user'
+            ])
             ->get();
         // Render Blade HTML
         $html = view('Educational.pdf.students', [
@@ -458,10 +395,7 @@ class StudentController extends Controller
         ])->render();
 
         $filename = 'students_' . now()->format('Ymd_His') . '.xls';
-
-        // Add BOM for Khmer font support
         $bom = "\xEF\xBB\xBF";
-
         return response($bom . $html)
             ->header('Content-Type', 'application/vnd.ms-excel; charset=UTF-8')
             ->header('Content-Disposition', "attachment; filename=\"$filename\"")
@@ -472,8 +406,10 @@ class StudentController extends Controller
     public function pdf(Request $request)
     {
         $students = $this->filterStudents($request)
-            ->with(['userInformation', 'userInformation.user'])
-            ->get();
+            ->with([
+                'userInformation',
+                'userInformation.user'
+            ])->get();
 
         $html = view('Educational.pdf.students', [
             'students' => $students,
@@ -481,11 +417,7 @@ class StudentController extends Controller
             'exportedBy' => auth()->user()->email,
             'date' => now()->format('d/m/Y'),
             'typefile' => 'pdf'
-
         ])->render();
-
-
-   
 
         $mpdf = new \Mpdf\Mpdf([
             'mode' => 'utf-8',
@@ -501,12 +433,14 @@ class StudentController extends Controller
             'autoArabic' => true,
             'useSubstitutions' => false,
 
-
-
             'fontDir' => [public_path('fonts')],
             'fontdata' => [
                 'battambang' => [
                     'R' => 'KhmerOSbattambang.ttf',
+                    'useOTL' => 0xFF,
+                ],
+                'Kantumruy_Pro' => [
+                    'R' => 'Kantumruy_Pro/static/KantumruyPro-Regular.ttf',
                     'useOTL' => 0xFF,
                 ],
                 'muol' => [
@@ -515,35 +449,27 @@ class StudentController extends Controller
                 ],
                 'siemreap' => [
                     'R' => 'KhmerOSsiemreap.ttf',
-                    'useOTL' => 0xFF,          // OpenType Layout → ជៀសវាង ដាច់ជើង
-
-
+                    'useOTL' => 0xFF,
                 ],
                 'tacteng' => [
                     'R' => 'TACTENG.TTF',
                 ],
-
-
             ],
+
+            
         ]);
 
         $mpdf->dpi = 300;
 
-        $mpdf->SetFontSize(12);              // ទំហំអក្សរ 6pt
-
-
+        $mpdf->SetFontSize(12);
         $mpdf->SetProtection(['print'], '', 'admin123');
 
 
-
-
-        // 🔥 Add custom metadata here
         $mpdf->SetTitle('របាយការណ៍បញ្ជីសិស្ស');
         $mpdf->SetAuthor(auth()->user()->email ?? 'Unknown');
         $mpdf->SetSubject('របាយការណ៍បញ្ជីសិស្ស Export');
         $mpdf->SetKeywords('សិស្ស, សាលារៀន, របាយការណ៍, ការអប់រំ');
         $mpdf->SetCreator('Student Management System v1.0');
-
 
 
         $mpdf->SetWatermarkText('CONFIDENTIAL', 0.05);
@@ -557,12 +483,8 @@ class StudentController extends Controller
         // );
         // $mpdf->showWatermarkImage = true;
 
-
         $mpdf->Bookmark('ផ្នែកទី១');
-
         $mpdf->Bookmark('ផ្នែកទី២');
-
-
 
         $welcome = '
 
@@ -577,12 +499,7 @@ class StudentController extends Controller
                 ';
 
         $mpdf->WriteHTML($welcome);
-        $mpdf->AddPage(); // TOC will be next
-
-
-
-
-
+        $mpdf->AddPage();
 
 
         $header = '
@@ -600,13 +517,6 @@ class StudentController extends Controller
 
         $mpdf->SetHTMLHeader($header, 'O', true);
 
-
-
-
-
-
-
-        // FOOTER
         $footerPAGENO = '
                         <hr/>
                     <div style="text-align:center; font-size: 12px;">
@@ -614,25 +524,17 @@ class StudentController extends Controller
                     </div>
                 ';
 
-
         $footer = '
                     <div style="width:100%;">
-
-                        <!-- Blue line -->
                         <hr style="border:0; border-top:1px solid #2A7BD4; margin:0; padding:0;">
-
                         <div style="text-align:center; font-size:11px; color:#0B3D91; margin-top:3px; font-family:Battambang;">
                             សាកលវិទ្យាល័យជាតិមានជ័យ បង្កើតឡើងដើម្បីផ្តល់សេវាកម្ម ការអប់រំ ការស្រាវជ្រាវ និងសហគមន៍  
                             ទូរស័ព្ទ ៖ (០១១) ២៣៤​ ៥៦៧ / (០១៥) ៩៨៧​ ៦៥៤ / អ៊ីម៉ែល ៖ info@num.edu.kh
                         </div>
-
                     </div>
                     ';
 
         $mpdf->SetHTMLFooter($footer);
-
-
-
         $mpdf->WriteHTML($html);
         return $mpdf->Output('students.pdf', 'I');
     }
@@ -644,12 +546,10 @@ class StudentController extends Controller
         $request->validate([
             'verification_status' => 'required|in:unverified,pending,verified,rejected',
         ]);
-
         try {
             $student = Student::findOrFail($id);
             $student->verification_status = $request->verification_status;
             $student->save();
-
             return response()->json([
                 'success' => true,
                 'message' => 'បានធ្វើបច្ចុប្បន្នភាពស្ថានភាពផ្ទៀងផ្ទាត់ជោគជ័យ ✅',
@@ -664,23 +564,8 @@ class StudentController extends Controller
     }
 
 
-
-
-
-
-
-
-
-
-
     public function show(Student $student)
     {
-        $user = Auth::user();
-        $schoolId = $user->teacher?->school_id;
-
-        if ($schoolId && $student->school_id !== $schoolId) {
-            abort(403, 'អ្នកមិនមានសិទ្ធិមើលសិស្សនេះទេ ❌');
-        }
 
         try {
 
@@ -688,18 +573,10 @@ class StudentController extends Controller
                 'academicYear',
                 'userInformation.birthAddress',
                 'userInformation.currentAddress',
-
-
                 'parents.userInformation',
                 'parents.userInformation',
-
-
-
             ]);
-            $parents = $student->parents
-                ->whereIn('type', ['mom', 'dad'])
-                ->values();
-
+            $parents = $student->parents->whereIn('type', ['mom', 'dad'])->values();
 
             return Inertia::render('Educational/Student/Show', [
                 'student' => [
@@ -742,25 +619,18 @@ class StudentController extends Controller
 
     public function store(Request $request)
     {
-        $authUser = Auth::user();
-        $schoolId = $authUser->teacher?->school_id;
 
-        // 🔍 Validation
         $validated = $request->validate([
             'code' => 'nullable|string|max:255|unique:students,code',
-            // User Info
             'first_name' => 'required|string|max:255',
             'last_name' => 'required|string|max:255',
             'latin_first_name' => 'nullable|string|max:255',
             'latin_last_name' => 'nullable|string|max:255',
             'gender' => 'required|in:male,female,other',
             'dob' => 'nullable|date',
-
-            // Files
             'avatar' => 'nullable|image|max:2048',
             'cover' => 'nullable|image|max:4096',
 
-            // Address
             'birth_address' => 'nullable|string|max:255',
             'current_address' => 'nullable|string|max:255',
 
@@ -796,22 +666,12 @@ class StudentController extends Controller
                 'current_address'  => $request->current_address,
             ]);
 
-
-            $latestAcademicYearId = AcademicYear::where('school_id', $schoolId)
-                ->latest('id')
-                ->value('id');
-
-            if (!$latestAcademicYearId) {
-
-                $latestAcademicYearId = AcademicYear::latest('id')
-                    ->value('id');
-            }
-
+            $latestAcademicYearId = AcademicYear::latest('id')->value('id');
 
             $student = Student::create([
                 'code' => 'STU-' . strtoupper(substr(uniqid(), -6)),
                 'user_information_id' => $userInfo->id,
-                'school_id' => $schoolId,
+                // 'school_id' => $schoolId,
                 'academic_year_id'    => $latestAcademicYearId ?? null,  // ⭐ AUTO SET HERE
                 'verification_status' => $validated['verification_status'] ?? 'pending',
                 'student_type' => $validated['student_type'] ?? 'normal',
@@ -909,16 +769,7 @@ class StudentController extends Controller
 
     public function update(Request $request, Student $student)
     {
-        $authUser = Auth::user();
-        $schoolId = $authUser->teacher?->school_id;
 
-        // 🔐 Permission check
-        if ($student->school_id !== $schoolId) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Unauthorized access.',
-            ], 403);
-        }
 
         // 🔍 Validation
         $validated = $request->validate([
@@ -968,8 +819,6 @@ class StudentController extends Controller
                 'code' => $validated['code'],
             ]);
 
-
-
             $info = $student->userInformation;
             $userInfoData = [
                 'first_name'       => $validated['first_name'],
@@ -993,29 +842,22 @@ class StudentController extends Controller
                 $userInfoData['current_address'] = $request->current_address;
             }
 
-            // Now update using your custom function ✔
             $info->updateForUser($userInfoData);
 
 
-            // Upload avatar
             if ($request->hasFile('avatar')) {
                 $info->update([
                     'avatar' => $request->file('avatar')->store('avatars', 'public')
                 ]);
             }
 
-            // Upload cover
             if ($request->hasFile('cover')) {
                 $info->update([
                     'cover' => $request->file('cover')->store('covers', 'public')
                 ]);
             }
 
-            /*
-        |--------------------------------------------------------------------------
-        | STEP 3 — Update Address
-        |--------------------------------------------------------------------------
-        */
+
             if ($request->birth_address) {
                 $info->birthAddress()->updateOrCreate([], [
                     'address_line1' => $request->birth_address
@@ -1101,16 +943,6 @@ class StudentController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
 
-            // Log full error to laravel.log
-            Log::error('STUDENT UPDATE ERROR StudentController.php 900', [
-                'student_id' => $student->id,
-                'message' => $e->getMessage(),
-                'line' => $e->getLine(),
-                'file' => $e->getFile(),
-                'trace' => $e->getTraceAsString(),
-                'request' => $request->all(),
-            ]);
-
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to update student.',
@@ -1131,12 +963,6 @@ class StudentController extends Controller
 
     public function destroy(Student $student)
     {
-        $user = Auth::user();
-        $schoolId = $user->teacher?->school_id;
-
-        if ($student->school_id !== $schoolId) {
-            abort(403, 'Unauthorized access.');
-        }
         $student->deleteWithUserInformation();
         return redirect()->route('students.index')->with('success', 'Student deleted successfully.');
     }
@@ -1152,10 +978,8 @@ class StudentController extends Controller
         $query = $this->filterStudents($request)
             ->with([
             'userInformation:id,first_name,last_name,avatar,phone,dob,gender,user_id',
-                'school:id,name',
             ])->when(
             fn($query) =>
-
             $query->with(['latestEnrollment' => function ($q) {
                 $q->select([
                     'student_enrollments.id',
@@ -1171,27 +995,28 @@ class StudentController extends Controller
                     'shift:id,name_kh'
                 ]);
             }])
-
         );
 
         // 2️⃣ Determine if single student export or all
         if ($request->filled('student_register_id')) {
             $students = $query->where('id', $request->student_register_id)->get();
             $viewFile = 'Educational.Idcard.id-card-pdf';
-            $chunkSize = 1; // single student per page
+            $chunkSize = 1; 
         } else {
             $students = $query->get();
             $viewFile = 'Educational.Idcard.id-card-pdf-all';
-            $chunkSize = 2; // multiple students per page
+            $chunkSize = 2; 
         }
         $chunks = $students->chunk($chunkSize);
+
 
         $html = view($viewFile, [
             'chunks' => $chunks,
             'students' => $students,
         ])->render();
 
-        // 5️⃣ Generate PDF using mPDF
+
+
         $mpdf = new \Mpdf\Mpdf([
             'mode' => 'utf-8',
             'format' => [60, 70],
@@ -1215,6 +1040,7 @@ class StudentController extends Controller
         $mpdf->WriteHTML($html);
         return $mpdf->Output('id-card.pdf', 'I');
     }
+
 
 
 

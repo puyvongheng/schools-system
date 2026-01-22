@@ -2,21 +2,11 @@
     <section class="category-section">
         <div class="container">
             <div class="scroll-wrapper">
-
-                <!-- បង្ហាញ Card ជានិច្ច (ទោះ Loading ឬមាន Data) -->
                 <div v-for="(cat, index) in displayCategories" :key="cat?.id || index" class="cat-item">
-
-                    <!-- បើកំពុង Loading ឬមិនទាន់មាន Data ពិតប្រាកដ -->
-                 
-
-                    <!-- បើមាន Data ហើយ -->
-                        <div class="cat-card" @click="goToCategory(cat.slug)">
-
-                            <!-- បង្ហាញ Skeleton នៅលើរូបភាពរហូតដល់រូបភាព Load ជាប់ -->
+                            <div class="cat-card" @click="goToCategory(cat.slug)">
                             <div v-if="!imageLoadStatus[cat.id]" class="skeleton-overlay">
                                 <a-skeleton-image />
                             </div>
-
                             <img :src="getIcon(cat.icon)" :alt="cat.name" class="cat-bg-image"
                                 :class="{ 'loaded': imageLoadStatus[cat.id] }" @load="handleImageLoad(cat.id)"
                                 @error="handleImageError" loading="lazy" />
@@ -28,9 +18,7 @@
                                 <small>View Products</small>
                             </div>
                         </div>
-
                 </div>
-
             </div>
         </div>
     </section>

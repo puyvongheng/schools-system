@@ -556,15 +556,20 @@
   )
 
 
+  import { usePage } from '@inertiajs/vue3'
+
+const page = usePage()
+
+const user = computed(() => page.props.auth.user)
+  const isStudent = computed(() => user.value?.student !== null)
+
+
 </script>
 
+
+
 <style scoped>
-  /* .ant-menu-item,
-  .ant-menu-submenu-title {
-    height: 44px;
-    line-height: 44px;
-    font-size: 14px;
-} */
+
   .ant-menu a {
     text-decoration: none !important;
   }
@@ -574,14 +579,50 @@
 </style>
 
 <template>
+<!-- 
+<pre>{{ user }}</pre> -->
 
   <a-menu  
 
 :mode="antMode" :multiple="false" :overflowed-indicator="'⋯'" :theme="'light'"
     :inline-collapsed="collapsed" :selected-keys="selectedKeys" :open-keys="openKeys" @openChange="handleOpenChange">
 
-    <CanPermission :can="['manage_brands']">
 
+
+  <a-menu-item v-if="isStudent" key="/dashboard/students">
+     <template #icon>
+        <span style="display:inline-flex;align-items:center;gap:4px;">
+          <span v-html="icons.dashboard" style="width:18px;height:18px;display:inline-block"></span>
+        </span>
+      </template>
+
+      <Link href="/dashboard/students">
+        home
+      </Link>
+    </a-menu-item>
+
+    <a-menu-item v-if="isStudent" key="/my_register">
+      <template #icon>
+        <span style="display:inline-flex;align-items:center;gap:4px;">
+          <span v-html="icons.majors" style="width:18px;height:18px;display:inline-block"></span>
+        </span>
+      </template>
+      <Link href="/my_register">{{ $t('menu.my_register') }}</Link>
+    </a-menu-item>
+
+    <a-menu-item v-if="isStudent" key="/profile">
+      <template #icon>
+        <span style="display:inline-flex;align-items:center;gap:4px;">
+          <span v-html="icons.cash" style="width:18px;height:18px;display:inline-block"></span>
+        </span>
+      </template>
+      <Link href="/profile">{{ $t('menu.Top Up') }}</Link>
+    </a-menu-item>
+
+    
+
+
+ <CanPermission :role="['Admin', 'Super-Admin']" > 
       <a-menu-item key="/dashboard">
         <template #icon>
           <span style="display: inline-flex; align-items: center; gap: 4px;">
@@ -601,86 +642,65 @@
         <Link href="/payment-methods">{{ t('payment_methods') }}</Link>
       </a-menu-item>
 
+ </CanPermission> 
 
 
-
-
-    </CanPermission>
-
-
-
-
-
-
-
-
-
-    <CanPermission :can="['manage_brands']">
-      <a-menu-item key="/brands">
-        <template #icon>
-          <span style="display: inline-flex; align-items: center; gap: 4px;">
-            <span v-html="icons.brands" style="width:18px;height:18px;display:inline-block"></span>
-          </span>
-        </template>
-        <Link href="/brands">{{ $t('menu.brands') }}</Link>
-      </a-menu-item>
-      <a-menu-item key="/schools">
-
-        <template #icon>
-          <span style="display: inline-flex; align-items: center; gap: 4px;">
-           <span v-html="icons.school" style="width:18px;height:18px;display:inline-block"></span>
-          </span>
-        </template>
-
-        <Link href="/schools">{{ $t('menu.school_branch') }}</Link>
-      </a-menu-item>
-    </CanPermission>
-
-
-
-    <CanPermission :can="['manage_school']">
       <a-sub-menu :title="$t('menu.manage_school')" key="sub-school">
         <template #icon>
           <span style="display: inline-flex; align-items: center; gap: 4px;">
             <span v-html="icons.manage_school" style="width:18px;height:18px;display:inline-block"></span>
-
           </span>
         </template>
  
-
-
-        
-        <a-menu-item key="/students">
+        <a-sub-menu key="students" :title="$t('menu.students')">
           <template #icon>
             <span style="display: inline-flex; align-items: center; gap: 4px;">
               <span v-html="icons.students" style="width:18px;height:18px;display:inline-block"></span>
             </span>
           </template>
-          <Link href="/students">{{ $t('menu.students') }}</Link>
-        </a-menu-item>
 
-        <a-menu-item key="/students_explorer">
-          <template #icon>
-            <span style="display: inline-flex; align-items: center; gap: 4px;">
-              <span v-html="icons.students" style="width:18px;height:18px;display:inline-block"></span>
-            </span>
-          </template>
-          <Link href="/students_explorer">{{ $t('menu.students_explorer') }}</Link>
-        </a-menu-item>
+          <a-menu-item key="/students">
+            <template #icon>
+              <span style="display: inline-flex; align-items: center; gap: 4px;">
+                <span v-html="icons.students" style="width:18px;height:18px;display:inline-block"></span>
+              </span>
+            </template>
+            <Link href="/students">{{ $t('menu.students') }}</Link>
+          </a-menu-item>
+
+          <a-menu-item key="/students_explorer">
+            <template #icon>
+              <span style="display: inline-flex; align-items: center; gap: 4px;">
+                <span v-html="icons.students" style="width:18px;height:18px;display:inline-block"></span>
+              </span>
+            </template>
+            <Link href="/students_explorer">{{ $t('menu.students_explorer') }}</Link>
+          </a-menu-item>
 
 
-        
 
-        <a-menu-item key="/admin/applicants">
-          <template #icon>
-            <span style="display: inline-flex; align-items: center; gap: 4px;">
-              <span v-html="icons.students" style="width:18px;height:18px;display:inline-block"></span>
-            </span>
-          </template>
-          <Link href="/admin/applicants">{{ $t('menu.applicants') }}</Link>
-        </a-menu-item>
+          <a-menu-item key="/admin/applicants">
+            <template #icon>
+              <span style="display: inline-flex; align-items: center; gap: 4px;">
+                <span v-html="icons.students" style="width:18px;height:18px;display:inline-block"></span>
+              </span>
+            </template>
+            <Link href="/admin/applicants">{{ $t('សិស្សដាក់ពាក្យ') }}</Link>
+          </a-menu-item>
 
-        
+
+          <!-- 🧾 Student Payment Report -->
+          <a-menu-item key="/studentpayments">
+            <template #icon>
+              <span v-html="icons.payment" style="width:18px;height:18px;display:inline-block"></span>
+            </template>
+            <Link href="/studentpayments">{{ $t('សិស្សបង់ប្រាក់') }}</Link>
+          </a-menu-item>
+
+        </a-sub-menu>
+
+
+
 
         <a-menu-item key="/teachers">
           <template #icon>
@@ -691,14 +711,20 @@
           <Link href="/teachers">{{ $t('menu.teacher_list') }}</Link>
         </a-menu-item>
         
-<a-menu-item key="/announcements">
-          <template #icon>
-            <span style="display: inline-flex; align-items: center; gap: 4px;">
-              <span v-html="icons.students" style="width:18px;height:18px;display:inline-block"></span>
-            </span>
-          </template>
-          <Link href="/announcements">{{ $t('menu.announcements') }}</Link>
-        </a-menu-item>
+
+      <CanPermission :can="['view_announcements']">
+          <a-menu-item key="/announcements">
+              <template #icon>
+                <span style="display: inline-flex; align-items: center; gap: 4px;">
+                  <span v-html="icons.timetable" style="width:18px;height:18px;display:inline-block"></span>
+                </span>
+              </template>
+              <Link href="/announcements">{{ $t('ដំណឹងថ្មីៗ') }}</Link>
+          </a-menu-item>
+      </CanPermission>
+
+
+
         <a-menu-item key="/educational/room-management/buildings">
           <template #icon>
             <span style="display: inline-flex; align-items: center; gap: 4px;">
@@ -750,7 +776,7 @@
                 <span v-html="icons.timetable" style="width:18px;height:18px;display:inline-block"></span>
               </span>
             </template>
-            <Link href="/timetables">{{ $t('menu.timetables') }}</Link>
+            <Link href="/timetables" preserve-scroll>{{ $t('menu.timetables') }}</Link>
           </a-menu-item>
 
           <a-menu-item key="/timeslots">
@@ -759,7 +785,7 @@
                 <span v-html="icons.timetable" style="width:18px;height:18px;display:inline-block"></span>
               </span>
             </template>
-            <Link href="/timeslots">{{ $t('menu.timeslots') }}</Link>
+            <Link href="/timeslots" preserve-scroll>{{ $t('menu.timeslots') }}</Link>
           </a-menu-item>
 
 
@@ -789,7 +815,7 @@
                 <span v-html="icons.academic_years" style="width:18px;height:18px;display:inline-block"></span>
               </span>
            </template>
-            <Link href="/academic-years">{{ $t('menu.academic_years') }}</Link>
+            <Link href="/academic-years" preserve-scroll>{{ $t('menu.academic_years') }}</Link>
           </a-menu-item>
 
           <a-menu-item key="/semesters">
@@ -798,7 +824,7 @@
                 <span v-html="icons.academic_years" style="width:18px;height:18px;display:inline-block"></span>
               </span>
             </template>
-            <Link href="/semesters">{{ $t('menu.semesters') }}</Link>
+            <Link href="/semesters" preserve-scroll>{{ $t('menu.semesters') }}</Link>
           </a-menu-item>
 
         </a-sub-menu>
@@ -816,7 +842,7 @@
                 <span v-html="icons.MajorPricingList" style="width:18px;height:18px;display:inline-block"></span>
               </span>
            </template>
-            <Link href="/major-pricings">{{ $t('menu.major-pricings') }}</Link>
+            <Link href="/major-pricings ">{{ $t('menu.major-pricings') }}</Link>
           </a-menu-item>
 
 
@@ -867,51 +893,17 @@
            <Link href="/educational/subjects">{{ $t('menu.subjects') }}</Link>
           </a-menu-item>
 
-        </a-sub-menu>
-
-
-
-
-
-
-
-
-
-
-        <a-sub-menu key="reports" :title="'របាយការណ៍'">
-          <template #icon>
-            <span style="display: inline-flex; align-items: center; gap: 4px;">
-              <span v-html="icons.reports" style="width:18px;height:18px;display:inline-block"></span>
-            </span>
-          </template>
-          <!-- 🧾 Student Payment Report -->
-          <a-menu-item key="/studentpayments">
-            <template #icon>
-              <span v-html="icons.payment" style="width:18px;height:18px;display:inline-block"></span>
-            </template>
-            <Link href="/studentpayments">{{ $t('របាយការណ៍បង់ប្រាក់សិស្ស') }}</Link>
-          </a-menu-item>
-          <!-- 👩‍🏫 Teacher Report -->
-          <a-menu-item key="/reports/teachers">
-            <template #icon>
-              <span v-html="icons.teacher" style="width:18px;height:18px;display:inline-block"></span>
-            </template>
-
-            <Link href="/reports/teachers">{{ $t('របាយការណ៍គ្រូ') }}</Link>
-          </a-menu-item>
-
-
-
 
         </a-sub-menu>
+
+
+
+
+
 
 
 
       </a-sub-menu>
-
-
-
-    </CanPermission>
 
 
 
@@ -984,15 +976,26 @@
           <Link href="/myproduct">{{ $t('menu.myproduct') }}</Link>
         </a-menu-item>
 
-
-
-        <a-menu-item key="/categories/Index">
+        <a-menu-item key="/admin/products">
           <template #icon>
             <span style="display:inline-flex;align-items:center;gap:4px;">
               <span v-html="icons.shop" style="width:18px;height:18px;display:inline-block"></span>
             </span>
           </template>
-          <Link href="/categories/Index">{{ $t('menu.categories') }}</Link>
+          <Link href="/admin/products">{{ $t('/admin/products') }}</Link>
+        </a-menu-item>
+
+        
+
+
+
+    <a-menu-item key="/categoriespage">
+          <template #icon>
+            <span style="display:inline-flex;align-items:center;gap:4px;">
+              <span v-html="icons.shop" style="width:18px;height:18px;display:inline-block"></span>
+            </span>
+          </template>
+         <Link href="/categoriespage">{{ $t('menu.categories') }}</Link>
         </a-menu-item>
 
 
@@ -1050,6 +1053,9 @@
       </a-sub-menu>
     </CanPermission>
 
+    <CanPermission :can="['view_permissions']">
+
+
     <a-sub-menu :title="$t('menu.management_permissions')" key="sub1">
       <template #icon>
         <span style="display:inline-flex;align-items:center;gap:4px;">
@@ -1101,6 +1107,7 @@
         <Link href="/my-sessionspage">{{ $t('menu.my_sessionspage') }}</Link>
       </a-menu-item>
     </a-sub-menu>
+    </CanPermission>
 
     <a-menu-item key="/theme/custom">
       <template #icon>
@@ -1112,16 +1119,7 @@
     </a-menu-item>
 
     
-    <a-menu-item key="/my_register">
-      <template #icon>
-        <span style="display:inline-flex;align-items:center;gap:4px;">
-          <span v-html="icons.themeui" style="width:18px;height:18px;display:inline-block"></span>
-        </span>
-      </template>
-      <Link href="/my_register">{{ $t('menu.my_register') }}</Link>
-    </a-menu-item>
 
-    
 
 
     <CanPermission :can="['manage_systemsettings']">

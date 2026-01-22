@@ -1,25 +1,18 @@
 <template>
    <a-card hoverable :bordered="false">
-
-
-      
         <template #title>
-            <a-row type="flex" justify="space-between" align="middle" style="padding: 8px 0;">
+            <a-row type="flex" justify="space-between" align="middle" >
                 <a-col>
                     <a-space size="middle">
-
-
-
                         <a-space direction="vertical" :size="0">
-
                             <a-space size="small">
 
-                                <a-typography-text type="secondary" style="font-size: 12px;">
+                                <a-typography-text type="secondary" >
                                     ឆ្នាំសិក្សា : {{ enrollment.academic_year?.name || 'N/A' }}
                                 </a-typography-text>
 
                                 <a-divider type="vertical" />
-                                <a-typography-text type="secondary" style="font-size: 12px;">
+                                <a-typography-text type="secondary">
                                    ជំនាញោ : {{ enrollment.major_degree_level?.major?.name || 'Unknown Major' }}
                                     ( {{
                                         enrollment.major_degree_level?.degree_level?.name
@@ -29,7 +22,7 @@
 
                                 <a-divider type="vertical" />
 
-                                <a-typography-text type="secondary" style="font-size: 12px;">
+                                <a-typography-text type="secondary" >
                                    វេនសិក្សា : {{ enrollment.shift?.name }}
                                 </a-typography-text>
 
@@ -38,17 +31,17 @@
                           
 
                                 <a-divider type="vertical" />
-                                <a-typography-text type="secondary" style="font-size: 12px;">
+                                <a-typography-text type="secondary" >
                                 ជំានាន់  : {{ enrollment.generation?.name || 'N/A' }}
                                 </a-typography-text>
 
-                     
-
+                    
 
                                <a-divider type="vertical" />
-                                <a-typography-title type="secondary"  style="font-size: 12px;">
+                                <a-typography-text  type="secondary" >
                                     ឆ្នាំទី: {{ enrollment.year_level || 'Unknown year_level' }}
-                                </a-typography-title>
+                                </a-typography-text>
+
                             </a-space>
                         </a-space>
                     </a-space>
@@ -65,16 +58,14 @@
                         <CheckCircleOutlined v-if="enrollment.status === 'active'" />
                     </template>
                     {{ enrollment.id }}
-
-             
-
                     {{ enrollment.status ? enrollment.status.toUpperCase() : 'UNKNOWN' }}
                 </a-tag>
 
                 <CanPermission :can="['edit_studentpayments']">
 
   
-                <a-select :value="enrollment.status" @change="val => updateEnrollmentStatus(enrollment.id, val)" style="width: 100px;">
+                <a-select 
+                :value="enrollment.status" @change="val => updateEnrollmentStatus(enrollment.id, val)" size="small" style="width: 100px;">
                     <a-select-option value="pending">⏳ Pending</a-select-option>
                     <a-select-option value="registered">📋 Registered</a-select-option>
                     <a-select-option value="active">🟢 Active</a-select-option>
@@ -88,31 +79,20 @@
                <CanPermission :can="['edit_studentpayments']">
 
   
-                <a-dropdown trigger="click" placement="bottomRight">
-                    <a-button type="text" shape="circle">
-                        <template #icon>
-                            <MoreOutlined style="font-size: 18px;" />
-                        </template>
-                    </a-button>
-
-  
-                    <template #overlay>
-                        <a-menu>
-                            <a-menu-item key="delete" danger @click="$emit('delete', enrollment.id)">
-                                <DeleteOutlined /> Remove
-                            </a-menu-item>
-                        </a-menu>
+              
+                <a-button type="primary" danger size="small"@click="$emit('delete', enrollment.id)"
+                       v-if="['pending', 'registered'].includes(enrollment.status)">
+                    <template #icon>
+                        <DeleteOutlined />
                     </template>
-                </a-dropdown>
-                </CanPermission>
-            </a-space>
-       </template>
+                </a-button>
+                
+            </CanPermission>
+        </a-space>
+    </template>
 
-              <a-space >
-
-
-               <a-button type="primary" style="border-radius: 0px;"
-
+    <a-space>
+        <a-button type="primary" style="border-radius: 0px;"
                v-for="semester in enrollment?.academic_year?.semesters" :key="semester.id"
 
                     :href="`/timetables/pdf?academic_years_id=${enrollment.academic_year_id}&generation_id=${enrollment.generation_id}&major_id=${enrollment.major_id}&semester_id=${semester.id}&shift_id=${enrollment.shift_id}&year_level=${enrollment.year_level}`"

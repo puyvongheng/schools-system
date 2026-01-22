@@ -1,5 +1,5 @@
 <template>
-    <div class="master-layout">
+   <div class="master-layout app-layout-container">
         <Nav :user="user" />
 
         <!-- Added padding-top to prevent content from hiding behind fixed nav -->
@@ -22,6 +22,21 @@
 </script>
 
 <style scoped>
+
+    body {
+        font-family: 'Kantumruy Pro', 'Noto Sans Khmer', 'Moul', 'Khmer OS', sans-serif;
+    }
+
+   .app-layout-container {
+        background-color: v-bind("token.colorBgContainer") !important;
+        color: v-bind('token.colorText') !important;
+        min-height: 100vh;
+        background-size: 400% 400%;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
     .master-layout {
         display: flex;
         flex-direction: column;

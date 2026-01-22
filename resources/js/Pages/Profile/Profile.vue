@@ -1,6 +1,6 @@
 <template>
 
-    <Head :title="t('profile.title') || 'Profile'" />
+  <Head :title="'Profile'" />
 
     <AuthenticatedLayout :nav_top_phone="false" :headerTitle="t('profile.title')">
         <div class="profile-page-clean">
@@ -8,35 +8,46 @@
                 <a-col :xs="24" :sm="24" :md="22" :lg="20" :xl="18">
 
                     <div class="header-section">
+
                         <div class="cover-wrapper">
                             <img :src="coverImage" class="html-cover-img" alt="cover" />
-                        </div>
 
+
+
+
+
+                      
+</div>
                         <div class="content-wrapper">
                             <a-row :gutter="[24, 24]" align="bottom">
                                 <a-col :xs="24" :lg="16">
                                     <div class="identity-flex">
                                         <div class="avatar-holder">
-                                            <img :src="avatarImage" class="html-avatar-img" alt="avatar" />
-                                            <span class="status-dot"></span>
+                                           <!-- <img :src="avatarImage" class="html-avatar-img" alt="avatar" /> -->
+                                            <a-image v-if="avatarImage" :width="140" :height="140" :src="avatarImage"
+                                                style="border-radius: 30%; object-fit: cover; aspect-ratio: 1/1; border: 1px solid beige;">
+                                            </a-image>
+
+                                            <a-avatar v-if="!avatarImage" :size="46" :src="avatarImage" shape="square">
+                                                <template #icon>
+                                                    {{ record.user_information.first_name?.charAt(0) }}
+                                                </template>
+                                            </a-avatar>
+                                            <!-- <span class="status-dot"></span> -->
                                         </div>
                                         <div class="text-holder">
-                                            <h1 class="u-name">{{ userName }}</h1>
-                                            <p class="u-handle">@{{ user.name.toLowerCase().replace(/\s+/g, '') }}</p>
-                                            <p class="u-bio">{{ userBio }}</p>
-                                            <div class="u-badges">
-                                                <span class="u-tag">
-                                                    <PhoneOutlined /> {{ contactId || 'N/A' }}
-                                                </span>
-                                                <span class="u-tag">
-                                                    <MailOutlined /> {{ user.email }}
-                                                </span>
-                                            </div>
+                                           <a-typography-title :level="3">
+                                                {{ userName }}
+                                            </a-typography-title>
+
+                                            <a-typography-text type="secondary">
+                                                <MailOutlined /> {{ user.email }}
+                                           </a-typography-text>
                                         </div>
                                     </div>
                                 </a-col>
 
-                                <a-col :xs="24" :lg="8">
+                              <a-col :xs="0" :lg="0">
                                     <div class="action-stats-flex">
                                         <div class="btn-group">
                                       
@@ -142,6 +153,7 @@
         height: 100%;
         object-fit: cover;
         display: block;
+       background-color: #98989850;
     }
 
     .content-wrapper {
@@ -263,9 +275,9 @@
         height: 24px;
     }
 
-    .tabs-wrapper {
+  /* .tabs-wrapper {
         margin-top: 24px;
-    }
+ } */
 
     /* 📱 Mobile Responsive (Using Media Queries for extra fine-tuning) */
     @media (max-width: 992px) {

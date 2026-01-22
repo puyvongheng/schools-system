@@ -6,8 +6,13 @@
 
             <!-- 🔹 Left: Logo -->
 
+          <logo_with_title class="mobile-only" />
             <div class="header-left">
-                <logo_with_title class="logo-scale" />
+               <div class="mobile-only">
+                    <button class="hamburger-btn" @click="showDrawer = true">
+                        <MenuOutlined />
+                    </button>
+                </div>
             </div>
 
             <!-- 🔹 Center: Navigation -->
@@ -57,49 +62,39 @@
                     <Theme />
                     <Locale />
                 </div>
-                <div class="divider-vertical"></div>
-              <!-- Login -->
-           <!-- Login (Guest only) -->
-  <Link
-    v-if="isGuest"
-    href="/login"
-    class="login-btn"
-  >
-    ចូលគណនី
-  </Link>
+               <Link v-if="isGuest" href="/login" class="login-btn">
+                    ចូលគណនី
+                </Link>
 
-  <!-- Logout (Authenticated only) -->
-  <a-button
-    v-else
-    type="text"
-    danger
-    @click="logout"
-  >
-    ចាកចេញ
-  </a-button>
+              <!-- Logout (Authenticated only) -->
+               <a-button v-else type="text" danger @click="logout">
+                    ចាកចេញ
+                </a-button>
 
 
             </div>
 
 
-            <!-- 🔹 Mobile Toggle -->
-            <div class="mobile-only">
-                <button class="hamburger-btn" @click="showDrawer = true">
-                    <MenuOutlined />
-                </button>
-            </div>
+         <!-- 🔹 Mobile Toggle -->
         </div>
 
         <!-- 📱 Modern Drawer -->
         <a-drawer placement="left" :open="showDrawer" @close="showDrawer = false" width="300" 
             :header-style="{ display: 'none' , padding: '0'}" :body-style="{ padding: 0 }">
+
             <template #title>
                 <span class="text-white">Menu</span>
             </template>
 
+
             <hader /> <!-- Assuming this is sidebar header content -->
 
-            <a-menu mode="inline"  class="mobile-menu" :selectedKeys="[activeMenu]"
+          <div class="d-flex justify-content-center gap-3 mb-3">
+                <Theme />
+                <Locale />
+            </div>
+
+            <a-menu mode="inline" class="mobile-menu" :selectedKeys="[activeMenu]"
          
                 @click="handleMobileMenuClick">
                 
@@ -117,30 +112,17 @@
                 <a-menu-item key="/contact">ទាក់ទង</a-menu-item>
 
                 <div class="mobile-utilities mt-4">
-                    <div class="d-flex justify-content-center gap-3 mb-3">
-                        <Theme />
-                        <Locale />
-                    </div>
+
                     <br>
 
                     <a-space direction="vertical" style="width: 100%;">
                                 <!-- Login -->
                                 <Link
-                                v-if="!isGuest"
-                                href="/login"
-                                class="mobile-login-btn"
+v-if="isGuest" href="/login"
                                 >
-                                ចូលគណនី
+                           <a-button size="small" block>ចូលគណនី</a-button>
                                 </Link>
 
-                                <!-- Register -->
-                                <Link
-                                v-if="isGuest"
-                                href="/register"
-                                class="mobile-register-btn"
-                                >
-                                ចុះឈ្មោះ
-                                </Link>
                             </a-space>
 
 
@@ -166,7 +148,6 @@
     import { ref, onMounted, onUnmounted ,computed} from "vue";
     import { Link, usePage } from "@inertiajs/vue3";
     import { MenuOutlined, DownOutlined } from "@ant-design/icons-vue";
-        import { router } from '@inertiajs/vue3'
     import axios from 'axios'
 
     // Components
@@ -206,9 +187,6 @@
         }
     }
 
-    // const logout = () => {
-    // router.post('/logout')
-    // }
 
 
 </script>
@@ -221,14 +199,13 @@
         left: 0;
         margin: 0;
         width: 100%;
-        height: 80px;
+        height: 60px;
         /* Slightly taller for modern look */
         z-index: 1000;
         /* Transparent initially */
         backdrop-filter: blur(10px);
         border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-                background: rgba(55, 55, 55, 0.85);
-
+       background: rgba(55, 55, 55, 0.85);
         transition: all 0.4s ease;
         padding: 0;
         display: flex;
@@ -264,9 +241,9 @@
 
     .nav-item {
         color: rgba(255, 255, 255, 0.8);
-        font-size: 0.95rem;
-        font-weight: 500;
-        padding: 8px 20px;
+       /* font-size: 0.95rem; */
+        /* font-weight: 500; */
+        padding: 5px 10px;
         border-radius: 30px;
         transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
         position: relative;
@@ -282,8 +259,7 @@
     }
 
     .nav-item.active {
-        font-weight: 600;
-        box-shadow: 0 4px 15px rgba(255, 255, 255, 0.3);
+       border: 1px solid rgb(0, 157, 255);
     }
 
     .arrow-icon {
@@ -317,7 +293,6 @@
         border: 1px solid rgba(255, 255, 255, 0.3);
         padding: 8px 24px;
         border-radius: 8px;
-        font-weight: 500;
         transition: all 0.3s;
         font-family: 'Kantumruy Pro', sans-serif;
     }
@@ -345,6 +320,10 @@
     .mobile-only {
         display: none;
     }
+    .mobile-menu {
+        background-color: transparent !important;
+
+    }
 
     /* Responsive */
     @media (max-width: 1024px) {
@@ -357,76 +336,8 @@
         }
     }
 
-    /* --- Ant Design Override for Dropdown --- */
-    :deep(.modern-dropdown) {
-        padding: 20px !important;
-
-    }
-
-    :deep(.ant-dropdown-menu-item) {
-        margin-bottom: 2px !important;
-    }
-
-    :deep(.ant-dropdown-menu-item:hover) {
-    }
-
-    /* Mobile Drawer Styling */
-    .mobile-login-btn {
-        display: block;
-        text-align: center;
-        background: #fff;
-        color: #000;
-        padding: 10px;
-        border-radius: 8px;
-        margin-top: 15px;
-        font-weight: bold;
-    }
 
 
-
-
-
-
-    /* Base modern style */
-    :deep(.ant-menu-item) {
-        margin: 6px 12px;
-        height: 44px;
-        line-height: 44px;
-        border-radius: 12px;
-
-        display: flex;
-        align-items: center;
-        justify-content: center;
-
-        font-weight: 500;
-        letter-spacing: 0.2px;
-
-        background: transparent;
-        transition:
-            background-color 0.25s ease,
-            color 0.25s ease,
-            transform 0.2s ease;
-    }
-    /* Remove default left padding (inline-style killer) */
-    :deep(.ant-menu-item[style]) {
-        padding-left: 0 !important;
-    }
-    :deep(.ant-menu-item:hover) {
-        background: rgba(255, 255, 255, 0.08);
-        transform: translateY(-1px) scale(1.02);
-    }
-    :deep(.ant-menu-item-selected) {
-        background: linear-gradient(135deg,
-                rgba(255, 255, 255, 0.18),
-                rgba(255, 255, 255, 0.06));
-        color: #fff;
-        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
-    }
-
-    :deep(.ant-menu-title-content) {
-        text-align: center;
-        white-space: nowrap;
-    }
 
 
 

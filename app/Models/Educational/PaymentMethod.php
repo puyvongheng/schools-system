@@ -22,4 +22,10 @@ class PaymentMethod extends Model
         return $query->where('status', 'active');
     }
 
+
+
+    // public function scopeActive($query)
+    // {
+    //     return $query->where('is_active', true);
+    // }
 }

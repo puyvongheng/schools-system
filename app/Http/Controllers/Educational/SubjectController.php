@@ -16,12 +16,10 @@ class SubjectController extends Controller
     {
         $query = Subject::with('major');
 
-        // 🔍 Filter by major
         if ($request->filled('major_id')) {
             $query->where('major_id', $request->major_id);
         }
 
-        // 🔃 Sorting
         if ($request->filled('sort_field') && $request->filled('sort_order')) {
             $allowedSorts = ['name', 'code', 'created_at'];
 

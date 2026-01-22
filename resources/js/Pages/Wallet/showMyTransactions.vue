@@ -1,5 +1,5 @@
 <template>
-
+   <br>
 
     <a-spin :spinning="loading" size="large">
 
@@ -8,12 +8,11 @@
             <p class="text-xl font-medium">No transactions found.</p>
             <p class="text-sm mt-2">Check back after your first payment.</p>
         </div>
-
         <a-row :gutter="[0, 12]">
             <a-col :span="24" v-for="tx in transactions" :key="tx.id">
-                <a-card class="mt-2">
+               <a-card>
 
-                    <a-row align="middle" justify="space-between" class="py-3 gap-y-4">
+                  <a-row align="middle" justify="space-between">
 
                         <!-- LEFT SIDE (Avatar + Method + Status) -->
                         <a-col :xs="24" :sm="16" :md="16" :lg="16">
@@ -23,7 +22,7 @@
                                 <a-col :xs="4" :sm="4" :md="4" :lg="3">
                                     <a-avatar :src="getPaymentIconSource(tx.payment_method?.icon)"
                                         :alt="tx.payment_method?.name" :size="48"
-                                        class="bg-white border border-gray-200 shadow-sm">
+>
                                         <template #icon>
                                             <i class="fas fa-money-check-alt"></i>
                                         </template>
@@ -32,9 +31,12 @@
 
                                 <!-- Text content -->
                                 <a-col :xs="20" :sm="20" :md="20" :lg="21">
-                                    <p class="font-bold text-base md:text-lg text-gray-800 truncate">
+                                   <a-typography-title :level="4">
                                         {{ tx.payment_method?.name || "Service Payment" }}
-                                    </p>
+                                   </a-typography-title>
+
+                                    <a-typography-text type="secondary">
+                                    </a-typography-text>
 
                                     <a-row align="middle" class="text-xs md:text-sm mt-1">
                                         <span :class="[
@@ -67,7 +69,7 @@
                             </p>
 
                             <p class="text-gray-400 text-xs mt-1">
-                                Ref: <span class="font-mono">{{ tx.reference.slice(0, 8) }}...</span>
+                               Ref: <span class="font-mono">{{ tx.reference.slice(0, 25) }}...</span>
                             </p>
                         </a-col>
 
@@ -117,7 +119,7 @@
     const pagination = ref({
         current: 1,
         total: 0,
-        pageSize: 10,
+        pageSize: 3,
     });
 
     // --- ICON & STYLE UTILITIES ---

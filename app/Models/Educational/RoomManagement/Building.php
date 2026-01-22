@@ -8,17 +8,13 @@ class Building extends Model
 {
     protected $fillable = [
         'name',
-        'school_id',
         'width',
         'height',
         'floors',
    
     ];
 
-    public function school()
-    {
-        return $this->belongsTo(\App\Models\Educational\School::class);
-    }
+
 
     public function floors()
     {

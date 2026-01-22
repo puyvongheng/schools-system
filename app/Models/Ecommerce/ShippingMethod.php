@@ -15,9 +15,7 @@ class ShippingMethod extends Model
         'status',
     ];
 
-    /**
-     * Orders that use this shipping method
-     */
+   
     public function orderShipments()
     {
         return $this->hasMany(OrderShipment::class);

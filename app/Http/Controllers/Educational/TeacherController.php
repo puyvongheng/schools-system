@@ -4,28 +4,25 @@ namespace App\Http\Controllers\Educational;
 
 use App\Http\Controllers\Controller;
 
-use App\Models\{User,  UserInformation};
+use App\Models\{User};
 use Illuminate\Http\Request;        
 use Illuminate\Validation\Rule;
-use App\Models\Educational\{Student, AcademicYear, School, Subject, Teacher};
-use Illuminate\Support\Facades\{Auth, DB, Log, Hash};
+use App\Models\Educational\{Subject, Teacher};
+use Illuminate\Support\Facades\{DB, Log, Hash};
 use Inertia\Inertia;
 
 
 class TeacherController extends Controller
 {
 
-    private function filterTeachers(?int $schoolId, ?string $search)
+    private function filterTeachers($search)
     {
         return Teacher::with([
-            'userInformation.user', // 👈 load role
-            // ៤. យកតែ id និង name របស់ Roles
+            'userInformation.user',
             'userInformation.user.roles' => function ($q) {
                 $q->select('roles.id', 'roles.name');
             }
-            
-            ])
-            ->when($schoolId, fn($q) => $q->where('school_id', $schoolId))
+        ])
             ->when($search, function ($query, $search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('code', 'like', "%{$search}%")
@@ -35,9 +32,7 @@ class TeacherController extends Controller
                         });
                 });
             })
-            ->latest()
-            ->paginate(10)->through(function ($teacher) {
-            // ៤. ឆែកលុប Pivot ចេញពី Roles មុននឹងបោះទៅ Frontend
+            ->latest()->paginate(10)->through(function ($teacher) {
             if ($teacher->userInformation && $teacher->userInformation->user) {
                 $teacher->userInformation->user->roles->each(function ($role) {
                     $role->makeHidden('pivot');
@@ -49,23 +44,13 @@ class TeacherController extends Controller
 
     public function index(Request $request) // Inject Request
     {
-        $user = Auth::user();
-        // ប្រើ ?? ដើម្បីជ្រើសរើសតម្លៃដំបូងដែលមិនមែនជា null
-        $schoolId = $user->teacher?->school_id ?? $user->userInformation?->teacher?->school_id;
 
-        // if (!$schoolId) {
-        //     return redirect()->back()->with('error', 'Your account is not linked to a school.');
-        // }
-
-
-        $teachers = $this->filterTeachers($schoolId, $request->search);
-
-        $subjects = Subject::bySchool($schoolId)->get(); 
+        $teachers = $this->filterTeachers($request->search);
+        $subjects = Subject::get();
 
         return Inertia::render('Educational/Teacher/Index', [
             'teachers' => $teachers,
             'allSubjects' => $subjects, // 👈 Pass to Vue
-
             'filters' => $request->only(['search']), // Pass filters back to Vue
         ]);
     }
@@ -74,10 +59,7 @@ class TeacherController extends Controller
     {
         $teacher = Teacher::with('subjects')->findOrFail($teacherId);
 
-        // Return all subjects from school + mark assigned ones
-        $schoolId = $teacher->school_id;
-
-        $allSubjects = Subject::bySchool($schoolId)->get()->map(function ($subject) use ($teacher) {
+        $allSubjects = Subject::get()->map(function ($subject) use ($teacher) {
             return [
                 'id' => $subject->id,
                 'name' => $subject->name,
@@ -100,12 +82,8 @@ class TeacherController extends Controller
 
     public function store(Request $request)
     {
-        $user = Auth::user();
-        $schoolId = $user->teacher?->school_id;
 
-        if (!$schoolId) {
-            return redirect()->back()->withErrors(['error' => 'Current user is not associated with any school.']);
-        }
+
 
         $validated = $request->validate([
             'first_name' => 'required|string|max:255',
@@ -114,21 +92,20 @@ class TeacherController extends Controller
             'dob' => 'nullable|date',
             'phone' => 'nullable|string|max:20',
             'position' => 'required|in:teacher,principal,head_of_department,vice_principal',
-            'code' => ['required', 'string', 'max:50', Rule::unique('teachers')->where('school_id', $schoolId)],
+            'code' => ['required', 'string', 'max:50', Rule::unique('teachers')],
             'avatar' => 'nullable|image|max:2048',
         ]);
 
         try {
-            DB::transaction(function () use ($validated, $schoolId) {
+            DB::transaction(function () use ($validated) {
 
                 // 1. Prepare Teacher Data
                 $teacherData = [
                     'code' => $validated['code'],
                     'position' => $validated['position'],
-                    'school_id' => $schoolId,
+                    //  'school_id' => $schoolId,
                 ];
 
-                // 2. Prepare User Info Data
                 $userInfoData = [
                     'first_name' => $validated['first_name'],
                     'last_name' => $validated['last_name'],
@@ -142,9 +119,7 @@ class TeacherController extends Controller
                 // 3. Create using the Model helper (or manually here)
                 Teacher::createWithUserInformation(null, $teacherData, $userInfoData);
             });
-
-            return redirect()->route('teachers.index')
-                ->with('success', 'Teacher created successfully.');
+            return redirect()->route('teachers.index')->with('success', 'Teacher created successfully.');
         } catch (\Exception $e) {
             \Log::error('Teacher Store Error: ' . $e->getMessage());
             return redirect()->back()->withErrors(['error' => 'Failed to create teacher. Please try again.']);
@@ -161,17 +136,13 @@ class TeacherController extends Controller
             'user',
             'subjects',
             'timeSlots',
-            'school'
+            // 'school'
         ])->findOrFail($id);
-
         return Inertia::render('Educational/Teacher/Show', [
             'teacher' => $teacher
         ]);
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
     public function update(Request $request, $id)
     {
         $teacher = Teacher::findOrFail($id);
@@ -184,7 +155,7 @@ class TeacherController extends Controller
             'phone' => 'nullable|string|max:20',
             'position' => 'required',
             // Ignore current ID for unique check
-            'code' => ['required', Rule::unique('teachers')->ignore($teacher->id)->where('school_id', $teacher->school_id)],
+            'code' => ['required', Rule::unique('teachers')->ignore($teacher->id)],
         ]);
 
         try {
@@ -223,10 +194,6 @@ class TeacherController extends Controller
                 if ($teacher->userInformation) {
                     $teacher->userInformation->delete();
                 }
-
-                // If a User login exists, do we delete it? 
-                // Depends on policy. For now, let's keep the User record but detach or soft delete logic elsewhere.
-
                 $teacher->delete();
             });
 
@@ -259,13 +226,9 @@ class TeacherController extends Controller
                 'email' => $validated['email'],
                 'password' => Hash::make($validated['password']),
             ]);
-            
 
-            
             $user->roles()->attach($validated['role_id']);
 
-            // 2. Link User ID to Teacher and UserInfo
-            // Note: Update both if your database schema requires it
             $teacher->update(['user_id' => $user->id]);
             if ($teacher->userInformation) {
                 $teacher->userInformation->update(['user_id' => $user->id, 'email' => $validated['email']]);
@@ -315,18 +278,15 @@ public function assignSubjects(Request $request, $id)
         'subject_ids.*' => 'exists:subjects,id',
     ]);
 
-    try {
-        // Sync subjects
+        try {
         $teacher->subjects()->sync($validated['subject_ids'] ?? []);
 
-        // ✅ Return JSON instead of redirect
-        return response()->json([
+            return response()->json([
             'success' => true,
             'message' => 'Subjects assigned successfully',
             'assigned_subject_ids' => $teacher->subjects()->pluck('id'),
         ]);
-    } catch (\Exception $e) {
-        \Log::error('Assign Subjects Error: '.$e->getMessage());
+        } catch (\Exception $e) {
         return response()->json([
             'success' => false,
             'message' => 'Failed to assign subjects',

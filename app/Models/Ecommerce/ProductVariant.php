@@ -10,7 +10,13 @@ class ProductVariant extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['product_id', 'sku', 'price', 'stock', 'variant_name'];
+    protected $fillable = [
+        'product_id', 
+        'sku', 
+        'price',
+         'stock',
+          'variant_name'
+          ];
 
     public function product()
     {

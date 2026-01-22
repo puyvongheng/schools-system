@@ -10,31 +10,27 @@ use Illuminate\Support\Facades\Storage;
 
 class AnnouncementController extends Controller
 {
+
+
+
+
     /**
      * Display a listing of announcements
      */
     public function index()
     {
-        $announcements = Announcement::active()
-            ->orderByDesc('publish_date')
-            ->paginate(10);
-
+        $announcements = Announcement::active()->orderByDesc('publish_date') ->paginate(10);
         return Inertia::render('Educational/Announcements/Index', [
             'announcements' => $announcements,
         ]);
     }
 
-    /**
-     * Show the form for creating a new announcement
-     */
+  
     public function create()
     {
         return Inertia::render('Educational/Announcements/Create');
     }
 
-    /**
-     * Store a newly created announcement
-     */
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -52,14 +48,10 @@ class AnnouncementController extends Controller
 
         Announcement::create($validated);
 
-        return redirect()
-            ->route('announcements.index')
-            ->with('success', 'ដំណឹងបានបង្កើតជោគជ័យ');
+        return redirect()->route('announcements.index')->with('success', 'ដំណឹងបានបង្កើតជោគជ័យ');
     }
 
-    /**
-     * Display the specified announcement
-     */
+
     public function show(Announcement $announcement)
     {
         return Inertia::render('Educational/Announcements/Show', [
@@ -67,9 +59,7 @@ class AnnouncementController extends Controller
         ]);
     }
 
-    /**
-     * Show the form for editing the specified announcement
-     */
+  
     public function edit(Announcement $announcement)
     {
         return Inertia::render('Educational/Announcements/Edit', [
@@ -77,9 +67,7 @@ class AnnouncementController extends Controller
         ]);
     }
 
-    /**
-     * Update the specified announcement
-     */
+ 
     public function update(Request $request, Announcement $announcement)
     {
         $validated = $request->validate([
@@ -104,9 +92,7 @@ class AnnouncementController extends Controller
             ->with('success', 'ដំណឹងបានកែប្រែជោគជ័យ');
     }
 
-    /**
-     * Remove the specified announcement
-     */
+ 
     public function destroy(Announcement $announcement)
     {
         if ($announcement->image) {
@@ -115,8 +101,6 @@ class AnnouncementController extends Controller
 
         $announcement->delete();
 
-        return redirect()
-            ->back()
-            ->with('success', 'ដំណឹងបានលុបរួចរាល់');
+        return redirect()->back()->with('success', 'ដំណឹងបានលុបរួចរាល់');
     }
 }

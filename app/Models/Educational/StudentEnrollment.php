@@ -22,13 +22,10 @@ class StudentEnrollment extends Model
         'major_degree_level_id',
         'shift_id',
         'year_level',
-        // 'student_type',
-        // 'level_type',
+  
         'level_value',
         'status',
-        // 'total_credits',
-        // 'total_tuition',
-        // 'is_current',
+  
     ];
 
     public function generation()

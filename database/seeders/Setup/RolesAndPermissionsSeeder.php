@@ -19,34 +19,32 @@ class RolesAndPermissionsSeeder extends Seeder
         $permissionGroups = [
 
             'deloper' => [
-                'brands' => ['view', 'create', 'edit', 'delete' , 'manage'],
-                'systemsettings' => ['view', 'create', 'edit', 'delete', 'manage'],
+                'user' => ['view', 'create', 'edit', 'delete'],
                 'permissions' => ['view', 'create', 'edit', 'delete'],
             ],
             // School-related permissions
             'school' => [
-                'school' => ['manage'],
+
                 'student' => ['view', 'create', 'edit', 'delete'],
+                'teacher' => ['view', 'create', 'edit', 'delete'],
+
+                'announcments' => ['view', 'create', 'edit', 'delete'],
+                'academic_years'  => ['view', 'create', 'edit', 'delete'],
+
 
                 'studentstatus'=> ['view', 'create', 'edit', 'delete'],
 
+
                 'studentpaymentsverifystatus' => ['view', 'create', 'edit', 'delete'],
 
-                'teacher' => ['view', 'create', 'edit', 'delete'],
-                'staff' => ['view', 'create', 'edit', 'delete'],
-                'parent' => ['view'],
-                'accountant' => ['view'],
-                'librarian' => ['view'],
-                'receptionist' => ['view', 'create'],
+
                 'studentpayments'=> ['edit'],
-                
                 
                 
             ],
             // Ecommerce-related permissions
             'shop' => [
                 'shop'=> [ 'manage'],
-                'user' => ['view', 'create', 'edit', 'delete'],
                 'permissions' => ['view', 'create', 'edit', 'delete'],
                 'roles' => ['view', 'create', 'edit', 'delete'],
                 'post' => ['view', 'create', 'edit', 'delete'],

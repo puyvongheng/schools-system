@@ -37,8 +37,9 @@ class ApplicantDetail extends Model
         'pob_district',
         'pob_commune',
         'pob_village',
-
         'pob_address_detail',
+
+        
         'current_province',
         'current_district',
         'current_commune',

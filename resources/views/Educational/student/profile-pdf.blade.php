@@ -3,8 +3,23 @@
 <head>
 <meta charset="UTF-8">
 <style>
-    body { font-family: 'battambang'; font-size: 12px; color: #333; line-height: 1.6; }
-    .muol { font-family: 'muol'; }
+    @page {
+        margin: 20px 30px;
+    }
+
+    body {
+        font-family: 'Battambang', sans-serif;
+        font-size: 11px;
+        line-height: 1.9;
+        color: #333;
+    }
+
+    /* Typography Utilities */
+    .muol { font-family: 'muol', sans-serif; }
+    .bold { font-weight: bold; }
+    .Kantumruy_Pro { font-family: 'Kantumruy_Pro'; }
+
+    
     .text-center { text-align: center; }
     .text-right { text-align: right; }
     .header-section { margin-bottom: 20px; }

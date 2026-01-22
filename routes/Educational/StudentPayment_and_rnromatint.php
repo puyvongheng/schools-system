@@ -14,3 +14,6 @@ Route::resource('studentpayments', \App\Http\Controllers\Educational\Student\Stu
 // palyment
 Route::get('/invoice', [\App\Http\Controllers\Educational\Student\StudentPaymentController::class, 'showInvoice']);
 Route::get('/invoice/pdf', [\App\Http\Controllers\Educational\Student\StudentPaymentController::class, 'invoicePdf']);
+
+// ទាញយកប្រវត្តិបង់ប្រាក់ទាំងអស់របស់សិស្សម្នាក់
+Route::get('/student-full-history/pdf', [\App\Http\Controllers\Educational\Student\StudentPaymentController::class, 'studentFullHistoryPdf']);

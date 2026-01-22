@@ -14,9 +14,7 @@ class Faculty extends Model
 
     protected $fillable = [
         'name',
-         'education_level_id',
-          'school_id'
-        ];
+    ];
 
     public function departments()
     {

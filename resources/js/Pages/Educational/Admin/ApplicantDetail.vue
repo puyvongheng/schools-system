@@ -143,8 +143,8 @@
 
             <div class="mb-6 flex items-center justify-between">
 
-
-           <a-space :size="16" align="start">
+          <a-space :size="16" align="start">
+                <!-- Back button -->
                 <Link :href="route('admin.applicants.index')">
                     <a-button shape="circle" size="large">
                         <template #icon>
@@ -153,19 +153,20 @@
                     </a-button>
                 </Link>
 
-                <a-space direction="vertical" :size="0">
+                <!-- Title + Status -->
+                <a-space direction="vertical" :size="4">
                     <a-space align="center" :size="12">
                         <a-typography-title :level="2" style="margin: 0">
-                            ពាក្យសុំចូលរៀនលំអិត
+                            ពាក្យសុំចូលរៀនលម្អិត
                         </a-typography-title>
 
-                        <a-tag :color="statusColor" class="rounded-full font-bold px-4 py-1 text-sm uppercase">
+                        <a-tag :color="statusColor">
                             {{ applicant.status?.replace('_', ' ') }}
                         </a-tag>
                     </a-space>
 
                     <a-typography-text type="secondary">
-                        Application No: <span class="font-medium text-gray-700">{{ applicant.app_no }}</span>
+                        ព័ត៌មានលម្អិតអំពីការដាក់ពាក្យរបស់សិស្ស
                     </a-typography-text>
                 </a-space>
             </a-space>
@@ -204,13 +205,17 @@
                                 </div>
                             </a-space>
 
-                        <div v-if="applicant.note"
-                            class="bg-yellow-50 border border-yellow-200 p-3 rounded text-left mb-4 text-sm text-yellow-800">
-                            <div class="font-bold flex items-center gap-1 mb-1">
-                                <MessageOutlined /> Admin Note:
-                            </div>
-                            {{ applicant.note }}
-                        </div>
+                  <a-alert v-if="applicant.note" type="warning"  class="mb-4">
+                        <template #message>
+                            កំណត់ចំណាំពីអ្នកគ្រប់គ្រង
+                        </template>
+
+                        <template #description>
+                            <p style="margin: 0; line-height: 1.6;">
+                                {{ applicant.note }}
+                            </p>
+                        </template>
+                    </a-alert>
 
                         <a-divider dashed />
 
@@ -276,157 +281,312 @@
                         { key: 'payment', tab: 'កាបង់ប្រាក់' }
                     ]" :active-tab-key="activeTab" @tabChange="key => activeTab = key">
 
-                        <div v-if="activeTab === 'personal'">
-                            <a-descriptions bordered :column="{ xs: 1, sm: 2 }">
-                           <a-descriptions-item label="app_no">
+                  <div v-if="activeTab === 'personal'">
+                        <a-card bordered>
+                            <a-row :gutter="[16, 12]">
+                                <!-- App No -->
+                                <a-col :xs="24" :sm="12">
+                                    <a-typography-text type="secondary">លេខពាក្យសុំ</a-typography-text>
+                                    <br />
+                                    <a-typography-text strong :copyable="{ tooltip: true }">
+                                        {{ applicant.app_no }}
+                                    </a-typography-text>
+                                </a-col>
 
-                                {{ applicant.app_no
-                                }}
+                                <!-- Khmer Name -->
+                                <a-col :xs="24" :sm="12">
+                                    <a-typography-text type="secondary">ឈ្មោះជាខ្មែរ</a-typography-text>
+                                    <br />
+                                    <a-typography-text strong>
+                                        {{ applicant.first_name }} {{ applicant.last_name }}
+                                    </a-typography-text>
+                                </a-col>
 
-                            </a-descriptions-item>
+                                <!-- Latin Name -->
+                                <a-col :xs="24" :sm="12">
+                                    <a-typography-text type="secondary">ឈ្មោះជាអក្សរឡាតាំង</a-typography-text>
+                                    <br />
+                                    <a-typography-text>
+                                        {{ applicant.latin_first_name }} {{ applicant.latin_last_name }}
+                                    </a-typography-text>
+                                </a-col>
 
+                                <!-- Gender -->
+                                <a-col :xs="24" :sm="12">
+                                    <a-typography-text type="secondary">ភេទ</a-typography-text>
+                                    <br />
+                                    <a-typography-text>
+                                        {{ applicant.gender || 'មិនមានព័ត៌មាន' }}
+                                    </a-typography-text>
+                                </a-col>
 
-                            <a-descriptions-item label="ឈ្មោះ">
+                                <!-- Job -->
+                                <a-col :xs="24" :sm="12">
+                                    <a-typography-text type="secondary">មុខរបរ</a-typography-text>
+                                    <br />
+                                    <a-typography-text>
+                                        {{ applicant.job || 'មិនមានព័ត៌មាន' }}
+                                    </a-typography-text>
+                                </a-col>
 
-                                {{ applicant.first_name
-                                }}- {{ applicant.last_name
-                                }}
+                                <!-- DOB -->
+                                <a-col :xs="24" :sm="12">
+                                    <a-typography-text type="secondary">ថ្ងៃខែឆ្នាំកំណើត</a-typography-text>
+                                    <br />
+                                    <a-typography-text>
+                                        {{ formatDate(applicant.dob) }}
+                                    </a-typography-text>
+                                </a-col>
 
+                                <!-- High School -->
+                                <a-col :xs="24" :sm="12">
+                                    <a-typography-text type="secondary">វិទ្យាល័យដែលបានបញ្ចប់</a-typography-text>
+                                    <br />
+                                    <a-typography-text>
+                                        {{ applicant.details?.high_school_name || 'មិនមានព័ត៌មាន' }}
+                                    </a-typography-text>
+                                </a-col>
 
-                            </a-descriptions-item>
+                                <!-- Year -->
+                                <a-col :xs="24" :sm="12">
+                                    <a-typography-text type="secondary">ឆ្នាំប្រឡងបាក់ឌុប</a-typography-text>
+                                    <br />
+                                    <a-typography-text>
+                                        {{ applicant.details?.high_school_year || 'មិនមានព័ត៌មាន' }}
+                                    </a-typography-text>
+                                </a-col>
 
+                                <!-- Grade -->
+                                <a-col :xs="24" :sm="12">
+                                    <a-typography-text type="secondary">និទ្ទេសបាក់ឌុប</a-typography-text>
+                                    <br />
+                                    <a-tag color="blue">
+                                        {{ applicant.details?.diploma_grade || 'N/A' }}
+                                    </a-tag>
+                                </a-col>
 
-                            <a-descriptions-item label="ឈ្មោះ latin">
-                                {{ applicant.latin_first_name
-                                }}-
-                                {{ applicant.latin_last_name
-                                }}
+                                <!-- Phone -->
+                                <a-col :xs="24" :sm="12">
+                                    <a-typography-text type="secondary">លេខទូរស័ព្ទ</a-typography-text>
+                                    <br />
+                                    <a-typography-text :copyable="{ tooltip: true }">
+                                        {{ applicant.phone || 'មិនមានព័ត៌មាន' }}
+                                    </a-typography-text>
+                                </a-col>
+                            </a-row>
+                        </a-card>
+                    </div>
+                   <div v-else-if="activeTab === 'family'">
+                        <a-space direction="vertical" size="large" style="width: 100%">
+                            <!-- Father -->
+                            <a-card size="small">
+                                <a-divider orientation="left" style="margin-top: 0">
+                                    ឪពុក
+                                </a-divider>
 
+                                <a-row :gutter="[16, 12]">
+                                    <a-col :xs="24" :sm="12">
+                                        <a-typography-text type="secondary">ឈ្មោះ</a-typography-text><br />
+                                        <a-typography-text>
+                                            {{ applicant.details?.father_first_name || 'មិនមានព័ត៌មាន' }}
+                                            {{ applicant.details?.father_last_name || '' }}
+                                        </a-typography-text>
+                                    </a-col>
 
-                            </a-descriptions-item>
-                                <a-descriptions-item label="ភេទ">{{ applicant.gender }}</a-descriptions-item>
-                           <a-descriptions-item label="job">{{ applicant.job }}</a-descriptions-item>
-                                <a-descriptions-item label="ថ្ងៃកំណើត">{{ formatDate(applicant.dob)
-                                    }}</a-descriptions-item>
-                                <a-descriptions-item label="វិទ្យាល័យ   ">{{ applicant.details?.high_school_name || 'N/A'
-                                    }}</a-descriptions-item>
-                                <a-descriptions-item label="បាខុបឆ្នាំ">{{ applicant.details?.high_school_year ||
-                                    'N/A'
-                                    }}</a-descriptions-item>
-                                <a-descriptions-item label="និទ្ទេស បាក់ឌុប">
-                                    <a-tag color="blue">{{ applicant.details?.diploma_grade || 'N/A' }}</a-tag>
-                                </a-descriptions-item>
-                           <a-descriptions-item label="phone">
-                                {{ applicant.phone || 'N/A' }}
-                            </a-descriptions-item>
-                            </a-descriptions>
-                        </div>
+                                    <a-col :xs="24" :sm="12">
+                                        <a-typography-text type="secondary">មុខរបរ</a-typography-text><br />
+                                        <a-typography-text>
+                                            {{ applicant.details?.father_job || 'មិនមានព័ត៌មាន' }}
+                                        </a-typography-text>
+                                    </a-col>
 
-                        <div v-else-if="activeTab === 'family'">
-                            <a-divider orientation="left">ពុក </a-divider>
-                            <a-descriptions size="small" :column="2">
-                           <a-descriptions-item label="ឈ្មោះ">
+                                    <a-col :xs="24" :sm="12">
+                                        <a-typography-text type="secondary">លេខទូរស័ព្ទ</a-typography-text><br />
+                                        <a-typography-text :copyable="{ tooltip: true }">
+                                          0  {{ applicant.details?.father_phone || 'មិនមានព័ត៌មាន' }}
+                                        </a-typography-text>
+                                    </a-col>
+                                </a-row>
+                            </a-card>
 
-                                {{ applicant.details?.father_first_name || 'N/A'
-                                }}-
-                                {{ applicant.details?.father_last_name || 'N/A'
-                                }}
+                            <!-- Mother -->
+                            <a-card size="small">
+                                <a-divider orientation="left" style="margin-top: 0">
+                                    ម្តាយ
+                                </a-divider>
 
-                            </a-descriptions-item>
-                                <a-descriptions-item label="មុខរបរ">{{ applicant.details?.father_job || 'N/A'
-                                    }}</a-descriptions-item>
-                                <a-descriptions-item label="ទូរសព្ទ">{{ applicant.details?.father_phone || 'N/A'
-                                    }}</a-descriptions-item>
-                            </a-descriptions>
+                                <a-row :gutter="[16, 12]">
+                                    <a-col :xs="24" :sm="12">
+                                        <a-typography-text type="secondary">ឈ្មោះ</a-typography-text><br />
+                                        <a-typography-text>
+                                            {{ applicant.details?.mother_first_name || 'មិនមានព័ត៌មាន' }}
+                                            {{ applicant.details?.mother_last_name || '' }}
+                                        </a-typography-text>
+                                    </a-col>
 
-                            <a-divider orientation="left">ម្តាយ</a-divider>
-                            <a-descriptions size="small" :column="2">
-                           <a-descriptions-item label="ឈ្មោះ">
-                                {{ applicant.details?.mother_first_name || 'N/A'
-                                }}
-                                {{ applicant.details?.mother_last_name || 'N/A'
-                                }}
+                                    <a-col :xs="24" :sm="12">
+                                        <a-typography-text type="secondary">មុខរបរ</a-typography-text><br />
+                                        <a-typography-text>
+                                            {{ applicant.details?.mother_job || 'មិនមានព័ត៌មាន' }}
+                                        </a-typography-text>
+                                    </a-col>
 
-                            </a-descriptions-item>
-                                <a-descriptions-item label="មុខរបរ">{{ applicant.details?.mother_job || 'N/A'
-                                    }}</a-descriptions-item>
-                                <a-descriptions-item label="ទូរសព្ទ">{{ applicant.details?.mother_phone || 'N/A'
-                                    }}</a-descriptions-item>
-                            </a-descriptions>
-                        </div>
+                                    <a-col :xs="24" :sm="12">
+                                        <a-typography-text type="secondary">លេខទូរស័ព្ទ</a-typography-text><br />
+                                        <a-typography-text :copyable="{ tooltip: true }">
+                                            {{ applicant.details?.mother_phone || 'មិនមានព័ត៌មាន' }}
+                                        </a-typography-text>
+                                    </a-col>
+                                </a-row>
+                            </a-card>
+                        </a-space>
+                    </div>
 
                         <div v-else-if="activeTab === 'address'">
-                            <a-descriptions title="ទីកន្លែងកើត" bordered size="small" :column="1" class="mb-6">
-                           <a-descriptions-item label="pob_village">
-                                {{ applicant.details?.pob_village }}
-                            </a-descriptions-item>
-                            <a-descriptions-item label="pob_commune">
-                                {{ applicant.details?.pob_commune }}
-                            </a-descriptions-item> <a-descriptions-item label="pob_district">
-                                {{ applicant.details?.pob_district }}
-                            </a-descriptions-item> <a-descriptions-item label="pob_province">
-                                {{ applicant.details?.pob_province }}
-                            </a-descriptions-item>
+  <a-space direction="vertical" size="large" style="width: 100%">
+    <!-- Place of Birth -->
+    <a-card title="ទីកន្លែងកំណើត" size="small">
+      <a-row :gutter="[16, 12]">
+        <a-col :span="24">
+          <a-typography-text type="secondary">ភូមិ</a-typography-text><br />
+          <a-typography-text>
+            {{ applicant.details?.pob_village || 'មិនមានព័ត៌មាន' }}
+          </a-typography-text>
+        </a-col>
 
-                                <a-descriptions-item label="Detail">{{ applicant.details?.pob_address_detail || 'N/A'
-                                    }}</a-descriptions-item>
-                            </a-descriptions>
+        <a-col :span="24">
+          <a-typography-text type="secondary">ឃុំ/សង្កាត់</a-typography-text><br />
+          <a-typography-text>
+            {{ applicant.details?.pob_commune || 'មិនមានព័ត៌មាន' }}
+          </a-typography-text>
+        </a-col>
 
-                            <a-descriptions title="ទីកន្លែងបច្ចុបន្ន" bordered size="small" :column="1">
-                           <a-descriptions-item label="current_village">
+        <a-col :span="24">
+          <a-typography-text type="secondary">ស្រុក/ខណ្ឌ</a-typography-text><br />
+          <a-typography-text>
+            {{ applicant.details?.pob_district || 'មិនមានព័ត៌មាន' }}
+          </a-typography-text>
+        </a-col>
 
-                                {{ applicant.details?.current_village }}
-                            </a-descriptions-item>
-                            <a-descriptions-item label="current_commune">
-                                {{ applicant.details?.current_commune }}
+        <a-col :span="24">
+          <a-typography-text type="secondary">ខេត្ត/រាជធានី</a-typography-text><br />
+          <a-typography-text>
+            {{ applicant.details?.pob_province || 'មិនមានព័ត៌មាន' }}
+          </a-typography-text>
+        </a-col>
 
-                            </a-descriptions-item>
-                            <a-descriptions-item label="current_district">
+        <a-col :span="24">
+          <a-typography-text type="secondary">ព័ត៌មានបន្ថែម</a-typography-text><br />
+          <a-typography-text>
+            {{ applicant.details?.pob_address_detail || 'មិនមានព័ត៌មាន' }}
+          </a-typography-text>
+        </a-col>
+      </a-row>
+    </a-card>
 
-                                {{ applicant.details?.current_district }}
-                            </a-descriptions-item>
-                            <a-descriptions-item label="current_province">
-                                {{ applicant.details?.current_province }}
-                            </a-descriptions-item>
-                                <a-descriptions-item label="Detail">{{ applicant.details?.current_address_detail ||
-                                    'N/A'
-                                    }}</a-descriptions-item>
-                            </a-descriptions>
-                        </div>
+    <!-- Current Address -->
+    <a-card title="ទីលំនៅបច្ចុប្បន្ន" size="small">
+      <a-row :gutter="[16, 12]">
+        <a-col :span="24">
+          <a-typography-text type="secondary">ភូមិ</a-typography-text><br />
+          <a-typography-text>
+            {{ applicant.details?.current_village || 'មិនមានព័ត៌មាន' }}
+          </a-typography-text>
+        </a-col>
 
-                        <div v-else-if="activeTab === 'documents'">
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                               <a-card size="small" title="សញ្ញាប័ណ្ណ" class="text-center">
-                                    <div v-if="applicant.details?.high_school_diploma_image">
+        <a-col :span="24">
+          <a-typography-text type="secondary">ឃុំ/សង្កាត់</a-typography-text><br />
+          <a-typography-text>
+            {{ applicant.details?.current_commune || 'មិនមានព័ត៌មាន' }}
+          </a-typography-text>
+        </a-col>
+
+        <a-col :span="24">
+          <a-typography-text type="secondary">ស្រុក/ខណ្ឌ</a-typography-text><br />
+          <a-typography-text>
+            {{ applicant.details?.current_district || 'មិនមានព័ត៌មាន' }}
+          </a-typography-text>
+        </a-col>
+
+        <a-col :span="24">
+          <a-typography-text type="secondary">ខេត្ត/រាជធានី</a-typography-text><br />
+          <a-typography-text>
+            {{ applicant.details?.current_province || 'មិនមានព័ត៌មាន' }}
+          </a-typography-text>
+        </a-col>
+
+        <a-col :span="24">
+          <a-typography-text type="secondary">ព័ត៌មានបន្ថែម</a-typography-text><br />
+          <a-typography-text>
+            {{ applicant.details?.current_address_detail || 'មិនមានព័ត៌មាន' }}
+          </a-typography-text>
+        </a-col>
+      </a-row>
+    </a-card>
+  </a-space>
+</div>
+
+
+                 <div v-else-if="activeTab === 'documents'">
+                        <a-row :gutter="[16, 16]">
+                            <!-- High School Diploma -->
+                            <a-col :xs="24" :md="12">
+                                <a-card size="small" title="សញ្ញាបត្របាក់ឌុប" class="text-center">
+                                    <template v-if="applicant.details?.high_school_diploma_image">
                                         <a-image :src="getImageUrl(applicant.details.high_school_diploma_image)"
-                                            class="rounded-lg max-h-48 object-contain" />
-                                    </div>
-                                    <a-empty v-else description="គ្មាន" />
-                                </a-card>
+                                            style="max-height: 200px; object-fit: contain;" />
+                                    </template>
 
-                                <a-card size="small" title="អតញាញប័ណ្ណ" class="text-center">
-                                    <div v-if="applicant.details?.identity_card_photo">
+                                    <a-empty v-else description="មិនមានឯកសារ" />
+                                </a-card>
+                            </a-col>
+
+                            <!-- Identity Card -->
+                            <a-col :xs="24" :md="12">
+                                <a-card size="small" title="អត្តសញ្ញាណប័ណ្ណ" class="text-center">
+                                    <template v-if="applicant.details?.identity_card_photo">
                                         <a-image :src="getImageUrl(applicant.details.identity_card_photo)"
-                                            class="rounded-lg max-h-48 object-contain" />
-                                    </div>
-                                    <a-empty v-else description="គ្មាន" />
+                                            style="max-height: 200px; object-fit: contain;" />
+                                    </template>
+
+                                    <a-empty v-else description="មិនមានឯកសារ" />
                                 </a-card>
-                            </div>
-                        </div>
-                       <div v-else-if="activeTab === 'program'">
-                            <a-descriptions bordered :column="1">
+                            </a-col>
+                        </a-row>
+                    </div>
 
-                                <a-descriptions-item label="Shift">
-                                    {{ applicant.shift?.name_en || applicant.shift?.name_kh || 'N/A' }}
-                                </a-descriptions-item>
-                                <a-descriptions-item label="Major & Degree Level">
-                                    {{ applicant?.major_degree_level?.major?.name || 'N/A' }} -
-                                    {{ applicant?.major_degree_level?.degree_level?.name || 'N/A' }}
-                                </a-descriptions-item>
 
-                            </a-descriptions>
-                        </div>
+                 <div v-else-if="activeTab === 'program'">
+                        <a-card size="small">
+                            <a-row :gutter="[16, 12]">
+                                <!-- Shift -->
+                                <a-col :xs="24">
+                                    <a-typography-text type="secondary">
+                                        វេនសិក្សា
+                                    </a-typography-text>
+                                    <br />
+                                    <a-typography-text strong>
+                                        {{ applicant.shift?.name_kh || applicant.shift?.name_en || 'មិនមានព័ត៌មាន' }}
+                                    </a-typography-text>
+                                </a-col>
 
+                                <!-- Major & Degree -->
+                                <a-col :xs="24">
+                                    <a-typography-text type="secondary">
+                                        ជំនាញ និងកម្រិតសិក្សា
+                                    </a-typography-text>
+                                    <br />
+                                    <a-typography-text>
+                                        {{ applicant?.major_degree_level?.major?.name || 'មិនមានព័ត៌មាន' }}
+                                        <span v-if="applicant?.major_degree_level?.degree_level?.name">
+                                            —
+                                            {{ applicant.major_degree_level.degree_level.name }}
+                                        </span>
+                                    </a-typography-text>
+                                </a-col>
+                            </a-row>
+                        </a-card>
+                    </div>
                         <div v-else-if="activeTab === 'payment'">
                             <div v-if="applicant.payment">
                                 <a-alert message="Payment Submitted" type="success" show-icon class="mb-4" />

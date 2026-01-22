@@ -4,12 +4,24 @@
     import Master from '@/Layouts/Pub/Master.vue'
 
 
-    import { ref, reactive, onMounted, computed, watch } from 'vue'
+    import { ref, reactive, onMounted, computed, watch, h } from 'vue'
+    import {
+        UserOutlined,
+        SolutionOutlined,
+        LoadingOutlined,
+        CheckOutlined
+    } from '@ant-design/icons-vue'
     import axios from 'axios'
     import { message } from 'ant-design-vue'
     import ImageUploader from '@/Pages/ImageUploader.vue';
     import LocationSelector from '@/Pages/LocationSelector.vue';
     import Captcha from '@/Pages/components/captcha/captcha.vue'
+    import dayjs from 'dayjs'
+
+    const formatDate = (date) => {
+        return date ? dayjs(date).format('YYYY-MM') : '-'
+    }
+
     const isCaptchaVerified = ref(false)
     const onCaptchaVerified = () => {
         isCaptchaVerified.value = true
@@ -57,7 +69,6 @@
         dropdowns: Object,
     })
 
-    import dayjs from 'dayjs'
 
 
 
@@ -91,9 +102,9 @@
         dob: '',
 
         gender: 'male',
-        major_degree_level_id: 1,
+        major_degree_level_id: null,
         shift_id: null,
-        major_pricing_id: 1,
+        major_pricing_id: null,
 
         father_first_name: '',
         father_last_name: '',
@@ -154,6 +165,7 @@
         }
     })
 
+
     watch(
         () => dropdowns.major_pricing,
         (list) => {
@@ -211,6 +223,8 @@
             if (current.value < 2) {
                 current.value++
             } else {
+                current.value = 3
+
                 message.success("Registration Completed! Status: Pending")
 
             }
@@ -222,30 +236,30 @@
 
 
 <template>
-
     <Master>
-    
 
-        <a-layout style="min-height: 100vh; padding-top:100px;     display: flex;
-            justify-content: center;
-            align-items: center;">
+        
+        <div style="min-height: 100vh; padding-top:100px;     display: flex;">
 
 
-                <a-card :bordered="false" class="container border-0">
+            <a-card :bordered="true" class="container ">
                 <a-typography style="text-align: center; margin-bottom: 24px;">
-                        <a-typography-title :level="3" style="margin-bottom: 0;">
-                            Student Registration
-                        </a-typography-title>
+                   <a-typography-title :level="3">
+                        ការដាក់ពាក្យចុះឈ្មោះសិស្ស
+                    </a-typography-title>
+
+               
 
                     <a-typography-text type="secondary">
-                            Please fill in the information below
-                        </a-typography-text>
+                        សូមបំពេញព័ត៌មានតាមទម្រង់ខាងក្រោម
+                    </a-typography-text>
                     </a-typography>
 
                     <a-steps :current="current">
-                        <a-step title="Account" />
-                        <a-step title="Personal Info" />
-                        <a-step title="Background" />
+                    <a-step title="គណនី" :icon="h(UserOutlined)" />
+                    <a-step title="ព័មានផ្ទាល់ខ្លូន" :icon="h(SolutionOutlined)" />
+                    <a-step title="កាចុះឈ្មោះជំនាញ" :icon="h(SolutionOutlined)" />
+                    <a-step title="ពិនិត្យ" :icon="h(CheckOutlined)" />
                     </a-steps>
                 <br>
 
@@ -383,30 +397,36 @@
                     
 
 
+            <a-col :span="6">
 
-                                    <a-form-item label="Gender" required>
-                                        <a-radio-group v-model:value="form.gender" size="large">
+                                      <a-form-item label="Gender" required name="gender" :rules="[{ required: true, message: 'សូមជ្រើសរើសភេទ' }
+                                        ]">
+
+
+
+                                            <a-radio-group v-model:value="form.gender" size="large" class="w-100">
+
+
+
+
+  
                                             <a-radio value="male">Male</a-radio>
                                             <a-radio value="        female">Female</a-radio>
                                         </a-radio-group>
                                     </a-form-item>
+                                   </a-col>
 
 
-
+                                 <a-col :span="6">
                                         <a-form-item label="Date of Birth " name="dob" :rules="[
-            { required: true, message: 'សូមជ្រើសរើសថ្ងៃកំណើត' },
-                                                
+    { required: true, message: 'សូមជ្រើសរើសថ្ងៃកំណើត' }                       
                                         ]"
                                         
                                         >
                                         <a-date-picker v-model:value="form.dob" value-format="YYYY-MM-DD"
+                                               class="w-100"
                                                 :disabled-date="d => d && d > dayjs().subtract(17, 'year')" />
-
-
-                                    
-
-                                        
-
+  
                                         <template #extra>
                                                 <span class="text-gray-500">
                                                     (១៧ ឆ្នាំឡើងទៅ)
@@ -415,20 +435,17 @@
 
                                                 </span>
                                                 </span>
-                                            </template>
+                                           </template>
 
+ 
                                     </a-form-item>
+                                   </a-col>
 
 
 
-                                    <a-col :span="12">
+                                <a-col :span="12">
 
-
-
-
-
-            
-
+     
                                 <a-form-item label="Phone" required name="phone" :rules="[
                                         { required: true, message: 'សូមបញ្ចូលលេខទូរសព្ទ!' },
                                         { min: 7, message: 'លេខទូរសព្ទយ៉ាងតិច ៧ ខ្ទង់!' },
@@ -438,100 +455,182 @@
                                             message: 'មិនបាច់បញ្ចូលលេខ 0 នៅខាងមុខទេ!'
                                         }
                                     ]">
-                                            <a-input v-model:value="form.phone" size="large" prefix="+855"
-                                                    placeholder="69717070" allow-clear
+                                           <a-input v-model:value="form.phone" size="large" prefix="+855"
+                                                placeholder="69717070" allow-clear
             
                                             @input="form.phone = form.phone.replace(/[^0-9]/g, '').replace(/^0+/, '')" />
-                                    </a-form-item>
+                                       </a-form-item>
                                     </a-col>
 
                                     </a-row>
+                           </a-col>
 
 
-                                
+                     </a-row>
+                    </div>
+
+                  <div v-if="current === 2">
+                        <a-row :gutter="[24, 24]">
 
 
+                         <a-col :xs="24" :lg="12">
 
-                    
-
-
-
-                                </a-col>
-
-
-                            </a-row>
-                        </div>
-
-                        <div v-if="current === 2">
-                            <a-row :gutter="[24, 24]">
-
-
-                            <a-col :xs="24" :lg="12">
-                                    <a-card  >
+                              <a-card>
                                     <a-divider style="border-color: #7cb305" dashed>ឳពុក</a-divider>
-                                            <a-col :span="24">
+                                    <a-row :gutter="[24, 24]">
+
+                                      <a-col :span="12">
+
+
+
+
+
+
+
                                         <a-form-item label="father_first_name" required name="father_first_name"
                                                 :rules="[{ required: true }]">
                                                 <a-input v-model:value="form.father_first_name" size="large" />
                                             </a-form-item>
+                                       </a-col>
 
+                                      <a-col :span="12">
                                             <a-form-item label="father_last_name" required name="father_last_name"
                                                 :rules="[{ required: true }]">
                                                 <a-input v-model:value="form.father_last_name" size="large" />
                                             </a-form-item>
-                                                </a-col>
-                                                <a-col :span="24">
+                                       </a-col>
+                                       <a-col :span="12">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
                                         <a-form-item label="មុខរបរ" name="father_job" :rules="[{ required: true }]">
                                                 <a-input v-model:value="form.father_job" size="large" />
                                             </a-form-item>
                                                 </a-col>
-                                                <a-col :span="24">
+                                       <a-col :span="12">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
                                         <a-form-item label="លេខទូរស័ព្ទ" name="father_phone" :rules="[{ required: true }]">
                                             <a-input v-model:value="form.father_phone" size="large" prefix="+855"
                                                     placeholder="69717070" allow-clear
                                                     @input="form.father_phone = form.father_phone.replace(/[^0-9]/g, '').replace(/^0+/, '')" />
                                             </a-form-item>
                                                 </a-col>
-
+                                   </a-row>
                                     </a-card>
                                 </a-col>
+
 
                             <a-col :xs="24" :lg="12">
                                     <a-card>
                                     <a-divider style="border-color: #7cb305" dashed>ម្តាយ</a-divider>
 
+                                  <a-row :gutter="[24, 24]">
+
+                                        <a-col :span="12">
 
 
 
 
 
+                                     <a-form-item label="ឈ្មោះ" name="mother_first_name"
+                                                :rules="[{ required: true }]">
 
 
-                            <a-form-item label="ឈ្មោះ" name="mother_first_name" :rules="[{ required: true }]">
+
+
+
                                             <a-input v-model:value="form.mother_first_name" size="large" />
                                         </a-form-item>
+                                       </a-col>
 
 
 
 
+                                        <a-col :span="12">
 
-                                <a-form-item label="ឈ្មោះ" name="mother_last_name" :rules="[{ required: true }]">
+                                        <a-form-item label="ឈ្មោះ" name="mother_last_name"
+                                                :rules="[{ required: true }]">
+
+
+
+
                                             <a-input v-model:value="form.mother_last_name" size="large" />
                                         </a-form-item>
+                                       </a-col>
 
 
 
+
+                                        <a-col :span="12">
+
+
+    
                                     <a-form-item label="មុខរបរ"
                                         name="mother_job" :rules="[{ required: true }]">
                                         <a-input v-model:value="form.mother_job" size="large" />
                                     </a-form-item>
+                                       </a-col>
+
+                                        <a-col :span="12">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    
 
                                     <a-form-item label="លេខទូរស័ព្ទ"
                                         name="mother_phone" :rules="[{ required: true }]"   >
                                         <a-input v-model:value="form.mother_phone" size="large" prefix="+855" placeholder="69717070" allow-clear
                                             @input="form.mother_phone = form.mother_phone.replace(/[^0-9]/g, '').replace(/^0+/, '')" />
                                     </a-form-item>
+                                       </a-col>
 
+                                  </a-row>
 
                                     </a-card>
 
@@ -544,6 +643,26 @@
 
                                     <a-divider style="border-color: #7cb305" dashed>High School /វិទ្យាល័យ</a-divider>
                                     
+<a-row :gutter="[24, 24]">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                            
 
         <!-- <a-form-item label="High School/ឈ្មោះ វិទ្យាល័យ "
                                         name="high_school_name" :rules="[{ required: true }]">
@@ -551,6 +670,26 @@
                                 </a-form-item> -->
 
 
+                                     <a-col :xs="24">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    
 
                                     <a-form-item label="High School / ឈ្មោះវិទ្យាល័យ"
                                         name="high_school_name" :rules="[{ required: true }]">
@@ -569,16 +708,83 @@
                                                 { value: 'វិទ្យាល័យ ថ្មពួក' }
                                             ]" filter-option />
                                     </a-form-item>
+                                       </a-col>
+
+                                        <a-col :lg="12">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
 
                                 <a-form-item label="Graduation Year/​ ឆ្នាំបញ្ចប់បាក់ឌុប"
                                         name="high_school_year" :rules="[{ required: true }]">
                                         <a-date-picker v-model:value="form.high_school_year" picker="year"
+                                                   class="w-100"
                                             size="large" value-format="YYYY" placeholder="Select graduation year" />
                                     </a-form-item>
+                                       </a-col>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
                                     <!-- make to option slect  -->
 
-        
+                                      <a-col :lg="12">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    
+
                                     <a-form-item label="Diploma Grade/និទ្ទេស"
                                         name="diploma_grade" :rules="[{ required: true }]">
                                         <a-select v-model:value="form.diploma_grade" size="large" placeholder="Select Grade">
@@ -589,10 +795,12 @@
                                             <a-select-option value="F">F</a-select-option>
                                         </a-select>
                                     </a-form-item>
+                                       </a-col>
 
 
 
 
+                                   </a-row>
                                     </a-card>
 
                                 </a-col>
@@ -642,16 +850,8 @@
 
                                     </a-row>
 
-
-
-
-
-                                    
-                                    </a-card>
-
+                              </a-card>
                                 </a-col>
-
-
 
                             <a-col :span="24">
 
@@ -665,6 +865,7 @@
 
                                     <a-divider style="border-color: #7cb305" dashed>កំណើត</a-divider>
 
+
                                     <a-form-item label="Current Address"
                                         name="current_address_detail" :rules="[{ required: true }]">
                                     <LocationSelector @data="
@@ -677,6 +878,8 @@
                                             {{ form.current_address_detail }}
                                         </span>
                                     </a-form-item>
+
+  
                                 <a-divider style="border-color: #7cb305" dashed>បច្ខុបន្ន</a-divider>
                                     <a-form-item label="Place of Birth"
                                         name="pob_address_detail" :rules="[{ required: true }]">
@@ -686,13 +889,14 @@
                                         form.pob_village = $event.village,
                                         form.pob_address_detail = $event.detail" class="mb-2 mt-1" />
                                     </a-form-item>
+
                                     <span v-if="form.pob_address_detail">
                                         {{ form.pob_address_detail }}
                                     </span>
             
-                                </a-card>
+                  </a-card>
 
-
+ 
                         </a-col>
 
 
@@ -719,20 +923,26 @@
                                                     :rules="[{ required: true }]">
                                                     
 
+
                                                         <a-select v-model:value="form.major_pricing_id" label="ជំនាញ"  style="width: 100% ;" placeholder="--- ជ្រើសរើសជំនាញ ---" show-search option-filter-prop="label"
                                                 class="major-select-custom"       
                                                     >
+
 
                                                             <a-select-option v-for="item in dropdowns.major_pricing" :key="item.id"
 
                                                                 :value="item.id" 
                                                                 :label="item.major_degree_level?.major?.name"
                                                 style="padding: 5px;"
+                                                :disabled="item.max_students <= 0"
                                                                 >
+
                                                 <div
                                                         style="display: flex; justify-content: space-between; align-items: center; width: 100%; ">
 
-                                                    <a-space direction="vertical">
+                                              
+                                              
+                                                        <a-space direction="vertical">
 
                                                             <a-space direction="horizontal" :size="[8, 16]">
                                                                 <a-typography-text type="secondary"> ជំនាញ </a-typography-text>
@@ -740,6 +950,16 @@
                                                                 }}</a-typography-text>
                                                             </a-space>
 
+                                                      
+                                                            <!-- Academic Year -->
+                                                       <a-typography-text type="secondary" style="font-size: 12px">
+                                                            {{ item.academic_year?.name }}
+                                                            • {{ formatDate(item.academic_year?.start_date) }}
+                                                            → {{ formatDate(item.academic_year?.end_date) }}
+                                                        </a-typography-text>
+                                                     
+
+                                                            
                                                             <a-space direction="horizontal" :size="[8, 16]">
                                                                 <a-typography-text type="secondary"> កម្រិត៖</a-typography-text>
                                                                 <a-tag :bordered="false" color="processing"> {{
@@ -884,6 +1104,53 @@
                         </div>
 
 
+                 <div v-if="current === 3">
+
+
+
+                      <a-result status="success" title="ការចុះឈ្មោះបានជោគជ័យ"
+                            sub-title="ព័ត៌មានរបស់អ្នកត្រូវបានបញ្ជូនដោយជោគជ័យ។ សូមរង់ចាំការពិនិត្យ និងបញ្ជាក់ពីប្រព័ន្ធ ដែលអាចចំណាយពេលបន្តិច។">
+                            <template #extra>
+                                <!-- <a-button type="primary">
+                                    ត្រឡប់ទៅទំព័រដើម
+                                </a-button>
+                                <a-button>
+                                    ចុះឈ្មោះម្ដងទៀត
+                                </a-button> -->
+
+                                <a-button type="primary" :href="route(
+                                    'applicants.registration.pdf',
+                                    existingData.applicant_id
+                                )" target="_blank">
+                                     ទាញយកពាក្យចុះឈ្មោះ
+                                </a-button>
+                                <br>
+                                <a-alert type="info"  message="កំពុងដំណើរការ"
+                                    description="សូមរង់ចាំបន្តិច ខណៈពេលប្រព័ន្ធកំពុងពិនិត្យ និងបញ្ជាក់ព័ត៌មាន។" />
+                            </template>
+                        </a-result>
+
+
+                        <a-alert v-if="existingData?.note" type="warning" show-icon>
+                            <template #message>
+                                សូមពិនិត្យម្តងទៀត
+                            </template>
+
+                            <template #description>
+                                <p>
+                                    សូមពិនិត្យព័ត៌មានដែលអ្នកបានបញ្ចូលឲ្យបានត្រឹមត្រូវ មុនពេលបញ្ជាក់ចុងក្រោយ។
+                                    ប្រសិនបើមានកំហុស ឬព័ត៌មានមិនត្រឹមត្រូវ សូមត្រឡប់ទៅកែសម្រួលវិញ
+                                    ដើម្បីជៀសវាងបញ្ហាក្នុងការដំណើរការបន្ទាប់។
+                                </p>
+
+                                <p v-if="existingData.note">
+                                    <strong>កំណត់ចំណាំពីប្រព័ន្ធ៖</strong><br />
+                                    {{ existingData.note }}
+                                </p>
+                            </template>
+                        </a-alert>
+                    </div>
+
                         <div class="flex justify-between mt-8 pt-4 border-t border-gray-100">
 
                             <a-button v-if="current > 0" @click="current--" size="large">
@@ -892,15 +1159,20 @@
                             <div v-else></div>
 
                             <a-space>
-                            <a-button v-if="form.user_id && current < 3" type="dashed" size="large" @click="saveData(false)"
+                           <div v-if="current <= 2">
+
+
+                                <a-button v-if="form.user_id && current < 2" type="dashed" size="large"
+                                    @click="saveData(false)"
                                     :loading="loading">
                                     Sync Update
                                 </a-button>
 
-                            <a-button type="primary" html-type="submit" :loading="loading" size="large"
+                              <a-button type="primary" html-type="submit" :loading="loading" size="large"
                                     :disabled="current === 0 && !isCaptchaVerified">
                                     {{ current === 2 ? 'Finish Registration' : 'Next Step' }}
                                 </a-button>
+                           </div>
                             </a-space>
                         </div>
 
@@ -909,9 +1181,9 @@
                     </a-form>
                 </a-card>
 
-                <a-alert v-if="existingData?.note" message="note" :description="existingData.note" type="warning" />
 
-        </a-layout>
+     </div>
+    
 
    </Master>
 
@@ -922,7 +1194,7 @@
 
     /* ចាប់យកតែ Selector ណាដែលនៅក្នុង Class major-select-custom ប៉ុណ្ណោះ */
     :deep(.major-select-custom .ant-select-selector) {
-       height: 80px !important;
+       height: auto !important;
   
     }
 

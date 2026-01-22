@@ -3,9 +3,7 @@
 namespace App\Http\Controllers\Educational\timetable;
 
 use App\Http\Controllers\Controller;
-use App\Models\Educational\TimeSlot;
-use App\Models\Educational\StudyShift;
-use App\Models\Educational\School;
+use App\Models\Educational\{StudyShift, TimeSlot};
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Log;
@@ -17,7 +15,7 @@ class TimeSlotController extends Controller
     {
         $timeSlots = TimeSlot::with([
             'shift:id,name_kh',
-            'school:id,name'
+            //    'school:id,name'
         ])->get()
             ->map(function ($item) {
                 return [
@@ -28,14 +26,14 @@ class TimeSlotController extends Controller
                     'session_time_end' => substr($item->session_time_end, 0, 5),
                     'is_active' => $item->is_active,
                     'shift' => $item->shift,
-                    'school' => $item->school,
-                ];
+                // 'school' => $item->school,
+            ];
             });
 
         return Inertia::render('Educational/timetables/TimeSlotIndex', [
             'timeSlots' => $timeSlots,
             'shifts' => StudyShift::select('id', 'name_kh')->get(),
-            'schools' => School::select('id', 'name')->get(),
+            //   'schools' => School::select('id', 'name')->get(),
             'days' => ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
         ]);
     }
@@ -76,7 +74,7 @@ class TimeSlotController extends Controller
 
             $data = $request->validate([
                 'shift_id' => 'required|exists:study_shifts,id',
-                'school_id' => 'required|exists:schools,id',
+                //   'school_id' => 'required|exists:schools,id',
                 'slot_type' => 'nullable|string|max:50',
                 'label' => 'nullable|string|max:100',
                 'session_day' => 'required|string',
@@ -86,9 +84,6 @@ class TimeSlotController extends Controller
             ]);
 
             $slot = TimeSlot::create($data);
-
-         
-
             return response()->json([
                 'message' => 'Time slot created successfully',
                 'data' => $slot
@@ -99,14 +94,12 @@ class TimeSlotController extends Controller
                 'trace' => $e->getTraceAsString(),
                 'request' => $request->all()
             ]);
-
             return response()->json([
                 'message' => 'Failed to create time slot',
                 'error' => $e->getMessage()
             ], 500);
         }
     }
-
 
 
     public function update(Request $request, $id)
@@ -122,7 +115,7 @@ class TimeSlotController extends Controller
 
             $data = $request->validate([
                 'shift_id' => 'required|exists:study_shifts,id',
-                'school_id' => 'required|exists:schools,id',
+                //      'school_id' => 'required|exists:schools,id',
                 'slot_type' => 'nullable|string|max:50',
                 'label' => 'nullable|string|max:100',
                 'session_day' => 'required|string',

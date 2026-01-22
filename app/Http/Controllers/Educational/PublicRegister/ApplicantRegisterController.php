@@ -23,12 +23,19 @@ class ApplicantRegisterController extends Controller
 {
     public function index()
     {
+
          if (Auth::check()) {
             $user = Auth::user();
             $existingApplicant = Applicant::where('user_id', $user->id)->first();
-            if ($existingApplicant && in_array($existingApplicant->status, ['verified', 'admitted'])) {
+
+            if (
+                !$existingApplicant ||
+                in_array($existingApplicant->status, ['verified', 'admitted'])
+            ) {
                 return redirect('/');
             }
+
+
             if ($existingApplicant && $existingApplicant->status === 'pending') {
             }
         }
@@ -40,13 +47,26 @@ class ApplicantRegisterController extends Controller
         $currentStep = 0;
         $shifts =StudyShift::all();
         $majorDegreeLevels = \App\Models\Educational\MajorDegreeLevel::all();
-        $schools = \App\Models\Educational\School::all();
 
-        // ក្នុង ApplicantRegisterController.php
+
+        $latestAcademicYear = \App\Models\Educational\AcademicYear::where('status', true)->orderByDesc('id')->first();
+
+
+
+        if (!$latestAcademicYear) {
+            $major_pricing = collect(); // empty collection
+        } else {
+
         $major_pricing = \App\Models\Educational\MajorPricing::with([
+            'academicYear',
             'majorDegreeLevel.major',
             'majorDegreeLevel.degreeLevel'
-        ])->where('is_active', true)->get();
+        ])->where('is_active', true)
+        ->where('academic_year_id', $latestAcademicYear->id)
+         ->get();
+        }
+        
+
 
         if (Auth::check()) {
             $user = Auth::user();
@@ -89,7 +109,6 @@ class ApplicantRegisterController extends Controller
                 'identity_card_photo' => $applicant?->details?->identity_card_photo,
                 'high_school_diploma_image' => $applicant?->details?->high_school_diploma_image,
 
-                'school_id' => $applicant?->school_id ?? $schools->first()->id,
 
 
 
@@ -120,7 +139,9 @@ class ApplicantRegisterController extends Controller
 
 
             ];
+
             if ($applicant?->details) $currentStep = 2;
+            if ($applicant->status == 'pending') $currentStep = 3;
             elseif ($applicant) $currentStep = 1;
         }
 
@@ -131,11 +152,86 @@ class ApplicantRegisterController extends Controller
                 'shifts' => $shifts,
                 'majorDegreeLevels' => $majorDegreeLevels,
                 'major_pricing' => $major_pricing,
-                'schools' => $schools,
             ],
         ]);
     }
 
+
+    public function downloadRegistrationPdf(Applicant $applicant)
+    {
+        $applicant->load([
+            'majorPricing.academicYear', // Load ឆ្លងកាត់ majorPricing            'user',
+            'details',
+            'majorDegreeLevel.major',
+            'majorDegreeLevel.degreeLevel',
+            'shift',
+        ]);
+
+        $html = view('Educational.pdf.registration_form', [
+            'applicant' => $applicant,
+            'exportedAt' => now()->format('d/m/Y'),
+        ])->render();
+
+        $mpdf = new \Mpdf\Mpdf([
+            'mode' => 'utf-8',
+            'format' => 'A4',
+            'margin_top' => 20,
+            'margin_bottom' => 15,
+            'fontDir' => [public_path('fonts')],
+            'fontdata' => [
+                'battambang' => [
+                    'R' => 'KhmerOSbattambang.ttf',
+                    'useOTL' => 0xFF,
+                ],
+                'muol' => [
+                    'R' => 'KHMMOOL.TTF',
+                    'useOTL' => 0xFF,
+                ],
+            ],
+            'default_font' => 'battambang',
+            'default_font_size' => 11, // ទំហំសមរម្យសម្រាប់ A4
+        ]);
+
+
+        // --- ចាប់ផ្តើមបន្ថែម Watermark ---
+        $mpdf->SetWatermarkText('MCU - សាកលវិទ្យាល័យជាតិមានជ័យ'); // ប្តូរអក្សរតាមចិត្ត
+        $mpdf->showWatermarkText = true;
+        $mpdf->watermark_font = 'battambang';
+        $mpdf->watermarkTextAlpha = 0.05; // កម្រិតភាពព្រាល (0.1 គឺច្បាស់ជាង 0.05)
+        // --- បញ្ចប់ការបន្ថែម Watermark ---
+
+        // --- ចាប់ផ្តើមបន្ថែម Watermark ជារូបភាព (ត្រាសាលា) ---
+        $logoPath = public_path('img/logo/tra.png');
+
+        if (file_exists($logoPath)) {
+            // កំណត់ Opacity (1 គឺច្បាស់ខ្លាំង 0.1 គឺព្រាលសមរម្យ)
+            $mpdf->watermarkImageAlpha = 0.5;
+
+            $mpdf->SetWatermarkImage(
+                $logoPath,
+                $mpdf->watermarkImageAlpha,
+                [60, 60],    // ទំហំរូបត្រា [width, height] ជា mm
+                [130, 20]    // ទីតាំង [x, y] (x=40mm ពីឆ្វេង, y=230mm ពីលើចុះក្រោម)
+            );
+
+            $mpdf->showWatermarkImage = true;
+        }
+
+
+        // --- បញ្ចប់ការបន្ថែម Watermark ---
+
+
+        $mpdf->SetTitle('ពាក្យចុះឈ្មោះសិស្ស');
+        $mpdf->WriteHTML($html);
+
+        return $mpdf->Output(
+            'registration_' . $applicant->app_no . '.pdf',
+            'I' // D = download | I = preview
+        );
+    }
+
+
+    
     // 🔥 KACH (FIXED SAVE FUNCTION)
     public function save(Request $request)
     {
@@ -171,11 +267,12 @@ class ApplicantRegisterController extends Controller
                 if (!Auth::check()) {
                     Auth::login($user, true); // true = remember
                 }
+
                 $userId = $user->id;
                 $applicant = Applicant::firstOrCreate(
                     ['user_id' => $userId],
                     [
-                        'app_no' => 'APP-' . strtoupper(Str::random(8)),
+                        'app_no' => 'STU-' . strtoupper(Str::random(8)),
                         'status' => 'draft',
                     ]
                 );
@@ -188,22 +285,7 @@ class ApplicantRegisterController extends Controller
 
             if ($shouldSaveApplicant) {
 
-
-                // if ($step === 1) {
-                //     $request->validate([
-                //         'photo' => 'required|image|max:2048',
-                //         'first_name' => 'required',
-                //         'last_name' => 'required',
-                //         'latin_first_name' => 'required',
-                //         'latin_last_name' => 'required',
-                //         'job' => 'required',
-                //         'phone' => 'required',
-                //         'gender' => 'required',
-                //         'dob' => 'required|date',
-                //     ]);
-                // }
-
-
+                //  update status to 
                 $applicantData = [
                     'status' => $step === 2 ? 'pending' : 'draft',
                 ];
@@ -246,9 +328,10 @@ class ApplicantRegisterController extends Controller
             // ... (Logic នៅដដែល) ...
             $shouldSaveDetails = ($step === 2) || $request->filled('father_job');
 
+
             if ($applicantId && $shouldSaveDetails) {
                 $detailData = [];
-                // Parent Info 
+
                 if ($request->filled('father_first_name')) $detailData['father_first_name'] = $request->father_first_name;
                 if ($request->filled('father_last_name')) $detailData['father_last_name'] = $request->father_last_name;
 
@@ -297,11 +380,28 @@ class ApplicantRegisterController extends Controller
                 if ($request->filled('current_district')) $detailData['current_district'] = $request->current_district;
                 if ($request->filled('current_commune')) $detailData['current_commune'] = $request->current_commune;
                 if ($request->filled('current_village')) $detailData['current_village'] = $request->current_village;
-                if ($request->filled('current_address_detail')) $detailData['current_address_detail']   = $request->current_address_detail;     
+                if ($request->filled('current_address_detail')) $detailData['current_address_detail']   = $request->current_address_detail;
+
+
+
+
+
+                // 
+                $applicantData = [
+                    'status' => $step === 2 ? 'pending' : 'draft',
+                ];
+
+
+                if ($request->filled('major_pricing_id')) $applicantData['major_pricing_id'] = $request->major_pricing_id;
+                if ($request->filled('major_degree_level_id')) $applicantData['major_degree_level_id'] = $request->major_degree_level_id;
+                if ($request->filled('shift_id')) $applicantData['shift_id'] = $request->shift_id;
+
+                Applicant::where('id', $applicantId)->update($applicantData);
 
 
 
                 if (!empty($detailData)) {
+
                     ApplicantDetail::updateOrCreate(
                         ['applicant_id' => $applicantId],
                         $detailData
@@ -311,41 +411,40 @@ class ApplicantRegisterController extends Controller
 
 
                 // 🔥 ONLY SEND NOTIFICATIONS WHEN STEP 2 IS COMPLETED
-                if ($step === 2) {
+                // if ($step === 2) {
 
-                    // 1. Telegram
-                    TelegramFluent::make()
-                            ->chat("7797068349")
-                            ->title("🎓 ចុះឈ្មោះសិស្សថ្មី")
-                            ->subtitle("ស្ថានភាព៖ បានបញ្ចប់ដោយជោគជ័យ")
-                            ->nav(["Dashboard", "Students", "Registration"])
-                            ->message(
-                                "👤 {['last_name']} {['first_name']} បានចុះឈ្មោះ។"
-                                
+                //     // 1. Telegram
+                //     TelegramFluent::make()
+                //             ->chat("7797068349")
+                //             ->title("🎓 ចុះឈ្មោះសិស្សថ្មី")
+                //             ->subtitle("ស្ថានភាព៖ បានបញ្ចប់ដោយជោគជ័យ")
+                //             ->nav(["Dashboard", "Students", "Registration"])
+                //             ->message(
+                //         "👤 {['last_name']} {['first_name']} បានចុះឈ្មោះ។"
 
-                            )
+                //     )
 
-                        ->footer("✔️ ផ្ញើដោយប្រព័ន្ធ Student Management System")
-                        ->send();
-                        // 2. System Notification (Database)
-                        NotificationService::toAdmins()
-                            ->title("🎓 ចុះឈ្មោះសិស្សថ្មី")
-                            ->subtitle("👤'first_name']} បានចុះឈ្មោះ។")
-                            ->icon("🟦")
-                            ->tags(["student", "registration", "system"])
-                            ->category("student_registration")
-                            ->priority(2)
-                            ->meta([
-                                "registered_at" => now()->format("Y-m-d H:i"),
-                            ])
-                            ->message("👤 {['last_name']} {['first_name']} បានចុះឈ្មោះ។")
+                //         ->footer("✔️ ផ្ញើដោយប្រព័ន្ធ Student Management System")
+                //         ->send();
+                //         // 2. System Notification (Database)
+                //         NotificationService::toAdmins()
+                //             ->title("🎓 ចុះឈ្មោះសិស្សថ្មី")
+                //             ->subtitle("👤'first_name']} បានចុះឈ្មោះ។")
+                //             ->icon("🟦")
+                //             ->tags(["student", "registration", "system"])
+                //             ->category("student_registration")
+                //             ->priority(2)
+                //             ->meta([
+                //                 "registered_at" => now()->format("Y-m-d H:i"),
+                //             ])
+                //             ->message("👤 {['last_name']} {['first_name']} បានចុះឈ្មោះ។")
 
-                            ->actions([
-                                ["label" => "👁 មើលសិស្ស", "action" => "open_url", "type" => "primary"],
-                            ])
-                            ->success("ការចុះឈ្មោះត្រូវបានបញ្ចប់ដោយជោគជ័យ")
-                            ->send();
-                }   
+                //             ->actions([
+                //                 ["label" => "👁 មើលសិស្ស", "action" => "open_url", "type" => "primary"],
+                //             ])
+                //             ->success("ការចុះឈ្មោះត្រូវបានបញ្ចប់ដោយជោគជ័យ")
+                //             ->send();
+                // }   
 
 
 

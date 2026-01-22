@@ -16,11 +16,7 @@ use Inertia\Inertia;
 
 class MajorPricingController extends Controller
 {
-    /**
-     * 🧾 Show all major pricings
-     */
-
-
+    
 
     public function filter(Request $request)
     {
@@ -84,7 +80,6 @@ class MajorPricingController extends Controller
             $query->where('academic_year_id', $request->academic_year_id);
         }
 
-        // 🔃 Sorting
         if ($request->filled('sort_field') && $request->filled('sort_order')) {
             $allowedSorts = [
                 'id',
@@ -95,9 +90,7 @@ class MajorPricingController extends Controller
                 'is_active',
             ];
 
-            $field = in_array($request->sort_field, $allowedSorts)
-                ? $request->sort_field
-                : 'id';
+            $field = in_array($request->sort_field, $allowedSorts)  ? $request->sort_field : 'id';
 
             $order = $request->sort_order === 'ascend' ? 'asc' : 'desc';
 
@@ -125,14 +118,17 @@ class MajorPricingController extends Controller
 
 
 
-    /**
-     * 🕓 Get latest active major pricings for the most recent academic year
-     */
     public function latestActive(Request $request)
     {
         try {
+
+
+
             // ✅ Find the most recent academic year
-            $latestAcademicYear = AcademicYear::orderBy('id', 'desc')->first();
+            $latestAcademicYear = AcademicYear::where('status', true)
+                ->orderByDesc('id')
+                ->first();
+
 
             if (!$latestAcademicYear) {
                 return response()->json([
@@ -141,9 +137,15 @@ class MajorPricingController extends Controller
                 ], 404);
             }
 
+
+
             // 🧮 Build query
-            $pricings = MajorPricing::with(['academicYear', 'majorDegreeLevel']) ->currentlyEffective() ->orderByDesc('id')  ->get();
+            $pricings = MajorPricing::with(['academicYear', 'majorDegreeLevel'])
+                ->where('academic_year_id', $latestAcademicYear->id)
+
+                ->currentlyEffective() ->orderByDesc('id') ->get();
             $shifts = StudyShift::select('id', 'name_kh')->get();
+
 
 
             return response()->json([
@@ -186,8 +188,6 @@ class MajorPricingController extends Controller
 
         try {
             DB::beginTransaction();
-
-            // Calculate final fee
             $finalFee = $this->calculateFinalFee(
                 $validated['tuition_fee'],
                 $validated['discount_type'] ?? 'percent',
@@ -198,14 +198,10 @@ class MajorPricingController extends Controller
             MajorPricing::create($validated);
 
             DB::commit();
-
-            // ✅ CORRECT: Redirect back with flash message (Inertia Style)
             return redirect()->back()->with('success', 'បានបង្កើតតម្លៃសិក្សាថ្មីដោយជោគជ័យ ✅');
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error('❌ Failed to create major pricing', ['error' => $e->getMessage()]);
-
-            // ✅ CORRECT: Redirect back with error
             return redirect()->back()->with('error', 'បរាជ័យក្នុងការបង្កើតតម្លៃសិក្សា ❌');
         }
     }
@@ -292,9 +288,6 @@ class MajorPricingController extends Controller
         }
     }
 
-    /**
-     * 💰 Helper to calculate discounted fee
-     */
     private function calculateFinalFee($tuitionFee, $discountType, $discountValue)
     {
         if ($discountType === 'percent') {
@@ -304,5 +297,19 @@ class MajorPricingController extends Controller
             return round($tuitionFee - $discountValue, 2);
         }
         return $tuitionFee;
+    }
+
+    
+    public function updateStatus(Request $request, MajorPricing $majorPricing)
+    {
+        $request->validate([
+            'is_active' => 'required|boolean',
+        ]);
+
+        $majorPricing->update([
+            'is_active' => $request->is_active,
+        ]);
+
+        return redirect()->back()->with('success', 'បានធ្វើបច្ចុប្បន្នភាពស្ថានភាព ✅');
     }
 }

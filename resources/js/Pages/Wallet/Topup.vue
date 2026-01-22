@@ -1,186 +1,249 @@
 <template>
-    <a-card>
-        <!-- QUICK AMOUNTS -->
-        <a-button v-for="v in quickAmounts" :key="v" style="width: 200px;" block size="large" class="m-4 amount-card"
-            @click="selectAmount(v)" :style="amount == v
-                ? selectedStyle
-                : defaultStyle">
-            ${{ v }}
-        </a-button>
+    <a-card :bordered="false" class="shadow-sm rounded-2xl">
+        <a-row justify="center" :gutter="[24, 24]">
 
-        <!-- CUSTOM AMOUNT -->
-        <div class="m-4">
-            <a-input-number v-model:value="amount" :min="0.1" step="0.1" size="large"
-                placeholder="Enter custom amount" />
-        </div>
+            <a-col :xs="24" :lg="12">
+                <div class="mb-6">
+                    <h3 class="text-lg font-semibold text-gray-700 mb-4">{{ $t('select_amount') }}</h3>
 
-        <!-- TOP-UP BUTTON -->
-        <a-button type="primary" block size="large" @click="openDepositModal">
-{{ $t('top_up_wallet') }}
-        </a-button>
+                    <a-row :gutter="[12, 12]">
+                        <a-col :span="8" v-for="v in quickAmounts" :key="v">
+                            <a-button block size="large" :type="amount === v ? 'primary' : 'default'"
+                                class="rounded-lg font-medium" @click="selectAmount(v)">
+                                ${{ v }}
+                            </a-button>
+                        </a-col>
+                    </a-row>
+
+                    <div class="mt-6">
+                        <label class="text-gray-500 text-sm mb-1 block">Custom Amount</label>
+                        <a-input-number v-model:value="amount" :min="0.1" step="0.1" size="large" style="width: 100%;"
+                            prefix="$" placeholder="Enter amount" />
+                    </div>
+
+                    <a-button type="primary" block size="large"
+                        class="mt-6 h-12 text-lg rounded-xl shadow-lg shadow-blue-500/30" :loading="topup.loading"
+                        @click="openDepositModal">
+                        {{ $t('top_up_wallet') }}
+                    </a-button>
+                </div>
+            </a-col>
+
+            <a-col :xs="24" :lg="12">
+                <div class="h-full border-l-0 lg:border-l border-gray-100 lg:pl-6">
+                    <Transactions />
+                </div>
+            </a-col>
+        </a-row>
     </a-card>
 
-    <!-- QR MODAL -->
-    <a-modal v-model:open="depositModal" :footer="false" :closeIcon="false" :maskClosable="false" :keyboard="false"
-        class="wallet-topup-modal" width="450px" centered>
-        <div v-if="loadingQr" class="text-center p-4">
-            <a-spin size="large" />
-            <p class="mt-3">Generating QR...</p>
-        </div>
+    <a-modal v-model:open="topup.modal" :footer="null" :closable="false" :maskClosable="false" centered width="400px"
+        destroyOnClose>
+        <div class="p-4 text-center">
 
-        <template v-else>
-            <div class="text-center">
+            <div v-if="topup.loading" class="py-10">
+                <a-spin size="large" />
+                <p class="mt-4 text-gray-500">Creating Secure Payment...</p>
+            </div>
 
-                <!-- QR BOX -->
-                <KhqrQrBox :value="qrString" :loading="loadingQr" :amount="amount" currency="USD" status="active"
-                    :statusRender="customStatusRender" :onRefresh="refreshQr" />
+            <template v-else>
+                <h3 class="text-lg font-bold mb-4">Scan to Pay</h3>
 
-                <!-- STATUS SUCCESS -->
-                <a-alert v-if="status === 'PAID'" message="🎉 Payment Successful!" type="success" show-icon
-                    class="mt-4" />
-
-                <!-- EXPIRED -->
-                <a-alert v-if="qrStatus === 'expired'" message="❌ QR Code Expired" type="error" show-icon
-                    class="mt-4" />
-
-                <!-- MD5 DEBUG -->
-                <div class="mt-2 text-gray-600 text-sm">
-                    <strong>MD5:</strong> {{ md5 }}
+                <div class="flex justify-center mb-6">
+                    <KhqrQrBox :value="topup.qr.string" :amount="amount" currency="USD"
+                        :statusRender="customStatusRender" :onRefresh="refreshQr" />
                 </div>
 
-                <!-- COUNTDOWN -->
-                <a-statistic-countdown v-if="deadline" title="QR Expires In" :value="deadline" format="mm:ss"
-                    @finish="onCountdownFinish" class="mt-3" />
+                <transition name="fade">
+                    <div v-if="topup.qr.paid" class="mb-4">
+                        <a-alert message="Payment Successful!" type="success" show-icon class="rounded-lg" />
+                    </div>
+                </transition>
 
-                <!-- MANUAL CHECK BUTTON -->
-                <a-button v-if="qrStatus !== 'expired'" type="primary" block class="mt-3"
-                    @click="startCheckStatus(md5)">
-                    Check Payment
-                </a-button>
-            </div>
-        </template>
+                <transition name="fade">
+                    <div v-if="topup.qr.status === 'expired'" class="mb-4">
+                        <a-alert message="QR Code Expired" type="error" show-icon class="rounded-lg" />
+                    </div>
+                </transition>
+
+                <div v-if="topup.qr.deadline && topup.qr.status !== 'expired' && !topup.qr.paid" class="mb-4">
+                    <a-statistic-countdown title="Expires in" :value="topup.qr.deadline" format="mm:ss"
+                        @finish="onCountdownFinish"
+                        valueStyle="font-size: 1.2rem; font-weight: bold; color: #ef4444;" />
+                </div>
+
+                <div class="flex flex-col gap-3 mt-6">
+                    <a-button v-if="topup.qr.status !== 'expired' && !topup.qr.paid" type="primary" ghost block
+                        size="large" @click="startCheckStatus">
+                        Check Payment Status
+                    </a-button>
+
+                    <a-button block size="large" danger type="text" @click="cancelTopup">
+                        {{ topup.qr.paid ? 'Close' : 'Cancel Transaction' }}
+                    </a-button>
+                </div>
+
+                <p class="text-xs text-gray-400 mt-4 select-all">Ref: {{ topup.qr.md5 }}</p>
+            </template>
+        </div>
     </a-modal>
-
-    <Transactions/>
 </template>
 
 <script setup>
+    import { ref, reactive, h, onUnmounted } from "vue"
+    import axios from "axios"
+    import { message } from "ant-design-vue" // 🔥 Use Ant Message for better UX
+    import KhqrQrBox from "@/Pages/components/khqr/KhqrQrBox.vue"
     import Transactions from "./showMyTransactions.vue"
 
-
-    import { ref, h, onUnmounted } from "vue"
-    import axios from "axios"
-    import KhqrQrBox from "@/Pages/components/khqr/KhqrQrBox.vue"
-
     const emit = defineEmits(["success"])
-    const selectedStyle = {
-        backgroundColor: "#2563EB",
-        color: "white",
-        borderColor: "#2563EB"
-    }
-    const defaultStyle = {
-        backgroundColor: "#ffffff",
-        color: "#333",
-        borderColor: "#d1d5db"
-    }
 
-    /* =====================================================
-       STATES
-    ===================================================== */
-    const quickAmounts = [0.1, 1, 2, 5, 10, 20]
+    /* =========================
+       STATE MANAGEMENT
+    ========================= */
+    const quickAmounts = [1, 2, 5, 10, 20, 50]
     const amount = ref(1)
-
-    const depositModal = ref(false)
-    const qrString = ref(null)
-    const md5 = ref(null)
-    const status = ref(null)
-
-    const loadingQr = ref(false)
-    const qrStatus = ref("active")
-
-    const deadline = ref(null)
     let intervalId = null
 
+    const topup = reactive({
+        modal: false,
+        loading: false,
+        qr: {
+            string: null,
+            md5: null,
+            status: "active", // active | expired | success
+            paid: false,
+            deadline: null
+        }
+    })
 
-    function selectAmount(v) {
-        amount.value = v
+    /* =========================
+       CORE FUNCTIONS
+    ========================= */
+    function selectAmount(val) {
+        amount.value = val
     }
-
 
     async function openDepositModal() {
         stopChecking()
-        depositModal.value = true
-        loadingQr.value = true
-        qrStatus.value = "active"
-        status.value = null
+        resetTopupState()
+
+        topup.modal = true
+        topup.loading = true
+
         try {
             const { data } = await axios.get("/wallet/topup", {
                 params: { amount: amount.value }
             })
-            qrString.value = data.qr?.qr_string || data.qr_string
-            md5.value = data.md5 || data.qr?.md5_signature
-            if (data.expires_at) {
-                const expiresAt = new Date(data.expires_at).getTime()
-                const now = Date.now()
-                const remainingMs = expiresAt - now
-                deadline.value = remainingMs > 0
-                    ? Date.now() + remainingMs
-                    : Date.now() + 1
-            } else {
-                deadline.value = Date.now() + 60000
+
+            // 1. Sync Amount from Server (In case cached QR returned)
+            if (data.amount) {
+                amount.value = parseFloat(data.amount)
             }
 
-            loadingQr.value = false
-            startCheckStatus(md5.value)
+            // 2. Setup QR Data
+            topup.qr.string = data.qr_string || data.qr?.qr_string
+            topup.qr.md5 = data.md5 || data.qr?.md5_signature
 
-        } catch (err) {
-            loadingQr.value = false
-            alert("Failed to generate QR")
-            console.error(err)
+            // 3. Smart Deadline Calculation
+            const serverExpiresAt = data.expires_at || data.qr?.expires_at
+            let deadlineTime = serverExpiresAt
+                ? new Date(serverExpiresAt).getTime()
+                : Date.now() + (5 * 60 * 1000) // Default 5 mins
+
+            // Check if already expired based on server time
+            if (deadlineTime <= Date.now()) {
+                topup.qr.status = "expired"
+                topup.qr.deadline = null
+            } else {
+                topup.qr.deadline = deadlineTime
+                // Only start checking if NOT expired
+                startCheckStatus()
+            }
+
+        } catch (e) {
+            console.error(e)
+            message.error(e.response?.data?.message || "Failed to generate QR")
+            topup.modal = false
+        } finally {
+            topup.loading = false
         }
     }
 
-    /* =====================================================
-       QR REFRESH
-    ===================================================== */
     function refreshQr() {
         openDepositModal()
     }
 
-    
-    function startCheckStatus(md5Signature) {
-        if (!md5Signature) return
+    /* =========================
+       POLLING & STATUS
+    ========================= */
+    function startCheckStatus() {
+        if (!topup.qr.md5 || topup.qr.status === 'expired') return
         stopChecking()
-        qrStatus.value = "active"
-        intervalId = setInterval(async () => {
-            if (qrStatus.value === "expired") return stopChecking()
-            const { data } = await axios.get(`/wallet/topup/check/${md5Signature}`)
-            qrStatus.value = data.status
-            status.value = data.status === "success" ? "PAID" : data.status
-            // Paid case
-            if (status.value === "PAID") {
-                deadline.value = null
-                stopChecking()
-                emit("success", amount.value)
-                setTimeout(() => depositModal.value = false, 1000)
-            }
 
+        intervalId = setInterval(async () => {
+            try {
+                const { data } = await axios.get(`/wallet/topup/check/${topup.qr.md5}`)
+
+                if (data.status === "success") {
+                    handleSuccess()
+                } else if (data.status === "expired") {
+                    topup.qr.status = "expired"
+                    stopChecking()
+                }
+            } catch (error) {
+                console.warn("Check status failed silently")
+            }
         }, 2500)
     }
 
-    /* =====================================================
-       EXPIRE HANDLER
-    ===================================================== */
+    function handleSuccess() {
+        topup.qr.paid = true
+        topup.qr.status = "success"
+        topup.qr.deadline = null
+        stopChecking()
+
+        emit("success", amount.value)
+        message.success("Payment received! Wallet updated.")
+
+        // Auto close after 1.5 seconds
+        setTimeout(() => {
+            topup.modal = false
+        }, 1500)
+    }
+
     function onCountdownFinish() {
-        if (status.value !== "PAID") {
-            qrStatus.value = "expired"
+        if (!topup.qr.paid) {
+            topup.qr.status = "expired"
             stopChecking()
         }
     }
 
-    /* =====================================================
-       STOP CHECKING
-    ===================================================== */
+    /* =========================
+       CLEANUP & CANCEL
+    ========================= */
+    async function cancelTopup() {
+        stopChecking()
+
+        // If user closes a PAID modal, just close it
+        if (topup.qr.paid) {
+            topup.modal = false
+            return
+        }
+
+        try {
+            if (topup.qr.md5) {
+                // Optional: Call backend to invalidate cache immediately
+                await axios.post('/wallet/topup/cancel', { md5: topup.qr.md5 })
+            }
+        } catch (e) {
+            // Ignore cancel errors
+        } finally {
+            topup.modal = false
+            resetTopupState()
+        }
+    }
+
     function stopChecking() {
         if (intervalId) {
             clearInterval(intervalId)
@@ -188,31 +251,39 @@
         }
     }
 
-    onUnmounted(stopChecking)
+    function resetTopupState() {
+        topup.qr.string = null
+        topup.qr.md5 = null
+        topup.qr.status = "active"
+        topup.qr.paid = false
+        topup.qr.deadline = null
+    }
 
-    /* =====================================================
-       CUSTOM STATUS RENDER
-    ===================================================== */
-    const customStatusRender = info => {
+    const customStatusRender = (info) => {
         if (info.status === "expired") {
             return h("div", [
-                h("p", "QR expired"),
-                h("a-button", { type: "link", onClick: info.onRefresh }, "Refresh")
+                h("p", { class: "text-red-500 mb-2" }, "QR Code has expired"),
+                h("a", { class: "text-blue-500 underline cursor-pointer", onClick: refreshQr }, "Click to Refresh")
             ])
         }
-
-        if (info.status === "scanned") {
-            return h("p", "Payment scanned…")
-        }
-
-        return h("p", "Waiting for payment…")
+        return h("p", { class: "text-gray-400 animate-pulse" }, "Waiting for payment...")
     }
+
+    onUnmounted(() => {
+        stopChecking()
+    })
 </script>
 
 <style scoped>
 
-    .amount-card:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+    /* Optional: Transitions for smoother UI */
+    .fade-enter-active,
+    .fade-leave-active {
+        transition: opacity 0.3s ease;
+    }
+
+    .fade-enter-from,
+    .fade-leave-to {
+        opacity: 0;
     }
 </style>

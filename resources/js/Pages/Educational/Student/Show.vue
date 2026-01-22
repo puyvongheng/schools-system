@@ -105,6 +105,9 @@
         showDocumentModal.value = false
     }
 
+    import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
+    import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
+    import BtnView from '@/Pages/components/buttons/BtnView.vue';
 
 </script>
 
@@ -145,25 +148,37 @@
        <Card title="ព័ត៌មានផ្ទាល់ខ្លួន" :bordered="false">
             <template #extra>
                 <a-space>
-                    <a-button type="primary" size="small" @click="openEditModal">
-                        Edit
-                    </a-button>
+                   <BtnEdit @click="openEditModal" />
                     <a-button type="primary" size="small" @click="printProfile">
-                        បោះពុម្ពប្រវត្តិរូប (PDF)
+                       PDF
                     </a-button>
                 </a-space>
-            </template>
-        </Card>
+           </template>
 
 
-        <div v-if="student" class="max-w-5xl mx-auto space-y-6">
+         <div v-if="student">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
             <!-- 👤 Basic Info -->
-           <Card :bordered="false">
-                <a-row :gutter="[16, 16]" align="middle">
+               <a-row :gutter="[16, 16]">
 
                     <a-col :xs="24" :md="6" align="center">
-                        <a-image :width="120" :height="120" style="object-fit: cover" :src="profile?.avatar
+                       <a-image style="object-fit: cover" :src="profile?.avatar
                             ? `/storage/${profile.avatar}`
                             : '/images/default-avatar.png'" />
                     </a-col>
@@ -172,108 +187,107 @@
                     <a-col :xs="24" :md="18">
                        <a-tabs v-model:student_info_tap="student_info_tap">
 
-                            <a-tab-pane key="1" tab="info">
-                               <a-card title="ពីមានស្សិស្ស" :bordered="false">
+                          <a-tab-pane key="1" tab="ព័ត៌មាន">
+                               <a-card title="ព័ត៌មាន" :bordered="false">
                                     <template #extra>
-                                        <a-button type="primary" size="small"
-                                            @click="openEditUserInformation(student.user_information_id)">edit</a-button>
-
+                                        <BtnEdit @click="openEditUserInformation(student.user_information_id)" />
                                     </template>
 
-
-
-
                                     <a-typography>
-
                                         <a-typography-title :level="5">
                                             ព័ត៌មានផ្ទាល់ខ្លួន
                                         </a-typography-title>
 
-                                        <div class="grid grid-cols-2 gap-4">
-
-                                            <a-typography-paragraph>
+                                        <a-row :gutter="[16, 12]">
+                                            <a-col :xs="24" :sm="12">
                                                 <a-typography-text strong>កូដ៖ </a-typography-text>
-                                                <a-typography-text>
-                                                    {{ student.code || '-' }}
-                                               </a-typography-text>
-                                            </a-typography-paragraph>
+                                                <a-typography-text :copyable="{ tooltip: true }">{{ student.code || '-' }}</a-typography-text>
+                                            </a-col>
 
-                                            <a-typography-paragraph>
+                                            
+                                               <a-col :xs="24" :sm="12">
+                                                <a-typography-text strong>phone </a-typography-text>
+                                                <a-typography-text :copyable="{ tooltip: true }">{{ profile.phone || '-' }}</a-typography-text>
+                                            </a-col>
+
+
+
+                                            
+                                            <a-col :xs="24" :sm="12">
                                                 <a-typography-text strong>ចុះឈ្មោះនៅឆ្នាំ៖ </a-typography-text>
                                                 <a-typography-text>
                                                     {{ student?.academic_year?.name || '-' }}
-                                               </a-typography-text>
-                                            </a-typography-paragraph>
+                                                </a-typography-text>
+                                            </a-col>
 
-                                            <a-typography-paragraph>
+                                            
+
+
+                                            <a-col :xs="24" :sm="12">
                                                 <a-typography-text strong>ជំនាន់៖ </a-typography-text>
                                                 <a-typography-text>
                                                     {{ student?.academic_year?.generations || '-' }}
+                                                </a-typography-text>
+                                            </a-col>
 
-                                              </a-typography-text>
-                                            </a-typography-paragraph>
-
-
-
-                                            <a-typography-paragraph>
+                                            <a-col :xs="24" :sm="12">
                                                 <a-typography-text strong>ភេទ៖ </a-typography-text>
                                                 <a-typography-text>
                                                     {{
                                                         profile?.gender === 'male'
                                                             ? 'ប្រុស'
-                                                            : profile?.gender === 'female'
-                                                                ? 'ស្រី'
-                                                                : 'ផ្សេងទៀត'
+                                                    : profile?.gender === 'female'
+                                                    ? 'ស្រី'
+                                                    : 'ផ្សេងទៀត'
                                                     }}
-                                               </a-typography-text>
-                                            </a-typography-paragraph>
+                                                </a-typography-text>
+                                            </a-col>
 
-                                            <a-typography-paragraph>
+                                            <a-col :xs="24" :sm="12">
                                                 <a-typography-text strong>នាមខ្លួន៖ </a-typography-text>
                                                 <a-typography-text>
                                                     {{ profile?.first_name || '-' }}
-                                               </a-typography-text>
-                                            </a-typography-paragraph>
+                                                </a-typography-text>
+                                            </a-col>
 
-                                            <a-typography-paragraph>
+                                            <a-col :xs="24" :sm="12">
                                                 <a-typography-text strong>នាមត្រកូល៖ </a-typography-text>
                                                 <a-typography-text>
                                                     {{ profile?.last_name || '-' }}
-                                               </a-typography-text>
-                                            </a-typography-paragraph>
+                                                </a-typography-text>
+                                            </a-col>
 
-                                            <a-typography-paragraph>
+                                            <a-col :xs="24" :sm="12">
                                                 <a-typography-text strong>ថ្ងៃកំណើត៖ </a-typography-text>
                                                 <a-typography-text>
                                                     {{ profile?.dob || '-' }}
-                                               </a-typography-text>
-                                            </a-typography-paragraph>
+                                                </a-typography-text>
+                                            </a-col>
 
-                                            <a-typography-paragraph>
+                                            <a-col :xs="24" :sm="12">
                                                 <a-typography-text strong>មុខរបរ៖ </a-typography-text>
                                                 <a-typography-text>
                                                     {{ profile?.profession || '-' }}
                                                 </a-typography-text>
-                                            </a-typography-paragraph>
+                                            </a-col>
 
-                                            <a-typography-paragraph>
+                                            <a-col :xs="24">
                                                 <a-typography-text strong>អាសយដ្ឋានកំណើត៖ </a-typography-text>
                                                 <a-typography-text>
                                                     {{ birth_address?.address_line1 || '-' }}
-                                               </a-typography-text>
-                                            </a-typography-paragraph>
+                                                </a-typography-text>
+                                            </a-col>
 
-                                            <a-typography-paragraph>
+                                            <a-col :xs="24">
                                                 <a-typography-text strong>អាសយដ្ឋានបច្ចុប្បន្ន៖ </a-typography-text>
                                                 <a-typography-text>
                                                     {{ current_address?.address_line1 || '-' }}
-                                               </a-typography-text>
-                                            </a-typography-paragraph>
+                                                </a-typography-text>
+                                            </a-col>
 
-                                        </div>
-
+                               
+                                        </a-row>
                                     </a-typography>
-
                                 </a-card>
 
                            </a-tab-pane>
@@ -285,18 +299,12 @@
 
 
                              <a-card title="ប្រវត្តិសិក្សា" :bordered="false">
-                                    <template #extra>
-                                        <a-button size="small" type="primary" @click="showEducationModal = true">
-                                            កែប្រែព័ត៌មានការសិក្សា
-                                        </a-button>
+                                   <template #extra>
 
-                                        <a-button size="small" @click="showDocumentModal = true">
-                                            កែប្រែឯកសារ
-                                        </a-button>
+                                      <BtnEdit @click="showEducationModal = true" />
 
                                     </template>
 
-                                    <a-typography>
 
                                         <a-typography-title :level="5">
                                             ព័ត៌មានការសិក្សា
@@ -326,9 +334,16 @@
                                             </a-typography-paragraph>
 
                                         </div>
+                               </a-card>
 
-                                        <a-divider />
 
+                                <a-card title="ឯកសារ" :bordered="false">
+                                    <template #extra>
+
+                                        <BtnEdit @click="showDocumentModal = true" />
+
+
+                                 </template>
                                         <a-typography-title :level="5">
                                             ឯកសារ
                                         </a-typography-title>
@@ -365,9 +380,8 @@
 
                                       </div>
 
-                                  </a-typography>
-
                               </a-card>
+
 
                           </a-tab-pane>
 
@@ -378,11 +392,38 @@
                                         <a-col v-for="(p, i) in parents" :key="i" :xs="24" :md="12">
                                            <a-card :bordered="false" :title="relationLabel(p.type)">
                                                 <template #extra>
+                                                   <a-space>
 
 
 
-                                                    <a-button type="primary" size="small"
-                                                        @click="openEditUserInformation(p.user_information.id)">កែប្រែ</a-button>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                  
+
+
+
+                        <BtnEdit
+                                                            @click="openEditUserInformation(p.user_information.id)" />
+                                                        <!-- <BtnDelete /> -->
+                                                    </a-space>
                                                 </template>
                                                 <p><b>ឈ្មោះ:</b> {{ p.user_information?.full_name || '-' }}</p>
                                                 <p><b>ទូរស័ព្ទ:</b> {{ p.user_information?.phone || '-' }}</p>
@@ -396,8 +437,8 @@
 
                       </a-tabs>
                     </a-col>
-                </a-row>
-            </Card>
+               </a-row>
+   
            <!-- ===================== -->
             <!-- 📑 TABS -->
             <!-- ===================== -->
@@ -409,10 +450,12 @@
                     <StudentTuitionManager :id="student.id" />
                 </a-tab-pane>
             </a-tabs>
+   
            <Divider />
             <div class="text-center text-gray-500 text-sm">
                 កែប្រែចុងក្រោយ៖ {{ student.created_at }}
            </div>
         </div>
+       </Card>
     </AuthenticatedLayout>
 </template>

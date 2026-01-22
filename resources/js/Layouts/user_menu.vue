@@ -3,11 +3,26 @@
 
       <!-- 🧑 Clickable Avatar -->
 
-      <a-avatar :size="28" :src="userAvatar ? getImageUrl(userAvatar, '50') : null"
-             alt="User Avatar">
-
+      <a-space class="user-trigger" align="center">
+            <a-avatar :size="32" :src="userAvatar">
                 {{ userInitials }}
-       </a-avatar>
+            </a-avatar>
+
+            <div class="user-meta">
+                <div class="user-name">
+                    {{ page.props.auth?.user?.name }}
+                </div>
+                
+                <div class="user-role">
+                    {{ page.props.auth?.roles[0]  }}
+                </div>
+            </div>
+
+            
+
+            <RightOutlined class="dropdown-arrow" />
+        </a-space>
+
 
         <!-- 📂 Dropdown Menu -->
         <template #overlay>
@@ -250,6 +265,37 @@
         }
     }
 </script>
+
+<style scoped>
+    .user-trigger {
+        cursor: pointer;
+        padding: 6px 10px;
+        border-radius: 8px;
+        transition: background 0.2s;
+    }
+
+    .user-trigger:hover {
+        background: rgba(0, 0, 0, 0.04);
+    }
+
+    .user-meta {
+        line-height: 1.2;
+    }
+
+    .user-name {
+        font-weight: 600;
+        font-size: 13px;
+    }
+
+    .user-role {
+        font-size: 11px;
+    }
+
+    .dropdown-arrow {
+        font-size: 12px;
+    }
+
+</style>
 
 
 

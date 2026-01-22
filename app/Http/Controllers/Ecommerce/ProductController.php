@@ -11,8 +11,6 @@ use Illuminate\Support\Facades\Auth;
 use App\Models\Ecommerce\Shop;
 
 use Intervention\Image\ImageManager;
-use Carbon\Carbon;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 
@@ -107,44 +105,8 @@ class ProductController extends Controller
             ->select('id', 'name', 'price', 'slug', 'image')
             ->orderBy('id', 'desc')
             ->simplePaginate(11);
-        // ->paginate(10);
 
 
-        // $this->applyFilters($query, $request);
-        // $products = $query->orderBy('id', 'desc')->paginate(10);
-        // ======== TRANSFORM OUTPUT ========
-        // $products->getCollection()->transform(function ($p) {
-
-        //     $isExternal = str_starts_with($p->image, 'http');
-
-        //     if ($isExternal) {
-        //         return [
-        //             'id'           => $p->id,
-        //             'name'         => $p->name,
-        //             'price'        => $p->price,
-        //             'slug'        => $p->slug, // no signed route
-        //             'image'        => $p->image, // no signed route
-        //         ];
-        //     }
-
-        //     // LOCAL FILE → use signed watermark route
-        //     $signedImage = url()->temporarySignedRoute(
-        //         'watermark',
-        //         now()->addMinutes(5),
-        //         [
-        //             'filename' => basename($p->image),
-        //             'size'     => request()->get('image_size', '200')
-        //         ]
-        //     );
-
-        //     return [
-        //         'id'             => $p->id,
-        //         'name'           => $p->name,
-        //         'price'          => $p->price,
-        //         'image'          => $signedImage,
-        //         'slug'        => $p->slug, // no signed route
-        //     ];
-        // });
         return response()->json($products);
     }
 
@@ -168,6 +130,7 @@ class ProductController extends Controller
         $product = Product::with(['category', 'variants' , 'variants.images' ,'shop'])->findOrFail($id);
         return response()->json($product);
     }
+
     // Show product by slug (SEO)
     public function showBySlug($slug)
     {
@@ -178,88 +141,53 @@ class ProductController extends Controller
         ])->where('slug', $slug)->firstOrFail();
 
 
-        // $product = Cache::remember("product.slug.$slug", 3600, function () use ($slug) {
-        //     return Product::where('slug', $slug)->firstOrFail();
-        // });
-
-
         return Inertia::render('Ecommerce/Product/Show', [
             'product' => $product,
             'shop' => $product->shop, // fix here
         ]);
     }
 
-    
+
 
     // Show products for the current user/shop
     public function myProducts(Request $request)
     {
-        // 🏪 Active shop
+        $search = $request->get('search');
         $activeShopId = session('active_shop_id');
         $user = Auth::user();
-
         if (!$activeShopId) {
             $activeShopId = optional($user->shops()->first())->id
                 ?? optional($user->shop)->id;
         }
 
         if (!$activeShopId) {
-            return response()->json([
-                'error' => 'អ្នកមិនទាន់មានហាងសម្រាប់បង្ហាញផលិតផលទេ។'
-            ], 404);
+            return Inertia::render('Ecommerce/Product/Products', [
+                'products' => [],
+                'filters' => ['search' => $search],
+                'error' => 'អ្នកមិនទាន់មានហាងទេ'
+            ]);
         }
 
-        // 🟦 Load shop + brand
-        $shop = Shop::with('brand')->find($activeShopId);
-
-        // 🟥 Load products
-        $products = Product::with(['category:id,name', 'subCategory:id,name'])
+        $products = Product::with(['category:id,name'])
             ->where('shop_id', $activeShopId)
-            ->orderBy('id', 'desc')
-            ->get();
+            ->when($search, function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%");
+            })
+            ->latest()
+            ->get()
+            ->map(fn($p) => [
+                'id' => $p->id,
+                'name' => $p->name,
+                'price' => $p->price,
+                'image' => $p->image,
+                'category_name' => $p->category?->name,
+            ]);
 
-        // 🟩 Transform output
-        $imageSize = $request->get('image_size', '200'); // default size
-
-        $products = $products->map(function ($p) use ($imageSize) {
-
-            // Check if image is external
-            $isExternal = str_starts_with($p->image, 'http');
-
-            if ($isExternal) {
-                $imageUrl = $p->image; // external → no watermark
-            } else {
-                // Local file → Generate signed watermark URL
-                $imageUrl = url()->temporarySignedRoute(
-                    'watermark',
-                    now()->addMinutes(5),
-                    [
-                        'filename' => basename($p->image),
-                        'size' => $imageSize
-                    ]
-                );
-            }
-
-            return [
-                'id'           => $p->id,
-                'name'         => $p->name,
-                'price'        => $p->price,
-                'image'        => $imageUrl,
-                'category'     => $p->category->name ?? null,
-                'sub_category' => $p->subCategory->name ?? null,
-
-                // Timestamps
-                'created_at'           => $p->created_at,
-                'created_at_human'     => $p->created_at->diffForHumans(),
-                'created_at_formatted' => $p->created_at->format('Y-m-d H:i'),
-            ];
-        });
-
-        return response()->json([
-            'active_shop_id' => $activeShopId,
-            'shop'           => $shop,
-            'brand'          => $shop?->brand,
-            'products'       => $products,
+        return Inertia::render('Ecommerce/Product/Products', [
+            'products' => $products,
+            'filters' => [
+                'search' => $search
+            ],
         ]);
     }
 

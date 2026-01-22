@@ -44,6 +44,13 @@ class Applicant extends Model
         );
     }
 
+    public function academicYear()
+    {
+        // ប្រសិនបើ MajorPricing មាន relationship ទៅ AcademicYear រួចហើយ
+        // យើងប្រើ logic នេះដើម្បីទាញយកវា
+        return $this->majorPricing->academicYear();
+    }
+
     // Relationships
     public function user()
     {

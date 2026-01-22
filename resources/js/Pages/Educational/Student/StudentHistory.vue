@@ -1,12 +1,12 @@
 <template>
 
                 <!-- RIGHT -->
-   <a-button type="primary" block size="small" shape="round" :loading="loading" @click="fetchHistory">
-                    <template #icon>
-                        <ReloadOutlined />
-                    </template>
-                    Refresh Data
-                </a-button>
+        <a-button type="primary"  :loading="loading" @click="fetchHistory">
+                            <template #icon>
+                                <ReloadOutlined />
+                            </template>
+                           ទាញយកទិន្នន័យ
+            </a-button>
 
 
         <a-spin :spinning="loading" tip="Loading data..." size="large">

@@ -14,9 +14,7 @@ class ReviewImage extends Model
         'image_path',
     ];
 
-    /**
-     * The review this image belongs to
-     */
+
     public function review()
     {
         return $this->belongsTo(Review::class);

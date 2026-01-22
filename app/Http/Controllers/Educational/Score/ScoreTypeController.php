@@ -15,8 +15,8 @@ class ScoreTypeController extends Controller
     public function index()
     {
         return Inertia::render('Educational/Score/ScoreType/Index', [
-            'score_types' => ScoreType::with('school')->get(),
-            'schools' => School::all(),
+            'score_types' => ScoreType::get(),
+            // 'schools' => School::all(),
         ]);
     }
 
@@ -26,7 +26,7 @@ class ScoreTypeController extends Controller
             'name'      => 'required|string',
             'max_score' => 'required|numeric',
             'weight'    => 'required|numeric',
-            'school_id' => 'nullable|exists:schools,id',
+            // 'school_id' => 'nullable|exists:schools,id',
         ]);
 
         ScoreType::create($data);
@@ -40,7 +40,7 @@ class ScoreTypeController extends Controller
             'name'      => 'required|string',
             'max_score' => 'required|numeric',
             'weight'    => 'required|numeric',
-            'school_id' => 'nullable|exists:schools,id',
+            // 'school_id' => 'nullable|exists:schools,id',
         ]);
 
         $scoreType->update($data);

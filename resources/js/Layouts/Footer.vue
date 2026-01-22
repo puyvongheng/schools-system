@@ -1,6 +1,5 @@
 <template>
-    
-    <a-layout>
+
     <footer class="modern-footer pt-5">
         <div class="container">
             <div class="row g-4 justify-content-between">
@@ -128,8 +127,8 @@
 
             
         </div>
-    </footer>
-    </a-layout>
+   </footer>
+
 </template>
 
 <script setup>
@@ -162,9 +161,7 @@
 
     /* Base Footer Style */
     .modern-footer {
-        /* background-color: #00000079; */
-        /* Dark Navy/Black */
-        /* color: #c5c6c7; */
+
         font-family: 'Kantumruy Pro', sans-serif;
         position: relative;
         overflow: hidden;
@@ -172,28 +169,18 @@
 
     /* Typography */
     .footer-title {
-        font-family: 'Moul', serif;
-        /* color: #fff; */
+       font-family: 'Moul', serif;
         font-size: 1.1rem;
         margin-bottom: 1rem;
     }
 
-    .footer-heading {
-        /* color: #fff; */
-        font-weight: 700;
+  .footer-heading {
         margin-bottom: 1.2rem;
-        font-family: 'Kantumruy Pro', sans-serif;
-        text-transform: uppercase;
+        font-family: 'Moul', serif;
         font-size: 0.95rem;
-        letter-spacing: 0.5px;
     }
 
-    .footer-desc {
-        font-size: 0.9rem;
-        line-height: 1.6;
-        /* color: #8892b0; */
-    }
-
+ 
     /* Links */
     .footer-links li {
         margin-bottom: 10px;
@@ -202,22 +189,16 @@
     .footer-links a {
         text-decoration: none;
         /* color: #8892b0; */
-        font-size: 0.95rem;
         transition: all 0.3s ease;
         display: inline-block;
     }
 
     .footer-links a:hover {
         color: #66fcf1;
-        /* Cyan/Teal Highlight */
         transform: translateX(5px);
-        /* Slide effect */
     }
 
-    /* Contact Icons */
-    /* .icon-gold {
-        color: #66fcf1;
-    } */
+ 
 
     /* App Buttons (Custom CSS instead of images) */
     .btn-app-store {
@@ -230,7 +211,6 @@
         display: flex;
         align-items: center;
         gap: 12px;
-        color: white;
         cursor: pointer;
         transition: all 0.3s;
         width: fit-content;
@@ -239,8 +219,7 @@
     }
 
     .btn-app-store:hover {
-        /* background: rgba(255, 255, 255, 0.15); */
-        border-color: #66fcf1;
+     
         transform: translateY(-2px);
     }
 
@@ -276,7 +255,7 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        color: white;
+       /* color: white; */
         font-size: 18px;
         transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
     }

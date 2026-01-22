@@ -1,14 +1,12 @@
 <template>
     <AuthenticatedLayout :header-title="t('nav.teachers') || 'Teacher Management'">
 
+      <div class="mb-3">
             <a-flex  align="center" gap="middle" wrap="wrap">
 
                 <div style="flex: 1; min-width: 250px; max-width: 400px;">
                     <a-input v-model:value="searchQuery" :placeholder="t('search_teacher') || 'Search Name, Code...'"
                         allow-clear @change="handleSearch">
-                        <template #prefix>
-                            <SearchOutlined />
-                        </template>
                     </a-input>
                 </div>
                 <a-space>
@@ -26,8 +24,8 @@
 
                 <TeacherFormModal v-model:open="isModalOpen" :teacher-data="editingTeacher" />
             </a-flex>
+       </div>
 
-            <br>
             <a-table 
             :row-selection="rowSelection" 
             :data-source="teachers.data" 
@@ -39,18 +37,47 @@
               :pagination="paginationConfig" 
                 :loading="isLoading" @change="handleTableChange">
 
+
+
+
                                 <a-table-column title="រូបតំណាង " key="avatar">
                                     <template #default="{ record }">
-                                            <a-avatar :size="40" :style="{ backgroundColor: token.colorPrimary }"
-                                                :src="record.user_information?.avatar ? `/storage/${record.user_information.avatar}` : null">
-                                                {{ record.user_information?.first_name?.[0] || 'T' }}
-                                            </a-avatar>
+                                        <a-image v-if="record.user_information?.avatar"
+                                            :src="record.user_information?.avatar ? `/storage/${record.user_information.avatar}` : null"
+                                            :width="46" :height="46" style="border-radius: 30%; object-fit: cover; aspect-ratio: 1/1;">
+                                        </a-image>
+                                        <a-avatar v-if="!record.user_information?.avatar
+                                        " :size="46"
+                                            :src="record.user_information?.avatar ? `/storage/${record.user_information.avatar}` : null"
+                                            shape="square">
+                                            <template #icon>
+                                                {{ record.user_information?.first_name?.charAt(0) }}
+                                            </template>
+                                        </a-avatar>
                                     </template>
                                 </a-table-column>
+                                <a-table-column title="code" key="code">
+                                <template #default="{ record }">
+                                              {{ record.code }}
+                                       
+
+                                </template>
+                            </a-table-column>
+
+                            <a-table-column title="gender" key="gender">
+                            <template #default="{ record }">
+                                    {{ record.user_information.gender }}
+                    
+
+                            </template>
+                            </a-table-column>
+
+                            
+
 
                                 <a-table-column title="name" key="name" :sorter="true">
                                         <template #default="{ record }">
-                                                    <a-typography-text strong class="cursor-pointer" @click="openViewDrawer(record)">
+                                                    <a-typography-text strong class="cursor-pointer" >
                                                         {{ record.user_information?.last_name }} {{
                                                             record.user_information?.first_name }}
                                                     </a-typography-text>
@@ -58,19 +85,19 @@
                                 </a-table-column>
 
 
+
                                 <a-table-column title="Position" key="position" >
                                     <template #default="{ record }">
-                                        <a-tag color="blue" class="text-capitalize">
                                             {{ record.position.replace('_', ' ') }}
-                                        </a-tag>
 
+                                   
 
                                     </template>
                                 </a-table-column>
 
                                 <a-table-column title="Role" key="role">
                                 <template #default="{ record }">
-                   {{ record.user_information?.user?.email ?? '-' }}
+                        {{ record.user_information?.user?.email ?? '-' }}
                    <br>
                                     <a-space v-if="record.user_information?.user?.roles?.length" wrap :size="[0, 4]">
                                         <a-tag v-for="role in record.user_information.user.roles" :key="role.id"
@@ -129,46 +156,26 @@
                                                 </a-button>
                                             </a-tooltip>
 
-                      <BtnEdit @click="openEditUserInformation(record.user_information.id)" />
+                                            <BtnEdit @click="openEditUserInformation(record.user_information.id)" />
+
                                             <BtnEdit @click="openEditModal1(record)" />
-                                            <BtnView @click="openViewDrawer(record)" />
+
+
+                                            <Link :href="`/teachers/${record.id}`">
+                                            <BtnView  />
+                                            </Link>
+
 
                                             <a-popconfirm title="Delete this teacher?"
                                                 @confirm="deleteTeacher(record.id)">
                                                 <BtnDelete />
                                             </a-popconfirm>
+
                                         </a-space>
                                     </template>
                                 </a-table-column>
             </a-table>
 
-        <a-drawer v-model:open="modals.view" title="Teacher Profile" width="400">
-            <div v-if="selectedTeacher" class="text-center mb-4">
-                <a-avatar :size="80" :style="{ backgroundColor: token.colorPrimary }"
-                    :src="selectedTeacher.user_information?.avatar ? `/storage/${selectedTeacher.user_information.avatar}` : null">
-                    {{ selectedTeacher.user_information?.first_name?.[0] }}
-                </a-avatar>
-                <h3 class="mt-3">
-                    {{ selectedTeacher.user_information?.last_name }} {{ selectedTeacher.user_information?.first_name }}
-                </h3>
-                <a-tag color="blue">{{ selectedTeacher.position }}</a-tag>
-            </div>
-
-            <a-descriptions v-if="selectedTeacher" :column="1" bordered size="small" class="mb-4">
-                <a-descriptions-item label="Code">{{ selectedTeacher.code }}</a-descriptions-item>
-                <a-descriptions-item label="Gender">{{ selectedTeacher.user_information?.gender }}</a-descriptions-item>
-                <a-descriptions-item label="Phone">{{ selectedTeacher.user_information?.phone || '-'
-                    }}</a-descriptions-item>
-                <a-descriptions-item label="Email">{{ selectedTeacher.user_information?.email || '-'
-                    }}</a-descriptions-item>
-                <a-descriptions-item label="Joined">{{ dayjs(selectedTeacher.created_at).format('DD MMM YYYY')
-                    }}</a-descriptions-item>
-            </a-descriptions>
-
-            <Link v-if="selectedTeacher" :href="`/teachers/${selectedTeacher.id}`">
-                <a-button block type="primary">View Full Profile</a-button>
-            </Link>
-        </a-drawer>
 
         <TeacherLoginModal :open="showLoginModal" :teacher="selectedTeacher" @close="showLoginModal = false"
             @success="fetchTeachers(paginationConfig.current)" />
@@ -325,10 +332,6 @@
         isModalOpen.value = true;
     };
 
-    const openViewDrawer = (record) => {
-        selectedTeacher.value = record;
-        modals.view = true;
-    };
 
     const openLoginModal1 = (record) => {
         selectedTeacher.value = record;

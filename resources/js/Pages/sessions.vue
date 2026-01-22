@@ -1,8 +1,6 @@
 <template>
     <AuthenticatedLayout :header-title="'Master Session Control'">
 
-        <div class="page-wrapper" :style="{ backgroundColor: token.colorBgLayout }">
-            <div class="content-container">
 
                 <!-- 📊 Admin Stats Bar -->
                 <a-row :gutter="16" class="mb-4">
@@ -81,7 +79,7 @@
                                         style="font-size: 18px;" />
                                     <div>
                                         <div>{{ record.agent_info?.platform }}</div>
-                                        <a-tag class="m-0 border-0 bg-transparent p-0 text-muted"
+                               <a-tag class="m-0 border-0"
                                             style="font-size: 11px;">
                                             {{ record.agent_info?.browser }}
                                         </a-tag>
@@ -121,14 +119,14 @@
 
                         <!-- 📂 Expanded Row (Payload) -->
                         <template #expandedRowRender="{ record }">
-                            <div class="p-3 bg-light rounded">
+                   <div class="p-3  rounded">
                                 <a-descriptions title="Technical Details" size="small" :column="2">
                                     <a-descriptions-item label="Session ID"><a-typography-text copyable>{{ record.id
                                             }}</a-typography-text></a-descriptions-item>
                                     <a-descriptions-item label="User Agent">{{ record.user_agent
                                         }}</a-descriptions-item>
                                     <a-descriptions-item label="Full Payload">
-                                        <pre class="mb-0 text-xs"
+                               <pre class="mb-0 "
                                             style="max-height: 100px; overflow: auto;">{{ JSON.stringify(record.decoded_payload, null, 2) }}</pre>
                                     </a-descriptions-item>
                                 </a-descriptions>
@@ -138,8 +136,7 @@
                     </a-table>
                 </a-card>
 
-            </div>
-        </div>
+
     </AuthenticatedLayout>
 </template>
 
@@ -275,8 +272,7 @@
         padding: 0 16px;
     }
 
-    .stat-card {
-        background: #fff;
+  .stat-card {
         border-radius: 8px;
         box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
         margin-bottom: 16px;

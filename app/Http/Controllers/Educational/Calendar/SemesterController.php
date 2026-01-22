@@ -14,11 +14,9 @@ class SemesterController extends Controller
 {
     public function index(Request $request)
     {
-        $user = Auth::user();
-        $schoolId = $user->teacher?->school_id;
 
         // 1. Build Query
-        $query = Semester::query()->with(['academicYear:id,name'])->whereHas('academicYear', fn($q) => $q->where('school_id', $schoolId));
+        $query = Semester::query()->with(['academicYear:id,name'])->whereHas('academicYear');
 
         // 2. Search Logic
         if ($request->input('search')) {
@@ -37,9 +35,7 @@ class SemesterController extends Controller
         if ($request->filled('sort_field') && $request->filled('sort_order')) {
             $allowedSorts = ['id', 'name', 'academic_year_id', 'start_date', 'end_date', 'created_at'];
 
-            $field = in_array($request->sort_field, $allowedSorts)
-                ? $request->sort_field
-                : 'created_at';
+            $field = in_array($request->sort_field, $allowedSorts)? $request->sort_field : 'created_at';
             $order = $request->sort_order === 'ascend' ? 'asc' : 'desc';
             $query->orderBy($field, $order);
         } else {
@@ -54,8 +50,7 @@ class SemesterController extends Controller
             ->withQueryString();
 
         // 4. Load Dropdown Data (Cached or Optimized)
-        $academicYears = AcademicYear::where('school_id', $schoolId)
-            ->select('id', 'name')
+        $academicYears = AcademicYear::select('id', 'name')
             ->latest()
             ->get();
 
@@ -81,10 +76,7 @@ class SemesterController extends Controller
             'start_date' => 'nullable|date',
             'end_date' => 'nullable|date|after_or_equal:start_date',
         ]);
-
         Semester::create($validated);
-
-        // Inertia expects a redirect back, not JSON
         return redirect()->back()->with('success', 'Semester created successfully.');
     }
 
@@ -96,9 +88,7 @@ class SemesterController extends Controller
             'start_date' => 'nullable|date',
             'end_date' => 'nullable|date|after_or_equal:start_date',
         ]);
-
         $semester->update($validated);
-
         return redirect()->back()->with('success', 'Semester updated successfully.');
     }
 
@@ -106,5 +96,18 @@ class SemesterController extends Controller
     {
         $semester->delete();
         return redirect()->back()->with('success', 'Semester deleted successfully.');
+    }
+
+    public function updateStatus(Request $request, $id)
+    {
+        $request->validate([
+            'status' => 'required|boolean',
+        ]);
+
+        $semester = Semester::findOrFail($id);
+        $semester->status = $request->status;
+        $semester->save();
+
+        return redirect()->back()->with('success', 'Semester status updated.');
     }
 }

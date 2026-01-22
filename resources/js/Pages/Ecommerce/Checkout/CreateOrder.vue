@@ -144,8 +144,7 @@ const copyToClipboard = (text) => {
 </script>
 
 <template>
-    <AuthenticatedLayout>
-        <div class="checkout-wrapper" :style="{ background: token.colorBgLayout }">
+   <AuthenticatedLayout>
             <div class="checkout-container">
 
                 <h2 class="page-title">🧾 Checkout</h2>
@@ -161,7 +160,7 @@ const copyToClipboard = (text) => {
                              @click="selectedAddressId = addr.id">
                             <a-radio :value="addr.id">
                                 <strong>{{ addr.title }}</strong> - {{ addr.phone }} <br>
-                                <span class="text-muted">{{ addr.detail }}</span>
+                           <span>{{ addr.detail }}</span>
                             </a-radio>
                         </div>
                     </a-radio-group>
@@ -287,8 +286,7 @@ const copyToClipboard = (text) => {
                     Place Order (${{ total.toFixed(2) }})
                 </a-button>
 
-            </div>
-        </div>
+      </div>
     </AuthenticatedLayout>
 </template>
 
@@ -299,8 +297,21 @@ const copyToClipboard = (text) => {
 .modern-card { border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.03); overflow: hidden; }
 
 /* Address */
-.address-item { border: 1px solid #f0f0f0; padding: 10px; border-radius: 8px; margin-bottom: 8px; cursor: pointer; }
-.address-item.selected-addr { border-color: #1890ff; background: #f0f7ff; }
+   .address-item {
+        border: 1px solid #f0f0f0;
+        padding: 10px;
+        border-radius: 8px;
+        margin-bottom: 8px;
+        cursor: pointer;
+    }
+
+
+
+
+
+
+
+
 
 /* Cart Row */
 .cart-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #f5f5f5; }
@@ -313,8 +324,19 @@ const copyToClipboard = (text) => {
 /* Payment */
 .payment-grid { display: flex; flex-direction: column; gap: 8px; width: 100%; }
 .payment-option { border: 1px solid #eee; padding: 12px; border-radius: 8px; cursor: pointer; transition: 0.2s; }
-.payment-option:hover { background: #fafafa; }
-.payment-option.active { border-color: #1890ff; background: #f0f7ff; }
+    .payment-option:hover {
+        background: #FAFAFA6C;
+    }
+
+    .payment-option.active {
+        border-color: #1890ff;
+    }
+
+
+
+
+
+
 
 /* Bank & Upload */
 .bank-info-box { border: 1px solid #eee; border-radius: 12px; overflow: hidden; }

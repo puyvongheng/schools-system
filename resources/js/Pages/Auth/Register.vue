@@ -172,7 +172,7 @@
     }
 
     .register-card {
-      background: rgba(255, 255, 255, 0.34);
+       /* background: rgba(255, 255, 255, 0.34); */
         backdrop-filter: blur(3px);
         -webkit-backdrop-filter: blur(5px);
         padding: 40px 32px;

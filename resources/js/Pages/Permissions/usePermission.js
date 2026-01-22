@@ -1,21 +1,54 @@
-// src/Permissions/usePermission.js
 import { usePage } from '@inertiajs/vue3'
+import { computed } from 'vue'
+
 export function usePermission() {
     const page = usePage()
-    const userPermissions = page.props.auth?.permissions || []
-    /**
-     * Check if user has at least one of the required permissions
-     * @param {string|string[]} requiredPermissions
-     * @returns {boolean}
-     */
-    function hasPermission(requiredPermissions) {
-        const required = Array.isArray(requiredPermissions) ? requiredPermissions : [requiredPermissions]
-        const normalizedUserPermissions = userPermissions.map(p =>
-            p.replace(/[\s_]+/g, '-').toLowerCase()
-        )
-        return required.some(rp =>
-            normalizedUserPermissions.includes(rp.replace(/[\s_]+/g, '-').toLowerCase())
-        )
+
+    // បង្កើត Helper function សម្រាប់សម្អាតអក្សរ
+    const normalize = (value) => {
+        if (typeof value !== 'string') return ''
+        return value.replace(/[\s_]+/g, '-').toLowerCase()
     }
-    return { hasPermission }
+
+    // 🚀 Optimize: ប្រើ Computed ដើម្បី Normalize ទុកតែម្ដងគត់ (Cache)
+    // វានឹងរត់តែពេល page.props.auth ប្រែប្រួលប៉ុណ្ណោះ
+    const userPermissions = computed(() => {
+        const perms = page.props.auth?.permissions || []
+        return perms.map(p => normalize(p))
+    })
+
+    const userRoles = computed(() => {
+        const roles = page.props.auth?.roles || []
+        return roles.map(r => {
+            // ឆែកមើលថា r ជា Object {name: '...'} ឬជា String '...'
+            const roleName = typeof r === 'object' ? r.name : r
+            return normalize(roleName)
+        })
+    })
+
+    /**
+     * Check if user has permission
+     */
+    function hasPermission(required) {
+        if (!required) return false
+        const requirements = Array.isArray(required) ? required : [required]
+        return requirements.some(rp => userPermissions.value.includes(normalize(rp)))
+    }
+
+    /**
+     * Check if user has role
+     */
+    function hasRole(required) {
+        if (!required) return false
+        const requirements = Array.isArray(required) ? required : [required]
+        return requirements.some(rr => userRoles.value.includes(normalize(rr)))
+    }
+
+    return { 
+        hasPermission, 
+        hasRole,
+        // បើបងចង់ប្រើ Array ពេញក្នុង Component ក៏បាន
+        permissions: userPermissions,
+        roles: userRoles
+    }
 }

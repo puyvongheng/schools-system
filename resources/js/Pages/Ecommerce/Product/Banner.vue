@@ -14,11 +14,10 @@
     import axios from "axios";
 
     const slides = ref([]);
-    const props = defineProps({ featureId: { type: Number, default: null } });
 
     onMounted(async () => {
         try {
-            const res = await axios.get(`/slideshows/${props.featureId ?? 'null'}`);
+            const res = await axios.get(`/slideshows`);
             slides.value = res.data;
         } catch (err) { console.error(err); }
     });

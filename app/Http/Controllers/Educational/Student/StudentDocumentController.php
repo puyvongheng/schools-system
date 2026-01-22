@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Educational\Student;
 use App\Http\Controllers\Controller;
 use App\Models\Educational\StudentDocument;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
 class StudentDocumentController extends Controller
 {
@@ -13,14 +12,11 @@ class StudentDocumentController extends Controller
     public function show($studentId)
     {
         $document = StudentDocument::where('student_id', $studentId)->first();
-
         return response()->json([
             'success' => true,
             'data' => $document,
         ]);
     }
-
-
 
     public function update(Request $request, $studentId)
     {

@@ -2,14 +2,11 @@
 
 namespace App\Http\Controllers\Educational\timetable;
 
-use App\Models\Educational\{Student, AcademicYear, MajorDegreeLevel, Timetable, Generation, StudyShift, Semester, Subject};
+use App\Models\Educational\{ TimeSlot,Teacher, AcademicYear, MajorDegreeLevel, Timetable, StudyShift, Semester, Subject};
 
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
-use App\Models\Educational\Major;
 use App\Models\Educational\RoomManagement\Room;
-use App\Models\Educational\Teacher;
-use App\Models\Educational\TimeSlot;
 use Inertia\Inertia;
 
 
@@ -62,15 +59,21 @@ class TimetableController extends Controller
     // 🔹 Private helper to check if sufficient filters are provided
     private function hasSufficientFilters(Request $request): bool
     {
-        return $request->filled([
+        // លក្ខខណ្ឌទី ១: មើលតាមថ្នាក់ (ត្រូវមានគ្រប់ Group ដូចជា ជំនាញ ឆ្នាំ ឆមាស វេន...)
+        $isClassView = $request->filled([
             'major_degree_level_id',
             'academic_years_id',
             'generation_id',
-            // 'major_id',
             'semester_id',
             'shift_id',
             'year_level',
         ]);
+
+        // លក្ខខណ្ឌទី ២: មើលតាមគ្រូ ឬ បន្ទប់ (គ្រាន់តែមាន ឆ្នាំសិក្សា + ឆមាស + គ្រូ/បន្ទប់)
+        $isResourceView = $request->filled(['academic_years_id', 'semester_id'])
+            && ($request->filled('teacher_id') || $request->filled('room_id'));
+
+        return $isClassView || $isResourceView;
     }
 
 
@@ -115,11 +118,7 @@ class TimetableController extends Controller
         $timeSlots = TimeSlot::orderBy('session_time_start')
             ->when(
                 $request->shift_id,
-                fn($q, $v) => $q->where('shift_id', $v)
-            )
-
-
-            ->get()
+                fn($q, $v) => $q->where('shift_id', $v))->get()
             ->map(function ($ts) {
                 return [
                     'id' => $ts->id,
@@ -132,10 +131,6 @@ class TimetableController extends Controller
 
         if ($this->hasSufficientFilters($request)) {
 
-
-
-
-
             $Query = Timetable::with([
                 'majorDegreeLevel',
                 // 'major:id,name',
@@ -144,9 +139,7 @@ class TimetableController extends Controller
                     'subject:id,name',
                     'timeSlot',
                 ]);
-
             $timetables = $this->applyFilters($Query, $request)->get();
-
             foreach ($timeSlots as $ts) {
                     $timeKey = $ts['session_time_start'] . ' - ' . $ts['session_time_end'];
                     // Initialize row if not exists
@@ -166,29 +159,20 @@ class TimetableController extends Controller
 
 }
  
-        // Send everything to Vue
         return Inertia::render('Educational/timetables/Index', [
             'grouped' => $grouped,
-
-
 
             'timeSlots' => $timeSlots,
             // Dropdowns
             'options'   => $options, // Pass as 'options' object
-
             'filters' => [
                 'major_id'         => $request->input('major_id', null),
                 'major_degree_level_id'         => $request->input('major_degree_level_id', null),
-
-
-
                 'academic_year_id' => $request->input('academic_years_id', null),
                 'academic_year_name' => $request->input('academic_years_id') ? AcademicYear::find($request->academic_years_id)?->name : '-',
-
                 // semmer 
                 'semester_id'      => $request->input('semester_id', null),
                 'semester_name' => $request->input('semester_id') ? Semester::find($request->semester_id)?->name : '-',
-
 
                 // វេនសិក្សារ
                 'shift_id'         => $request->input('shift_id', null),
@@ -200,7 +184,6 @@ class TimetableController extends Controller
 
                 // ឆ្នាំ
                 'year_level'       => $request->input('year_level', null),
-
                 // other 
                 'subject_id'       => $request->input('subject_id', null),
                 'teacher_id'       => $request->input('teacher_id', null),
@@ -216,30 +199,14 @@ class TimetableController extends Controller
 
 
 
+    
 
-
-
-
-
-
-
-
-
-
-
-
-   
 
 
 
 
     public function Pdf(Request $request)
     {
-
-
-
-
-        // Build grid
         $grouped = [];
         $timeSlots = TimeSlot::orderBy('session_time_start')
             ->get()
@@ -254,9 +221,6 @@ class TimetableController extends Controller
             });
 
         if ($this->hasSufficientFilters($request)) {
-
-
-            // Base query
             $timetableQuery = Timetable::with([
             'teacher.userInformation',
             'room',
@@ -290,6 +254,36 @@ class TimetableController extends Controller
 }
 
 
+
+
+
+        $mpdf = new \Mpdf\Mpdf([
+            'mode' => 'utf-8',
+            'format' => 'A4-L',
+            'margin_top' => 10,
+            'margin_bottom' => 10,
+            'fontDir' => array_merge((new \Mpdf\Config\ConfigVariables())->getDefaults()['fontDir'], [
+                public_path('fonts'),
+            ]),
+            'fontdata' => (new \Mpdf\Config\FontVariables())->getDefaults()['fontdata'] + [
+                'battambang' => [
+                    'R' => 'KhmerOSbattambang.ttf',
+                    'useOTL' => 0xFF,
+                ],
+                'muol' => [
+                    'R' => 'KHMMOOL.TTF',
+                    'useOTL' => 0xFF,
+                ],
+            ],
+            'default_font' => 'battambang', // 🔥 កំណត់ឱ្យប្រើហ្វុនបាត់ដំបងជាគោល
+            'autoScriptToLang' => true,
+            'autoLangToFont' => true,
+        ]);
+
+
+        
+
+
         // 3. Load Blade
         $html = view('educational.timetable.timetable_pdf', [
             'grouped' => $grouped,
@@ -315,49 +309,15 @@ class TimetableController extends Controller
         ])->render();
 
 
-        // 4. Generate PDF
-        $mpdf = new \Mpdf\Mpdf([
-            'mode' => 'utf-8',
-            'format' => 'A4-L',
-            'margin_top' => 1,
-            'margin_bottom' => 1,
-            'margin_left' => 10,
-            'tempDir' => storage_path('app/temp'), // ជួយឲ្យ Render លឿនជាងមុន
-            'margin_right' => 10,
 
-            'autoScriptToLang' => true,
-            'autoLangToFont' => true,
-            'autoArabic' => true,
-            'useSubstitutions' => false,
-
-
-            'fontDir' => [public_path('fonts')],
-            'fontdata' => [
-                'battambang' => [
-                    'R' => 'KhmerOSbattambang.ttf',
-                    'useOTL' => 0xFF,
-                ],
-                'muol' => [
-                    'R' => 'KHMMOOL.TTF',
-                    'useOTL' => 0xFF,
-                ],
-                'siemreap' => [
-                    'R' => 'KhmerOSsiemreap.ttf',
-                    'useOTL' => 0xFF,        
-
-
-                ],
-                'tacteng' => [
-                    'R' => 'TACTENG.TTF',
-                ],
-            ],
-
-        ]);
 
         $fileName = 'timetable-' . now()->format('Ymd_His') . '.pdf';
         $mpdf->WriteHTML($html);
         return $mpdf->Output($fileName, 'I');
     }
+
+
+
 
 
 
@@ -368,9 +328,6 @@ class TimetableController extends Controller
         $data = $request->validate([
             // 'major_id'         => 'required|exists:majors,id',
             'major_degree_level_id'         => 'required|exists:major_degree_levels,id',
-
-
-
             'academic_year_id' => 'required|exists:academic_years,id',
             'time_slots_id'    => 'required|exists:time_slots,id',
             'room_id'          => 'required|exists:rooms,id',
@@ -378,7 +335,6 @@ class TimetableController extends Controller
             'semester_id'      => 'required|exists:semesters,id',
             'subject_id'       => 'required|exists:subjects,id', // គួរតែមាន Subject ផង
             'shift_id'         => 'required|exists:study_shifts,id',
-
             'batch'            => 'nullable|integer',
             'year_level'       => 'required|in:1,2,3,4',
             'generation_id'    => 'required|exists:academic_years,id',
@@ -386,7 +342,6 @@ class TimetableController extends Controller
         ]);
 
         // ២. ឆែកមើលការជាន់គ្នា (Clash Detection)
-
 
         // Case B: ឆែកបន្ទប់ (Room Busy?)
         $roomBusy = Timetable::where('time_slots_id', $data['time_slots_id'])

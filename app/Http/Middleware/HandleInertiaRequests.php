@@ -17,28 +17,34 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $user = $request->user();
+
         if ($user) {
             $user->load('userInformation', 'shop',);
-            $user->load([
-                'teacher',
-                'student'
-            ]);
-        }
+            $user->load([ 'teacher', 'student' ]); }
 
 
         return [
             ...parent::share($request),
             'csrf_token' => csrf_token(),
             'auth' => [
-                'user' => $request->user(),
-                'information' => $user ? [
-                    'id' => $user->id,
-                    'name' => $user->name,
+
+            
+                'user' => $user ? [
+                    'student'    => $user->student,
+                    'teacher'    => $user->teacher,
+
+                    'id'    => $user->id,
+                    'name'  => $user->name,
                     'email' => $user->email,
-                    'avatar' => $user->userInformation && $user->userInformation->avatar ? \Illuminate\Support\Facades\Storage::url($user->userInformation->avatar) : null,
+                    'avatar' => ($user->userInformation && $user->userInformation->avatar)
+                        ? \Illuminate\Support\Facades\Storage::url($user->userInformation->avatar)
+                        : null,
                 ] : null,
-                'permissions' => $request->user() ? $request->user()->getAllPermissions()->pluck('name')->toArray() : [],
-                'role' => $request->user() ? $request->user()->getRoleNames()->toArray() : [],
+
+
+                'permissions' => $user ? $user->getAllPermissions()->pluck('name')->toArray() : [],
+                'roles' => $user ? $user->roles()->pluck('name')->toArray() : [],
+                
             ],
 
         ];

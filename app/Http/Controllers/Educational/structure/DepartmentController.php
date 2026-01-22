@@ -16,29 +16,18 @@ class DepartmentController extends Controller
 
     public function index(Request $request)
     {
-        $user = Auth::user();
-        $schoolId = $user->teacher?->school_id;
 
-        // Faculties for filter dropdown
-        $faculties = Faculty::where('school_id', $schoolId)->get();
+        $faculties = Faculty::get();
+        $query = Department::with('faculty')->whereHas('faculty');
 
-        $query = Department::with('faculty')
-            ->whereHas('faculty', function ($q) use ($schoolId) {
-                $q->where('school_id', $schoolId);
-            });
-
-        // 🔍 Filter by faculty
         if ($request->filled('faculty_id')) {
             $query->where('faculty_id', $request->faculty_id);
         }
 
-        // 🔃 Sorting
         if ($request->filled('sort_field') && $request->filled('sort_order')) {
             $allowedSorts = ['name', 'created_at'];
 
-            $field = in_array($request->sort_field, $allowedSorts)
-                ? $request->sort_field
-                : 'created_at';
+            $field = in_array($request->sort_field, $allowedSorts) ? $request->sort_field : 'created_at';
 
             $order = $request->sort_order === 'ascend' ? 'asc' : 'desc';
 
@@ -48,9 +37,7 @@ class DepartmentController extends Controller
         }
 
         // 📄 Pagination
-        $departments = $query
-            ->paginate(10)
-            ->withQueryString();
+        $departments = $query->paginate(10)->withQueryString();
 
         return Inertia::render('Educational/Department/Index', [
             'departments' => $departments,
@@ -68,36 +55,13 @@ class DepartmentController extends Controller
     // Store new department
     public function store(Request $request)
     {
-        $user = Auth::user();
-        $schoolId = $user->teacher?->school_id;
-
-        // ✅ Validate input
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'faculty_id' => 'required|exists:faculties,id',
         ]);
-
-        // ✅ Check faculty belongs to teacher's school
-        if ($schoolId) {
-            $faculty = Faculty::where('id', $validated['faculty_id'])
-                ->where('school_id', $schoolId)
-                ->first();
-
-            if (!$faculty) {
-                return response()->json([
-                    'success' => false,
-                    'error' => 'Selected faculty does not belong to your school.'
-                ], 403);
-            }
-        }
-
         try {
-            // ✅ Create new department
             $department = Department::create($validated);
-
-            // ✅ Load faculty relation for frontend display
             $department->load('faculty');
-
             return response()->json([
                 'success' => true,
                 'message' => 'Department created successfully.',
@@ -112,40 +76,16 @@ class DepartmentController extends Controller
         }
     }
 
-
-
-
-
-    // Update department
     public function update(Request $request, Department $department)
     {
-        $user = Auth::user();
-        $schoolId = $user->teacher?->school_id;
-
-        // ✅ Validate input
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'faculty_id' => 'required|exists:faculties,id',
         ]);
 
-        // ✅ Verify faculty belongs to teacher's school
-        if ($schoolId) {
-            $faculty = Faculty::where('id', $validated['faculty_id'])
-                ->where('school_id', $schoolId)
-                ->first();
-
-            if (!$faculty) {
-                return response()->json([
-                    'success' => false,
-                    'error' => 'Selected faculty does not belong to your school.'
-                ], 403);
-            }
-        }
-
         try {
             $department->update($validated);
-            $department->load('faculty'); // include faculty relation for Vue table
-
+            $department->load('faculty');
             return response()->json([
                 'success' => true,
                 'message' => 'Department updated successfully!',
@@ -160,13 +100,10 @@ class DepartmentController extends Controller
         }
     }
 
-
-    // Delete department
     public function destroy(Department $department)
     {
         try {
             $department->delete();
-
             return response()->json([
                 'success' => true,
                 'message' => 'Department deleted successfully.',
@@ -181,14 +118,9 @@ class DepartmentController extends Controller
         }
     }
 
-
-    // 🟢 Get departments by faculty
     public function departmentsByFaculty($facultyId)
     {
-        // ទាញ departments ដែលស្ថិតក្នុង faculty នោះ
-        $departments = Department::where('faculty_id', $facultyId)
-            ->get(['id', 'name', 'faculty_id']);
-
+        $departments = Department::where('faculty_id', $facultyId)->get(['id', 'name', 'faculty_id']);
         return response()->json($departments);
     }
 }

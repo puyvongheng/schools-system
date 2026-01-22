@@ -1,45 +1,29 @@
 <!DOCTYPE html>
-<html lang="kh">
+<html lang="km">
 <head>
     <meta charset="UTF-8">
-    <style>          
-      
+    <style>
+        /* កំណត់ Font ឱ្យចំឈ្មោះក្នុង Controller */
+        body { 
+            font-family: 'battambang', sans-serif; 
+            font-size: 11px; 
+            color: #333; 
+            line-height: 1.4;
+        }
+        .muol { font-family: 'muol', serif; }
+        
+        .filter-item { display: inline-block; width: 32%; margin-bottom: 5px; }
 
-                body { font-family: 'battambang'; font-size: 12px; color: #333; line-height: 1.6; }
-    .muol { font-family: 'muol'; }
+        table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 
-    
-        .header div {
-            text-align: center;
+        th, td { 
+            border: 1px solid #77777798; 
+            padding: 6px; 
+            text-align: center; 
+            vertical-align: middle;
+            overflow: hidden;
         }
    
-        .timetable-container table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 20px;
-        }
-
-         table { width: 100%; border-collapse: collapse; }
-        th, td { border:1px solid #777; padding: 6px; text-align: center; }
-        th { background: #f0f0f0; font-weight: bold; }
-
-        table th, table td {
-            border: 1px solid #cbd5e1;
-            padding: 6px;
-            vertical-align: top;
-            font-size: 13px;
-        }
-
-        th {
-            background: #f1f5f9;
-            text-align: center;
-            font-weight: bold;
-        }
-
-        .text-danger {
-            color: red;
-        }
-
     </style>
 </head>
 <body>
@@ -53,71 +37,21 @@
         <p style="margin-top: 5px;" class="muol">សាកលវិទ្យាល័យជាតិមានជ័យ<br>ការិយាល័យសិក្សា</p>
     </div>
 
-    <div class="title-block">
-        <p style="text-align:center; font-family:muol; font-size:14px; margin-bottom:2px;line-height: 1.5  " class="muol">ព្រះរាជាណាចក្រកម្ពុជា</p>
-        <p style="text-align:center; font-family:muol; font-size:14px; margin-top:0;line-height: 1.5"class="muol">ជាតិ សាសនា ព្រះមហាក្សត្រ</p>
+    <div class="title-block"  style="text-align:center;  font-size:14px;" class="muol">
+        <p style="   margin-bottom:2px;line-height: 1.5  " >ព្រះរាជាណាចក្រកម្ពុជា</p>
+        <p style="  margin-top:0;line-height: 1.5">ជាតិ សាសនា ព្រះមហាក្សត្រ</p>
         <img width="100px" src="https://puyvongheng.github.io/img/Screenshot%202024-11-13%20105603.png" alt="">
         <br><br>
 
-     
-
-        {{-- Dynamic filter titles  tacteng--}}
-        {{-- @if(!empty($filter['semester']))
-            កាលវិភាគប្រចាំឆមាសទី {{ $filter['semester'] }}<br>
-        @endif
-
-        @if(!empty($filter['batch']))
-            ឆ្នាំទី {{ $filter['batch'] }}
-        @endif
-
-        @if(!empty($filter['teacher']))
-            សម្រាប់គ្រូ: {{ $filter['teacher'] }}<br>
-        @endif
-
-        @if(!empty($filter['room']))
-            បន្ទប់: {{ $filter['room'] }}<br>
-        @endif
-
-        @if(!empty($filter['year']))
-            ឆ្នាំសិក្សា {{ $filter['year'] }} - {{ $filter['year'] + 1 }}<br>
-        @endif
-
-        @if(!empty($filter['study_shift']))
-            វេនសិក្សា {{ $filter['study_shift'] }}
-        @endif --}}
     </div>
 </div>
 
 
-{{-- ======= FACULTY & DEPARTMENT ======== --}}
-{{-- 
-@if(!empty($faculty) && !empty($department))
-    <div style="margin-top: 5px; font-size: 14px;">
-        <div>មហាវិទ្យាល័យ: {{ $faculty }}</div>
-        <div>ដេប៉ាតេម៉ង: {{ $department }}</div>
-    </div>
-@endif --}}
-
-
-{{-- ======= MAJOR ======== --}}
-{{-- @if(count($timetables) > 0)
-    <h3 style="margin-top: 20px;">
-        ជំនាញ: {{ $timetables->first()->major->name ?? '' }}
-    </h3>
-@endif
- --}}
-{{-- <pre style="font-size:11px; background:#f8fafc; padding:10px;">
-{{ json_encode($grouped, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) }}
-</pre> --}}
-
-{{-- <pre style="font-size:11px; background:#2D82D7; padding:10px;">
-{{ json_encode($timetables, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) }}
-</pre> --}}
 
 
 @if ($filters)
 <div class="filters-info text-center">
-    <span><strong>ជំនាញ:</strong> {{ $filters['major_name'] }}</span>
+    <span><strong>ជំនាញ:</strong> {{ $filters['major_name'] }}   </span>
     <br>
     <span><strong>ឆ្នាំសិក្សា:</strong> {{ $filters['academic_year_name'] }}</span>
        <br>
@@ -128,6 +62,7 @@
     <span><strong>ជំនាន់:</strong> {{ $filters['generation_name'] }}</span>
 </div>
 @endif
+
 
 
 

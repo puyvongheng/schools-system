@@ -25,10 +25,13 @@
 </script>
 
 <template>
-    <div class="glass-card">
         <div class="card-header">
-            <h2 class="card-title">Profile Information</h2>
-            <p class="card-subtitle">Update your account's profile information and email address.</p>
+       <a-typography-title :level="3">
+            Profile Information
+        </a-typography-title>
+
+        <a-typography-text type="secondary">
+            Update your account's profile information and email address. </a-typography-text>
         </div>
 
         <a-form layout="vertical" @submit.prevent="submit" class="mt-4">
@@ -60,7 +63,7 @@
 
             <!-- Action -->
             <div class="flex items-center gap-4">
-                <a-button type="primary" html-type="submit" :loading="form.processing" size="large" class="submit-btn">
+           <a-button type="primary" html-type="submit" :loading="form.processing" size="large">
                     Save Changes
                 </a-button>
 
@@ -68,53 +71,18 @@
                     <span v-if="form.recentlySuccessful" class="text-sm text-gray-500">Saved.</span>
                 </transition>
             </div>
-        </a-form>
-    </div>
+   </a-form>
 </template>
 
 <style scoped>
 
-    /* Glass Card Style */
-    .glass-card {
-        backdrop-filter: blur(12px);
-        border-radius: 16px;
-        padding: 32px;
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
-        border: 1px solid rgba(255, 255, 255, 0.4);
-        margin-bottom: 24px;
-    }
-
-    .card-title {
-        font-size: 20px;
-        font-weight: 700;
-        color: #1f1f1f;
-        margin-bottom: 4px;
-    }
-
-    .card-subtitle {
-        font-size: 14px;
-        color: #666;
-        margin-bottom: 20px;
-    }
 
     /* Custom Input */
     :deep(.ant-input) {
-        border-radius: 8px;
-
+       /* border-radius: 8px; */
     }
 
-    :deep(.ant-input:focus) {
-        background-color: #fff;
-        border-color: #1677ff;
-    }
 
-    /* Button */
-    .submit-btn {
-        border-radius: 8px;
-        font-weight: 600;
-        padding-left: 24px;
-        padding-right: 24px;
-    }
 
     .fade-enter-active,
     .fade-leave-active {

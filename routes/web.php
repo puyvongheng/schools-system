@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Auth;
 
 
 Route::get('/dashboard/students', [\App\Http\Controllers\Dashboard\DashboardStudentController::class, 'index'])->name('dashboard.students');
-Route::get('/dashboard', [\App\Http\Controllers\Dashboard\DashboardController::class, 'index'])->middleware(['auth', 'role:Admin|Teacher'])->name('dashboard');
+Route::get('/dashboard', [\App\Http\Controllers\Dashboard\DashboardController::class, 'index'])->middleware(['auth', 'role:Admin|Teacher|Accountant'])->name('dashboard');
 
 
 
@@ -23,6 +23,7 @@ Route::get('/', function () {
     return match (true) {
         method_exists($user, 'student') && $user->student()->exists() => redirect()->route('dashboard.students'),
         method_exists($user, 'hasRole') && $user->hasRole('Admin') => redirect()->route('dashboard'),
+        method_exists($user, 'hasRole') && $user->hasRole('Accountant') => redirect('studentpayments'),
 
         // method_exists($user, 'hasRole') && $user->hasRole('Teacher') => redirect()->route('dashboard'),
         default => redirect()->route('register.index'),
@@ -76,8 +77,16 @@ Route::get('/theme/custom', fn() => Inertia::render('Theme/costom'));
 
 
 Route::middleware(['auth', 'role:Admin'])->group(function () {
-    Route::resource('brands', \App\Http\Controllers\System\BrandController::class);
+    // Route::resource('brands', \App\Http\Controllers\System\BrandController::class);
     Route::resource('payment-methods', \App\Http\Controllers\Finance\PaymentMethodController::class);
+
+    // 🔁 update status only
+    Route::patch(
+        'payment-methods/{paymentMethod}/status',
+        [\App\Http\Controllers\Finance\PaymentMethodController::class, 'updateStatus']
+    )->name('payment-methods.update-status');
+
+    
     Route::get('/sessionspage', fn() =>  Inertia::render('sessions'));
     Route::get('/sessions', [\App\Http\Controllers\SessionController::class, 'index']);
     Route::get('/sessions/{id}', [\App\Http\Controllers\SessionController::class, 'show']);
@@ -85,6 +94,12 @@ Route::middleware(['auth', 'role:Admin'])->group(function () {
     Route::delete('/sessions', [\App\Http\Controllers\SessionController::class, 'clearAll']); // optional
     Route::get('/LoginHistory', [\App\Http\Controllers\SessionController::class, 'LoginHistory']);
     Route::get('/system/control', fn() => Inertia::render('System/SystemControl'));
+
+
+
+
+
+
 
     // Load all settings
     Route::get('/system/settings', [\App\Http\Controllers\SystemController::class, 'settings']);
@@ -115,6 +130,8 @@ Route::middleware(['auth'])->group(
 
 
 
+
+
 Route::prefix('geo')->group(function () {
     Route::get('/provinces', [\App\Http\Controllers\System\CambodiaGeographyController::class, 'provinces']);
     Route::get('/districts/{province_code}', [\App\Http\Controllers\System\CambodiaGeographyController::class, 'districts']);
@@ -127,16 +144,21 @@ Route::prefix('geo')->group(function () {
 
 
 
+
+
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/wallet', [\App\Http\Controllers\Finance\WalletController::class, 'showMyWallet']);
     Route::get('/wallet/topup', [\App\Http\Controllers\Finance\WalletController::class, 'generateTopupQr']);
     Route::get('/wallet/topup/check/{md5}', [\App\Http\Controllers\Finance\WalletController::class, 'checkTopupStatus']);
     Route::get('/wallet/transactions', [\App\Http\Controllers\Finance\WalletController::class, 'showMyTransactions']);
+    Route::post('/wallet/topup/cancel', [\App\Http\Controllers\Finance\WalletController::class, 'cancelTopup']);
+
     // Admin
     Route::get('/admin/transactions', [\App\Http\Controllers\Finance\WalletController::class, 'showAllTransactions']);
     Route::get("/qr/create", [\App\Http\Controllers\Finance\PaymentController::class, "create"]);
     Route::get("/qr/status/{md5}", [\App\Http\Controllers\Finance\PaymentController::class, "check"]);
 });
+
 
 
 
@@ -155,27 +177,6 @@ Route::get('/test-notification', [\App\Http\Controllers\Notifications\Notificati
 
 
 
-
-Route::get('/chat', fn() => Inertia::render('Chat'));
-
-Route::get('/send', [\App\Http\Controllers\ChatController::class, 'send']);
-Route::middleware(['auth'])->group(function () {
-    Route::get('/messenger', [\App\Http\Controllers\Mesger\MessengerController::class, 'index'])->name('messenger.index');
-    // Private chat
-    Route::get('/messenger/open/{id}', [\App\Http\Controllers\Mesger\MessengerController::class, 'openChat']);
-    // Group chat
-    Route::post('/messenger/group/create', [\App\Http\Controllers\Mesger\MessengerController::class, 'createGroup']);
-    Route::get('/messenger/group/{id}', [\App\Http\Controllers\Mesger\MessengerController::class, 'openGroup']);
-    Route::post('/messenger/group/invite', [\App\Http\Controllers\Mesger\MessengerController::class, 'inviteToGroup']);
-    // Send message
-    Route::post('/messenger/send', [\App\Http\Controllers\Mesger\MessengerController::class, 'sendMessage']);
-    Route::post('/messenger/message/edit', [\App\Http\Controllers\Mesger\MessengerController::class, 'editMessage']);
-    Route::post('/messenger/message/delete', [\App\Http\Controllers\Mesger\MessengerController::class, 'deleteMessage']);
-    Route::post('/messenger/group/rename', [\App\Http\Controllers\Mesger\MessengerController::class, 'renameGroup']);
-    Route::post('/messenger/group/leave', [\App\Http\Controllers\Mesger\MessengerController::class, 'leaveGroup']);
-    Route::post('/messenger/group/delete', [\App\Http\Controllers\Mesger\MessengerController::class, 'deleteGroup']);
-    Route::post('/messenger/group/remove-member', [\App\Http\Controllers\Mesger\MessengerController::class, 'removeMember']);
-});
 
 
 

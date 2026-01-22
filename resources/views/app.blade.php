@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="scroll-smooth">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" >
 <head>
     @include('partials.head.meta')
     @include('partials.head.pwa')
@@ -10,7 +10,7 @@
     @include('partials.head.assets')
 </head>
 
-<body class="font-inter antialiased bg-gray-50 text-slate-900">
+<body >
     @inertia
 </body>
 </html>

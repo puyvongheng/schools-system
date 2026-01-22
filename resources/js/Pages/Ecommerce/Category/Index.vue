@@ -33,6 +33,7 @@
                         block-node
                         @drop="onDrop"
                     >
+
                         <!-- CUSTOM NODE TEMPLATE -->
                         <template #title="{ dataRef }">
                             <div class="tree-node-row">
@@ -45,7 +46,8 @@
                                     >
                                         <template #icon><file-image-outlined /></template>
                                     </a-avatar>
-                                    
+
+                                  <holder-outlined />
                                     <span class="node-name">{{ dataRef.name }}</span>
                                     
                                     <span v-if="dataRef.children && dataRef.children.length" class="count-badge">
@@ -128,10 +130,11 @@ import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
 import { ref, onMounted } from "vue";
 import axios from "axios";
 import { message } from "ant-design-vue";
-import { 
-    AppstoreOutlined, PlusOutlined, EditOutlined, DeleteOutlined, 
-    FileImageOutlined, PlusCircleOutlined 
-} from "@ant-design/icons-vue";
+    import {
+        CloudUploadOutlined, PlusCircleOutlined,
+        EditOutlined, DeleteOutlined,
+        HolderOutlined, FileImageOutlined
+    } from '@ant-design/icons-vue';
 
 // STATE
 const treeData = ref([]);
@@ -327,21 +330,21 @@ const deleteCategory = (id) => {
 /* 🌲 TREE ROW STYLING */
 .tree-card { border-radius: 8px; overflow: hidden; }
 
-:deep(.ant-tree-node-content-wrapper) {
-    width: 100%; /* Make row full width */
-    height: auto !important; /* Allow variable height */
-    padding: 8px 0;
-    transition: background 0.2s;
-    border-bottom: 1px solid #f9f9f9;
-}
-:deep(.ant-tree-node-content-wrapper:hover) {
-    background-color: #f0f7ff;
-}
-:deep(.ant-tree-treenode) {
-    width: 100%;
-    padding-bottom: 2px;
+  :deep(.ant-tree-node-content-wrapper) {
+       width: 100%;
+
+        padding: 8px;
+        border: 1px solid wheat;
+
+
+
+
+
+
+  
 }
 
+ 
 .tree-node-row {
     display: flex;
     justify-content: space-between;

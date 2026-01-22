@@ -36,18 +36,11 @@
             </a-table-column>
 
   
-
-  <!-- <a-table-column title="Status" align="center" width="80px">
-                <template #default="{ record }">
-                        {{ record.status }}
-                </template>
-         </a-table-column> -->
-
       <a-table-column title="Action" align="center">
                 <template #default="{ record }">
                     <a-space>
                         <a-tooltip title="បង់ប្រាក់ (Pay)">
-                            <a-button type="primary" shape="circle" @click.stop="$emit('pay', record.id)"
+                       <a-button type="primary" size="small" @click.stop="$emit('pay', record.id)"
                                 :disabled="parseFloat(record.remaining_balance) <= 0">
                                 <DollarOutlined />
                             </a-button>
@@ -55,7 +48,7 @@
 
                         <a-tooltip title="វិក្កយបត្រ (Invoice)">
                             <a :href="`/invoice/pdf?student_register_id=${record.id}`" target="_blank" @click.stop>
-                                <a-button shape="circle">
+                           <a-button size="small">
                                     <FilePdfOutlined />
                                 </a-button>
                             </a>
@@ -65,7 +58,7 @@
                             v-if="record.payments && record.payments.length > 0">
                             <a :href="`/invoice/pdf?student_payment_id=${record.payments[0].id}`" target="_blank"
                                 @click.stop>
-                                <a-button shape="circle" type="dashed">
+                           <a-button size="small" type="dashed">
                                     <FileTextOutlined />
                                 </a-button>
                             </a>

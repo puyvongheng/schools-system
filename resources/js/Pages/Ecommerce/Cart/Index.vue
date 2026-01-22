@@ -1,6 +1,5 @@
 <template>
-    <AuthenticatedLayout>
-        <div class="cart-wrapper" :style="{ backgroundColor: token.colorBgLayout }">
+   <AuthenticatedLayout>
             
             <div class="cart-container">
 
@@ -155,7 +154,6 @@
                 </div>
             </div>
 
-        </div>
     </AuthenticatedLayout>
 </template>
 

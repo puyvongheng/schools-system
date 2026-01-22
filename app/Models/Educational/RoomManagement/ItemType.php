@@ -5,7 +5,10 @@ use Illuminate\Database\Eloquent\Model;
 
 class ItemType extends Model
 {
-    protected $fillable = ['name', 'icon'];
+    protected $fillable = [
+        'name', 
+        'icon'
+        ];
 
     public function items()
     {

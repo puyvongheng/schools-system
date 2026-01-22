@@ -26,15 +26,7 @@ class KhqrPayment extends Model
         'used' => 'boolean'
     ];
 
-    //--------------------------
-    // Relationships
-    //--------------------------
 
-    // Link to Order (nullable)
-    // public function order()
-    // {
-    //     return $this->belongsTo(Order::class);
-    // }
 
     // Link to User (payer)
     public function user()
@@ -42,9 +34,6 @@ class KhqrPayment extends Model
         return $this->belongsTo(User::class);
     }
 
-    //--------------------------
-    // Helpers
-    //--------------------------
 
     public function isExpired()
     {

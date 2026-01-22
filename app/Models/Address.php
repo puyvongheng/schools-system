@@ -11,24 +11,13 @@ class Address extends Model
     protected $fillable = [
         'name',
         'address_line1',
-        'address_line2',
+
         'village',
         'commune',
         'district',
         'province',
 
-
-
-
         'city',
-        'state',
-        'postal_code',
         'country',
-        'is_default',
     ];
-
-    public function systemSetting()
-    {
-        return $this->belongsTo(SystemSetting::class);
-    }
 }

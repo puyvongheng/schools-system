@@ -1,161 +1,150 @@
 <template>
-    <AuthenticatedLayout header-title="Student Grading">
+    <AuthenticatedLayout header-title="បញ្ចូលពិន្ទុសិស្ស (Student Grading)">
+        <a-card class="mb-4 shadow-sm" :bordered="false">
+            <a-form layout="vertical">
+                <a-row :gutter="[16, 0]">
+                    <a-col :xs="24" :sm="12" :md="4">
+                        <a-form-item label="ឆ្នាំសិក្សា (Academic Year)" required>
+                            <a-select v-model:value="filters.academic_year_id" class="w-full"
+                                @change="handleYearChange">
+                                <a-select-option v-for="y in dropdowns.academicYears" :key="y.id" :value="y.id">
+                                    {{ y.name }}
+                                </a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
 
-      <!-- FILTERS -->
-       <div class="mb-3">
-           <a-form layout="vertical">
-               <a-flex wrap="wrap" gap="small">
+                    <a-col :xs="24" :sm="12" :md="4">
+                        <a-form-item label="ឆមាស (Semester)">
+                            <a-select v-model:value="filters.semester_id" class="w-full" allowClear
+                                placeholder="ទាំងអស់" @change="reload">
+                                <a-select-option v-for="s in dropdowns.semesters" :key="s.id" :value="s.id">
+                                    {{ s.name }}
+                                </a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
 
-                  <!-- Academic Year -->
-                   <a-form-item label="Academic Year" required>
-                       <a-select v-model:value="filters.academic_year_id" style="width: 140px" @change="reload">
-                            <a-select-option v-for="y in academicYears" :key="y.id" :value="y.id">
-                                {{ y.name }}
-                            </a-select-option>
-                        </a-select>
-                    </a-form-item>
-                    <!-- Semester -->
-                   <a-form-item label="Semester">
-                       <a-select v-model:value="filters.semester_id" allowClear style="width: 140px" @change="reload">
-                            <a-select-option v-for="s in semesters" :key="s.id" :value="s.id">
-                                {{ s.name }}
-                            </a-select-option>
-                        </a-select>
-                    </a-form-item>
+                    <a-col :xs="24" :sm="12" :md="5">
+                        <a-form-item label="ជំនាញ/ថ្នាក់ (Major/Class)" required>
+                            <a-select v-model:value="filters.major_id" show-search class="w-full" @change="reload">
+                                <a-select-option v-for="m in dropdowns.majors" :key="m.id" :value="m.id">
+                                    {{ m.name }}
+                                </a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
 
-                    <!-- Major -->
-                   <a-form-item label="Major / Class" required>
-                       <a-select v-model:value="filters.major_id" style="width: 160px" show-search
-                            :filter-option="filterOption" @change="reload">
-                            <a-select-option v-for="m in majors" :key="m.id" :value="m.id">
-                                {{ m.name }}
-                            </a-select-option>
-                        </a-select>
-                    </a-form-item>
+                    <a-col :xs="24" :sm="12" :md="5">
+                        <a-form-item label="មុខវិជ្ជា (Subject)" required>
+                            <a-select v-model:value="filters.subject_id" show-search class="w-full" @change="reload">
+                                <a-select-option v-for="s in dropdowns.subjects" :key="s.id" :value="s.id">
+                                    {{ s.name }}
+                                </a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
 
-                    <!-- Subject -->
-                   <a-form-item label="Subject" required>
-                       <a-select v-model:value="filters.subject_id" style="width: 160px" show-search
-                            :filter-option="filterOption" @change="reload">
-                            <a-select-option v-for="s in subjects" :key="s.id" :value="s.id">
-                                {{ s.name }}
-                            </a-select-option>
-                        </a-select>
-                    </a-form-item>
-
-                    <!-- Search -->
-                   <a-form-item label="Search">
-                        <a-input v-model:value="filters.search" allowClear style="width: 200px"
-                            placeholder="Code or name" @pressEnter="reload">
-                            <template #prefix>
-                               <SearchOutlined />
-                            </template>
-                        </a-input>
-                    </a-form-item>
-
-                   <a-form-item label=" ">
-                       <a-button type="primary" :loading="isLoading" @click="reload">
-                            <FilterOutlined /> Load
-                        </a-button>
-                   </a-form-item>
-
-              </a-flex>
+                    <a-col :xs="24" :md="6">
+                        <a-form-item label="ស្វែងរកឈ្មោះ/កូដ">
+                            <a-input v-model:value="filters.search" placeholder="ស្វែងរកសិស្ស..." @pressEnter="reload"
+                                allowClear>
+                                <template #prefix>
+                                    <SearchOutlined class="text-gray-400" />
+                                </template>
+                            </a-input>
+                        </a-form-item>
+                    </a-col>
+                </a-row>
             </a-form>
-       </div>
+        </a-card>
 
-      <!-- WARNING -->
-       <a-alert v-if="!filters.academic_year_id || !filters.major_id || !filters.subject_id" type="info" show-icon
-            message="Please select Academic Year, Major, and Subject." class="my-4" />
+        <div v-if="!filters.academic_year_id || !filters.major_id || !filters.subject_id"
+            class="py-20 text-center bg-white rounded-lg border-dashed border-2 border-gray-200">
+            <a-empty description="សូមជ្រើសរើសឆ្នាំសិក្សា ជំនាញ និងមុខវិជ្ជា ដើម្បីបង្ហាញបញ្ជីសិស្ស" />
+        </div>
 
-      <!-- TABLE -->
-       <a-table v-else :dataSource="localStudents" :columns="columns" :loading="isLoading" rowKey="enrollment_id"
-            bordered :scroll="{ x: 'max-content' }">
-
-          <!-- HEADER -->
+        <a-table v-else :dataSource="localStudents" :columns="columns" :loading="isLoading" rowKey="enrollment_id"
+            bordered :pagination="false" :scroll="{ x: 'max-content', y: 700 }">
             <template #headerCell="{ column }">
-               <template v-if="column.isScore">
-                    <a-space>
-                        {{ column.title }} ({{ column.maxScore }})
-                       <a-progress type="dashboard" :percent="column.weight" :show-info="false" :size="28" />
-                    </a-space>
-               </template>
-               <template v-else>{{ column.title }}</template>
-            </template>
-            
-          <!-- BODY -->
-            <template #bodyCell="{ column, record }">
-
-               <!-- Name -->
-                <template v-if="column.dataIndex === 'name'">
-                    <pre>{{ record }}</pre>
-                    <a-space>
-                        <a-avatar :src="record.avatar ? `/storage/${record.avatar}` : undefined" />
-                        <div>
-                            <div class="font-semibold">{{ record.name }}</div>
-                            <div class="text-xs text-gray-400">{{ record.code }}</div>
-                       </div>
-                    </a-space>
-                </template>
-
-              <!-- Score -->
-                <template v-else-if="column.isScore">
-                   <a-input-number v-model:value="record[`type_${column.typeId}`].value" :min="0"
-                       :max="column.maxScore" :controls="false" style="width: 100%"
-                        @blur="handleSave(record, column.typeId)" @pressEnter="handleSave(record, column.typeId)" />
-                </template>
-
-              <!-- Total -->
-                <template v-else-if="column.dataIndex === 'total'">
-                   <div class="text-center font-semibold">
-                        {{ calculateTotal(record) }} <br />
-                        <small>#{{ record.rank }}</small>
+                <template v-if="column.isScore">
+                    <div class="text-center">
+                        <div class="font-bold">{{ column.title }}</div>
+                        <div class="text-xs text-blue-500">ពិន្ទុអតិបរមា: {{ column.maxScore }}</div>
                     </div>
                 </template>
+            </template>
 
-          </template>
+            <template #bodyCell="{ column, record }">
+                <template v-if="column.dataIndex === 'name'">
+                    <a-space>
+                        <a-avatar :src="record.avatar ? `/storage/${record.avatar}` : undefined" :size="32">
+                            {{ record.name.charAt(0) }}
+                        </a-avatar>
+                        <div>
+                            <div class="font-bold text-gray-800">{{ record.name }}</div>
+                            <div class="text-xs text-gray-400">{{ record.code }}</div>
+                        </div>
+                    </a-space>
+                </template>
+
+                <template v-else-if="column.isScore">
+                    <a-input-number v-model:value="record[`type_${column.typeId}`].value" class="w-full text-center"
+                        :min="0" :max="column.maxScore" :controls="false" placeholder="0.00"
+                        @blur="handleSave(record, column.typeId)" />
+                </template>
+
+                <template v-else-if="column.dataIndex === 'total'">
+                    <div class="text-center">
+                        <div class="text-lg font-bold text-blue-600">{{ record.total }}</div>
+                        <a-tag color="purple" class="m-0">លេខ {{ record.rank }}</a-tag>
+                    </div>
+                </template>
+            </template>
         </a-table>
-
     </AuthenticatedLayout>
 </template>
+
 <script setup>
-    import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
-    import { router } from '@inertiajs/vue3'
-    import { ref, computed, watch } from 'vue'
-    import axios from 'axios'
-    import { message } from 'ant-design-vue'
-    import { SearchOutlined, FilterOutlined } from '@ant-design/icons-vue'
+    import { ref, computed, watch } from 'vue';
+    import { router } from '@inertiajs/vue3';
+    import axios from 'axios';
+    import { message } from 'ant-design-vue';
+    import { SearchOutlined } from '@ant-design/icons-vue';
+    import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 
+    // ទទួល Props តាមរចនាសម្ព័ន្ធដែលបាន Optimize ពី Controller
     const props = defineProps({
-        students: Array,
-        scoreTypes: Array,
-        academicYears: Array,
-        semesters: Array,
-        majors: Array,
-        subjects: Array,
-        filters: Object,
-    })
+        data: Array,       // បញ្ជីសិស្ស និងពិន្ទុ
+        dropdowns: Object,  // academicYears, semesters, majors, subjects, scoreTypes
+        filters: Object,    // លក្ខខណ្ឌ Filter ចាស់ៗ
+    });
 
+    // រៀបចំ State សម្រាប់ Filter
     const filters = ref({
-        academic_year_id: props.filters.academic_year_id ?? null,
+        academic_year_id: props.filters.academic_year_id ?? props.dropdowns.academicYears[0]?.id,
         semester_id: props.filters.semester_id ?? null,
         major_id: props.filters.major_id ?? null,
         subject_id: props.filters.subject_id ?? null,
         search: props.filters.search ?? '',
-    })
+    });
 
-    const localStudents = ref([...props.students])
-    const isLoading = ref(false)
+    const localStudents = ref([...props.data]);
+    const isLoading = ref(false);
 
-    watch(() => props.students, v => localStudents.value = [...v])
+    // Update ទិន្នន័យសិស្សនៅពេល Props ប្តូរ (ក្រោយពេល Reload)
+    watch(() => props.data, (newVal) => {
+        localStudents.value = [...newVal];
+    });
 
-    /* ================= COLUMNS ================= */
+    /* ================= កំណត់ Columns នៃតារាង (Dynamic Columns) ================= */
     const columns = computed(() => {
         const cols = [
-            { title: 'Code', dataIndex: 'code', width: 100, fixed: 'left' },
-            { title: 'Student', dataIndex: 'name', width: 250, fixed: 'left' },
-        ]
+            { title: 'អត្តលេខ/ឈ្មោះសិស្ស', dataIndex: 'name', width: 280, fixed: 'left' },
+        ];
 
-        props.scoreTypes.forEach(t => {
+        // បន្ថែម Column តាមប្រភេទពិន្ទុ (Attendance, Homework, Midterm...)
+        props.dropdowns.scoreTypes.forEach(t => {
             cols.push({
                 title: t.name,
                 dataIndex: `type_${t.id}`,
@@ -163,50 +152,65 @@
                 typeId: t.id,
                 maxScore: t.max_score,
                 weight: t.weight,
-                width: 120,
+                width: 140,
                 align: 'center',
-            })
-        })
+            });
+        });
 
-        cols.push({ title: 'Total', dataIndex: 'total', width: 100, fixed: 'right', align: 'center' })
-        return cols
-    })
+        cols.push({ title: 'សរុប/ចំណាត់ថ្នាក់', dataIndex: 'total', width: 150, fixed: 'right', align: 'center' });
+        return cols;
+    });
 
-    /* ================= HELPERS ================= */
+    /* ================= មុខងារជំនួយ (Helpers) ================= */
     const reload = () => {
-        if (!filters.value.academic_year_id || !filters.value.major_id || !filters.value.subject_id) return
-        isLoading.value = true
+        // ឆែកលក្ខខណ្ឌចាំបាច់មុននឹង Load
+        if (!filters.value.academic_year_id || !filters.value.major_id || !filters.value.subject_id) return;
+
+        isLoading.value = true;
         router.get(route('educational.scores.index'), filters.value, {
             preserveState: true,
             preserveScroll: true,
+            only: ['data', 'dropdowns', 'filters'], // ទាញយកតែទិន្នន័យចាំបាច់
             onFinish: () => isLoading.value = false,
-        })
-    }
+        });
+    };
 
-    const calculateTotal = record => {
-        return Object.keys(record)
-            .filter(k => k.startsWith('type_'))
-            .reduce((sum, k) => sum + Number(record[k]?.value ?? 0), 0)
-    }
+    const handleYearChange = () => {
+        filters.value.semester_id = null; // សម្អាតឆមាសពេលប្តូរឆ្នាំសិក្សា
+        reload();
+    };
 
-    const filterOption = (input, option) =>
-        option.children[0].children.toLowerCase().includes(input.toLowerCase())
-
-    /* ================= SAVE ================= */
+    /* ================= មុខងាររក្សាទុកពិន្ទុ (Auto-Save on Blur) ================= */
     const handleSave = async (record, typeId) => {
+        const val = record[`type_${typeId}`].value;
+
         try {
-            await axios.post(route('educational.scores.upsert'), {
+            const response = await axios.post(route('educational.scores.upsert'), {
                 student_enrollment_id: record.enrollment_id,
                 subject_id: filters.value.subject_id,
                 semester_id: filters.value.semester_id,
                 score_type_id: typeId,
-                score: record[`type_${typeId}`].value,
-            })
-            message.success('Saved')
+                score: val,
+            });
+
+            if (response.data.success) {
+                message.success({ content: `រក្សាទុកពិន្ទុ ${record.name} រួចរាល់`, duration: 1 });
+                // បើចង់ឱ្យ Rank update ភ្លាមៗ បងអាចហៅ reload() នៅទីនេះ តែវានឹងធ្វើឱ្យទំព័រញាក់បន្តិច
+            }
         } catch (e) {
-            console.error(e)
-            message.error('Save failed')
+            message.error('ការរក្សាទុកពិន្ទុមានបញ្ហា សូមព្យាយាមម្តងទៀត');
         }
-    }
+    };
 </script>
 
+<style scoped>
+
+    /* លាក់ប៊ូតុងឡើងចុះរបស់ Input Number ដើម្បីឱ្យ UI ស្អាត */
+    :deep(.ant-input-number-handler-wrap) {
+        display: none;
+    }
+
+    .w-full {
+        width: 100%;
+    }
+</style>

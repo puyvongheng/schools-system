@@ -30,7 +30,6 @@ class DashboardController extends Controller
             ->selectRaw('(SELECT COUNT(*) FROM students) as totalStudents')
             ->first();
 
-        // 3. Payment Stats: ទាញទិន្នន័យលុយ និងចំនួនរង់ចាំ ក្នុង Query តែមួយ
         $paymentStats = StudentPayment::query()
             ->selectRaw("
                 SUM(CASE WHEN verify_status = 'verified' THEN amount_paid ELSE 0 END) as verified_amount,

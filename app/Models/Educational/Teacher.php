@@ -17,7 +17,6 @@ class Teacher extends Model
     protected $fillable = [
         'code',
         'user_information_id',
-        // 'school_id',
         'position',
     ];
 

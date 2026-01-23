@@ -413,7 +413,6 @@ class StudentController extends Controller
 
         $html = view('Educational.pdf.students', [
             'students' => $students,
-            'schoolName' => 'សាលារៀនខ្មែរ',
             'exportedBy' => auth()->user()->email,
             'date' => now()->format('d/m/Y'),
             'typefile' => 'pdf'

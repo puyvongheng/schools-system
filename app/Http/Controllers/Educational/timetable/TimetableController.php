@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Educational\timetable;
 
-use App\Models\Educational\{ TimeSlot,Teacher, AcademicYear, MajorDegreeLevel, Timetable, StudyShift, Semester, Subject};
+use App\Models\Educational\{ TimeSlot,Teacher, TeacherTeachingTime, AcademicYear, MajorDegreeLevel, Timetable, StudyShift, Semester, Subject};
 
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
@@ -341,7 +341,36 @@ class TimetableController extends Controller
 
         ]);
 
+
+        $hasTeachingTime = TeacherTeachingTime::where(
+            'teacher_id',
+            $data['teacher_id'])
+            ->where('time_slot_id', $data['time_slots_id'])
+            ->exists();
+
+        if (!$hasTeachingTime) {
+            return back()->withErrors([
+                'teacher_id' => 'គ្រូមិនមាន teaching time'
+            ]);
+        }
+
+
+
+        $teacherCanTeach = \DB::table('subject_teacher')
+            ->where('teacher_id', $data['teacher_id'])
+            ->where('subject_id', $data['subject_id'])
+            ->exists();
+        if (! $teacherCanTeach) {
+            return back()->withErrors([
+                'subject_id' => 'គ្រូនេះមិនត្រូវបានកំណត់ឲ្យបង្រៀនមុខវិជ្ជានេះទេ'
+            ]);
+        }
+
+
+
+
         // ២. ឆែកមើលការជាន់គ្នា (Clash Detection)
+
 
         // Case B: ឆែកបន្ទប់ (Room Busy?)
         $roomBusy = Timetable::where('time_slots_id', $data['time_slots_id'])
@@ -356,7 +385,6 @@ class TimetableController extends Controller
 
 
 
-
         // ២. Check if Teacher is busy in same slot + class context
         $teacherBusy = Timetable::where('time_slots_id', $data['time_slots_id'])
             ->where('teacher_id', $data['teacher_id'])
@@ -366,13 +394,13 @@ class TimetableController extends Controller
 
             ->exists();
         if ($teacherBusy) {
-
-            
             return back()->withErrors([
                 'teacher_id' => 'លោកគ្រូ/អ្នកគ្រូនេះ ជាប់ម៉ោងបង្រៀនហើយ!'
             ]);
         }
 
+
+        
 
         // Case C: ឆែក "ក្រុមសិស្ស" (Class Group Busy?)
         // បើ Academic Year, Semester, Year Level, និង Generation ដូចគ្នា គឺចាត់ទុកថាជាក្រុមតែមួយ

@@ -6,7 +6,6 @@
             </template>
 
             <a-row :gutter="24">
-
                 <!-- AVATAR -->
                 <a-col :xs="24" :md="6" class="text-center">
                     <template v-if="teacher.user_information?.avatar">
@@ -23,12 +22,9 @@
                 <!-- CONTENT -->
                 <a-col :xs="24" :md="18">
                     <a-tabs default-active-key="info">
-
-                        <!-- TAB: INFO -->
+                        <!-- INFO -->
                         <a-tab-pane key="info" tab="ព័ត៌មានទូទៅ">
                             <a-typography>
-
-                      
                                 <a-typography-paragraph>
                                     <strong>កូដគ្រូ:</strong> {{ teacher.code }}
                                 </a-typography-paragraph>
@@ -40,25 +36,10 @@
                                     </a-tag>
                                 </a-typography-paragraph>
 
-                                <br />
-                               <a-typography-paragraph>
-                                    <strong>ឈ្មោះពេញ (ខ្មែរ):</strong>
+                                <a-typography-paragraph>
+                                    <strong>ឈ្មោះពេញ:</strong>
                                     {{ teacher.user_information?.full_name ?? '-' }}
                                 </a-typography-paragraph>
-
-
-                                <a-typography-paragraph>
-                                    <strong>ឈ្មោះឡាតាំង:</strong>
-                                    <span
-                                        v-if="teacher.user_information?.latin_first_name || teacher.user_information?.latin_last_name">
-                                        {{ teacher.user_information?.latin_first_name ?? '' }}
-                                        {{ teacher.user_information?.latin_last_name ?? '' }}
-                                    </span>
-                                    <span v-else>-</span>
-                                </a-typography-paragraph>
-
-
-
 
                                 <a-typography-paragraph>
                                     <strong>ភេទ:</strong>
@@ -66,73 +47,95 @@
                                 </a-typography-paragraph>
 
                                 <a-typography-paragraph>
-                                    <strong>ថ្ងៃកំណើត:</strong>
-                                    {{ teacher.user_information?.dob ?? '-' }}
-                                </a-typography-paragraph>
-
-                                <a-typography-paragraph>
                                     <strong>លេខទូរស័ព្ទ:</strong>
                                     {{ teacher.user_information?.phone ?? '-' }}
                                 </a-typography-paragraph>
-
                             </a-typography>
                         </a-tab-pane>
 
-                        <!-- TAB: SUBJECTS -->
+                        <!-- SUBJECTS -->
                         <a-tab-pane key="subjects" tab="មុខវិជ្ជាបង្រៀន">
-                            <div class="py-3">
-                                <div v-if="teacher.subjects?.length" class="d-flex flex-wrap gap-2">
-                                    <a-tag v-for="sub in teacher.subjects" :key="sub.id" color="cyan" class="px-3 py-1">
-                                        {{ sub.name }}
-                                    </a-tag>
-                                </div>
-                                <a-empty v-else description="មិនមានមុខវិជ្ជាបង្រៀន" />
+                            <div class="mb-3 text-right">
+                                <a-button type="primary" @click="openAssignSubjects">
+                                    កំណត់មុខវិជ្ជា
+                                </a-button>
                             </div>
+
+                            <div v-if="teacher.subjects?.length" class="flex flex-wrap gap-2">
+                                <a-tag v-for="sub in teacher.subjects" :key="sub.id" color="cyan">
+                                    {{ sub.name }}
+                                </a-tag>
+                            </div>
+
+                            <a-empty v-else description="មិនមានមុខវិជ្ជាបង្រៀន" />
                         </a-tab-pane>
 
-                        <!-- TAB: SCHEDULE -->
+                        <!-- SCHEDULE -->
                         <a-tab-pane key="schedule" tab="កាលវិភាគបង្រៀន">
-                            <div class="py-3">
-                                <a-table :data-source="teacher.time_slots" :columns="scheduleColumns" pagination="false"
-                                    size="small" />
-                                <a-empty v-if="!teacher.time_slots?.length" description="មិនមានកាលវិភាគ" />
-                            </div>
+                            <a-table :data-source="teacher.time_slots" :columns="scheduleColumns" size="small"
+                                pagination="false" />
+                            <a-empty v-if="!teacher.time_slots?.length" description="មិនមានកាលវិភាគ" />
                         </a-tab-pane>
-
                     </a-tabs>
                 </a-col>
-
             </a-row>
         </a-card>
 
-        <!-- DRAWER -->
+        <!-- EDIT USER INFO -->
         <a-drawer v-model:open="showUserInfoDrawer" width="520">
             <UserInformationForm v-if="selectedUserInfoId" :user-information-id="selectedUserInfoId" mode="update"
-                @cancel="showUserInfoDrawer = false" @updatesuccess="updatesuccess" />
+                @cancel="showUserInfoDrawer = false" @updatesuccess="showUserInfoDrawer = false" />
         </a-drawer>
 
-        <pre>
-            {{ page }}
-        </pre>
-    
+        <!-- ASSIGN SUBJECT MODAL -->
+        <a-modal v-model:open="showAssignSubjectModal" title="កំណត់មុខវិជ្ជាបង្រៀន" width="600"
+            @ok="saveAssignedSubjects">
+            <a-list :data-source="allSubjects" bordered>
+                <template #renderItem="{ item }">
+                    <a-list-item>
+                        <template #actions>
+                            <a-switch v-model:checked="item.assigned" />
+                        </template>
+
+                        <a-list-item-meta :title="item.name" :description="item.code" />
+                    </a-list-item>
+                </template>
+            </a-list>
+        </a-modal>
+
+
+
+  
+
+
+        <TeacherTeachingForm :teacher-id="teacher.id" />
+
+
     </AuthenticatedLayout>
 </template>
 
 <script setup>
-    import { usePage } from '@inertiajs/vue3'
+    import TeacherTeachingForm
+        from '@/Pages/Educational/Teacher/TeacherTeachingForm.vue'
 
-        const page = usePage()
-
-
-    import { BookOutlined, CalendarOutlined } from '@ant-design/icons-vue';
-    import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-    import { ref, computed } from 'vue'
-
-    import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
-    import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
-    import BtnView from '@/Pages/components/buttons/BtnView.vue';
-
+    import { ref } from 'vue'
+    import axios from 'axios'
+    import { message } from 'ant-design-vue'
+    import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+    import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue'
     import UserInformationForm from '@/Pages/Educational/UserInformation/Form.vue'
+
+    const props = defineProps({
+        teacher: Object,
+
+    })
+
+
+
+
+    /* =========================
+     | USER INFO DRAWER
+     ========================= */
     const selectedUserInfoId = ref(null)
     const showUserInfoDrawer = ref(false)
 
@@ -140,37 +143,59 @@
         selectedUserInfoId.value = id
         showUserInfoDrawer.value = true
     }
-    const updatesuccess = () => {
-        showUserInfoDrawer.value = false
-        fetchTeachers()
+
+
+
+    /* =========================
+     | ASSIGN SUBJECT MODAL
+     ========================= */
+    const showAssignSubjectModal = ref(false)
+    const allSubjects = ref([])
+
+    const openAssignSubjects = async () => {
+        showAssignSubjectModal.value = true
+        const res = await axios.get(`/teachers/${props.teacher.id}/subjects`)
+        allSubjects.value = res.data.subjects
     }
 
+    const saveAssignedSubjects = async () => {
+        const subjectIds = allSubjects.value
+            .filter(s => s.assigned)
+            .map(s => s.id)
 
-    const props = defineProps({ teacher: Object });
+        try {
+            await axios.post(
+                route('teachers.assign-subjects', props.teacher.id),
+                { subject_ids: subjectIds }
+            )
+            message.success('កំណត់មុខវិជ្ជារួចរាល់')
+            showAssignSubjectModal.value = false
+            window.location.reload()
+        } catch {
+            message.error('បរាជ័យក្នុងការកំណត់មុខវិជ្ជា')
+        }
+    }
 
-    const genderMap = {
-        male: 'ប្រុស',
-        female: 'ស្រី',
-        other: 'ផ្សេងៗ',
-    };
+    /* =========================
+     | HELPERS
+     ========================= */
+    const getGenderLabel = (g) =>
+        ({ male: 'ប្រុស', female: 'ស្រី' }[g] ?? '-')
 
-    const getGenderLabel = (gender) => {
-        return genderMap[gender] ?? '-';
-    };
-    const positionMap = {
+    const getPositionLabel = (p) =>
+    ({
         teacher: 'គ្រូបង្រៀន',
         principal: 'នាយកសាលា',
         head_of_department: 'ប្រធានផ្នែក',
-    };
-
-    const getPositionLabel = (position) => {
-        return positionMap[position] ?? '-';
-    };
+    }[p] ?? '-')
 
     const scheduleColumns = [
-        { title: 'Day', dataIndex: 'day_of_week', key: 'day' },
-        { title: 'Start Time', dataIndex: 'start_time', key: 'start' },
-        { title: 'End Time', dataIndex: 'end_time', key: 'end' },
-        { title: 'Note', dataIndex: ['pivot', 'note'], key: 'note' },
-    ];
+        { title: 'ថ្ងៃ', dataIndex: 'day_of_week' },
+        { title: 'ចាប់ពី', dataIndex: 'start_time' },
+        { title: 'ដល់', dataIndex: 'end_time' },
+    ]
+
+
+
+
 </script>

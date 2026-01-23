@@ -3,6 +3,9 @@
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
+use App\Http\Controllers\Educational\Score\MajorTotalScoreController;
+use App\Http\Controllers\Educational\Score\MajorGpaController;
+
 
 
 
@@ -17,16 +20,34 @@ Route::get('/educational/scores/json', [App\Http\Controllers\Educational\Score\S
 Route::prefix('educational')->name('educational.')->middleware(['auth'])->group(function () {
     Route::get('/scores', [ScoreController::class, 'index'])->name('scores.index');
     Route::post('/scores/upsert', [ScoreController::class, 'upsert'])->name('scores.upsert');
+    Route::get('/scores/pdf', [ScoreController::class, 'pdf'])->name('scores.pdf');
+
+    Route::get(
+        '/scores/major-total',
+        [MajorTotalScoreController::class, 'index']
+    )->name('scores.major-total.index');
+
+
+    Route::get(
+        '/scores/major-total/pdf',
+        [MajorTotalScoreController::class, 'pdf']
+    )->name('scores.major-total.pdf');
+
+
+
+
+
+    // 🔥 Major GPA (Year 1–4)
+    Route::get(
+        '/scores/major-gpa',
+        [MajorGpaController::class, 'index']
+    )->name('scores.major-gpa.index');
+
+    Route::get(
+        '/scores/major-gpa/pdf',
+        [MajorGpaController::class, 'pdf']
+    )->name('scores.major-gpa.pdf');
+
 });
 
 
-// use App\Http\Controllers\Educational\Score\TranscriptController;
-
-// Route::prefix('educational')->name('educational.')->middleware(['auth'])->group(function () {
-//     // List / Rankings
-//     Route::get('/transcript', [TranscriptController::class, 'index'])->name('transcript.index');
-//     // PDF Export Route
-//     Route::get('/transcript/pdf', [TranscriptController::class, 'indexPdf'])->name('transcript.pdf');
-//     // Detail / Show
-//     Route::get('/transcript/{student_id}', [TranscriptController::class, 'show'])->name('transcript.show');
-// });

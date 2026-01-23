@@ -9,92 +9,171 @@ use App\Models\Educational\Major;
 use App\Models\Educational\Subject;
 use App\Models\Educational\AcademicYear;
 use App\Models\Educational\Semester;
+use App\Models\Educational\Timetable;
+
+use App\Models\Educational\StudyShift as Shift;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
-use Illuminate\Support\Facades\Cache;
-
 
 class ScoreController extends Controller
 {
-
     public function index(Request $request)
     {
-        // 1. FILTERS: ប្រមូលផ្តុំលក្ខខណ្ឌស្វែងរក
-        $filters = $request->only(['academic_year_id', 'semester_id', 'major_id', 'subject_id', 'search']);
+        /* =========================
+         | 1. FILTERS
+         ========================= */
+        $filters = $request->only([
+            'academic_year_id',
+            'generation_id',
+            'semester_id',
+            'major_id',
+            'subject_id',
+            'year_level',
+            'shift_id',
+            'search',
+        ]);
 
-        // 2. DROPDOWNS: ទាញយកជម្រើសសម្រាប់ UI
-        $academicYears = AcademicYear::orderBy('name', 'desc')->get(['id', 'name']);
+        /* =========================
+         | 2. DROPDOWNS
+         ========================= */
+        $academicYears = AcademicYear::orderBy('name', 'desc') ->get(['id', 'name', 'generations']);
 
-        // 🚀 Dynamic Semesters ផ្អែកលើឆ្នាំសិក្សាដែលបានរើស
-        $selectedYearId = $request->academic_year_id ?? ($academicYears->first()->id ?? null);
-        $semesters = $selectedYearId
-            ? Semester::where('academic_year_id', $selectedYearId)->get(['id', 'name', 'academic_year_id'])
-            : collect();
+        $selectedYearId = $filters['academic_year_id'] ?? $academicYears->first()?->id;
+
+
+
+        $subjects = Timetable::query()
+            ->when(
+                data_get($filters, 'academic_year_id'),
+                fn($q, $v) => $q->where('academic_year_id', $v)
+            )
+
+            ->when(data_get($filters, 'semester_id'), fn($q, $v) => $q->where('semester_id', $v))
+            ->when(data_get($filters, 'major_id'), fn($q, $v) => $q->where('major_degree_level_id', $v))
+            ->when(data_get($filters, 'year_level'), fn($q, $v) => $q->where('year_level', $v))
+            ->when(data_get($filters, 'shift_id'), fn($q, $v) => $q->where('shift_id', $v))
+
+
+
+            
+            ->with('subject:id,name')
+            ->get()
+            ->pluck('subject')
+            ->unique('id')
+            ->values();
 
         $dropdowns = [
             'academicYears' => $academicYears,
-            'semesters'     => $semesters,
+            'semesters'     => $selectedYearId
+                ? Semester::where('academic_year_id', $selectedYearId)->get(['id', 'name'])
+                : collect(),
             'majors'        => Major::get(['id', 'name']),
-            'subjects'      => Subject::get(['id', 'name']),
+
+            'subjects'      => $subjects,
+
+
+
             'scoreTypes'    => ScoreType::orderBy('id')->get(['id', 'name', 'max_score', 'weight']),
+            'shifts'        => Shift::get(['id', 'name_kh']),
         ];
 
-        // 3. DATA: ទាញយកបញ្ជីសិស្ស និងពិន្ទុ (ឆែកលក្ខខណ្ឌចាំបាច់ជាមុន)
+        /* =========================
+         | 3. DATA
+         ========================= */
         $students = [];
-        if ($request->academic_year_id && $request->major_id) {
 
-            // ទាញយក Enrollments
+        if (
+            $request->academic_year_id &&
+            $request->major_id &&
+            $request->subject_id &&
+            $request->semester_id
+        ) {
             $enrollments = DB::table('student_enrollments as se')
                 ->join('students as s', 's.id', '=', 'se.student_id')
                 ->join('user_information as ui', 'ui.id', '=', 's.user_information_id')
+
                 ->where('se.academic_year_id', $request->academic_year_id)
                 ->where('se.major_id', $request->major_id)
+
+                ->when(
+                    $request->generation_id,
+                    fn($q, $id) => $q->where('se.generation_id', $id)
+                )
+                ->when(
+                    $request->year_level,
+                    fn($q, $lvl) => $q->where('se.year_level', $lvl)
+                )
+                ->when(
+                    $request->shift_id,
+                    fn($q, $id) => $q->where('se.shift_id', $id)
+                )
                 ->when($request->search, function ($q, $search) {
-                    $q->where(fn($sub) => $sub->where('s.code', 'like', "%{$search}%")
-                        ->orWhere('ui.latin_first_name', 'like', "%{$search}%")
-                        ->orWhere('ui.latin_last_name', 'like', "%{$search}%"));
+                    $q->where(
+                        fn($sub) =>
+                        $sub->where('s.code', 'like', "%{$search}%")
+                            ->orWhere('ui.latin_first_name', 'like', "%{$search}%")
+                            ->orWhere('ui.latin_last_name', 'like', "%{$search}%")
+                    );
                 })
-                ->select(['se.id as enrollment_id', 's.code', 'ui.latin_first_name', 'ui.latin_last_name', 'ui.gender', 'ui.avatar'])
+
+                ->select([
+                    'se.id as enrollment_id',
+                    's.code',
+                    'ui.latin_first_name',
+                    'ui.latin_last_name',
+                    'ui.avatar',
+                ])
                 ->get();
 
             if ($enrollments->isNotEmpty()) {
-                // ទាញយក Scores ក្នុង Query តែមួយ
-                $scores = Score::whereIn('student_enrollment_id', $enrollments->pluck('enrollment_id'))
-                    ->when($request->subject_id, fn($q, $id) => $q->where('subject_id', $id))
-                    ->when($request->semester_id, fn($q, $id) => $q->where('semester_id', $id))
+                $scores = Score::whereIn(
+                    'student_enrollment_id',
+                    $enrollments->pluck('enrollment_id')
+                )
+                    ->where('subject_id', $request->subject_id)
+                    ->where('semester_id', $request->semester_id)
                     ->get()
                     ->groupBy('student_enrollment_id');
 
-                // រៀបចំ Rows និងគណនាចំណាត់ថ្នាក់
                 $students = $enrollments->map(function ($e) use ($scores, $dropdowns) {
                     $stScores = $scores->get($e->enrollment_id, collect());
+
                     $row = [
                         'enrollment_id' => $e->enrollment_id,
                         'code'          => $e->code,
                         'name'          => "{$e->latin_last_name} {$e->latin_first_name}",
-                        'gender'        => $e->gender,
                         'avatar'        => $e->avatar,
                     ];
 
                     $total = 0;
+
                     foreach ($dropdowns['scoreTypes'] as $type) {
-                        $scoreVal = $stScores->firstWhere('score_type_id', $type->id)?->score;
-                        $row["type_{$type->id}"] = ['value' => $scoreVal];
-                        $total += (float)$scoreVal;
+                        $val = $stScores
+                            ->firstWhere('score_type_id', $type->id)
+                            ?->score ?? 0;
+
+                        $row["type_{$type->id}"] = ['value' => $val];
+
+                        // ✅ weighted score
+                        $total += $val * ($type->weight / 100);
                     }
-                    $row['total'] = $total;
+
+                    $row['total'] = round($total, 2);
                     return $row;
                 })->sortByDesc('total')->values();
 
-                // គណនា Rank
+                // Ranking (dense rank)
                 $rank = 0;
-                $lastScore = null;
-                $students = $students->map(function ($row, $index) use (&$rank, &$lastScore) {
-                    if ($row['total'] !== $lastScore) $rank = $index + 1;
+                $last = null;
+
+                $students = $students->map(function ($row, $i) use (&$rank, &$last) {
+                    if ($row['total'] !== $last) {
+                        $rank = $i + 1;
+                    }
                     $row['rank'] = $rank;
-                    $lastScore = $row['total'];
+                    $last = $row['total'];
                     return $row;
                 });
             }
@@ -106,40 +185,170 @@ class ScoreController extends Controller
             'filters'   => $filters,
         ]);
     }
-    
 
-    /**
-     * UPSERT – Fast & Safe
-     */
     public function upsert(Request $request)
     {
         $data = $request->validate([
             'student_enrollment_id' => 'required|exists:student_enrollments,id',
-            'subject_id' => 'required|exists:subjects,id',
-            'score_type_id' => 'required|exists:score_types,id',
-            'semester_id' => 'nullable|exists:semesters,id',
-            'score' => 'nullable|numeric|min:0|max:100',
+            'subject_id'            => 'required|exists:subjects,id',
+            'score_type_id'         => 'required|exists:score_types,id',
+            'semester_id'           => 'required|exists:semesters,id',
+            'score'                 => 'nullable|numeric|min:0|max:100',
         ]);
 
-        $score = Score::updateOrCreate(
+        Score::updateOrCreate(
             [
                 'student_enrollment_id' => $data['student_enrollment_id'],
-                'subject_id' => $data['subject_id'],
-                'score_type_id' => $data['score_type_id'],
-                'retake_attempt' => 1,
+                'subject_id'            => $data['subject_id'],
+                'score_type_id'         => $data['score_type_id'],
+                'retake_attempt'        => 1,
             ],
             [
-                'semester_id' => $data['semester_id'],
-                'score' => $data['score'],
-                'teacher_id' => Auth::user()->teacher_id ?? null,
+                'semester_id'   => $data['semester_id'],
+                'score'         => $data['score'],
+                'teacher_id'    => Auth::user()->teacher_id ?? null,
                 'created_by_id' => Auth::id(),
             ]
         );
 
-        return response()->json([
-            'success' => true,
-            'score_id' => $score->id,
-            'value' => $score->score,
-        ]);
+        return response()->json(['success' => true]);
     }
+
+
+
+
+    public function pdf(Request $request)
+    {
+        // ១. ទាញទិន្នន័យ Filters ដូចក្នុង index
+        $filters = $request->only(['academic_year_id', 'generation_id', 'semester_id', 'major_id', 'subject_id', 'year_level', 'shift_id', 'search']);
+
+        // ២. ទាញយកទិន្នន័យចាំបាច់សម្រាប់ Header របាយការណ៍
+        $major = Major::find($request->major_id);
+        $subject = Subject::find($request->subject_id);
+        $semester = Semester::find($request->semester_id);
+        $scoreTypes = ScoreType::orderBy('id')->get(['id', 'name', 'weight']);
+
+        $academicYear = AcademicYear::find($request->academic_year_id);
+        $generation   = AcademicYear::find($request->generation_id);
+        $shift        = Shift::find($request->shift_id);
+
+        $teacher = Auth::user()?->teacher;
+
+
+
+        // ៣. Query ទាញសិស្ស និងពិន្ទុ (ប្រើ Logic ដូចក្នុង index បេះបិទ)
+        $enrollments = DB::table('student_enrollments as se')
+            ->join('students as s', 's.id', '=', 'se.student_id')
+            ->join('user_information as ui', 'ui.id', '=', 's.user_information_id')
+            ->where('se.academic_year_id', $request->academic_year_id)
+            ->where('se.major_id', $request->major_id)
+            ->when($request->generation_id, fn($q, $id) => $q->where('se.generation_id', $id))
+            ->when($request->year_level, fn($q, $lvl) => $q->where('se.year_level', $lvl))
+            ->when($request->shift_id, fn($q, $id) => $q->where('se.shift_id', $id))
+            ->select(['se.id as enrollment_id', 's.code', 'ui.latin_first_name', 'ui.latin_last_name', 'ui.gender'])
+            ->get();
+
+        $scores = Score::whereIn('student_enrollment_id', $enrollments->pluck('enrollment_id'))
+            ->where('subject_id', $request->subject_id)
+            ->where('semester_id', $request->semester_id)
+            ->get()
+            ->groupBy('student_enrollment_id');
+
+        $students = $enrollments->map(function ($e) use ($scores, $scoreTypes) {
+            $stScores = $scores->get($e->enrollment_id, collect());
+            $row = [
+                'code' => $e->code,
+                'name' => "{$e->latin_last_name} {$e->latin_first_name}",
+                'gender' => $e->gender == 'M' ? 'ប្រុស' : 'ស្រី',
+            ];
+
+            $total = 0;
+            foreach ($scoreTypes as $type) {
+                $val = $stScores->firstWhere('score_type_id', $type->id)?->score ?? 0;
+                $row["type_{$type->id}"] = $val;
+                $total += $val * ($type->weight / 100);
+            }
+            $row['total'] = round($total, 2);
+            return $row;
+        })->sortByDesc('total')->values();
+
+        // គណនា Rank
+        $rank = 0;
+        $last = null;
+        $students = $students->map(function ($row, $i) use (&$rank, &$last) {
+            if ($row['total'] !== $last) $rank = $i + 1;
+            $row['rank'] = $rank;
+            $last = $row['total'];
+            return $row;
+        });
+
+        // ៤. បង្កើត PDF ជាមួយ mPDF
+        $html = view('Educational.pdf.scores', [
+            'students'      => $students,
+
+            'teacher'   => $teacher,
+
+            'major'         => $major,
+            'subject'       => $subject,
+            'semester'      => $semester,
+            'academicYear'  => $academicYear,
+            'generation'    => $generation,
+            'shift'         => $shift,
+            'yearLevel'     => $request->year_level,
+            'scoreTypes'    => $scoreTypes,
+            'date'          => now()->format('d/m/Y'),
+        ])->render();
+        $mpdf = new \Mpdf\Mpdf([
+            'mode' => 'utf-8',
+            'format' => 'A4-L',  // Landscape A4
+            // 'default_font' => 'siemreap',  // Good for default text
+
+            'margin_top' => 35,      // space for header
+            'margin_bottom' => 20,   // space for footer
+
+
+            'autoScriptToLang' => true,
+            'autoLangToFont' => true,
+            'autoArabic' => true,
+            'useSubstitutions' => false,
+
+            'fontDir' => [public_path('fonts')],
+            'fontdata' => [
+                'battambang' => [
+                    'R' => 'KhmerOSbattambang.ttf',
+                    'useOTL' => 0xFF,
+                ],
+                'Kantumruy_Pro' => [
+                    'R' => 'Kantumruy_Pro/static/KantumruyPro-Regular.ttf',
+                    'useOTL' => 0xFF,
+                ],
+                'muol' => [
+                    'R' => 'KHMMOOL.TTF',
+                    'useOTL' => 0xFF,
+                ],
+                'siemreap' => [
+                    'R' => 'KhmerOSsiemreap.ttf',
+                    'useOTL' => 0xFF,
+                ],
+                'tacteng' => [
+                    'R' => 'TACTENG.TTF',
+                ],
+            ],
+
+
+        ]);
+
+        $mpdf->dpi = 300;
+
+        $mpdf->SetFontSize(12);
+
+
+        $mpdf->SetFooter('ទំព័រ {PAGENO} នៃ {nbpg} || កាលបរិច្ឆេទ៖ {DATE j-m-Y}');
+        $mpdf->WriteHTML($html);
+
+
+        return $mpdf->Output('student_scores.pdf', 'I');
+    }
+
+
 }

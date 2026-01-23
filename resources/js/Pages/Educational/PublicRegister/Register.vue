@@ -230,6 +230,9 @@
             }
         }
     }
+
+    import Ai from '@/Pages/Educational/PublicRegister/AI.vue'
+
 </script>
 
 
@@ -238,6 +241,7 @@
 <template>
     <Master>
 
+        <Ai/>
         
         <div style="min-height: 100vh; padding-top:100px;     display: flex;">
 

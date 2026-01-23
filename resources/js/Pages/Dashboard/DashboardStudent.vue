@@ -163,11 +163,9 @@
    <AuthenticatedLayout>
 
 
-    <!-- <pre>
-        {{ timetables }}
-    </pre> -->
+ 
 
-    
+  
       <a-flex vertical gap="middle">
             <a-alert message="ការចុះឈ្មោះមិនទាន់រួចរាល់" v-if="latestEnrollment?.payments?.length === 0"
                 description="សូមបង់ប្រាក់ថ្លៃសិក្សាដើម្បីបញ្ចប់ការចុះឈ្មោះសម្រាប់ឆមាសថ្មី។" type="warning" show-icon>
@@ -186,6 +184,35 @@
         
 
             <a-row :gutter="[16,16]">
+
+                <a-col :xs="24" :lg="24" class="mt-4">
+                    <a-card title="លទ្ធផលសិក្សាតាមមុខវិជ្ជា" :bordered="false" class="shadow-sm">
+                        <a-row :gutter="[16, 16]">
+                            <a-col v-for="subject in data.all_subjects" :key="subject.id" :xs="24" :sm="12" :md="8"
+                                :lg="6">
+                                <a-card size="small" :bordered="true" class="subject-card">
+                                    <a-flex justify="space-between" align="center">
+                                        <a-flex vertical>
+                                            <a-typography-text type="secondary"
+                                                style="font-size: 12px;">មុខវិជ្ជា</a-typography-text>
+                                            <a-typography-text strong>{{ subject.name }}</a-typography-text>
+                                        </a-flex>
+                                        <a-flex vertical align="end">
+                                            <a-typography-text type="secondary"
+                                                style="font-size: 12px;">ពិន្ទុ</a-typography-text>
+                                            <a-tag
+                                                :color="subject.score ? (parseFloat(subject.score) >= 50 ? 'blue' : 'red') : 'default'">
+                                                {{ subject.score ? parseFloat(subject.score).toFixed(2) : 'មិនទាន់មាន'
+                                                }}
+                                            </a-tag>
+                                        </a-flex>
+                                    </a-flex>
+                                </a-card>
+                            </a-col>
+                        </a-row>
+                    </a-card>
+                </a-col>
+
 
 
               <a-col :xs="{ span: 24, order: 1 }" :lg="{ span: 12, order: 1 }">
@@ -351,47 +378,7 @@
                     </a-card>
             </a-col>
 
-            <!-- <a-card title="កាលវិភាគថ្ងៃនេះ" :bordered="true">
-
-
-                <template #extra>
-
-                    <a type="button" target="_blank" :href="`/timetables/pdf?major_id=${latestEnrollment.major_id}&academic_years_id=${latestEnrollment.academic_year_id}&generation_id=${latestEnrollment.generation_id}&shift_id=${latestEnrollment.shift_id}&semester_id=${semesters.id}&year_level=${latestEnrollment.year_level}
-                              ` ">
-
-                        <a-button type="primary">
-                            📄 Open timetable PDF
-                        </a-button>
-
-                </a>
-
-            </template>
-                <a-flex vertical gap="small">
-                    <a-card v-for="(item, index) in timetables" :key="index" :bordered="false"
-                        :body-style="{ padding: '16px' }" style="border-radius: 12px;">
-                        <a-flex align="center" gap="middle">
-                            <a-avatar shape="square"
-                                style="background-color: #e6f7ff; color: #1677ff; font-weight: bold;">
-                                {{ index + 1 }}
-                            </a-avatar>
-                            <a-flex vertical>
-                         <a-typography-text strong>{{ item.subject.name }} </a-typography-text>
-                                {{ item.teacher.full_name }}
-                                <a-typography-text type="secondary" style="font-size: 12px;">
-                             {{ item.time_slot.session_time_start }} {{ item.time_slot.session_time_end }} • {{
-                                        item.room.name }}
-                                </a-typography-text>
-
-                                <a-typography-text type="secondary" style="font-size: 12px;">
-                                    {{ item.time_slot.session_day }}
-                                </a-typography-text>
-                            </a-flex>
-                        </a-flex>
-                    </a-card>
-                </a-flex>
-      </a-card> -->
-
-          <!-- <pre>{{ timetables }}</pre> -->
+        
 
           
    <a-col :xs="{ span: 24, order: 3 }" :lg="{ span: 12, order: 2 }">

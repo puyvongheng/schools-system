@@ -7,9 +7,10 @@ use App\Http\Controllers\Controller;
 use App\Models\{User};
 use Illuminate\Http\Request;        
 use Illuminate\Validation\Rule;
-use App\Models\Educational\{Subject, Teacher};
+use App\Models\Educational\{Subject, Teacher, TimeSlot};
 use Illuminate\Support\Facades\{DB, Log, Hash};
 use Inertia\Inertia;
+
 
 
 class TeacherController extends Controller
@@ -54,6 +55,7 @@ class TeacherController extends Controller
             'filters' => $request->only(['search']), // Pass filters back to Vue
         ]);
     }
+
 
     public function apiTeacherSubjects($teacherId)
     {
@@ -139,7 +141,9 @@ class TeacherController extends Controller
             // 'school'
         ])->findOrFail($id);
         return Inertia::render('Educational/Teacher/Show', [
-            'teacher' => $teacher
+            'teacher' => $teacher,
+            'timeSlots' => TimeSlot::with('shift')->get(),
+
         ]);
     }
 
@@ -268,30 +272,29 @@ class TeacherController extends Controller
 
 
 
+    public function assignSubjects(Request $request, $id)
+    {
+        $teacher = Teacher::findOrFail($id);
 
-public function assignSubjects(Request $request, $id)
-{
-    $teacher = Teacher::findOrFail($id);
-
-    $validated = $request->validate([
-        'subject_ids' => 'array',
-        'subject_ids.*' => 'exists:subjects,id',
-    ]);
+        $validated = $request->validate([
+            'subject_ids' => 'nullable|array',
+            'subject_ids.*' => 'exists:subjects,id',
+        ]);
 
         try {
-        $teacher->subjects()->sync($validated['subject_ids'] ?? []);
+            $teacher->subjects()->sync($validated['subject_ids'] ?? []);
 
-            return response()->json([
-            'success' => true,
-            'message' => 'Subjects assigned successfully',
-            'assigned_subject_ids' => $teacher->subjects()->pluck('id'),
-        ]);
+            return redirect()
+                ->back()
+                ->with('success', 'កំណត់មុខវិជ្ជារួចរាល់');
         } catch (\Exception $e) {
-        return response()->json([
-            'success' => false,
-            'message' => 'Failed to assign subjects',
-        ], 500);
+            return redirect()
+                ->back()
+                ->withErrors(['error' => 'បរាជ័យក្នុងការកំណត់មុខវិជ្ជា']);
+        }
     }
-}
+
+
+
 
 }

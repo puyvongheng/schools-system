@@ -12,7 +12,10 @@ use App\Models\Educational\{Student, AcademicYear,
     MajorPricing,
     StudentRegister,
     StudentEducation,
-    StudentDocument
+    StudentDocument,
+    Major,
+    DegreeLevel,
+    StudyShift
 };
 use App\Models\{Address, UserInformation};
 use App\Models\Educational\{StudentParent, StudentEnrollment, StudentPayment};
@@ -85,11 +88,9 @@ class AdminApplicantController extends Controller
                 'user:id,email',
             ]);
 
-            
         if ($request->filled('details')) {
             $query->with('details');
         }
-
 
         // 2. ហៅ Function Filter ដាច់ដោយឡែក
         $this->applyFilters($query, $request);
@@ -99,8 +100,20 @@ class AdminApplicantController extends Controller
             ->paginate($request->per_page ?? 10)
             ->withQueryString();
 
+
+        $dropdowns = [
+            'academicYears' => AcademicYear::orderBy('name')->get(['id', 'name','generations']),
+            'majors' => Major::orderBy('name')->get(['id', 'name']),
+            'degreeLevels' => DegreeLevel::orderBy('name')->get(['id', 'name']),
+            'shifts' => StudyShift::orderBy('name_en')->get(['id', 'name_kh as name']),
+        ];
+
+
+
         return Inertia::render('Educational/Admin/ApplicantList', [
             'applicants' => $applicants,
+            'dropdowns' => $dropdowns,
+       
             'filters' => $request->only([
                 'search',
                 'status',

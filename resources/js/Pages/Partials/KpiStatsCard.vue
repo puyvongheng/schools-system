@@ -6,15 +6,19 @@
                     <div>
                         <p class="kpi-label" :style="{ color: token.colorTextDescription }">{{ title }}</p>
                         <h2 class="kpi-value" :style="{ color: token.colorTextHeading }">{{ value }}</h2>
-                     
-                        <!-- <span v-if="diff" class="kpi-diff"
-                            :class="props.diff && props.diff.includes('+') ? 'text-green' : 'text-red'">
+                        
+                        <span v-if="diff" class="kpi-diff"
+                            :class="diff.includes('+') ? 'text-green' : 'text-red'">
                             {{ diff }}
-                        </span> -->
-
+                        </span>
                     </div>
-                    <div class="kpi-icon-box" :style="{ background: iconBg }">
-                        <component :is="icon" class="kpi-icon-svg" />
+
+                    <div class="kpi-icon-box icon-animate" :style="{ background: iconBg }">
+                        
+                        <div v-if="customSvg" v-html="customSvg" class="custom-svg-wrapper"></div>
+
+                        <component v-else :is="icon" class="kpi-icon-svg" />
+                        
                     </div>
                 </div>
             </a-skeleton>
@@ -30,7 +34,8 @@
     defineProps({
         title: String,
         value: [String, Number],
-        icon: Object,
+        icon: Object,       // Standard Ant Design Icon
+        customSvg: String,  // NEW: Raw SVG String
         iconBg: String,
         diff: {
             type: String,
@@ -39,7 +44,6 @@
         loading: {
             type: Boolean,
             default: false,
-            
         },
         cardStyle: Object
     })
@@ -64,14 +68,6 @@
         margin: 0;
     }
 
-    .kpi-diff {
-        font-size: 12px;
-        font-weight: 600;
-        padding: 2px 8px;
-        border-radius: 6px;
-        background: rgba(0, 0, 0, 0.05);
-    }
-
     .kpi-icon-box {
         width: 52px;
         height: 52px;
@@ -80,18 +76,49 @@
         align-items: center;
         justify-content: center;
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        transition: all 0.3s ease;
     }
 
+    /* Standard Ant Icon Size */
     .kpi-icon-svg {
         font-size: 24px;
         color: #fff;
     }
 
-    .text-green {
-        color: #52c41a;
+    /* Custom SVG Sizing to fit the box */
+    .custom-svg-wrapper :deep(svg) {
+        width: 24px;
+        height: 24px;
+        fill: #fff; /* Force white color if SVG doesn't have it */
     }
 
-    .text-red {
-        color: #ff4d4f;
+    /* --- ANIMATION SECTIONS --- */
+    
+    /* Animation 1: Floating Effect (Continuous) */
+    @keyframes float {
+        0% { transform: translateY(0px); }
+        50% { transform: translateY(-4px); }
+        100% { transform: translateY(0px); }
+    }
+
+    /* Animation 2: Pulse Effect (Subtle zoom) */
+    @keyframes pulse-glow {
+        0% { transform: scale(1); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); }
+        50% { transform: scale(1.05); box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2); }
+        100% { transform: scale(1); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); }
+    }
+
+    /* Apply the animation here */
+    .icon-animate {
+        /* Choose one of the animations below */
+        animation: float 3s ease-in-out infinite;
+        
+        /* OR use this for pulse: */
+        /* animation: pulse-glow 3s infinite; */
+    }
+
+    /* Hover Effect */
+    .kpi-card:hover .kpi-icon-box {
+        transform: scale(1.1) rotate(5deg);
     }
 </style>

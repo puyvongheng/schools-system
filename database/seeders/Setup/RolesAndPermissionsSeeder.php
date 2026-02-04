@@ -33,6 +33,7 @@ class RolesAndPermissionsSeeder extends Seeder
 
 
                 'studentstatus'=> ['view', 'create', 'edit', 'delete'],
+                'timetables'=> ['view', 'create', 'edit', 'delete'],    
 
 
                 'studentpaymentsverifystatus' => ['view', 'create', 'edit', 'delete'],

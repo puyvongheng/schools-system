@@ -147,18 +147,18 @@
   <a-layout class="bg-transparent" style="height: calc(100vh - 64px);">
       <!-- 2. Glass Sidebar (Desktop) -->
       <a-layout-sider v-if="!isMobile && props.show_sider_desktop" v-model:collapsed="collapsed" :width="260"
-        :collapsed-width="80" class="glass-sider  " :trigger="null" collapsible>
+        :collapsed-width="70" class="glass-sider  " :trigger="null" collapsible>
         <!-- <hader :collapsed="collapsed" style="width: 100%; " /> -->
         <!-- Menu Area -->
 
 
         <div 
-        :style="{
-          height: '55px',
-         background: `linear-gradient(
-  135deg,
-  ${token.colorPrimary}cc
-)`
+              :style="{
+                height: '55px',
+              background: `linear-gradient(
+        135deg,
+        ${token.colorPrimary}cc
+      )`
 
         }"
         >
@@ -243,6 +243,43 @@
 </template>
 
 <style scoped>
+
+/* :deep(.ant-menu-inline-collapsed > .ant-menu-item),
+:deep(.ant-menu-inline-collapsed > .ant-menu-submenu > .ant-menu-submenu-title) {
+width: 40px !important;
+padding-inline: 0 !important;
+}
+
+
+:deep(.ant-menu-inline-collapsed > .ant-menu-item:hover) {
+padding-inline: 0 !important;
+} */
+
+
+
+
+
+
+
+
+
+/* ១. លុបចោលការគណនា padding របស់ Ant Design (Override the default padding calculation) */
+:deep(.ant-menu-inline-collapsed > .ant-menu-item),
+
+:deep(.ant-menu-inline-collapsed > .ant-menu-submenu > .ant-menu-submenu-title) {
+    padding-inline:  calc(50% - 20px) !important; /* លុបចោល calc(30% - 8px) */
+    align-items: center !important;
+
+
+}
+
+
+
+/* 
+:deep(.ant-menu-item-selected) {
+background-color: rgb(255, 200, 0) !important;
+}
+ */
 
 
 
@@ -334,10 +371,6 @@
     padding-top: 10px;
   }
 
-/* Sidebar Footer / Toggle */
-  .sider-footer {
-   padding: 5px;
-  }
 
 .collapse-trigger {
     cursor: pointer;
@@ -348,9 +381,7 @@
    border-radius: 12px;
   }
 
-.collapse-trigger:hover {
-   background: rgb(187, 187, 187);
-  }
+
 
 /* --- 3. Main Content Glass Sheet --- */
   .main-content-wrapper {
@@ -368,6 +399,7 @@
     display: flex;
     flex-direction: column;
   }
+  
 
 .content-body {
     flex: 1;
@@ -388,32 +420,10 @@
    background: rgba(0, 0, 0, 0.397);
   }
 
-/* --- 5. Transitions --- */
 
 
 
 
-/* --- 6. Ant Design Menu Overrides for Glass Effect --- */
- :deep(.ant-menu) {
-   border-inline-end: none !important;
 
-  }
-
-
-:deep(.ant-menu-item),
- :deep(.ant-menu-submenu-title) {}
-
-
-:deep(.ant-menu-item-selected) {
-   /* background: linear-gradient(90deg, #7B00FFDF 0%, rgb(2, 209, 241) 100%) !important;
-    color: #ffffff;
-    border-bottom: 3px solid #1890ff; */
-  }
-
-  .drawer-content {
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-  }
 
 </style>

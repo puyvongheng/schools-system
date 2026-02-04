@@ -3,12 +3,16 @@
     import { router, Link , usePage } from '@inertiajs/vue3'
 
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
-    import {
-        SearchOutlined,
-        UserOutlined,
-        CalendarOutlined,
-        PrinterOutlined
-    } from '@ant-design/icons-vue'
+import {
+  SearchOutlined,
+  UserOutlined,
+  CalendarOutlined,
+  PrinterOutlined,
+  FileTextOutlined,
+  CheckCircleOutlined,
+  WalletOutlined
+} from '@ant-design/icons-vue'
+
     import dayjs from 'dayjs'
 
     const props = defineProps({
@@ -98,48 +102,83 @@ import BtnView from '@/Pages/components/buttons/BtnView.vue'
 
 <template>
     <AuthenticatedLayout header-title="Student Payments Management">
-        <div class="p-6 bg-gray-50 min-h-screen">
+        
 
-            <a-row :gutter="[16, 16]" class="mb-6">
-                <a-col :xs="24" :sm="8">
-                   <div class="p-6 rounded-2xl bg-blue-600 text-white shadow-lg">
-                        <div class="text-xs uppercase opacity-80 font-bold">Total Due</div>
-                        <div class="text-2xl font-black mt-1">{{ formatNumber(summary.total_due) }}</div>
-                    </div>
-                </a-col>
-                <a-col :xs="24" :sm="8">
-                   <div class="p-6 rounded-2xl bg-green-500 text-white shadow-lg">
-                        <div class="text-xs uppercase opacity-80 font-bold">Total Paid</div>
-                        <div class="text-2xl font-black mt-1">{{ formatNumber(summary.total_paid) }}</div>
-                    </div>
-                </a-col>
-                <a-col :xs="24" :sm="8">
-                   <div class="p-6 rounded-2xl bg-red-500 text-white shadow-lg">
-                        <div class="text-xs uppercase opacity-80 font-bold">Total Balance</div>
-                        <div class="text-2xl font-black mt-1">{{ formatNumber(summary.total_balance) }}</div>
-                    </div>
-                </a-col>
-            </a-row>
+                <a-row :gutter="[16, 16]" class="mb-6">
+                    <!-- Total Due -->
+                    <a-col :xs="24" :sm="8">
+                    <a-card >
+                        <a-statistic 
+                        title="Total Due" 
+                        :value="summary.total_due" 
+                        :precision="2" 
+                        :value-style="{ color: '#2563eb', fontWeight: '800' }"
+                        >
+                        <template #prefix>
+                            <file-text-outlined class="p-2 bg-blue-50 rounded-lg text-blue-600 mr-2 text-xl" />
+                        </template>
+                        </a-statistic>
+                    </a-card>
+                    </a-col>
 
-            <a-card :bordered="false" class="mb-6 rounded-2xl shadow-sm">
-                <a-space :size="[12, 16]" wrap>
+                    <!-- Total Paid -->
+                    <a-col :xs="24" :sm="8">
+                    <a-card>
+                        <a-statistic 
+                        title="Total Paid" 
+                        :value="summary.total_paid" 
+                        :precision="2"
+                        :value-style="{ color: '#16a34a', fontWeight: '800' }"
+                        >
+                        <template #prefix>
+                            <check-circle-outlined class="p-2 bg-green-50 rounded-lg text-green-600 mr-2 text-xl" />
+                        </template>
+                        </a-statistic>
+                    </a-card>
+                    </a-col>
+
+                    <!-- Total Balance -->
+                    <a-col :xs="24" :sm="8">
+                    <a-card  >
+                        <a-statistic 
+                        title="Total Balance" 
+                        :value="summary.total_balance" 
+                        :precision="2"
+                        :value-style="{ color: '#dc2626', fontWeight: '800' }"
+                        >
+                        <template #prefix>
+                            <wallet-outlined class="p-2 bg-red-50 rounded-lg text-red-600 mr-2 text-xl" />
+                        </template>
+                        </a-statistic>
+                    </a-card>
+                    </a-col>
+                </a-row>
+
+                
 
 
+        <a-form layout="inline" class="mb-3 mt-3">
+            <a-row :gutter="[16, 16]">
+
+                <a-col :xs="24" :sm="8"  :lg="6" >    
                    <a-input v-model:value="state.filters.search" placeholder="Search Code/Name..." class="w-64"
                         allow-clear @pressEnter="handleSearch">
                         <template #prefix>
                             <SearchOutlined class="text-gray-400" />
                         </template>
                     </a-input>
+                    </a-col>
 
-
+                    <a-col :xs="24" :sm="8"  :lg="6" >
                     <a-select v-model:value="state.filters.payment_status" placeholder="Payment Status" class="w-40"
                         allow-clear @change="handleSearch">
                         <a-select-option value="paid">Paid</a-select-option>
                         <a-select-option value="partial">Partial</a-select-option>
                        <a-select-option value="pending">Pending</a-select-option>
                     </a-select>
+                    </a-col>
 
+                    <a-col :xs="24" :sm="8" :lg="6" >
                     <a-select v-model:value="state.filters.verify_status" placeholder="Payment Status" class="w-40"
                         allow-clear @change="handleSearch">
                         <a-select-option value="pending">pending
@@ -147,16 +186,28 @@ import BtnView from '@/Pages/components/buttons/BtnView.vue'
                         <a-select-option value="verified">verified</a-select-option>
                         <a-select-option value="rejected">rejected</a-select-option>
                     </a-select>
+                    </a-col>
+
+                    <a-col :xs="24" :sm="8"  :lg="6" >
+                  <a-range-picker v-model:value="state.filters.dates" @change="handleSearch" />
+
+
+                  </a-col>
+
+                      <!-- <a-col :xs="24" :sm="8" :md="6" :lg="3" >
+                                    <a-button type="primary" @click="handleSearch">Filter</a-button>
+
+                        </a-col> -->
+
+
+                  </a-row>
+
+                </a-form>
+                <br>
+
 
                 
 
-                  <a-range-picker v-model:value="state.filters.dates" @change="handleSearch" />
-
-                  <a-button type="primary" @click="handleSearch">Filter</a-button>
-                </a-space>
-            </a-card>
-
-            <a-card :bordered="false" class="rounded-2xl shadow-sm overflow-hidden">
                 <a-table :data-source="payments.data" bordered :pagination="{
                     current: payments.current_page,
                     total: payments.total,
@@ -266,7 +317,5 @@ import BtnView from '@/Pages/components/buttons/BtnView.vue'
                         </template>
                    </a-table-column>
                 </a-table>
-            </a-card>
-        </div>
    </AuthenticatedLayout>
 </template>

@@ -1,6 +1,5 @@
 <template>
-
-
+    
     <slot v-if="allowed"></slot>
 </template>
 

@@ -83,6 +83,41 @@ class TimetableController extends Controller
     public function index(Request $request)
     {
 
+        //  promission check
+        $user = auth()->user();
+
+        $teachers = [];
+
+
+      if ($user->can('create_timetables')) {    
+      $teachers = Teacher::with('userInformation:id,first_name,last_name')
+        ->get()
+        ->map(fn ($t) => [
+            'id' => $t->id,
+            'name' => $t->userInformation->first_name . ' ' . $t->userInformation->last_name,
+        ]);
+      }else{
+        $teacher_id = $user->teacher->id ?? null;
+
+
+        if ($teacher_id) {
+
+        $teachers = Teacher::with('userInformation:id,first_name,last_name')
+        ->where('id', $teacher_id)
+        ->get()
+        ->map(fn ($t) => [
+            'id' => $t->id,
+            'name' => $t->userInformation->first_name . ' ' . $t->userInformation->last_name,
+        ]);
+        }else{
+            $teachers = [];
+        }
+
+      } 
+
+
+
+
 
         // 4. Dropdown Options (Compact)
         $options = [
@@ -93,21 +128,23 @@ class TimetableController extends Controller
             ])
                 ->get(['id', 'major_id', 'degree_level_id']),
 
-            'teachers' => Teacher::with('userInformation:id,first_name,last_name')->get()->map(fn($t) => [
-                'id' => $t->id,
-                'name' => $t->userInformation->first_name . ' ' . $t->userInformation->last_name,
-            ]),
+        
+            'teachers' => $teachers,
+            
+
             'rooms'     => Room::select('id', 'name')->get(),
             'academic_years' => AcademicYear::latest('id')->get(['id', 'name', 'generations']),
             // 'generations' => Generation::latest('id')->get(['id', 'name']),
             'shifts' => StudyShift::select('id', 'name_kh')->get(),
             'subjects' => Subject::select('id', 'name')->get(),
+
         ];
-        // get id year
+
         $selectedAcademicYearId = $request->input('academic_years_id');
         if (!$selectedAcademicYearId) { // if not id usedlst id
             $selectedAcademicYearId = AcademicYear::latest('id')->value('id');
         }
+
 
         // options semesters fillter find semester have yaer id if not  
         $options['semesters'] = Semester::where('academic_year_id', $selectedAcademicYearId)->select('id', 'name')->get();
@@ -158,6 +195,8 @@ class TimetableController extends Controller
                 }
 
 }
+
+
  
         return Inertia::render('Educational/timetables/Index', [
             'grouped' => $grouped,
@@ -341,7 +380,7 @@ class TimetableController extends Controller
 
         ]);
 
-
+        # ឆែក គ្រូមិនមាន ម៉ោងបង្រៀន
         $hasTeachingTime = TeacherTeachingTime::where(
             'teacher_id',
             $data['teacher_id'])
@@ -355,6 +394,7 @@ class TimetableController extends Controller
         }
 
 
+        # ឆែក គ្រូមិនមាន មុខវិជ្ជានេះ
 
         $teacherCanTeach = \DB::table('subject_teacher')
             ->where('teacher_id', $data['teacher_id'])
@@ -368,11 +408,7 @@ class TimetableController extends Controller
 
 
 
-
-        // ២. ឆែកមើលការជាន់គ្នា (Clash Detection)
-
-
-        // Case B: ឆែកបន្ទប់ (Room Busy?)
+        # ឆែក បន្ទប់មាន គេរៀន
         $roomBusy = Timetable::where('time_slots_id', $data['time_slots_id'])
             ->where('academic_year_id', $data['academic_year_id'])
             ->where('semester_id', $data['semester_id'])
@@ -384,8 +420,7 @@ class TimetableController extends Controller
         }
 
 
-
-        // ២. Check if Teacher is busy in same slot + class context
+        # ឆែក គ្រូមិនមាន ម៉ោងបង្រៀន
         $teacherBusy = Timetable::where('time_slots_id', $data['time_slots_id'])
             ->where('teacher_id', $data['teacher_id'])
             ->where('academic_year_id', $data['academic_year_id'])
@@ -402,8 +437,7 @@ class TimetableController extends Controller
 
         
 
-        // Case C: ឆែក "ក្រុមសិស្ស" (Class Group Busy?)
-        // បើ Academic Year, Semester, Year Level, និង Generation ដូចគ្នា គឺចាត់ទុកថាជាក្រុមតែមួយ
+        # ឆែក ក្រុមសិស្សមិនមាន ម៉ោងបង្រៀន
         $classBusy = Timetable::where('time_slots_id', $data['time_slots_id'])
             ->where('academic_year_id', $data['academic_year_id'])
             ->where('semester_id',      $data['semester_id'])

@@ -18,14 +18,26 @@
 
             <!-- Right side: Actions -->
             <a-space :size="[8, 8]" wrap>
-                <Theme v-if="!isMobile" />
-                <Locale v-if="!isMobile" />
+                
+       <div v-if="!isMobile" class="switch-row">
+  <Locale />
+  <Theme />
+</div>
+
+
                 <NotificationBell />
                 <Usermenu />
             </a-space>
         </a-flex>
     </a-layout-header>
 </template>
+<style>
+.switch-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+</style>
 
 <script setup>
     import { ref, computed } from 'vue'

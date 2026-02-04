@@ -13,11 +13,11 @@ return new class extends Migration
     {
         Schema::create('payment_methods', function (Blueprint $table) {
             $table->id();
-            $table->string('name');            // Name: Cash, Credit Card, PayPal…
-            $table->string('icon')->nullable(); // optional icon
-            $table->string('slug')->unique();  // URL-friendly: cash, credit_card, paypal
-            $table->text('description')->nullable(); // Optional description
-            $table->enum('status', ['active', 'inactive'])->default('active');
+            $table->string('name')->comment('ឈ្មោះ');          
+            $table->string('icon')->nullable()->comment('រូបតំណាង'); 
+            $table->string('slug')->unique()->comment('ស្លាក'); 
+            $table->text('description')->nullable()->comment('សារ'); 
+            $table->enum('status', ['active', 'inactive'])->default('active')->comment('ស្ថានភាព');
             $table->timestamps();
         });
     }

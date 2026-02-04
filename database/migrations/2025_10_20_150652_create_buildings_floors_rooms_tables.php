@@ -17,31 +17,32 @@ return new class extends Migration
         // -------------------
         Schema::create('buildings', function (Blueprint $table) {
             $table->id();
-            $table->string('name'); // e.g., "Building A"
+            $table->string('name')->comment('ឈ្មោះអគារ');
             $table->foreignId('school_id')->nullable()->constrained('schools')->nullOnDelete();
-            $table->integer('floors')->default(1); // number of floors
+            $table->integer('floors')->default(1)->comment('ចំនួនជាន់');
             $table->timestamps();
         });
         Schema::create('floors', function (Blueprint $table) {
             $table->id();
             $table->foreignId('building_id')->constrained('buildings')->onDelete('cascade');
-            $table->string('name'); // e.g., "Floor 1"
-            $table->integer('floor_number'); // 1,2,3...
-            $table->integer('width')->default(10); // optional grid width
-            $table->integer('height')->default(12); // optional grid height
+            $table->string('name')->comment('ឈ្មោះជាន់');
+            $table->integer('floor_number')->comment('លេខជាន់');
+            $table->integer('width')->default(10)->comment('ទទឹង');
+            $table->integer('height')->default(12)->comment('កម្ពស់');
             $table->timestamps();
         });
+
         if (!Schema::hasTable('rooms')) {
             Schema::create('rooms', function (Blueprint $table) {
                 $table->id();
-                $table->string('name'); // "Room 101"
+                $table->string('name')->comment('ឈ្មោះបន្ទប់');
                 $table->foreignId('floor_id')->constrained('floors')->onDelete('cascade');
                 // Room dimensions for design canvas
-                $table->integer('x')->nullable(); // position in floor layout
-                $table->integer('y')->nullable();
-                $table->integer('width')->default(3); // room width in grid
-                $table->integer('height')->default(3); // room height in grid
-                $table->text('extra')->nullable(); // JSON for notes, background color, etc.
+                $table->integer('x')->nullable()->comment('ទីតាំង X');
+                $table->integer('y')->nullable()->comment('ទីតាំង Y');
+                $table->integer('width')->default(3)->comment('ទទឹង');
+                $table->integer('height')->default(3)->comment('កម្ពស់');
+                $table->text('extra')->nullable()->comment('ព័ត៌មានបន្ថែម');
                 $table->timestamps();
             });
         }
@@ -52,22 +53,22 @@ return new class extends Migration
 
         Schema::create('item_types', function (Blueprint $table) {
             $table->id();
-            $table->string('name'); // desk, long_table, computer, air_conditioner, chair, etc.
-            $table->string('icon')->nullable(); // optional icon or image for UI
+            $table->string('name')->comment('ឈ្មោះប្រភេទ');
+            $table->string('icon')->nullable()->comment('រូបតំណាង');
             $table->timestamps();
         });
         Schema::create('room_items', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('room_id')->constrained('rooms')->onDelete('cascade'); // Room this item belongs to
-            $table->foreignId('item_type_id')->constrained('item_types')->onDelete('restrict'); // type of item (desk, chair, etc.)
-            $table->string('code')->nullable(); // optional: A1, B2, etc.  
-            $table->integer('x')->nullable(); // X position in grid or pixels
-            $table->integer('y')->nullable(); // Y position in grid or pixels
-            $table->integer('width')->default(1); // width in grid units
-            $table->integer('height')->default(1); // height in grid units
-            $table->integer('rotation')->default(0); // rotation in degrees (0, 90, 180, 270)
-            $table->boolean('is_occupied')->default(false); // only relevant for desks
-            $table->text('extra')->nullable(); // JSON for extra info: color, material, notes
+            $table->foreignId('room_id')->constrained('rooms')->onDelete('cascade'); 
+            $table->foreignId('item_type_id')->constrained('item_types')->onDelete('restrict'); 
+            $table->string('code')->nullable()->comment('លេខកូដ'); 
+            $table->integer('x')->nullable()->comment('ទីតាំង X'); 
+            $table->integer('y')->nullable()->comment('ទីតាំង Y'); 
+            $table->integer('width')->default(1)->comment('ទទឹង'); 
+            $table->integer('height')->default(1)->comment('កម្ពស់'); 
+            $table->integer('rotation')->default(0)->comment('បង្វិល'); 
+            $table->boolean('is_occupied')->default(false)->comment('ស្ថានភាព'); 
+            $table->text('extra')->nullable()->comment('ព័ត៌មានបន្ថែម'); 
             $table->timestamps();
         });
     }

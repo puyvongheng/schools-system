@@ -6,48 +6,12 @@
                <div class="row h-100">
 
  
-                <!-- ========== SIDEBAR ========== -->
-                   <div class="col-2 explorer-sidebar">
-
-                      <a-button @click="goRoot">
-
-
-
-
-
-
-
-
-
-
-
-
-
-  
-                        📁 Academic Years
-                       </a-button>
-
-
-
-
-
-
-
-
-
-
-
-
-
-  
-                </div>
-
                 <!-- ========== CONTENT ========== -->
                 <div class="col-10 explorer-content">
 
                     <!-- TOOLBAR -->
                     <div class="explorer-toolbar">
-                           <a-page-header title="Student Explorer" @back="goBack"
+                           <a-page-header title="" @back="goBack"
                                 :back-icon="breadcrumb.length === 0 ? null : undefined">
                                 <!-- EXTRA ACTIONS -->
 
@@ -62,7 +26,8 @@
                                             @click="goToBreadcrumb(index)" style="cursor: pointer">
                                             {{ b.label }}
                                        </a-breadcrumb-item>
-                                    </a-breadcrumb>
+
+                                        </a-breadcrumb>
 
 
                                 </template>
@@ -120,7 +85,7 @@
                        <a-table v-if="students.length" :dataSource="students" :rowKey="record => record.id" bordered
                             size="middle">
                             <!-- Avatar -->
-                            <a-table-column title="Avatar" width="80">
+                            <a-table-column title="Avatar" >
                                 <template #default="{ record }">
                                     <a-avatar :src="record.avatar" :size="48">
                                         👩‍🎓
@@ -146,7 +111,7 @@
                             </a-table-column>
 
                           <!-- Actions -->
-                            <a-table-column title="Actions" width="200">
+                            <a-table-column title="Actions">
                                 <template #default>
                                     <a-button type="primary" size="small" :href="`/timetables/pdf
                     ?major_id=${filters?.major}
@@ -162,11 +127,7 @@
                         </a-table>
 
                      
-<!-- 
-                    <pre>
 
-{{ props }}
-</pre>  -->
 
                 </div>
             </div>

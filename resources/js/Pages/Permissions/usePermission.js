@@ -25,6 +25,7 @@ export function usePermission() {
             return normalize(roleName)
         })
     })
+    
 
     /**
      * Check if user has permission

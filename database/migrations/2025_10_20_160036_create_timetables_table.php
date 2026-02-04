@@ -14,12 +14,13 @@ return new class extends Migration
         // timetables  ot carate 
 
 
+
         Schema::create('major_curriculum', function (Blueprint $table) {
             $table->id();
             $table->foreignId('generation_id')->nullable()->constrained('academic_years')->nullOnDelete()->comment('ជំនាន់សិក្សា (ឧ. ជំនាន់ទី១៦)');
             $table->foreignId('academic_year_id')->nullable()->constrained('academic_years')->nullOnDelete()->comment('ឆ្នាំសិក្សា ឧ. 2024-2025');
             $table->foreignId('semester_id')->nullable()->constrained('semesters')->nullOnDelete()->comment('ឧ. Semester 1, Term 2 ឬ ឆមាសទី១');
-            $table->unsignedTinyInteger('year_level');   // 1–8
+            $table->unsignedTinyInteger('year_level')->comment('ឆ្នាំសិក្សា (1–4)');  
 
             $table->foreignId('major_degree_level_id')->constrained('major_degree_levels')->onDelete('cascade');
             $table->foreignId('major_id')->constrained('majors')->cascadeOnDelete();
@@ -89,6 +90,7 @@ return new class extends Migration
         // );
 
 
+        //ម៉ោងសិក្សា
         Schema::create('time_slots', function (Blueprint $table) {
             $table->id()->comment('លេខសម្គាល់ម៉ោងសិក្សា (Primary Key)');
             $table->foreignId('shift_id')->nullable()->constrained('study_shifts')->nullOnDelete()->comment('វេនសិក្សា ឧ. ព្រឹក / ល្ងាច / យប់');
@@ -105,6 +107,7 @@ return new class extends Migration
             $table->timestamps();
         });
 
+        //ម៉ោងដែលគ្រូអាចបង្រៀនបាន
         Schema::create('teacher_teaching_time', function (Blueprint $table) {
             $table->id();
             $table->foreignId('teacher_id')->constrained()->onDelete('cascade');
@@ -114,6 +117,8 @@ return new class extends Migration
         });
 
 
+
+        //កាវិភាគ
 
         Schema::create('timetables', function (Blueprint $table) {
             $table->id()->comment('លេខសម្គាល់តារាងម៉ោងសិក្សា (Primary Key)');
@@ -142,6 +147,8 @@ return new class extends Migration
 
 
 
+        //កាជូនដំណឹង
+
         Schema::create('announcements', function (Blueprint $table) {
             $table->id();
 
@@ -168,9 +175,6 @@ return new class extends Migration
         Schema::dropIfExists('time_slots');
         Schema::dropIfExists('timetables');
         Schema::dropIfExists('timetable_sessions');
-
-
-
 
         Schema::enableForeignKeyConstraints();
 

@@ -571,7 +571,6 @@
         position: relative;
         display: grid;
         gap: 2px;
-        background: #f8fafc;
         --cell-size: 56px;
         width: max-content;
         user-select: none;
@@ -581,7 +580,6 @@
     .cell {
         width: var(--cell-size);
         height: var(--cell-size);
-        background: #fff;
         border: 1px dashed #eef2f7;
         display: flex;
         align-items: flex-start;
@@ -636,7 +634,6 @@
 
     .context-menu {
         position: fixed;
-        background: white;
         border: 1px solid #e2e8f0;
         border-radius: 4px;
         box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);

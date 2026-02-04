@@ -1,32 +1,115 @@
 <template>
     <AuthenticatedLayout :header-title="t('nav.teachers') || 'Teacher Management'">
 
-      <div class="mb-3">
-            <a-flex  align="center" gap="middle" wrap="wrap">
+        <div class="mb-3">
+            <a-form layout="vertical">
+                <a-row :gutter="16">
+                    <!-- Search Input -->
+                    <a-col :xs="24" :sm="24" :md="12" :lg="6">
+                        <a-form-item label="Search Teacher">
+                            <a-input 
+                                v-model:value="filters.search" 
+                                :placeholder="t('search_teacher') || 'Search Name, Code...'"
+                                allow-clear 
+                                @change="handleSearch"
+                            >
+                                <template #prefix>
+                                    <SearchOutlined />
+                                </template>
+                            </a-input>
+                        </a-form-item>
+                    </a-col>
 
-                <div style="flex: 1; min-width: 250px; max-width: 400px;">
-                    <a-input v-model:value="searchQuery" :placeholder="t('search_teacher') || 'Search Name, Code...'"
-                        allow-clear @change="handleSearch">
-                    </a-input>
-                </div>
-                <a-space>
-                    <a-popconfirm v-if="selectedRowKeys.length > 0"
-                        :title="`លុបគ្រូទាំង ${selectedRowKeys.length} នាក់នេះមែនទេ?`" @confirm="handleBulkDelete">
-                        <a-button type="primary" danger>
-                            <DeleteOutlined /> លុបដែលបានរើស ({{ selectedRowKeys.length }})
-                        </a-button>
-                    </a-popconfirm>
+                    <!-- Filter Subject -->
+                    <a-col :xs="24" :sm="24" :md="12" :lg="6">
+                        <a-form-item label="Filter Subject">
+                            <a-select 
+                                v-model:value="filters.subject_id" 
+                                allow-clear 
+                                placeholder="Select subject"
+                                @change="handleFilterChange"
+                            >
+                                <a-select-option v-for="s in allSubjects" :key="s.id" :value="s.id">
+                                    {{ s.name }}
+                                </a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
 
-                    <a-button type="primary" @click="openAddModal1">
-                        <PlusOutlined /> Add Teacher
-                    </a-button>
-                </a-space>
+                    <!-- Filter Position -->
+                    <a-col :xs="24" :sm="24" :md="12" :lg="6">
+                        <a-form-item label="Filter Position">
+                            <a-select 
+                                v-model:value="filters.position" 
+                                allow-clear 
+                                placeholder="Select position"
+                                @change="handleFilterChange"
+                            >
+                                <a-select-option value="teacher">Teacher</a-select-option>
+                                <a-select-option value="principal">Principal</a-select-option>
+                                <a-select-option value="head_of_department">Head of Dept</a-select-option>
+                                <a-select-option value="vice_principal">Vice Principal</a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
 
-                <TeacherFormModal v-model:open="isModalOpen" :teacher-data="editingTeacher" />
-            </a-flex>
-       </div>
+                    <!-- Buttons Row -->
+              
 
-            <a-table 
+
+                     <a-col :xs="24" :sm="24" :md="12" :lg="3">
+                        <a-form-item :label=" ' ' ">
+                            <BtnCreate @click="openAddModal" title="Add Teacher" />
+                        </a-form-item>
+
+                        </a-col>
+
+                              <a-col :xs="24" :sm="24" :md="12" :lg="3">
+                   
+                    <a-form-item :label="' ' ">
+                            <a-popconfirm 
+                                v-if="selectedRowKeys.length > 0"
+                                :title="`Delete ${selectedRowKeys.length} selected teachers?`" 
+                                @confirm="handleBulkDelete"
+                            >
+                                <BtnDelete title="Delete Selected" />
+                            </a-popconfirm>
+                        </a-form-item>
+                    </a-col>
+
+
+
+                </a-row>
+            </a-form>
+        </div>
+
+
+
+
+        
+        <div class="filters-info text-center" >
+            <a-flex>  
+
+         
+
+                  <a-flex-item >   
+                    <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">មុខវិជ្ជា:</span>
+
+                    {{ selectedNames?.subject_name || 'All Subjects' }}
+                </a-flex-item>
+
+                <a-flex-item >   
+                    <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">តួនាទី:</span>
+
+                    {{ filters.position || 'All Positions' }}
+                </a-flex-item>
+
+
+           </a-flex>
+        </div> 
+
+        <!-- Table -->
+        <a-table 
             :row-selection="rowSelection" 
             :data-source="teachers.data" 
             :columns="columns" 
@@ -34,328 +117,354 @@
             size="small"
             bordered
             :scroll="{ x: 'max-content' }"
-              :pagination="paginationConfig" 
-                :loading="isLoading" @change="handleTableChange">
+            :pagination="paginationConfig" 
+            :loading="isLoading" 
+            @change="handleTableChange"
+        >
+            <!-- Avatar Column -->
+            <template #bodyCell="{ column, record }">
+                <template v-if="column.key === 'avatar'">
+                    <a-image 
+                        v-if="record.user_information?.avatar"
+                        :src="`/storage/${record.user_information.avatar}`"
+                        :width="46" 
+                        style="border-radius: 4px; aspect-ratio: 1/1; object-fit: cover;"
+                    />
+                    <a-avatar 
+                        v-else 
+                        shape="square" 
+                        :size="46" 
+                        style="background-color: #1890ff"
+                    >
+                        {{ record.user_information?.first_name?.charAt(0).toUpperCase() }}
+                    </a-avatar>
+                </template>
 
+                <!-- Name Column -->
+                <template v-if="column.key === 'name'">
+                    <a-typography-text strong>
+                        {{ record.user_information?.last_name }} {{ record.user_information?.first_name }}
+                    </a-typography-text>
+                    <div style="font-size: 12px; color: #888;">{{ record.code }}</div>
+                </template>
 
+                <!-- Gender Column -->
+                <template v-if="column.key === 'gender'">
+                   <span style="text-transform: capitalize;">{{ record.user_information?.gender }}</span>
+                </template>
 
+                 <!-- Position Column -->
+                <template v-if="column.key === 'position'">
+                   <a-tag color="blue">{{ record.position?.replace(/_/g, ' ') }}</a-tag>
+                </template>
 
-                                <a-table-column title="រូបតំណាង " key="avatar">
-                                    <template #default="{ record }">
-                                        <a-image v-if="record.user_information?.avatar"
-                                            :src="record.user_information?.avatar ? `/storage/${record.user_information.avatar}` : null"
-                                            :width="46" :height="46" style="border-radius: 30%; object-fit: cover; aspect-ratio: 1/1;">
-                                        </a-image>
-                                        <a-avatar v-if="!record.user_information?.avatar
-                                        " :size="46"
-                                            :src="record.user_information?.avatar ? `/storage/${record.user_information.avatar}` : null"
-                                            shape="square">
-                                            <template #icon>
-                                                {{ record.user_information?.first_name?.charAt(0) }}
-                                            </template>
-                                        </a-avatar>
-                                    </template>
-                                </a-table-column>
-                                <a-table-column title="code" key="code">
-                                <template #default="{ record }">
-                                              {{ record.code }}
-                                       
+                <!-- Role/Account Column -->
+                <template v-if="column.key === 'role'">
+                    <div v-if="record.user_information?.user">
+                        <div>{{ record.user_information?.user?.email }}</div>
+                        <a-space :size="[0, 4]" wrap style="margin-top: 4px;">
+                            <a-tag 
+                                v-for="role in record.user_information.user.roles" 
+                                :key="role.id"
+                                :color="role.name === 'Super-Admin' ? 'red' : 'green'" 
+                            >
+                                {{ role.name }}
+                            </a-tag>
+                        </a-space>
+                    </div>
+                    <div v-else>
+                         <a-button type="dashed" size="small" @click="openLoginModal(record)">
+                            <UserAddOutlined /> Create Login
+                        </a-button>
+                    </div>
+                </template>
 
-                                </template>
-                            </a-table-column>
+                <!-- Contact Column -->
+                <template v-if="column.key === 'contact'">
+                    <div v-if="record.user_information?.phone">
+                    {{ record.user_information.phone }}
+                    </div>
+                </template>
 
-                            <a-table-column title="gender" key="gender">
-                            <template #default="{ record }">
-                                    {{ record.user_information.gender }}
-                    
+                <!-- Actions Column -->
+                <template v-if="column.key === 'actions'">
+                    <a-space>
+                        <a-tooltip title="Assign Subjects">
+                            <a-button type="default" size="small" @click="openSubjectModal(record)">
+                                <BookOutlined />
+                            </a-button>
+                        </a-tooltip>
 
-                            </template>
-                            </a-table-column>
+                        <a-tooltip title="Edit User Information">
+                            <BtnEdit @click="openEditUserInformation(record.user_information?.id)" title="Edit Info" />
+                        </a-tooltip>
 
-                            
+                        <a-tooltip title="Edit Teacher">
+                            <BtnEdit @click="openEditModal(record)" title="Edit Teacher" />
+                        </a-tooltip>
 
+                        <a-tooltip title="View Teacher">
+                            <Link :href="`/teachers/${record.id}`">
+                                <BtnView />
+                            </Link>
+                        </a-tooltip>
 
-                                <a-table-column title="name" key="name" :sorter="true">
-                                        <template #default="{ record }">
-                                                    <a-typography-text strong class="cursor-pointer" >
-                                                        {{ record.user_information?.last_name }} {{
-                                                            record.user_information?.first_name }}
-                                                    </a-typography-text>
-                                        </template>
-                                </a-table-column>
+                        <a-popconfirm 
+                            title="Delete this teacher?" 
+                            ok-text="Yes" 
+                            cancel-text="No" 
+                            @confirm="deleteTeacher(record.id)"
+                        >
+                            <BtnDelete />
+                        </a-popconfirm>
+                    </a-space>
+                </template>
+            </template>
+        </a-table>
 
+        <!-- Modals -->
+        <TeacherFormModal 
+            v-model:open="isModalOpen" 
+            :teacher-data="editingTeacher" 
+        />
+        
 
+        <TeacherLoginModal 
+            :open="showLoginModal" 
+            :teacher="selectedTeacher" 
+            @close="showLoginModal = false"
+            @success="refreshData" 
+        />
+        
+        <SubjectModal 
+            :open="showSubjectModal" 
+            :teacherId="selectedTeacher?.id" 
+            @close="showSubjectModal = false"
+            @success="refreshData" 
+        />
 
-                                <a-table-column title="Position" key="position" >
-                                    <template #default="{ record }">
-                                            {{ record.position.replace('_', ' ') }}
-
-                                   
-
-                                    </template>
-                                </a-table-column>
-
-                                <a-table-column title="Role" key="role">
-                                <template #default="{ record }">
-                        {{ record.user_information?.user?.email ?? '-' }}
-                   <br>
-                                    <a-space v-if="record.user_information?.user?.roles?.length" wrap :size="[0, 4]">
-                                        <a-tag v-for="role in record.user_information.user.roles" :key="role.id"
-                                            :color="role.name === 'Super-Admin' ? 'red' : 'blue'" class="text-uppercase"
-                                            style="font-weight: 500;">
-                                            {{ role.name }}
-                                        </a-tag>
-                                    </a-space>
-
-                                    <span v-else class="text-muted" style="font-size: 11px;">
-                                        No Role
-                                    </span>
-                                </template>
-                            </a-table-column>
-
-                                <a-table-column key="contact">
-                                <template #title>
-                                 <PhoneOutlined /> Contact
-                                </template>
-
-                                    <template #default="{ record }">
-                                        <a-space direction="vertical" :size="0">
-                                            <span v-if="record.user_information?.phone">
-                                              {{ record.user_information.phone }}
-                                            </span>
-                                            <span v-if="record.user_information?.email" class="text-muted small">
-                                                {{ record.user_information.email }}
-                                            </span>
-                                        </a-space>
-                                    </template>
-                                </a-table-column>
-
-                                <a-table-column title="គណនី" key="status">
-                                    <template #default="{ record }">
-                                        <div v-if="record.user_information?.user">
-                                            <a-tag color="success">
-                                                <template #icon>
-                                                    <CheckCircleOutlined />
-                                                </template>
-                                                គណនី
-                                            </a-tag>
-
-                                        </div>
-                                        <a-button v-else type="dashed" size="small" @click="openLoginModal1(record)">
-                                            <UserAddOutlined /> Create Login
-                                        </a-button>
-                                    </template>
-                                </a-table-column>
-
-                                <a-table-column title="Actions" key="actions">
-                                    <template #default="{ record }">
-                                        <a-space>
-                                            <a-tooltip title="Assign Subjects">
-                                                <a-button type="default" size="small" @click="openSubjectModal(record)">
-                                                    <BookOutlined />
-                                                </a-button>
-                                            </a-tooltip>
-
-                                            <BtnEdit @click="openEditUserInformation(record.user_information.id)" />
-
-                                            <BtnEdit @click="openEditModal1(record)" />
-
-
-                                            <Link :href="`/teachers/${record.id}`">
-                                            <BtnView  />
-                                            </Link>
-
-
-                                            <a-popconfirm title="Delete this teacher?"
-                                                @confirm="deleteTeacher(record.id)">
-                                                <BtnDelete />
-                                            </a-popconfirm>
-
-                                        </a-space>
-                                    </template>
-                                </a-table-column>
-            </a-table>
-
-
-        <TeacherLoginModal :open="showLoginModal" :teacher="selectedTeacher" @close="showLoginModal = false"
-            @success="fetchTeachers(paginationConfig.current)" />
-        <SubjectModal :open="showSubjectModal" :teacherId="selectedTeacher?.id" @close="showSubjectModal = false"
-            @success="fetchTeachers(paginationConfig.current)" />
-
-      <a-drawer v-model:open="showUserInfoDrawer" width="520">
-            <UserInformationForm v-if="selectedUserInfoId" :user-information-id="selectedUserInfoId" mode="update"
-                @cancel="showUserInfoDrawer = false" @updatesuccess="updatesuccess" ; " />
+        <a-drawer 
+            v-model:open="showUserInfoDrawer" 
+            width="520" 
+            title="Edit User Information"
+        >
+            <UserInformationForm 
+                v-if="selectedUserInfoId" 
+                :user-information-id="selectedUserInfoId" 
+                mode="update"
+                @cancel="showUserInfoDrawer = false" 
+                @updatesuccess="handleUserInfoSuccess"
+            />
         </a-drawer>
-
-
 
     </AuthenticatedLayout>
 </template>
 
 <script setup>
+import { ref, reactive, computed, h } from 'vue';
+import { router, Link } from '@inertiajs/vue3';
+import { message } from 'ant-design-vue';
+import { useI18n } from 'vue-i18n';
+import { debounce } from 'lodash';
 
+// Icons
+import {
+    SearchOutlined, PlusOutlined, PhoneOutlined, BookOutlined,
+    UserAddOutlined, DeleteOutlined
+} from '@ant-design/icons-vue';
 
-    import { ref, reactive, computed, h } from 'vue';
-    import { router, Link } from '@inertiajs/vue3';
-    import { message, theme } from 'ant-design-vue';
-    import { useI18n } from 'vue-i18n';
-    import dayjs from 'dayjs';
-    import { debounce } from 'lodash';
+// Components
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import TeacherFormModal from './Partials/TeacherForm.vue';
+import TeacherLoginModal from './Partials/TeacherLoginModal.vue';
+import SubjectModal from './Partials/SubjectModal.vue';
+import UserInformationForm from '@/Pages/Educational/UserInformation/Form.vue';
+import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
+import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue';
+import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
+import BtnView from '@/Pages/components/buttons/BtnView.vue';
 
-    // Layout & Components
-    import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-    import TeacherFormModal from './Partials/TeacherForm.vue';
-    import TeacherLoginModal from './Partials/TeacherLoginModal.vue';
-    import SubjectModal from './Partials/SubjectModal.vue';
-    import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
-    import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
-    import BtnView from '@/Pages/components/buttons/BtnView.vue';
-
-
-    import UserInformationForm from '@/Pages/Educational/UserInformation/Form.vue'
-
-    const selectedUserInfoId = ref(null)
-    const showUserInfoDrawer = ref(false)
-    const openEditUserInformation = (id) => {
-        selectedUserInfoId.value = id
-        showUserInfoDrawer.value = true
+const props = defineProps({
+    teachers: Object, // Paginated object
+    allSubjects: Array,
+    filters: Object,
+    stats: {
+        type: Object,
+        default: () => ({ total: 0, male: 0, female: 0 })
     }
-    const updatesuccess = () => {
-        showUserInfoDrawer.value = false
-        fetchTeachers()
-    }
+});
 
+const { t } = useI18n();
 
+// --- State ---
+const isLoading = ref(false);
+const selectedRowKeys = ref([]);
+const isModalOpen = ref(false);
+const editingTeacher = ref(null);
+const showLoginModal = ref(false);
+const showSubjectModal = ref(false);
+const selectedTeacher = ref(null);
+const showUserInfoDrawer = ref(false);
+const selectedUserInfoId = ref(null);
 
+// Reactive Filters (Sync with Props initially)
+const filters = reactive({
+    search: props.filters?.search || '',
+    subject_id: props.filters?.subject_id ? Number(props.filters.subject_id) : undefined,
+    position: props.filters?.position || undefined,
+});
 
+// --- Table Columns ---
+const columns = [
+    { title: '', key: 'avatar', width: 60, align: 'center' },
+    { title: 'Name / Code', key: 'name', sorter: true },
+    { title: 'Gender', key: 'gender', width: 80 },
+    { title: 'Position', key: 'position' },
+    { title: 'Account / Role', key: 'role' },
+    { title: 'Contact', key: 'contact' },
+    { title: 'Actions', key: 'actions', width: 200, fixed: 'right' },
+];
 
-    // Icons
-    import {
-        SearchOutlined, PlusOutlined, PhoneOutlined, BookOutlined,
-        CheckCircleOutlined, UserAddOutlined, DeleteOutlined
-    } from '@ant-design/icons-vue';
+// --- Pagination Configuration ---
+const paginationConfig = computed(() => ({
+    total: props.teachers.total,
+    current: props.teachers.current_page,
+    pageSize: props.teachers.per_page,
+    showSizeChanger: true,
+    pageSizeOptions: ['10', '20', '50', '100'],
+    showTotal: (total) => {
+        const { male, female } = props.stats;
+        return h('span', [
+            `Total: ${total} (M: ${male}, F: ${female})`,
+            selectedRowKeys.value.length > 0 ? ` | Selected: ${selectedRowKeys.value.length}` : ''
+        ]);
+    },
+}));
 
-    const props = defineProps({
-        teachers: Object,
-        allSubjects: Array,
-        filters: Object,
-        stats: Object // បងត្រូវបោះមកពី Backend: total, male, female
+const rowSelection = computed(() => ({
+    selectedRowKeys: selectedRowKeys.value,
+    onChange: (keys) => selectedRowKeys.value = keys,
+}));
+
+// --- Data Fetching ---
+const fetchTeachers = (page = 1, pageSize = 10, extraParams = {}) => {
+    isLoading.value = true;
+    
+    router.get('/teachers', {
+        page: page,
+        per_page: pageSize,
+        search: filters.search,
+        subject_id: filters.subject_id,
+        position: filters.position,
+        ...extraParams
+    }, {
+        preserveState: true,
+        preserveScroll: true,
+        only: ['teachers', 'stats', 'filters'],
+        onFinish: () => isLoading.value = false
     });
+};
 
-    const { t } = useI18n();
-    const { token } = theme.useToken();
+const handleSearch = debounce(() => {
+    fetchTeachers(1, paginationConfig.value.pageSize);
+}, 300);
 
-    // --- 1. State Management ---
-    const searchQuery = ref(props.filters?.search || '');
-    const isLoading = ref(false);
-    const selectedTeacher = ref(null);
-    const isModalOpen = ref(false);
-    const editingTeacher = ref(null);
-    const showLoginModal = ref(false);
-    const showSubjectModal = ref(false);
-    const modals = reactive({ view: false });
+const handleFilterChange = () => {
+    fetchTeachers(1, paginationConfig.value.pageSize);
+};
 
-    // Row Selection State
-    const selectedRowKeys = ref([]);
-    const onSelectChange = (keys) => {
-        selectedRowKeys.value = keys;
-    };
+const handleTableChange = (pagination, filters, sorter) => {
+    const extraParams = {};
+    if (sorter.field) {
+        extraParams.sort_field = sorter.field;
+        extraParams.sort_order = sorter.order === 'ascend' ? 'asc' : 'desc';
+    }
+    fetchTeachers(pagination.current, pagination.pageSize, extraParams);
+};
 
-    // --- 2. Table Configurations ---
+// Helper to refresh current view
+const refreshData = () => {
+    fetchTeachers(paginationConfig.value.current, paginationConfig.value.pageSize);
+};
 
+// --- Actions ---
 
-    const rowSelection = computed(() => ({
-        selectedRowKeys: selectedRowKeys.value,
-        onChange: onSelectChange,
-    }));
+const openAddModal = () => {
+    editingTeacher.value = null;
+    isModalOpen.value = true;
+};
 
-    const paginationConfig = computed(() => ({
-        total: props.teachers.total,
-        current: props.teachers.current_page,
-        pageSize: props.teachers.per_page,
-        showSizeChanger: true,
-        pageSizeOptions: ['10', '20', '50', '100'],
-        showTotal: (total) => {
-            const male = props.stats?.male || 0;
-            const female = props.stats?.female || 0;
-            const selected = selectedRowKeys.value.length;
+const openEditModal = (record) => {
+    editingTeacher.value = record;
+    isModalOpen.value = true;
+};
 
-            return h('div', { class: 'custom-total-text' }, [
-                h('span', 'សរុប: '),
-                h('b', { style: 'color: #1890ff' }, total),
-                h('span', ` (ប្រុស: ${male}, ស្រី: ${female})`),
-                selected > 0 ? h('span', [
-                    h('span', ' | បានជ្រើសរើស: '),
-                    h('b', { style: 'color: #fa8c16' }, selected)
-                ]) : null
-            ]);
-        },
-    }));
+const openLoginModal = (record) => {
+    selectedTeacher.value = record;
+    showLoginModal.value = true;
+};
 
-    // --- 3. Core Functions ---
-    const fetchTeachers = (page = 1, extraParams = {}) => {
-        isLoading.value = true;
-        router.get('/teachers', {
-            search: searchQuery.value,
-            page: page,
-            per_page: paginationConfig.value.pageSize,
-            ...extraParams
-        }, {
-            preserveState: true,
-            preserveScroll: true,
-            only: ['teachers', 'stats'],
-            onFinish: () => isLoading.value = false
-        });
-    };
+const openSubjectModal = (record) => {
+    selectedTeacher.value = record;
+    showSubjectModal.value = true;
+};
 
-    const handleSearch = debounce(() => {
-        fetchTeachers(1);
-    }, 300);
+const openEditUserInformation = (id) => {
+    selectedUserInfoId.value = id;
+    showUserInfoDrawer.value = true;
+};
 
-    const handleTableChange = (pag, filters, sorter) => {
-        const extraParams = {};
-        if (sorter.field) {
-            extraParams.sort_field = sorter.field;
-            extraParams.sort_order = sorter.order === 'ascend' ? 'asc' : 'desc';
-        }
-        fetchTeachers(pag.current, extraParams);
-    };
-
-    // Actions
-    const openAddModal1 = () => {
-        editingTeacher.value = null;
-        isModalOpen.value = true;
-    };
-
-    const openEditModal1 = (record) => {
-        editingTeacher.value = record;
-        isModalOpen.value = true;
-    };
+const handleUserInfoSuccess = () => {
+    showUserInfoDrawer.value = false;
+    refreshData();
+};
 
 
-    const openLoginModal1 = (record) => {
-        selectedTeacher.value = record;
-        showLoginModal.value = true;
-    };
-
-    const openSubjectModal = (record) => {
-        selectedTeacher.value = record;
-        showSubjectModal.value = true;
-    };
-
-    const deleteTeacher = (id) => {
-        router.delete(`/teachers/${id}`, {
-            onSuccess: () => message.success('Teacher deleted successfully')
-        });
-    };
-
-    const handleBulkDelete = () => {
-        router.post('/teachers/bulk-delete', { ids: selectedRowKeys.value }, {
-            onSuccess: () => {
-                message.success(`បានលុបគ្រូទាំង ${selectedRowKeys.value.length} នាក់រួចរាល់`);
-                selectedRowKeys.value = [];
+const deleteTeacher = (id) => {
+    router.delete(`/teachers/${id}`, {
+        onSuccess: () => {
+            message.success('Teacher deleted successfully');
+            // Check if page became empty, go back 1 page if so
+            if(props.teachers.data.length === 1 && props.teachers.current_page > 1) {
+                fetchTeachers(props.teachers.current_page - 1, paginationConfig.value.pageSize);
             }
-        });
-    };
-</script>
+        },
+        onError: () => message.error('Failed to delete teacher')
+    });
+};
 
+const handleBulkDelete = () => {
+    router.post('/teachers/bulk-delete', { ids: selectedRowKeys.value }, {
+        onSuccess: () => {
+            message.success(`Deleted ${selectedRowKeys.value.length} teachers.`);
+            selectedRowKeys.value = []; // Clear selection
+        },
+        onError: () => message.error('Bulk delete failed')
+    });
+};
+
+
+
+
+
+
+    
+const findNameById = (list, id, key = 'name') => {
+    if (!id || !Array.isArray(list)) return null
+    const item = list.find(i => i.id === Number(id))
+    return item ? item[key] : null
+}
+
+
+const selectedNames = computed(() => ({
+  subject_name: findNameById(
+    props.allSubjects,
+    filters.subject_id,
+    'name'
+  ),
+
+}))
+
+
+
+</script>

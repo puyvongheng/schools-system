@@ -1,11 +1,10 @@
 <template>
     <AuthenticatedLayout header-title="បូកពិន្ទុសរុបតាមជំនាញ (Major Summary)">
         <!-- FILTER -->
-        <a-card class="mb-4 shadow-sm" :bordered="false">
             <a-form layout="vertical">
-                <a-row :gutter="[16, 0]">
+                <a-row :gutter="16">
                     <!-- Academic Year -->
-                    <a-col :xs="24" :sm="12" :md="4">
+                    <a-col :xs="24" :sm="12" :md="4" :lg="3">
                         <a-form-item label="ឆ្នាំសិក្សា" required>
                             <a-select v-model:value="filters.academic_year_id" class="w-full"
                                 @change="handleYearChange">
@@ -17,7 +16,7 @@
                     </a-col>
 
                     <!-- Semester -->
-                    <a-col :xs="24" :sm="12" :md="4">
+                    <a-col :xs="24" :sm="12" :md="4" :lg="3">
                         <a-form-item label="ឆមាស" required>
                             <a-select v-model:value="filters.semester_id" class="w-full" placeholder="ជ្រើសឆមាស"
                                 @change="reload">
@@ -29,7 +28,7 @@
                     </a-col>
 
                     <!-- Major -->
-                    <a-col :xs="24" :sm="12" :md="5">
+                    <a-col :xs="24" :sm="12" :md="5" :lg="4">
                         <a-form-item label="ជំនាញ (Major)" required>
                             <a-select v-model:value="filters.major_id" show-search class="w-full" @change="reload">
                                 <a-select-option v-for="m in dropdowns.majors" :key="m.id" :value="m.id">
@@ -40,7 +39,7 @@
                     </a-col>
 
                     <!-- Year Level -->
-                    <a-col :xs="24" :sm="12" :md="5">
+                    <a-col :xs="24" :sm="12" :md="5" :lg="3">
                         <a-form-item label="ឆ្នាំសិក្សា (Level)">
                             <a-radio-group v-model:value="filters.year_level" button-style="solid" class="w-full"
                                 @change="reload">
@@ -53,7 +52,7 @@
                     </a-col>
 
                     <!-- Shift -->
-                    <a-col :xs="24" :sm="12" :md="4">
+                    <a-col :xs="24" :sm="12" :md="4" :lg="3">
                         <a-form-item label="វេន (Shift)">
                             <a-select v-model:value="filters.shift_id" class="w-full" allowClear @change="reload">
                                 <a-select-option v-for="s in dropdowns.shifts" :key="s.id" :value="s.id">
@@ -77,7 +76,46 @@
                     </a-col>
                 </a-row>
             </a-form>
-        </a-card>
+
+
+        
+                 <div class="filters-info text-center" >
+            <a-flex>  
+                <a-flex-item >   
+                    <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">ឆ្នាំសិក្សា:</span>
+                    {{ selectedNames.academic_year_name  || 'N/A' }}
+                </a-flex-item>
+                <a-flex-item >   
+                    <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">ឆមាស:</span>
+                    {{ selectedNames.semester_name  || 'N/A' }}
+                </a-flex-item>
+                      <a-flex-item >   
+                    <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">ជំនាន់:</span>
+                    {{ selectedNames.generation_name  || 'N/A' }}
+                </a-flex-item>
+                
+                
+                <a-flex-item >   
+                    <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">ឆ្នាំ:</span>
+                    {{ filters.year_level  || 'N/A' }}
+                </a-flex-item>
+
+                <a-flex-item >   
+                    <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">ជំនាញ:</span>
+                    {{ selectedNames.major_name  || 'N/A' }}
+                </a-flex-item>
+
+                <a-flex-item >   
+                    <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">វេនសិក្សា:</span>
+                    {{ selectedNames.shift_name  || 'N/A' }}
+                </a-flex-item>
+                <a-flex-item >   
+                    <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">មុខវិជ្ជា:</span>
+                    {{ selectedNames.subject_name  || 'N/A' }}
+                </a-flex-item>
+           </a-flex>
+        </div> 
+
 
         <!-- EMPTY -->
         <div v-if="!filters.academic_year_id || !filters.semester_id || !filters.major_id"
@@ -199,6 +237,62 @@
         filters.value.semester_id = null
         reload()
     }
+
+
+
+    
+        
+const findNameById = (list, id, key = 'name') => {
+    if (!id || !Array.isArray(list)) return null
+    const item = list.find(i => i.id === Number(id))
+    return item ? item[key] : null
+}
+
+const selectedMajorDegreeLevelName = computed(() => {
+    const item = major_degree_levels.value.find(i => i.id === Number(filter.major_degree_level_id))
+    return item ? `${item.major?.name ?? ''} - ${item.degree_level?.name ?? ''}`.trim() : null
+})
+
+
+const selectedNames = computed(() => ({
+  academic_year_name: findNameById(
+    props.dropdowns?.academicYears,
+    filters.value.academic_year_id,
+    'name'
+  ),
+
+  generation_name: findNameById(
+    props.dropdowns?.academicYears,
+    filters.value.generation_id,
+    'generations'
+  ),
+
+  shift_name: findNameById(
+    props.dropdowns?.shifts,
+    filters.value.shift_id,
+    'name_kh'
+  ),
+
+  semester_name: findNameById(
+    props.dropdowns?.semesters,
+    filters.value.semester_id,
+    'name'
+  ),
+
+  subject_name: findNameById(
+    props.dropdowns?.subjects,
+    filters.value.subject_id,
+    'name'
+  ),
+
+  major_name: findNameById(
+    props.dropdowns?.majors,
+    filters.value.major_id,
+    'name'
+  ),
+}))
+
+
 </script>
 
 <style scoped>

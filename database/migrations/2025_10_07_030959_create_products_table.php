@@ -12,7 +12,7 @@
         public function up(): void
         {
 
-
+​​​​​​​​​             //​ កាវបង្អាញ ស្លាយ
             Schema::create('shop_slideshows', function (Blueprint $table) {
                 $table->id();
                 $table->string('image')  ->comment('រូបភាព Banner ឬ Slide');
@@ -22,57 +22,117 @@
             });
 
 
-
             Schema::create('shops', function (Blueprint $table) {
                 $table->id();
                 $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
-                $table->string('name');                      
-                $table->string('slug')->unique();             // URL Friendly ex: my-shop-name
-                $table->text('description')->nullable();      // ពណ៌នាអំពី Shop
-                $table->string('logo')->nullable();           // Logo image
-                $table->string('banner')->nullable();         // Banner image
-                $table->boolean('is_verified')->default(false); // Verified or not
-                $table->timestamp('verified_at')->nullable();   // Date/time of verification
-                $table->foreignId('verified_by')->nullable()->constrained('users')->nullOnDelete(); // Admin verified
-                $table->enum('status', ['active', 'inactive'])->default('active');
+                $table->string('name')->comment('ឈ្មោះហាង');                      
+                $table->string('slug')->unique()->comment('URL Friendly ex: my-shop-name');            
+                $table->text('description')->nullable()->comment('បរិយាយអំពី Shop');   
+                $table->string('logo')->nullable()->comment('Logo image');        
+                $table->string('banner')->nullable()->comment('Banner image');    
+                $table->boolean('is_verified')->default(false)->comment('Verified or not'); 
+                $table->timestamp('verified_at')->nullable()->comment('Date/time of verification');   
+                $table->foreignId('verified_by')->nullable()->constrained('users')->nullOnDelete()->comment('Admin verified'); 
+                $table->enum('status', ['active', 'inactive'])->default('active')->comment('Status of shop');
+                $table->double('lat')->nullable()->comment('Latitude of shop');
+                $table->double('lng')->nullable()->comment('Longitude of shop');
+
                 $table->timestamps();
             });
 
+                 
+            // តុក
+            Schema::create('shop_tables', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('shop_id')->constrained()->onDelete('cascade');
+                $table->integer('number_table')->comment('លេខតុ');
+                $table->integer('capacity')->comment('ចំនួនអ្នកអង្គុយ');
+                $table->timestamps();
+            });
+
+
+
+            // បុគ្គលិក
             Schema::create('employees', function (Blueprint $table) {
              $table->id();
-                $table->foreignId('user_id')->constrained()->onDelete('cascade'); // Link to users table
-                $table->string('position')->nullable(); // Job position
-                $table->foreignId('shop_id')->nullable()->constrained()->onDelete('cascade'); // Assigned shop
-                $table->enum('status', ['active', 'inactive'])->default('active');
-                $table->enum('invite_status', ['pending', 'accepted', 'rejected'])->default('pending');
-                $table->string('invite_token')->nullable()->unique(); // link token សម្រាប់ការអញ្ជើញ
+                $table->foreignId('user_id')->constrained()->onDelete('cascade'); 
+                $table->string('position')->nullable()->comment('តួនាទី ex: Manager, Staff'); 
+                $table->foreignId('shop_id')->nullable()->constrained()->onDelete('cascade')->comment('ហាងដែលបុគ្គលិកនេះធ្វើការ');
+                $table->enum('status', ['active', 'inactive'])->default('active')->comment('ស្ថានភាព');
+                $table->enum('invite_status', ['pending', 'accepted', 'rejected'])->default('pending')->comment('ស្ថានភាពនៃការអញ្ជើញ');
+                $table->string('invite_token')->nullable()->unique()->comment('link token សម្រាប់ការអញ្ជើញ');
                 $table->timestamps();
             });
 
+
+
+            // ប្រភេទមុខម្ហូប
             Schema::create('categories', function (Blueprint $table) {
                 $table->id();
-                $table->string('name');
-                $table->string('icon')->nullable();
-                $table->string('slug')->unique();
-                $table->text('description')->nullable();
-                $table->foreignId('parent_id')->nullable()->constrained('categories')->nullOnDelete();
-                $table->integer('sort_order')->default(0)->comment('តម្រៀបលំដាប់ Category ក្នុងលើ UI');
+                $table->string('name')->comment('ឈ្មោះ Category');
+                $table->string('icon')->nullable()->comment('រូបភាព Category');
+                $table->string('slug')->unique()->comment('URL Friendly ex: my-category-name');
+                $table->text('description')->nullable()->comment('បរិយាយអំពី Category');
+                $table->foreignId('parent_id')->nullable()->constrained('categories')->nullOnDelete()->comment('Category parent');
+                $table->integer('sort_order')->default(0)->comment('លំដាប់ Category ក្នុងលើ UI');
                 $table->enum('status', ['active', 'inactive'])->default('active');
                 $table->timestamps();
+            });
+
+       
+            
+
+
+            
+            // attribute
+            Schema::create('attributes', function (Blueprint $table) {
+                    $table->id();
+                    $table->string('name')->comment('ex: Color, Size, Material, Type'); 
+                    $table->foreignId('shop_id')->nullable()->constrained()->onDelete('cascade'); // បើចង់ឱ្យ Store នីមួយៗបង្កើតខ្លួនឯងបាន
+                    $table->timestamps();
+            });
+
+            // លម្អិត attribute
+            Schema::create('attribute_values', function (Blueprint $table) {
+                    $table->id();
+                    $table->foreignId('attribute_id')->constrained()->onDelete('cascade');
+                    $table->string('value') ->comment('ex: Red, Blue, XL, Cotton'); 
+                    $table->timestamps();
+            });
+
+            
+
+            // លម្អិត category
+            Schema::create('category_attributes', function (Blueprint $table) {
+                    $table->id();
+                    $table->foreignId('category_id')->constrained()->onDelete('cascade');
+                    $table->foreignId('attribute_id')->constrained()->onDelete('cascade');
+                    $table->timestamps();
             });
 
 
 
 
 
-            // --- Products ---
+
+
+            // ផលិតផល
             Schema::create('products', function (Blueprint $table) {
                 $table->id();
-                $table->string('name'); //title
-                $table->string('image')->nullable(); // Main image
-                $table->string('slug')->unique(); // URL Friendly
-                $table->text('description')->nullable();
-                $table->decimal('price', 10, 2); // Base price
+                $table->string('name') ->comment('ឈ្មោះផលិតផល'); 
+                $table->string('image')->nullable() ->comment('រូបភាពផលិតផល'); 
+                $table->string('slug')->unique() ->comment('URL Friendly'); 
+                $table->text('description')->nullable() ->comment('បរិយាយផលិតផល');
+                $table->text('shortDescription')->nullable() ->comment('បរិយាយផលិតផល');
+                $table->integer('qty')->default(0) ->comment('ចំនួនផលិតផល');
+
+                $table->integer('views')->default(0) ->comment('ចំនួនមើល');
+                $table->integer('salesCount')->default(0) ->comment('ចំនួនលក់');
+                $table->decimal('averageRating', 3, 2)->default(0.00) ->comment('ពិន្ទុជាមធ្យម');
+                $table->integer('reviewCount')->default(0) ->comment('ចំនួនអ្នកรีวิว');
+
+                $table->decimal('price', 10, 2) ->comment('តម្លៃផលិតផល'); 
+
                 $table->foreignId('category_id')->nullable()->constrained('categories')->nullOnDelete();
                 $table->foreignId('shop_id')->constrained('shops')->onDelete('cascade');
                 $table->string('sku')->unique();
@@ -82,72 +142,39 @@
 
   
 
+
+            // ប្រភេទផលិតផល
             Schema::create('product_variants', function (Blueprint $table) {
+                    $table->id();
+                    $table->foreignId('product_id')->constrained()->onDelete('cascade');
+                    $table->string('sku')->nullable()->unique()​->comment('លេខកូដផលិតផល');
+                    $table->decimal('price', 10, 2)->nullable()​->comment('តម្លៃផលិតផល'); // តម្លៃដាច់ដោយឡែករបស់ Variant
+                    $table->integer('stock_quantity')->default(0)​->comment('ចំនួនផលិតផល'); // ដាក់ស្តុកនៅទីនេះតែម្តងងាយស្រួលជាង
+                    $table->string('image')->nullable()->comment('រូបភាពផលិតផល');
+                    $table->timestamps();
+            });
+
+             
+            // លម្អិត variant
+            Schema::create('variant_attribute_values', function (Blueprint $table) {
+                    $table->id();
+                    $table->foreignId('product_variant_id')->constrained('product_variants')->onDelete('cascade');
+                    $table->foreignId('attribute_value_id')->constrained('attribute_values')->onDelete('cascade');
+            });
+
+
+            // ប្រវត្តិស្តុក
+            Schema::create('stock_logs', function (Blueprint $table) {
                         $table->id();
-                        $table->foreignId('product_id')->constrained('products')->onDelete('cascade');
-                        $table->string('sku')->unique();
-                        $table->decimal('price', 10, 2); // Price for this variant
-                        // $table->integer('stock')->default(0); // Variant-specific stock
-                        $table->string('variant_name')->nullable(); // Example: "Red / XL"
-                        // Barcode (for POS)
-                        $table->string('barcode')->nullable();
-                        // ⭐ Variant Attributes
-                        $table->string('color')->nullable();          // Red, Blue, Black
-                        $table->string('size')->nullable();           // M, L, XL, 40cm x 20cm
-                        $table->string('material')->nullable();       // Cotton, Leather, Plastic
-                        // Status
-                        $table->enum('status', ['active', 'inactive'])->default('active');
+                        $table->foreignId('product_variant_id')->constrained('product_variants')->onDelete('cascade');
+                        $table->foreignId('user_id')->nullable()->constrained(); 
+                        $table->enum('type', ['add', 'remove', 'sale', 'adjustment'])->default('adjustment')->comment('ប្រភេទនៃការកែប្រែ'); 
+                        $table->integer('quantity')->comment('ចំនួនប្រែប្រួល (+10 ឬ -5)'); 
+                        $table->integer('old_stock')->comment('ចំនួនមុនពេលកែប្រែ');
+                        $table->integer('new_stock')->comment('ចំនួនក្រោយពេលកែប្រែ');
+                        $table->text('reason')->nullable()->comment('មូលហេតុ'); 
                         $table->timestamps();
-                    });
-
-                    Schema::create('product_variant_images', function (Blueprint $table) {
-                        $table->id();
-                $table->foreignId('product_variant_id')->constrained('product_variants')->onDelete('cascade');
-                $table->text('image_url')->nullable();
-
-                $table->boolean('is_primary')->default(false);
-                        $table->timestamps();
-                    });
-
-
-
-
-            Schema::create('product_options', function (Blueprint $table) {
-                $table->id();
-                $table->foreignId('product_id')->constrained('products')->onDelete('cascade'); // Link to product
-                $table->string('name'); // Example: "Gift Wrapping", "Extended Warranty"
-                $table->enum('type', ['single', 'multiple'])->default('single');
-                // ឈ្មោះជម្រើស, ឧទាហរណ៍: "ការវេចខ្ចប់អំណោយ", "ការធានាបន្ថែម"
-                $table->boolean('required')->default(false); // whether option must be selected
-                $table->timestamps();
-            });
-
-            Schema::create('product_option_values', function (Blueprint $table) {
-                $table->id();
-                $table->foreignId('product_option_id')->constrained('product_options')->onDelete('cascade');
-                $table->string('name');              // ឈ្មោះតម្លៃជម្រើស, ឧទាហរណ៍: "ការវេចខ្ចប់មូលដ្ឋាន", "ការវេចខ្ចប់ប្រណិត"
-                $table->decimal('price', 10, 2)->default(0); // Additional price
-                $table->timestamps();
-            });
-
-
-            Schema::create('stocks', function (Blueprint $table) {
-                $table->id();
-                $table->foreignId('product_variant_id')  ->constrained('product_variants')  ->onDelete('cascade');
-                $table->foreignId('product_id') ->nullable() ->constrained('products') ->onDelete('cascade');
-                $table->integer('quantity')->default(0);
-                // ឃ្លាំង ឬ មុខទំនិញនៅទីណា
-                $table->string('location')->nullable();
-                // Date of import
-                $table->date('import_date')->nullable();
-                $table->string('batch_code')->nullable();
-                $table->decimal('cost_price', 10, 2)->nullable();
-                $table->decimal('wholesale_price', 10, 2)->nullable();
-                $table->decimal('retail_price', 10, 2)->nullable();
-                $table->string('reference')->nullable();
-                $table->timestamps();
-            });
-
+                });
 
 
 
@@ -158,12 +185,14 @@
 
 
 
-            // ----------------- Shopping Cart -----------------//
+            // ----------------- លក់ -----------------//
+            // រទេះរុញ
             Schema::create('carts', function (Blueprint $table) {
                 $table->id();
                 $table->foreignId('user_id')->nullable()->constrained()->onDelete('cascade');
                 $table->timestamps();
             });
+            // លម្អិតរទេះរុញ
             Schema::create('cart_items', function (Blueprint $table) {
                 $table->id();
                 $table->foreignId('cart_id')->constrained()->onDelete('cascade');
@@ -172,6 +201,7 @@
                 $table->timestamps();
             });
 
+            // វិធីដឹកជញ្ជូន
             Schema::create('shipping_methods', function (Blueprint $table) {
                 $table->id();
                 $table->string('name'); // Example: Standard, Express, Pickup
@@ -180,108 +210,125 @@
                 $table->timestamps();
             });
 
+
+            // អាសយដ្ឋានដឹកជញ្ជូន
             Schema::create('shipping_addresses', function (Blueprint $table) {
                 $table->id();
                 $table->foreignId('user_id')->constrained()->onDelete('cascade'); 
-                $table->string('name');      
-                $table->string('phone');               
-                $table->string('address_line1');
-                $table->string('address_line2')->nullable();
-                $table->string('city');
-                $table->string('state')->nullable();
-                $table->string('postal_code')->nullable();
-                $table->string('country')->default('Cambodia');
+                $table->string('name')->comment('ឈ្មោះអ្នកទទួល');      
+                $table->string('phone')->comment('លេខទូរស័ព្ទ');               
+                $table->string('address_line1')->comment('អាសយដ្ឋាន');
+                $table->string('address_line2')->nullable()->comment('អាសយដ្ឋាន');
                 $table->boolean('is_default')->default(false);
                 $table->timestamps();
             });
 
 
+
+
+            // ស្ថានភាពការបញ្ជាទិញ
             Schema::create('order_statuses', function (Blueprint $table) {
                 $table->id();
-                $table->string('key')->unique();   // ex: pending, paid, preparing, shipped, delivered...
-                $table->string('label');           // ex: "កំពុងរង់ចាំ", "បានបង់ប្រាក់", "បានដឹកចេញ"
-                $table->string('color')->default('#999');   // UI color
-                $table->string('icon')->nullable();         // optional icon name
-                $table->integer('order')->default(0);       // sequence (0,1,2,3,...)
+                $table->string('key')->unique()->comment('លេខកូដ');   
+                $table->string('label')->comment('ឈ្មោះ');           
+                $table->string('color')->default('#999')->comment('ពណ៌');   
+                $table->string('icon')->nullable()->comment('រូប');         
+                $table->integer('order')->default(0)->comment('លំដាប់');       
                 $table->timestamps();
             });
 
 
             // --------------- Orders------------------ ---//
+            //ការបញ្ជាទិញ
             Schema::create('orders', function (Blueprint $table) {
                 $table->id();
+                $table->string('orderNumber')->unique()->comment('លេខកូដ');
+                $table->decimal('totalPrice', 12, 2)->comment('តម្លៃសរុប');
+                $table->decimal('subtotal', 12, 2)->comment('តម្លៃសរុប');
+                $table->decimal('discount', 12, 2)->comment('តម្លៃបញ្ចុះ');
+                $table->decimal('shipping', 12, 2)->comment('តម្លៃដឹកជញ្ជូន');
+                $table->decimal('tax', 12, 2)->comment('តម្លៃពន្ធ');
+                $table->decimal('total', 12, 2)->comment('តម្លៃសរុប');
+
+
                 $table->foreignId('user_id')->nullable()->constrained()->onDelete('set null');
-                $table->foreignId('product_option_value_id')->nullable()->constrained('product_option_values')->nullOnDelete();
                 $table->foreignId('shipping_address_id')->nullable()->constrained('shipping_addresses')->nullOnDelete();
                 $table->foreignId('order_status_id')->nullable() ->constrained('order_statuses') ->nullOnDelete();
-                 $table->decimal('total', 12, 2);
                 $table->timestamps();
             });
 
 
+            //លម្អិតការបញ្ជាទិញ
             Schema::create('order_items', function (Blueprint $table) {
                 $table->id();
+                $table->integer('quantity')->default(1)->comment('ចំនួន');
+                $table->decimal('price', 10, 2)->comment('តម្លៃ');
+                $table->decimal('subtotal', 10, 2)->comment('តម្លៃសរុប');
+                $table->decimal('discount', 10, 2)->comment('តម្លៃបញ្ចុះ');
+                $table->decimal('total', 10, 2)->comment('តម្លៃសរុប');
+
+                
                 $table->foreignId('order_id')->constrained()->onDelete('cascade');
+                $table->foreignId('product_id')->constrained()->onDelete('cascade');
                 $table->foreignId('product_variant_id')->constrained()->onDelete('cascade');
-                $table->integer('quantity');
-                $table->decimal('price', 10, 2);
                 $table->timestamps();
             });
 
 
 
-
+        // ==================== tracking ====================  
+         // ស្ថានភាពដឹកជញ្ជូន
             Schema::create('shipping_statuses', function (Blueprint $table) {
                 $table->id();
-                $table->string('code')->unique();
-                // pending, shipped, delivered, in_transit, etc.
-                $table->string('label');
-                // កំពុងរៀបចំ, កំពុងដឹក, ដល់ហើយ...
-                $table->string('color')->default('#4b5563');  // Tailwind/HEX Color
-                $table->string('icon')->nullable();           // antd icon name
-                $table->integer('sort_order')->default(0);    // សម្រាប់តម្រៀប
-                $table->boolean('is_active')->default(true);
+                $table->string('code')->unique()->comment('លេខកូដ');
+                $table->string('label')->comment('ឈ្មោះ');
+                $table->string('color')->default('#4b5563')->comment('ពណ៌'); 
+                $table->string('icon')->nullable()->comment('រូបសញ្ញា');         
+                $table->integer('sort_order')->default(0)->comment('លំដាប់តម្រៀប');   
+                $table->boolean('is_active')->default(true)->comment('សកម្ម');
                 $table->timestamps();
             });
 
 
+            // ការដឹកជញ្ជូន
             Schema::create('order_shipments', function (Blueprint $table) {
                 $table->id();
                 $table->foreignId('order_id')->constrained('orders')->onDelete('cascade');
                 $table->foreignId('shipping_method_id')->constrained('shipping_methods')->onDelete('cascade');
-                // មធ្យោបាយដឹកជញ្ជូន (Standard, Express, Pickup...)
-                $table->string('tracking_number')->nullable(); // លេខតាមដាន
+                $table->string('tracking_number')->nullable()->comment('លេខតាមដាន');
                 $table->foreignId('shipping_status_id')->nullable()->constrained('shipping_statuses');
-                $table->text('notes')->nullable(); // បញ្ជាក់ពីការដឹកជញ្ជូន (optional)
+                $table->text('notes')->nullable()->comment('បញ្ជាក់ពីការដឹកជញ្ជូន');
                 $table->timestamps();
-            });
+            }); 
+
+            //កាលវិភាគដឹកជញ្ជូន
 
             Schema::create('shipment_status_logs', function (Blueprint $table) {
                 $table->id();
-                // ភ្ជាប់ទៅ order_shipments
-                $table->foreignId('order_shipment_id') ->constrained('order_shipments') ->onDelete('cascade');
-                // ស្ថានភាពដឹកជញ្ជូន
-                $table->foreignId('shipping_status_id')->constrained('shipping_statuses') ->onDelete('restrict');
-                $table->string('message')->nullable();
-                // Example: "Package arrived at Phnom Penh Center"
-                $table->string('location')->nullable();
-                // ព័ត៌មានបន្ថែម
-                $table->string('title')->nullable();      // "ដឹកចេញពីឃ្លាំង"
-                $table->text('description')->nullable();  // ព័ត៌មានលម្អិត
-                // Timestamp មកពីប្រព័ន្ធដឹកជញ្ជូន ABA / J&T / Flash
-                $table->timestamp('time_at')->nullable();
+                $table->foreignId('order_shipment_id') ->constrained('order_shipments')->onDelete('cascade');
+                $table->foreignId('shipping_status_id')->constrained('shipping_statuses') ->onDelete('restrict')->comment('លេខកូដ');
+                $table->string('message')->nullable()->comment('សារ');
+                $table->string('location')->nullable()->comment('ទីតាំង');
+                $table->string('title')->nullable()->comment('ចំណងជើង');     
+                $table->text('description')->nullable()->comment('បរិយាយ'); 
+                $table->timestamp('time_at')->nullable()->comment('ពេលវេលា');
                 $table->timestamps();
             });
 
 
-            // --- Payments / Transactions / Wallet ---​​   can used for school for shol for ..//
+
+
+            // ====================  Wallet payment ==================== 
+            //កាបូបលុយ
             Schema::create('wallets', function (Blueprint $table) {
                 $table->id();
-                $table->foreignId('user_id')->constrained()->onDelete('cascade'); // Owner of wallet (student, teacher, seller, etc.)
+                $table->foreignId('user_id')->constrained()->onDelete('cascade'); 
                 $table->decimal('balance', 12, 2)->default(0);
                 $table->timestamps();
             });
 
+
+            //ប្រាក់បង់
             Schema::create('payments', function (Blueprint $table) {
                 $table->id();
                 $table->decimal('amount', 12, 2);
@@ -293,6 +340,7 @@
             });
 
 
+            //ប្រវត្តិប្រតិបត្តិការ
             Schema::create('transactions', function (Blueprint $table) {
                 $table->id();
                 $table->foreignId('user_id')->constrained()->onDelete('cascade'); // buyer or seller    មនុស្សដែលធ្វើប្រតិបត្តិការ
@@ -302,39 +350,49 @@
 
                 $table->enum('source', ['topup', 'transfer', 'payment', 'refund', 'system']);
                 $table->enum('status', ['pending', 'completed', 'failed', 'refunded', 'cancelled'])->default('pending');
-                $table->string('reference')->unique();   // TXID like ABA  
-                $table->string('hash')->nullable();      // md5/wallet signature
+                $table->string('reference')->unique();   
+                $table->string('hash')->nullable();    
                 $table->text('notes')->nullable();
                 $table->timestamps();
             });
 
 
-            Schema::create('khqr_payments', function (Blueprint $table) {
-                $table->id();
-                $table->foreignId('user_id')->constrained()->onDelete('cascade'); 
-                $table->string('qr_string', 2000); 
-                $table->decimal('amount', 12, 2)->default(0);
-                $table->string('md5_signature', 255)->nullable();
-                $table->enum('status', ['pending', 'success', 'failed', 'expired'])->default('pending');
-                $table->timestamp('expires_at')->nullable();
-                $table->boolean('used')->default(false);
-                $table->string('bank_reference')->nullable(); // e.g. bank callback ref
-                $table->timestamps();
-                $table->index('md5_signature');
-                $table->index(['user_id', 'status']);
-            });
+            // Schema::create('khqr_payments', function (Blueprint $table) {
+            //     $table->id();
+            //     $table->foreignId('user_id')->constrained()->onDelete('cascade'); 
+            //     $table->string('qr_string', 2000); 
+            //     $table->decimal('amount', 12, 2)->default(0);
+            //     $table->string('md5_signature', 255)->nullable();
+            //     $table->enum('status', ['pending', 'success', 'failed', 'expired'])->default('pending');
+            //     $table->timestamp('expires_at')->nullable();
+            //     $table->boolean('used')->default(false);
+            //     $table->string('bank_reference')->nullable(); // e.g. bank callback ref
+            //     $table->timestamps();
+            //     $table->index('md5_signature');
+            //     $table->index(['user_id', 'status']);
+            // });
 
 
-            // ----------------------- Reviews / Ratings-------------------- ---//
+
+
+
+            
+
+
+
+            // ====================  Reviews / Ratings ==================== ---//
+            //ការវាយតម្លៃផលិតផល
             Schema::create('reviews', function (Blueprint $table) {
                 $table->id();
-                $table->foreignId('product_id')->constrained()->onDelete('cascade');
-                $table->foreignId('user_id')->constrained()->onDelete('cascade');
-                $table->tinyInteger('rating'); // 1-5
-                $table->text('comment')->nullable();
-                $table->enum('status', ['pending', 'approved', 'rejected'])->default('pending');
+                $table->foreignId('product_id')->constrained()->onDelete('cascade')->comment('ផលិតផល');
+                $table->foreignId('user_id')->constrained()->onDelete('cascade')->comment('អ្នកប្រើប្រាស់');
+                $table->tinyInteger('rating')->comment('ពិន្ទុ'); 
+                $table->text('comment')->nullable()->comment('មតិយោបល់');
+                $table->enum('status', ['pending', 'approved', 'rejected'])->default('pending')->comment('ស្ថានភាព');
                 $table->timestamps();
             });
+
+            //រូបភាពវាយតម្លៃផលិតផល
             Schema::create('review_images', function (Blueprint $table) {
                 $table->id();
                 $table->foreignId('review_id')->constrained()->onDelete('cascade');
@@ -342,19 +400,26 @@
                 $table->timestamps();
             });
 
-            // --- Wishlist /fav ---
+
+
+
+            // ====================  Wishlist /fav ==================== ---
+            //បញ្ជីដែលចង់បាន
             Schema::create('wishlists', function (Blueprint $table) {
                 $table->id();
                 $table->foreignId('user_id')->constrained()->onDelete('cascade');
                 $table->foreignId('product_id')->constrained()->onDelete('cascade');
                 $table->timestamps();
             });
+            //បញ្ជីដែលចូលចិត្ត
             Schema::create('favorites', function (Blueprint $table) {
                 $table->id();
                 $table->foreignId('user_id')->constrained()->onDelete('cascade');
                 $table->foreignId('product_id')->constrained()->onDelete('cascade');
                 $table->timestamps();
             });
+
+
         }
 
         /**

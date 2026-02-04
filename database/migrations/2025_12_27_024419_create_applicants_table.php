@@ -13,32 +13,31 @@ return new class extends Migration
         Schema::create('applicants', function (Blueprint $table) {
             $table->id(); 
             $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete()->after('id');
-            $table->string('app_no', 50)->unique();
+            $table->string('app_no', 50)->unique()->comment('លេខពាក្យ');
 
 
-            $table->string('full_name_kh')->nullable();
-            $table->string('full_name_en')->nullable();
+            $table->string('full_name_kh')->nullable()->comment('ឈ្មោះពេញជាភាសាខ្មែរ');
+            $table->string('full_name_en')->nullable()->comment('ឈ្មោះពេញជាភាសាអង់គ្លេស');
 
             //mname
-            $table->string('first_name')->nullable();
-            $table->string('last_name')->nullable();
+            $table->string('first_name')->nullable()->comment('ឈ្មោះ');
+            $table->string('last_name')->nullable()->comment('នាម');
 
 
-            $table->string('latin_first_name')->nullable();
-            $table->string('latin_last_name')->nullable();
+            $table->string('latin_first_name')->nullable()  ->comment('ឈ្មោះជាភាសាអង់គ្លេស');
+            $table->string('latin_last_name')->nullable()->comment('នាមជាភាសាអង់គ្លេស');
 
-            $table->string('job')->nullable();
-
-
-
-            $table->enum('gender', ['male', 'female'])->nullable();
-            $table->date('dob')->nullable();
-            $table->string('phone', 20)->nullable();
+            $table->string('job')->nullable()->comment('មុខរបរ');
 
 
-            $table->string('photo')->nullable();
 
-            $table->foreignId('school_id')->nullable()->constrained('schools')->nullOnDelete();
+            $table->enum('gender', ['male', 'female'])->nullable()->comment('ភេទ');
+            $table->date('dob')->nullable()->comment('ថ្ងៃខែឆ្នាំកំណើត');
+            $table->string('phone', 20)->nullable()->comment('លេខទូរស័ព្ទ');
+
+
+            $table->string('photo')->nullable()->comment('រូបថត');
+
 
             //  for can get major and degree level
             $table->foreignId('major_degree_level_id')->nullable()->constrained('major_degree_levels')->nullOnDelete();
@@ -48,9 +47,9 @@ return new class extends Migration
 
             $table->foreignId('shift_id')->nullable()->constrained('study_shifts')->nullOnDelete();
 
-            $table->text('note')->nullable(); // ដាក់ហេតុផល
+            $table->text('note')->nullable()->comment('ហេតុផល');
 
-            $table->enum('status', ['draft',    'pending', 'verified', 'admitted', 'rejected'])->default('pending');
+            $table->enum('status', ['draft',    'pending', 'verified', 'admitted', 'rejected'])->default('pending')->comment('ស្ថានភាព');
 
             $table->timestamps();
         });
@@ -63,16 +62,16 @@ return new class extends Migration
             $table->foreignId('applicant_id')->constrained('applicants')->cascadeOnDelete();
 
             // Parent info--------------mather and father----------
-            $table->string('father_first_name')->nullable();
-            $table->string('father_last_name')->nullable();
-            $table->string('father_phone')->nullable();
-            $table->string('father_job')->nullable();
+            $table->string('father_first_name')->nullable()->comment('ឈ្មោះឪពុក');
+            $table->string('father_last_name')->nullable()->comment('នាមឪពុក');
+            $table->string('father_phone')->nullable()->comment('លេខទូរស័ព្ទឪពុក');
+            $table->string('father_job')->nullable()->comment('មុខរបរឪពុក');
 
 
-            $table->string('mother_first_name')->nullable();
-            $table->string('mother_last_name')->nullable();
-            $table->string('mother_phone')->nullable();
-            $table->string('mother_job')->nullable();
+            $table->string('mother_first_name')->nullable()->comment('ឈ្មោះម្ដាយ');
+            $table->string('mother_last_name')->nullable()->comment('នាមម្ដាយ');
+            $table->string('mother_phone')->nullable()->comment('លេខទូរស័ព្ទម្ដាយ');
+            $table->string('mother_job')->nullable()->comment('មុខរបរម្ដាយ');
 
             
             // $table->string('emergency_phone')->comment('លេខទូរស័ព្ទអាសន្ន');
@@ -91,17 +90,17 @@ return new class extends Migration
 
 
             // Place of birth
-            $table->string('pob_province')->nullable();
-            $table->string('pob_district')->nullable();
-            $table->string('pob_commune')->nullable();
-            $table->string('pob_village')->nullable();
-            $table->text('pob_address_detail')->nullable();
+            $table->string('pob_province')->nullable()->comment('ខេត្តកំណើត');
+            $table->string('pob_district')->nullable()->comment('ស្រុកកំណើត');
+            $table->string('pob_commune')->nullable()->comment('ឃុំកំណើត');
+            $table->string('pob_village')->nullable()->comment('ភូមិកំណើត');
+            $table->text('pob_address_detail')->nullable()->comment('លំនៅភូមិកំណើត');
             // Current address
-            $table->string('current_province')->nullable();
-            $table->string('current_district')->nullable();
-            $table->string('current_commune')->nullable();
-            $table->string('current_village')->nullable();
-            $table->text('current_address_detail')->nullable();
+            $table->string('current_province')->nullable()->comment('ខេត្តបច្ចុប្បន្ន');
+            $table->string('current_district')->nullable()->comment('ស្រុកបច្ចុប្បន្ន');
+            $table->string('current_commune')->nullable()->comment('ឃុំបច្ចុប្បន្ន');
+            $table->string('current_village')->nullable()->comment('ភូមិបច្ចុប្បន្ន');
+            $table->text('current_address_detail')->nullable()->comment('លំនៅភូមិបច្ចុប្បន្ន');
 
             $table->timestamps();
         });
@@ -112,14 +111,14 @@ return new class extends Migration
         Schema::create('applicant_payments', function (Blueprint $table) {
             $table->id();
             $table->foreignId('applicant_id')->constrained('applicants')->cascadeOnDelete();
-            $table->decimal('amount', 10, 2)->default(0);
-            $table->enum('payment_method', ['aba', 'acleda', 'wing', 'cash'])->default('aba');
+            $table->decimal('amount', 10, 2)->default(0)->comment('ចំនួនទឹកប្រាក់');
+            $table->enum('payment_method', ['aba', 'acleda', 'wing', 'cash'])->default('aba')->comment('វិធីបង់ប្រាក់');
             $table->foreignId('payment_method_id')->nullable()->constrained('payment_methods')->nullOnDelete()->comment('វិធីបង់ប្រាក់ពីតារាង payment_methods');
-            $table->string('transaction_id', 100)->nullable();
-            $table->string('receipt_image')->nullable();
-            $table->enum('payment_status', ['pending', 'verified', 'rejected'])->default('pending');
-            $table->dateTime('verified_at')->nullable();
-            $table->foreignId('verified_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->string('transaction_id', 100)->nullable()->comment('លេខអត្តសញ្ញាណប័ណ្ណ');
+            $table->string('receipt_image')->nullable()->comment('រូបថតអត្តសញ្ញាណប័ណ្ណ');
+            $table->enum('payment_status', ['pending', 'verified', 'rejected'])->default('pending')->comment('ស្ថានភាព');
+            $table->dateTime('verified_at')->nullable()->comment('ថ្ងៃទីបង់ប្រាក់');
+            $table->foreignId('verified_by')->nullable()->constrained('users')->nullOnDelete()->comment('អ្នកបង់ប្រាក់');
 
             $table->timestamps();
         });

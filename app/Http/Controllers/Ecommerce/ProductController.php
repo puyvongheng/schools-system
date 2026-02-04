@@ -152,24 +152,12 @@ class ProductController extends Controller
     // Show products for the current user/shop
     public function myProducts(Request $request)
     {
-        $search = $request->get('search');
-        $activeShopId = session('active_shop_id');
+    
         $user = Auth::user();
-        if (!$activeShopId) {
-            $activeShopId = optional($user->shops()->first())->id
-                ?? optional($user->shop)->id;
-        }
+     
 
-        if (!$activeShopId) {
-            return Inertia::render('Ecommerce/Product/Products', [
-                'products' => [],
-                'filters' => ['search' => $search],
-                'error' => 'អ្នកមិនទាន់មានហាងទេ'
-            ]);
-        }
 
         $products = Product::with(['category:id,name'])
-            ->where('shop_id', $activeShopId)
             ->when($search, function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%");
             })

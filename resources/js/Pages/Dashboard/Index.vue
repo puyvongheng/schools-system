@@ -38,6 +38,14 @@
         }
     })
 
+
+    const myCustomRocketIcon = `
+<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M12 2.5L2 12H5V22H19V12H22L12 2.5Z" fill="white"/>
+</svg>
+`;
+
+
     // KPI Stats
     const stats = computed(() => [
         {
@@ -49,7 +57,8 @@
         {
             title: 'សិស្សសរុប',
             value: props.total.totalStudents,
-            icon: TeamOutlined,
+            // icon: TeamOutlined,
+            customSvg: myCustomRocketIcon, // <--- USE CUSTOM SVG HERE
             color: 'linear-gradient(135deg, #52c41a 0%, #95de64 100%)'
         },
         {

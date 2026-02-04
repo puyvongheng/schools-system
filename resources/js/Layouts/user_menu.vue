@@ -1,182 +1,193 @@
 <template>
-    <a-dropdown :trigger="['click']" placement="bottomRight">
-
-      <!-- 🧑 Clickable Avatar -->
-
-      <a-space class="user-trigger" align="center">
-            <a-avatar :size="32" :src="userAvatar">
-                {{ userInitials }}
-            </a-avatar>
-
-            <div class="user-meta">
-                <div class="user-name">
-                    {{ page.props.auth?.user?.name }}
-                </div>
-                
-                <div class="user-role">
-                    {{ page.props.auth?.roles[0]  }}
-                </div>
-            </div>
-
-            
-
-            <RightOutlined class="dropdown-arrow" />
-        </a-space>
+  <!-- Wrapper to ensure refs work -->
+  <div class="user-menu-wrapper">
+    
+    <a-dropdown 
+        :trigger="['click']" 
+        placement="bottomRight" 
+        overlayClassName="glass-dropdown-root"
+        :getPopupContainer="(triggerNode) => triggerNode.parentNode"
+    >
+        
+        <!-- 1. MODERN TRIGGER (Pill Shape) -->
+                <a-avatar :size="38" :src="userAvatar" class="main-avatar">
+                    {{ userInitials }}
+                </a-avatar>
+                <!-- Online Status Dot -->
+        
 
 
-        <!-- 📂 Dropdown Menu -->
+
+        <!-- 2. GLASS DROPDOWN MENU -->
         <template #overlay>
-            <a-menu     class="user-dropdown-menu">
+            <div class="glass-menu-container">
+                <a-menu class="custom-glass-menu" mode="vertical">
 
-                <!-- 1. User Info Header -->
-                <div class="px-3 py-2">
-                    <AvatarInfo />
-                </div>
-                <a-menu-divider />
+                    <!-- Header Section -->
+                    <div class="menu-header">
+                         <AvatarInfo />
+                    </div>
 
-                <!-- 2. Shop Switcher -->
-                <div class="px-3 pb-2">
-                    <ShopSwitcher />
-                </div>
-                <a-menu-divider />
+                    <div class="menu-spacer"></div>
 
+                    <!-- Shop Switcher -->
+                    <div class="px-2 pb-2">
+                        <ShopSwitcher />
+                    </div>
+                    
+                    <div class="menu-divider"></div>
 
-
-                <!-- 3. Profile Submenu -->
-                <a-sub-menu  :trigger="['click']" key="profile-sub">
-                    <template #title>
-                        <span>
-                            <SettingOutlined /> {{ t('profile') }}
-                        </span>
-                    </template>
-
-                    <a-menu-item key="edit-profile" @click="visit('/profile/user/page')">
-                        <template #icon>
-                            <UserOutlined />
+                    <!-- PROFILE GROUP -->
+                    <a-sub-menu key="profile-sub" popupClassName="glass-submenu-popup">
+                        <template #title>
+                            <span class="menu-label-row">
+                                <div class="icon-box gradient-blue"><SettingOutlined /></div>
+                                <span>{{ t('profile') }}</span>
+                            </span>
                         </template>
-                        {{ t('edit') }} {{ t('profile') }}
-                    </a-menu-item>
 
-                    <a-menu-item key="change-password" @click="visit('/profile')">
-                        <template #icon>
-                            <KeyOutlined />
+                        <a-menu-item key="edit-profile" @click="visit('/profile/user/page')">
+                            <span class="menu-label-row">
+                                <div class="icon-box gradient-blue"><SettingOutlined /></div>
+                                <span>{{ t('edit') }} {{ t('profile') }}</span>
+                            </span>
+                        </a-menu-item>
+                        <a-menu-item key="change-password" @click="visit('/profile')">
+                            <span class="menu-label-row">
+                                <div class="icon-box gradient-blue"><SettingOutlined /></div>
+                                <span>{{ t('change') }} {{ t('password') }}</span>
+                            </span>
+                        </a-menu-item>
+                        <a-menu-item key="verify-email" @click="visit('/verify-email')">
+                            <span class="menu-label-row">
+                                <div class="icon-box gradient-blue"><SettingOutlined /></div>
+                                <span>{{ t('verify_email') || 'Verify Email' }}</span>
+                            </span>
+                        </a-menu-item>
+                    </a-sub-menu>
+
+                    <!-- THEME GROUP -->
+                    <a-sub-menu key="theme-sub" popupClassName="glass-submenu-popup">
+                        <template #title>
+                            <span class="menu-label-row">
+                                <div class="icon-box gradient-purple"><BulbOutlined /></div>
+                                <span>{{ t('theme') }}</span>
+                            </span>
                         </template>
-                        {{ t('change') }} {{ t('password') }}
-                    </a-menu-item>
+                        <a-menu-item key="light" @click="toggleTheme(false)">
+                            <div class="d-flex justify-between w-100">
+                                <span class="menu-label-row">
+                                    <div class="icon-box gradient-purple"><BulbOutlined /></div>
+                                    <span>☀️ {{ t('light') }}</span>
+                                </span>
+                                <CheckOutlined v-if="!isDarkMode" class="text-success" />
+                            </div>
+                        </a-menu-item>
+                        <a-menu-item key="dark" @click="toggleTheme(true)">
+                            <div class="d-flex justify-between w-100">
+                                <span class="menu-label-row">
+                                    <div class="icon-box gradient-purple"><BulbOutlined /></div>
+                                    <span>🌙 {{ t('dark') }}</span>
+                                </span>
+                                <CheckOutlined v-if="isDarkMode" class="text-success" />
+                            </div>
+                        </a-menu-item>
+                    </a-sub-menu>
 
-                    <a-menu-item key="verify-email" @click="visit('/verify-email')">
-                        <template #icon>
-                            <MailOutlined />
+                    <!-- LANGUAGE GROUP -->
+                    <a-sub-menu key="lang-sub" popupClassName="glass-submenu-popup">
+                        <template #title>
+                            <span class="menu-label-row">
+                                <div class="icon-box gradient-orange"><GlobalOutlined /></div>
+                                <span>{{ t('language') }}</span>
+                            </span>
                         </template>
-                        {{ t('verify_email') || 'Verify Email' }}
-                    </a-menu-item>
-                </a-sub-menu>
+                        <a-menu-item @click="switchLocale('en')">
+                            <div class="d-flex justify-between w-100">
+                                <span class="menu-label-row">
+                                    <div class="icon-box gradient-orange"><GlobalOutlined /></div>
+                                    <span>🇺🇸 English</span>
+                                </span>
+                                <CheckOutlined v-if="currentLocale === 'en'" class="text-primary" />
+                            </div>
+                        </a-menu-item>
+                        <a-menu-item @click="switchLocale('km')">
+                            <div class="d-flex justify-between w-100">
+                                <span class="menu-label-row">
+                                    <div class="icon-box gradient-orange"><GlobalOutlined /></div>
+                                    <span>🇰🇭 ភាសាខ្មែរ</span>
+                                </span>
+                                <CheckOutlined v-if="currentLocale === 'km'" class="text-primary" />
+                            </div>
+                        </a-menu-item>
+                    </a-sub-menu>
 
-                <!-- 4. Theme Submenu -->
-                <a-sub-menu key="theme-sub">
-                    <template #title>
-                        <span>
-                            <BulbOutlined /> {{ t('theme') }}
-                        </span>
-                    </template>
-
-                    <a-menu-item key="light" @click="toggleTheme(false)">
-                        <template #icon>
-                            <BulbOutlined />
+                    <!-- SUPPORT GROUP -->
+                    <a-sub-menu key="help-sub" popupClassName="glass-submenu-popup">
+                        <template #title>
+                            <span class="menu-label-row">
+                                <div class="icon-box gradient-green"><ExclamationCircleOutlined /></div>
+                                <span>{{ t('help_support') }}</span>
+                            </span>
                         </template>
-                        {{ t('light') }}
-                        <CheckOutlined v-if="!isDarkMode" class="ms-auto text-success" />
-                    </a-menu-item>
 
-                    <a-menu-item key="dark" @click="toggleTheme(true)">
-                        <template #icon>
-                            <BgColorsOutlined />
-                        </template>
-                        {{ t('dark') }}
-                        <CheckOutlined v-if="isDarkMode" class="ms-auto text-success" />
-                    </a-menu-item>
-                </a-sub-menu>
+                        <a-menu-item-group :title="t('school_support') || 'School Support'">
+                            <a-menu-item key="school-help" @click="visit('/school/help-center')">
+                                <span class="menu-label-row">
+                                    <div class="icon-box gradient-green"><ExclamationCircleOutlined /></div>
+                                    <span>Help Center</span>
+                                </span>
+                            </a-menu-item>
+                            <a-menu-item key="exam-support" @click="visit('/school/exam-support')">
+                                <span class="menu-label-row">
+                                    <div class="icon-box gradient-green"><ExclamationCircleOutlined /></div>
+                                    <span>Exam Support</span>
+                                </span>
+                            </a-menu-item>
+                        </a-menu-item-group>
 
-                <!-- 5. Language Submenu -->
-                <a-sub-menu key="lang-sub">
-                    <template #title>
-                        <span>
-                            <GlobalOutlined /> {{ t('language') }}
-                        </span>
-                    </template>
+                        <a-menu-item-group :title="t('shop_support') || 'Shop Support'">
+                            <a-menu-item key="shop-help" @click="visit('/shop/help-center')">
+                                <span class="menu-label-row">
+                                    <div class="icon-box gradient-green"><ExclamationCircleOutlined /></div>
+                                    <span>Shop Help</span>
+                                </span>
+                            </a-menu-item>
+                            <a-menu-item key="order-help" @click="visit('/shop/order-support')">
+                                <span class="menu-label-row">
+                                    <div class="icon-box gradient-green"><ExclamationCircleOutlined /></div>
+                                    <span>Orders</span>
+                                </span>
+                            </a-menu-item>
+                        </a-menu-item-group>
 
-                    <a-menu-item @click="switchLocale('en')" :class="{ 'fw-bold': currentLocale === 'en' }">
-                        <template #icon>🇺🇸</template>
-                        English
-                        <CheckOutlined v-if="currentLocale === 'en'" class="ms-auto text-primary" />
-                    </a-menu-item>
+                        <a-menu-item-group :title="t('general') || 'General'">
+                            <a-menu-item key="support-inbox" @click="visit('/support/inbox')">
+                                <span class="menu-label-row">
+                                    <div class="icon-box gradient-green"><ExclamationCircleOutlined /></div>
+                                    <span>Inbox</span>
+                                </span>
+                            </a-menu-item>
+                        </a-menu-item-group>
+                    </a-sub-menu>
 
-                    <a-menu-item @click="switchLocale('km')" :class="{ 'fw-bold': currentLocale === 'km' }">
-                        <template #icon>🇰🇭</template>
-                        ភាសាខ្មែរ
-                        <CheckOutlined v-if="currentLocale === 'km'" class="ms-auto text-primary" />
-                    </a-menu-item>
-                </a-sub-menu>
+                    <div class="menu-divider"></div>
 
-                <!-- 6. Help & Support Submenu -->
-                <a-sub-menu key="help-sub">
-                    <template #title>
-                        <span>
-                            <ExclamationCircleOutlined /> {{ t('help_support') }}
-                        </span>
-                    </template>
+                    <!-- LOGOUT -->
+                    <div class="p-2">
+                        <button class="logout-btn-modern" @click="logout" :disabled="isLoggingOut">
+                            <span v-if="!isLoggingOut" class="btn-content">
+                                <LogoutOutlined /> {{ t('logout') }}
+                            </span>
+                            <span v-else>Signing out...</span>
+                        </button>
+                    </div>
 
-                    <!-- School Group -->
-                    <a-menu-item-group :title="t('school_support') || 'School Support'">
-                        <a-menu-item key="school-help" @click="visit('/school/help-center')">
-                            <template #icon>
-                                <BookOutlined />
-                            </template> Help Center
-                        </a-menu-item>
-                        <a-menu-item key="exam-support" @click="visit('/school/exam-support')">
-                            <template #icon>
-                                <FileSearchOutlined />
-                            </template> Exam Support
-                        </a-menu-item>
-                    </a-menu-item-group>
-
-                    <!-- Shop Group -->
-                    <a-menu-item-group :title="t('shop_support') || 'Shop Support'">
-                        <a-menu-item key="shop-help" @click="visit('/shop/help-center')">
-                            <template #icon>
-                                <ShoppingCartOutlined />
-                            </template> Shop Help
-                        </a-menu-item>
-                        <a-menu-item key="order-help" @click="visit('/shop/order-support')">
-                            <template #icon>
-                                <ProfileOutlined />
-                            </template> Orders
-                        </a-menu-item>
-                    </a-menu-item-group>
-
-                    <!-- General Group -->
-                    <a-menu-item-group :title="t('general') || 'General'">
-                        <a-menu-item key="support-inbox" @click="visit('/support/inbox')">
-                            <template #icon>
-                                <MailOutlined />
-                            </template> Inbox
-                        </a-menu-item>
-                    </a-menu-item-group>
-                </a-sub-menu>
-
-                <a-menu-divider />
-
-                <!-- 7. Logout Button -->
-                <div class="p-2">
-                    <a-button type="primary" danger block @click="logout" :loading="isLoggingOut">
-                        <LogoutOutlined /> {{ t('logout') }}
-                    </a-button>
-                </div>
-
-            </a-menu>
+                </a-menu>
+            </div>
         </template>
-
     </a-dropdown>
+  </div>
 </template>
 
 <script setup>
@@ -193,33 +204,24 @@
 
     // Icons
     import {
-        SettingOutlined, KeyOutlined, UserOutlined, BgColorsOutlined, BulbOutlined, GlobalOutlined,
-        BookOutlined, FileSearchOutlined, ShoppingCartOutlined, ProfileOutlined,
-        MailOutlined, ExclamationCircleOutlined, LogoutOutlined, CheckOutlined
+        SettingOutlined, BulbOutlined, GlobalOutlined,
+        ExclamationCircleOutlined, LogoutOutlined, CheckOutlined, DownOutlined
     } from "@ant-design/icons-vue"
 
-    // Hooks
     const { t, locale } = useI18n()
     const page = usePage()
 
-    const getImageUrl = (path, size = 'auto') => {
-        if (!path) return '/default-avatar.jpg';
-        const filename = path.split('/').pop();
-        return `/img/avatar/${filename}?size=${size}`;
-    };
-
-    // State
+    // --- State ---
     const currentLocale = ref(locale.value)
     const isLoggingOut = ref(false)
 
-    // --- Avatar Logic ---
+    // --- Computed ---
     const userAvatar = computed(() => {
         const user = page.props.auth?.user
         const info = page.props.auth?.information
-
         if (info?.avatar) return info.avatar
         if (user?.avatar) return user.avatar
-        return null // Fallback to initials if null
+        return null
     })
 
     const userInitials = computed(() => {
@@ -227,22 +229,15 @@
         return name.charAt(0).toUpperCase()
     })
 
-    // --- Navigation Helper ---
-    const visit = (url) => {
-        router.get(url)
-    }
+    // --- Actions ---
+    const visit = (url) => { router.get(url) }
 
-    // --- Theme Logic ---
-    const toggleTheme = (enableDark) => {
-        isDarkMode.value = enableDark
-    }
+    const toggleTheme = (enableDark) => { isDarkMode.value = enableDark }
 
-    // --- Locale Logic ---
     const switchLocale = (lang) => {
         locale.value = lang
         currentLocale.value = lang
         localStorage.setItem("app-locale", lang)
-
     }
 
     // Init Locale
@@ -251,15 +246,14 @@
 
     watch(locale, (val) => currentLocale.value = val)
 
-    // --- Logout Logic ---
     const logout = async () => {
         isLoggingOut.value = true
         try {
             await axios.post(route('logout'))
             message.success(t('logout_success') || 'Logged out successfully')
-            window.location.href = '/' // Hard reload to clear state
+            window.location.href = '/'
         } catch (error) {
-            console.error('Logout error:', error)
+            console.error(error)
             message.error(t('logout_failed') || 'Logout failed')
             isLoggingOut.value = false
         }
@@ -267,37 +261,155 @@
 </script>
 
 <style scoped>
-    .user-trigger {
-        cursor: pointer;
-        padding: 6px 10px;
-        border-radius: 8px;
-        transition: background 0.2s;
-    }
+/* Meta Data */
+.user-meta {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.1;
+}
 
-    .user-trigger:hover {
-        background: rgba(0, 0, 0, 0.04);
-    }
+.user-name {
+    font-weight: 700;
+    font-size: 13px;
+    color: #1e293b;
+}
 
-    .user-meta {
-        line-height: 1.2;
-    }
+.user-role-badge {
+    font-size: 10px;
+    color: #64748b;
+    background: rgba(0,0,0,0.04);
+    padding: 1px 6px;
+    border-radius: 8px;
+    width: fit-content;
+    margin-top: 2px;
+}
 
-    .user-name {
-        font-weight: 600;
-        font-size: 13px;
-    }
+.arrow-box {
+    margin-left: 4px;
+    color: #94a3b8;
+    font-size: 10px;
+}
 
-    .user-role {
-        font-size: 11px;
-    }
+/* 2. GLASS DROPDOWN CONTAINER */
+/* NOTE: Use global styles or ::v-deep if scoped doesn't reach overlay */
+.glass-menu-container {
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-radius: 16px;
+    padding: 6px;
+    box-shadow: 
+        0 20px 40px rgba(0,0,0,0.12), 
+        0 0 0 1px rgba(255,255,255,0.6) inset;
+    width: 280px;
+    overflow: hidden;
+    margin-top: 8px;
+}
 
-    .dropdown-arrow {
-        font-size: 12px;
-    }
+/* Override Ant Menu Styles */
+:deep(.ant-menu.custom-glass-menu) {
+    background: transparent !important;
+    border-inline-end: none !important;
+    padding: 0;
+}
 
+:deep(.ant-menu-submenu-title), 
+:deep(.ant-menu-item) {
+    border-radius: 10px;
+    margin-bottom: 4px;
+    color: #334155;
+    font-weight: 500;
+    transition: all 0.2s;
+}
+
+:deep(.ant-menu-item:hover), 
+:deep(.ant-menu-submenu-title:hover) {
+    background: rgba(0,0,0,0.04) !important;
+    color: #0f172a !important;
+}
+
+/* 3. ICON BOXES (The "3D" Feel) */
+.menu-label-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.icon-box {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 14px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+.gradient-blue { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+.gradient-purple { background: linear-gradient(135deg, #a855f7, #7c3aed); }
+.gradient-orange { background: linear-gradient(135deg, #f97316, #ea580c); }
+.gradient-green { background: linear-gradient(135deg, #22c55e, #16a34a); }
+
+/* 4. UTILS & BUTTONS */
+.menu-header {
+    padding: 8px;
+    border-radius: 12px;
+    margin-bottom: 8px;
+}
+
+.menu-divider {
+    height: 1px;
+    background: rgba(0,0,0,0.06);
+    margin: 8px 4px;
+}
+
+.logout-btn-modern {
+    width: 100%;
+    padding: 10px;
+    border-radius: 10px;
+    border: none;
+    background: #fee2e2;
+    color: #dc2626;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.logout-btn-modern:hover {
+    background: #fecaca;
+    transform: translateY(-1px);
+}
+
+.logout-btn-modern:active {
+    transform: translateY(1px);
+}
+
+/* Mobile Hide */
+@media (max-width: 600px) {
+    .hidden-mobile { display: none; }
+    .user-trigger-pill { padding: 4px; border-radius: 50%; }
+    .arrow-box { display: none; }
+}
+
+/* Dark Mode Adjustments (Optional) */
+.dark-mode .user-trigger-pill {
+    background: rgba(30, 41, 59, 0.7);
+    border-color: rgba(255, 255, 255, 0.1);
+}
+.dark-mode .user-name { color: #f1f5f9; }
 </style>
 
-
-
-
-
+<style>
+/* Global overlay styles for submenus to ensure they match */
+.glass-submenu-popup .ant-menu {
+    background: rgba(255, 255, 255, 0.9) !important;
+    backdrop-filter: blur(20px) !important;
+    border-radius: 12px;
+}
+</style>

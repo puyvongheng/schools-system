@@ -14,11 +14,11 @@ return new class extends Migration
 
         Schema::create('telegram_users', function (Blueprint $table) {
             $table->id();
-            $table->string('telegram_id')->unique(); // Telegram ID ផ្ទាល់ខ្លួន
-            $table->string('username')->nullable();   // Optional: Telegram username
-            $table->string('first_name')->nullable();
-            $table->string('last_name')->nullable();
-            $table->string('photo_url')->nullable(); // Optional profile photo
+            $table->string('telegram_id')->unique()->comment('លេខអត្តសញ្ញាណប័ណ្ណ'); 
+            $table->string('username')->nullable()->comment('ឈ្មោះអត្តសញ្ញាណប័ណ្ណ');   
+            $table->string('first_name')->nullable()->comment('ឈ្មោះអត្តសញ្ញាណប័ណ្ណ');
+            $table->string('last_name')->nullable()->comment('នាមអត្តសញ្ញាណប័ណ្ណ');
+            $table->string('photo_url')->nullable()->comment('រូបថតអត្តសញ្ញាណប័ណ្ណ'); 
             $table->timestamps();
         });
         

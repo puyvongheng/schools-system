@@ -16,46 +16,53 @@ use Inertia\Inertia;
 class TeacherController extends Controller
 {
 
-    private function filterTeachers($search)
-    {
-        return Teacher::with([
-            'userInformation.user',
-            'userInformation.user.roles' => function ($q) {
-                $q->select('roles.id', 'roles.name');
-            }
-        ])
-            ->when($search, function ($query, $search) {
-                $query->where(function ($q) use ($search) {
-                    $q->where('code', 'like', "%{$search}%")
-                        ->orWhereHas('userInformation', function ($q2) use ($search) {
-                            $q2->where('first_name', 'like', "%{$search}%")
-                                ->orWhere('last_name', 'like', "%{$search}%");
-                        });
-                });
-            })
-            ->latest()->paginate(10)->through(function ($teacher) {
-            if ($teacher->userInformation && $teacher->userInformation->user) {
-                $teacher->userInformation->user->roles->each(function ($role) {
-                    $role->makeHidden('pivot');
-                });
-            }
-            return $teacher;
+ private function filterTeachers(Request $request)
+{
+    return Teacher::with([
+        'userInformation.user.roles',
+        'subjects'
+    ])
+    ->when($request->search, function ($query, $search) {
+        $query->where('code', 'like', "%{$search}%")
+            ->orWhereHas('userInformation', function ($q) use ($search) {
+                $q->where('first_name', 'like', "%{$search}%")
+                  ->orWhere('last_name', 'like', "%{$search}%");
+            });
+    })
+    ->when($request->position, function ($query, $position) {
+        $query->where('position', $position);
+    })
+    ->when($request->subject_id, function ($query, $subjectId) {
+        $query->whereHas('subjects', function ($q) use ($subjectId) {
+            $q->where('subjects.id', $subjectId);
         });
-    }
+    })
+    ->latest()
+    ->paginate(10)
+    ->withQueryString();
+}
+
+
 
     public function index(Request $request) // Inject Request
     {
 
-        $teachers = $this->filterTeachers($request->search);
+        $teachers = $this->filterTeachers($request);
         $subjects = Subject::get();
 
         return Inertia::render('Educational/Teacher/Index', [
             'teachers' => $teachers,
             'allSubjects' => $subjects, // 👈 Pass to Vue
-            'filters' => $request->only(['search']), // Pass filters back to Vue
-        ]);
+  'filters' => $request->only([
+            'search',
+            'subject_id',
+            'position',
+        ]),
+            ]);
     }
 
+
+    
 
     public function apiTeacherSubjects($teacherId)
     {
@@ -128,9 +135,7 @@ class TeacherController extends Controller
         }
     }
 
-    /**
-     * Display the specified resource.
-     */
+
     public function show($id)
     {
         $teacher = Teacher::with([

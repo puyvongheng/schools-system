@@ -23,4 +23,5 @@ class TeacherTeachingTime extends Model
     {
         return $this->belongsTo(TimeSlot::class, 'time_slot_id');
     }
+    
 }

@@ -220,9 +220,6 @@ class StudentController extends Controller
         );
 
 
-
-
-
         if ($request->filled('sort_field') && $request->filled('sort_order')) {
             $field = $request->sort_field;
             $order = $request->sort_order === 'ascend' ? 'asc' : 'desc';
@@ -236,6 +233,7 @@ class StudentController extends Controller
                 $query->orderBy($field, $order);
             }
         }
+
 
         if (!$request->filled('sort_field')) {
             $query->orderBy('created_at', 'desc');
@@ -261,8 +259,6 @@ class StudentController extends Controller
 
     public function index(Request $request)
     {
-
-
         $stats = $this->getSummaryStats();
         $students = $this->filterStudents($request)
             ->with([
@@ -340,16 +336,15 @@ class StudentController extends Controller
             'filters' => [
                 // table dympay
                 'address_show_details'=>$request->input('address_show_details',''),
-                // 'school_id' => $request->input('school_id', ''),
 
                 // 🔹 Dropdown / selects
+                'academic_year_id'     => $request->input('academic_year_id', ''),
+                'semesters_id'            => $request->input('semesters_id', ''),
+                'generation_id'        => $request->input('generation_id', ''),
+                'shifts_id'               => $request->input('shifts_id', ''),
                 'degree_level_id'      => $request->input('degree_level_id', ''),
                 'major_id'             => $request->input('major_id', ''),
-                'generation_id'        => $request->input('generation_id', ''),
                 'year_level'           => $request->input('year_level', ''),
-                'semesters_id'            => $request->input('semesters', ''),
-                'shifts_id'               => $request->input('shifts', ''),
-                'academic_year_id'     => $request->input('academic_year_id', ''),
 
                 'gender' => $request->input('gender', ''),
                 'search' => $request->input('search', ''),

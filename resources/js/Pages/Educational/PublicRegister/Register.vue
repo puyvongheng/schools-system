@@ -231,19 +231,171 @@
         }
     }
 
-    import Ai from '@/Pages/Educational/PublicRegister/AI.vue'
+    import Ai from '@/Pages/Educational/PublicRegister/Ai.vue'
+
+
+    import AiChat from './AiChat.vue'
+import AiRecommend from './AiRecommend.vue'
+import AiIdPhoto from './AiIdPhoto.vue'
+
+// Drawer/Modal visibility
+const aiModalVisible = ref(false)
+const aiActiveTab = ref('recommend') // or 'chart'
+
+// Show modal when AI Recommend or Chart button clicked
+const openAiModal = (tab) => {
+  // Only change active tab if modal is not open. If already open, don't reset state.
+  if (!aiModalVisible.value) {
+    aiActiveTab.value = tab;
+  }
+  aiModalVisible.value = true;
+}
+
+// Close modal handler
+const closeAiModal = () => {
+  aiModalVisible.value = false
+  // Do NOT reset aiActiveTab here, so the tab state persists
+}
 
 </script>
 
-
-
-
 <template>
+
+    <a-modal
+      v-model:visible="aiModalVisible"
+      :footer="null"
+      centered
+      :destroy-on-close="false"
+      @cancel="closeAiModal"
+      style="width: 100%; height: 100%;max-width: 800px"
+      >
+
+      <template #title>
+        <a-tabs v-model:activeKey="aiActiveTab" size="large" centered>
+          <a-tab-pane key="recommend" tab="AI ផ្តល់អនុសាសន៍ជំនាញ"></a-tab-pane>
+          <a-tab-pane key="chat" tab="AI Chat"></a-tab-pane>
+          <a-tab-pane key="idphoto" tab="AI ពិនិត្យរូបថត"></a-tab-pane>
+        </a-tabs>
+      </template>
+
+      <div v-if="aiActiveTab === 'recommend'">
+        <AiRecommend />
+      </div>
+      <div v-else-if="aiActiveTab === 'chat'">
+        <AiChat />
+      </div>
+      <div v-else-if="aiActiveTab === 'idphoto'">
+        <AiIdPhoto />
+      </div>
+    </a-modal>
+
+    <a-affix
+      :offset-top="120"
+      
+      style="position: fixed; right: 24px; z-index: 1000"
+    >
+      <a-space direction="vertical">
+
+        <!-- AI Recommend Button -->
+        <a-button
+          type="text"
+          shape="circle"
+          size="large"
+          @click="openAiModal('recommend')"
+          title="AI ផ្តល់អនុសាសន៍ជំនាញ"
+        >
+          <template #icon>
+            <!-- Modern 3D-style Line Chart SVG icon -->
+            <svg width="26" height="26" viewBox="0 0 54 54" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="chartblue3d" x1="3" y1="3" x2="51" y2="51" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#4f8cff"/>
+                  <stop offset="1" stop-color="#1ebaef"/>
+                </linearGradient>
+                <filter id="shadow1" x="0" y="0" width="60" height="60" filterUnits="userSpaceOnUse">
+                  <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#175ba8" flood-opacity="0.17"/>
+                </filter>
+              </defs>
+              <rect x="3" y="3" width="48" height="48" rx="14" fill="url(#chartblue3d)" filter="url(#shadow1)" />
+              <path d="M15 39L23 31L32.5 40L40 25" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="15" cy="39" r="2" fill="#fff" />
+              <circle cx="23" cy="31" r="2" fill="#fff" />
+              <circle cx="32.5" cy="40" r="2" fill="#fff" />
+              <circle cx="40" cy="25" r="2" fill="#fff" />
+            </svg>
+
+            
+          </template>
+        </a-button>
+
+        
+
+
+        <!-- AI Chat Button -->
+        <a-button
+        type="text"
+        shape="circle"
+          size="large"
+          @click="openAiModal('chat')"
+          style="box-shadow: 0 4px 16px rgba(0,0,0,0.10)"
+          title="AI Chat"
+        >
+          <template #icon>
+     
+
+            <a-avatar
+      src="https://cdn-icons-png.flaticon.com/512/4712/4712027.png"
+    />
+
+
+          </template>
+        </a-button>
+
+        <!-- AI ID Photo Button -->
+        <a-button
+        type="text"
+        shape="circle"
+          size="large"
+          @click="openAiModal('idphoto')"
+          style="box-shadow: 0 4px 16px rgba(0,0,0,0.10)"
+          title="AI ពិនិត្យរូបថត"
+        >
+          <template #icon>
+            <!-- Modern 3D-style Camera SVG icon -->
+            <svg width="26" height="26" viewBox="0 0 54 54" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="cam3d" x1="3" y1="3" x2="51" y2="51" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#fdbe52"/>
+                  <stop offset="1" stop-color="#fff08e"/>
+                </linearGradient>
+                <filter id="shadow3" x="0" y="0" width="60" height="60" filterUnits="userSpaceOnUse">
+                  <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#b78129" flood-opacity="0.16"/>
+                </filter>
+              </defs>
+              <rect x="3" y="3" width="48" height="48" rx="14" fill="url(#cam3d)" filter="url(#shadow3)" />
+              <rect x="15" y="20" width="24" height="14" rx="4" stroke="#fff" stroke-width="2.7" fill="none"/>
+              <circle cx="27" cy="27" r="5" stroke="#fff" stroke-width="2.7" fill="none"/>
+              <rect x="25" y="17" width="4" height="6" rx="2" fill="#fff" />
+            </svg>
+          </template>
+        </a-button>
+      </a-space>
+    </a-affix>
+
+
+
+
+
+
+    
     <Master>
 
-        <Ai/>
+        
         
         <div style="min-height: 100vh; padding-top:100px;     display: flex;">
+
+<!-- 
+            <Ai/> -->
 
 
             <a-card :bordered="true" class="container ">
@@ -870,14 +1022,31 @@
                                     <a-divider style="border-color: #7cb305" dashed>កំណើត</a-divider>
 
 
+
+                                    <pre>
+                                        {{ props.existingData }}
+                                    </pre>
                                     <a-form-item label="Current Address"
                                         name="current_address_detail" :rules="[{ required: true }]">
                                     <LocationSelector @data="
                                         form.current_province = $event.province,
                                         form.current_district = $event.district,
+                                        form.current_commune = $event.commune,
                                         form.current_village = $event.village,
-                                        form.current_address_detail = $event.detail" 
-                                        class="mb-2 mt-1"  :hide-detail="true" />
+                                        form.current_address_detail = $event.detail"
+
+
+
+                                        :province="props.existingData.current_province"
+                                        :district="props.existingData.current_district"
+                                        :commune="props.existingData.current_commune"
+                                        :village="props.existingData.current_village"
+
+                                        :hide-detail="ture"
+
+
+                                        
+                                        />
                                         <span v-if="form.current_address_detail">
                                             {{ form.current_address_detail }}
                                         </span>
@@ -891,7 +1060,16 @@
                                         form.pob_province = $event.province,
                                         form.pob_district = $event.district,
                                         form.pob_village = $event.village,
-                                        form.pob_address_detail = $event.detail" class="mb-2 mt-1" />
+                                        form.pob_address_detail = $event.detail" 
+
+                                        :province="props.existingData.pob_province"
+                                        :district="props.existingData.pob_district"
+                                        :commune="props.existingData.pob_commune"
+                                        :village="props.existingData.pob_village"
+
+                                        :hide-detail="ture"
+                                        
+                                        />
                                     </a-form-item>
 
                                     <span v-if="form.pob_address_detail">

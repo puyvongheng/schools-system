@@ -33,21 +33,39 @@ Route::middleware(['auth'])->group(function () {
 
 
 
+
+// ឆមាស
 Route::resource('semesters', \App\Http\Controllers\Educational\Calendar\SemesterController::class);
 Route::patch('semesters/{id}/status', [\App\Http\Controllers\Educational\Calendar\SemesterController::class, 'updateStatus'])->name('semesters.update-status');
 
 
 
+//មហាវិទ្យាល័យ
 Route::resource('faculties', \App\Http\Controllers\Educational\structure\FacultyController::class);
+Route::get('faculties/school/{school}', [\App\Http\Controllers\Educational\structure\FacultyController::class, 'facultiesBySchool']);
+
+
+
+//ដេបាទេម់ង
 Route::resource('departments', \App\Http\Controllers\Educational\structure\DepartmentController::class);
+Route::get('departments/faculty/{faculty}', [\App\Http\Controllers\Educational\structure\DepartmentController::class, 'departmentsByFaculty']);
+
+//ជំនាញ
 Route::resource('majors', \App\Http\Controllers\Educational\structure\MajorController::class);
+Route::get('/major-json', [\App\Http\Controllers\Educational\structure\MajorController::class, 'index_json']);
+
+
+//មមុខវិជ្ជា
 Route::resource('educational/subjects', \App\Http\Controllers\Educational\SubjectController::class);
+
+//ដេបាទេម់ង
 Route::resource('degree-levels', \App\Http\Controllers\Educational\structure\DegreeLevelController::class)->only(['index', 'store', 'update', 'destroy']);
+//ជំនាញ នែដេបាទេម់ង
 Route::resource('major-degree-levels', \App\Http\Controllers\Educational\Structure\MajorDegreeLevelController::class)->only(['index', 'store', 'update', 'destroy']);
 
 
 
-
+//មុខជំនាញដែលដដាក អោយចុះឈ្មោះ
 Route::prefix('major-pricings')->group(function () {
     Route::get('/latest-active', [\App\Http\Controllers\Educational\structure\MajorPricingController::class, 'latestActive']);
     Route::get('/filter', [\App\Http\Controllers\Educational\structure\MajorPricingController::class, 'filter']);
@@ -58,9 +76,8 @@ Route::resource('major-pricings', \App\Http\Controllers\Educational\structure\Ma
 Route::patch('major-pricings/{majorPricing}/status', [\App\Http\Controllers\Educational\structure\MajorPricingController::class, 'updateStatus'])->name('major-pricings.update-status');
 
 
-Route::get('faculties/school/{school}', [\App\Http\Controllers\Educational\structure\FacultyController::class, 'facultiesBySchool']);
-Route::get('departments/faculty/{faculty}', [\App\Http\Controllers\Educational\structure\DepartmentController::class, 'departmentsByFaculty']);
-Route::get('/major-json', [\App\Http\Controllers\Educational\structure\MajorController::class, 'index_json']);
+
+
 
 /// for ui 
 
@@ -118,12 +135,11 @@ Route::put('/students/{student}/documents', [App\Http\Controllers\Educational\St
 
 
 // for register but olde can delet it noting ----------------------
-Route::get('/RegisterNewStudent', fn() => Inertia::render('Educational/StudentRegister'));
-Route::get('/students/register', [\App\Http\Controllers\Educational\Student\StudentRegistrationController::class, 'index']);
-Route::get('/students/register/{id}', [\App\Http\Controllers\Educational\Student\StudentRegistrationController::class, 'show']);
-Route::post('/students/register', [\App\Http\Controllers\Educational\Student\StudentRegistrationController::class, 'store']);
-
-Route::get('/students/analysis/province', [\App\Http\Controllers\Dashboard\DashboardSummaryController::class, 'analyzeProvinceDistribution']);
+// Route::get('/RegisterNewStudent', fn() => Inertia::render('Educational/StudentRegister'));
+// Route::get('/students/register', [\App\Http\Controllers\Educational\Student\StudentRegistrationController::class, 'index']);
+// Route::get('/students/register/{id}', [\App\Http\Controllers\Educational\Student\StudentRegistrationController::class, 'show']);
+// Route::post('/students/register', [\App\Http\Controllers\Educational\Student\StudentRegistrationController::class, 'store']);
+// Route::get('/students/analysis/province', [\App\Http\Controllers\Dashboard\DashboardSummaryController::class, 'analyzeProvinceDistribution']);
 
 
 

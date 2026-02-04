@@ -4,8 +4,8 @@
     import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
     import axios from "axios";
     import { message } from "ant-design-vue";
-    import { popup } from "leaflet";
 
+  import CanPermission from '@/Pages/Permissions/CanPermission.vue'
 
 
     const props = defineProps({
@@ -49,7 +49,6 @@
 
     const form = useForm({
         id: null,
-        // major_id: null,
         major_degree_level_id: null,
         academic_year_id: null,
         subject_id:null,
@@ -58,23 +57,19 @@
         room_id: null,
         semester_id: null,
         time_slots_id: null,
-        year_level: null,          // NEW field
-        generation_id: null ,       // NEW field
+        year_level: null,          
+        generation_id: null ,       
         shift_id:null
  
     });
 
 
 
-    // Create new timetable from empty grid
-    // ៣. កែ openCreate (លែងប្រើ .value ទៀតហើយ)
     const openCreate = (timeRange, day) => {
         form.reset();      // Reset ទិន្នន័យចាស់ចោល
         form.clearErrors(); // Clear error ពណ៌ក្រហមចោល
 
-        // Assign តម្លៃថ្មីចូលផ្ទាល់ (អត់មាន .value ទេ)
         form.id = null;
-        // form.major_id = props.filters?.major_id ? Number(props.filters.major_id) : null;
         form.major_degree_level_id = props.filters?.major_degree_level_id ? Number(props.filters.major_degree_level_id) : null;
 
 
@@ -118,7 +113,7 @@
     const openEdit = (slot) => {
         form.clearErrors();
         form.id = slot.id;
-        // form.major_id = slot.major_id;
+        
 
         form.teacher_id = slot.teacher_id;
         form.room_id = slot.room_id;
@@ -228,6 +223,7 @@
 
     watch(() => filter.academic_years_id, async (val) => {
         filter.semester_id = null;
+        form.clearErrors(); // Clear error ពណ៌ក្រហមចោល
 
         applyFilter(); 
 
@@ -243,17 +239,19 @@
 
     watch(() => filter.teacher_id, (val) => {
         if (val != null && val !== '') {
-            applyFilter();          // auto apply when room_id changes
+
+            applyFilter();   
+        filter.clearErrors();  
+         form.clearErrors(); 
+
+
         }
     });
 
 
     const resetFilter = () => {
-        // filter.major_id = null;
 
         filter.major_degree_level_id = null;
-
-
         filter.academic_years_id = null;
         filter.generation_id = null;
         filter.shift_id = null;
@@ -297,6 +295,68 @@
     import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
     import BtnView from '@/Pages/components/buttons/BtnView.vue';
 
+    
+    
+const findNameById = (list, id, key = 'name') => {
+    if (!id || !Array.isArray(list)) return null
+    const item = list.find(i => i.id === Number(id))
+    return item ? item[key] : null
+}
+
+const selectedMajorDegreeLevelName = computed(() => {
+    const item = major_degree_levels.value.find(i => i.id === Number(filter.major_degree_level_id))
+    return item ? `${item.major?.name ?? ''} - ${item.degree_level?.name ?? ''}`.trim() : null
+})
+
+
+const selectedNames = computed(() => ({
+    academic_year_name: findNameById(
+        academic_years.value,
+        filter.academic_years_id,
+        'generations' // ⬅️ key ត្រឹមត្រូវ
+    ),
+
+    generation_name: findNameById(
+        academic_years.value,
+        filter.generation_id,
+        'generations'
+    ),
+
+    shift_name: findNameById(
+        shifts.value,
+        filter.shift_id,
+        'name_kh'
+    ),
+
+    teacher_name: findNameById(
+        teachers.value,
+        filter.teacher_id,
+        'name'
+    ),
+
+    room_name: findNameById(
+        rooms.value,
+        filter.room_id,
+        'name'
+    ),
+
+    semester_name: findNameById(
+        semesters.value,
+        filter.semester_id,
+        'name'
+    ),
+
+    subject_name: findNameById(
+        subjects.value,
+        filter.subject_id,
+        'name'
+    ),
+
+
+
+}))
+
+
 
 
 </script>
@@ -310,76 +370,66 @@
       <a-form layout="vertical" :model="filter" @finish="applyFilter">
 
 
+                <a-row :gutter="[16, 16]"> 
                     
-<a-flex wrap="wrap" gap="small">
+                    <a-col :xs="24" :sm="12" :md="12" :lg="3">
+
                     <a-form-item label="academic_years" required name="academic_years_id">
                             <a-select placeholder="academic_years" v-model:value="filter.academic_years_id" allow-clear
-                                style="width: 100px;">
+                               >
                                 <a-select-option v-for="a in academic_years" :key="a.id" :value="a.id">
                                    {{ a.name }}
                                 </a-select-option>
                             </a-select>
                         </a-form-item>
+                    </a-col>
+
+                        <a-col :xs="24" :sm="12" :md="12" :lg="3">
 
                       <a-form-item label="generations" required name="generation_id">
                             <a-select placeholder="academic_years" v-model:value="filter.generation_id" allow-clear
-                                style="width: 100px;">
+                               >
                                 <a-select-option v-for="a in academic_years" :key="a.id" :value="a.id">
                                     {{ a.generations }}
                                 </a-select-option>
                             </a-select>
                    </a-form-item>
+                   </a-col>
 
                       <!-- Semester -->
+                       <a-col :xs="24" :sm="12" :md="12" :lg="3">
                         <a-form-item label="Semester" required name="semester_id">
                             <a-select placeholder="Semester" v-model:value="filter.semester_id" allow-clear
-                                style="width: 100px;" 
                               :disabled="!filter.academic_years_id && filter.academic_years_id !== 0"
-                                                              >
+                              >
                                 <a-select-option v-for="s in semesters" :key="s.id" :value="s.id">
                                     {{ s.name }}
                                 </a-select-option>
                             </a-select>
                         </a-form-item>
+                        </a-col>
 
     
 
-                <!-- Major -->
-                   <!-- <a-form-item label="Major" required name="major_id">
-                <a-select placeholder="Select Major" v-model:value="filter.major_id" allow-clear  style="width: 100px;">
-                    <a-select-option v-for="m in majors" :key="m.id" :value="m.id">
-                        {{ m.name }}
-                    </a-select-option>
-                </a-select>
-</a-form-item> -->
+    
 
-
-                    <a-form-item label="major_degree_levels" required name="major_degree_level_id">
+                        
+                        <a-col :xs="24" :sm="12" :md="12" :lg="4">
+                    <a-form-item label="major_degree_levels"  name="major_degree_level_id">
                         <a-select placeholder="Selectmajor_degree_levels" v-model:value="filter.major_degree_level_id"
-                            allow-clear style="width: 300px;">
+                            allow-clear >
                             <a-select-option v-for="m in major_degree_levels" :key="m.id" :value="m.id">
                                 {{ m.major.name }}-
                                 {{ m.degree_level.name }}
                             </a-select-option>
                         </a-select>
                    </a-form-item>
+                   </a-col>
 
-                  <!-- <pre>{{ major_degree_levels }}</pre> -->
       
-           
-      
-                      <!-- generations -->
 
-                      <!-- <a-form-item label="Generation" required name="generation_id">
-                    <a-select placeholder="Generation" v-model:value="filter.generation_id" allow-clear style="width: 100px;">
-                    <a-select-option v-for="g in generations" :key="g.id" :value="g.id">
-                        {{ g.name }}
-                    </a-select-option>
-                    </a-select>
-         </a-form-item> -->
-
-
-                      <a-form-item label="ឆ្នាំ" required  name="year_level">
+                   <a-col :xs="24" :sm="12" :md="12" :lg="3">
+                      <a-form-item label="ឆ្នាំ" name="year_level">
                             <a-radio-group v-model:value="filter.year_level" button-style="solid" class="w-full">
                                 <a-radio-button value="">All</a-radio-button>
                                 <a-radio-button value="1">1</a-radio-button>
@@ -388,37 +438,46 @@
                                 <a-radio-button value="4">4</a-radio-button>
                             </a-radio-group>
                         </a-form-item>
+                        </a-col>
+
+
                         <!-- shifts -->
-                        <a-form-item label="Shift" required name="shift_id">
+                        <a-col :xs="24" :sm="12" :md="12" :lg="2">
+                        <a-form-item label="Shift"  name="shift_id">
                             <a-select placeholder="Shift" v-model:value="filter.shift_id" allow-clear
-                                style="width: 100px;">
+                                >
                                 <a-select-option v-for="s in shifts" :key="s.id" :value="s.id">
                                     {{ s.name_kh }}
                                 </a-select-option>
                             </a-select>
                         </a-form-item>
+                        </a-col>
 
                        <!-- Room -->
+                        <a-col :xs="24" :sm="12" :md="12" :lg="3">
                         <a-form-item label="Room">
                             <a-select placeholder="Room" v-model:value="filter.room_id" allow-clear
-                                style="width: 100px;">
+                                >
                                 <a-select-option v-for="r in rooms" :key="r.id" :value="r.id">
                                     {{ r.name }}
                                 </a-select-option>
                             </a-select>
                         </a-form-item>
+                        </a-col>
 
                       <!-- Teacher -->
+                        <a-col :xs="24" :sm="12" :md="12" :lg="3">
                         <a-form-item label="Teacher">
                             <a-select placeholder="Teacher" v-model:value="filter.teacher_id" allow-clear
-                                style="width: 100px;">
+                                >
                                 <a-select-option v-for="t in teachers" :key="t.id" :value="t.id">
                                     {{ t.name }}
                                 </a-select-option>
                             </a-select>
                         </a-form-item>
-                <!-- Day -->
-                </a-flex>
+                        </a-col>
+                        </a-row>
+
                 <!-- BUTTONS -->
                <a-form-item label=" ">
                         <a-flex wrap="wrap" gap="small">
@@ -427,22 +486,77 @@
                     <a-button type="primary" @click="openPdf">
                         📄 Export PDF
                     </a-button>
-               </a-flex>
-               </a-form-item>
+                    </a-flex>
+
+
+                    </a-form-item>
+
 
     </a-form>
 
-      </div>
-        <div class="filters-info text-center">
-            <span><strong>ឆ្នាំសិក្សា:</strong> {{ filters.academic_year_name }}</span>
-            <span><strong>ឆមាស:</strong> {{ filters.semester_name }}</span>
 
-            <span><strong>ជំនាញ:</strong> {{ filters.major_name }}</span>
-            <span><strong>វេនសិក្សា:</strong> {{ filters.shift_name }}</span>
-            <span><strong>ជំនាន់:</strong> {{ filters.generation_name }}</span>
-            <span><strong>ឆ្នាំ:</strong> {{ filter.year_level || 'All' }}</span>
-       
+
+
+    <!-- change to used antdv pataggra -->
+      </div >
+
+  
+        <div class="filters-info text-center" >
+            <a-flex>  
+                <a-flex-item >   
+
+                    <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">ឆ្នាំសិក្សា:</span>
+           
+         {{ selectedNames.academic_year_name || 'N/A' }}
+                </a-flex-item>
+
+                <a-flex-item>   
+                        <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">ឆមាស:</span>
+            {{ selectedNames.semester_name || 'N/A' }} 
+                </a-flex-item>
+
+                <a-flex-item>   
+                    <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">ជំនាន់:</span>
+            {{ selectedNames.generation_name || 'N/A' }}
+                </a-flex-item>
+
+                <a-flex-item>   
+                        <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">ឆ្នាំ:</span>
+                {{  filter.year_level || 'All' }}
+                </a-flex-item>
+
+                <a-flex-item>   
+                    <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">វេនសិក្សា:</span>
+            {{ selectedNames.shift_name || 'N/A' }}
+                </a-flex-item>
+
+
+
+
+                <a-flex-item>   
+                    <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">ជំនាញ:</span>
+{{ selectedMajorDegreeLevelName }}
+                </a-flex-item>
+
+                <a-flex-item v-if="filter.teacher_id">   
+                    <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">គ្រូ:</span>
+{{ selectedNames.teacher_name || 'N/A' }}
+                </a-flex-item>
+
+                <a-flex-item v-if="filter.room_id">   
+                    <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">បន្ទប់:</span>
+{{ selectedNames.room_name || 'N/A' }}
+                </a-flex-item>
+
+                <a-flex-item v-if="filter.subject_id">   
+                    <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">មុខវិជ្ជា:</span>
+{{ selectedNames.subject_name || 'N/A' }}
+                </a-flex-item>
+           
+    
+           </a-flex>
         </div> 
+
 <br>
 
 
@@ -470,34 +584,56 @@
                             <td v-if="r[d]" :key="d" class="border p-2 text-center">
 
 
-                                    <div class="font-bold"> មុខវិជ្ជា/{{ r[d].subject }}</div>
-                                    <div class="text-xs"> គ្រូ /{{ r[d].teacher }}</div>
-                                    <div class="text-xs">បន្ទប់/{{ r[d].room }}</div>
+                                <div style="display: flex; justify-content: center; align-items: center;">  
 
-
-                                    <a-space class="p-2">
+                                <table    > 
+                                    <tr>
+                                        <td style="text-align: left;">មុខវិជ្ជា : </td>
+                                        <td style="text-align: left;"> <span style="font-size: 12px; font-weight: bold; color: blue;"> 
+                                              {{ r[d].subject || 'N/A' }}
+                                        </span> </td>
+                                    </tr>   
+                                    <tr>
+                                        <td style="text-align: left;">គ្រូ : </td>
+                                        <td style="text-align: left;" > <span style="font-size: 12px; font-weight: bold; color: green;"> 
+                                              {{ r[d].teacher || 'N/A' }}
+                                        </span> </td>
+                                    </tr>   
+                                    <tr>
+                                        <td style="text-align: left;">បន្ទប់ : </td>
+                                        <td style="text-align: left;"   > <span style="font-size: 12px; font-weight: bold; color: green;"> 
+                                              {{ r[d].room || 'N/A' }}
+                                        </span> </td>
+                                    </tr>   
+                                </table>    
+                                </div>
+                                    
+                                    <a-space >
+                                    <CanPermission :can="['edit_timetables']">     
                                     <a-button size="small" @click="openEdit(r[d])">Edit</a-button>
-
+                                    </CanPermission>
+                                    
+                                    <CanPermission :can="['delete_timetables']">     
                                     <a-button size="small" danger @click="deleteSlot(r[d].id)">Delete</a-button>
+                                    </CanPermission>
                                     </a-space>
+
                             </td>
 
                             <!-- Empty cell (Add button) -->
                             <td v-else :key="d + '_empty'" class="border p-4 text-center">
-                                <!-- <a-button class="" @click="openCreate(r.time, d)">
-                                    + Add
-                                </a-button> -->
-
-
-
                                 <!-- if time slot does NOT exist -->
                                 <template v-if="!getTimeSlotId(r.time, d)">
-                                    <span class="text-gray-400 text-sm">No Time Slot</span>
+                                    <span class="text-gray-400 text-sm">
+
+                                    </span>
                                 </template>
 
                                 <!-- if time slot exists -->
                                 <template v-else>
+                                        <CanPermission :can="['create_timetables']">     
                                <BtnCreate @click="openCreateFromGrid(r.time, d)" size="small" />
+                               </CanPermission>
                                 </template>
                             </td>
                         </template>
@@ -509,47 +645,48 @@
         <!-- CREATE MODAL -->
         <a-modal v-model:open="isCreateModal" title="Create Timetable"  @ok="submitCreate">
             <a-form layout="vertical">
-
-
-
-
               <a-row :gutter="16">
 
 
-
-                    <a-flex wrap="wrap" gap="small">
-
-
-                 <a-form-item label="Academic Year" required
+                        
+                <a-col :xs="24" :md="12" :lg="6">  
+                        <a-form-item label="Academic Year" required
                             :validate-status="form.errors.academic_year_id ? 'error' : ''"
                             :help="form.errors.academic_year_id">
-                            <a-select v-model:value="form.academic_year_id" style="width: 150px;">
+                            <a-select v-model:value="form.academic_year_id" >
                                 <a-select-option v-for="a in academic_years" :key="a.id" :value="a.id">
                                     {{ a.name }}
                                 </a-select-option>
                             </a-select>
                         </a-form-item>
+                        </a-col>
+
+                        <a-col :xs="24" :md="12" :lg="6 ">  
                         <a-form-item label="Semester" :validate-status="form.errors.semester_id ? 'error' : ''"
                             :help="form.errors.semester_id" required name="semester_id">
-                            <a-select v-model:value="form.semester_id" style="width: 100px;">
+                            <a-select v-model:value="form.semester_id" >
                                 <a-select-option v-for="s in semesters" :key="s.id" :value="s.id">
                                     {{ s.name }}
                                 </a-select-option>
                             </a-select>
                         </a-form-item>
+                        </a-col>
 
 
+                        <a-col :xs="24" :md="12" :lg="12">  
                         <a-form-item label="major_degree_levels" required name="major_degree_level_id"
                             :validate-status="form.errors.major_degree_level_id ? 'error' : ''"
                             :help="form.errors.major_degree_level_id">
                             <a-select placeholder="Selectmajor_degree_levels" v-model:value="form.major_degree_level_id"
-                                allow-clear style="width: 300px;">
+                                allow-clear >
                                 <a-select-option v-for="m in major_degree_levels" :key="m.id" :value="m.id">
                                     {{ m.major.name }}-
                                     {{ m.degree_level.name }}
                                 </a-select-option>
                             </a-select>
                         </a-form-item>
+                        </a-col>
+                                
 
 
 
@@ -559,17 +696,17 @@
 
 
 
-
+                        <a-col :xs="24" :md="12" :lg="6"   >              
                         <a-form-item label="generations" required name="generation_id">
-                            <a-select placeholder="academic_years" v-model:value="form.generation_id" allow-clear
-                                style="width: 100px;">
+                            <a-select placeholder="academic_years" v-model:value="form.generation_id" allow-clear>
                                 <a-select-option v-for="a in academic_years" :key="a.id" :value="a.id">
                                     {{ a.generations }}
                                 </a-select-option>
                             </a-select>
                         </a-form-item>
+                        </a-col>
 
-
+                        <a-col :xs="24" :md="12" :lg="6">  
                         <a-form-item label="ឆ្នាំ" required name="year_level">
                             <a-radio-group v-model:value="form.year_level" button-style="solid" class="w-full">
                                 <a-radio-button value="">All</a-radio-button>
@@ -579,47 +716,56 @@
                                 <a-radio-button value="4">4</a-radio-button>
                             </a-radio-group>
                         </a-form-item>
+                        </a-col>
 
                         <!-- shifts -->
+                        <a-col :xs="24" :md="12" :lg="6">  
                         <a-form-item label="Shift" required name="shift_id">
-                            <a-select placeholder="Shift" v-model:value="form.shift_id" allow-clear
-                                style="width: 100px;">
+                            <a-select placeholder="Shift" v-model:value="form.shift_id" allow-clear>
                                 <a-select-option v-for="s in shifts" :key="s.id" :value="s.id">
                                     {{ s.name_kh }}
                                 </a-select-option>
                             </a-select>
                         </a-form-item>
-               
+                        </a-col>
+
+                        <a-col :xs="24" :md="12" :lg="6">                  
 
                         <a-form-item label="Subject"  :validate-status="form.errors.subject_id ? 'error' : ''"
                             :help="form.errors.subject_id" required name="subject_id">
-                            <a-select v-model:value="form.subject_id" style="width: 150px;">
+                            <a-select v-model:value="form.subject_id"       >
                                 <a-select-option v-for="sub in subjects" :key="sub.id" :value="sub.id">
                                     {{ sub.name }}
                                 </a-select-option>
                             </a-select>
                         </a-form-item>
+                        </a-col>
+
+                        <a-col :span="12">                  
 
                         <a-form-item label="Teacher" :validate-status="form.errors.teacher_id ? 'error' : ''"
                             :help="form.errors.teacher_id" required name="teacher_id">
-                            <a-select v-model:value="form.teacher_id" style="width: 100px;">
+                            <a-select v-model:value="form.teacher_id"   >
                                 <a-select-option v-for="t in teachers" :key="t.id" :value="t.id">
                                     {{ t.name }}
                                 </a-select-option>
                             </a-select>
                         </a-form-item>
+                        </a-col>
+
+                        <a-col :span="12">                  
 
                         <a-form-item label="Room" :validate-status="form.errors.room_id ? 'error' : ''"
                             :help="form.errors.room_id" required name="room_id">
-                            <a-select v-model:value="form.room_id" style="width: 100px;">
+                            <a-select v-model:value="form.room_id"   >
                                 <a-select-option v-for="r in rooms" :key="r.id" :value="r.id">
                                     {{ r.name }}
                                 </a-select-option>
                             </a-select>
                         </a-form-item>
+                        </a-col>
 
   
-                </a-flex>
                 </a-row>
 
             </a-form>
@@ -629,91 +775,130 @@
         <a-modal v-model:open="isEditModal" title="Edit Timetable"  @ok="submitUpdate">
             <a-form layout="vertical">
 
-                <a-flex wrap="wrap" gap="small">
 
+                <a-row :gutter="16">
 
-
+                    <a-col :xs="24" :md="12" :lg="6">   
                     <a-form-item label="Academic Year" required
                         :validate-status="form.errors.academic_year_id ? 'error' : ''"
                         :help="form.errors.academic_year_id">
-                        <a-select v-model:value="form.academic_year_id" style="width: 150px;">
+                        <a-select v-model:value="form.academic_year_id" >
                             <a-select-option v-for="a in academic_years" :key="a.id" :value="a.id">
                                 {{ a.name }}
                             </a-select-option>
                         </a-select>
                     </a-form-item>
-                   <a-form-item label="generations" required name="generation_id">
-                        <a-select placeholder="academic_years" v-model:value="form.generation_id" allow-clear
-                            style="width: 100px;">
-                            <a-select-option v-for="a in academic_years" :key="a.id" :value="a.id">
-                                {{ a.generations }}
-                            </a-select-option>
-                        </a-select>
-                    </a-form-item>
-
-                    <a-form-item label="Subject" required :validate-status="form.errors.subject_id ? 'error' : ''"
-                        :help="form.errors.subject_id">
-                        <a-select v-model:value="form.subject_id" style="width: 150px;">
-                            <a-select-option v-for="sub in subjects" :key="sub.id" :value="sub.id">
-                                {{ sub.name }}
-                            </a-select-option>
-                        </a-select>
-                    </a-form-item>
-
-  
+                    </a-col>
+                    
+                <a-col :xs="24" :md="12" :lg="6">   
 
 
 
+
+                <a-form-item label="Semester">
+                    <a-select v-model:value="form.semester_id"      >
+                        <a-select-option v-for="s in semesters" :key="s.id" :value="s.id">
+                            {{ s.name }}
+                        </a-select-option>
+                    </a-select>
+                </a-form-item>
+                </a-col>
+
+
+            
+         
+
+                
+
+                    <a-col :xs="24" :md="12" :lg="12">   
                     <a-form-item label="major_degree_levels" required name="major_degree_level_id">
                         <a-select placeholder="Selectmajor_degree_levels" v-model:value="form.major_degree_level_id"
-                            allow-clear style="width: 300px;">
+                            allow-clear >
                             <a-select-option v-for="m in major_degree_levels" :key="m.id" :value="m.id">
                                 {{ m.major.name }}-
                                 {{ m.degree_level.name }}
                             </a-select-option>
                         </a-select>
                    </a-form-item>
+                   </a-col>
 
 
 
 
+                           <a-col :xs="24" :md="12" :lg="6">   
+                   <a-form-item label="generations" required name="generation_id">
+                        <a-select placeholder="academic_years" v-model:value="form.generation_id" allow-clear
+                        >
+                            <a-select-option v-for="a in academic_years" :key="a.id" :value="a.id">
+                                {{ a.generations }}
+                            </a-select-option>
+                        </a-select>
+                    </a-form-item>
+                    </a-col>
+
+
+                   <a-col :xs="24" :md="12" :lg="6">  
+                        <a-form-item label="ឆ្នាំ" required name="year_level">
+                            <a-radio-group v-model:value="form.year_level" button-style="solid" class="w-full">
+                                <a-radio-button value="">All</a-radio-button>
+                                <a-radio-button value="1">1</a-radio-button>
+                                <a-radio-button value="2">2</a-radio-button>
+                                <a-radio-button value="3">3</a-radio-button>
+                                <a-radio-button value="4">4</a-radio-button>
+                            </a-radio-group>
+                        </a-form-item>
+                        </a-col>
 
 
 
 
+                                  <a-col :xs="24" :md="12" :lg="6">  
+                        <a-form-item label="Shift" required name="shift_id">
+                            <a-select placeholder="Shift" v-model:value="form.shift_id" allow-clear>
+                                <a-select-option v-for="s in shifts" :key="s.id" :value="s.id">
+                                    {{ s.name_kh }}
+                                </a-select-option>
+                            </a-select>
+                        </a-form-item>
+                        </a-col>
+                        
+                    <a-col :xs="24" :md="12" :lg="6">   
+                    <a-form-item label="Subject" required :validate-status="form.errors.subject_id ? 'error' : ''"
+                        :help="form.errors.subject_id">
+                        <a-select v-model:value="form.subject_id"   >
+                            <a-select-option v-for="sub in subjects" :key="sub.id" :value="sub.id">
+                                {{ sub.name }}
+                            </a-select-option>
+                        </a-select>
+                    </a-form-item>
+                    </a-col>
+                    
 
-
-
-
-
-
-
-
+                   <a-col :xs="24" :md="12" :lg="12">   
   
                 <a-form-item label="Teacher">
-                    <a-select v-model:value="form.teacher_id" style="width: 100px;">
+                    <a-select v-model:value="form.teacher_id"   >
                         <a-select-option v-for="t in teachers" :key="t.id" :value="t.id">
                             {{ t.name }}
                         </a-select-option>
                     </a-select>
                 </a-form-item>
+                </a-col>
+
+                <a-col :xs="24" :md="12" :lg="12">   
 
                 <a-form-item label="Room">
-                    <a-select v-model:value="form.room_id" style="width: 100px;">
+                    <a-select v-model:value="form.room_id"  >
                         <a-select-option v-for="r in rooms" :key="r.id" :value="r.id">
                             {{ r.name }}
                         </a-select-option>
                     </a-select>
                 </a-form-item>
+                </a-col>
 
-                <a-form-item label="Semester">
-                    <a-select v-model:value="form.semester_id" style="width: 100px;">
-                        <a-select-option v-for="s in semesters" :key="s.id" :value="s.id">
-                            {{ s.name }}
-                        </a-select-option>
-                    </a-select>
-                </a-form-item>
-            </a-flex>
+
+         
+                </a-row>
             </a-form>
         </a-modal>
 

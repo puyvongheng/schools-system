@@ -89,9 +89,6 @@
             }
 
         )
-
-
-        // Reset selected semester when academic year changes
         filters.semesters_id = null
     })
 
@@ -341,6 +338,23 @@
     }
 
 
+    const findNameById = (list, id, key = 'name') => {
+    if (!id || !Array.isArray(list)) return null
+
+    const item = list.find(i => i.id === Number(id))
+    return item ? item[key] : null
+}
+
+
+const selectedNames = computed(() => ({
+    shift: findNameById(props.dropdowns?.shifts, filters.shifts_id, 'name_kh'), 
+    semester: findNameById(props.dropdowns?.semesters, filters.semesters_id, 'name'),
+    academicYear: findNameById(props.dropdowns?.academic_years, filters.academic_year_id, 'name'),
+    major: findNameById(props.dropdowns?.majors, filters.major_id, 'name'),
+    generation: findNameById(props.dropdowns?.generations, filters.generation_id, 'generations'),
+    degreeLevel: findNameById(props.dropdowns?.degree_levels, filters.degree_level_id, 'name'),
+}))
+
 
 </script>
 
@@ -402,7 +416,6 @@
 
 
 <template>
-
 
 
 
@@ -492,7 +505,8 @@
                         </a-form-item>
                     </a-col>
 
-                  <a-col :span="12" :lg="5">
+
+                  <a-col :span="12" :lg="3">
                         <a-form-item label="ភេទ">
                             <a-select v-model:value="filters.gender" placeholder="ជ្រើសរើសភេទ" allow-clear
                                 style="width: 100%">
@@ -502,7 +516,7 @@
                             </a-select>
                         </a-form-item>
                     </a-col>
-                    <a-col :span="12" :lg="5">
+                    <a-col :span="12" :lg="3">
                         <a-form-item label="សិស្សថ្មី (ថ្ងៃ)">
                             <a-select v-model:value="filters.is_new_days" placeholder="New (days)" allowClear>
                                <a-select-option value="2">2 Days</a-select-option>
@@ -515,13 +529,14 @@
                         </a-form-item>
                     </a-col>
 
-                    <a-col :span="12" :lg="5">
+
+                    <a-col :span="12" :lg="4">
                         <a-form-item label="ចាប់ពីថ្ងៃ">
                             <a-date-picker v-model:value="filters.start_date" valueFormat="YYYY-MM-DD"
                                 style="width: 100%" />
                         </a-form-item>
                     </a-col>
-                    <a-col :span="12" :lg="5">
+                    <a-col :span="12" :lg="4">
                         <a-form-item label="ដល់ថ្ងៃ">
                             <a-date-picker v-model:value="filters.end_date" valueFormat="YYYY-MM-DD"
                                 style="width: 100%" />
@@ -539,8 +554,35 @@
 
 
                 <a-divider style="border-color: #7cb305" dashed orientation="left"> កាសិក្សារ</a-divider>
-                   <a-col :xs="24" :sm="12" :md="8" :lg="3">
 
+
+                          <a-col :xs="24" :sm="12" :md="8":lg="3"> 
+                <a-form-item label="ឆ្នាំសិក្សា"> 
+                            <a-select
+                                v-model:value="filters.academic_year_id" placeholder="ជ្រើសរើស" allow-clear
+                                style="width: 100%" @change="val => filters.academic_year_id = val"> 
+                                <a-select-option
+                                    v-for="year in dropdowns.academic_years" :key="year.id" :value="year.id"> 
+                                    {{ year.name }} 
+                                </a-select-option>
+                             </a-select>
+                </a-form-item>              
+            </a-col> 
+                 <a-col :xs="24" :sm="12" :md="8":lg="3">
+                        <a-form-item label="ឆមាស">
+                            <a-select v-model:value="filters.semesters_id" placeholder="ជ្រើសរើស" allow-clear
+                               :disabled="!filters.academic_year_id"
+                                style="width: 100%" @change="val => filters.semesters_id = val">
+                                <a-select-option v-for="semester in dropdowns.semesters" :key="semester.id"
+                                    :value="semester.id"> {{
+                                        semester.name }}
+                                </a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+
+
+                   <a-col :xs="24" :sm="12" :md="8" :lg="3">
                         <a-form-item label="កម្រិតសិក្សា">
                             <a-select v-select v-model:value="filters.degree_level_id" placeholder="ជ្រើសរើសកម្រិត"
                                 allow-clear>
@@ -550,9 +592,8 @@
                                 </a-select-option>
                             </a-select>
                         </a-form-item>
-
-
                     </a-col>
+
                     <a-col :xs="24" :sm="12" :md="8":lg="3">
                         <a-form-item label="ជំនាញ">
                             <a-select v-model:value="filters.major_id" placeholder="ជ្រើសរើស" allow-clear
@@ -565,6 +606,19 @@
                             </a-select>
                         </a-form-item>
                    </a-col>
+
+                          <a-col :xs="24" :sm="12" :md="8" :lg="3">
+                        <a-form-item label="ជំនាន់">
+                            <a-select v-model:value="filters.generation_id" placeholder="ជ្រើសរើស" allow-clear
+                                style="width: 100%" @change="val => filters.generation_id = val">
+                                <a-select-option v-for="generation in dropdowns.generations" :key="generation.id"
+                                    :value="generation.id">
+                                   {{ generation.generations }}
+                                </a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+        
 
                   <a-col :xs="24" :sm="12" :md="8" :lg="5">
                         <a-form-item label="ឆ្នាំ">
@@ -581,47 +635,7 @@
                         </a-form-item>
                     </a-col>
 
-                    <!-- semesters -->
-
-                    <a-col :xs="24" :sm="12" :md="8" :lg="3">
-                        <a-form-item label="ជំនាន់">
-                            <a-select v-model:value="filters.generation_id" placeholder="ជ្រើសរើស" allow-clear
-                                style="width: 100%" @change="val => filters.generation_id = val">
-                                <a-select-option v-for="generation in dropdowns.generations" :key="generation.id"
-                                    :value="generation.id">
-                                   {{ generation.generations }}
-                                </a-select-option>
-                            </a-select>
-                        </a-form-item>
-                    </a-col>
-        
                     
-            <a-col :xs="24" :sm="12" :md="8":lg="3"> 
-                <a-form-item label="ឆ្នាំសិក្សា"> 
-                            <a-select
-                                v-model:value="filters.academic_year_id" placeholder="ជ្រើសរើស" allow-clear
-                                style="width: 100%" @change="val => filters.academic_year_id = val"> 
-                                <a-select-option
-                                    v-for="year in dropdowns.academic_years" :key="year.id" :value="year.id"> 
-                                    {{ year.name }} 
-                                </a-select-option>
-                             </a-select>
-                             </a-form-item> 
-                                        
-                            </a-col> 
-                   <a-col :xs="24" :sm="12" :md="8":lg="3">
-                        <a-form-item label="ឆមាស">
-                            <a-select v-model:value="filters.semesters_id" placeholder="ជ្រើសរើស" allow-clear
-                               :disabled="!filters.academic_year_id"
-                                style="width: 100%" @change="val => filters.semesters_id = val">
-                                <a-select-option v-for="semester in dropdowns.semesters" :key="semester.id"
-                                    :value="semester.id"> {{
-                                        semester.name }}
-                                </a-select-option>
-                            </a-select>
-                        </a-form-item>
-                    </a-col>
-          
                     <a-col :xs="24" :sm="12" :md="8":lg="3">
                         <a-form-item label="វេនសិក្សា">
                             <a-select v-model:value="filters.shifts_id" placeholder="ជ្រើសរើស" allow-clear
@@ -635,6 +649,14 @@
                         </a-form-item>
                     </a-col>
 
+                    <!-- semesters -->
+
+             
+                    
+  
+
+              
+          
 
 
 
@@ -655,14 +677,14 @@
                    <a-divider style="border-color: #7cb305" dashed orientation="left">
                      table</a-divider>
 
-                    <a-col :xs="24" :sm="12" :md="8">
+                    <!-- <a-col :xs="24" :sm="12" :md="8">
                         <a-form-item label="School">
                             <a-checkbox :checked="filters.school_id === 1"
                                 @change="e => filters.school_id = e.target.checked ? 1 : 0">
                               School 
                             </a-checkbox>
                         </a-form-item>
-                    </a-col>
+                    </a-col> -->
 
                     <a-col :xs="24" :sm="12" :md="8">
                         <a-form-item label="address_show_details">
@@ -679,25 +701,25 @@
 
                     <a-col :span="24">
                         
-                       <a-flex wrap="wrap" gap="small">                            
+                       <a-flex wrap="wrap" gap="small">   
+
                             <PdfExporter :pdfUrl="exportPdfUrl" class="w-full">
-                                <template #button-label><span>{{ $t('export_pdf') }}</span></template>
+                                <template #button-label ><span >{{ $t('pdf') }}</span></template>
                             </PdfExporter>
 
                             <PdfExporter :pdfUrl="exportXlsUrl" :show-drawer="false">
-                                <template #button-label><span>{{ $t('export_xls') }}</span></template>
+                                <template #button-label><span>{{ $t('xls') }}</span></template>
                             </PdfExporter>
+                            <a-divider type="vertical" />
+
 
                             <PdfExporter :pdfUrl="exportPdfUrlcard">
                                 <template #button-label>
-                                    <span>{{ $t('export_id_card') }}</span>
+                                    <span>{{ $t('card') }}</span>
                                 </template>
                             </PdfExporter>
 
 
-                            <PdfExporter :pdfUrl="`/timetables/pdf`">
-                                <template #button-label><span>{{ $t('កាវិភាគ all') }}</span></template>
-                            </PdfExporter>
 
                             <PdfExporter :pdfUrl="exportXlsUrl" :show-drawer="false">
                                 <template #button-label><span>{{ $t('ដាក់ពិនទុក') }}</span></template>
@@ -708,13 +730,11 @@
                             :href="`/timetables/pdf?major_id=${filters?.major_id}&academic_years_id=${filters.academic_year_id}&generation_id=${filters.generation_id}&shift_id=${filters.shifts_id}&semester_id=${filters.semesters_id}&year_level=${filters.year_level}
                               
                           ` ">
-
                                <a-button type="primary">
-                                    📄 Open timetable PDF
+                                  ទាញយកកាវិភាគ 
                                 </a-button>
-
-                            
                             </a>
+
 
                           </a-flex>
 
@@ -735,6 +755,58 @@
                 លុបទិន្នន័យដែលជ្រើសរើស ({{ selectedRowKeys.length }})
             </a-button>
         </div>
+
+
+        
+
+                <a-flex-item >   
+
+                    <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">ឆ្នាំសិក្សា:</span>
+           
+                    {{ selectedNames.academicYear || 'N/A' }}
+                </a-flex-item>
+
+                  <a-flex-item >   
+
+                    <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">ឆមាស:</span>
+                {{ selectedNames.semester || 'N/A' }}
+                </a-flex-item>
+
+            
+                  <a-flex-item >   
+                    <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">វេនសិក្សា:</span>
+                {{ selectedNames.shift || 'N/A' }}
+                </a-flex-item>
+
+
+                
+                
+             
+
+                <a-flex-item>   
+                    <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">ឆ្នាំ:</span>
+            {{ filters.year_level || 'N/A' }} 
+                </a-flex-item>
+
+                <a-flex-item>   
+                    <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">ជំនាន់:</span>
+            {{ selectedNames.generation || 'N/A' }} 
+                </a-flex-item>
+            
+
+                <a-flex-item>   
+                    <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">ជំនាញ:</span>
+            {{ selectedNames.major || 'N/A' }} ({{ selectedNames.degreeLevel }})
+
+
+                </a-flex-item>
+
+                
+          
+
+
+                <a-flex-item>   
+         </a-flex-item>
 
 
 

@@ -95,7 +95,11 @@ Route::middleware(['auth'])->group(function () {
 
 
 
-Route::get('/myproductss', [ProductController::class, 'myProduct']);
+Route::get('/admin/products', [\App\Http\Controllers\Ecommerce\Admin\ProductController::class, 'index']);
+
+
+
+
 Route::get('/myproduct/{id}', [ProductController::class, 'myProductDetail']);
 
 
@@ -237,3 +241,14 @@ Route::get('/map-tracking', function () {
 Route::get('/map-shop', function () {
     return Inertia::render('Ecommerce/Map/Shop');
 })->name('map.shop');
+
+
+
+
+
+
+
+use App\Http\Controllers\Ecommerce\SellController;
+
+Route::get('/sell', [SellController::class, 'index'])
+    ->name('ecommerce.sell');

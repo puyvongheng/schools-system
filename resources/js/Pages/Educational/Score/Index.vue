@@ -1,11 +1,10 @@
 <template>
     <AuthenticatedLayout header-title="បញ្ចូលពិន្ទុសិស្ស (Student Grading)">
         <!-- FILTER CARD -->
-        <a-card class="mb-4 shadow-sm" :bordered="false">
-            <a-form layout="vertical">
-                <a-row :gutter="[16, 0]">
+          <a-form layout="vertical">
+<a-row :gutter="16">     
                     <!-- Academic Year -->
-                    <a-col :xs="24" :sm="12" :md="4">
+                    <a-col :xs="24" :sm="12" :md="4" :lg="3">
                         <a-form-item label="ឆ្នាំសិក្សា" required>
                             <a-select v-model:value="filters.academic_year_id" class="w-full"
                                 @change="handleYearChange">
@@ -16,19 +15,8 @@
                         </a-form-item>
                     </a-col>
 
-                    <!-- Generation -->
-                    <a-col :xs="24" :sm="12" :md="4">
-                        <a-form-item label="ជំនាន់ (Generation)">
-                            <a-select v-model:value="filters.generation_id" class="w-full" allowClear @change="reload">
-                                <a-select-option v-for="y in dropdowns.academicYears" :key="y.id" :value="y.id">
-                                    {{ y.generations }}
-                                </a-select-option>
-                            </a-select>
-                        </a-form-item>
-                    </a-col>
-
-                    <!-- Semester -->
-                    <a-col :xs="24" :sm="12" :md="4">
+                        <!-- Semester -->
+                    <a-col :xs="24" :sm="12" :md="4" :lg="3">
                         <a-form-item label="ឆមាស" required>
                             <a-select v-model:value="filters.semester_id" class="w-full" placeholder="ជ្រើសឆមាស"
                                 @change="reload">
@@ -39,8 +27,21 @@
                         </a-form-item>
                     </a-col>
 
+                    <!-- Generation -->
+                    <a-col :xs="24" :sm="12" :md="4" :lg="3">
+                        <a-form-item label="ជំនាន់ (Generation)">
+                            <a-select v-model:value="filters.generation_id" class="w-full" allowClear @change="reload">
+                                <a-select-option v-for="y in dropdowns.academicYears" :key="y.id" :value="y.id">
+                                    {{ y.generations }}
+                                </a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+
+                
+
                     <!-- Major -->
-                    <a-col :xs="24" :sm="12" :md="4">
+                    <a-col :xs="24" :sm="12" :md="4" :lg="4">
                         <a-form-item label="ជំនាញ (Major)" required>
                             <a-select v-model:value="filters.major_id" show-search class="w-full" @change="reload">
                                 <a-select-option v-for="m in dropdowns.majors" :key="m.id" :value="m.id">
@@ -51,7 +52,7 @@
                     </a-col>
 
                     <!-- Year Level -->
-                    <a-col :xs="24" :sm="12" :md="4">
+                    <a-col :xs="24" :sm="12" :md="4" :lg="3">
                         <a-form-item label="ឆ្នាំសិក្សា (Level)">
                             <a-radio-group v-model:value="filters.year_level" button-style="solid" class="w-full"
                                 @change="reload">
@@ -64,7 +65,7 @@
                     </a-col>
 
                     <!-- Shift -->
-                    <a-col :xs="24" :sm="12" :md="4">
+                    <a-col :xs="24" :sm="12" :md="4" :lg="3">
                         <a-form-item label="វេន (Shift)">
                             <a-select v-model:value="filters.shift_id" class="w-full" allowClear @change="reload">
                                 <a-select-option v-for="s in dropdowns.shifts" :key="s.id" :value="s.id">
@@ -75,7 +76,7 @@
                     </a-col>
 
                     <!-- Subject -->
-                    <a-col :xs="24" :sm="12" :md="6">
+                    <a-col :xs="24" :sm="12" :md="6" :lg="3">
                         <a-form-item label="មុខវិជ្ជា (Subject)" required>
                             <a-select v-model:value="filters.subject_id" show-search class="w-full" @change="reload">
                                 <a-select-option v-for="s in dropdowns.subjects" :key="s.id" :value="s.id">
@@ -86,7 +87,7 @@
                     </a-col>
 
                     <!-- Search -->
-                    <a-col :xs="24" :md="6">
+                    <!-- <a-col :xs="24" :md="6">
                         <a-form-item label="ស្វែងរកឈ្មោះ / កូដ">
                             <a-input v-model:value="filters.search" placeholder="Search student..." allowClear
                                 @pressEnter="reload">
@@ -95,41 +96,100 @@
                                 </template>
                             </a-input>
                         </a-form-item>
-                    </a-col>
+                    </a-col> -->
 
-                    <a-col :xs="24":md="6" class="mb-2 text-right">
+
+                    <a-col :xs="24" :md="6" :lg="2">    
                         <a-form-item label=" ">
-
-  
                         <a-button type="primary" danger @click="downloadPdf" :disabled="!filters.subject_id">
                             <template #icon>
                                 <FilePdfOutlined />
                             </template>
-                            នាំចេញជា PDF (Print Scores)
+                            PDF
                         </a-button>
-                        </a-form-item>
 
+                        </a-form-item>
+                        </a-col>
+
+                            <a-col :xs="24" :md="6" :lg="2">    
+                        <a-form-item label=" ">
                         <a-button type="default" @click="goToMajorTotal"
                             :disabled="!filters.academic_year_id || !filters.semester_id || !filters.major_id">
                             សរុបតាមជំនាញ
                         </a-button>
+                      </a-form-item>
+                      </a-col>
 
-                    </a-col>
                 </a-row>
             </a-form>
-        </a-card>
+
+
+
+
+                 <div class="filters-info text-center" >
+            <a-flex>  
+                <a-flex-item >   
+                    <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">ឆ្នាំសិក្សា:</span>
+                    {{ selectedNames.academic_year_name  || 'N/A' }}
+                </a-flex-item>
+                <a-flex-item >   
+                    <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">ឆមាស:</span>
+                    {{ selectedNames.semester_name  || 'N/A' }}
+                </a-flex-item>
+                      <a-flex-item >   
+                    <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">ជំនាន់:</span>
+                    {{ selectedNames.generation_name  || 'N/A' }}
+                </a-flex-item>
+                
+                
+                <a-flex-item >   
+                    <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">ឆ្នាំ:</span>
+                    {{ filters.year_level  || 'N/A' }}
+                </a-flex-item>
+
+                <a-flex-item >   
+                    <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">ជំនាញ:</span>
+                    {{ selectedNames.major_name  || 'N/A' }}
+                </a-flex-item>
+
+                <a-flex-item >   
+                    <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">វេនសិក្សា:</span>
+                    {{ selectedNames.shift_name  || 'N/A' }}
+                </a-flex-item>
+                <a-flex-item >   
+                    <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">មុខវិជ្ជា:</span>
+                    {{ selectedNames.subject_name  || 'N/A' }}
+                </a-flex-item>
+
+
+                
+    
+           </a-flex>
+        </div> 
 
         <!-- EMPTY STATE -->
-        <div v-if="!filters.academic_year_id || !filters.major_id || !filters.subject_id || !filters.semester_id"
-            class="py-20 text-center bg-white rounded-lg border-dashed border-2 border-gray-200">
+        <div v-if="!filters.academic_year_id || !filters.major_id || !filters.subject_id || !filters.semester_id">
             <a-empty description="សូមជ្រើសរើស ឆ្នាំសិក្សា ឆមាស ជំនាញ និង មុខវិជ្ជា" />
         </div>
 
+
+
         <!-- TABLE -->
         <a-table v-else :dataSource="localStudents" :columns="columns" :loading="isLoading" rowKey="enrollment_id"
-            bordered :pagination="false" :scroll="{ x: 'max-content', y: 650 }">
+            bordered :pagination="false" :scroll="{ x: 'max-content' }">
             <!-- Header -->
             <template #headerCell="{ column }">
+                <template v-if="column.dataIndex === 'name'">
+                    ឈ្មោះសិស្ស
+
+                    <a-input v-model:value="filters.search" placeholder="Search student..." allowClear
+                            size="small"
+                                @pressEnter="reload">
+                           
+                    </a-input>
+                </template>
+
+
                 <template v-if="column.isScore">
                     <div class="text-center">
                         <div class="font-bold">{{ column.title }}</div>
@@ -138,11 +198,17 @@
                         </div>
                     </div>
                 </template>
+
+
             </template>
 
             <!-- Body -->
             <template #bodyCell="{ column, record }">
+
+
                 <template v-if="column.dataIndex === 'name'">
+
+
                     <a-space>
                         <a-avatar :src="record.avatar ? `/storage/${record.avatar}` : undefined">
                             {{ record.name.charAt(0) }}
@@ -286,6 +352,64 @@
             message.error('Save failed')
         }
     }
+
+
+
+
+
+
+        
+const findNameById = (list, id, key = 'name') => {
+    if (!id || !Array.isArray(list)) return null
+    const item = list.find(i => i.id === Number(id))
+    return item ? item[key] : null
+}
+
+const selectedMajorDegreeLevelName = computed(() => {
+    const item = major_degree_levels.value.find(i => i.id === Number(filter.major_degree_level_id))
+    return item ? `${item.major?.name ?? ''} - ${item.degree_level?.name ?? ''}`.trim() : null
+})
+
+
+const selectedNames = computed(() => ({
+  academic_year_name: findNameById(
+    props.dropdowns?.academicYears,
+    filters.value.academic_year_id,
+    'name'
+  ),
+
+  generation_name: findNameById(
+    props.dropdowns?.academicYears,
+    filters.value.generation_id,
+    'generations'
+  ),
+
+  shift_name: findNameById(
+    props.dropdowns?.shifts,
+    filters.value.shift_id,
+    'name_kh'
+  ),
+
+  semester_name: findNameById(
+    props.dropdowns?.semesters,
+    filters.value.semester_id,
+    'name'
+  ),
+
+  subject_name: findNameById(
+    props.dropdowns?.subjects,
+    filters.value.subject_id,
+    'name'
+  ),
+
+  major_name: findNameById(
+    props.dropdowns?.majors,
+    filters.value.major_id,
+    'name'
+  ),
+}))
+
+
 </script>
 
 <style scoped>

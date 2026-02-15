@@ -185,10 +185,10 @@
 
         <div class="drawer-content">
           <hader />
-         <a-space align="center" direction="vertical">
+         <!-- <a-space align="center" direction="vertical">
             <Theme />
             <Locale />
-         </a-space>
+         </a-space> -->
 
 
 
@@ -244,22 +244,6 @@
 
 <style scoped>
 
-/* :deep(.ant-menu-inline-collapsed > .ant-menu-item),
-:deep(.ant-menu-inline-collapsed > .ant-menu-submenu > .ant-menu-submenu-title) {
-width: 40px !important;
-padding-inline: 0 !important;
-}
-
-
-:deep(.ant-menu-inline-collapsed > .ant-menu-item:hover) {
-padding-inline: 0 !important;
-} */
-
-
-
-
-
-
 
 
 
@@ -267,19 +251,16 @@ padding-inline: 0 !important;
 :deep(.ant-menu-inline-collapsed > .ant-menu-item),
 
 :deep(.ant-menu-inline-collapsed > .ant-menu-submenu > .ant-menu-submenu-title) {
-    padding-inline:  calc(50% - 20px) !important; /* លុបចោល calc(30% - 8px) */
-    align-items: center !important;
-
-
+    padding-inline:  calc(50% - 20px) !important; 
 }
 
 
 
-/* 
+
 :deep(.ant-menu-item-selected) {
-background-color: rgb(255, 200, 0) !important;
+background-color: rgba(255, 200, 0, 0) !important;
+
 }
- */
 
 
 
@@ -300,9 +281,10 @@ background-color: rgb(255, 200, 0) !important;
     display: flex;
     flex-direction: column;
     height: 100%;
-    border-radius: 0px;
     overflow: hidden;
   }
+
+
 
 .menu-container {
     flex: 1;
@@ -312,6 +294,8 @@ background-color: rgb(255, 200, 0) !important;
     padding-top: 10px;
     padding-bottom: 10px;
   }
+
+
 
 .sider-footer {
     flex-shrink: 0;

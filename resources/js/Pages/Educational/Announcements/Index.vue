@@ -57,6 +57,47 @@
             cancelText="បោះបង់" :width="650">
             <a-form layout="vertical" class="mt-4">
 
+                <a-row>
+             
+
+                    <a-col :lg="24">
+                <a-form-item label="ចំណងជើង" required :validate-status="form.errors.title ? 'error' : ''"
+                    :help="form.errors.title">
+                    <a-input v-model:value="form.title" placeholder="បញ្ចូលចំណងជើង..." size="large" />
+                </a-form-item>
+                </a-col>
+                                       <a-col :lg="24">
+
+
+                <a-form-item label="ខ្លឹមសារអត្ថបទ" required :validate-status="form.errors.content ? 'error' : ''"
+                    :help="form.errors.content">
+                    <a-textarea v-model:value="form.content" :rows="6" placeholder="សរសេរខ្លឹមសារនៅទីនេះ..." />
+                </a-form-item>
+                                    </a-col>
+
+                                    <a-col :lg="12">
+
+
+                    <a-form-item label="ប្រភេទព័ត៌មាន">
+                        <a-select v-model:value="form.type" size="large">
+                            <a-select-option value="global">Global (ទូទៅ)</a-select-option>
+                            <a-select-option value="group">Group (តាមក្រុម)</a-select-option>
+                        </a-select>
+                    </a-form-item>
+                    </a-col>
+                                        <a-col :lg="12">
+
+
+                    <a-form-item label="ថ្ងៃចេញផ្សាយ">
+                        <a-date-picker v-model:value="form.publish_date" style="width:100%" size="large"
+                            value-format="YYYY-MM-DD" />
+                    </a-form-item>
+                                        </a-col>
+
+                 
+
+                                           <a-col :lg="12">
+
                 <a-form-item label="រូបភាពតំណាង">
                     <div class="flex flex-col items-center justify-center">
                         <ImageUploader v-model="form.image" :preview="imagePreview" 
@@ -64,30 +105,9 @@
                         <div v-if="form.errors.image" class="text-red-500 text-xs mt-2">{{ form.errors.image }}</div>
                     </div>
                 </a-form-item>
+                 </a-col>
 
-                <a-form-item label="ចំណងជើង" required :validate-status="form.errors.title ? 'error' : ''"
-                    :help="form.errors.title">
-                    <a-input v-model:value="form.title" placeholder="បញ្ចូលចំណងជើង..." size="large" />
-                </a-form-item>
-
-                <div class="grid grid-cols-2 gap-4">
-                    <a-form-item label="ប្រភេទព័ត៌មាន">
-                        <a-select v-model:value="form.type" size="large">
-                            <a-select-option value="global">Global (ទូទៅ)</a-select-option>
-                            <a-select-option value="group">Group (តាមក្រុម)</a-select-option>
-                        </a-select>
-                    </a-form-item>
-
-                    <a-form-item label="ថ្ងៃចេញផ្សាយ">
-                        <a-date-picker v-model:value="form.publish_date" style="width:100%" size="large"
-                            value-format="YYYY-MM-DD" />
-                    </a-form-item>
-                </div>
-
-                <a-form-item label="ខ្លឹមសារអត្ថបទ" required :validate-status="form.errors.content ? 'error' : ''"
-                    :help="form.errors.content">
-                    <a-textarea v-model:value="form.content" :rows="6" placeholder="សរសេរខ្លឹមសារនៅទីនេះ..." />
-                </a-form-item>
+                </a-row>
             </a-form>
         </a-modal>
 

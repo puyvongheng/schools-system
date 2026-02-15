@@ -28,13 +28,15 @@
             <!-- STATUS -->
             <a-table-column title="Status" align="center">
                 <template #default="{ record }">
-                    <a-switch :checked="record.status === 'active'" :loading="form.processing"
+                    <a-switch :checked="record.status" :loading="form.processing"
                        :disabled="form.processing"
                         @change="(checked) => toggleStatus(record, checked)" />
 
-
+                    
                 </template>
             </a-table-column>
+
+
 
             <!-- ACTIONS -->
             <a-table-column title="Actions" align="center"s>
@@ -55,40 +57,80 @@
         <a-modal :title="isEdit ? 'Edit Payment Method' : 'Create Payment Method'" v-model:open="modalOpen"
             @ok="handleSubmit" ok-text="Save" :confirmLoading="form.processing">
             <a-form layout="vertical">
+                <a-row>
+                    <a-col  :lg="24">
                 <a-form-item label="Name" required :help="form.errors.name"
                     :validate-status="form.errors.name ? 'error' : ''">
                     <a-input v-model:value="form.name" @input="generateSlug" placeholder="e.g. ABA Pay" />
                 </a-form-item>
+                </a-col>
+
+                            <a-col :lg="24">
+
+            
+                <a-form-item label="Description">
+                    <a-textarea rows="3" v-model:value="form.description" />
+                </a-form-item>
+</a-col>
+
+
+                
+                 <a-col :lg="24">
+
+
+                <a-form-item label="Icon (URL or File)" :help="form.errors.icon">
+                    <a-row>
+
+            <a-col :lg="12">
+
+        
+                        <ImageUploader v-model="form.icon_file" :preview="iconPreview" style="width:120px"
+                            @optimized="(file) => (form.icon_file = file)" />
+                                </a-col>
+                            <a-col :lg="12">
+                        <div class="text-gray-400">OR</div>
+
+                        <a-input v-model:value="form.icon_url" placeholder="https://example.com/icon.png" />
+                         </a-col>
+
+                     </a-row>
+                    
+                    </a-form-item>
+                </a-col>
+
+                
+           
+                                    <a-col :lg="12">
 
                 <a-form-item label="Slug" required :help="form.errors.slug"
                     :validate-status="form.errors.slug ? 'error' : ''">
                     <a-input v-model:value="form.slug" placeholder="e.g. aba-pay" />
                 </a-form-item>
+                </a-col>
 
-                <a-form-item label="Icon (URL or File)" :help="form.errors.icon">
-                    <div class="flex flex-col gap-4">
-                        <ImageUploader v-model="form.icon_file" :preview="iconPreview" style="width:120px"
-                            @optimized="(file) => (form.icon_file = file)" />
 
-                        <div class="text-gray-400">OR</div>
-
-                        <a-input v-model:value="form.icon_url" placeholder="https://example.com/icon.png" />
-                    </div>
-                </a-form-item>
-
-                
-
+         <a-col :lg="12">
                 <a-form-item label="Status">
                     <a-select v-model:value="form.status">
                         <a-select-option value="active">Active</a-select-option>
                         <a-select-option value="inactive">Inactive</a-select-option>
                     </a-select>
-                </a-form-item>
-                
+<!-- 
+                             <a-switch  v-model:checked="form.status === 'active'"
+                       /> -->
+                      
+                                      
+                    <a-switch v-model:checked="form.status" checked-children="ប្រើ"
+                                un-checked-children="ផុត" />
 
-                <a-form-item label="Description">
-                    <a-textarea rows="3" v-model:value="form.description" />
+
+
                 </a-form-item>
+                </a-col>
+                </a-row>
+
+                <pre>{{ form }}</pre>
+
             </a-form>
         </a-modal>
     </AuthenticatedLayout>
@@ -120,7 +162,7 @@
         slug: '',
         icon_url: '',
         icon_file: null,
-        status: 'active',
+        status: true,
         description: '',
     })
 
@@ -136,7 +178,7 @@
     const toggleStatus = (record, checked) => {
         router.patch(
             route('payment-methods.update-status', record.id),
-            { status: checked ? 'active' : 'inactive' },
+            { status: checked },
             {
                 preserveScroll: true,
                 onSuccess: () => message.success('Status updated'),

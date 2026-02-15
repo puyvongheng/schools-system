@@ -14,6 +14,7 @@ use Mpdf\Mpdf;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
+use App\Models\Ecommerce\Shop;
 
 
 class OrderController extends Controller
@@ -21,12 +22,27 @@ class OrderController extends Controller
 
     public function index(Request $request)
     {
+        $user = Auth::user();
         $shopId = session('active_shop_id');
 
+        // Check user's available shops
+        $myShops = Shop::where('user_id', $user->id)
+            ->orWhereHas('employees', function ($q) use ($user) {
+                $q->where('user_id', $user->id);
+            })
+            ->get();
+
         if (!$shopId) {
-            return Inertia::render('Ecommerce/Order/Index', [
-                'error' => 'No active shop selected.'
-            ]);
+            // If they only have one shop, auto-select it
+            if ($myShops->count() === 1) {
+                $shopId = $myShops->first()->id;
+                session(['active_shop_id' => $shopId]);
+            } else {
+                return Inertia::render('Ecommerce/Order/Index', [
+                    'error' => 'No active shop selected.',
+                    'myShops' => $myShops
+                ]);
+            }
         }
 
         $query = Order::with([
@@ -261,6 +277,27 @@ class OrderController extends Controller
         return response()->json([
             'success' => true,
             'data' => $orders
+        ]);
+    }
+
+    public function userOrderDetail($id)
+    {
+        $user = Auth::user();
+        $order = Order::with([
+            'orderStatus',
+            'shippingAddress',
+            'items.productVariant.product',
+            'items.productVariant.images',
+            'shipments.shippingMethod',
+            'shipments.shippingStatus',
+            'shipments.logs.shippingStatus',
+            'payment.paymentMethod'
+        ])
+        ->where('user_id', $user->id)
+        ->findOrFail($id);
+
+        return Inertia::render('Ecommerce/User/Orders/Show', [
+            'order' => $order
         ]);
     }
 

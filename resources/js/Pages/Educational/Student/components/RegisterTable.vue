@@ -40,11 +40,13 @@
                 <template #default="{ record }">
                     <a-space>
                         <a-tooltip title="បង់ប្រាក់ (Pay)">
+
                        <a-button type="primary" size="small" @click.stop="$emit('pay', record.id)"
                                 :disabled="parseFloat(record.remaining_balance) <= 0">
                                 <DollarOutlined />
                             </a-button>
                         </a-tooltip>
+                        
 
                         <a-tooltip title="វិក្កយបត្រ (Invoice)">
                             <a :href="`/invoice/pdf?student_register_id=${record.id}`" target="_blank" @click.stop>

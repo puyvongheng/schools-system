@@ -13,9 +13,16 @@ class Order extends Model
     use HasFactory;
 
     protected $fillable = [
+        'orderNumber',
         'user_id',
+        'shop_id',
         'shipping_address_id',
         'order_status_id',
+        'totalPrice',
+        'subtotal',
+        'discount',
+        'shipping',
+        'tax',
         'total',
     ];
 

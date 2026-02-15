@@ -1,15 +1,11 @@
 <template>
-    <a-layout :style="{ minHeight: '100vh', backgroundColor: '#f8f9fa' }">
 
         <a-affix :offset-top="0" style="z-index: 100;">
-            <a-layout-header class="glass-header px-0">
                 <div class="container-xl">
                     <a-flex justify="space-between" align="center" gap="middle" style="height: 100%;">
-
                         <div class="logo-wrapper cursor-pointer" @click="goTo('/')">
                             <span class="gradient-text">SHOP</span><span class="text-dark fw-bold">MART</span>
                         </div>
-
                         <div v-if="!isMobile" class="search-wrapper">
                             <a-input-search v-model:value="searchQuery" placeholder="Search for something..."
                                 size="large" class="modern-search" :bordered="false" @search="onSearch">
@@ -45,6 +41,9 @@
                                             <div class="fw-bold">Vong Heng</div>
                                             <div class="text-muted small">Gold Member</div>
                                         </div>
+
+                                        <Theme/>
+
                                         <a-menu-item key="1">
                                             <UserOutlined /> Profile
                                         </a-menu-item>
@@ -61,10 +60,9 @@
                         </a-space>
                     </a-flex>
                 </div>
-            </a-layout-header>
         </a-affix>
 
-        <div class="nav-bar bg-white shadow-sm d-none d-lg-block">
+        <div class="nav-bar  shadow-sm d-none d-lg-block">
             <div class="container-xl">
                 <a-flex gap="large" align="center">
                     <a-dropdown :trigger="['hover']">
@@ -127,10 +125,11 @@
             </div>
         </div>
 
-    </a-layout>
 </template>
 
 <script setup>
+  import Theme from '@/Layouts/Theme.vue'
+
     import { ref, reactive, onMounted, shallowRef } from 'vue';
     import { theme } from 'ant-design-vue';
     import {
@@ -160,7 +159,6 @@
 
     /* --- 1. GLASS HEADER --- */
     .glass-header {
-        background: rgba(255, 255, 255, 0.85);
         backdrop-filter: blur(12px);
         /* 🌟 The Modern Blur Effect */
         border-bottom: 1px solid rgba(0, 0, 0, 0.05);
@@ -194,43 +192,8 @@
         margin: 0 40px;
     }
 
-    .modern-search :deep(.ant-input) {
-        background: #f3f4f6;
-        /* Light Grey BG */
-        border-radius: 50px 0 0 50px !important;
-        /* Round Left */
-        padding-left: 20px;
-        transition: all 0.3s;
-    }
 
-    .modern-search :deep(.ant-input):focus {
-        background: #fff;
-        box-shadow: 0 0 0 2px rgba(22, 119, 255, 0.1);
-    }
 
-    .modern-search :deep(.ant-input-search-button) {
-        border-radius: 0 50px 50px 0 !important;
-        /* Round Right */
-        height: 40px;
-        width: 60px;
-    }
-
-    /* --- 4. ICONS & AVATAR --- */
-    .icon-btn {
-        color: #4b5563;
-        transition: transform 0.2s;
-    }
-
-    .icon-btn:hover {
-        background: rgba(0, 0, 0, 0.03);
-        color: #1677ff;
-        transform: scale(1.1);
-    }
-
-    .user-avatar {
-        border: 2px solid #fff;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-    }
 
     /* --- 5. NAV BAR --- */
     .nav-bar {
@@ -272,42 +235,13 @@
         padding-bottom: 5px;
     }
 
-    .filter-pill {
-        background: #fff;
-        border: 1px solid #e5e7eb;
-        padding: 6px 16px;
-        border-radius: 100px;
-        /* Fully Round */
-        font-size: 14px;
-        color: #374151;
-        cursor: pointer;
-        transition: all 0.2s;
-        display: flex;
-        align-items: center;
-    }
-
-    .filter-pill:hover {
-        border-color: #d1d5db;
-        background: #f9fafb;
-    }
 
     .filter-pill.active {
-        background: #eff6ff;
         border-color: #1677ff;
         color: #1677ff;
         font-weight: 500;
     }
 
-    /* Select override for pill look */
-    .filter-pill-select :deep(.ant-select-selector) {
-        background: #fff !important;
-        border: 1px solid #e5e7eb !important;
-        border-radius: 100px !important;
-        padding: 0 16px !important;
-        height: 36px !important;
-        display: flex;
-        align-items: center;
-    }
 
     .spacer {
         flex: 1;

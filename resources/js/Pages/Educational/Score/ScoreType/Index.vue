@@ -33,26 +33,29 @@
             <a-modal v-model:open="modalOpen" :title="isEdit ? 'Edit Score Type' : 'Create Score Type'" @ok="submit"
                 @cancel="closeModal" >
                 <a-form layout="vertical">
-
+            <a-row :gutter="16">
+                    <a-col :lg="12">
                     <a-form-item label="Name">
                         <a-input v-model:value="form.name" placeholder="e.g. Midterm" />
                     </a-form-item>
+                    </a-col>
+
+                                        <a-col :lg="6">
 
                     <a-form-item label="Max Score">
                         <a-input-number v-model:value="form.max_score" class="w-full" />
                     </a-form-item>
+</a-col>
+                    <a-col :lg="6">
 
                     <a-form-item label="Weight (%)">
                         <a-input-number v-model:value="form.weight" class="w-full" />
                     </a-form-item>
+                    </a-col>
 
-                    <a-form-item label="School">
-                        <a-select v-model:value="form.school_id" allowClear>
-                            <a-select-option v-for="s in schools" :key="s.id" :value="s.id">
-                                {{ s.name }}
-                            </a-select-option>
-                        </a-select>
-                    </a-form-item>
+            
+                </a-row>
+
 
                 </a-form>
             </a-modal>

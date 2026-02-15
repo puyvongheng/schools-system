@@ -1,5 +1,10 @@
 <script setup>
 import { ref, reactive, computed } from 'vue';
+import { 
+    HistoryOutlined, EyeOutlined, PlusOutlined, 
+    UploadOutlined, DeleteOutlined, ThunderboltOutlined,
+    RightOutlined 
+} from '@ant-design/icons-vue';
 import { router } from '@inertiajs/vue3';
 import { message, Modal } from 'ant-design-vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
@@ -10,7 +15,21 @@ const props = defineProps({
   categories: Array,
   shops: Array,
   attributes: Array,
+  error: String,
+  myShops: Array,
+  shop_id: [Number, String],
+  filters: Object,
+  ingredients_list: Array
 });
+
+const switchShop = (shopId) => {
+    router.post('/shops/switch', { shop_id: shopId }, {
+        onSuccess: () => {
+            message.success('Shop switched successfully');
+            router.reload();
+        }
+    });
+};
 
 // --- State ---
 const visible = ref(false);
@@ -31,8 +50,12 @@ const form = reactive({
   qty: 0,
   category_id: null,
   store_id: null,
+  image: null,
+  gallery: [], // Multiple product images
   has_variants: false,
   variants: [],
+  option_images: {}, // Map optionId -> File
+  ingredients: [], // [{ ingredient_id, quantity, name }]
 });
 
 // --- Computed ---
@@ -61,10 +84,50 @@ const openEdit = (record) => {
     ...record,
     store_id: record.shop_id,
     has_variants: record.variants.length > 0,
+    image: record.image, // Store existing path for preview
+    gallery: record.gallery || [],
+    ingredients: record.ingredients?.map(i => ({
+        ingredient_id: i.id,
+        name: i.name,
+        quantity: i.pivot?.quantity || ''
+    })) || [],
   });
-  if (form.has_variants && record.variants) {
-    form.variants = record.variants;
+
+  if (form.has_variants && record.variants.length > 0) {
+    // Restore selected attributes and options from variants
+    const attrs = new Set();
+    const opts = {};
+
+    record.variants.forEach(variant => {
+      variant.attribute_values?.forEach(av => {
+        attrs.add(av.attribute_id);
+        if (!opts[av.attribute_id]) opts[av.attribute_id] = [];
+        if (!opts[av.attribute_id].includes(av.id)) {
+          opts[av.attribute_id].push(av.id);
+        }
+        // Map existing variant image back to the first available option
+        if (variant.image && !form.option_images[av.id]) {
+            form.option_images[av.id] = variant.image;
+        }
+      });
+    });
+
+    selectedAttributes.value = Array.from(attrs);
+    selectedOptions.value = opts;
+    
+    // Map existing variants to the builder structure
+    form.variants = record.variants.map(v => ({
+      id: v.id,
+      sku: v.sku,
+      price: v.price,
+      qty: v.stock || v.qty || 0,
+      optionIds: v.attribute_values?.map(av => av.id) || []
+    }));
+    
+    generateVariantMatrix();
   }
+
+  
   isEdit.value = true;
   visible.value = true;
 };
@@ -72,8 +135,26 @@ const openEdit = (record) => {
 const resetForm = () => {
   Object.assign(form, {
     id: null, name: '', description: '', price: 0, qty: 0,
-    category_id: null, store_id: null, has_variants: false, variants: []
+    category_id: null, store_id: null, image: null, 
+    gallery: [], has_variants: false, variants: [],
+    option_images: {},
+    ingredients: []
   });
+};
+
+const addIngredient = (id) => {
+    const item = props.ingredients_list.find(i => i.id === id);
+    if (item && !form.ingredients.find(ing => ing.ingredient_id === id)) {
+        form.ingredients.push({
+            ingredient_id: item.id,
+            name: item.name,
+            quantity: ''
+        });
+    }
+};
+
+const removeIngredient = (index) => {
+    form.ingredients.splice(index, 1);
 };
 
 const resetVariantBuilder = () => {
@@ -154,6 +235,7 @@ const generateVariantMatrix = () => {
     );
     
     return {
+      id: existing?.id || null, // Preserve the ID
       options: combo,
       optionIds: combo.map(c => c.id),
       sku: existing?.sku || '',
@@ -164,6 +246,7 @@ const generateVariantMatrix = () => {
 
   // Update form variants
   form.variants = variantMatrix.value.map(v => ({
+    id: v.id, // Pass ID to form
     optionIds: v.optionIds,
     sku: v.sku,
     price: v.price,
@@ -180,22 +263,163 @@ const updateVariantField = (index, field, value) => {
   }
 };
 
-const handleTableChange = (page) => {
-  router.get('/admin/products', { page }, { preserveState: true });
+const autoGenerateSKUs = () => {
+    if (!form.name) return message.warning('Please enter product name first');
+    variantMatrix.value.forEach((v, index) => {
+        const optionNames = v.options.map(o => o.name).join('-').replace(/\s+/g, '');
+        const prefix = form.name.substring(0, 3).toUpperCase();
+        const rand = Math.floor(1000 + Math.random() * 9000);
+        const newSku = `${prefix}-${optionNames}-${rand}`.toUpperCase();
+        
+        v.sku = newSku;
+        if (form.variants[index]) form.variants[index].sku = newSku;
+    });
+    message.success('SKUs generated successfully');
+};
+
+const search = ref(props.filters?.search || '');
+
+const handleTableChange = (pagination, filters, sorter) => {
+  router.get('/admin/products', {
+    page: pagination.current || 1,
+    sortField: sorter.field,
+    sortOrder: sorter.order,
+    category_id: filters.category ? filters.category[0] : null,
+    search: search.value
+  }, { 
+    preserveState: true,
+    replace: true 
+  });
+};
+
+const handleSearch = () => {
+    router.get('/admin/products', {
+        search: search.value,
+        category_id: props.filters?.category_id,
+        sortField: props.filters?.sortField,
+        sortOrder: props.filters?.sortOrder
+    }, { preserveState: true });
 };
 
 
-const submit = () => {
+const handleImageChange = (info) => {
+    const fileList = [...info.fileList];
+    if (fileList.length > 0) {
+        form.image = fileList[fileList.length - 1].originFileObj;
+    }
+};
+
+const handleGalleryChange = (info) => {
+    // Keep internal state in sync with Ant Design's fileList
+    form.gallery = info.fileList;
+};
+
+const galleryFileList = computed(() => {
+    return form.gallery.map((file, index) => {
+        // If it's already an Ant Design file item (for new uploads during active session)
+        if (file.uid && !file.url?.startsWith('/storage/')) return file;
+        
+        // Handle existing strings or formatted items
+        const isStr = typeof file === 'string';
+        return {
+            uid: `gallery-${index}`,
+            name: `image-${index}.png`,
+            status: 'done',
+            url: getPreviewUrl(file),
+            originFileObj: isNewFile(file) ? file : (file.originFileObj || null)
+        };
+    });
+});
+
+const handleOptionImageChange = (optionId, info) => {
+    const fileList = [...info.fileList];
+    if (fileList.length > 0) {
+        form.option_images[optionId] = fileList[fileList.length - 1].originFileObj;
+    } else {
+        delete form.option_images[optionId];
+    }
+};
+
+const isNewFile = (val) => val instanceof File;
+
+const getPreviewUrl = (val) => {
+    if (!val) return '';
+    if (isNewFile(val)) return URL.createObjectURL(val);
+    if (typeof val === 'string') return `/storage/${val}`;
+    return val.url || '';
+};
+
+const getVariantImage = (variant) => {
+    if (!variant.optionIds) return null;
+    // Find the first option that has an image in form.option_images
+    const optionWithImage = variant.optionIds.find(oid => form.option_images[oid]);
+    return optionWithImage ? form.option_images[optionWithImage] : null;
+};
+
+// Standardize Categories for a-tree-select
+const treeCategories = computed(() => {
+    const mapNode = (node) => ({
+        label: node.name,
+        value: node.id,
+        icon: node.icon,
+        children: (node.childrenRecursive || node.children_recursive || []).map(mapNode)
+    });
+    return props.categories?.map(mapNode) || [];
+});
+
+const handleSubmit = () => {
+  if (!form.name) return message.error('Product Name is required');
+  if (!form.category_id) return message.error('Category is required');
+  
   loading.value = true;
+  
+  // For file uploads in Laravel/Inertia, we often use POST with _method spoofing for PUT
   const url = isEdit.value ? `/admin/products/${form.id}` : `/admin/products`;
-  const method = isEdit.value ? 'put' : 'post';
-  router[method](url, form, {
+  
+  // Use router.post for both to support file uploads
+  // Laravel's handle file uploads properly with POST + _method: 'PUT'
+  // Separate new files from existing paths for the gallery
+  const galleryFiles = form.gallery.map(f => f.originFileObj || (isNewFile(f) ? f : null)).filter(Boolean);
+  const galleryExisting = form.gallery.map(f => {
+      if (typeof f === 'string') return f;
+      if (f.url && f.url.includes('/storage/')) return f.url.split('/storage/')[1];
+      return null;
+  }).filter(Boolean);
+
+  // Handle Option Images (Files vs Existing Paths)
+  const optionImagesFiles = {};
+  const optionImagesExisting = {};
+  Object.keys(form.option_images).forEach(id => {
+      const val = form.option_images[id];
+      if (isNewFile(val)) {
+          optionImagesFiles[id] = val;
+      } else if (val) {
+          optionImagesExisting[id] = val;
+      }
+  });
+
+  const data = {
+    ...form,
+    variants: JSON.stringify(form.variants),
+    option_images: optionImagesFiles,
+    option_images_existing: JSON.stringify(optionImagesExisting),
+    gallery: galleryFiles, // New files
+    gallery_existing: JSON.stringify(galleryExisting), // Retained paths
+    shop_id: props.shop_id,
+    _method: isEdit.value ? 'PUT' : 'POST'
+  };
+
+  router.post(url, data, {
+    forceFormData: true,
     onSuccess: () => {
       message.success(isEdit.value ? 'Updated Successfully' : 'Created Successfully');
       visible.value = false;
       resetVariantBuilder();
     },
-    onError: () => message.error('Please check the form fields'),
+    onError: (err) => {
+        console.error(err);
+        message.error('Please check the form fields: ' + Object.values(err).join(', '));
+    },
     onFinish: () => loading.value = false,
   });
 };
@@ -226,41 +450,143 @@ const destroy = (id) => {
 
 
 
+    const getCategoryPath = (category) => {
+        if (!category) return 'No Category';
+        const path = [];
+        const findRecursive = (target, currentList) => {
+            if (!currentList) return false;
+            for (let c of currentList) {
+                if (c.id === target.id) { path.push(c.name); return true; }
+                if (c.childrenRecursive?.length) {
+                    if (findRecursive(target, c.childrenRecursive)) {
+                        path.unshift(c.name);
+                        return true;
+                    }
+                }
+            }
+            return false;
+        };
+        findRecursive(category, props.categories);
+        return path.join(' > ') || category.name || 'Unknown Category';
+    };
 </script>
 
 
 
 
+
 <template>
-  <AuthenticatedLayout>
- 
+  <AuthenticatedLayout header-title="Products Management">
+    <div class="page-container p-6">
+      
+      <!-- 🏪 SHOP SELECTION VIEW -->
+      <div v-if="error === 'No active shop selected.' && myShops?.length" class="shop-selection-view">
+          <div class="text-center mb-8">
+              <h2 class="fs-4 fw-bold">Select a Shop to Manage Products</h2>
+              <p class="text-secondary">Choose the store whose inventory you want to manage.</p>
+          </div>
 
+          <div class="row g-4 justify-content-center">
+              <div v-for="shop in myShops" :key="shop.id" class="col-12 col-sm-6 col-md-4 col-lg-3">
+                  <a-card 
+                      hoverable 
+                      class="shop-choice-card text-center border-0 shadow-sm rounded-4"
+                      @click="switchShop(shop.id)"
+                  >
+                      <div class="shop-avatar mx-auto mb-3 border-4 border-white shadow-sm overflow-hidden" style="width: 80px; height: 80px; border-radius: 20px;">
+                          <img :src="shop.logo ? `/storage/${shop.logo}` : '/images/default-shop.png'" class="w-100 h-100 object-fit-cover" />
+                      </div>
+                      <h3 class="fw-bold fs-6 mb-1">{{ shop.name }}</h3>
+                      <a-tag color="blue" size="small">{{ shop.role || 'Owner' }}</a-tag>
+                  </a-card>
+              </div>
+          </div>
+      </div>
 
-          <BtnCreate @click="openCreate" />
+      <div v-else>
+          <div class="flex justify-between items-center mb-6">
+              <div>
+                  <h1 class="fs-4 fw-bold mb-0">Products</h1>
+                  <p class="text-secondary small">Manage your store's inventory and variants.</p>
+              </div>
+              <div class="flex items-center gap-3">
+                  <Link :href="route('admin.stock-logs.index')">
+                      <a-button >
+                          <template #icon><HistoryOutlined /></template>
+                          Stock History
+                      </a-button>
+                  </Link>
+                  <BtnCreate @click="openCreate" />
+              </div>
+          </div>
 
+          <!-- Search & Filter Bar -->
+          <div class="mb-4 bg-white p-4 rounded-4 shadow-sm">
+              <a-row :gutter="16" align="middle">
+                  <a-col :xs="24" :md="12">
+                      <a-input-search
+                          v-model:value="search"
+                          placeholder="Search product name..."
+                          size="large"
+                          @search="handleSearch"
+                          allow-clear
+                      />
+                  </a-col>
+                  <a-col :xs="24" :md="12" class="text-md-end mt-2 mt-md-0">
+                      <a-space>
+                          <span class="text-secondary small">Total: {{ products.total }} items</span>
+                      </a-space>
+                  </a-col>
+              </a-row>
+          </div>
 
-          
-      <!-- Table antdv  -->
-
-
-     
-        <a-table :dataSource="products.data" rowKey="id">
+        <a-table 
+          :dataSource="products.data" 
+          rowKey="id"
+          :pagination="{
+                current: products.current_page,
+                pageSize: products.per_page,
+                total: products.total,
+                showSizeChanger: false
+          }"
+          @change="handleTableChange"
+        >
             <a-table-column title="#" key="index">
                 <template #default="{ index }">
                     {{ index + 1 }}
                 </template>
             </a-table-column>
       
-              <a-table-column title="Image" dataIndex="image" key="image">
+              <a-table-column title="Image" key="image" width="80px">
                     <template #default="{ record }">
-                        <img :src="`/uploads/${record.image}`" alt="Product" />
+                        <div class="product-img-container shadow-sm border rounded">
+                             <img 
+                                :src="record.image ? `/storage/${record.image}` : '/images/placeholder.png'" 
+                                class="w-100 h-100 object-fit-cover"
+                                alt="Product" 
+                             />
+                        </div>
                     </template>
                 </a-table-column>
-                <a-table-column title="Name" dataIndex="name" key="name" />
+                <a-table-column 
+                    title="Name" 
+                    dataIndex="name" 
+                    key="name" 
+                    :sorter="true"
+                    :sort-order="filters.sortField === 'name' ? filters.sortOrder : null"
+                />
 
-                <a-table-column title="Category" dataIndex="category.name" key="category" >
+                <a-table-column 
+                    title="Category" 
+                    key="category"
+                    :filters="categories.map(c => ({ text: c.name, value: c.id }))"
+                    :filtered-value="filters.category_id ? [filters.category_id] : null"
+                    :filter-multiple="false"
+                >
                   <template #default="{ record }">
-                    {{ record.category.name }}
+                    <span class="text-xs text-secondary">
+                        {{ getCategoryPath(record.category) }}
+                    </span>
                   </template>
                 </a-table-column>
 
@@ -274,11 +600,24 @@ const destroy = (id) => {
                   </template>
                 </a-table-column> 
 
-                <a-table-column title="Price" dataIndex="price" key="price" />
+                <a-table-column 
+                    title="Price" 
+                    dataIndex="price" 
+                    key="price" 
+                    :sorter="true"
+                    :sort-order="filters.sortField === 'price' ? filters.sortOrder : null"
+                />
 
-                <a-table-column title="Stock" dataIndex="stock" key="stock" >
+                <a-table-column 
+                    title="Stock" 
+                    dataIndex="total_stock" 
+                    key="stock" 
+                    :sorter="true"
+                    :sort-order="filters.sortField === 'stock' ? filters.sortOrder : null"
+                >
                   <template #default="{ record }">
-                    {{ record.stock }}
+                    <a-tag v-if="!record.total_stock || record.total_stock <= 0" color="red" class="rounded-pill">អស់ស្តុក</a-tag>
+                    <a-tag v-else color="blue" class="rounded-pill">{{ record.total_stock }} ក្នុងស្តុក</a-tag>
                   </template>
                 </a-table-column>
 
@@ -290,6 +629,15 @@ const destroy = (id) => {
 
                  
                         <a-space>
+                            <Link :href="route('admin.stock-logs.index', { product_id: record.id })">
+                                <a-button size="small" shape="circle" title="Stock History">
+                                    <template #icon><HistoryOutlined /></template>
+                                </a-button>
+                            </Link>
+                            <Link :href="`/admin/products/${record.id}`">
+                      
+                                <BtnView />
+                            </Link>
                             <BtnEdit @click="openEdit(record)" />
                             <BtnDelete @click="destroy(record.id)" />
                         </a-space>
@@ -322,12 +670,12 @@ const destroy = (id) => {
         :title="isEdit ? 'Edit Product' : 'Add New Product'"
         width="800px"
       >
-        <a-form layout="vertical" @submit.prevent="submit">
+        <a-form layout="vertical" @submit.prevent="handleSubmit">
 
           <a-row :gutter="16">
         
           <!-- Product Info Grid -->
-           <a-col :xs="24" :md="12" :lg="4">
+           <a-col :xs="24" :md="12" :lg="6">
               <a-form-item label="Product Name" >
                 <a-input 
                   v-model:value="form.name" 
@@ -337,18 +685,27 @@ const destroy = (id) => {
               </a-form-item>
            </a-col>
 
-           <a-col :xs="24" :md="12" :lg="4">
+           <a-col :xs="24" :md="12" :lg="5">
 
               <a-form-item label="Category">
-                <a-select 
-                  v-model:value="form.category_id" 
+                <a-tree-select
+                  v-model:value="form.category_id"
+                  style="width: 100%"
+                  :tree-data="treeCategories"
                   placeholder="Select Category"
+                  tree-default-expand-all
+                  allow-clear
+                  show-search
+                  tree-node-filter-prop="label"
                   size="large"
                 >
-                  <a-select-option v-for="c in categories" :key="c.id" :value="c.id">
-                    {{ c.name }}
-                  </a-select-option>
-                </a-select>
+                  <template #title="{ label, icon }">
+                    <div class="d-flex items-center gap-2">
+                      <img v-if="icon" :src="`/storage/${icon}`" class="category-tree-icon" />
+                      <span>{{ label }}</span>
+                    </div>
+                  </template>
+                </a-tree-select>
               </a-form-item>
            </a-col>
 
@@ -368,16 +725,37 @@ const destroy = (id) => {
            </a-col>
 
            <a-col :xs="24" :md="12" :lg="4">
-
-              <a-form-item label="Product Image">
+              <a-form-item label="Main Image">
                 <a-upload
-                  :file-list="[]"
+                  list-type="picture-card"
+                  :file-list="form.image ? [{ uid: '-1', name: 'thumb.png', status: 'done', url: getPreviewUrl(form.image) }] : []"
                   :before-upload="() => false"
+                  @change="handleImageChange"
+                  accept="image/*"
+                  :max-count="1"
+                >
+                  <div v-if="!form.image">
+                    <plus-outlined />
+                    <div style="margin-top: 8px">Upload</div>
+                  </div>
+                </a-upload>
+              </a-form-item>
+           </a-col>
+
+           <a-col :xs="24" :md="24" :lg="10">
+              <a-form-item label="Product Gallery (Multiple Images)">
+                <a-upload
+                  list-type="picture-card"
+                  multiple
+                  :file-list="galleryFileList"
+                  :before-upload="() => false"
+                  @change="handleGalleryChange"
                   accept="image/*"
                 >
-                  <a-button size="large" block>
-                  Choose Image
-                  </a-button>
+                  <div v-if="form.gallery.length < 8">
+                    <plus-outlined />
+                    <div style="margin-top: 8px">Add More</div>
+                  </div>
                 </a-upload>
               </a-form-item>
            </a-col>
@@ -422,6 +800,45 @@ const destroy = (id) => {
               placeholder="Tell more about this product..."
             />
           </a-form-item>
+           <a-col :xs="24" :md="24" :lg="24">
+               <a-divider orientation="left">Product Ingredients</a-divider>
+               <div class="mb-4">
+                   <a-select
+                       show-search
+                       placeholder="Select Ingredients to add..."
+                       style="width: 100%"
+                       @select="addIngredient"
+                       :value="null"
+                   >
+                       <a-select-option v-for="item in ingredients_list" :key="item.id" :value="item.id">
+                           {{ item.name }}
+                       </a-select-option>
+                   </a-select>
+               </div>
+               
+               <div v-if="form.ingredients.length > 0" class="ingredients-list bg-gray-50 p-3 rounded-3">
+                   <a-row :gutter="[8, 8]">
+                       <a-col v-for="(ing, index) in form.ingredients" :key="ing.ingredient_id" :xs="24" :sm="12" :md="8">
+                           <div class="ingredient-item flex items-center gap-2 bg-white p-2 rounded border shadow-sm">
+                               <span class="flex-grow-1 small">{{ ing.name }}</span>
+                               <a-input 
+                                   v-model:value="ing.quantity" 
+                                   placeholder="Qty/Grams" 
+                                   size="small"
+                                   style="width: 80px"
+                               />
+                               <a-button type="text" danger size="small" @click="removeIngredient(index)">
+                                   <template #icon><DeleteOutlined /></template>
+                               </a-button>
+                           </div>
+                       </a-col>
+                   </a-row>
+               </div>
+               <a-empty v-else description="No ingredients added yet" :image="false" />
+           </a-col>
+
+          <a-divider />
+          
           <div >
 
      
@@ -429,9 +846,8 @@ const destroy = (id) => {
 
               <a-space>
                 <a-switch v-model:checked="form.has_variants"
-class="custom-color-switch switch-3d"
 
-checked-children="Variants"
+          checked-children="Variants"
                 un-checked-children="Variants"
                  size="large" @change="resetVariantBuilder" />
               </a-space>
@@ -461,7 +877,6 @@ checked-children="Variants"
         v-for="attr in availableAttributes"
         :key="attr.id"
         :checked="selectedAttributes.includes(attr.id)"
-        class="variant-tag"
         @change="toggleAttribute(attr.id)"
       >
         {{ attr.name }}
@@ -479,16 +894,21 @@ checked-children="Variants"
       {{ attr.name }} Options
     </p>
 
-    <a-space wrap :size="8">
-      <a-checkable-tag
-        v-for="opt in (attr.values || attr.attributeOptions || [])"
-        :key="opt.id"
-        :checked="selectedOptions[attr.id]?.includes(opt.id)"
-        class="variant-tag"
-        @change="toggleOption(attr.id, opt.id)"
-      >
-        {{ opt.value }}
-      </a-checkable-tag>
+    <a-space wrap :size="16">
+
+      <div v-for="opt in (attr.values || attr.attributeOptions || [])" :key="opt.id" class="option-selection-item">
+        <a-checkable-tag
+          :checked="selectedOptions[attr.id]?.includes(opt.id)"
+          @change="toggleOption(attr.id, opt.id)"
+        >
+
+          {{ opt.value }}
+        </a-checkable-tag>
+
+
+
+
+      </div>
     </a-space>
   </a-col>
 
@@ -498,26 +918,61 @@ checked-children="Variants"
 
 
               <!-- Step 3: Variant Matrix -->
-              <div v-if="variantMatrix.length > 0" >
-                  <table>
+              <div v-if="variantMatrix.length > 0" class="mt-6">
+                  <div class="flex justify-between items-center mb-3">
+                      <p class="variant-step-title m-0">3. Set Variant Details</p>
+                      <a-button size="small" type="dashed" @click="autoGenerateSKUs">
+                          <template #icon><thunderbolt-outlined /></template>
+                          Auto-generate SKUs
+                      </a-button>
+                  </div>
+                  <table class="premium-variant-table">
                     <thead>
                       <tr>
-                        <th v-for="attr in selectedAttributeData" :key="attr.id">{{ attr.name }}</th>
-                        <th>SKU</th>
-                        <th>Price</th>
-                        <th>Stock</th>
+                        <th style="width: 60px">Img</th>
+                        <th>Variant</th>
+                        <th style="width: 180px">SKU (Unique)</th>
+                        <th style="width: 120px">Price ($)</th>
+                        <th style="width: 100px">Stock</th>
                       </tr>
                     </thead>
                     <tbody>
                       <tr v-for="(variant, index) in variantMatrix" :key="index">
-                        <td v-for="option in variant.options" :key="option.id" >
-                          <a-tag color="blue">{{ option.name }}</a-tag>
+                        <td class="text-center p-2">
+                             <!-- Direct upload from table row -->
+                             <a-upload
+                               list-type="picture-card"
+                               class="variant-small-uploader"
+                               :show-upload-list="false"
+                               :before-upload="() => false"
+                               @change="(info) => handleOptionImageChange(variant.options[0]?.id, info)"
+                             >
+                                <div class="variant-mini-img shadow-sm border rounded">
+                                    <img 
+                                        v-if="getVariantImage(variant)"
+                                        :src="getPreviewUrl(getVariantImage(variant))"
+                                        class="w-100 h-100 object-fit-cover"
+                                    />
+                                    <div v-else class="text-muted d-flex items-center justify-center h-100" style="font-size: 10px">
+                                        <plus-outlined />
+                                    </div>
+                                </div>
+                             </a-upload>
+                        </td>
+                        <td>
+                          <a-space wrap>
+                            <a-tag v-for="option in variant.options" :key="option.id" color="blue" class="rounded-pill">
+                              <span class="text-secondary opacity-75 mr-1">{{ option.attrName }}:</span>
+                              {{ option.name }}
+                            </a-tag>
+                          </a-space>
                         </td>
                         <td>
                           <a-input 
                             v-model:value="variant.sku"
                             @change="updateVariantField(index, 'sku', variant.sku)"
                             placeholder="SKU"
+                            class="sku-input"
                           />
                         </td>
                         <td>
@@ -525,26 +980,18 @@ checked-children="Variants"
                             v-model:value="variant.price"
                             @change="updateVariantField(index, 'price', variant.price)"
                             :min="0"
-                            :step="0.01"
-                            :precision="2"
+                            :step="0.10"
                             style="width: 100%"
                           />
-
                         </td>
-
                         <td>
                           <a-input-number 
                             v-model:value="variant.qty"
                             @change="updateVariantField(index, 'qty', variant.qty)"
                             :min="0"
-                               placeholder="qty"
-
-
                             style="width: 100%"
-
                           />
                         </td>
-                        
                       </tr>
                     </tbody>
                   </table>
@@ -554,15 +1001,6 @@ checked-children="Variants"
 
 
 
-
-          <!-- Form Actions -->
-            <!-- <a-button type="default" size="large" @click="visible = false" >
-              Cancel
-            </a-button>
-            <a-button type="primary" size="large" :disabled="loading" >
-              <i v-if="loading" class="fas fa-spinner fa-spin"></i>
-              <span v-else>{{ isEdit ? 'Update Product' : 'Save Product' }}</span>
-            </a-button> -->
 
 
         </a-form>
@@ -586,7 +1024,8 @@ checked-children="Variants"
 
 
       </a-modal>
-  
+    </div> <!-- End of page selection else -->
+    </div> <!-- End of container -->
   </AuthenticatedLayout>
 </template>
 
@@ -654,4 +1093,147 @@ checked-children="Variants"
 
 
 
+/* Option Images */
+.option-selection-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.small-uploader :deep(.ant-upload.ant-upload-select-picture-card) {
+  width: 50px;
+  height: 50px;
+  margin: 0;
+}
+
+.variant-tag {
+  border: 1px solid #d9d9d9;
+  padding: 4px 12px;
+  font-size: 13px;
+  transition: all 0.2s ease;
+  border-radius: 4px;
+}
+
+/* Premium Matrix Table */
+.premium-variant-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    border: 1px solid #f0f0f0;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.premium-variant-table th {
+    background: #fafafa;
+    padding: 12px;
+    font-size: 12px;
+    text-transform: uppercase;
+    color: #888;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.premium-variant-table td {
+    padding: 8px 12px;
+    border-bottom: 1px solid #f9f9f9;
+}
+
+.sku-input {
+    border-color: #d9d9d9;
+    font-family: monospace;
+    font-weight: 600;
+}
+
+.rounded-pill {
+    border-radius: 20px;
+}
+
+.product-img-container {
+    width: 50px;
+    height: 50px;
+    overflow: hidden;
+    background: #f5f5f5;
+}
+
+.variant-mini-img {
+    width: 32px;
+    height: 32px;
+    overflow: hidden;
+    background: #f9f9f9;
+    margin: 0 auto;
+}
+
+.variant-small-uploader :deep(.ant-upload.ant-upload-select-picture-card) {
+    width: 32px;
+    height: 32px;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: transparent;
+}
+
+/* Category Drilldown Styles */
+.category-drilldown-container {
+    height: 300px;
+    background: #fff;
+}
+
+.category-drilldown-col {
+    flex: 1;
+    overflow-y: auto;
+    min-width: 180px;
+    transition: all 0.3s ease;
+}
+
+.drilldown-item {
+    display: flex;
+    align-items: center;
+    padding: 10px 12px;
+    cursor: pointer;
+    border-radius: 8px;
+    margin-bottom: 2px;
+    transition: all 0.2s;
+    font-size: 13px;
+}
+
+.drilldown-item:hover {
+    background: #f0f7ff;
+    color: #1890ff;
+}
+
+.drilldown-item.active {
+    background: #e6f7ff;
+    color: #1890ff;
+    font-weight: 500;
+}
+
+.drilldown-item.selected {
+    background: #1890ff !important;
+    color: #fff !important;
+}
+
+.drilldown-item .mini-icon {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+    border-radius: 4px;
+    background: #f5f5f5;
+}
+
+.bg-light-soft {
+    background: #fafafa;
+}
+
+.category-tree-icon {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+    border-radius: 2px;
+}
+
+.border-right {
+    border-right: 1px solid #f0f0f0;
+}
 </style>
+

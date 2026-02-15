@@ -12,7 +12,6 @@
         public function up(): void
         {
 
-​​​​​​​​​             //​ កាវបង្អាញ ស្លាយ
             Schema::create('shop_slideshows', function (Blueprint $table) {
                 $table->id();
                 $table->string('image')  ->comment('រូបភាព Banner ឬ Slide');
@@ -143,13 +142,14 @@
   
 
 
-            // ប្រភេទផលិតផល
             Schema::create('product_variants', function (Blueprint $table) {
                     $table->id();
                     $table->foreignId('product_id')->constrained()->onDelete('cascade');
-                    $table->string('sku')->nullable()->unique()​->comment('លេខកូដផលិតផល');
-                    $table->decimal('price', 10, 2)->nullable()​->comment('តម្លៃផលិតផល'); // តម្លៃដាច់ដោយឡែករបស់ Variant
-                    $table->integer('stock_quantity')->default(0)​->comment('ចំនួនផលិតផល'); // ដាក់ស្តុកនៅទីនេះតែម្តងងាយស្រួលជាង
+
+                            $table->string('sku')->nullable()->unique()->comment('លេខកូដផលិតផល');
+                            $table->decimal('price', 10, 2)->nullable()->comment('តម្លៃផលិតផល');
+                            $table->integer('stock_quantity')->default(0)->comment('ចំនួនផលិតផល');
+
                     $table->string('image')->nullable()->comment('រូបភាពផលិតផល');
                     $table->timestamps();
             });

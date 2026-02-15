@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Educational\Major;
 use App\Models\Educational\Department;
+
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Auth;
 
@@ -13,9 +14,9 @@ class MajorController extends Controller
 {
     public function index(Request $request)
     {
-        $departments = Department::whereHas('faculty');
-        $query = Major::with(['department.faculty'])
-            ->whereHas('department.faculty');
+        $departments = Department::get();
+      
+        $query = Major::with(['department.faculty'])->whereHas('department.faculty');
 
         if ($request->filled('department_id')) {
             $query->where('department_id', $request->department_id);

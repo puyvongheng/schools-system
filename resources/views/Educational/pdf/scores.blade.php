@@ -92,50 +92,37 @@
     </div>
 
     <!-- ===== META INFO ===== -->
-<div style="margin-bottom:15px; font-size:12px;">
-    <strong>ឆ្នាំសិក្សា៖</strong>
-    {{ $academicYear->name ?? '—' }}
-    <br>
-
-    <strong>ជំនាន់៖</strong>
-    {{ $generation->generations ?? '—' }}
-    <br>
-
-    <strong>ឆមាស៖</strong>
-    {{ $semester->name ?? '—' }}
-    <br>
-
-    <strong>ជំនាញ៖</strong>
-    {{ $major->name ?? '—' }}
-    <br>
-
-    <strong>ឆ្នាំសិក្សា (Level)៖</strong>
-    {{ $yearLevel ? 'ឆ្នាំទី ' . $yearLevel : 'ទាំងអស់' }}
-    <br>
-
-    <strong>វេន៖</strong>
-    {{ $shift->name_kh ?? '—' }}
-    <br>
-
-    <strong>មុខវិជ្ជា៖</strong>
-    {{ $subject->name ?? '—' }}
-</div>
+    <table style="border: none; margin-bottom: 10px; text-align: left;">
+        <tr>
+            <td style="border: none; text-align: left; width: 50%;">
+                <span class="font-muol" style="font-size: 11px;">ឆ្នាំសិក្សា៖</span> {{ $academicYear->name ?? '—' }}<br>
+                <span class="font-muol" style="font-size: 11px;">ឆមាស៖</span> {{ $semester->name ?? '—' }}<br>
+                <span class="font-muol" style="font-size: 11px;">ជំនាញ៖</span> {{ $major->name ?? '—' }}
+            </td>
+            <td style="border: none; text-align: left; width: 50%;">
+                <span class="font-muol" style="font-size: 11px;">ឆ្នាំទី៖</span> {{ $yearLevel ?: 'ទាំងអស់' }}<br>
+                <span class="font-muol" style="font-size: 11px;">វេន៖</span> {{ $shift->name_kh ?? '—' }}<br>
+                <span class="font-muol" style="font-size: 11px;">មុខវិជ្ជា៖</span> {{ $subject->name ?? '—' }}
+            </td>
+        </tr>
+    </table>
 
 
     <!-- ===== TABLE ===== -->
     <table>
         <thead>
             <tr>
-                <th width="40">ល.រ</th>
-                <th width="90">អត្តលេខ</th>
-                <th width="200">គោត្តនាម និងនាម</th>
+                <th width="30">ល.រ</th>
+                <th width="80">អត្តលេខ</th>
+                <th width="180">គោត្តនាម និងនាម</th>
+                <th width="50">ភេទ</th>
                 @foreach($scoreTypes as $type)
                     <th>
                         {{ $type->name }}<br>
                         <small>({{ $type->weight }}%)</small>
                     </th>
                 @endforeach
-                <th width="70" class="total-cell">ពិន្ទុសរុប</th>
+                <th width="70" class="total-cell">សរុប (100%)</th>
                 <th width="60">ចំណាត់ថ្នាក់</th>
             </tr>
         </thead>
@@ -143,15 +130,16 @@
             @foreach($students as $index => $s)
                 <tr>
                     <td>{{ $index + 1 }}</td>
-                    <td>{{ $s['code'] }}</td>
-                    <td class="text-left">{{ $s['name'] }}</td>
+                    <td style="font-family: 'battambang'; font-size: 10px;">{{ $s['code'] }}</td>
+                    <td class="text-left" style="padding-left: 10px;">{{ $s['name'] }}</td>
+                    <td>{{ $s['gender'] }}</td>
 
                     @foreach($scoreTypes as $type)
-                        <td>{{ $s['type_' . $type->id] ?? '0' }}</td>
+                        <td style="font-weight: bold;">{{ $s['type_' . $type->id] ?? '0' }}</td>
                     @endforeach
 
                     <td class="total-cell">{{ $s['total'] }}</td>
-                    <td>{{ $s['rank'] }}</td>
+                    <td style="font-weight: bold;">{{ $s['rank'] }}</td>
                 </tr>
             @endforeach
         </tbody>

@@ -17,7 +17,22 @@ const props = defineProps({
     filters: Object,
     order_statuses: Array,
     error: String,
+    myShops: { type: Array, default: () => [] }
 });
+
+const switchShop = (shopId) => {
+    loading.value = true;
+    router.post('/shops/switch', { shop_id: shopId }, {
+        onSuccess: () => {
+            message.success('Shop switched successfully');
+            router.reload({ only: ['orders', 'error'] });
+        },
+        onError: () => {
+            loading.value = false;
+            message.error('Failed to switch shop');
+        }
+    });
+};
 
 /* --- State --- */
 const loading = ref(false);
@@ -120,10 +135,44 @@ const getStatusColor = (status) => {
 <template>
     <AuthenticatedLayout header-title="Order Management">
         
-        <!-- Error Alert -->
-        <a-alert v-if="error" :message="error" type="error" show-icon closable class="mb-4" />
+        <div class="page-content py-6">
 
-        <div class="page-content">
+            <!-- 🏪 SHOP SELECTION VIEW (When no shop is active) -->
+            <div v-if="error === 'No active shop selected.' && myShops?.length" class="shop-selection-view">
+                <div class="text-center mb-8">
+                    <h2 class="fs-4 fw-bold">Select a Shop to Manage</h2>
+                    <p class="text-secondary">Choose the store whose orders you want to view.</p>
+                </div>
+
+                <div class="row g-4 justify-content-center">
+                    <div v-for="shop in myShops" :key="shop.id" class="col-12 col-sm-6 col-md-4 col-lg-3">
+                        <a-card 
+                            hoverable 
+                            class="shop-choice-card text-center border-0 shadow-sm rounded-4"
+                            @click="switchShop(shop.id)"
+                        >
+                            <div class="shop-avatar mx-auto mb-3 border-4 border-white shadow-sm overflow-hidden" style="width: 80px; height: 80px; border-radius: 20px;">
+                                <img :src="shop.logo ? `/storage/${shop.logo}` : '/images/default-shop.png'" class="w-100 h-100 object-fit-cover" />
+                            </div>
+                            <h3 class="fw-bold fs-6 mb-1">{{ shop.name }}</h3>
+                            <a-tag color="blue" size="small">{{ shop.role || 'Owner' }}</a-tag>
+                        </a-card>
+                    </div>
+                </div>
+
+                <!-- Empty State If No Shops -->
+                <div v-if="!myShops.length" class="text-center py-10">
+                    <a-empty description="You haven't created any shops yet.">
+                        <a-button type="primary" shape="round" @click="$inertia.visit('/sell')">Create Shop</a-button>
+                    </a-empty>
+                </div>
+            </div>
+
+            <!-- 📋 ORDERS LIST VIEW (When shop is active) -->
+            <div v-else>
+                
+                <!-- Error Alert (For other errors) -->
+                <a-alert v-if="error && error !== 'No active shop selected.'" :message="error" type="error" show-icon closable class="mb-4" />
             
             <!-- 🌟 TABS & TOOLBAR -->
             <a-card :bordered="false" class="shadow-sm rounded-lg mb-4" :bodyStyle="{ padding: '12px 24px' }">
@@ -217,12 +266,25 @@ const getStatusColor = (status) => {
                     </template>
                 </a-table>
             </a-card>
-
-        </div>
+        </div> <!-- End of Order List View / Shop Selection else -->
+    </div> <!-- End of page-content -->
     </AuthenticatedLayout>
 </template>
 
 <style scoped>
+/* Shop Selection Styles */
+.shop-choice-card {
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: pointer;
+}
+.shop-choice-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 12px 24px rgba(0,0,0,0.1) !important;
+}
+.shop-avatar {
+    background: #f0f2f5;
+}
+
 /* Layout Utilities */
 .page-content {
     max-width: 1400px;

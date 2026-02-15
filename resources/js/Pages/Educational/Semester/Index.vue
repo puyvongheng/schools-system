@@ -94,9 +94,16 @@
             :confirmLoading="form.processing" ok-text="Save">
             <a-form layout="vertical">
 
+                <a-row  :gutter="16" >
+
+                                        <a-col :span="12">
+
                 <a-form-item label="Name" required v-bind="validate('name')">
                     <a-input v-model:value="form.name" placeholder="e.g. Semester 1" />
                 </a-form-item>
+                </a-col>
+
+                                    <a-col :span="12">
 
                 <a-form-item label="Academic Year" required v-bind="validate('academic_year_id')">
                     <a-select v-model:value="form.academic_year_id">
@@ -105,18 +112,25 @@
                         </a-select-option>
                     </a-select>
                 </a-form-item>
+                                </a-col>
+
+
+                 <a-col :span="24">
 
                 <a-row :gutter="16">
-                    <a-col :span="12">
+                    <a-col :lg="12">
                         <a-form-item label="Start Date" v-bind="validate('start_date')">
-                            <a-date-picker v-model:value="form.start_date" value-format="YYYY-MM-DD" />
+                            <a-date-picker v-model:value="form.start_date" value-format="YYYY-MM-DD" style="width: 100%"/>
                         </a-form-item>
                     </a-col>
-                    <a-col :span="12">
+                    <a-col :lg="12">
                         <a-form-item label="End Date" v-bind="validate('end_date')">
-                            <a-date-picker v-model:value="form.end_date" value-format="YYYY-MM-DD" />
+                            <a-date-picker v-model:value="form.end_date" value-format="YYYY-MM-DD" style="width: 100%"/>
                         </a-form-item>
                     </a-col>
+                </a-row>
+                   </a-col>
+
                 </a-row>
 
             </a-form>

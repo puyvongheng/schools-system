@@ -130,7 +130,7 @@
   const input = ref('')
   const loading = ref(false)
   const chatBoxRef = ref(null)
-  const apiKey = import.meta.env.VITE_GEMINI_API_KEY
+  const apiKey = "AIzaSyD_gFlxcQIYj6WkY3spGg_EpOSPPdoD1eQ"
   
   const quickQuestions = ["តើសាលា NUM មានប្រវត្តិយ៉ាងណា?", "តើជំនាញ IT រៀននៅសាលាណាល្អ?", "RUPP មានជំនាញអ្វីខ្លះ?", "សុំដឹងពីថ្លៃសិក្សានៅ SETEC"]
   

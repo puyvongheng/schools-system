@@ -53,13 +53,6 @@ const isKhmer = computed({
 <style scoped>
 /* Container */
 
-.switch-container {
-  display: inline-block;
-  vertical-align: center;
-  background-color: #16a34a;
-  
-
-}
 
 /* Hide native checkbox */
 .hidden-checkbox {
@@ -71,29 +64,25 @@ const isKhmer = computed({
 .switch-track {
   width: 32px;
   height: 32px;
-  background: #e0e5ec;
   border-radius: 100px;
   cursor: pointer;
   position: relative;
 
   transition: background 0.4s ease;
-  box-shadow:
-    inset 3px 3px 7px rgba(163, 177, 198, 0.6),
-    inset -3px -3px 7px rgba(255, 255, 255, 0.5);
+
 }
 
 /* Floating Button */
 .switch-button {
   width: 26px;
   height: 26px;
-  background: linear-gradient(145deg, #ffffff, #dcdcdc);
   border-radius: 50%;
   position: absolute;
   top: 3px;
   left: 3px;
-  box-shadow:
-    2px 2px 5px rgba(0, 0, 0, 0.2),
-    -1px -1px 3px rgba(255, 255, 255, 0.8);
+    background: linear-gradient(145deg, #ffffff, #dcdcdc);
+
+
   transition: all 0.4s cubic-bezier(0.68, -0.55, 0.27, 1.55);
   display: flex;
   align-items: center;
@@ -106,6 +95,7 @@ const isKhmer = computed({
   font-size: 11px;
   font-weight: 700;
   transition: all 0.4s ease;
+  
 }
 
 /* EN default */
@@ -125,25 +115,22 @@ const isKhmer = computed({
 /* ---------------------------
    CHECKED (KM)
 --------------------------- */
-.hidden-checkbox:checked + .switch-track {
-  box-shadow:
-    inset 3px 3px 7px rgba(0, 0, 0, 0.5),
-    inset -3px -3px 7px rgba(255, 255, 255, 0.1);
-}
+
 
 .hidden-checkbox:checked + .switch-track .switch-button {
   left: calc(100% - 29px);
-  background: linear-gradient(145deg, #334155, #1e293b);
 }
 
 .hidden-checkbox:checked + .switch-track .icon-en {
   opacity: 0;
   transform: scale(0);
+  
 }
 
 .hidden-checkbox:checked + .switch-track .icon-km {
   opacity: 1;
   transform: scale(1);
+  
 }
 
 /* Press feedback */

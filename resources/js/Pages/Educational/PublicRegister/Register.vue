@@ -392,24 +392,20 @@ const closeAiModal = () => {
 
         
         
-        <div style="min-height: 100vh; padding-top:100px;     display: flex;">
+        <div class="register-page">
+            <!-- Hero -->
+            <section class="register-hero">
+                <div class="content-limit">
+                    <div class="hero-inner" data-aos="fade-down">
+                        <span class="badge">Admissions 2026</span>
+                        <h1>ការដាក់ពាក្យចុះឈ្មោះសិក្សា</h1>
+                        <p>ចាប់ផ្តើមដំណើរការអប់រំរបស់អ្នកជាមួយសាកលវិទ្យាល័យជាតិមានជ័យ។ សូមបំពេញព័ត៌មានតាមដំណាក់កាលខាងក្រោម។</p>
+                    </div>
+                </div>
+            </section>
 
-<!-- 
-            <Ai/> -->
-
-
-            <a-card :bordered="true" class="container ">
-                <a-typography style="text-align: center; margin-bottom: 24px;">
-                   <a-typography-title :level="3">
-                        ការដាក់ពាក្យចុះឈ្មោះសិស្ស
-                    </a-typography-title>
-
-               
-
-                    <a-typography-text type="secondary">
-                        សូមបំពេញព័ត៌មានតាមទម្រង់ខាងក្រោម
-                    </a-typography-text>
-                    </a-typography>
+            <div class="main-content content-limit">
+                <a-card :bordered="false" class="form-card shadow-2xl" data-aos="fade-up">
 
                     <a-steps :current="current">
                     <a-step title="គណនី" :icon="h(UserOutlined)" />
@@ -1362,23 +1358,81 @@ const closeAiModal = () => {
                         <br>
                     </a-form>
                 </a-card>
-
-
-     </div>
-    
-
-   </Master>
+            </div>
+        </div>
+    </Master>
 
 </template>
 
 
 <style scoped>
+@import url('https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@300;400;500;600;700&display=swap');
 
-    /* ចាប់យកតែ Selector ណាដែលនៅក្នុង Class major-select-custom ប៉ុណ្ណោះ */
-    :deep(.major-select-custom .ant-select-selector) {
-       height: auto !important;
-  
-    }
+.register-page {
+    background: #f8fafc;
+    font-family: 'Kantumruy Pro', sans-serif;
+    padding-bottom: 120px;
+    min-height: 100vh;
+}
 
+.content-limit {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 40px;
+}
 
+.register-hero {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    padding: 140px 0 160px;
+    text-align: center;
+    color: white;
+}
+
+.badge {
+    background: rgba(59, 130, 246, 0.1);
+    color: #60a5fa;
+    padding: 8px 20px;
+    border-radius: 30px;
+    font-weight: 700;
+    font-size: 14px;
+    border: 1px solid rgba(59, 130, 246, 0.2);
+    display: inline-block;
+    margin-bottom: 24px;
+}
+
+.register-hero h1 {
+    font-size: 48px;
+    font-weight: 800;
+    color: white;
+    margin-bottom: 20px;
+}
+
+.register-hero p {
+    font-size: 18px;
+    color: #94a3b8;
+    max-width: 700px;
+    margin: 0 auto;
+}
+
+.main-content {
+    margin-top: -80px;
+    position: relative;
+    z-index: 10;
+}
+
+.form-card {
+    border-radius: 32px;
+    padding: 24px;
+}
+
+:deep(.ant-steps-item-title) {
+    font-family: 'Kantumruy Pro', sans-serif;
+    font-weight: 700;
+}
+
+@media (max-width: 768px) {
+    .content-limit { padding: 0 24px; }
+    .register-hero h1 { font-size: 32px; }
+    .form-card { padding: 12px; }
+}
 </style>

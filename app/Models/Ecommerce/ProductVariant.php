@@ -14,9 +14,10 @@ class ProductVariant extends Model
         'product_id', 
         'sku', 
         'price',
-         'stock',
-          'variant_name'
-          ];
+        'stock',
+        'image',
+        'variant_name'
+    ];
 
     public function product()
     {
@@ -28,13 +29,20 @@ class ProductVariant extends Model
         return $this->hasMany(ProductVariantImage::class);
     }
 
-    public function stock()
+    public function stockDetailed()
     {
         return $this->hasOne(Stock::class, 'product_variant_id');
     }
 
-    public function stocks()
+
+    public function attributeValues()
     {
-        return $this->hasMany(Stock::class, 'product_variant_id');
+        return $this->belongsToMany(AttributeValue::class, 'variant_attribute_values');
+    }
+
+    public function ingredients()
+    {
+        return $this->belongsToMany(Ingredient::class, 'ingredient_variant')
+                    ->withPivot('quantity');
     }
 }

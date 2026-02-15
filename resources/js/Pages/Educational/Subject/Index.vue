@@ -60,13 +60,22 @@
         <a-modal v-model:open="modalOpen" :title="isEdit ? 'Edit Subject' : 'Create Subject'" @ok="submit"
            :confirmLoading="form.processing">
             <a-form layout="vertical">
+                <a-row :gutter="16">
+                                     <a-col :lg="12">
+          <a-form-item label="Code" required>
+                    <a-input v-model:value="form.code" placeholder="Code e.g. MATH101" />
+                </a-form-item>
+       
+                                                        </a-col>
+
+                 <a-col :lg="12">
                <a-form-item label="Name" required>
                     <a-input v-model:value="form.name" placeholder="Subject Name" />
                 </a-form-item>
+                </a-col>
 
-              <a-form-item label="Code" required>
-                    <a-input v-model:value="form.code" placeholder="Code e.g. MATH101" />
-                </a-form-item>
+                     <a-col :lg="12">
+
 
               <a-form-item label="Major">
                    <a-select v-model:value="form.major_id" allow-clear>
@@ -75,6 +84,10 @@
                         </a-select-option>
                     </a-select>
                 </a-form-item>
+                                </a-col>
+
+                             
+                </a-row>
             </a-form>
         </a-modal>
 

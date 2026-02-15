@@ -8,6 +8,20 @@
                 <span class="score">4.8</span>
                 <span class="count">(1.2k reviews)</span>
             </div>
+            <div class="action-buttons-mini ms-auto d-flex gap-2">
+                <a-button type="text" shape="circle" @click="$emit('wishlist')">
+                    <template #icon>
+                        <HeartFilled v-if="isWishlisted" style="color: #ff4d4f" />
+                        <HeartOutlined v-else />
+                    </template>
+                </a-button>
+                <a-button type="text" shape="circle" @click="$emit('favorite')">
+                    <template #icon>
+                        <StarFilled v-if="isFavorited" style="color: #faad14" />
+                        <StarOutlined v-else />
+                    </template>
+                </a-button>
+            </div>
         </div>
 
         <h1 class="product-title">{{ product.name }}</h1>
@@ -42,9 +56,16 @@
 
 <script setup>
     import { computed } from 'vue'
-    import { StarFilled, ThunderboltOutlined, SafetyOutlined } from '@ant-design/icons-vue'
+    import { 
+        StarFilled, StarOutlined, HeartFilled, HeartOutlined, 
+        ThunderboltOutlined, SafetyOutlined 
+    } from '@ant-design/icons-vue'
 
-    const props = defineProps({ product: Object })
+    const props = defineProps({ 
+        product: Object,
+        isWishlisted: Boolean,
+        isFavorited: Boolean
+    })
 
 
     // 🎯 Fake Discount Logic: បើអត់មានតម្លៃដើមទេ ប្អូននឹងបូកថែម ២០% បញ្ឆោត

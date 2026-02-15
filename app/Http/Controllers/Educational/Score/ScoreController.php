@@ -44,25 +44,23 @@ class ScoreController extends Controller
 
 
 
-        $subjects = Timetable::query()
-            ->when(
-                data_get($filters, 'academic_year_id'),
-                fn($q, $v) => $q->where('academic_year_id', $v)
-            )
-
+        $subjectsQuery = Timetable::query()
+            ->when(data_get($filters, 'academic_year_id'), fn($q, $v) => $q->where('academic_year_id', $v))
             ->when(data_get($filters, 'semester_id'), fn($q, $v) => $q->where('semester_id', $v))
-            ->when(data_get($filters, 'major_id'), fn($q, $v) => $q->where('major_degree_level_id', $v))
+            ->when(data_get($filters, 'major_id'), function ($q, $v) {
+                $q->whereHas('majorDegreeLevel', fn($sq) => $sq->where('major_id', $v));
+            })
             ->when(data_get($filters, 'year_level'), fn($q, $v) => $q->where('year_level', $v))
-            ->when(data_get($filters, 'shift_id'), fn($q, $v) => $q->where('shift_id', $v))
+            ->when(data_get($filters, 'shift_id'), fn($q, $v) => $q->where('shift_id', $v));
+
+        $subjects = $subjectsQuery->with('subject:id,name')->get()->pluck('subject')->unique('id')->filter()->values();
+
+        if ($subjects->isEmpty() && data_get($filters, 'major_id')) {
+            $subjects = Subject::where('major_id', data_get($filters, 'major_id'))->get(['id', 'name']);
+        }
 
 
 
-            
-            ->with('subject:id,name')
-            ->get()
-            ->pluck('subject')
-            ->unique('id')
-            ->values();
 
         $dropdowns = [
             'academicYears' => $academicYears,
@@ -183,6 +181,7 @@ class ScoreController extends Controller
             'data'      => $students,
             'dropdowns' => $dropdowns,
             'filters'   => $filters,
+            'score_types' => ScoreType::orderBy('id')->get(),
         ]);
     }
 
@@ -350,5 +349,156 @@ class ScoreController extends Controller
         return $mpdf->Output('student_scores.pdf', 'I');
     }
 
+    public function dashboard(Request $request)
+    {
+        $filters = $request->only(['academic_year_id', 'semester_id', 'major_id']);
 
+        // 1. Get Dropdowns
+        $academicYears = AcademicYear::orderBy('name', 'desc')->get(['id', 'name']);
+        $majors = Major::get(['id', 'name']);
+        $semesters = Semester::when($request->academic_year_id, fn($q, $v) => $q->where('academic_year_id', $v))->get(['id', 'name']);
+
+        // 2. Main Classes Query
+        $classes = DB::table('student_enrollments as se')
+            ->join('academic_years as ay', 'ay.id', '=', 'se.academic_year_id')
+            ->join('majors as m', 'm.id', '=', 'se.major_id')
+            ->join('study_shifts as sh', 'sh.id', '=', 'se.shift_id')
+            ->join('semesters as sem', 'sem.academic_year_id', '=', 'ay.id')
+            ->when($request->academic_year_id, fn($q, $v) => $q->where('ay.id', $v))
+            ->when($request->semester_id, fn($q, $v) => $q->where('sem.id', $v))
+            ->when($request->major_id, fn($q, $v) => $q->where('m.id', $v))
+            ->select([
+                'ay.id as academic_year_id',
+                'ay.name as academic_year_name',
+                'ay.generations',
+                'sem.id as semester_id',
+                'sem.name as semester_name',
+                'm.id as major_id',
+                'm.name as major_name',
+                'se.year_level',
+                'sh.id as shift_id',
+                'sh.name_kh as shift_name',
+                DB::raw('count(distinct se.student_id) as student_count')
+            ])
+            ->groupBy(['ay.id', 'ay.name', 'ay.generations', 'sem.id', 'sem.name', 'm.id', 'm.name', 'se.year_level', 'sh.id', 'sh.name_kh'])
+            ->orderBy('ay.name', 'desc')
+            ->orderBy('sem.name', 'asc')
+            ->get();
+
+        // 3. For each class, find Top 3 Students (Optional, only if student_count > 0)
+        // Note: For large datasets, this should be optimized.
+        $classes = $classes->map(function($cls) {
+            $topStudents = DB::table('student_enrollments as se')
+                ->join('students as s', 's.id', '=', 'se.student_id')
+                ->join('user_information as ui', 'ui.id', '=', 's.user_information_id')
+                ->where('se.academic_year_id', $cls->academic_year_id)
+                ->where('se.major_id', $cls->major_id)
+                ->where('se.year_level', $cls->year_level)
+                ->where('se.shift_id', $cls->shift_id)
+                ->select([
+                    'se.id as enrollment_id',
+                    'ui.latin_first_name',
+                    'ui.latin_last_name',
+                    'ui.avatar',
+                    DB::raw(' (
+                        SELECT SUM(sc.score * (st.weight / 100))
+                        FROM scores sc
+                        JOIN score_types st ON st.id = sc.score_type_id
+                        WHERE sc.student_enrollment_id = se.id
+                        AND sc.semester_id = ' . (int)$cls->semester_id . '
+                    ) / NULLIF((
+                        SELECT COUNT(DISTINCT subject_id)
+                        FROM scores
+                        WHERE student_enrollment_id = se.id
+                        AND semester_id = ' . (int)$cls->semester_id . '
+                    ), 0) as avg_score')
+                ])
+                ->orderByDesc('avg_score')
+                ->limit(3)
+                ->get();
+
+            $cls->top_students = $topStudents;
+            return $cls;
+        });
+
+        return Inertia::render('Educational/Score/Dashboard', [
+            'classes' => $classes,
+            'dropdowns' => [
+                'academicYears' => $academicYears,
+                'majors' => $majors,
+                'semesters' => $semesters,
+            ],
+            'filters' => $filters
+        ]);
+    }
+
+    public function certificatePdf(Request $request)
+    {
+        $enrollmentId = $request->enrollment_id;
+        $semester_id   = $request->semester_id;
+        $rank         = $request->rank;
+
+        $e = DB::table('student_enrollments as se')
+            ->join('students as s', 's.id', '=', 'se.student_id')
+            ->join('user_information as ui', 'ui.id', '=', 's.user_information_id')
+            ->join('academic_years as ay', 'ay.id', '=', 'se.academic_year_id')
+            ->join('majors as m', 'm.id', '=', 'se.major_id')
+            ->where('se.id', $enrollmentId)
+            ->select([
+                'se.id',
+                'ui.latin_first_name', 'ui.latin_last_name', 'ui.gender',
+                'ay.name as academic_year', 'm.name as major', 'se.year_level'
+            ])
+            ->first();
+
+        if (!$e) return abort(404);
+
+        $semester = \App\Models\Educational\Semester::find($semester_id);
+
+        // Calculate scores for this student-semester
+        $scoreData = DB::table('scores as sc')
+            ->join('score_types as st', 'st.id', '=', 'sc.score_type_id')
+            ->where('sc.student_enrollment_id', $enrollmentId)
+            ->where('sc.semester_id', $semester_id)
+            ->select([
+                'sc.subject_id',
+                DB::raw('SUM(sc.score * (st.weight / 100)) as weighted_score')
+            ])
+            ->groupBy('sc.subject_id')
+            ->get();
+
+        $totalScore = $scoreData->sum('weighted_score');
+        $subjectCount = $scoreData->count();
+        $avgScore = $subjectCount > 0 ? $totalScore / $subjectCount : 0;
+        $gpa = ($avgScore / 100) * 4; // Simple conversion
+
+        $html = view('Educational.pdf.certificate', [
+            'student'    => $e,
+            'semester'   => $semester,
+            'rank'       => $rank,
+            'totalScore' => round($totalScore, 2),
+            'avgScore'   => round($avgScore, 2),
+            'gpa'        => round($gpa, 2),
+            'date'       => now()->format('d/m/Y'),
+        ])->render();
+
+        $mpdf = new \Mpdf\Mpdf([
+            'mode' => 'utf-8',
+            'format' => 'A4-L',
+            'margin_left' => 0,
+            'margin_right' => 0,
+            'margin_top' => 0,
+            'margin_bottom' => 0,
+            'autoScriptToLang' => true,
+            'autoLangToFont' => true,
+            'fontDir' => [public_path('fonts')],
+            'fontdata' => [
+                'battambang' => ['R' => 'KhmerOSbattambang.ttf', 'useOTL' => 0xFF],
+                'muol'       => ['R' => 'KHMMOOL.TTF', 'useOTL' => 0xFF],
+            ],
+        ]);
+
+        $mpdf->WriteHTML($html);
+        return $mpdf->Output('certificate.pdf', 'I');
+    }
 }

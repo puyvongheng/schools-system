@@ -55,26 +55,16 @@
                         <a-tabs default-active-key="1" :style="{ fontFamily: customTheme.fontFamily }">
 
                             <a-tab-pane key="1" tab="Forms & General">
-                                <div class="space-y-4">
-                                    <div class="p-4 border transition-all duration-300 text-center" :style="{
-                                        fontFamily: customTheme.fontFamily,
-                                        fontSize: customTheme.fontSize + 'px',
-                                        fontWeight: customTheme.fontWeight,
-                                        borderRadius: customTheme.borderRadius + 'px',
-                                        borderColor: primaryColor,
-                                        borderWidth: '2px',
-                                        borderStyle: 'dashed',
-                                        color: primaryColor,
-                                    }">
-                                        **1. Typography & Border:** {{ sampleText }}
-                                    </div>
+                                                                                    <a-row :gutter="[16,16]">
 
-                                    <a-button type="primary" size="large" block
+
+
+                                    <a-button type="primary" size="large" 
                                         :style="{ backgroundColor: primaryColor, borderRadius: customTheme.borderRadius + 'px' }">
                                         2. Primary Button
                                     </a-button>
 
-                                    <a-button block :style="{ borderRadius: customTheme.borderRadius + 'px' }">
+                                    <a-button  :style="{ borderRadius: customTheme.borderRadius + 'px' }">
                                         3. Default Button
                                     </a-button>
 
@@ -95,7 +85,8 @@
                                     <a-slider v-model:value="sliderValue" :min="0" :max="100"
                                         :style="{ color: primaryColor, borderRadius: customTheme.borderRadius + 'px' }" />
 
-                                </div>
+                                        </a-row>
+
                             </a-tab-pane>
 
                             <a-tab-pane key="2" tab="Data Entry">
@@ -251,8 +242,7 @@
                         <div class="space-y-4">
                             <Locale />
                             <Theme />
-                            <a-switch v-model:checked="isDesktop" checked-children="Desktop"
-                                un-checked-children="Mobile" />
+                  
                             <a-form-item label="Font Size">
                                 <a-slider v-model:value="customTheme.fontSize" :min="10" :max="36"
                                     :tooltip-visible="true" :tooltip-placement="'top'" />

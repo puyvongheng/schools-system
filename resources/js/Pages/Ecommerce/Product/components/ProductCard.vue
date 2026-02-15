@@ -1,27 +1,3 @@
-<style scoped>
-    .image-wrapper {
-        width: 100%;
-        aspect-ratio: 3 / 4;
-        /* very popular for products */
-        position: relative;
-        border-radius: 8px;
-        overflow: hidden;
-        background: #fafafa;
-    }
-
-    .product-image,
-    .full-skeleton {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-    }
-
-    /* Make sure skeleton really fills */
-    :deep(.ant-skeleton-image) {
-        width: 100% !important;
-        height: 100% !important;
-    }
-</style>
 
 <template>
     <a-card hoverable :bordered="true" :class="['modern-card', layout]" @click="$emit('view', props.product.slug)">
@@ -102,6 +78,7 @@
     import { StarFilled } from "@ant-design/icons-vue";
     import { theme } from 'ant-design-vue';
     import VariantModal from '@/Pages/Ecommerce/Product/components/VariantModal.vue';
+    import { isDarkMode } from '@/theme/store/theme';
 
     const props = defineProps({
         product: { type: Object, required: true },
@@ -130,10 +107,34 @@
 </script>
 
 <style scoped>
+    .image-wrapper {
+        width: 100%;
+        aspect-ratio: 3 / 4;
+        /* very popular for products */
+        position: relative;
+        overflow: hidden;
+        background: v-bind('token.colorFillQuaternary');
+    }
+
+    .product-image,
+    .full-skeleton {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    /* Make sure skeleton really fills */
+    :deep(.ant-skeleton-image) {
+        width: 100% !important;
+        height: 100% !important;
+    }
+</style>
+
+
+<style scoped>
 
 
     .modern-card {
-        border-radius: 16px;
         overflow: hidden;
         transition: all 0.3s ease;
         display: flex;
@@ -150,7 +151,7 @@
         width: 100%;
         aspect-ratio: 1 / 1;
         overflow: hidden;
-        background: #f0f2f5;
+        background: v-bind('token.colorFillQuaternary');
     }
     .product-img {
         width: 100%;
@@ -173,6 +174,7 @@
         margin-bottom: 6px;
         display: -webkit-box;
         -webkit-line-clamp: 2;
+        line-clamp: 2;
         -webkit-box-orient: vertical;
         overflow: hidden;
     }
@@ -198,7 +200,7 @@
     .old-price {
         font-size: 12px;
         text-decoration: line-through;
-        color: #8c8c8c;
+        color: v-bind('token.colorTextDescription');
     }
 
     .social-proof-row {
@@ -215,7 +217,8 @@
         left: 0;
         width: 100%;
         padding: 10px;
-        background: rgba(255, 255, 255, 0.9);
+        background: v-bind('isDarkMode ? "rgba(30, 41, 59, 0.9)" : "rgba(255, 255, 255, 0.9)"');
+        backdrop-filter: blur(10px);
         display: flex;
         flex-direction: column;
         gap: 6px;
@@ -233,7 +236,7 @@
         right: 10px;
         width: 32px;
         height: 32px;
-        background: white;
+        background: v-bind('token.colorBgContainer');
         border-radius: 50%;
         display: flex;
         align-items: center;
@@ -271,6 +274,7 @@
         font-size: 15px;
         /* Slightly larger for list */
         -webkit-line-clamp: 1;
+        line-clamp: 1;
         /* One line only in list usually looks cleaner */
     }
 

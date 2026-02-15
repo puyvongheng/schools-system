@@ -40,7 +40,7 @@ class PaymentMethodController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',
             'slug' => 'required|string|max:255|unique:payment_methods,slug',
-            'status' => 'required|in:active,inactive',
+            'status' => 'required|boolean',
             // 'icon' => 'nullable|string', // Validated icon as string/url
             'icon_url' => 'nullable|string',
             'icon_file' => 'nullable|image|mimes:jpeg,png,jpg,svg|max:2048',
@@ -62,7 +62,7 @@ class PaymentMethodController extends Controller
     public function updateStatus(Request $request, PaymentMethod $paymentMethod)
     {
         $request->validate([
-            'status' => 'required|in:active,inactive',
+            'status' => 'required|boolean',
         ]);
 
         $paymentMethod->update([
@@ -78,7 +78,7 @@ class PaymentMethodController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',
             'slug' => ['required', 'string', 'max:255', Rule::unique('payment_methods')->ignore($paymentMethod->id)],
-            'status' => 'required|in:active,inactive',
+            'status' => 'required|boolean',
             // 'icon' => 'nullable|string',
             'icon_url' => 'nullable|string',
             'icon_file' => 'nullable|image|mimes:jpeg,png,jpg,svg|max:2048',

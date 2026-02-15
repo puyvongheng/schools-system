@@ -7,6 +7,8 @@ Route::middleware(['auth', 'capacity'])->group(function () {
     Route::get('/my_register', fn() => Inertia::render('Educational/Home_studen'))->name('student.home');
 });
 
+Route::get('/students/register/{id}', [\App\Http\Controllers\Educational\Student\StudentRegistrationController::class, 'show']);
+
 
 Route::get('/img/avatar/{filename}', [\App\Http\Controllers\Educational\Student\StudentController::class, 'avatar'])->name('image.avatar');
 
@@ -42,7 +44,17 @@ Route::prefix('students')->controller(\App\Http\Controllers\Educational\Student\
     Route::post('pay', 'pay');
 });
 
+
 Route::put('/student-enrollments/{id}/status', [\App\Http\Controllers\Educational\Student\StudentEnrollmentController::class, 'updateStatus']);
 Route::put('/student-payments/{id}/verify', [\App\Http\Controllers\Educational\Student\StudentEnrollmentController::class, 'updateVerifyStatus']);
 Route::delete('/student-payments/{id}', [\App\Http\Controllers\Educational\Student\StudentEnrollmentController::class, 'destroy_pay']);
 Route::delete('/enrollments/{id}', [\App\Http\Controllers\Educational\Student\StudentEnrollmentController::class, 'deleteEnrollment'])->name('enrollments.delete');
+
+
+
+Route::get('/students/{student}/education', [App\Http\Controllers\Educational\Student\StudentEducationController::class, 'show']);
+Route::put('/students/{student}/education', [App\Http\Controllers\Educational\Student\StudentEducationController::class, 'update']);
+Route::get('/students/{student}/documents', [App\Http\Controllers\Educational\Student\StudentDocumentController::class, 'show']);
+Route::put('/students/{student}/documents', [App\Http\Controllers\Educational\Student\StudentDocumentController::class, 'update']);
+
+

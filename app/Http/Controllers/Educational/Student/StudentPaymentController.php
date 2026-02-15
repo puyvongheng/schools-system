@@ -11,6 +11,8 @@ use Inertia\Inertia;
 
 use Illuminate\Support\Facades\Schema;
 
+//  this conteroller for page playment log
+
 class StudentPaymentController extends Controller
 {
    
@@ -375,15 +377,6 @@ class StudentPaymentController extends Controller
 
         return $mpdf->Output('invoice.pdf', 'I');
     }
-
-
-
-
-
-
-
-
-
 
 
 

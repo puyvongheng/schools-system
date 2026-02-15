@@ -43,4 +43,49 @@ class RoomController extends Controller
         $room->delete();
         return back()->with('success', 'Room deleted.');
     }
+
+    public function designCanvas($id)
+    {
+        $room = Room::with('items')->findOrFail($id);
+        
+        return inertia('Educational/RoomManagement/Rooms/Canvas', [
+            'room' => $room,
+            'items' => $room->items()->with('itemType')->get()->map(function ($i) {
+                return [
+                    'id' => $i->id,
+                    'room_id' => $i->room_id,
+                    'item_type_id' => $i->item_type_id,
+                    'type_name' => $i->itemType->name ?? '',
+                    'icon' => $i->itemType->icon ?? null,
+                    'x' => $i->x,
+                    'y' => $i->y,
+                    'width' => $i->width,
+                    'height' => $i->height,
+                    'rotation' => $i->rotation,
+                    'code' => $i->code,
+                ];
+            }),
+            'item_types' => \App\Models\Educational\RoomManagement\ItemType::all(),
+        ]);
+    }
+
+    public function items(Request $request)
+    {
+        return \App\Models\Educational\RoomManagement\RoomItem::with(['room', 'itemType'])
+            ->when($request->room_id, fn($q) => $q->where('room_id', $request->room_id))
+            ->get()
+            ->map(fn($i) => [
+                'id' => $i->id,
+                'room_id' => $i->room_id,
+                'room' => ['name' => $i->room->name],
+                'item_type_id' => $i->item_type_id,
+                'type_name' => $i->itemType->name ?? '',
+                'code' => $i->code,
+                'x' => $i->x,
+                'y' => $i->y,
+                'width' => $i->width,
+                'height' => $i->height,
+                'rotation' => $i->rotation,
+            ]);
+    }
 }

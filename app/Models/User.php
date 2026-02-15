@@ -140,4 +140,23 @@ class User extends Authenticatable
         return $this->hasOne(ShippingAddress::class)
             ->where('is_default', true);
     }
+
+    /**
+     * MS Messaging Relationships
+     */
+    public function conversations()
+    {
+        return $this->belongsToMany(\App\Models\ms\MsConversation::class, 'ms_conversation_users', 'user_id', 'conversation_id')
+                    ->withPivot('joined_at');
+    }
+
+    public function sentMessages()
+    {
+        return $this->hasMany(\App\Models\ms\MsMessage::class, 'sender_id');
+    }
+
+    public function messageReads()
+    {
+        return $this->hasMany(\App\Models\ms\MsMessageRead::class, 'user_id');
+    }
 }

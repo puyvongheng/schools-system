@@ -23,9 +23,8 @@ class PaymentMethodController extends Controller
             'icon' => 'nullable|string|max:255',
             'slug' => 'required|string|unique:payment_methods,slug',
             'description' => 'nullable|string',
-            'status' => 'required|in:active,inactive',
+            'status' => 'required|boolean',
         ]);
-
         $method = PaymentMethod::create($data);
         return response()->json($method, 201);
     }
@@ -42,7 +41,7 @@ class PaymentMethodController extends Controller
             'icon' => 'nullable|string|max:255',
             'slug' => 'required|string|unique:payment_methods,slug,' . $paymentMethod->id,
             'description' => 'nullable|string',
-            'status' => 'required|in:active,inactive',
+            'status' => 'required|boolean',
         ]);
 
         $paymentMethod->update($data);

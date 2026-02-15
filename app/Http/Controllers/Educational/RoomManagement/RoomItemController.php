@@ -10,27 +10,45 @@ class RoomItemController extends Controller
 {
     public function store(Request $request)
     {
-        $request->validate([
-            'room_id' => 'required|exists:rooms,id',
+        $validated = $request->validate([
+            'room_id'      => 'required|exists:rooms,id',
             'item_type_id' => 'required|exists:item_types,id',
-            'x' => 'nullable|integer',
-            'y' => 'nullable|integer',
-            'width' => 'integer',
-            'height' => 'integer',
-            'rotation' => 'integer',
+            'x'            => 'required|integer|min:0',
+            'y'            => 'required|integer|min:0',
+            'width'        => 'nullable|integer|min:1',
+            'height'       => 'nullable|integer|min:1',
+            'rotation'     => 'nullable|integer|min:0|max:360',
+            'code'         => 'nullable|string|max:100',
         ]);
-        return RoomItem::create($request->all());
+
+        $item = RoomItem::create($validated);
+
+        return response()->json($item, 201);
     }
 
     public function update(Request $request, RoomItem $item)
     {
-        $item->update($request->all());
+        $validated = $request->validate([
+            'x'            => 'sometimes|required|integer|min:0',
+            'y'            => 'sometimes|required|integer|min:0',
+            'width'        => 'sometimes|required|integer|min:1',
+            'height'       => 'sometimes|required|integer|min:1',
+            'rotation'     => 'sometimes|required|integer|min:0|max:360',
+            'code'         => 'nullable|string|max:100',
+        ]);
+
+        $item->update($validated);
+
         return response()->json($item);
     }
 
     public function destroy(RoomItem $item)
     {
         $item->delete();
-        return response()->json(['success' => true]);
+        
+        return response()->json([
+            'success' => true,
+            'message' => 'Item removed from room.'
+        ]);
     }
 }

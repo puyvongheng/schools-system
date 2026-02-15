@@ -17,7 +17,9 @@ return new class extends Migration
             $table->string('icon')->nullable()->comment('រូបតំណាង'); 
             $table->string('slug')->unique()->comment('ស្លាក'); 
             $table->text('description')->nullable()->comment('សារ'); 
-            $table->enum('status', ['active', 'inactive'])->default('active')->comment('ស្ថានភាព');
+            // $table->enum('status', ['active', 'inactive'])->default('active')->comment('ស្ថានភាព');
+            $table->boolean('status')->default(true);
+
             $table->timestamps();
         });
     }

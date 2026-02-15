@@ -12,39 +12,47 @@ class FloorController extends Controller
 {
     public function index($buildingId)
     {
+        $building = Building::findOrFail($buildingId);
+        $floors = Floor::where('building_id', $buildingId)
+            ->withCount('rooms')
+            ->orderBy('floor_number', 'asc')
+            ->get();
+
         return Inertia::render('Educational/RoomManagement/Floors/Index', [
-            'building' => Building::findOrFail($buildingId),
-            'floors'   => Floor::where('building_id', $buildingId)->get(),
+            'building' => $building,
+            'floors'   => $floors,
         ]);
     }
 
     public function store(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'building_id'  => 'required|exists:buildings,id',
-            'name'         => 'required|string',
-            'floor_number' => 'required|integer',
-            'width'        => 'required|integer',
-            'height'       => 'required|integer',
+            'name'         => 'required|string|max:255',
+            'floor_number' => 'required|integer|min:-2|max:100', // support basements
+            'width'        => 'required|integer|min:2|max:50',
+            'height'       => 'required|integer|min:2|max:50',
+            'description'  => 'nullable|string',
         ]);
 
-        Floor::create($request->all());
+        Floor::create($validated);
 
-        return back()->with('success', 'Floor created.');
+        return back()->with('success', "Floor '{$validated['name']}' created successfully.");
     }
 
     public function update(Request $request, Floor $floor)
     {
-        $request->validate([
-            'name'         => 'required|string',
-            'floor_number' => 'required|integer',
-            'width'        => 'required|integer',
-            'height'       => 'required|integer',
+        $validated = $request->validate([
+            'name'         => 'required|string|max:255',
+            'floor_number' => 'required|integer|min:-2|max:100',
+            'width'        => 'required|integer|min:2|max:50',
+            'height'       => 'required|integer|min:2|max:50',
+            'description'  => 'nullable|string',
         ]);
 
-        $floor->update($request->all());
+        $floor->update($validated);
 
-        return back()->with('success', 'Floor updated.');
+        return back()->with('success', 'Floor updated successfully.');
     }
 
     public function destroy(Floor $floor)

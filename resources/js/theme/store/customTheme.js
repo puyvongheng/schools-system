@@ -3,9 +3,9 @@ import { reactive, watch } from 'vue';
 
 // User-customizable theme variables
 export const customTheme = reactive({
-    fontSize: 12,
-    borderRadius: 16,
-    fontFamily: "'Kantumruy Pro', 'Noto Sans Khmer', 'Khmer OS', sans-serif",
+  fontSize: 12,
+  borderRadius: 16,
+  fontFamily: "'Kantumruy Pro', 'Noto Sans Khmer', 'Khmer OS', sans-serif",
 });
 
 // Watch and persist in localStorage

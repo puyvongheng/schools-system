@@ -77,13 +77,23 @@
             @ok="submitForm" @cancel="closeModal" :confirmLoading="form.processing" okText="Save">
             <a-form layout="vertical">
 
+                <a-row  :gutter="16" >
+                 <a-col :span="12">
+
                 <a-form-item label="Name" required v-bind="validate('name')">
                     <a-input v-model:value="form.name" placeholder="e.g. 2023-2024" />
                 </a-form-item>
+                </a-col>
+                                 <a-col :span="12">
+
 
                 <a-form-item label="Generation" required v-bind="validate('generations')">
                     <a-input v-model:value="form.generations" placeholder="e.g. 16" />
                 </a-form-item>
+                </a-col>
+
+
+                                 <a-col :span="24">
 
                 <a-row :gutter="16">
                     <a-col :span="12">
@@ -98,6 +108,8 @@
                                 value-format="YYYY-MM-DD" />
                         </a-form-item>
                     </a-col>
+                </a-row>
+                </a-col>
                 </a-row>
 
             </a-form>

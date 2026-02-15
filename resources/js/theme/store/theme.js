@@ -15,8 +15,8 @@ export const ant_them = computed(() => {
   return {
     ...baseTheme,
     token: {
-      ...baseTheme.token, 
-      ...customTheme     
+      ...baseTheme.token,
+      ...customTheme
     },
     algorithm: isDarkMode.value
       ? [antdTheme.darkAlgorithm, antdTheme.compactAlgorithm]

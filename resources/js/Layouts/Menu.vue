@@ -2,7 +2,8 @@
   import { ref, watch, computed } from 'vue'
   import CanPermission from '@/Pages/Permissions/CanPermission.vue'
   import { Link } from "@inertiajs/vue3";
-  import { UserOutlined, LockOutlined, TeamOutlined } from '@ant-design/icons-vue'
+  import { UserOutlined, LockOutlined, TeamOutlined ,DashboardOutlined } from '@ant-design/icons-vue'
+
   import { isDarkMode } from '../theme/store/theme'
   import { useI18n } from 'vue-i18n'
   const { t } = useI18n()
@@ -840,7 +841,7 @@ const page = usePage()
 
 const user = computed(() => page.props.auth.user)
   const isStudent = computed(() => user.value?.student !== null)
-import MenuItem from './MenuItem.vue'; // Import the new component
+import Menuicon from './MenuItem.vue'; // Import the new component
 
 
 </script>
@@ -855,26 +856,11 @@ import MenuItem from './MenuItem.vue'; // Import the new component
 
 
 
-  .menu-icon  {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(135deg, #eef2ff, rgb(224, 231, 255));
-  /* color: #4f46e5;
-  box-shadow: 0 2px 6px rgba(79, 70, 229, 0.25); */
-  transition: all 0.25s ease;
-}
+
 
 .ant-menu-item-selected .menu-icon,
 .ant-menu-submenu-selected .menu-icon {
 
-    /* transform: scale(1.08);
-  box-shadow:
-    0 6px 18px rgba(245, 135, 26, 0.35),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.25); */
 
 
 
@@ -894,36 +880,24 @@ import MenuItem from './MenuItem.vue'; // Import the new component
     :inline-collapsed="collapsed" :selected-keys="selectedKeys" :open-keys="openKeys" @openChange="handleOpenChange">
 
 
-
-       <!-- <MenuItem 
-        key="/dashboard/students" 
-        href="/dashboard/students" 
-        :icon-style="{ background: '' }" 
-        :icon-html="icons.dashboard"  >
-        home
-      </MenuItem> -->
-
+<!--  for student  -->
 
   <a-menu-item v-if="isStudent" key="/dashboard/students">
        <template #icon>
               <span class="menu-icon" style="background: white; ">
-          <span style="display: inline-flex; align-items: center; gap: 4px;">
             <span v-html="icons.dashboard" style="width:18px;height:18px;display:inline-block"></span>
           </span>
-          </span>
         </template>
-
       <Link href="/dashboard/students">
         home
       </Link>
+
     </a-menu-item>
 
     <a-menu-item v-if="isStudent" key="/my_register">
       <template #icon>
         <span class="menu-icon">
-        <span style="display:inline-flex;align-items:center;gap:4px;">
           <span v-html="icons.majors" style="width:18px;height:18px;display:inline-block"></span>
-        </span>
         </span>
       </template>
       <Link href="/my_register">{{ $t('menu.my_register') }}</Link>
@@ -932,9 +906,7 @@ import MenuItem from './MenuItem.vue'; // Import the new component
     <a-menu-item v-if="isStudent" key="/profile">
       <template #icon>
         <span class="menu-icon">
-        <span style="display:inline-flex;align-items:center;gap:4px;">
           <span v-html="icons.cash" style="width:18px;height:18px;display:inline-block"></span>
-        </span>
         </span>
       </template>
       <Link href="/profile">{{ $t('menu.Top Up') }}</Link>
@@ -943,63 +915,37 @@ import MenuItem from './MenuItem.vue'; // Import the new component
     
 
 
+
+
+    <!-- for admin  -->
+
  <CanPermission :role="['Admin', 'Super-Admin']" > 
       <a-menu-item key="/dashboard">
         <template #icon>
-              <span class="menu-icon" style="background: white; ">
-            <span v-html="icons.dashboard"   />
+
+
+
+              <span class="menu-icon">
+            <span v-html="icons.dashboard" style="width:18px;height:18px;display:inline-block"></span>
           </span>
+
+          
         </template>
         <Link href="/dashboard">{{ t('dashboard') }}</Link>
       </a-menu-item>
-
-      <a-menu-item key="/payment-methods">
-        <template #icon>
-          <span class="menu-icon ">
-            <span v-html="icons.payment" style="width:34px;height:34px;display:inline-block"></span>
-        </span>
-        </template>
-        <Link href="/payment-methods">{{ t('payment_methods') }}</Link>
-      </a-menu-item>
-
-
-      
-        <a-menu-item key="/Banner">
-          <template #icon>
-            <span class="menu-icon">
-              <span v-html="icons.banner" />
-            </span>
-          </template>
-          <Link href="/Banner">{{ $t('menu.Banner') }}</Link>
-        </a-menu-item>
-
-
  </CanPermission> 
 
 
+
  
-      <CanPermission :can="['view_announcements']">
-          <a-menu-item key="/announcements">
-              <template #icon>
-                <span class="menu-icon">
-                <span style="display: inline-flex; align-items: center; gap: 4px;">
-                  <span v-html="icons.announcement" style="width:18px;height:18px;display:inline-block"></span>
-                </span>
-                </span>
-              </template>
-              <Link href="/announcements">{{ $t('ដំណឹងថ្មីៗ') }}</Link>
-          </a-menu-item>
-      </CanPermission>
 
 
 
       <a-sub-menu :title="$t('menu.manage_school')" key="sub-school">
         <template #icon>
           <span class="menu-icon">
-          <span style="display: inline-flex; align-items: center; gap: 4px;">
             <span v-html="icons.school" style="width:18px;height:18px;display:inline-block"></span>
           </span>
-        </span>
         </template>
  
 
@@ -1008,25 +954,17 @@ import MenuItem from './MenuItem.vue'; // Import the new component
         <a-sub-menu key="students" :title="$t('menu.students')">
           <template #icon>
             <span class="menu-icon">
-            <span style="display: inline-flex; align-items: center; gap: 4px;">
               <span v-html="icons.students" style="width:18px;height:18px;display:inline-block"></span>
             </span>
-            </span>
           </template>
-
-
-
           <a-menu-item key="/students">
             <template #icon>
               <span class="menu-icon">
-              <span style="display: inline-flex; align-items: center; gap: 4px;">
                 <span v-html="icons.students" style="width:18px;height:18px;display:inline-block"></span>
-              </span>
               </span>
             </template>
             <Link href="/students">{{ $t('menu.students') }}</Link>
           </a-menu-item>
-
           <a-menu-item key="/students_explorer">
             <template #icon>
               <span class="menu-icon">
@@ -1037,9 +975,6 @@ import MenuItem from './MenuItem.vue'; // Import the new component
             </template>
             <Link href="/students_explorer">{{ $t('menu.students_explorer') }}</Link>
           </a-menu-item>
-
-
-
           <a-menu-item key="/admin/applicants">
             <template #icon>
               <span class="menu-icon">
@@ -1063,7 +998,6 @@ import MenuItem from './MenuItem.vue'; // Import the new component
             </template>
             <Link href="/studentpayments">{{ $t('សិស្សបង់ប្រាក់') }}</Link>
           </a-menu-item>
-
         </a-sub-menu>
 
 
@@ -1092,6 +1026,17 @@ import MenuItem from './MenuItem.vue'; // Import the new component
             </span>
           </template>
           <Link href="/educational/room-management/buildings">{{ $t('menu.room_management') }}</Link>
+        </a-menu-item>
+
+        <a-menu-item key="/educational/dms">
+          <template #icon>
+            <span class="menu-icon">
+            <span style="display: inline-flex; align-items: center; gap: 4px;">
+              <span v-html="icons.school" style="width:18px;height:18px;display:inline-block"></span>
+            </span>
+            </span>
+          </template>
+          <Link href="/educational/dms">{{ $t('អន្តេវាសិកដ្ឋាន (DMS)') }}</Link>
         </a-menu-item>
 
 
@@ -1239,9 +1184,7 @@ import MenuItem from './MenuItem.vue'; // Import the new component
           <a-menu-item key="/departments">
             <template #icon>
               <span class="menu-icon">
-              <span style="display: inline-flex; align-items: center; gap: 4px;">
                 <span v-html="icons.departments" style="width:18px;height:18px;display:inline-block"></span>
-              </span>
               </span>
             </template>
             <Link href="/departments">{{ $t('menu.departments') }}</Link>
@@ -1250,9 +1193,7 @@ import MenuItem from './MenuItem.vue'; // Import the new component
           <a-menu-item key="/majors">
             <template #icon>
               <span class="menu-icon">
-              <span style="display: inline-flex; align-items: center; gap: 4px;">
                 <span v-html="icons.majors" style="width:18px;height:18px;display:inline-block"></span>
-              </span>
               </span>
             </template>
             <Link href="/majors">{{ $t('menu.majors') }}</Link>
@@ -1261,9 +1202,7 @@ import MenuItem from './MenuItem.vue'; // Import the new component
          <a-menu-item key="/major-degree-levels">
             <template #icon>
               <span class="menu-icon">
-              <span style="display: inline-flex; align-items: center; gap: 4px;">
                 <span v-html="icons.MajorDegreeLevel" style="width:18px;height:18px;display:inline-block"></span>
-              </span>
               </span>
             </template>
             <Link href="/major-degree-levels">{{ $t('menu.major_degree_level') }}</Link>
@@ -1273,12 +1212,28 @@ import MenuItem from './MenuItem.vue'; // Import the new component
           <a-menu-item key="/educational/subjects">
             <template #icon>
               <span class="menu-icon">
-              <span style="display: inline-flex; align-items: center; gap: 4px;">
                 <span v-html="icons.majors" style="width:18px;height:18px;display:inline-block"></span>
-              </span>
               </span>
             </template>
            <Link href="/educational/subjects">{{ $t('menu.subjects') }}</Link>
+          </a-menu-item>
+
+          <a-menu-item key="/educational/curriculums">
+            <template #icon>
+              <span class="menu-icon">
+                <span v-html="icons.programs" style="width:18px;height:18px;display:inline-block"></span>
+              </span>
+            </template>
+            <Link href="/educational/curriculums">កម្មវិធីសិក្សា (Curriculum)</Link>
+          </a-menu-item>
+
+          <a-menu-item key="/educational/attendance">
+            <template #icon>
+              <span class="menu-icon">
+                <span v-html="icons.user" style="width:18px;height:18px;display:inline-block"></span>
+              </span>
+            </template>
+            <Link href="/educational/attendance">វត្តមានសិស្ស (Attendance)</Link>
           </a-menu-item>
 
 
@@ -1301,18 +1256,14 @@ import MenuItem from './MenuItem.vue'; // Import the new component
       <a-sub-menu :title="$t('menu.shop')" key="sub-shop">
         <template #icon>
           <span class="menu-icon">
-          <span style="display:inline-flex;align-items:center;gap:4px;">
             <span v-html="icons.shop" style="width:18px;height:18px;display:inline-block"></span>
-          </span>
         </span>
         </template>
 
         <a-menu-item key="/product">
           <template #icon>
             <span class="menu-icon">
-            <span style="display:inline-flex;align-items:center;gap:4px;">
               <span v-html="icons.product" style="width:18px;height:18px;display:inline-block"></span>
-            </span>
             </span>
           </template>
           <Link href="/product">{{ $t('menu.Home') }}</Link>
@@ -1323,9 +1274,7 @@ import MenuItem from './MenuItem.vue'; // Import the new component
         <a-menu-item key="/user/Myorders">
           <template #icon>
             <span class="menu-icon">
-            <span style="display:inline-flex;align-items:center;gap:4px;">
               <span v-html="icons.orders" style="width:18px;height:18px;display:inline-block"></span>
-            </span>
             </span>
           </template>
           <Link href="/user/Myorders">{{ $t('menu.Myorders') }}</Link>
@@ -1335,9 +1284,7 @@ import MenuItem from './MenuItem.vue'; // Import the new component
         <a-menu-item key="/ShippingAddress">
           <template #icon>
             <span class="menu-icon">
-            <span style="display:inline-flex;align-items:center;gap:4px;">
               <span v-html="icons.address" style="width:18px;height:18px;display:inline-block"></span>
-            </span>
             </span>
           </template>
           <Link href="/ShippingAddress">{{ $t('menu.ShippingAddress') }}</Link>
@@ -1347,9 +1294,7 @@ import MenuItem from './MenuItem.vue'; // Import the new component
         <a-menu-item key="/myCart">
           <template #icon>
             <span class="menu-icon">
-            <span style="display:inline-flex;align-items:center;gap:4px;">
               <span v-html="icons.cart" style="width:18px;height:18px;display:inline-block"></span>
-            </span>
             </span>
           </template>
           <Link href="/myCart">{{ $t('menu.myCart') }}</Link>
@@ -1359,9 +1304,7 @@ import MenuItem from './MenuItem.vue'; // Import the new component
         <a-menu-item key="/admin/products">
           <template #icon>
             <span class="menu-icon">
-            <span style="display:inline-flex;align-items:center;gap:4px;">
               <span v-html="icons.product" style="width:18px;height:18px;display:inline-block"></span>
-            </span>
             </span>
           </template>
           <Link href="/admin/products">{{ $t('menu.myproduct') }}</Link>
@@ -1375,9 +1318,7 @@ import MenuItem from './MenuItem.vue'; // Import the new component
     <a-menu-item key="/categoriespage">
           <template #icon>
             <span class="menu-icon">
-            <span style="display:inline-flex;align-items:center;gap:4px;">
               <span v-html="icons.category" style="width:18px;height:18px;display:inline-block"></span>
-            </span>
             </span>
           </template>
          <Link href="/categoriespage">{{ $t('menu.categories') }}</Link>
@@ -1388,9 +1329,7 @@ import MenuItem from './MenuItem.vue'; // Import the new component
         <a-menu-item key="/my-products_page">
           <template #icon>
             <span class="menu-icon">
-            <span style="display:inline-flex;align-items:center;gap:4px;">
               <span v-html="icons.shop" style="width:18px;height:18px;display:inline-block"></span>
-            </span>
             </span>
           </template>
           <Link href="/my-products_page">{{ $t('menu.my_products_page') }}</Link>
@@ -1404,9 +1343,7 @@ import MenuItem from './MenuItem.vue'; // Import the new component
         <a-menu-item key="/admin/orders">
           <template #icon>
             <span class="menu-icon">
-            <span style="display:inline-flex;align-items:center;gap:4px;">
               <span v-html="icons.shop" style="width:18px;height:18px;display:inline-block"></span>
-            </span>
             </span>
           </template>
           <Link href="/admin/orders">{{ $t('menu.admin_orders') }}</Link>
@@ -1418,9 +1355,7 @@ import MenuItem from './MenuItem.vue'; // Import the new component
         <a-menu-item key="/Withdraw">
           <template #icon>
             <span class="menu-icon">
-            <span style="display:inline-flex;align-items:center;gap:4px;">
               <span v-html="icons.shop" style="width:18px;height:18px;display:inline-block"></span>
-            </span>
             </span>
           </template>
           <Link href="/Withdraw">{{ $t('menu.withdraw') }}</Link>
@@ -1430,9 +1365,7 @@ import MenuItem from './MenuItem.vue'; // Import the new component
         <a-menu-item key="/Coupons/Promotions">
           <template #icon>
             <span class="menu-icon">
-            <span style="display:inline-flex;align-items:center;gap:4px;">
               <span v-html="icons.coupon" style="width:18px;height:18px;display:inline-block"></span>
-            </span>
             </span>
           </template>
 
@@ -1451,20 +1384,22 @@ import MenuItem from './MenuItem.vue'; // Import the new component
 
     <a-sub-menu :title="$t('menu.management_permissions')" key="sub1">
       <template #icon>
-        <span class="menu-icon">
-        <span style="display:inline-flex;align-items:center;gap:4px;">
+        <span  class="menu-icon" >
           <span v-html="icons.promotion" style="width:18px;height:18px;display:inline-block"></span>
-        </span>
         </span>
       </template>
 
       <CanPermission :can="['view_permissions']">
         <a-menu-item key="/permissions">
           <template #icon>
-              <span class="menu-icon">
+              <!-- <span class="menu-icon">
 
             <LockOutlined />
-            </span>
+            </span> -->
+
+             <LockOutlined />
+
+
           </template>
           <Link href="/permissions">{{ $t('menu.permissions') }}</Link>
         </a-menu-item>
@@ -1515,12 +1450,122 @@ import MenuItem from './MenuItem.vue'; // Import the new component
     </a-sub-menu>
     </CanPermission>
 
-    <a-menu-item key="/theme/custom">
+
+
+
+    <!-- <CanPermission :can="['manage_systemsettings']"> -->
+
+
+
+      <CanPermission :can="['view_announcements']">
+          <a-menu-item key="/announcements">
+              <template #icon>
+                <span class="menu-icon">
+                  <span v-html="icons.announcement" style="width:18px;height:18px;display:inline-block"></span>
+                </span>
+              </template>
+              <Link href="/announcements">{{ $t('ដំណឹងថ្មីៗ') }}</Link>
+          </a-menu-item>
+
+                <a-menu-item key="/cms/posts">
+              <template #icon>
+                <span class="menu-icon">
+                  <span v-html="icons.announcement" style="width:18px;height:18px;display:inline-block"></span>
+                </span>
+              </template>
+              <Link href="/cms/posts">{{ $t('មិត្តកីឡាន់') }}</Link>
+          </a-menu-item>
+
+          <a-sub-menu key="lms_menu">
+              <template #icon>
+                <span class="menu-icon">
+                  <span v-html="icons.product" style="width:18px;height:18px;display:inline-block"></span>
+                </span>
+              </template>
+              <template #title>{{ $t('បណ្ណាល័យ') }}</template>
+              <a-menu-item key="/lms/library">
+                  <Link href="/lms/library">{{ $t('ស្វែងរកសៀវភៅ') }}</Link>
+              </a-menu-item>
+              <a-menu-item key="/lms/books">
+                  <Link href="/lms/books">{{ $t('គ្រប់គ្រងសៀវភៅ') }}</Link>
+              </a-menu-item>
+              <a-menu-item key="/lms/categories">
+                  <Link href="/lms/categories">{{ $t('ប្រភេទសៀវភៅ') }}</Link>
+              </a-menu-item>
+              <a-menu-item key="/lms/locations">
+                  <Link href="/lms/locations">{{ $t('ទីតាំងទុកដាក់') }}</Link>
+              </a-menu-item>
+              <a-menu-item key="/lms/borrows/create">
+                  <Link href="/lms/borrows/create">{{ $t('បញ្ចេញសៀវភៅ') }}</Link>
+              </a-menu-item>
+              <a-menu-item key="/lms/borrows">
+                  <Link href="/lms/borrows">{{ $t('ប្រវត្តិខ្ចីសៀវភៅ') }}</Link>
+              </a-menu-item>
+          </a-sub-menu>
+
+          <a-menu-item key="/ms/chat">
+              <template #icon>
+                <span class="menu-icon">
+                  <span v-html="icons.communication" style="width:18px;height:18px;display:inline-block"></span>
+                </span>
+              </template>
+              <Link href="/ms/chat">{{ $t('សារ') }}</Link>
+          </a-menu-item>
+
+
+
+
+          
+      </CanPermission>
+      
+ <CanPermission :role="['Admin', 'Super-Admin']" > 
+ 
+
+     
+        <a-menu-item key="/Banner">
+          <template #icon>
+            <span class="menu-icon">
+              <span v-html="icons.banner" />
+            </span>
+          </template>
+          <Link href="/Banner">{{ $t('menu.Banner') }}</Link>
+        </a-menu-item>
+
+
+      <a-menu-item key="/payment-methods">
+        <template #icon>
+              <span class="menu-icon">
+            <span v-html="icons.payment" style="width:18px;height:18px;display:inline-block"></span>
+          </span>
+        </template>
+        <Link href="/payment-methods">{{ t('payment_methods') }}</Link>
+      </a-menu-item>
+
+
+
+<!-- 
+      <a-menu-item key="/admin/system-settings">
+
+        <template #icon>
+          <span class="menu-icon">
+            <span v-html="icons.settings" style="width:18px;height:18px;display:inline-block"></span>
+          </span>
+        </template>
+
+        <Link href="/admin/system-settings">{{ t('site_settings') }}</Link>
+      </a-menu-item>
+       -->
+    </CanPermission>
+
+
+
+
+
+
+        <a-menu-item key="/theme/custom">
       <template #icon>
         <span class="menu-icon">
-        <span style="display:inline-flex;align-items:center;gap:4px;">
           <span v-html="icons.themeui" style="width:18px;height:18px;display:inline-block"></span>
-        </span>
         </span>
       </template>
       <Link href="/theme/custom">{{ $t('menu.custom_theme') }}</Link>
@@ -1528,24 +1573,30 @@ import MenuItem from './MenuItem.vue'; // Import the new component
 
     
 
-
-
-    <CanPermission :can="['manage_systemsettings']">
-      <a-menu-item key="/admin/system-settings">
-
-        <template #icon>
-          <span class="menu-icon">
-          <span style="display: inline-flex; align-items: center; gap: 4px;">
-            <span v-html="icons.settings" style="width:18px;height:18px;display:inline-block"></span>
-          </span>
-          </span>
-        </template>
-
-        <Link href="/admin/system-settings">{{ t('site_settings') }}</Link>
-      </a-menu-item>
-    </CanPermission>
   </a-menu>
 </template>
+
+<style scoped>
+
+.icon-box {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 14px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+.gradient-blue { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+.gradient-purple { background: linear-gradient(135deg, #a855f7, #7c3aed); }
+.gradient-orange { background: linear-gradient(135deg, #f97316, #ea580c); }
+.gradient-green { background: linear-gradient(135deg, #22c55e, #16a34a); }
+
+
+</style>
 
 
 

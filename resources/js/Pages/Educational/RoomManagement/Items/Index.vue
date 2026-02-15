@@ -1,193 +1,226 @@
 <template>
-    <AuthenticatedLayout header-title="Item Types">
+    <AuthenticatedLayout header-title="គ្រប់គ្រងប្រភេទបរិក្ខារ (Item Types & Inventory)">
+        <div class="items-page">
+            <div class="page-header">
+                <div class="header-info">
+                    <h1 class="font-moul title">ប្រភេទបរិក្ខារ</h1>
+                    <p class="subtitle">កំណត់ប្រភេទសម្ភារៈ និងរូបតំណាងសម្រាប់ប្រើប្រាស់ក្នុងបន្ទង់សិក្សា</p>
+                </div>
+                <div class="header-actions">
+                    <a-button type="default" @click="goBack" class="back-btn">
+                        <template #icon><ArrowLeftOutlined /></template> ត្រឡប់ក្រោយ
+                    </a-button>
+                    <a-button type="primary" @click="openTypeCreate" class="add-btn">
+                        <template #icon><PlusOutlined /></template> បន្ថែមប្រភេទថ្មី
+                    </a-button>
+                </div>
+            </div>
 
-        <BreadcrumbHeader :routes="breadcrumb" />
+            <div class="items-grid">
+                <div v-for="t in itemTypes" :key="t.id" class="item-type-card">
+                    <div class="card-glow"></div>
+                    <div class="type-icon-wrapper">
+                        <div v-if="t.icon && t.icon.startsWith('http')" class="custom-icon">
+                            <img :src="t.icon" :alt="t.name" />
+                        </div>
+                        <div v-else class="text-icon">
+                            {{ t.icon || '📦' }}
+                        </div>
+                    </div>
+                    <div class="type-info">
+                        <h3 class="type-name">{{ t.name }}</h3>
+                        <p class="type-id">ID: #{{ t.id }}</p>
+                    </div>
+                    <div class="type-actions">
+                        <a-button type="link" @click="editType(t)"><EditOutlined /></a-button>
+                        <a-popconfirm title="លុបប្រភេទនេះ?" @confirm="destroyType(t.id)">
+                            <a-button type="link" danger><DeleteOutlined /></a-button>
+                        </a-popconfirm>
+                    </div>
+                </div>
+            </div>
 
-            <!-- PAGE HEADER -->
-            <BtnCreate @click="openTypeCreate" />
-          
-            <!-- ITEM TYPES TABLE -->
-            <a-card title="Item Types" class="mb-6">
-                <a-table :dataSource="itemTypes" rowKey="id" bordered>
+            <div v-if="itemTypes.length === 0" class="empty-state">
+                <a-empty description="មិនទាន់មានប្រភេទបរិក្ខារ" />
+            </div>
 
-                    <!-- ID -->
-                    <a-table-column title="ID">
-                        <template #default="{ record }">{{ record.id }}</template>
-                    </a-table-column>
-
-                    <!-- Name -->
-                    <a-table-column title="Name">
-                        <template #default="{ record }">{{ record.name }}</template>
-                    </a-table-column>
-
-                    <!-- Icon -->
-                    <a-table-column title="Icon">
-                        <template #default="{ record }">
-
-                            <a-image v-if="record.icon" :src="record.icon" :width="45" :height="45"
-                                style="object-fit: cover; border-radius: 6px;" />
-
-
-                            <span class="text-lg">{{ record.icon }}</span>
-                        </template>
-                    </a-table-column>
-
-                    <!-- Actions -->
-                    <a-table-column title="Actions">
-                        <template #default="{ record }">
-
-                            <a-space>
-
-                                <BtnEdit @click="editType(record)" />
-                                <a-popconfirm title="Delete?" ok-text="Yes" cancel-text="No"
-                                    @confirm="destroyType(record.id)">
-                                    <BtnDelete @confirm="destroyType(record.id)" />
-                                </a-popconfirm>
-                            </a-space>
-
-                        </template>
-                    </a-table-column>
-
-                </a-table>
-            </a-card>
-
-
-            <!-- ITEM TYPE MODAL -->
-            <a-modal v-model:open="typeModal" :title="isTypeEdit ? 'Edit Item Type' : 'Create Item Type'"
-                @ok="submitType" @cancel="closeTypeModal">
+            <!-- Modal -->
+            <a-modal v-model:open="typeModal" :title="isTypeEdit ? 'កែសម្រួលប្រភេទបរិក្ខារ' : 'បន្ថែមប្រភេទថ្មី'" @ok="submitType">
                 <a-form layout="vertical">
-                    <a-form-item label="Name">
-                        <a-input v-model:value="typeForm.name" />
+                    <a-form-item label="ឈ្មោះប្រភេទ (Type Name)" required>
+                        <a-input v-model:value="typeForm.name" placeholder="ឧទាហរណ៍៖ កៅអី, តុ, កុំព្យូទ័រ..." />
                     </a-form-item>
-
-                    <a-form-item label="Icon">
-                        <a-input v-model:value="typeForm.icon" />
+                    <a-form-item label="រូបតំណាង ឬ URL រូបភាព (Icon/Emoji/URL)">
+                        <a-input v-model:value="typeForm.icon" placeholder="ឧទាហរណ៍៖ 🪑 ឬ https://example.com/icon.png" />
+                        <template #extra>
+                            <span class="text-xs text-gray-400">អ្នកអាចប្រើ Emoji ឬ Link រូបភាពផ្ទាល់ខ្លួន</span>
+                        </template>
                     </a-form-item>
                 </a-form>
             </a-modal>
-        
+        </div>
     </AuthenticatedLayout>
 </template>
+
 <script setup>
-    import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
-    import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
-    import BtnView from '@/Pages/components/buttons/BtnView.vue';
-    import BtnSave from '@/Pages/components/buttons/BtnSave.vue';
-    import BtnCancel from '@/Pages/components/buttons/BtnCancel.vue';
-    import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue';
+import { ref } from 'vue'
+import { router } from '@inertiajs/vue3'
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import { message } from 'ant-design-vue'
+import { 
+    PlusOutlined, 
+    ArrowLeftOutlined, 
+    EditOutlined, 
+    DeleteOutlined 
+} from '@ant-design/icons-vue'
 
+const props = defineProps({
+    item_types: Array,
+})
 
-    import BreadcrumbHeader from '@/Pages/components/Breadcrumb.vue'
+const itemTypes = ref(props.item_types || [])
+const typeModal = ref(false)
+const isTypeEdit = ref(false)
+const editingTypeId = ref(null)
+const typeForm = ref({ name: '', icon: '' })
 
-    /* Breadcrumb data */
-    const breadcrumb = [
-        { breadcrumbName: "/educational/room-management/rooms/1/canvas", goBack: true  ,url: `/product/h` },
-        { breadcrumbName: "Design Room", goBack: true },
-        { breadcrumbName: "ItemTypes",  }
-    ]
+const goBack = () => window.history.back()
 
-    import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
-    import { ref } from 'vue'
-    import axios from 'axios'
-    import { message, Modal } from 'ant-design-vue'
+const openTypeCreate = () => {
+    isTypeEdit.value = false
+    editingTypeId.value = null
+    typeForm.value = { name: '', icon: '' }
+    typeModal.value = true
+}
 
-    /* Props មកពី Laravel */
-    const props = defineProps({
-        item_types: Array,
-    })
+const editType = (t) => {
+    isTypeEdit.value = true
+    editingTypeId.value = t.id
+    typeForm.value = { name: t.name, icon: t.icon }
+    typeModal.value = true
+}
 
-
-    /* State */
-    const itemTypes = ref(props.item_types || [])
-
-    /* Modal State */
-    const typeModal = ref(false)
-    const isTypeEdit = ref(false)
-    const editingTypeId = ref(null)
-    const typeForm = ref({ name: '', icon: '' })
-
-    /* ============================
-        Open Create Modal
-    ============================= */
-    function openTypeCreate() {
-        isTypeEdit.value = false
-        editingTypeId.value = null
-
-        // reset form
-        typeForm.value = { name: '', icon: '' }
-
-        typeModal.value = true
-    }
-
-    /* ============================
-        Open Edit Modal
-    ============================= */
-    function editType(t) {
-        isTypeEdit.value = true
-        editingTypeId.value = t.id
-
-        // populate data
-        typeForm.value = { name: t.name, icon: t.icon }
-
-        typeModal.value = true
-    }
-
-    /* Close modal */
-    function closeTypeModal() {
-        typeModal.value = false
-    }
-
-    /* ============================
-        Save or Update Item Type
-    ============================= */
-    async function submitType() {
-        try {
-            if (isTypeEdit.value) {
-                // update existing record
-                await axios.put(
-                    `/educational/room-management/item-types/${editingTypeId.value}`,
-                    typeForm.value
-                )
-                message.success("បានអាប់ដេត Item Type រួចរាល់ rồi babe 😘")
-            } else {
-                // create new record
-                await axios.post(`/educational/room-management/item-types`, typeForm.value)
-                message.success("បានបន្ថែម Item Type ใหม่ rồi babe 😍")
+const submitType = () => {
+    if (!typeForm.value.name) return message.error('សូមបញ្ចូលឈ្មោះប្រភេទ')
+    
+    if (isTypeEdit.value) {
+        router.put(`/educational/room-management/item-types/${editingTypeId.value}`, typeForm.value, {
+            onSuccess: () => {
+                typeModal.value = false
+                message.success('បានកែសម្រួលដោយជោគជ័យ')
             }
-
-            // reload fresh data
-            const res = await axios.get('/educational/room-management/item-types')
-            itemTypes.value = res.data
-
-            typeModal.value = false
-        } catch (error) {
-            console.error(error)
-            message.error("មានបញ្ហា… បងព្យាយាមម្តងទៀតណា 😥")
-        }
+        })
+    } else {
+        router.post(`/educational/room-management/item-types`, typeForm.value, {
+            onSuccess: () => {
+                typeModal.value = false
+                message.success('បានបន្ថែមប្រភេទថ្មី')
+            }
+        })
     }
+}
 
-    /* ============================
-        Delete Item Type
-    ============================= */
-    async function destroyType(id) {
-        try {
-            Modal.confirm({
-                title: "លុបមែនទេ babe?",
-                content: "មួយនេះលុបហើយមិនអាចយកវិញបានទេ…",
-                okText: "ពិតណាស់",
-                cancelText: "ទេ",
-                onOk: async () => {
-                    await axios.delete(`/educational/room-management/item-types/${id}`)
-
-                    const res = await axios.get('/educational/room-management/item-types')
-                    itemTypes.value = res.data
-
-                    message.success("លុបរួច rồi babe 😢✨")
-                }
-            })
-        } catch (err) {
-            console.error(err)
-            message.error("លុបមិនបានទេ… 😭")
-        }
-    }
+const destroyType = (id) => {
+    router.delete(`/educational/room-management/item-types/${id}`, {
+        onSuccess: () => message.success('បានលុបរួចរាល់')
+    })
+}
 </script>
+
+<style scoped>
+.items-page {
+    padding: 32px;
+    background-color: #f8fafc;
+    min-height: calc(100vh - 64px);
+}
+
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 40px;
+}
+
+.font-moul { font-family: 'Moul', 'Khmer OS Muol Light', serif; }
+.title { font-size: 24px; color: #1e3a8a; margin: 0; }
+.subtitle { color: #64748b; font-size: 14px; margin-top: 4px; }
+
+.header-actions { display: flex; gap: 12px; }
+.add-btn, .back-btn { height: 44px; padding: 0 20px; border-radius: 10px; font-weight: 600; }
+
+.items-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 20px;
+}
+
+.item-type-card {
+    background: white;
+    border-radius: 20px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid #f1f5f9;
+    transition: all 0.3s ease;
+}
+
+.item-type-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 15px 30px rgba(0, 0, 0, 0.05);
+    border-color: #3b82f6;
+}
+
+.card-glow {
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle, rgba(59, 130, 246, 0.03) 0%, transparent 70%);
+    pointer-events: none;
+}
+
+.type-icon-wrapper {
+    width: 64px;
+    height: 64px;
+    background: #f8fafc;
+    border-radius: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 16px;
+    font-size: 32px;
+}
+
+.custom-icon img {
+    width: 44px;
+    height: 44px;
+    object-fit: contain;
+}
+
+.type-info { flex: 1; }
+.type-name { font-size: 18px; font-weight: 700; color: #1e293b; margin: 0; }
+.type-id { font-size: 11px; color: #94a3b8; margin-top: 4px; font-weight: 600; }
+
+.type-actions {
+    margin-top: 20px;
+    display: flex;
+    gap: 8px;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.item-type-card:hover .type-actions {
+    opacity: 1;
+}
+
+.empty-state {
+    padding: 100px;
+    background: white;
+    border-radius: 32px;
+}
+</style>

@@ -1,7 +1,8 @@
 <template>
     <a-modal :open="open" :title="null" width="950px"   :confirm-loading="submitting"
     @ok="submitPayment"
-     centered destroyOnClose
+     centered
+      destroyOnClose
         class="modern-payment-modal" @cancel="$emit('update:open', false)">
 
 
@@ -76,9 +77,6 @@
                                     <dollar-circle-outlined style="color: #bfbfbf" />
                                 </template>
                             </a-input-number>
-
-
-
 
 
                             <div v-if="minPaymentAmount > 0.01" class="text-orange-500 text-xs mt-1">
@@ -288,17 +286,16 @@
             loading.value = true
             try {
 
-                const [regRes, pmRes] = await Promise.all([
+                const [pmRes, regRes] = await Promise.all([
+                     axios.get('/api/payment-methods'),
+
                     axios.get(`/students/register/${props.registerId}`),
-                    axios.get('/api/payment-methods')
                 ])
 
                 registerInfo.value = regRes.data.data
                 form.amount_paid = registerInfo.value.remaining_balance
                 paymentMethods.value = pmRes.data
 
-                // Auto select first method
-                // Auto select first method properly
                 if (paymentMethods.value.length) {
                     const firstMethod = paymentMethods.value[0];
                     form.payment_method = firstMethod.slug;

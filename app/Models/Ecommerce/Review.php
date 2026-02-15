@@ -35,4 +35,14 @@ class Review extends Model
     {
         return $this->hasMany(ReviewImage::class);
     }
+
+    public function replies()
+    {
+        return $this->hasMany(ReviewReply::class);
+    }
+
+    public function likes()
+    {
+        return $this->hasMany(ReviewLike::class);
+    }
 }

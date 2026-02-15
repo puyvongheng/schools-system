@@ -137,13 +137,29 @@ class ProductController extends Controller
         $product = Product::with([
             'category',
             'variants.images',
-            'shop'
+            'shop',
+            'ingredients'
         ])->where('slug', $slug)->firstOrFail();
 
+        $user = Auth::user();
+        $isWishlisted = false;
+        $isFavorited = false;
 
-        return Inertia::render('Ecommerce/Product/Show', [
+        if ($user) {
+            $isWishlisted = \App\Models\Ecommerce\Wishlist::where('user_id', $user->id)
+                ->where('product_id', $product->id)
+                ->exists();
+            $isFavorited = \App\Models\Ecommerce\Favorite::where('user_id', $user->id)
+                ->where('product_id', $product->id)
+                ->exists();
+        }
+
+        return Inertia::render('Ecommerce/Public/Show', [
             'product' => $product,
-            'shop' => $product->shop, // fix here
+            'shop' => $product->shop,
+            'isWishlisted' => $isWishlisted,
+            'isFavorited' => $isFavorited,
+            'authUserId' => $user ? $user->id : null,
         ]);
     }
 
@@ -456,7 +472,7 @@ class ProductController extends Controller
     {
         $product = Product::with('variants')->findOrFail($id);
         $stocks = Product::with('variants.stocks')->findOrFail($id);
-        return inertia('Ecommerce/Product/ProductDetail', [
+        return inertia('Ecommerce/Admin/ProductDetail', [
             'product'  => $product,
             'variants' => $product->variants,
             'stocks' => $stocks,

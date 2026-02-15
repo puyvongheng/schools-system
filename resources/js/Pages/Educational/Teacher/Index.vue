@@ -155,7 +155,7 @@
 
                  <!-- Position Column -->
                 <template v-if="column.key === 'position'">
-                   <a-tag color="blue">{{ record.position?.replace(/_/g, ' ') }}</a-tag>
+        {{ record.position?.replace(/_/g, ' ') }}
                 </template>
 
                 <!-- Role/Account Column -->

@@ -41,7 +41,7 @@
                                         <a-tag color="blue" class="mt-1">#{{ index + 1 }}</a-tag>
                                     </div>
 
-                                    
+    
                                         <a-space >
                                         <BtnEdit @click="openEditModal(slide)" />
                                         <a-popconfirm title="Delete?" ok-text="Yes" cancel-text="No"
@@ -51,6 +51,7 @@
                                         </a-space>
                                 </div>
                             </transition-group>
+
 
                             <div v-if="slides.length === 0" class="text-center text-gray-400 py-4">
                                 No slides found. Click "Add New Slide" to start.
@@ -304,7 +305,6 @@
     display: flex;
     align-items: center;
     border: 1px solid #f0f0f0;
-    border-radius: 8px;
     padding: 12px;
     margin-bottom: 10px;
     cursor: grab; /* Shows hand icon */

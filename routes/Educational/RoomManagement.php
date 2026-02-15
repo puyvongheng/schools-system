@@ -50,30 +50,7 @@ Route::delete('/rooms/{room}', [RoomController::class, 'destroy']);
 * Room Designer Canvas
 * ---------------------- */
 
-Route::get('/rooms/{room}/canvas', function ($room) {
-$roomModel = \App\Models\Educational\RoomManagement\Room::with('items')->findOrFail($room);
-
-return inertia('Educational/RoomManagement/Rooms/Canvas', [
-'room' => $roomModel,
-'items' => $roomModel->items()->with('itemType')->get()->map(function ($i) {
-return [
-'id' => $i->id,
-'room_id' => $i->room_id,
-'item_type_id' => $i->item_type_id,
-'type_name' => $i->itemType->name ?? '',
-'icon' => $i->itemType->icon ?? null,
-
-'x' => $i->x,
-'y' => $i->y,
-'width' => $i->width,
-'height' => $i->height,
-'rotation' => $i->rotation,
-'code' => $i->code,
-];
-}),
-'item_types' => \App\Models\Educational\RoomManagement\ItemType::all(),
-]);
-});
+Route::get('/rooms/{room}/canvas', [RoomController::class, 'designCanvas']);
 
 /* ----------------------
 * Room Items CRUD
@@ -84,24 +61,7 @@ Route::put('/room-items/{item}', [RoomItemController::class, 'update']);
 Route::delete('/room-items/{item}', [RoomItemController::class, 'destroy']);
 
 // Optional: list items (filtered by room)
-Route::get('/room-items', function (\Illuminate\Http\Request $request) {
-return \App\Models\Educational\RoomManagement\RoomItem::with(['room', 'itemType'])
-->when($request->room_id, fn($q) => $q->where('room_id', $request->room_id))
-->get()
-->map(fn($i) => [
-'id' => $i->id,
-'room_id' => $i->room_id,
-'room' => ['name' => $i->room->name],
-'item_type_id' => $i->item_type_id,
-'type_name' => $i->itemType->name ?? '',
-'code' => $i->code,
-'x' => $i->x,
-'y' => $i->y,
-'width' => $i->width,
-'height' => $i->height,
-'rotation' => $i->rotation,
-]);
-});
+Route::get('/room-items', [RoomController::class, 'items']);
 
 Route::resource('item-types', ItemTypeController::class)
 ->only(['index', 'store', 'update', 'destroy']);

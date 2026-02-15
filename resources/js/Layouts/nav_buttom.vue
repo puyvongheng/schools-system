@@ -4,10 +4,10 @@
         
         <nav class="d-flex justify-content-between align-items-center px-2 py-2 shadow-lg" 
              :style="{
-                 backgroundColor: 'rgba(255, 255, 255, 0.9)',
+                 backgroundColor: isDarkMode ? 'rgba(30, 41, 59, 0.8)' : 'rgba(255, 255, 255, 0.9)',
                  backdropFilter: 'blur(10px)',
                  borderRadius: '24px',
-                 border: '1px solid rgba(255,255,255,0.5)'
+                 border: `1px solid ${token.colorBorderSecondary}`
              }">
 
             <Link href="/" class="nav-item" :class="{ 'active': $page.url === '/' }">
@@ -85,6 +85,7 @@
 <script setup>
 import { theme } from 'ant-design-vue'
 import { Link, usePage } from '@inertiajs/vue3'
+import { isDarkMode } from '@/theme/store/theme'
 
 const { useToken } = theme
 const { token } = useToken()

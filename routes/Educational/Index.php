@@ -94,7 +94,6 @@ Route::get('students_explorer', [\App\Http\Controllers\Educational\Student\Stude
 
 use App\Http\Controllers\Educational\AnnouncementController;
 Route::group(['middleware' => ['auth']], function () {
-
     // បញ្ជី និងមើលលម្អិត
     Route::get('/announcements', [AnnouncementController::class, 'index'])
         ->middleware('permission:view_announcements')->name('announcements.index');
@@ -119,16 +118,6 @@ Route::group(['middleware' => ['auth']], function () {
 
 
 
-Route::get('/students/{student}/education', [App\Http\Controllers\Educational\Student\StudentEducationController::class, 'show']);
-Route::put('/students/{student}/education', [App\Http\Controllers\Educational\Student\StudentEducationController::class, 'update']);
-
-Route::get('/students/{student}/documents', [App\Http\Controllers\Educational\Student\StudentDocumentController::class, 'show']);
-
-
-
-Route::put('/students/{student}/documents', [App\Http\Controllers\Educational\Student\StudentDocumentController::class, 'update']);
-
-
 
 
 
@@ -143,3 +132,5 @@ Route::put('/students/{student}/documents', [App\Http\Controllers\Educational\St
 
 
 
+
+// show

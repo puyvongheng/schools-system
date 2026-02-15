@@ -12,6 +12,7 @@ class Product extends Model
     protected $fillable = [
         'name',
          'image', 
+         'gallery',
          'slug', 
          'description',
           'price',
@@ -19,6 +20,10 @@ class Product extends Model
             'shop_id', 
             'sku'
             ];
+
+    protected $casts = [
+        'gallery' => 'array',
+    ];
 
     public function category()
     {
@@ -58,5 +63,11 @@ class Product extends Model
     public function favorites()
     {
         return $this->hasMany(Favorite::class);
+    }
+
+    public function ingredients()
+    {
+        return $this->belongsToMany(Ingredient::class, 'ingredient_product')
+                    ->withPivot('quantity');
     }
 }

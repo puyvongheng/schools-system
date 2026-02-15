@@ -191,12 +191,18 @@
 </template>
 
 <script setup>
-import { ref, computed } from "vue";
+import { ref, computed, onMounted } from "vue";
 import { 
     LikeOutlined, LikeFilled, CameraOutlined, 
     CheckCircleFilled, MoreOutlined 
 } from "@ant-design/icons-vue";
 import { message } from "ant-design-vue";
+import axios from "axios";
+
+const props = defineProps({
+    productId: Number,
+    currentUserId: Number
+});
 
 const currentUser = "Current User";
 const userAvatar = `https://i.pravatar.cc/150?u=99`;
@@ -211,49 +217,38 @@ const mentionOptions = ref([
 // 📊 DATA & STATE
 // -------------------------
 const currentFilter = ref('all');
-const comments = ref([
-    {
-        id: 1,
-        user: "Sarah Jenkins",
-        avatar: "https://i.pravatar.cc/150?u=1",
-        rating: 5,
-        verified: true,
-        text: "Absolutely love this product! The quality is amazing and it arrived faster than expected. @Seller was very helpful.",
-        time: "2 days ago",
-        images: ["https://picsum.photos/300/300?random=1", "https://picsum.photos/300/300?random=2"],
-        likes: 12,
-        action: null,
-        replies: [
-            { id: 101, user: "Official Store", isSeller: true, text: "Thank you Sarah! We are glad you liked it.", time: "1 day ago" }
-        ]
-    },
-    {
-        id: 2,
-        user: "Mike Ross",
-        avatar: "https://i.pravatar.cc/150?u=2",
-        rating: 4,
-        verified: true,
-        text: "Good product but the packaging was a bit damaged. Item itself works fine.",
-        time: "1 week ago",
-        images: [],
-        likes: 2,
-        action: null,
-        replies: []
-    },
-    {
-        id: 3,
-        user: "Current User",
-        avatar: userAvatar,
-        rating: 3,
-        verified: false,
-        text: "It's okay, not the best I've used.",
-        time: "Just now",
-        images: [],
-        likes: 0,
-        action: null,
-        replies: []
+const comments = ref([]);
+
+onMounted(() => {
+    fetchReviews();
+});
+
+const fetchReviews = async () => {
+    try {
+        const res = await axios.get(`/reviews/${props.productId}`);
+        comments.value = res.data.map(r => ({
+            id: r.id,
+            user: r.user?.name || "Anonymous",
+            avatar: `https://ui-avatars.com/api/?name=${r.user?.name}&background=random`,
+            rating: r.rating,
+            verified: true,
+            text: r.comment,
+            time: r.created_at, 
+            images: r.images.map(img => `/storage/${img.image_path}`),
+            likes: r.likes.length,
+            action: r.likes.some(l => l.user_id === props.currentUserId) ? 'liked' : null,
+            replies: r.replies.map(reply => ({
+                id: reply.id,
+                user: reply.user?.name || "Anonymous",
+                text: reply.reply,
+                time: reply.created_at,
+                isSeller: reply.is_seller
+            }))
+        }));
+    } catch (error) {
+        console.error(error);
     }
-]);
+};
 
 // -------------------------
 // 🧮 COMPUTED LOGIC
@@ -284,32 +279,47 @@ const formatMentions = (text) => {
 // -------------------------
 // ⚡ ACTIONS
 // -------------------------
-const newComment = ref({ text: "", rating: 0, images: [] });
-const submitComment = () => {
-    comments.value.unshift({
-        id: Date.now(),
-        user: currentUser,
-        avatar: userAvatar,
-        rating: newComment.value.rating,
-        verified: true,
-        text: newComment.value.text,
-        time: "Just now",
-        images: newComment.value.images.map(f => URL.createObjectURL(f.originFileObj)),
-        replies: [],
-        likes: 0
+const newComment = ref({ text: "", rating: 5, images: [] });
+const submitComment = async () => {
+    if (!newComment.value.rating) return message.warning("Please select a rating");
+    if (!newComment.value.text) return message.warning("Please write a comment");
+
+    const formData = new FormData();
+    formData.append("product_id", props.productId);
+    formData.append("rating", newComment.value.rating);
+    formData.append("comment", newComment.value.text);
+
+    newComment.value.images.forEach((file) => {
+        formData.append("images[]", file.originFileObj);
     });
-    // Reset
-    newComment.value = { text: "", rating: 0, images: [] };
-    message.success("Review posted!");
+
+    try {
+        const res = await axios.post("/reviews", formData, {
+            headers: { "Content-Type": "multipart/form-data" }
+        });
+        
+        message.success("Review posted!");
+        fetchReviews(); // Refresh list
+        
+        // Reset
+        newComment.value = { text: "", rating: 5, images: [] };
+    } catch (error) {
+        message.error("Failed to post review. Please login.");
+    }
 };
 
-const toggleLike = (comment) => {
-    if (comment.action === "liked") {
-        comment.action = null;
-        comment.likes--;
-    } else {
-        comment.action = "liked";
-        comment.likes++;
+const toggleLike = async (comment) => {
+    try {
+        const res = await axios.post(`/reviews/${comment.id}/like`);
+        if (res.data.liked) {
+            comment.action = "liked";
+            comment.likes++;
+        } else {
+            comment.action = null;
+            comment.likes--;
+        }
+    } catch (error) {
+        message.error("Login to like this review");
     }
 };
 
@@ -318,17 +328,22 @@ const replyTo = ref(null);
 const replyText = ref("");
 const openReply = (c) => replyTo.value = c.id;
 const cancelReply = () => replyTo.value = null;
-const submitReply = (commentId) => {
-    const c = comments.value.find(c => c.id === commentId);
-    c.replies.push({
-        id: Date.now(),
-        user: currentUser,
-        text: replyText.value,
-        time: "Just now",
-        isSeller: false
-    });
-    replyText.value = "";
-    replyTo.value = null;
+const submitReply = async (commentId) => {
+    if (!replyText.value) return message.warning("Please write something");
+    
+    try {
+        await axios.post("/reviews/reply", {
+            review_id: commentId,
+            reply: replyText.value
+        });
+        
+        message.success("Reply posted!");
+        replyText.value = "";
+        replyTo.value = null;
+        fetchReviews(); // Refresh
+    } catch (error) {
+        message.error("Failed to post reply. Please login.");
+    }
 };
 
 // Edit/Delete Logic

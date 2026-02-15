@@ -6,7 +6,8 @@ use Illuminate\Support\Facades\Auth;
 
 
 Route::get('/dashboard/students', [\App\Http\Controllers\Dashboard\DashboardStudentController::class, 'index'])->name('dashboard.students');
-Route::get('/dashboard', [\App\Http\Controllers\Dashboard\DashboardController::class, 'index'])->middleware(['auth', 'role:Admin|Teacher|Accountant'])->name('dashboard');
+Route::get('/dashboard/teachers', [\App\Http\Controllers\Dashboard\DashboardTeacherController::class, 'index'])->middleware(['auth', 'role:Teacher'])->name('dashboard.teachers');
+Route::get('/dashboard', [\App\Http\Controllers\Dashboard\DashboardController::class, 'index'])->middleware(['auth', 'role:Admin|Accountant'])->name('dashboard');
 
 
 
@@ -16,19 +17,25 @@ Route::get('/', function () {
         return Inertia::render('Welcome', [
             'canLogin'    => Route::has('login'),
             'canRegister' => Route::has('register'),
+            'posts' => \App\Models\cms\CmsPost::with('categories')
+                        ->where('status', 'published')
+                        ->latest()
+                        ->take(3)
+                        ->get()
         ]);
     }
     /** @var \App\Models\User $user */
     $user = Auth::user();
     return match (true) {
         method_exists($user, 'student') && $user->student()->exists() => redirect()->route('dashboard.students'),
+        method_exists($user, 'teacher') && $user->teacher()->exists() => redirect()->route('dashboard.teachers'),
         method_exists($user, 'hasRole') && $user->hasRole('Admin') => redirect()->route('dashboard'),
         method_exists($user, 'hasRole') && $user->hasRole('Accountant') => redirect('studentpayments'),
 
-        // method_exists($user, 'hasRole') && $user->hasRole('Teacher') => redirect()->route('dashboard'),
+        method_exists($user, 'hasRole') && $user->hasRole('Teacher') => redirect()->route('dashboard.teachers'),
         default => redirect()->route('register.index'),
     };
-});
+})->name('welcome');
 
 
 
@@ -117,6 +124,35 @@ Route::middleware(['auth', 'role:Admin'])->group(function () {
     Route::post('/system/clean-idle', [\App\Http\Controllers\SystemController::class, 'cleanIdleSessions']);
     // Clean guest (no user) sessions
     Route::post('/system/clean-guest', [\App\Http\Controllers\SystemController::class, 'cleanGuestSessions']);
+
+    // CMS Routes
+    Route::resource('cms/posts', \App\Http\Controllers\cms\CmsPostController::class)->names('cms.posts');
+    Route::resource('cms/categories', \App\Http\Controllers\cms\CmsCategoryController::class)->names('cms.categories');
+    Route::resource('cms/tags', \App\Http\Controllers\cms\CmsTagController::class)->names('cms.tags');
+
+    // LMS Routes
+    Route::prefix('lms')->name('lms.')->group(function () {
+        // Public Library Browser
+        Route::get('library', [\App\Http\Controllers\lms\LmsPublicController::class, 'index'])->name('public.index');
+        Route::get('library/{id}', [\App\Http\Controllers\lms\LmsPublicController::class, 'show'])->name('public.show');
+
+        Route::resource('books', \App\Http\Controllers\lms\LmsBookController::class);
+        Route::resource('categories', \App\Http\Controllers\lms\LmsCategoryController::class);
+        Route::resource('locations', \App\Http\Controllers\lms\LmsLocationController::class);
+        Route::get('borrows/create', [\App\Http\Controllers\lms\LmsBorrowController::class, 'create'])->name('borrows.create');
+        Route::get('borrows', [\App\Http\Controllers\lms\LmsBorrowController::class, 'index'])->name('borrows.index');
+        Route::post('borrows', [\App\Http\Controllers\lms\LmsBorrowController::class, 'borrow'])->name('borrows.store');
+        Route::post('borrows/{id}/return', [\App\Http\Controllers\lms\LmsBorrowController::class, 'returnBook'])->name('borrows.return');
+    });
+
+    
+    // MS (Messaging) Routes
+    Route::prefix('ms')->name('ms.')->group(function () {
+        Route::get('/chat', [\App\Http\Controllers\ms\MsMessageController::class, 'index'])->name('chat');
+        Route::get('/messages/{id}', [\App\Http\Controllers\ms\MsMessageController::class, 'messages']);
+        Route::post('/send', [\App\Http\Controllers\ms\MsMessageController::class, 'sendMessage']);
+        Route::post('/start', [\App\Http\Controllers\ms\MsMessageController::class, 'startConversation']);
+    });
 });
 
 
@@ -185,15 +221,11 @@ Route::get('/test-notification', [\App\Http\Controllers\Notifications\Notificati
 
 
 
-Route::prefix('company-info')->group(function () {
-    Route::inertia('/about-us', 'company-info/about-us')->name('about-us');
-    Route::inertia('/privacy-policy', 'company-info/privacy-policy')->name('privacy-policy');
-});
-
-Route::prefix('customer-care')->group(function () {
-    Route::inertia('/contact-us', 'customer-care/contact-us')->name('contact-us');
-    Route::inertia('/help-center', 'customer-care/help-center')->name('help-center');
-});
+// Public Pages
+Route::get('/about', fn() => Inertia::render('Public/About'))->name('public.about');
+Route::get('/contact', fn() => Inertia::render('Public/Contact'))->name('public.contact');
+Route::get('/services', fn() => Inertia::render('Public/Services'))->name('public.services');
+Route::get('/privacy-policy', fn() => Inertia::render('Public/Privacy'))->name('public.privacy');
 
 
 
@@ -205,6 +237,14 @@ Route::get('/sitemap-general.xml', [\App\Http\Controllers\SitemapController::cla
 
 
 
+
+// Public CMS Routes
+Route::get('/news', [\App\Http\Controllers\cms\CmsPublicController::class, 'index'])->name('public.news');
+Route::get('/news/{slug}', [\App\Http\Controllers\cms\CmsPublicController::class, 'show'])->name('public.news.show');
+
+// Public Educational Explorer
+Route::get('/majors-explorer', [\App\Http\Controllers\Educational\PublicEducationalController::class, 'majors'])->name('public.majors');
+Route::get('/teachers-explorer', [\App\Http\Controllers\Educational\PublicEducationalController::class, 'teachers'])->name('public.teachers');
 
 Route::post('/userinformation', [\App\Http\Controllers\UserInformationController::class, 'store']);
 Route::get('/userinformation/{userInformation}', [\App\Http\Controllers\UserInformationController::class, 'show']);

@@ -12,29 +12,19 @@ use Inertia\Inertia;
 
 class ItemTypeController extends Controller
 {
-    /**
-     * Display all item types.
-     * - If called via browser, return Inertia page.
-     * - If called via Axios (AJAX), return JSON.
-     */
     public function index(Request $request)
     {
         $itemTypes = ItemType::all();
 
-        // If request expects JSON (Axios), return JSON only
         if ($request->wantsJson()) {
             return $itemTypes;
         }
-
 
         return Inertia::render('Educational/RoomManagement/Items/Index', [
             'item_types' => $itemTypes,
         ]);
     }
 
-    /**
-     * Store a new item type.
-     */
     public function store(Request $request)
     {
         $data = $request->validate([
@@ -42,31 +32,27 @@ class ItemTypeController extends Controller
             'icon' => 'nullable|string|max:255',
         ]);
 
-        $type = ItemType::create($data);
+        ItemType::create($data);
 
-        return response()->json($type, 201);
+        return back()->with('success', 'Item type created successfully.');
     }
 
-    /**
-     * Update an existing item type.
-     */
-    public function update(Request $request, ItemType $type)
+    public function update(Request $request, ItemType $item_type)
     {
         $data = $request->validate([
             'name' => 'required|string|max:255',
             'icon' => 'nullable|string|max:255',
         ]);
 
-        $type->update($data);
-        return response()->json($type);
+        $item_type->update($data);
+
+        return back()->with('success', 'Item type updated successfully.');
     }
 
-    /**
-     * Delete item type.
-     */
     public function destroy(ItemType $type)
     {
         $type->delete();
-        return response()->json(['success' => true]);
+        
+        return back()->with('success', 'Item type deleted.');
     }
 }

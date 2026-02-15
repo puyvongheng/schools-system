@@ -1,20 +1,20 @@
 <template>
-    <div :class="['ad-card-container', `variant-${variant}`]">
+    <div :class="['ad-card-container', `variant-${variant}`]" :style="{ color: token.colorText }">
         <template v-if="variant === 'tiktok'">
             <div class="tiktok-content">
                 <div class="sponsored-badge">Sponsored</div>
                 <img :src="adImage" class="full-img" />
                 <div class="bottom-overlay">
-                    <h4 class="ad-name">{{ adTitle }}</h4>
-                    <p class="ad-sub">{{ description }}</p>
+                    <h4 class="ad-name" style="color: white !important;">{{ adTitle }}</h4>
+                    <p class="ad-sub" style="color: rgba(255,255,255,0.8) !important;">{{ description }}</p>
                     <button class="shop-now-btn" @click="$emit('click')">Shop Now</button>
                 </div>
             </div>
         </template>
 
         <template v-else-if="variant === 'flash_sale'">
-            <div class="flash-sale-content">
-                <div class="flash-header">
+            <div class="flash-sale-content" :style="{ background: isDarkMode ? 'rgba(0,0,0,0.2)' : 'rgba(0,0,0,0.02)' }">
+                <div class="flash-header" :style="{ background: token.colorText, color: token.colorBgContainer }">
                     <span class="bolt-icon">⚡</span>
                     <span class="title">FLASH SALE</span>
                 </div>
@@ -23,18 +23,18 @@
                     <div class="sale-tag">Up to 50% OFF</div>
                 </div>
                 <div class="flash-footer">
-                    <h4 class="ad-name">{{ adTitle }}</h4>
-                    <div class="timer">Ends in: 02:45:10</div>
+                    <h4 class="ad-name" :style="{ color: token.colorTextHeading }">{{ adTitle }}</h4>
+                    <div class="timer" :style="{ color: token.colorTextSecondary }">Ends in: 02:45:10</div>
                 </div>
             </div>
         </template>
 
         <template v-else-if="variant === 'minimal'">
-            <div class="minimal-content">
+            <div class="minimal-content" :style="{ background: isDarkMode ? 'rgba(22, 119, 255, 0.1)' : '#f0f7ff', padding: '15px', borderRadius: '16px' }">
                 <div class="text-side">
-                    <span class="label">New Arrival</span>
-                    <h4 class="ad-name">{{ adTitle }}</h4>
-                    <a class="discover-link" @click="$emit('click')">Discover ></a>
+                    <span class="label" :style="{ color: token.colorPrimary }">New Arrival</span>
+                    <h4 class="ad-name" :style="{ color: token.colorTextHeading }">{{ adTitle }}</h4>
+                    <a class="discover-link" @click="$emit('click')" :style="{ color: token.colorText }">Discover ></a>
                 </div>
                 <img :src="adImage" class="side-img" />
             </div>
@@ -43,6 +43,12 @@
 </template>
 
 <script setup>
+    import { theme } from 'ant-design-vue';
+    import { isDarkMode } from '@/theme/store/theme';
+
+    const { useToken } = theme;
+    const { token } = useToken();
+
     defineProps({
         variant: { type: String, default: 'tiktok' }, // tiktok, flash_sale, minimal
         adTitle: String,
@@ -112,16 +118,13 @@
         margin-top: 10px;
     }
 
-    /* --- 🟡 Flash Sale (Yellow Style) --- */
+    /* --- 🟡 Flash Sale --- */
     .variant-flash_sale {
-        background: #F1E47000;
-        border: 2px solid #000;
+        border: 1px solid v-bind('token.colorBorderSecondary');
     }
 
     .flash-header {
         padding: 8px;
-        background: #000;
-        color: #FFEB3B05;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -159,15 +162,13 @@
 
     .timer {
         font-size: 12px;
-        color: #333;
         font-weight: bold;
         margin-top: 4px;
     }
 
     /* --- 🔵 Minimal Style --- */
     .variant-minimal {
-        background: #f0f7ff;
-        padding: 15px;
+        /* Styles moved to internal template binding */
     }
 
     .minimal-content {
@@ -182,7 +183,6 @@
 
     .text-side .label {
         font-size: 10px;
-        color: #1677ff;
         font-weight: 700;
         text-transform: uppercase;
     }
@@ -197,7 +197,6 @@
     .discover-link {
         font-size: 12px;
         font-weight: 700;
-        color: #000;
         margin-top: 5px;
         display: block;
     }

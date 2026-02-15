@@ -131,7 +131,7 @@
 
             <a-form layout="vertical">
                 <a-row :gutter="[16, 8]">
-                    <a-col :xs="24" :sm="12">
+                    <a-col :xs="24" :sm="12" :lg="6">
                         <a-form-item label="ឆ្នាំសិក្សា" required v-bind="validateInfos.academic_year_id">
                             <a-select v-model:value="form.academic_year_id" placeholder="ជ្រើសរើសឆ្នាំសិក្សា">
                                 <a-select-option v-for="year in academicYears" :key="year.id" :value="year.id">
@@ -143,7 +143,7 @@
                         </a-form-item>
                     </a-col>
 
-                    <a-col :xs="24" :sm="12">
+                    <a-col :xs="24" :sm="12" :lg="18">
                         <a-form-item label="ជំនាញ និងកម្រិតសញ្ញាប័ត្រ" required>
                             <a-select v-model:value="form.major_degree_level_id" placeholder="ជ្រើស Major + Degree">
                                 <a-select-option v-for="mdl in majorDegreeLevels" :key="mdl.id" :value="mdl.id">
@@ -155,13 +155,13 @@
                         </a-form-item>
                     </a-col>
 
-                    <a-col :xs="24" :sm="12">
+                    <a-col :xs="24" :sm="12" :lg="6">
                         <a-form-item label="ថ្លៃសិក្សា" required>
                             <a-input-number v-model:value="form.tuition_fee" :min="0" style="width: 100%" prefix="$" />
                         </a-form-item>
                     </a-col>
 
-                    <a-col :xs="24" :sm="12">
+                    <a-col :xs="24" :sm="12" :lg="3">
                         <a-form-item label="ប្រភេទបញ្ចុះតម្លៃ">
                             <a-select v-model:value="form.discount_type">
                                 <a-select-option value="percent">%</a-select-option>
@@ -170,38 +170,39 @@
                         </a-form-item>
                     </a-col>
 
-                    <a-col :xs="24" :sm="12">
+                    <a-col :xs="24" :sm="12" :lg="4">
                         <a-form-item label="ចំនួនបញ្ចុះតម្លៃ">
                             <a-input-number v-model:value="form.discount_value" :min="0" style="width: 100%" />
                         </a-form-item>
                     </a-col>
 
-                    <a-col :xs="24" :sm="12">
+                    <a-col :xs="24" :sm="12":lg="5">
                         <a-form-item label="ថ្ងៃចាប់ផ្តើមប្រើប្រាស់">
                             <a-date-picker v-model:value="form.effective_date" style="width: 100%"
                                 value-format="YYYY-MM-DD" />
                         </a-form-item>
                     </a-col>
 
-                    <a-col :xs="24" :sm="12">
+                    <a-col :xs="24" :sm="12" :lg="5">
                         <a-form-item label="ថ្ងៃផុតកំណត់">
                             <a-date-picker v-model:value="form.expiry_date" style="width: 100%"
                                 value-format="YYYY-MM-DD" />
                         </a-form-item>
                     </a-col>
 
-                    <a-col :xs="24" :sm="12">
+                    <a-col :xs="24" :sm="12":lg="6">
                         <a-form-item label="ចំនួនសិស្សអតិបរមា">
                             <a-input-number v-model:value="form.max_students" :min="0" style="width: 100%" />
                         </a-form-item>
                     </a-col>
 
-                    <a-col :xs="24" :sm="12">
+                    <a-col :xs="24" :sm="12" :lg="6">
                         <a-form-item label="ស្ថានភាព">
                             <a-switch v-model:checked="form.is_active" checked-children="ប្រើ"
                                 un-checked-children="ផុត" />
                         </a-form-item>
                     </a-col>
+
                 </a-row>
             </a-form>
         </a-modal>

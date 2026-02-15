@@ -20,7 +20,7 @@
 
         <!-- 2. GLASS DROPDOWN MENU -->
         <template #overlay>
-            <div class="glass-menu-container">
+            <div >
                 <a-menu class="custom-glass-menu" mode="vertical">
 
                     <!-- Header Section -->
@@ -175,12 +175,12 @@
 
                     <!-- LOGOUT -->
                     <div class="p-2">
-                        <button class="logout-btn-modern" @click="logout" :disabled="isLoggingOut">
+                        <a-button block @click="logout" :disabled="isLoggingOut">
                             <span v-if="!isLoggingOut" class="btn-content">
                                 <LogoutOutlined /> {{ t('logout') }}
                             </span>
                             <span v-else>Signing out...</span>
-                        </button>
+                        </a-button>
                     </div>
 
                 </a-menu>
@@ -188,6 +188,8 @@
         </template>
     </a-dropdown>
   </div>
+
+
 </template>
 
 <script setup>

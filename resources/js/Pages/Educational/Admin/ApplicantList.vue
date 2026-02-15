@@ -258,9 +258,36 @@
             >
                 <template #bodyCell="{ column, record }">
                     <template v-if="column.dataIndex === 'photo'">
-                        <a-avatar :src="record.photo ? `/storage/${record.photo}` : null" :size="40" shape="square">
-                            <template #icon>{{ record.first_name?.charAt(0) }}</template>
-                        </a-avatar>
+                  
+
+
+
+                            <a-image v-if="record.photo" :src="`/storage/${record.photo}`"
+                        :preview="{
+                            src: `/storage/${record.photo}`
+                        }" :width="46" :height="46" style="border-radius: 30%; object-fit: cover; aspect-ratio: 1/1;">
+
+
+                     <template #placeholder>
+                           <a-avatar :size="46" shape="square">
+                                <template #icon>
+                                    {{ record.first_name?.charAt(0) }}
+                                </template>
+                            </a-avatar>
+                        </template>
+                    </a-image>
+
+                  <a-avatar v-if="!record.photo" :size="46" :src="record.photo
+                        ? `/storage/${record.photo}`
+                        : null" shape="square">
+                        <template #icon>
+                            {{ record.first_name?.charAt(0) }}
+                        </template>
+                    </a-avatar>
+
+
+
+
                     </template>
 
                     <template v-if="column.dataIndex === 'name'">

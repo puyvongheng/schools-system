@@ -149,6 +149,11 @@ class Student extends Model
         return $this;
     }
 
+    public function attendances()
+    {
+        return $this->hasMany(StudentAttendance::class);
+    }
+
 
     public function deleteWithUserInformation(): void
     {

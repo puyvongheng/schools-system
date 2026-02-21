@@ -37,7 +37,7 @@
                 🗑️ លុបពី Server
             </a-button>
 
-            <a-dropdown class="mt-1" placement="bottomCenter">
+            <a-dropdown class="mt-1" placement="bottom">
                 <template #overlay>
                     <a-menu>
                         <a-menu-item @click="triggerUpload">

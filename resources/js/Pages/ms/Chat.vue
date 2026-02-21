@@ -1,10 +1,10 @@
 <template>
   <AuthenticatedLayout title="ជជែកកម្សាន្ត">
     <div class="chat-wrapper">
-      <a-layout style="height: calc(100vh - 64px); background: #f0f2f5">
+      <a-layout style="height: calc(100vh - 64px); ">
         
         <!-- SIDEBAR: Conversation List -->
-        <a-layout-sider width="320" theme="light" class="chat-sider">
+        <a-layout-sider width="320"  class="chat-sider">
           <div class="sider-header">
             <a-typography-title :level="4" style="margin: 0">Messages</a-typography-title>
             <a-button type="primary" shape="circle" @click="showNewChatModal">
@@ -336,16 +336,13 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: white;
 }
 .search-container {
   padding: 0 16px 16px;
-  background: white;
 }
 .conversation-list {
   flex: 1;
   overflow-y: auto;
-  background: white;
 }
 .conversation-item {
   cursor: pointer;
@@ -378,7 +375,6 @@ onMounted(() => {
 }
 
 .chat-content {
-  background: white;
   display: flex;
   flex-direction: column;
 }
@@ -400,7 +396,6 @@ onMounted(() => {
   flex: 1;
   overflow-y: auto;
   padding: 24px;
-  background: #f0f2f5;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -424,7 +419,6 @@ onMounted(() => {
 .msg-bubble {
   padding: 10px 16px;
   border-radius: 18px;
-  background: white;
   box-shadow: 0 2px 4px rgba(0,0,0,0.05);
   font-size: 14px;
   line-height: 1.5;
@@ -440,7 +434,6 @@ onMounted(() => {
 }
 .chat-input-area {
   padding: 16px 24px;
-  background: white;
   border-top: 1px solid #f0f0f0;
 }
 .file-previews {
@@ -473,7 +466,6 @@ onMounted(() => {
   top: -8px;
   right: -8px;
   color: #ff4d4f;
-  background: white;
   border-radius: 50%;
   cursor: pointer;
   font-size: 16px;

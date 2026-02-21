@@ -4,7 +4,7 @@ namespace App\Models;
 
 
 use App\Models\Ecommerce\{Shop, ShippingAddress, Employee};
-use App\Models\Educational\{Student, StudentParent};
+use App\Models\Educational\Student;
 use App\Models\Educational\Teacher;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -130,10 +130,6 @@ class User extends Authenticatable
 
 
 
-    public function studentParents()
-    {
-        return $this->hasMany(StudentParent::class, 'user_id', 'id');
-    }
 
     public function defaultShippingAddress()
     {

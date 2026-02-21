@@ -1,7 +1,7 @@
 <template>
     <AuthenticatedLayout :header-title="'Role Management'">
 
-        <a-card :bordered="false" class="mb-4 shadow-sm">
+        <!-- <a-card :bordered="false" class="mb-4 shadow-sm">
             <div class="d-flex justify-content-between align-items-center">
                 <div>
                     <h2 class="m-0 fw-bold text-dark">Role Management</h2>
@@ -9,7 +9,24 @@
                 </div>
                 <BtnCreate @click="openModal()" />
             </div>
-        </a-card>
+        </a-card> -->
+
+                  <a-page-header
+        title=" Role"
+        sub-title="Manage system access levels and functional permissions"
+        style="padding: 0 0 24px 0;"
+      >
+        <template #extra>
+          <a-space>
+            <BtnCreate @click="openModal" />
+
+          </a-space>
+        </template>
+        </a-page-header>
+
+
+
+
 
         <a-card :bordered="false" :body-style="{ padding: '0' }" class="shadow-sm">
             <a-table :dataSource="roles" rowKey="id" :pagination="{ pageSize: 10 }" size="middle">

@@ -2,11 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 
-use App\Http\Controllers\Educational\RoomManagement\BuildingController;
-use App\Http\Controllers\Educational\RoomManagement\FloorController;
-use App\Http\Controllers\Educational\RoomManagement\RoomController;
-use App\Http\Controllers\Educational\RoomManagement\RoomItemController;
-use App\Http\Controllers\Educational\RoomManagement\ItemTypeController;
+use App\Http\Controllers\Educational\RoomManagement\{BuildingController,FloorController,RoomController,RoomItemController,ItemTypeController};
 Route::prefix('educational/room-management')->middleware(['auth'])->group(function () {
 
 

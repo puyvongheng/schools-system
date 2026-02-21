@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\Auth;
 
 class UserInformationController extends Controller
 {
+
+
     public function store(Request $request)
     {
         $data = $request->validate([
@@ -39,11 +41,11 @@ class UserInformationController extends Controller
     }
 
 
-    
     public function show(UserInformation $userInformation)
     {
         return response()->json($userInformation);
     }
+
 
 
     public function update(Request $request, UserInformation $userInformation)

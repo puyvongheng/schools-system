@@ -1,6 +1,5 @@
 <template>
     <AuthenticatedLayout>
-        <div class="explorer-container" :style="{ background: isDarkMode ? token.colorBgLayout : '#f0f2f5' }">
             <!-- Header Section -->
             <div class="explorer-header" :style="{ background: isDarkMode ? token.colorBgContainer : '#fff' }">
                 <a-page-header 
@@ -99,7 +98,7 @@
                         <TeamOutlined /> Students <a-tag color="blue">{{ students.length }}</a-tag>
                     </h3>
                     
-                    <a-card :bordered="false" class="table-card">
+
                         <a-table 
                             :dataSource="filteredStudents" 
                             :columns="columns"
@@ -119,12 +118,18 @@
 
                                 <!-- Code -->
                                 <template v-else-if="column.key === 'code'">
-                                    <a-tag color="processing">{{ record.code }}</a-tag>
+                                    <Link :href="`/students/${record.id}`">
+                                        <a-tag color="processing">{{ record.code }}</a-tag>
+                                    </Link>
                                 </template>
 
                                 <!-- Name -->
                                 <template v-else-if="column.key === 'name'">
+                                                                        <Link :href="`/students/${record.id}`">
+
                                     <strong>{{ record.name }}</strong>
+                                                                        </Link>
+
                                 </template>
 
                                 <!-- Score -->
@@ -194,10 +199,8 @@
                                 </template>
                             </template>
                         </a-table>
-                    </a-card>
                 </div>
             </div>
-        </div>
     </AuthenticatedLayout>
 </template>
 

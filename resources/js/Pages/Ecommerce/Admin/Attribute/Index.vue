@@ -151,7 +151,7 @@
 </template>
 
 <script setup>
-    import AuthenticatedLayout from '@/Pages/Ecommerce/layout.vue'
+    import AuthenticatedLayout from '@/Pages/Ecommerce/layout/Index.vue'
     import { ref, reactive } from 'vue'
     import { router } from '@inertiajs/vue3'
     import { message, Modal } from 'ant-design-vue'

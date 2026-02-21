@@ -57,6 +57,15 @@ class AcademicYearController extends Controller
             'generations' => 'required|integer|min:1',
         ]);
 
+
+            // Check if an academic year with the same name already exists
+        $existingAcademicYear = AcademicYear::where('name', $validated['name'])->first();
+
+        if ($existingAcademicYear) {
+            return redirect()->back()->withInput()->withErrors(['name' => 'An academic year with this name already exists.']);
+        }
+
+
         // default status true
         $validated['status'] = true;
 
@@ -76,18 +85,40 @@ class AcademicYearController extends Controller
             'end_date'    => 'required|date|after_or_equal:start_date',
         ]);
 
+                // Check for duplicate academic year names, excluding the current academic year being updated
+        $existingAcademicYear = AcademicYear::where('name', $validated['name'])
+                                            ->where('id', '!=', $academicYear->id) // Exclude the current academic year
+                                            ->first();
+
+        if ($existingAcademicYear) {
+            return redirect()->back()->withInput()->withErrors(['name' => 'Another academic year with this name already exists.']);
+        }
+
+
+
+
+
         $academicYear->update($validated);
 
         return redirect()->back()->with('success', 'Academic Year updated successfully.');
     }
 
+
     public function destroy($id)
     {
+        // Using route model binding for consistency and cleaner code
         $academicYear = AcademicYear::findOrFail($id);
-        $academicYear->delete();
 
+        // Optional: Add a check for related semesters before deleting
+        if ($academicYear->semesters()->count() > 0) {
+            return redirect()->back()->with('error', 'Cannot delete academic year because it has associated semesters.');
+        }
+        $academicYear->delete();
         return redirect()->back()->with('success', 'Academic Year deleted successfully.');
     }
+
+
+
 
     // ✅ STATUS UPDATE
     public function updateStatus(Request $request, $id)

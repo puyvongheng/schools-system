@@ -107,6 +107,7 @@
     import { useForm } from '@inertiajs/vue3'
     import axios from 'axios'
     import ImageUploader from '@/Pages/ImageUploader.vue'
+    import LocationForm from '@/Pages/Educational/UserInformation/LocationForm.vue'
     import { message } from 'ant-design-vue'
 
     const props = defineProps({
@@ -129,6 +130,7 @@
         profession: '',
         dob: null,
         avatar: null,
+    
         _method: 'PUT',
     })
 
@@ -150,6 +152,7 @@
             form.dob = userData.dob
             form.phone = userData.phone
             form.gender = userData.gender
+     
 
             // បង្ហាញរូបភាពចាស់
             avatarPreview.value = userData.avatar ? `/storage/${userData.avatar}` : null

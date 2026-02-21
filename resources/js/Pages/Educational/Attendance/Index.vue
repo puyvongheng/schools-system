@@ -1,20 +1,22 @@
 <template>
     <AuthenticatedLayout :header-title="$t('វត្តមានសិស្ស (Student Attendance)')">
-        <div class="attendance-page" :style="{ background: token.colorBgLayout }">
-            <div class="glow-orb orb-1" :style="{ background: isDarkMode ? 'rgba(59, 130, 246, 0.05)' : 'rgba(59, 130, 246, 0.1)' }"></div>
-            <div class="glow-orb orb-2" :style="{ background: isDarkMode ? 'rgba(139, 92, 246, 0.04)' : 'rgba(139, 92, 246, 0.08)' }"></div>
-
+  
             <div class="attendance-container">
                 <!-- TOP HEADER -->
-                <div class="main-header" data-aos="fade-down">
-                    <div class="header-left">
-                        <h1 class="font-moul text-2xl" :style="{ color: token.colorPrimary }">គ្រប់គ្រងវត្តមានសិស្ស</h1>
-                        <p :style="{ color: token.colorTextDescription }">តាមដាន និងកត់ត្រាវត្តមានប្រចាំមុខវិជ្ជា</p>
-                    </div>
-                    <div class="header-right">
-                        <a-date-picker v-model:value="form.date" format="YYYY-MM-DD" value-format="YYYY-MM-DD" class="modern-datepicker" @change="reload" />
-                    </div>
-                </div>
+          
+
+                      <a-page-header
+        title="គ្រប់គ្រងវត្តមានសិស្ស"
+        sub-title="តាមដាន និងកត់ត្រាវត្តមានប្រចាំមុខវិជ្ជា"
+      >
+        <template #extra>
+                                 <a-date-picker v-model:value="form.date" format="YYYY-MM-DD" value-format="YYYY-MM-DD" class="modern-datepicker" @change="reload" />
+
+        </template>
+      </a-page-header>
+
+
+
 
                 <!-- FILTERS -->
                 <div class="filter-card" data-aos="fade-up" :style="{ background: token.colorBgContainer, borderColor: token.colorBorderSecondary }">
@@ -44,7 +46,7 @@
                             <a-col :xs="24" :sm="12" :md="6">
                                 <a-form-item label="វេនសិក្សា">
                                     <a-select v-model:value="filters.shift_id" @change="reload" placeholder="គ្រប់វេន" allow-clear block>
-                                        <a-select-option v-for="s in shifts" :key="s.id" :value="s.id">{{ s.name_kh }}</a-select-option>
+                                        <a-select-option v-for="s in shifts" :key="s.id" :value="s.id">{{ s.name_kh || s.name }}</a-select-option>
                                     </a-select>
                                 </a-form-item>
                             </a-col>
@@ -60,6 +62,87 @@
                         </a-row>
                     </a-form>
                 </div>
+
+
+
+
+
+                
+                     <div class="mb-3 d-flex justify-content-between align-items-center">
+                            <div>
+                                <span style="font-family: 'Moul', sans-serif; color: #1890ff;">ឆ្នាំសិក្សា: </span>
+                                <span class="fw-bold">
+                                     {{
+                                            academicYears.find(
+                                            y => y.id === filters.academic_year_id
+                                            )?.name || '............'
+                                        }}
+                                    
+                                </span>
+                                <a-divider type="vertical" />
+
+
+                            <span style="font-family: 'Moul', sans-serif; color: #1890ff;">ឆមាស: </span>
+                                <span class="fw-bold">
+                                     {{
+                                            semesters.find(
+                                            y => y.id === filters.semester_id
+                                            )?.name || '............'
+                                        }}
+                                    
+                                </span>
+                                <a-divider type="vertical" />
+
+
+                                <span style="font-family: 'Moul', sans-serif; color: #1890ff;">ជំនាញ: </span>
+                                <span class="fw-bold">
+                                     {{
+                                            majors.find(
+                                            y => y.id === filters.major_id
+                                            )?.name || '............'
+                                        }}
+                                    
+                                </span>
+                                <a-divider type="vertical" />
+
+                                <span style="font-family: 'Moul', sans-serif; color: #1890ff;">វេនសិក្សា: </span>
+                                <span class="fw-bold">
+                                     {{
+                                            shifts.find(
+                                            y => y.id === filters.shift_id
+                                            )?.name_kh || '............'
+                                        }}
+                                    
+                                </span>
+                                <a-divider type="vertical" />
+
+                                <span style="font-family: 'Moul', sans-serif; color: #1890ff;">មុខវិជ្ជា: </span>
+                                <span class="fw-bold">
+                                     {{
+                                            subjects.find(
+                                            y => y.id === filters.subject_id
+                                            )?.name || '............'
+                                        }}
+                                    
+                                </span>
+                                <a-divider type="vertical" />
+
+
+
+                                
+
+                                
+
+
+                          
+
+                            </div>
+                            
+                        </div>
+
+
+
+
 
                 <!-- ATTENDANCE LIST -->
                 <div v-if="students.length > 0" class="list-card" data-aos="fade-up" :style="{ background: token.colorBgContainer, borderColor: token.colorBorderSecondary }">
@@ -101,10 +184,18 @@
                 </div>
 
                 <div v-else class="empty-state">
-                    <a-empty description="សូមជ្រើសរើសតម្រងដើម្បីមើលបញ្ជីឈ្មោះសិស្ស" />
+                    <a-empty>
+                        <template #description>
+                            <span v-if="!filters.academic_year_id || !filters.major_id">
+                                សូមជ្រើសរើស <strong>ឆ្នាំសិក្សា</strong> និង <strong>ជំនាញ</strong> ដើម្បីមើលបញ្ជីឈ្មោះសិស្ស
+                            </span>
+                            <span v-else>
+                                រកមិនឃើញសិស្សសម្រាប់លក្ខខណ្ឌដែលបានជ្រើស
+                            </span>
+                        </template>
+                    </a-empty>
                 </div>
             </div>
-        </div>
     </AuthenticatedLayout>
 </template>
 
@@ -136,7 +227,14 @@ const props = defineProps({
 const activeTab = ref('list')
 const attendanceData = ref([])
 
-const filters = reactive({ ...props.filters })
+const filters = reactive({
+    academic_year_id: props.filters.academic_year_id ?? null,
+    semester_id:      props.filters.semester_id      ?? null,
+    major_id:         props.filters.major_id         ?? null,
+    subject_id:       props.filters.subject_id       ?? null,
+    shift_id:         props.filters.shift_id         ?? null,
+    year_level:       props.filters.year_level       ?? null,
+})
 const form = reactive({
     date: props.filters.date || dayjs().format('YYYY-MM-DD')
 })
@@ -148,24 +246,60 @@ onMounted(() => {
 
 const initAttendanceData = () => {
     attendanceData.value = props.students.map(s => {
-        const existing = s.attendances && s.attendances.length > 0 ? s.attendances[0] : null
+        const enrollment = s.enrollments && s.enrollments.length > 0 ? s.enrollments[0] : null
+        const existing   = s.attendances && s.attendances.length > 0 ? s.attendances[0] : null
         return {
-            student_id: s.id,
-            code: s.code,
-            full_name_kh: s.user_information?.full_name_kh,
-            avatar: s.user_information?.avatar ? `/storage/${s.user_information.avatar}` : null,
-            status: existing ? existing.status : 'present',
-            remarks: existing ? existing.remarks : ''
+            student_id:            s.id,                            // display only
+            student_enrollment_id: enrollment?.id ?? null,          // sent to backend
+            code:             s.code,
+            full_name_kh:     s.user_information?.full_name_kh ?? '—',
+            avatar:           s.user_information?.avatar ? `/storage/${s.user_information.avatar}` : null,
+            status:           existing ? existing.status : 'present',
+            remarks:          existing ? existing.remarks : ''
         }
     })
 }
 
-watch(() => props.students, () => {
-    initAttendanceData()
-})
+// \u2500\u2500\u2500 Watchers \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
+// Deep watch: fires even if Inertia patches the same array reference
+watch(
+    () => props.students,
+    () => { initAttendanceData() },
+    { deep: true }
+)
 
-const reload = () => {
-    router.get(route('educational.attendance.index'), { ...filters, date: form.date }, { preserveState: true, preserveScroll: true })
+// Since preserveState:false resets component state, re-sync filters from server response
+watch(
+    () => props.filters,
+    (newFilters) => {
+        if (!newFilters) return
+        Object.assign(filters, {
+            academic_year_id: newFilters.academic_year_id ?? null,
+            semester_id:      newFilters.semester_id      ?? null,
+            major_id:         newFilters.major_id         ?? null,
+            subject_id:       newFilters.subject_id       ?? null,
+            shift_id:         newFilters.shift_id         ?? null,
+            year_level:       newFilters.year_level       ?? null,
+        })
+        // Keep form.date in sync too
+        if (newFilters.date && newFilters.date !== form.date) {
+            form.date = newFilters.date
+        }
+    },
+    { deep: true }
+)
+
+const reload = (options = {}) => {
+    router.get(
+        route('educational.attendance.index'),
+        { ...filters, date: form.date },
+        {
+            // Don't preserve state for date/subject changes — we need fresh attendance data
+            preserveState: false,
+            preserveScroll: true,
+            ...options,
+        }
+    )
 }
 
 const handleYearChange = () => {
@@ -201,47 +335,3 @@ const columns = [
 ]
 
 </script>
-
-<style scoped>
-.attendance-page { min-height: 100vh; padding: 40px; position: relative; overflow: hidden; transition: background 0.3s ease; }
-.glow-orb { position: absolute; border-radius: 50%; filter: blur(100px); z-index: 0; }
-.orb-1 { width: 400px; height: 400px; top: -100px; right: -100px; opacity: 0.5; }
-.orb-2 { width: 500px; height: 500px; bottom: -150px; left: -150px; opacity: 0.5; }
-
-.attendance-container { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; }
-.main-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
-
-.filter-card { padding: 25px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.03); margin-bottom: 30px; border: 1px solid; }
-.list-card { border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.03); border: 1px solid; overflow: hidden; }
-
-.list-header { padding: 20px 25px; border-bottom: 2px solid; display: flex; justify-content: space-between; align-items: center; }
-.count-badge { padding: 5px 15px; border-radius: 20px; font-weight: 700; font-size: 14px; }
-
-.student-info { display: flex; align-items: center; gap: 15px; }
-.name-wrap { display: flex; flex-direction: column; }
-.kh-name { font-weight: 700; }
-.code { font-size: 12px; margin-top: 2px; }
-
-.modern-datepicker { height: 45px; border-radius: 12px; width: 220px; }
-.premium-btn { border-radius: 12px; height: 40px; font-weight: 600; padding: 0 25px; }
-
-.minimal-input { border-radius: 8px; border: none; }
-
-.status-group { display: flex; gap: 4px; }
-:deep(.ant-radio-button-wrapper) { border-radius: 8px !important; border: 1px solid v-bind('token.colorBorderSecondary') !important; }
-:deep(.ant-radio-button-wrapper:not(:first-child)::before) { display: none; }
-
-.status-present :deep(&.ant-radio-button-wrapper-checked) { background: #10b981 !important; border-color: #10b981 !important; color: white !important; }
-.status-late :deep(&.ant-radio-button-wrapper-checked) { background: #f59e0b !important; border-color: #f59e0b !important; color: white !important; }
-.status-absent :deep(&.ant-radio-button-wrapper-checked) { background: #ef4444 !important; border-color: #ef4444 !important; color: white !important; }
-.status-excused :deep(&.ant-radio-button-wrapper-checked) { background: #3b82f6 !important; border-color: #3b82f6 !important; color: white !important; }
-
-.empty-state { margin-top: 100px; text-align: center; }
-.font-moul { font-family: 'Moul', serif; }
-
-@media (max-width: 768px) {
-    .attendance-page { padding: 20px; }
-    .main-header { flex-direction: column; align-items: flex-start; gap: 15px; }
-    .modern-datepicker { width: 100%; }
-}
-</style>

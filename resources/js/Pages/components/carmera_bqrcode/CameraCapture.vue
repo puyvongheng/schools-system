@@ -99,7 +99,7 @@
 </script>
 
 <template>
-    <a-modal :visible="props.visible" title="Take Photo" @cancel="handleClose" :footer="null" :closable="true"
+    <a-modal :open="props.visible" title="Take Photo" @cancel="handleClose" :footer="null" :closable="true"
         width="600px">
         <!-- Aspect Ratio -->
         <a-radio-group v-model:value="aspect" button-style="solid" style="width:100%; margin-bottom: 12px;">

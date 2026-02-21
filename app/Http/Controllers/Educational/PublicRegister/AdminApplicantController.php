@@ -1,0 +1,370 @@
+<?php
+
+namespace App\Http\Controllers\Educational\PublicRegister;
+
+use App\Http\Controllers\Controller;
+use App\Models\Educational\PublicRegister\Applicant;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Illuminate\Support\Facades\DB;
+
+use App\Models\Educational\{
+    Student,
+    AcademicYear,
+    MajorPricing,
+    StudentRegister,
+    StudentEducation,
+    StudentDocument,
+    Major,
+    DegreeLevel,
+    StudyShift,
+    StudentEnrollment,
+    StudentPayment,
+};
+use App\Models\{Address, UserInformation};
+use Illuminate\Support\Facades\Storage;
+use App\Helpers\FileHelper;
+use Illuminate\Database\Eloquent\Builder;
+
+class AdminApplicantController extends Controller
+{
+    private function applyFilters(Builder $query, Request $request)
+    {
+        $query->when($request->filled('search'), function ($q) use ($request) {
+            $search = $request->search;
+            $q->where(function ($subQ) use ($search) {
+                $subQ->where('full_name_kh', 'like', "%{$search}%")
+                    ->orWhere('full_name_en', 'like', "%{$search}%")
+                    ->orWhere('app_no', 'like', "%{$search}%")
+                    ->orWhereHas('user', fn($u) => $u->where('email', 'like', "%{$search}%"))
+                    ->orWhereHas('details', function ($d) use ($search) {
+                        $d->where('father_phone', 'like', "%{$search}%")
+                          ->orWhere('mother_phone', 'like', "%{$search}%");
+                    });
+            });
+        });
+
+        $query->when($request->status, function ($q, $status) {
+            $statuses = is_array($status) ? $status : [$status];
+            $q->whereIn('status', $statuses);
+        });
+
+        $query->when($request->program_id, fn($q, $v) => $q->where('major_degree_level_id', $v));
+        $query->when($request->shift_id, fn($q, $v) => $q->where('shift_id', $v));
+
+        $allowedSorts = ['id', 'created_at', 'updated_at', 'app_no', 'status'];
+
+        if ($request->filled('sort_field') && in_array($request->sort_field, $allowedSorts)) {
+            $direction = $request->sort_order === 'ascend' ? 'asc' : 'desc';
+            if ($request->sort_order) {
+                $query->orderBy($request->sort_field, $direction);
+            }
+        } else {
+            $query->orderBy('created_at', 'desc');
+        }
+    }
+
+    public function index(Request $request)
+    {
+        $query = Applicant::query()->with([
+            'majorDegreeLevel:id,major_id,degree_level_id',
+            'majorDegreeLevel.major:id,name',
+            'majorDegreeLevel.degreeLevel:id,name',
+            'shift:id,name_en',
+            'user:id,email',
+        ]);
+
+        if ($request->filled('details')) {
+            $query->with('details');
+        }
+
+        $this->applyFilters($query, $request);
+
+        $applicants = $query
+            ->paginate($request->per_page ?? 10)
+            ->withQueryString();
+
+        $dropdowns = [
+            'academicYears' => AcademicYear::orderBy('name')->get(['id', 'name', 'generations']),
+            'majors'        => Major::orderBy('name')->get(['id', 'name']),
+            'degreeLevels'  => DegreeLevel::orderBy('name')->get(['id', 'name']),
+            'shifts'        => StudyShift::orderBy('name_en')->get(['id', 'name_kh as name']),
+        ];
+
+        return Inertia::render('Educational/Admin/ApplicantList', [
+            'applicants' => $applicants,
+            'dropdowns'  => $dropdowns,
+            'filters'    => $request->only([
+                'search', 'status', 'program_id', 'shift_id', 'sort_field', 'sort_order',
+            ]),
+        ]);
+    }
+
+    public function show($id)
+    {
+        $applicant = Applicant::with([
+            'details',
+            'payment',
+            'user',
+            'majorDegreeLevel.major',
+            'majorDegreeLevel.degreeLevel',
+            'shift',
+        ])->findOrFail($id);
+
+        return Inertia::render('Educational/Admin/ApplicantDetail', [
+            'applicant' => $applicant,
+        ]);
+    }
+
+    public function updateStatus(Request $request, $id)
+    {
+        $request->validate([
+            'status' => 'required|in:verified,rejected,admitted,pending',
+            'note'   => 'nullable|string|max:500',
+        ]);
+
+        $applicant = Applicant::with(['details', 'user'])->findOrFail($id);
+
+        try {
+            return DB::transaction(function () use ($request, $applicant) {
+
+                if ($request->status === 'verified' && $applicant->status !== ' ') {
+
+                    // Decrement available seats
+                    if ($applicant->major_pricing_id) {
+                        $pricing = MajorPricing::lockForUpdate()->find($applicant->major_pricing_id);
+
+                        if ($pricing) {
+                            if ($pricing->max_students <= 0) {
+                                throw new \Exception('No seats left for this program.');
+                            }
+                            $pricing->decrement('max_students');
+                        }
+                    }
+
+                    $academicYear = AcademicYear::currentYear();
+                    if (!$academicYear) {
+                        throw new \Exception('No active academic year configured.');
+                    }
+
+                    $avatar = FileHelper::copyToStudent($applicant->photo, 'avatars');
+
+                    $userInfo = UserInformation::updateOrCreate(
+                        ['user_id' => $applicant->user_id],
+                        [
+                            'first_name'       => $applicant->first_name,
+                            'last_name'        => $applicant->last_name,
+                            'latin_first_name' => $applicant->latin_first_name,
+                            'latin_last_name'  => $applicant->latin_last_name,
+                            'gender'           => $applicant->gender,
+                            'dob'              => $applicant->dob,
+                            'profession'       => $applicant->job,
+                            'phone'            => $applicant->phone,
+                            'avatar'           => $avatar,
+                        ]
+                    );
+
+                    $birthAddress = Address::updateOrCreate(
+                        ['id' => $userInfo->birth_address_id],
+                        [
+                            'address_line1' => $applicant->details->pob_address_detail,
+                            'village'       => $applicant->details->pob_village,
+                            'commune'       => $applicant->details->pob_commune,
+                            'district'      => $applicant->details->pob_district,
+                            'province'      => $applicant->details->pob_province,
+                            'country'       => 'Cambodia',
+                        ]
+                    );
+
+                    $currentAddress = Address::updateOrCreate(
+                        ['id' => $userInfo->current_address_id],
+                        [
+                            'address_line1' => $applicant->details->current_address_detail,
+                            'village'       => $applicant->details->current_village,
+                            'commune'       => $applicant->details->current_commune,
+                            'district'      => $applicant->details->current_district,
+                            'province'      => $applicant->details->current_province,
+                            'country'       => 'Cambodia',
+                        ]
+                    );
+
+                    $userInfo->update([
+                        'birth_address_id'   => $birthAddress->id,
+                        'current_address_id' => $currentAddress->id,
+                    ]);
+
+                    $student = Student::updateOrCreate(
+                        ['code' => $applicant->app_no],
+                        [
+                            'user_information_id' => $userInfo->id,
+                            'academic_year_id'    => $academicYear->id,
+                            'status'              => 'active',
+                        ]
+                    );
+
+                    if ($applicant->major_pricing_id) {
+                        $studentEnrollment = StudentEnrollment::firstOrCreate(
+                            [
+                                'student_id'       => $student->id,
+                                'academic_year_id' => $academicYear->id,
+                            ],
+                            [
+                                'year_level'            => 1,
+                                'major_id'              => $applicant->major_id,
+                                'major_degree_level_id' => $applicant->major_degree_level_id,
+                                'major_pricing_id'      => $applicant->major_pricing_id,
+                                'shift_id'              => $applicant->shift_id,
+                                'generation_id'         => $academicYear->id,
+                                'enrolled_at'           => now(),
+                            ]
+                        );
+
+                        $pricing      = MajorPricing::find($applicant->major_pricing_id);
+                        $tuition_fee  = $pricing?->tuition_fee ?? 0;
+                        $discountType = $pricing?->discount_type ?? null;
+                        $discountVal  = $pricing?->discount_value ?? 0;
+
+                        if ($discountType === 'fixed') {
+                            $tuition_fee -= $discountVal;
+                        } elseif ($discountType === 'percent') {
+                            $tuition_fee -= ($tuition_fee * $discountVal / 100);
+                        }
+
+                        StudentRegister::firstOrCreate(
+                            [
+                                'student_id'            => $student->id,
+                                'student_enrollment_id' => $studentEnrollment->id,
+                                'major_pricing_id'      => $applicant->major_pricing_id,
+                            ],
+                            [
+                                'tuition_fee' => $tuition_fee,
+                                'status'      => 'registered',
+                            ]
+                        );
+                    }
+
+                    if ($applicant->details) {
+                        StudentEducation::updateOrCreate(
+                            ['student_id' => $student->id],
+                            [
+                                'high_school_name' => $applicant->details->high_school_name,
+                                'high_school_year' => $applicant->details->high_school_year,
+                                'diploma_no'       => $applicant->details->diploma_no,
+                                'diploma_grade'    => $applicant->details->diploma_grade,
+                            ]
+                        );
+
+                        $identityCardPhoto = FileHelper::copyToStudent(
+                            $applicant->details->identity_card_photo,
+                            'students/identity_cards'
+                        );
+                        $diplomaImage = FileHelper::copyToStudent(
+                            $applicant->details->high_school_diploma_image,
+                            'students/diplomas'
+                        );
+
+                        StudentDocument::updateOrCreate(
+                            ['student_id' => $student->id],
+                            [
+                                'identity_card_no'          => $applicant->details->identity_card_no,
+                                'identity_card_photo'       => $identityCardPhoto,
+                                'high_school_diploma_image' => $diplomaImage,
+                            ]
+                        );
+
+                        // Dad
+                        if ($applicant->details->father_first_name) {
+                            $dadInfo = UserInformation::updateOrCreate([
+                                'first_name' => $applicant->details->father_first_name,
+                                'last_name'  => $applicant->details->father_last_name,
+                                'profession' => $applicant->job,
+                                'phone'      => $applicant->details->father_phone,
+                                'gender'     => 'male',
+                            ]);
+                            $userInfo->update(['dad_user_information_id' => $dadInfo->id]);
+                        }
+
+                        // Mom
+                        if ($applicant->details->mother_first_name) {
+                            $momInfo = UserInformation::updateOrCreate([
+                                'first_name' => $applicant->details->mother_first_name,
+                                'last_name'  => $applicant->details->mother_last_name,
+                                'profession' => $applicant->mother_job,
+                                'phone'      => $applicant->details->mother_phone,
+                                'gender'     => 'female',
+                            ]);
+                            $userInfo->update(['mom_user_information_id' => $momInfo->id]);
+                        }
+                    }
+
+                    if ($applicant->payment?->receipt_image) {
+                        Storage::disk('public')->delete($applicant->payment->receipt_image);
+                    }
+                    optional($applicant->payment)->delete();
+                    optional($applicant->details)->delete();
+                    $applicant->delete();
+
+                    return redirect()
+                        ->route('admin.applicants.index')
+                        ->with('success', 'Applicant has been verified and moved to Student list successfully.');
+
+                } else {
+                    $applicant->update([
+                        'status' => $request->status,
+                        'note'   => $request->note ?? $applicant->note,
+                    ]);
+
+                    return redirect()->back()
+                        ->with('success', 'Status updated to ' . strtoupper($request->status));
+                }
+            });
+
+        } catch (\Exception $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
+    }
+
+    public function destroy($id)
+    {
+        $applicant = Applicant::with('details', 'user')->findOrFail($id);
+
+        if ($applicant->status !== 'rejected') {
+            return redirect()->back()->with('error', 'Only rejected applicants can be deleted.');
+        }
+
+        DB::transaction(function () use ($applicant) {
+            if ($applicant->photo) {
+                Storage::disk('public')->delete($applicant->photo);
+            }
+
+            if ($applicant->details) {
+                foreach (['identity_card_photo', 'high_school_diploma_image'] as $field) {
+                    if ($applicant->details->$field) {
+                        Storage::disk('public')->delete($applicant->details->$field);
+                    }
+                }
+            }
+
+            if ($applicant->payment?->receipt_image) {
+                Storage::disk('public')->delete($applicant->payment->receipt_image);
+            }
+
+            if ($applicant->user) {
+                $hasUserInformation = $applicant->user->userInformation !== null;
+                $hasStudent         = $applicant->user->student !== null;
+                $hasTeacher         = $applicant->user->teacher !== null;
+
+                if (!$hasUserInformation && !$hasStudent && !$hasTeacher) {
+                    $applicant->user->delete();
+                }
+            }
+
+            optional($applicant->details)->delete();
+            $applicant->delete();
+        });
+
+        return redirect()
+            ->route('admin.applicants.index')
+            ->with('success', 'Rejected applicant deleted successfully.');
+    }
+}

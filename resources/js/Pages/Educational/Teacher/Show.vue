@@ -26,7 +26,7 @@
                         <a-tab-pane key="info" tab="ព័ត៌មានទូទៅ">
                             <a-typography>
                                 <a-typography-paragraph>
-                                    <strong>កូដគ្រូ:</strong> {{ teacher.code }}
+                                    <strong>កូដគ្រូ:</strong> {{ teacher.code || '................' }}
                                 </a-typography-paragraph>
 
                                 <a-typography-paragraph>
@@ -38,19 +38,68 @@
 
                                 <a-typography-paragraph>
                                     <strong>ឈ្មោះពេញ:</strong>
-                                    {{ teacher.user_information?.full_name ?? '-' }}
+                                    {{ teacher.user_information?.full_name || '................' }}
+                                </a-typography-paragraph>
+
+                                <a-typography-paragraph>
+                                    <strong>ឈ្មោះពេញ (អង់គ្លេស):</strong>
+                                    {{ teacher.user_information?.full_latin_name || '................' }}
                                 </a-typography-paragraph>
 
                                 <a-typography-paragraph>
                                     <strong>ភេទ:</strong>
-                                    {{ getGenderLabel(teacher.user_information?.gender) }}
+                                    {{ getGenderLabel(teacher.user_information?.gender || '................') }}
                                 </a-typography-paragraph>
 
                                 <a-typography-paragraph>
-                                    <strong>លេខទូរស័ព្ទ:</strong>
-                                    {{ teacher.user_information?.phone ?? '-' }}
+                                    <strong>ថ្ងៃខែឆ្នាំកំណើត:</strong>
+                                    {{ teacher.user_information?.dob || '................'}}
                                 </a-typography-paragraph>
+
+                                <a-typography-paragraph>
+                                    <strong>មុខរបរ:</strong>
+                                    {{ teacher.user_information?.profession || '................'}}
+                                </a-typography-paragraph>
+                       
+
+
+                              <p><b>email :</b> <a-typography-text :copyable="{ tooltip: true }">    {{ teacher.user_information?.user?.email || '................' }}</a-typography-text></p>
+
+                       
+
+                                <p><b>ទូរស័ព្ទ :</b> <a-typography-text :copyable="{ tooltip: true }">    {{ teacher.user_information?.phone || '................' }}</a-typography-text></p>
+
+
+
+
+
+
+  
+        <a-typography-paragraph>
+            <!-- You can combine parts of the address for a more readable line -->
+            <strong>អាសយដ្ឋានពេញលេញ:</strong>
+            {{ (teacher.user_information?.current_address.address_line1) }}
+
+                        <BtnEdit  @click="openAddressForm(teacher.user_information?.current_address?.id)"/>
+
+        </a-typography-paragraph>
+
+
+  
+        <a-typography-paragraph>
+            <strong>អាសយដ្ឋានពេញលេញ:</strong>
+            {{ (teacher.user_information?.birth_address.address_line1) }}
+
+            <BtnEdit  @click="openAddressForm(teacher.user_information?.birth_address?.id)"/>
+        </a-typography-paragraph>
+        
+
+
+
+                
                             </a-typography>
+
+                            <!-- <pre>{{ teacher }}</pre> -->
                         </a-tab-pane>
 
                         <!-- SUBJECTS -->
@@ -63,7 +112,7 @@
 
                             <div v-if="teacher.subjects?.length" class="flex flex-wrap gap-2">
                                 <a-tag v-for="sub in teacher.subjects" :key="sub.id" color="cyan">
-                                    {{ sub.name }}
+                                    {{ sub.name || '................' }}
                                 </a-tag>
                             </div>
 
@@ -110,11 +159,20 @@
 
         <TeacherTeachingForm :teacher-id="teacher.id" />
 
+        <a-drawer v-model:open="showAddressForm" width="520">
+            {{ addressId }}
+
+            <AddressForm v-if="addressId" :id="addressId" />
+        </a-drawer>
+
+
 
     </AuthenticatedLayout>
 </template>
 
 <script setup>
+
+
     import TeacherTeachingForm
         from '@/Pages/Educational/Teacher/TeacherTeachingForm.vue'
 
@@ -129,6 +187,20 @@
         teacher: Object,
 
     })
+
+    import AddressForm from '@/Pages/Educational/UserInformation/AddressForm.vue'
+
+    const showAddressForm = ref(false)
+    const addressId = ref(null)
+
+    const openAddressForm = (id) => {
+        addressId.value = id
+        showAddressForm.value = true
+    }
+    const closeAddressForm = () => {
+        showAddressForm.value = false
+    }
+    
 
 
 
@@ -194,6 +266,9 @@
         { title: 'ចាប់ពី', dataIndex: 'start_time' },
         { title: 'ដល់', dataIndex: 'end_time' },
     ]
+
+
+
 
 
 

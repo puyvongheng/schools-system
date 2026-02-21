@@ -1,5 +1,5 @@
 <template>
-    <a-form-item :label="label">
+    <a-form-item :label="label" :validate-status="error ? 'error' : ''" :help="error">
         <a-input v-model:value="model" :placeholder="placeholder" :type="inputType" :disabled="disabled" />
     </a-form-item>
 </template>
@@ -18,7 +18,8 @@
         disabled: {
             type: Boolean,
             default: false
-        }
+        },
+        error: String
     })
 
     const emit = defineEmits(['update:modelValue'])

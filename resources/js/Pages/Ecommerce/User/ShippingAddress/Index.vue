@@ -130,7 +130,7 @@
         PlusOutlined, EditOutlined, DeleteOutlined,
         EnvironmentOutlined, PhoneOutlined, LeftOutlined
     } from '@ant-design/icons-vue';
-    import AuthenticatedLayout from '@/Pages/Ecommerce/layout.vue';
+    import AuthenticatedLayout from '@/Pages/Ecommerce/layout/Index.vue';
     import { ref, reactive, onMounted } from "vue";
     import axios from "axios";
 

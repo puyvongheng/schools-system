@@ -118,6 +118,8 @@ class ScoreController extends Controller
 
                 ->select([
                     'se.id as enrollment_id',
+                    's.id as student_id', // Add this
+
                     's.code',
                     'ui.latin_first_name',
                     'ui.latin_last_name',
@@ -139,6 +141,8 @@ class ScoreController extends Controller
                     $stScores = $scores->get($e->enrollment_id, collect());
 
                     $row = [
+                         'id'            => $e->student_id, // ✅ use student_id
+
                         'enrollment_id' => $e->enrollment_id,
                         'code'          => $e->code,
                         'name'          => "{$e->latin_last_name} {$e->latin_first_name}",

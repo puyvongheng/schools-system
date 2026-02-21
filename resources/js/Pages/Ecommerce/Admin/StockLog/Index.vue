@@ -122,21 +122,31 @@ const handlePageChange = (page) => {
             </div>
 
             <div v-else>
-                <div class="flex justify-between items-center mb-6">
-                    <div>
-                        <h1 class="fs-4 fw-bold mb-0">Stock Inventory Logs</h1>
-                        <p class="text-secondary small">Real-time history of all stock movements.</p>
-                    </div>
-                    
+            
+
+
+                
+     <a-page-header
+        title=" Stock"
+        sub-title="Real-time history of all stock movements"
+        style="padding: 0 0 24px 0;"
+      >
+        <template #extra>
+          <a-space>
+     
+
                     <a-input-search
                         v-model:value="search"
                         placeholder="Search product or reason..."
                         style="width: 300px"
                         @input="handleSearch"
                     />
-                </div>
+    
+          </a-space>
+        </template>
+        </a-page-header>
 
-                <a-card class="border-0 shadow-sm rounded-4 overflow-hidden">
+
                     <a-table 
                         :dataSource="logs.data" 
                         :columns="columns" 
@@ -206,37 +216,8 @@ const handlePageChange = (page) => {
                             show-less-items
                         />
                     </div>
-                </a-card>
             </div>
         </div>
     </AuthenticatedLayout>
 </template>
 
-<style scoped>
-.page-container {
-    max-width: 1400px;
-    margin: 0 auto;
-}
-
-.shop-choice-card {
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    cursor: pointer;
-}
-.shop-choice-card:hover {
-    transform: translateY(-8px);
-    box-shadow: 0 12px 24px rgba(0,0,0,0.1) !important;
-}
-.shop-avatar {
-    background: #f0f2f5;
-    border: 4px solid white;
-}
-
-:deep(.ant-table-thead > tr > th) {
-    background: #fafafa;
-    font-weight: 600;
-}
-
-.text-xs {
-    font-size: 0.75rem;
-}
-</style>

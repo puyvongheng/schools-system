@@ -188,7 +188,7 @@
 </template>
 
 <script setup>
-    import AuthenticatedLayout from '@/Pages/Ecommerce/layout.vue'
+    import AuthenticatedLayout from '@/Pages/Ecommerce/layout/Index.vue'
     import { ref, computed, onMounted, reactive } from "vue";
     import { notification, theme } from "ant-design-vue";
     import axios from "axios";

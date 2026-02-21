@@ -1,110 +1,260 @@
 <template>
     <AuthenticatedLayout :header-title="`គ្រប់គ្រងជាន់នៃអគារ៖ ${building.name}`">
-        <div class="floor-page">
-            <div class="page-header">
-                <div class="header-info">
-                    <h1 class="font-moul title">បញ្ជីជាន់ (Floor List)</h1>
-                    <p class="subtitle">អគារ៖ {{ building.name }} | លេខសម្គាល់៖ #{{ building.id }}</p>
-                </div>
-                <div class="header-actions">
-                    <a-button type="default" @click="() => router.visit('/educational/room-management/buildings')" class="back-btn">
+
+        <!-- Breadcrumb -->
+        <a-breadcrumb class="mb-3">
+            <a-breadcrumb-item>
+                <a @click="router.visit('/dashboard')" style="cursor: pointer;">
+                    <HomeOutlined /> ទំព័រដើម
+                </a>
+            </a-breadcrumb-item>
+            <a-breadcrumb-item>Educational</a-breadcrumb-item>
+            <a-breadcrumb-item>
+                <a @click="router.visit('/educational/room-management/buildings')" style="cursor: pointer;">
+                    Room Management
+                </a>
+            </a-breadcrumb-item>
+            <a-breadcrumb-item>
+                <a @click="router.visit('/educational/room-management/buildings')" style="cursor: pointer;">
+                    Buildings
+                </a>
+            </a-breadcrumb-item>
+            <a-breadcrumb-item>{{ building.name }}</a-breadcrumb-item>
+            <a-breadcrumb-item>Floors</a-breadcrumb-item>
+        </a-breadcrumb>
+
+        <!-- Page Header -->
+        <a-page-header style="padding: 0 0 16px 0; border-bottom: 1px solid #f0f0f0;" class="mb-4">
+            <template #title>
+                <span class="font-moul" style="font-size: 20px; color: #1e3a8a;">បញ្ជីជាន់ (Floor List)</span>
+            </template>
+            <template #subTitle>
+                <span style="color: #64748b;">
+                    អគារ៖ <strong>{{ building.name }}</strong> | លេខសម្គាល់៖ #{{ building.id }}
+                </span>
+            </template>
+            <template #extra>
+                <a-space>
+                    <a-button @click="() => router.visit('/educational/room-management/buildings')">
                         <template #icon><ArrowLeftOutlined /></template>
                         ត្រឡប់ក្រោយ
                     </a-button>
-                    <a-button type="primary" @click="openCreate" class="add-btn">
+                    <a-button type="primary" @click="openCreate">
                         <template #icon><PlusOutlined /></template>
                         បន្ថែមជាន់ថ្មី
                     </a-button>
-                </div>
-            </div>
+                </a-space>
+            </template>
+        </a-page-header>
 
-            <!-- Floor Grid -->
-            <div v-if="floors.length > 0" class="floors-container">
-                <div v-for="f in sortedFloors" :key="f.id" class="floor-row">
-                    <div class="floor-visual">
-                        <div class="floor-stack-icon" :style="{ opacity: 0.1 + (f.floor_number * 0.1) }">
-                            <BuildOutlined />
-                        </div>
-                        <div class="floor-id-badge">F{{ f.floor_number }}</div>
-                    </div>
-                    
-                    <div class="floor-content">
-                        <div class="floor-main">
-                            <h3 class="floor-name">{{ f.name }}</h3>
-                            <div class="floor-meta">
-                                <span class="meta-tag"><TableOutlined /> Grid: {{ f.width }} × {{ f.height }}</span>
-                                <span class="meta-tag" v-if="f.description">{{ f.description }}</span>
+        <!-- Stats Row -->
+        <a-row :gutter="[16, 16]" class="mb-4">
+            <a-col :xs="24" :sm="8">
+                <a-card :bordered="false">
+                    <a-statistic
+                        title="Total Floors"
+                        :value="floors.length"
+                    >
+                        <template #prefix><BuildOutlined style="margin-right: 6px;" /></template>
+                    </a-statistic>
+                </a-card>
+            </a-col>
+            <a-col :xs="24" :sm="8">
+                <a-card :bordered="false">
+                    <a-statistic
+                        title="Total Rooms"
+                        :value="totalRooms"
+                    >
+                        <template #prefix><AppstoreOutlined style="margin-right: 6px;" /></template>
+                    </a-statistic>
+                </a-card>
+            </a-col>
+            <a-col :xs="24" :sm="8">
+                <a-card :bordered="false">
+                    <a-statistic
+                        title="Max Grid Size"
+                        :value="maxGrid"
+                    >
+                        <template #prefix><TableOutlined style="margin-right: 6px;" /></template>
+                    </a-statistic>
+                </a-card>
+            </a-col>
+        </a-row>
+
+        <!-- Floors Table -->
+        <a-card :bordered="false" style="border-radius: 16px;">
+            <a-table
+                :data-source="sortedFloors"
+                :columns="columns"
+                row-key="id"
+                size="middle"
+                bordered
+                :scroll="{ x: 'max-content' }"
+                :pagination="{ pageSize: 15, showSizeChanger: true, pageSizeOptions: ['10', '15', '25', '50'] }"
+            >
+                <template #bodyCell="{ column, record }">
+
+                    <!-- Floor # Badge + Name -->
+                    <template v-if="column.key === 'name'">
+                        <a-space align="center">
+                            <a-badge
+                                :count="`F${record.floor_number}`"
+                                :number-style="{ backgroundColor: '#2563eb', fontSize: '11px', fontWeight: 700 }"
+                            />
+                            <div>
+                                <a-typography-text strong style="font-size: 15px;">
+                                    {{ record.name }}
+                                </a-typography-text>
                             </div>
-                        </div>
+                        </a-space>
+                    </template>
 
-                        <div class="floor-stats">
-                            <div class="stat-box">
-                                <span class="stat-val">{{ f.rooms_count }}</span>
-                                <span class="stat-lab">Rooms</span>
-                            </div>
-                        </div>
+                    <!-- Floor Number -->
+                    <template v-else-if="column.key === 'floor_number'">
+                        <a-tag color="blue">{{ record.floor_number }}</a-tag>
+                    </template>
 
-                        <div class="floor-actions">
+                    <!-- Grid Size -->
+                    <template v-else-if="column.key === 'grid'">
+                        <a-tag color="geekblue">
+                            <TableOutlined /> {{ record.width }} × {{ record.height }}
+                        </a-tag>
+                    </template>
+
+                    <!-- Rooms Count -->
+                    <template v-else-if="column.key === 'rooms_count'">
+                        <a-badge
+                            :count="record.rooms_count ?? 0"
+                            :number-style="{ backgroundColor: record.rooms_count > 0 ? '#52c41a' : '#d9d9d9', color: record.rooms_count > 0 ? '#fff' : '#666' }"
+                            show-zero
+                        />
+                    </template>
+
+                    <!-- Description -->
+                    <template v-else-if="column.key === 'description'">
+                        <a-typography-paragraph
+                            v-if="record.description"
+                            :ellipsis="{ rows: 2, tooltip: record.description }"
+                            style="margin: 0; font-size: 13px; color: #64748b; max-width: 240px;"
+                        >
+                            {{ record.description }}
+                        </a-typography-paragraph>
+                        <span v-else style="color: #cbd5e1;">—</span>
+                    </template>
+
+                    <!-- Actions -->
+                    <template v-else-if="column.key === 'actions'">
+                        <a-space wrap size="small">
                             <a-tooltip title="គ្រប់គ្រងបន្ទប់">
-                                <a-button type="primary" shape="circle" @click="viewRooms(f.id)">
+                                <a-button type="primary" size="small" @click="viewRooms(record.id)">
                                     <template #icon><AppstoreOutlined /></template>
                                 </a-button>
                             </a-tooltip>
+
                             <a-tooltip title="កែសម្រួល">
-                                <a-button type="default" shape="circle" @click="openEdit(f)">
+                                <a-button size="small" @click="openEdit(record)">
                                     <template #icon><EditOutlined /></template>
                                 </a-button>
                             </a-tooltip>
-                            <a-popconfirm title="តើអ្នកពិតជាចង់លុបជាន់នេះមែនទេ?" @confirm="destroy(f.id)">
-                                <a-button type="text" danger shape="circle">
+
+                            <a-popconfirm
+                                title="តើអ្នកពិតជាចង់លុបជាន់នេះមែនទេ?"
+                                ok-text="លុបចេញ"
+                                ok-type="danger"
+                                cancel-text="បោះបង់"
+                                @confirm="destroy(record.id)"
+                            >
+                                <a-button type="primary" danger size="small">
                                     <template #icon><DeleteOutlined /></template>
                                 </a-button>
                             </a-popconfirm>
-                        </div>
-                    </div>
-                </div>
-            </div>
+                        </a-space>
+                    </template>
 
-            <div v-else class="empty-state">
-                <a-empty description="មិនទាន់មានជាន់នៅឡើយទេ" />
-                <a-button type="primary" @click="openCreate" class="mt-4">បង្កើតជាន់ដំបូង</a-button>
-            </div>
+                </template>
 
-            <!-- Modal -->
-            <a-modal v-model:open="modalOpen" :title="isEdit ? 'កែសម្រួលជាន់' : 'បន្ថែមជាន់ថ្មី'" @ok="submit" :confirmLoading="form.processing">
-                <a-form layout="vertical">
-                    <a-row :gutter="16">
-                        <a-col :span="16">
-                            <a-form-item label="ឈ្មោះជាន់ (Floor Name)" required>
-                                <a-input v-model:value="form.name" placeholder="ឧទាហរណ៍៖ ជាន់ទី ១" />
-                            </a-form-item>
-                        </a-col>
-                        <a-col :span="8">
-                            <a-form-item label="លេខជាន់ (Floor #)" required>
-                                <a-input-number v-model:value="form.floor_number" class="w-full" />
-                            </a-form-item>
-                        </a-col>
-                    </a-row>
+                <!-- Empty State -->
+                <template #emptyText>
+                    <a-empty description="មិនទាន់មានជាន់នៅឡើយទេ">
+                        <template #image>
+                            <BuildOutlined style="font-size: 64px; color: #cbd5e1;" />
+                        </template>
+                        <a-button type="primary" @click="openCreate">
+                            <template #icon><PlusOutlined /></template>
+                            បង្កើតជាន់ដំបូង
+                        </a-button>
+                    </a-empty>
+                </template>
+            </a-table>
+        </a-card>
 
-                    <a-row :gutter="16">
-                        <a-col :span="12">
-                            <a-form-item label="ទទឹងក្រឡា (Grid Width)" required>
-                                <a-input-number v-model:value="form.width" :min="2" :max="50" class="w-full" />
-                            </a-form-item>
-                        </a-col>
-                        <a-col :span="12">
-                            <a-form-item label="កម្ពស់ក្រឡា (Grid Height)" required>
-                                <a-input-number v-model:value="form.height" :min="2" :max="50" class="w-full" />
-                            </a-form-item>
-                        </a-col>
-                    </a-row>
+        <!-- Create / Edit Modal -->
+        <a-modal
+            v-model:open="modalOpen"
+            :title="isEdit ? 'កែសម្រួលជាន់' : 'បន្ថែមជាន់ថ្មី'"
+            ok-text="រក្សាទុក"
+            cancel-text="បោះបង់"
+            :confirm-loading="form.processing"
+            @ok="submit"
+        >
+            <a-form layout="vertical" class="mt-3">
+                <a-row :gutter="16">
+                    <a-col :span="16">
+                        <a-form-item label="ឈ្មោះជាន់ (Floor Name)" required>
+                            <a-input
+                                v-model:value="form.name"
+                                placeholder="ឧទាហរណ៍៖ ជាន់ទី ១"
+                                allow-clear
+                            />
+                        </a-form-item>
+                    </a-col>
+                    <a-col :span="8">
+                        <a-form-item label="លេខជាន់ (Floor #)" required>
+                            <a-input-number
+                                v-model:value="form.floor_number"
+                                style="width: 100%;"
+                                :min="0"
+                                :max="99"
+                            />
+                        </a-form-item>
+                    </a-col>
+                </a-row>
 
-                    <a-form-item label="ការពិពណ៌នា">
-                        <a-textarea v-model:value="form.description" :rows="3" />
-                    </a-form-item>
-                </a-form>
-            </a-modal>
-        </div>
+                <a-row :gutter="16">
+                    <a-col :span="12">
+                        <a-form-item label="ទទឹងក្រឡា (Grid Width)" required>
+                            <a-input-number
+                                v-model:value="form.width"
+                                :min="2"
+                                :max="50"
+                                style="width: 100%;"
+                            />
+                        </a-form-item>
+                    </a-col>
+                    <a-col :span="12">
+                        <a-form-item label="កម្ពស់ក្រឡា (Grid Height)" required>
+                            <a-input-number
+                                v-model:value="form.height"
+                                :min="2"
+                                :max="50"
+                                style="width: 100%;"
+                            />
+                        </a-form-item>
+                    </a-col>
+                </a-row>
+
+                <a-form-item label="ការពិពណ៌នា (Description)">
+                    <a-textarea
+                        v-model:value="form.description"
+                        :rows="3"
+                        placeholder="ព័ត៌មានបន្ថែម..."
+                        show-count
+                        :maxlength="500"
+                    />
+                </a-form-item>
+            </a-form>
+        </a-modal>
+
     </AuthenticatedLayout>
 </template>
 
@@ -113,8 +263,9 @@ import { ref, computed } from 'vue'
 import { useForm, router } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import { message } from 'ant-design-vue'
-import { 
-    PlusOutlined, 
+import {
+    PlusOutlined,
+    HomeOutlined,
     ArrowLeftOutlined,
     BuildOutlined,
     EditOutlined,
@@ -128,38 +279,94 @@ const props = defineProps({
     floors: Array
 })
 
+// Sorted: highest floor number first
 const sortedFloors = computed(() => [...props.floors].sort((a, b) => b.floor_number - a.floor_number))
 
+const totalRooms = computed(() => props.floors.reduce((acc, f) => acc + (f.rooms_count || 0), 0))
+const maxGrid    = computed(() => {
+    if (!props.floors.length) return '—'
+    const f = props.floors.reduce((max, cur) => (cur.width * cur.height > max.width * max.height ? cur : max), props.floors[0])
+    return `${f.width} × ${f.height}`
+})
+
+// Table columns
+const columns = [
+    {
+        title: 'ឈ្មោះជាន់',
+        key: 'name',
+        dataIndex: 'name',
+        sorter: (a, b) => a.name.localeCompare(b.name),
+        width: 220,
+    },
+    {
+        title: 'លេខជាន់',
+        key: 'floor_number',
+        dataIndex: 'floor_number',
+        align: 'center',
+        width: 100,
+        sorter: (a, b) => a.floor_number - b.floor_number,
+        defaultSortOrder: 'descend',
+    },
+    {
+        title: 'ទំហំក្រឡា (Grid)',
+        key: 'grid',
+        align: 'center',
+        width: 140,
+    },
+    {
+        title: 'ចំនួនបន្ទប់',
+        key: 'rooms_count',
+        dataIndex: 'rooms_count',
+        align: 'center',
+        width: 120,
+        sorter: (a, b) => (a.rooms_count || 0) - (b.rooms_count || 0),
+    },
+    {
+        title: 'ការពិពណ៌នា',
+        key: 'description',
+        dataIndex: 'description',
+        width: 260,
+    },
+    {
+        title: 'សកម្មភាព',
+        key: 'actions',
+        align: 'center',
+        width: 150,
+        fixed: 'right',
+    },
+]
+
+// Modal state
 const modalOpen = ref(false)
-const isEdit = ref(false)
+const isEdit    = ref(false)
 const editingId = ref(null)
 
 const form = useForm({
-    building_id: props.building.id,
-    name: '',
+    building_id:  props.building.id,
+    name:         '',
     floor_number: 1,
-    width: 10,
-    height: 10,
-    description: ''
+    width:        10,
+    height:       10,
+    description:  ''
 })
 
 const openCreate = () => {
-    isEdit.value = false
+    isEdit.value    = false
     editingId.value = null
     form.reset()
     form.building_id = props.building.id
-    modalOpen.value = true
+    modalOpen.value  = true
 }
 
 const openEdit = (record) => {
-    isEdit.value = true
-    editingId.value = record.id
-    form.name = record.name
-    form.floor_number = record.floor_number
-    form.width = record.width
-    form.height = record.height
-    form.description = record.description
-    modalOpen.value = true
+    isEdit.value        = true
+    editingId.value     = record.id
+    form.name           = record.name
+    form.floor_number   = record.floor_number
+    form.width          = record.width
+    form.height         = record.height
+    form.description    = record.description
+    modalOpen.value     = true
 }
 
 const submit = () => {
@@ -192,109 +399,5 @@ const viewRooms = (floorId) => {
 </script>
 
 <style scoped>
-.floor-page {
-    padding: 32px;
-    background-color: #f8fafc;
-    min-height: calc(100vh - 64px);
-}
-
-.page-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 40px;
-}
-
 .font-moul { font-family: 'Moul', 'Khmer OS Muol Light', serif; }
-.title { font-size: 24px; color: #1e3a8a; margin: 0; }
-.subtitle { color: #64748b; font-size: 14px; margin-top: 4px; }
-
-.header-actions { display: flex; gap: 12px; }
-.add-btn, .back-btn { height: 44px; padding: 0 20px; border-radius: 10px; font-weight: 600; }
-
-/* Floors Container */
-.floors-container {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    max-width: 1000px;
-}
-
-.floor-row {
-    background: white;
-    border-radius: 20px;
-    padding: 20px;
-    display: flex;
-    align-items: center;
-    gap: 24px;
-    transition: all 0.3s ease;
-    border: 1px solid #f1f5f9;
-}
-
-.floor-row:hover {
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
-    transform: translateX(8px);
-    border-color: #3b82f6;
-}
-
-.floor-visual {
-    width: 80px;
-    height: 80px;
-    background: #f8fafc;
-    border-radius: 16px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    position: relative;
-    color: #3b82f6;
-}
-
-.floor-stack-icon { font-size: 32px; }
-.floor-id-badge {
-    position: absolute;
-    bottom: -8px;
-    background: #3b82f6;
-    color: white;
-    font-size: 10px;
-    font-weight: 800;
-    padding: 2px 8px;
-    border-radius: 999px;
-    box-shadow: 0 4px 6px rgba(59, 130, 246, 0.3);
-}
-
-.floor-content {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    gap: 32px;
-}
-
-.floor-main { flex: 1; }
-.floor-name { font-size: 18px; font-weight: 700; color: #1e293b; margin: 0; }
-.floor-meta { display: flex; gap: 12px; margin-top: 6px; }
-.meta-tag { font-size: 11px; color: #94a3b8; font-weight: 600; text-transform: uppercase; display: flex; align-items: center; gap: 4px; }
-
-.floor-stats {
-    background: #f8fafc;
-    padding: 12px 20px;
-    border-radius: 12px;
-    min-width: 100px;
-    text-align: center;
-}
-
-.stat-val { font-size: 20px; font-weight: 800; color: #1e3a8a; display: block; line-height: 1; }
-.stat-lab { font-size: 10px; color: #94a3b8; text-transform: uppercase; font-weight: 700; }
-
-.floor-actions { display: flex; gap: 10px; }
-
-.empty-state {
-    background: white;
-    padding: 100px;
-    border-radius: 32px;
-    text-align: center;
-    border: 2px dashed #f1f5f9;
-}
-
-.w-full { width: 100%; }
 </style>

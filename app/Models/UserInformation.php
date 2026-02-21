@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Models\Educational\{StudentParent, Teacher, Student};
+use App\Models\Educational\{Teacher, Student};
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
@@ -25,20 +25,42 @@ class UserInformation extends Model
         'birth_address_id',
         'current_address_id',
         'user_id',
-        'phone'
+        'phone',
+        'mom_user_information_id',
+        'dad_user_information_id',
+
 
     ];
     protected $casts = [
         'created_at' => 'datetime:Y-m-d-H-i',
         'updated_at' => 'datetime:Y-m-d-H-i',
     ];
-    protected $appends = ['full_name'];
+    protected $appends = ['full_name','full_latin_name'];
+
+    public function getFullLatinNameAttribute()
+    {
+        return strtoupper("{$this->latin_first_name} {$this->latin_last_name}");
+    }
 
 
     public function getFullNameAttribute()
     {
         return "{$this->first_name} {$this->last_name}";
     }
+
+
+
+    public function mom()
+{
+    return $this->belongsTo(UserInformation::class, 'mom_user_information_id');
+}
+
+public function dad()
+{
+    return $this->belongsTo(UserInformation::class, 'dad_user_information_id');
+}
+
+
 
 
     public function birthAddress()
@@ -51,10 +73,6 @@ class UserInformation extends Model
         return $this->belongsTo(Address::class, 'current_address_id');
     }
 
-    public function studentParents()
-    {
-        return $this->hasMany(StudentParent::class, 'user_information_id');
-    }
 
     public function user()
     {
@@ -98,17 +116,22 @@ class UserInformation extends Model
             $data['cover'] = $data['cover']->store('covers', 'public');
         }
         $userInfo = self::create($data);
-        foreach (['birth_address', 'current_address'] as $field) {
+        foreach (['birth', 'current'] as $type) {
+            $field = $type . '_address';
             if (!array_key_exists($field, $data)) continue;
             $value = $data[$field];
 
             if (is_string($value) && trim($value) !== '') {
-                $address = Address::create([
+                $addressData = [
                     'name'          => trim($value),
                     'address_line1' => trim($value),
+                    'province'      => $data[$type . '_province'] ?? null,
+                    'district'      => $data[$type . '_district'] ?? null,
+                    'commune'       => $data[$type . '_commune'] ?? null,
+                    'village'       => $data[$type . '_village'] ?? null,
                     'country'       => 'Cambodia',
-                ]);
-
+                ];
+                $address = Address::create($addressData);
                 $userInfo->{$field . '_id'} = $address->id;
             }
         }
@@ -121,38 +144,26 @@ class UserInformation extends Model
 
     public function updateForUser(array $data)
     {
-
-        // Handle avatar upload / replace / remove
-        if ($data['avatar'] instanceof UploadedFile) {
-            // Delete old avatar
-            if ($this->avatar && Storage::disk('public')->exists($this->avatar)) {
-                Storage::disk('public')->delete($this->avatar);
-             
-            }
-
-            // Store new avatar
-            $data['avatar'] = $data['avatar']->store('avatars', 'public');
-        } else {
-            // ❗ Do NOT touch avatar at all
-            unset($data['avatar']);
-        }
-
-
-
-        // --- 🛠 Handle avatar (Support both Upload & Copy Path) ---
-        if (!empty($data['avatar'])) {
+        // --- 🛠 Handle avatar Safely ---
+        if (isset($data['avatar'])) {
             if ($data['avatar'] instanceof UploadedFile) {
-                // ករណី Upload ថ្មីពី Form
+                // Delete old avatar if exists
+                if ($this->avatar && Storage::disk('public')->exists($this->avatar)) {
+                    Storage::disk('public')->delete($this->avatar);
+                }
                 $data['avatar'] = $data['avatar']->store('avatars', 'public');
-            } elseif (is_string($data['avatar'])) {
-                // ករណីបោះ Path មកពី Applicant (Copy file)
+            } elseif (is_string($data['avatar']) && !empty($data['avatar'])) {
+                // Handle copying from path (e.g. from Applicant)
                 $oldPath = $data['avatar'];
                 $newPath = 'avatars/' . basename($oldPath);
-                if (Storage::disk('public')->exists($oldPath)) {
+                if (Storage::disk('public')->exists($oldPath) && $oldPath !== $newPath) {
                     Storage::disk('public')->copy($oldPath, $newPath);
                     $data['avatar'] = $newPath;
                 }
             }
+        } else {
+            // If key is missing, don't update avatar field
+            unset($data['avatar']);
         }
 
 
@@ -175,27 +186,26 @@ class UserInformation extends Model
 
 
         // ✅ Handle address fields dynamically
-        foreach (['birth_address', 'current_address'] as $field) {
-            if (!array_key_exists($field, $data)) {
-                continue;
-            }
+        foreach (['birth', 'current'] as $type) {
+            $field = $type . '_address';
+            if (!array_key_exists($field, $data)) continue;
 
-            
             $value = $data[$field];
-            if (is_numeric($value)) {
-                // Existing address ID
-                $this->{$field . '_id'} = (int) $value;
+            $addressData = [
+                'name'          => trim($value),
+                'address_line1' => trim($value),
+                'province'      => $data[$type . '_province'] ?? null,
+                'district'      => $data[$type . '_district'] ?? null,
+                'commune'       => $data[$type . '_commune'] ?? null,
+                'village'       => $data[$type . '_village'] ?? null,
+                'country'       => 'Cambodia',
+            ];
+
+            if ($this->{$field . '_id'}) {
+                $this->{$type . 'Address'}->update($addressData);
             } elseif (is_string($value) && !empty(trim($value))) {
-                // Create a new address record from string input
-                $address = Address::firstOrCreate([
-                    'name' => trim($value),
-                    'address_line1' => trim($value),
-                    'country' => 'Cambodia', // optional default
-                ]);
+                $address = Address::create($addressData);
                 $this->{$field . '_id'} = $address->id;
-            } elseif (is_null($value)) {
-                // Clear existing address link
-                $this->{$field . '_id'} = null;
             }
         }
 

@@ -2,7 +2,26 @@
   import { ref, watch, computed } from 'vue'
   import CanPermission from '@/Pages/Permissions/CanPermission.vue'
   import { Link } from "@inertiajs/vue3";
-  import { UserOutlined, LockOutlined, TeamOutlined ,DashboardOutlined } from '@ant-design/icons-vue'
+  import { 
+    UserOutlined, 
+    LockOutlined, 
+    TeamOutlined, 
+    DashboardOutlined,
+    ShopOutlined,
+    BookOutlined,
+    BankOutlined,
+    CalendarOutlined,
+    TrophyOutlined,
+    HomeOutlined,
+    AppstoreOutlined,
+    BoxPlotOutlined,
+    SoundOutlined,
+    CreditCardOutlined,
+    MessageOutlined,
+    PictureOutlined,
+    SettingOutlined,
+    BgColorsOutlined
+  } from '@ant-design/icons-vue'
 
   import { isDarkMode } from '../theme/store/theme'
   import { useI18n } from 'vue-i18n'
@@ -883,31 +902,24 @@ import Menuicon from './MenuItem.vue'; // Import the new component
 <!--  for student  -->
 
   <a-menu-item v-if="isStudent" key="/dashboard/students">
-       <template #icon>
-              <span class="menu-icon" style="background: white; ">
-            <span v-html="icons.dashboard" style="width:18px;height:18px;display:inline-block"></span>
-          </span>
+        <template #icon>
+          <i class="fa-solid fa-gauge-high"></i>
         </template>
       <Link href="/dashboard/students">
         home
       </Link>
-
     </a-menu-item>
 
     <a-menu-item v-if="isStudent" key="/my_register">
       <template #icon>
-        <span class="menu-icon">
-          <span v-html="icons.majors" style="width:18px;height:18px;display:inline-block"></span>
-        </span>
+        <i class="fa-solid fa-graduation-cap"></i>
       </template>
       <Link href="/my_register">{{ $t('menu.my_register') }}</Link>
     </a-menu-item>
 
     <a-menu-item v-if="isStudent" key="/profile">
       <template #icon>
-        <span class="menu-icon">
-          <span v-html="icons.cash" style="width:18px;height:18px;display:inline-block"></span>
-        </span>
+        <i class="fa-solid fa-money-bill-transfer"></i>
       </template>
       <Link href="/profile">{{ $t('menu.Top Up') }}</Link>
     </a-menu-item>
@@ -922,14 +934,7 @@ import Menuicon from './MenuItem.vue'; // Import the new component
  <CanPermission :role="['Admin', 'Super-Admin']" > 
       <a-menu-item key="/dashboard">
         <template #icon>
-
-
-
-              <span class="menu-icon">
-            <span v-html="icons.dashboard" style="width:18px;height:18px;display:inline-block"></span>
-          </span>
-
-          
+          <DashboardOutlined />
         </template>
         <Link href="/dashboard">{{ t('dashboard') }}</Link>
       </a-menu-item>
@@ -943,20 +948,31 @@ import Menuicon from './MenuItem.vue'; // Import the new component
 
       <a-sub-menu :title="$t('menu.manage_school')" key="sub-school">
         <template #icon>
-          <span class="menu-icon">
-            <span v-html="icons.school" style="width:18px;height:18px;display:inline-block"></span>
-          </span>
+          <BankOutlined />
         </template>
  
 
  
+        
+          <a-menu-item key="/students">
+            <template #icon>
+              <i class="fa-solid fa-user-graduate"></i>
+            </template>
+            <Link href="/students">{{ $t('menu.students') }}</Link>
+          </a-menu-item>
 
-        <a-sub-menu key="students" :title="$t('menu.students')">
+          
+
+        <!-- <a-sub-menu key="students" :title="$t('menu.students')">
+          
+          
           <template #icon>
             <span class="menu-icon">
               <span v-html="icons.students" style="width:18px;height:18px;display:inline-block"></span>
             </span>
           </template>
+
+
           <a-menu-item key="/students">
             <template #icon>
               <span class="menu-icon">
@@ -965,6 +981,8 @@ import Menuicon from './MenuItem.vue'; // Import the new component
             </template>
             <Link href="/students">{{ $t('menu.students') }}</Link>
           </a-menu-item>
+
+          
           <a-menu-item key="/students_explorer">
             <template #icon>
               <span class="menu-icon">
@@ -985,9 +1003,6 @@ import Menuicon from './MenuItem.vue'; // Import the new component
             </template>
             <Link href="/admin/applicants">{{ $t('សិស្សដាក់ពាក្យ') }}</Link>
           </a-menu-item>
-
-
-          <!-- 🧾 Student Payment Report -->
           <a-menu-item key="/studentpayments">
             <template #icon>
               <span class="menu-icon">
@@ -998,18 +1013,14 @@ import Menuicon from './MenuItem.vue'; // Import the new component
             </template>
             <Link href="/studentpayments">{{ $t('សិស្សបង់ប្រាក់') }}</Link>
           </a-menu-item>
-        </a-sub-menu>
+        </a-sub-menu> -->
 
 
 
 
         <a-menu-item key="/teachers">
           <template #icon>
-            <span class="menu-icon">
-            <span style="display: inline-flex; align-items: center; gap: 4px;">
-              <span v-html="icons.teachers" style="width:18px;height:18px;display:inline-block"></span>
-            </span>
-            </span>
+            <i class="fa-solid fa-chalkboard-user"></i>
           </template>
           <Link href="/teachers">{{ $t('menu.teacher_list') }}</Link>
         </a-menu-item>
@@ -1019,90 +1030,66 @@ import Menuicon from './MenuItem.vue'; // Import the new component
 
         <a-menu-item key="/educational/room-management/buildings">
           <template #icon>
-            <span class="menu-icon">
-            <span style="display: inline-flex; align-items: center; gap: 4px;">
-              <span v-html="icons.RoomManagement" style="width:18px;height:18px;display:inline-block"></span>
-            </span>
-            </span>
+            <HomeOutlined />
           </template>
           <Link href="/educational/room-management/buildings">{{ $t('menu.room_management') }}</Link>
         </a-menu-item>
 
         <a-menu-item key="/educational/dms">
           <template #icon>
-            <span class="menu-icon">
-            <span style="display: inline-flex; align-items: center; gap: 4px;">
-              <span v-html="icons.school" style="width:18px;height:18px;display:inline-block"></span>
-            </span>
-            </span>
+            <i class="fa-solid fa-hotel"></i>
           </template>
-          <Link href="/educational/dms">{{ $t('អន្តេវាសិកដ្ឋាន (DMS)') }}</Link>
+          <Link href="/educational/dms">{{ $t('អន្តេវាសិកដ្ឋាន (DMS)') }}
+                <a-badge 
+              count="Dev" 
+              color="cyan" 
+              :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }" 
+            /></Link>
         </a-menu-item>
 
 
-        <a-sub-menu key="Score" :title="$t('menu.score')">
-          <template #icon>
-            <span class="menu-icon">
-            <span style="display: inline-flex; align-items: center; gap: 4px;">
-              <span v-html="icons.score" style="width:18px;height:18px;display:inline-block"></span>
-            </span>
-            </span>
-          </template>
+        
+  
+
+
+
           <a-menu-item key="/educational/scores">
             <template #icon>
-              <span style="display: inline-flex; align-items: center; gap: 4px;">
-                <span v-html="icons.score" style="width:18px;height:18px;display:inline-block"></span>
-              </span>
+              <TrophyOutlined />
             </template>
-            <Link href="/educational/scores">{{ $t('menu.score') }}</Link>
+            <Link href="/educational/scores">{{ $t('menu.score') }}
+                    <a-badge 
+              count="Dev" 
+              color="cyan" 
+              :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }" 
+            />
+
+            </Link>
           </a-menu-item>
 
-          <a-menu-item key="/educational/score/score-types">
+          <a-menu-item key="/educational/attendance">
             <template #icon>
-              <span style="display: inline-flex; align-items: center; gap: 4px;">
-                <span v-html="icons.score" style="width:18px;height:18px;display:inline-block"></span>
-              </span>
+              <TeamOutlined />
             </template>
-            <Link href="/educational/score/score-types">{{ $t('menu.score-types') }}</Link>
+            <Link href="/educational/attendance">វត្តមានសិស្ស (Attendance)
+                  <a-badge 
+              count="Dev" 
+              color="cyan" 
+              :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }" 
+            /></Link>
           </a-menu-item>
-        </a-sub-menu>
-
 
    
 
-        <a-sub-menu key="timetable" :title="$t('menu.timetable')">
-          <template #icon>
-            <span class="menu-icon">
-            <span style="display: inline-flex; align-items: center; gap: 4px;">
-              <span v-html="icons.timetable" style="width:18px;height:18px;display:inline-block"></span>
-            </span>
-            </span>
-          </template>
 
           <a-menu-item key="/timetables">
             <template #icon>
-              <span class="menu-icon">
-              <span style="display: inline-flex; align-items: center; gap: 4px;">
-                <span v-html="icons.timetable" style="width:18px;height:18px;display:inline-block"></span>
-              </span>
-              </span>
+              <CalendarOutlined />
             </template>
             <Link href="/timetables" preserve-scroll>{{ $t('menu.timetables') }}</Link>
           </a-menu-item>
 
-          <a-menu-item key="/timeslots">
-            <template #icon>
-              <span class="menu-icon">
-              <span style="display: inline-flex; align-items: center; gap: 4px;">
-                <span v-html="icons.timetable" style="width:18px;height:18px;display:inline-block"></span>
-              </span>
-              </span>
-            </template>
-            <Link href="/timeslots" preserve-scroll>{{ $t('menu.timeslots') }}</Link>
-          </a-menu-item>
-
-
-        </a-sub-menu>
+         
 
 
 
@@ -1112,64 +1099,32 @@ import Menuicon from './MenuItem.vue'; // Import the new component
 
 
 
-
-        <a-sub-menu key="academic" :title="$t('menu.academic_section')">
-
-          <template #icon>
-            <span class="menu-icon">
-            <span style="display: inline-flex; align-items: center; gap: 4px;">
-              <span v-html="icons.academic" style="width:18px;height:18px;display:inline-block"></span>
-            </span>
-            </span>
-          </template>
 
 
           <a-menu-item key="/academic-years">
             <template #icon>
-              <span class="menu-icon">
-              <span style="display: inline-flex; align-items: center; gap: 4px;">
-                <span v-html="icons.academic_years" style="width:18px;height:18px;display:inline-block"></span>
-              </span>
-              </span>
+              <i class="fa-solid fa-calendar-check"></i>
            </template>
             <Link href="/academic-years" preserve-scroll>{{ $t('menu.academic_years') }}</Link>
           </a-menu-item>
 
-          <a-menu-item key="/semesters">
-            <template #icon>
-              <span class="menu-icon">
-              <span style="display: inline-flex; align-items: center; gap: 4px;">
-                <span v-html="icons.academic_years" style="width:18px;height:18px;display:inline-block"></span>
-              </span>
-              </span>
-            </template>
-            <Link href="/semesters" preserve-scroll>{{ $t('menu.semesters') }}</Link>
-          </a-menu-item>
 
-        </a-sub-menu>
+    
 
         <a-sub-menu key="programs" :title="$t('menu.programs')">
           <template #icon>
-            <span class="menu-icon">
-            <span style="display: inline-flex; align-items: center; gap: 4px;">
-              <span v-html="icons.programs" style="width:18px;height:18px;display:inline-block"></span>
-            </span>
-            </span>
+            <AppstoreOutlined />
           </template>
 
         <a-menu-item key="/major-pricings">
             <template #icon>
-              <span class="menu-icon">
-              <span style="display: inline-flex; align-items: center; gap: 4px;">
-                <span v-html="icons.MajorPricingList" style="width:18px;height:18px;display:inline-block"></span>
-              </span>
-              </span>
+              <i class="fa-solid fa-tags"></i>
            </template>
             <Link href="/major-pricings ">{{ $t('menu.major-pricings') }}</Link>
           </a-menu-item>
 
 
-
+<!-- 
           <a-menu-item key="/faculties">
             <template #icon>
               <span class="menu-icon">
@@ -1188,22 +1143,18 @@ import Menuicon from './MenuItem.vue'; // Import the new component
               </span>
             </template>
             <Link href="/departments">{{ $t('menu.departments') }}</Link>
-          </a-menu-item>
+          </a-menu-item> -->
 
           <a-menu-item key="/majors">
             <template #icon>
-              <span class="menu-icon">
-                <span v-html="icons.majors" style="width:18px;height:18px;display:inline-block"></span>
-              </span>
+              <BookOutlined />
             </template>
             <Link href="/majors">{{ $t('menu.majors') }}</Link>
           </a-menu-item>
           
          <a-menu-item key="/major-degree-levels">
             <template #icon>
-              <span class="menu-icon">
-                <span v-html="icons.MajorDegreeLevel" style="width:18px;height:18px;display:inline-block"></span>
-              </span>
+              <i class="fa-solid fa-medal"></i>
             </template>
             <Link href="/major-degree-levels">{{ $t('menu.major_degree_level') }}</Link>
           </a-menu-item>
@@ -1211,30 +1162,27 @@ import Menuicon from './MenuItem.vue'; // Import the new component
 
           <a-menu-item key="/educational/subjects">
             <template #icon>
-              <span class="menu-icon">
-                <span v-html="icons.majors" style="width:18px;height:18px;display:inline-block"></span>
-              </span>
+              <i class="fa-solid fa-book-open"></i>
             </template>
            <Link href="/educational/subjects">{{ $t('menu.subjects') }}</Link>
           </a-menu-item>
 
-          <a-menu-item key="/educational/curriculums">
-            <template #icon>
-              <span class="menu-icon">
-                <span v-html="icons.programs" style="width:18px;height:18px;display:inline-block"></span>
-              </span>
-            </template>
-            <Link href="/educational/curriculums">កម្មវិធីសិក្សា (Curriculum)</Link>
-          </a-menu-item>
+        <a-menu-item key="/educational/curriculums">
+          <template #icon>
+            <i class="fa-solid fa-scroll"></i>
+          </template>
+          
+          <Link href="/educational/curriculums">
+            <span>កម្មវិធីសិក្សា (Curriculum)</span>
+            <a-badge 
+              count="Dev" 
+              color="cyan" 
+              :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }" 
+            />
+          </Link>
+        </a-menu-item>
 
-          <a-menu-item key="/educational/attendance">
-            <template #icon>
-              <span class="menu-icon">
-                <span v-html="icons.user" style="width:18px;height:18px;display:inline-block"></span>
-              </span>
-            </template>
-            <Link href="/educational/attendance">វត្តមានសិស្ស (Attendance)</Link>
-          </a-menu-item>
+ 
 
 
         </a-sub-menu>
@@ -1253,124 +1201,85 @@ import Menuicon from './MenuItem.vue'; // Import the new component
     <CanPermission :can="['manage_shop']">
 
 
-      <a-sub-menu :title="$t('menu.shop')" key="sub-shop">
-        <template #icon>
-          <span class="menu-icon">
-            <span v-html="icons.shop" style="width:18px;height:18px;display:inline-block"></span>
-        </span>
+
+      <a-sub-menu  key="sub-shop">
+
+        <template #title>
+          <span>
+            <ShopOutlined />
+            <span style="margin-right: 8px;">{{ $t('menu.shop') }}</span>
+            <a-badge count="Dev" color="cyan" :number-style="{ fontSize: '8px' }" />
+          </span>
         </template>
+
+
+    
+
+            <a-menu-item key="/categoriespage">
+          <template #icon>
+            <i class="fa-solid fa-layer-group"></i>
+            
+          </template>
+
+         <Link href="/categoriespage">{{ $t('menu.categories') }}
+                       <a-badge 
+              count="Dev" 
+              color="cyan" 
+              :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }" 
+            />
+        </Link>
+        </a-menu-item>
+
 
         <a-menu-item key="/product">
           <template #icon>
-            <span class="menu-icon">
-              <span v-html="icons.product" style="width:18px;height:18px;display:inline-block"></span>
-            </span>
+            <i class="fa-solid fa-earth-americas"></i>
           </template>
-          <Link href="/product">{{ $t('menu.Home') }}</Link>
+          <Link href="/product">{{ $t('public') }}
+                         <a-badge 
+              count="Dev" 
+              color="cyan" 
+              :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }" 
+            />
+          </Link>
         </a-menu-item>
 
 
 
-        <a-menu-item key="/user/Myorders">
-          <template #icon>
-            <span class="menu-icon">
-              <span v-html="icons.orders" style="width:18px;height:18px;display:inline-block"></span>
-            </span>
-          </template>
-          <Link href="/user/Myorders">{{ $t('menu.Myorders') }}</Link>
-        </a-menu-item>
+   
 
-
-        <a-menu-item key="/ShippingAddress">
-          <template #icon>
-            <span class="menu-icon">
-              <span v-html="icons.address" style="width:18px;height:18px;display:inline-block"></span>
-            </span>
-          </template>
-          <Link href="/ShippingAddress">{{ $t('menu.ShippingAddress') }}</Link>
-        </a-menu-item>
-
-
-        <a-menu-item key="/myCart">
-          <template #icon>
-            <span class="menu-icon">
-              <span v-html="icons.cart" style="width:18px;height:18px;display:inline-block"></span>
-            </span>
-          </template>
-          <Link href="/myCart">{{ $t('menu.myCart') }}</Link>
-        </a-menu-item>
-
+   
 
         <a-menu-item key="/admin/products">
           <template #icon>
-            <span class="menu-icon">
-              <span v-html="icons.product" style="width:18px;height:18px;display:inline-block"></span>
-            </span>
+            <BoxPlotOutlined />
           </template>
-          <Link href="/admin/products">{{ $t('menu.myproduct') }}</Link>
+          <Link href="/admin/products">{{ $t('product') }}
+                         <a-badge 
+              count="Dev" 
+              color="cyan" 
+              :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }" 
+            />
+          </Link>
         </a-menu-item>
 
  
-        
-
-
-
-    <a-menu-item key="/categoriespage">
-          <template #icon>
-            <span class="menu-icon">
-              <span v-html="icons.category" style="width:18px;height:18px;display:inline-block"></span>
-            </span>
-          </template>
-         <Link href="/categoriespage">{{ $t('menu.categories') }}</Link>
-        </a-menu-item>
-
-
-
-        <a-menu-item key="/my-products_page">
-          <template #icon>
-            <span class="menu-icon">
-              <span v-html="icons.shop" style="width:18px;height:18px;display:inline-block"></span>
-            </span>
-          </template>
-          <Link href="/my-products_page">{{ $t('menu.my_products_page') }}</Link>
-        </a-menu-item>
-
-
-
 
 
 
         <a-menu-item key="/admin/orders">
           <template #icon>
-            <span class="menu-icon">
-              <span v-html="icons.shop" style="width:18px;height:18px;display:inline-block"></span>
-            </span>
+            <i class="fa-solid fa-receipt"></i>
           </template>
-          <Link href="/admin/orders">{{ $t('menu.admin_orders') }}</Link>
+          <Link href="/admin/orders">{{ $t('menu.admin_orders') }}
+                         <a-badge 
+              count="Dev" 
+              color="cyan" 
+              :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }" 
+            />
+          </Link>
         </a-menu-item>
 
-
-
-
-        <a-menu-item key="/Withdraw">
-          <template #icon>
-            <span class="menu-icon">
-              <span v-html="icons.shop" style="width:18px;height:18px;display:inline-block"></span>
-            </span>
-          </template>
-          <Link href="/Withdraw">{{ $t('menu.withdraw') }}</Link>
-        </a-menu-item>
-
-
-        <a-menu-item key="/Coupons/Promotions">
-          <template #icon>
-            <span class="menu-icon">
-              <span v-html="icons.coupon" style="width:18px;height:18px;display:inline-block"></span>
-            </span>
-          </template>
-
-          <Link href="/Coupons/Promotions">{{ $t('menu.coupons_promotions') }}</Link>
-        </a-menu-item>
 
 
 
@@ -1384,9 +1293,7 @@ import Menuicon from './MenuItem.vue'; // Import the new component
 
     <a-sub-menu :title="$t('menu.management_permissions')" key="sub1">
       <template #icon>
-        <span  class="menu-icon" >
-          <span v-html="icons.promotion" style="width:18px;height:18px;display:inline-block"></span>
-        </span>
+        <SoundOutlined />
       </template>
 
       <CanPermission :can="['view_permissions']">
@@ -1408,9 +1315,7 @@ import Menuicon from './MenuItem.vue'; // Import the new component
       <CanPermission :can="['view_roles']">
         <a-menu-item key="/roles">
           <template #icon>  
-            <span class="menu-icon">
             <UserOutlined />
-            </span>
           </template>
           <Link href="/roles">{{ $t('menu.roles') }}</Link>
         </a-menu-item>
@@ -1419,19 +1324,14 @@ import Menuicon from './MenuItem.vue'; // Import the new component
       <CanPermission :can="['view_user']">
         <a-menu-item key="/users">
           <template #icon>
-            <span class="menu-icon">
             <TeamOutlined />
-            </span>
           </template>
           <Link href="/users">{{ $t('menu.users') }}</Link>
         </a-menu-item>
 
-
         <a-menu-item key="/sessionspage">
           <template #icon>
-            <span class="menu-icon">
-            <TeamOutlined />
-            </span>
+            <i class="fa-solid fa-clock-rotate-left"></i>
           </template>
           <Link href="/sessionspage">{{ $t('menu.sessionspage') }}</Link>
         </a-menu-item>
@@ -1441,9 +1341,7 @@ import Menuicon from './MenuItem.vue'; // Import the new component
 
       <a-menu-item key="/my-sessionspage">
         <template #icon>
-          <span class="menu-icon">
-          <TeamOutlined />
-          </span>
+          <i class="fa-solid fa-user-clock"></i>
         </template>
         <Link href="/my-sessionspage">{{ $t('menu.my_sessionspage') }}</Link>
       </a-menu-item>
@@ -1460,56 +1358,124 @@ import Menuicon from './MenuItem.vue'; // Import the new component
       <CanPermission :can="['view_announcements']">
           <a-menu-item key="/announcements">
               <template #icon>
-                <span class="menu-icon">
-                  <span v-html="icons.announcement" style="width:18px;height:18px;display:inline-block"></span>
-                </span>
+                <i class="fa-solid fa-bullhorn"></i>
               </template>
               <Link href="/announcements">{{ $t('ដំណឹងថ្មីៗ') }}</Link>
           </a-menu-item>
 
                 <a-menu-item key="/cms/posts">
               <template #icon>
-                <span class="menu-icon">
-                  <span v-html="icons.announcement" style="width:18px;height:18px;display:inline-block"></span>
-                </span>
+                <i class="fa-solid fa-newspaper"></i>
               </template>
               <Link href="/cms/posts">{{ $t('មិត្តកីឡាន់') }}</Link>
           </a-menu-item>
 
+
+
+
+
+
+
           <a-sub-menu key="lms_menu">
-              <template #icon>
-                <span class="menu-icon">
-                  <span v-html="icons.product" style="width:18px;height:18px;display:inline-block"></span>
-                </span>
-              </template>
-              <template #title>{{ $t('បណ្ណាល័យ') }}</template>
-              <a-menu-item key="/lms/library">
-                  <Link href="/lms/library">{{ $t('ស្វែងរកសៀវភៅ') }}</Link>
-              </a-menu-item>
-              <a-menu-item key="/lms/books">
-                  <Link href="/lms/books">{{ $t('គ្រប់គ្រងសៀវភៅ') }}</Link>
-              </a-menu-item>
-              <a-menu-item key="/lms/categories">
-                  <Link href="/lms/categories">{{ $t('ប្រភេទសៀវភៅ') }}</Link>
-              </a-menu-item>
-              <a-menu-item key="/lms/locations">
-                  <Link href="/lms/locations">{{ $t('ទីតាំងទុកដាក់') }}</Link>
-              </a-menu-item>
-              <a-menu-item key="/lms/borrows/create">
-                  <Link href="/lms/borrows/create">{{ $t('បញ្ចេញសៀវភៅ') }}</Link>
-              </a-menu-item>
-              <a-menu-item key="/lms/borrows">
-                  <Link href="/lms/borrows">{{ $t('ប្រវត្តិខ្ចីសៀវភៅ') }}</Link>
-              </a-menu-item>
-          </a-sub-menu>
+  <template #icon>
+    <i class="fa-solid fa-book-open-reader"></i>
+  </template>
+  <template #title>{{ $t('បណ្ណាល័យ') }}
+                            <a-badge 
+              count="Dev" 
+              color="cyan" 
+              :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }" 
+            />
+    
+  </template>
+
+  <a-menu-item key="/lms/library">
+    <template #icon>
+      <i class="fa-solid fa-magnifying-glass"></i>
+    </template>
+    <Link href="/lms/library">{{ $t('ស្វែងរកសៀវភៅ') }}
+                              <a-badge 
+              count="Dev" 
+              color="cyan" 
+              :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }" 
+            />
+    </Link>
+  </a-menu-item>
+
+  <a-menu-item key="/lms/books">
+    <template #icon>
+      <i class="fa-solid fa-book-bookmark"></i>
+    </template>
+    <Link href="/lms/books">{{ $t('គ្រប់គ្រងសៀវភៅ') }}
+                              <a-badge 
+              count="Dev" 
+              color="cyan" 
+              :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }" 
+            />
+    </Link>
+  </a-menu-item>
+
+  <a-menu-item key="/lms/categories">
+    <template #icon>
+      <i class="fa-solid fa-layer-group"></i>
+    </template>
+    <Link href="/lms/categories">{{ $t('ប្រភេទសៀវភៅ') }}
+                            <a-badge 
+              count="Dev" 
+              color="cyan" 
+              :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }" 
+            /></Link>
+  </a-menu-item>
+
+  <a-menu-item key="/lms/locations">
+    <template #icon>
+      <i class="fa-solid fa-location-dot"></i>
+    </template>
+    <Link href="/lms/locations">{{ $t('ទីតាំងទុកដាក់') }}
+                            <a-badge 
+              count="Dev" 
+              color="cyan" 
+              :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }" 
+            /></Link>
+  </a-menu-item>
+
+  <a-menu-item key="/lms/borrows/create">
+    <template #icon>
+      <i class="fa-solid fa-hand-holding-hand"></i>
+    </template>
+    <Link href="/lms/borrows/create">{{ $t('បញ្ចេញសៀវភៅ') }}
+                            <a-badge 
+              count="Dev" 
+              color="cyan" 
+              :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }" 
+            /></Link>
+  </a-menu-item>
+
+  <a-menu-item key="/lms/borrows">
+    <template #icon>
+      <i class="fa-solid fa-clock-rotate-left"></i>
+    </template>
+    <Link href="/lms/borrows">{{ $t('ប្រវត្តិខ្ចីសៀវភៅ') }}
+                            <a-badge 
+              count="Dev" 
+              color="cyan" 
+              :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }" 
+            /></Link>
+  </a-menu-item>
+</a-sub-menu>
+
+          
 
           <a-menu-item key="/ms/chat">
               <template #icon>
-                <span class="menu-icon">
-                  <span v-html="icons.communication" style="width:18px;height:18px;display:inline-block"></span>
-                </span>
+                <MessageOutlined />
               </template>
-              <Link href="/ms/chat">{{ $t('សារ') }}</Link>
+              <Link href="/ms/chat">{{ $t('សារ') }}
+                                      <a-badge 
+              count="Dev" 
+              color="cyan" 
+              :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }" 
+            /></Link>
           </a-menu-item>
 
 
@@ -1524,9 +1490,7 @@ import Menuicon from './MenuItem.vue'; // Import the new component
      
         <a-menu-item key="/Banner">
           <template #icon>
-            <span class="menu-icon">
-              <span v-html="icons.banner" />
-            </span>
+            <PictureOutlined />
           </template>
           <Link href="/Banner">{{ $t('menu.Banner') }}</Link>
         </a-menu-item>
@@ -1534,9 +1498,7 @@ import Menuicon from './MenuItem.vue'; // Import the new component
 
       <a-menu-item key="/payment-methods">
         <template #icon>
-              <span class="menu-icon">
-            <span v-html="icons.payment" style="width:18px;height:18px;display:inline-block"></span>
-          </span>
+          <CreditCardOutlined />
         </template>
         <Link href="/payment-methods">{{ t('payment_methods') }}</Link>
       </a-menu-item>
@@ -1564,9 +1526,7 @@ import Menuicon from './MenuItem.vue'; // Import the new component
 
         <a-menu-item key="/theme/custom">
       <template #icon>
-        <span class="menu-icon">
-          <span v-html="icons.themeui" style="width:18px;height:18px;display:inline-block"></span>
-        </span>
+        <BgColorsOutlined />
       </template>
       <Link href="/theme/custom">{{ $t('menu.custom_theme') }}</Link>
     </a-menu-item>

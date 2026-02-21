@@ -25,7 +25,6 @@ class Applicant extends Model
         'job',
         'note',
 
-
         'gender',
         'dob',
         'major_degree_level_id',
@@ -36,6 +35,26 @@ class Applicant extends Model
         'status',
     ];
 
+    protected $appends = [
+        'full_name',
+        'full_latin_name',
+    ];
+
+
+    public function getFullNameAttribute()
+    {
+        return trim("{$this->first_name} {$this->last_name}");
+    }
+
+    public function getFullLatinNameAttribute()
+    {
+        $first = $this->latin_first_name ?? '';
+        $last  = $this->latin_last_name ?? '';
+
+        return mb_strtoupper(trim("$first $last"), 'UTF-8');
+    }
+
+
     public function majorPricing()
     {
         return $this->belongsTo(
@@ -44,10 +63,9 @@ class Applicant extends Model
         );
     }
 
+
     public function academicYear()
     {
-        // ប្រសិនបើ MajorPricing មាន relationship ទៅ AcademicYear រួចហើយ
-        // យើងប្រើ logic នេះដើម្បីទាញយកវា
         return $this->majorPricing->academicYear();
     }
 

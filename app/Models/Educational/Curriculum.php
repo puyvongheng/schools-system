@@ -4,7 +4,7 @@ namespace App\Models\Educational;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-
+use App\Models\Educational\Semester;
 class Curriculum extends Model
 {
     use HasFactory;
@@ -16,10 +16,15 @@ class Curriculum extends Model
         'academic_year_id',
         'shift_id',
         'year_level',
-        'semester',
+        // 'semester',
+        'semester_id',
         'name',
         'is_active',
     ];
+    public function semester()
+    {
+        return $this->belongsTo(Semester::class);
+    }
 
     public function majorDegreeLevel()
     {

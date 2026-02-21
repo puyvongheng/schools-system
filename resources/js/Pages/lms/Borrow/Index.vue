@@ -4,7 +4,6 @@
       <a-page-header
         title="My Library Activity"
         sub-title="Track your loans, returns and fines"
-        style="background: white; border-radius: 8px; margin-bottom: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);"
       />
 
       <div style="max-width: 1000px; margin: 0 auto;">
@@ -12,8 +11,8 @@
             <!-- Left: Stats -->
             <a-col :xs="24" :md="6">
                <a-flex vertical gap="16">
-                  <a-statistic title="Currently Borrowed" :value="borrowedCount" style="background: #fff; padding: 24px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.03)" />
-                  <a-statistic title="Late Books" :value="lateCount" :value-style="{ color: '#cf1322' }" style="background: #fff; padding: 24px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.03)" />
+                  <a-statistic title="Currently Borrowed" :value="borrowedCount"  />
+                  <a-statistic title="Late Books" :value="lateCount" :value-style="{ color: '#cf1322' }"  />
                </a-flex>
             </a-col>
 

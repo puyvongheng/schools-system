@@ -1,17 +1,110 @@
 <template>
    <AuthenticatedLayout header-title="Subjects">
+        <Programs />
 
-      <!-- Toolbar -->
-        <div class="mb-3 flex gap-2">
-            <a-select v-model:value="selectedMajor" placeholder="Filter by Major" allow-clear style="width: 220px"
-                @change="handleFilter">
-                <a-select-option v-for="m in majors" :key="m.id" :value="m.id">
-                    {{ m.name }}
-                </a-select-option>
-            </a-select>
+ 
 
-            <BtnCreate @click="openCreate" />
-       </div>
+                                      <a-page-header
+        style="padding: 0 0 24px 0;"
+      >
+        <template #title>
+             Subjects
+        </template>
+        <template #subTitle>
+             {{ currentFacultyName ? `Subjects in ${currentFacultyName}` : '' }}
+             {{ currentDepartmentName ? ` - ${currentDepartmentName}` : '' }}
+             {{ currentMajorName ? ` - ${currentMajorName}` : '' }}
+             {{ currentTeacherName ? ` - Taught by ${currentTeacherName}` : '' }}
+             {{ !currentFacultyName && !currentDepartmentName && !currentMajorName && !currentTeacherName ? 'All Subjects' : '' }}
+        </template>
+
+        <template #breadcrumb>
+          <a-breadcrumb>
+            <a-breadcrumb-item>
+              <Link :href="route('faculties.index')">Faculties</Link>
+            </a-breadcrumb-item>
+            <a-breadcrumb-item>
+              <Link :href="route('departments.index')">Departments</Link>
+            </a-breadcrumb-item>
+            <a-breadcrumb-item>
+              <Link :href="route('majors.index')">Majors</Link>
+            </a-breadcrumb-item>
+            <a-breadcrumb-item v-if="currentMajorName">
+                 {{ currentMajorName }}
+            </a-breadcrumb-item>
+            <a-breadcrumb-item>Subjects</a-breadcrumb-item>
+          </a-breadcrumb>
+        </template>
+        <template #extra>
+          <a-space>
+                <BtnCreate @click="openCreate" />
+
+          </a-space>
+        </template>
+        </a-page-header>
+
+            <a-form layout="vertical">
+                <a-row :gutter="[16, 0]">
+                    <a-col :lg="6" :md="12">
+                        <a-form-item label="Faculty">
+                            <a-select v-model:value="selectedFaculty" placeholder="Filter by Faculty" allow-clear
+                                style="width: 100%" @change="handleFacultyChange">
+                                <a-select-option v-for="f in faculties" :key="f.id" :value="f.id">
+                                    {{ f.name }}
+                                </a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+
+                    <a-col :lg="6" :md="12">
+                        <a-form-item label="Department">
+                            <a-select v-model:value="selectedDepartment" placeholder="Filter by Department" allow-clear
+                                style="width: 100%" @change="handleDepartmentChange">
+                                <a-select-option v-for="d in filteredDepartments" :key="d.id" :value="d.id">
+                                    {{ d.name }}
+                                </a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+
+                    <a-col :lg="6" :md="12">
+                        <a-form-item label="Major">
+                            <a-select v-model:value="selectedMajor" placeholder="Filter by Major" allow-clear style="width: 100%"
+                                @change="handleFilter">
+                                <a-select-option v-for="m in filteredMajors" :key="m.id" :value="m.id">
+                                    {{ m.name }}
+                                </a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+
+                    <a-col :lg="6" :md="12">
+                        <a-form-item label="Degree Level">
+                            <a-select v-model:value="selectedDegreeLevel" placeholder="Degree Level" allow-clear style="width: 100%"
+                                @change="handleFilter">
+                                <a-select-option v-for="d in degreeLevels" :key="d.id" :value="d.id">
+                                    {{ d.name }}
+                                </a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+
+                    <a-col :lg="6" :md="12">
+                        <a-form-item label="Teacher">
+                            <a-select v-model:value="selectedTeacher" placeholder="Filter by Teacher" allow-clear show-search
+                                style="width: 100%" @change="handleFilter" option-filter-prop="label">
+                                <a-select-option v-for="t in teachers" :key="t.id" :value="t.id" :label="`${t.user_information?.first_name} ${t.user_information?.last_name}`">
+                                    {{ t.user_information?.first_name }} {{ t.user_information?.last_name }}
+                                </a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+                </a-row>
+            </a-form>
+
+
+
+
 
       <!-- Table -->
         <a-table :data-source="subjects.data" row-key="id" bordered :pagination="false" @change="handleTableChange">
@@ -36,10 +129,27 @@
                 </template>
            </a-table-column>
 
+          <!-- Teachers -->
+            <a-table-column title="Teachers">
+                <template #default="{ record }">
+                    <Link v-for="t in record.teachers" :key="t.id" :href="`/teachers/${t.id}`">
+                        <a-tag color="blue" class="cursor-pointer mb-1">
+                            {{ t.user_information?.first_name }} {{ t.user_information?.last_name }}
+                        </a-tag>
+                    </Link>
+                    <span v-if="!record.teachers?.length">-</span>
+                </template>
+            </a-table-column>
+
           <!-- Actions -->
             <a-table-column title="Actions" width="140">
                 <template #default="{ record }">
                     <a-space>
+                        <a-tooltip title="Assign Teachers">
+                            <a-button type="primary" size="small" @click="openAssign(record)">
+                                <template #icon><UserAddOutlined /></template>
+                            </a-button>
+                        </a-tooltip>
                         <BtnEdit @click="openEdit(record)" />
                        <a-popconfirm title="Are you sure you want to delete?" ok-text="Yes" cancel-text="No"
                             @confirm="destroy(record.id)">
@@ -62,22 +172,22 @@
             <a-form layout="vertical">
                 <a-row :gutter="16">
                                      <a-col :lg="12">
-          <a-form-item label="Code" required>
+          <a-form-item label="Code" required :validate-status="form.errors.code ? 'error' : ''" :help="form.errors.code">
                     <a-input v-model:value="form.code" placeholder="Code e.g. MATH101" />
                 </a-form-item>
        
                                                         </a-col>
 
-                 <a-col :lg="12">
-               <a-form-item label="Name" required>
-                    <a-input v-model:value="form.name" placeholder="Subject Name" />
-                </a-form-item>
+                <a-col :lg="12">
+                    <a-form-item label="Name" required :validate-status="form.errors.name ? 'error' : ''" :help="form.errors.name">
+                        <a-input v-model:value="form.name" placeholder="Subject Name" />
+                    </a-form-item>
                 </a-col>
 
                      <a-col :lg="12">
 
 
-              <a-form-item label="Major">
+              <a-form-item label="Major" :validate-status="form.errors.major_id ? 'error' : ''" :help="form.errors.major_id">
                    <a-select v-model:value="form.major_id" allow-clear>
                         <a-select-option v-for="m in majors" :key="m.id" :value="m.id">
                             {{ m.name }}
@@ -91,13 +201,32 @@
             </a-form>
         </a-modal>
 
+        <!-- Teacher Assignment Modal -->
+        <a-modal v-model:open="assignModalOpen" title="Assign Teachers" @ok="submitAssign"
+           :confirmLoading="assignForm.processing">
+            <a-form layout="vertical">
+                <a-form-item label="Select Teachers" :validate-status="assignForm.errors.teacher_ids ? 'error' : ''" :help="assignForm.errors.teacher_ids">
+                    <a-select v-model:value="assignForm.teacher_ids" mode="multiple" placeholder="Select teachers"
+                        style="width: 100%" option-filter-prop="label" allow-clear>
+                        <a-select-option v-for="t in teachers" :key="t.id" :value="t.id"
+                            :label="`${t.user_information?.first_name} ${t.user_information?.last_name}`">
+                            {{ t.user_information?.first_name }} {{ t.user_information?.last_name }} ({{ t.code }})
+                        </a-select-option>
+                    </a-select>
+                </a-form-item>
+            </a-form>
+        </a-modal>
+
     </AuthenticatedLayout>
 </template>
 
 <script setup>
-    import { ref } from 'vue'
-    import { useForm, router } from '@inertiajs/vue3'
+    import Programs from '@/Pages/Educational/components/programs.vue'
+    import { ref, computed } from 'vue'
+    import { useForm, router, Link } from '@inertiajs/vue3'
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+    import { UserAddOutlined } from '@ant-design/icons-vue'
+    import { message } from 'ant-design-vue'
 
     import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue'
     import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue'
@@ -106,16 +235,68 @@
     const props = defineProps({
         subjects: Object, // paginator
         majors: Array,
+        departments: Array,
+        faculties: Array,
+        degreeLevels: Array,
+        teachers: Array,
         filters: Object,
     })
 
     // Filter state
+    const selectedFaculty = ref(props.filters?.faculty_id || null)
+    const selectedDepartment = ref(props.filters?.department_id || null)
     const selectedMajor = ref(props.filters?.major_id || null)
+    const selectedDegreeLevel = ref(props.filters?.degree_level_id || null)
+    const selectedTeacher = ref(props.filters?.teacher_id || null)
+
+    const filteredDepartments = computed(() => {
+        if (!selectedFaculty.value || !props.departments) return props.departments || []
+        return props.departments.filter(d => d.faculty_id == selectedFaculty.value)
+    })
+
+    const filteredMajors = computed(() => {
+        let list = props.majors || []
+        if (selectedDepartment.value) {
+            list = list.filter(m => m.department_id == selectedDepartment.value)
+        } else if (selectedFaculty.value) {
+            const depIds = (filteredDepartments.value || []).map(d => d.id)
+            list = list.filter(m => depIds.includes(m.department_id))
+        }
+        return list
+    })
+
+    const currentTeacherName = computed(() => {
+        if (!selectedTeacher.value || !props.teachers) return null
+        const t = props.teachers.find(item => item.id == selectedTeacher.value)
+        return t ? `${t.user_information?.first_name} ${t.user_information?.last_name}` : null
+    })
+
+    const currentFacultyName = computed(() => {
+        if (!selectedFaculty.value || !props.faculties) return null
+        const f = props.faculties.find(item => item.id == selectedFaculty.value)
+        return f ? f.name : null
+    })
+
+    const currentDepartmentName = computed(() => {
+        if (!selectedDepartment.value || !props.departments) return null
+        const d = props.departments.find(item => item.id == selectedDepartment.value)
+        return d ? d.name : null
+    })
+
+    const currentMajorName = computed(() => {
+        if (!selectedMajor.value || !props.majors) return null
+        const m = props.majors.find(item => item.id == selectedMajor.value)
+        return m ? m.name : null
+    })
 
     // Modal state
     const modalOpen = ref(false)
     const isEdit = ref(false)
     const editingId = ref(null)
+
+    // Assign Modal state
+    const assignModalOpen = ref(false)
+    const selectedSubjectId = ref(null)
 
     // Form
     const form = useForm({
@@ -124,13 +305,23 @@
         major_id: null,
     })
 
+    const assignForm = useForm({
+        teacher_ids: [],
+    })
+
+    // ---------------- Table handlers ----------------
+
     // ---------------- Table handlers ----------------
 
     const handleTableChange = (pagination, tableFilters, sorter) => {
         router.get(
             route('subjects.index'),
             {
+                faculty_id: selectedFaculty.value,
+                department_id: selectedDepartment.value,
                 major_id: selectedMajor.value,
+                degree_level_id: selectedDegreeLevel.value,
+                teacher_id: selectedTeacher.value,
                 sort_field: sorter.field,
                 sort_order: sorter.order,
             },
@@ -138,11 +329,26 @@
         )
     }
 
+    const handleFacultyChange = () => {
+        selectedDepartment.value = null
+        selectedMajor.value = null
+        handleFilter()
+    }
+
+    const handleDepartmentChange = () => {
+        selectedMajor.value = null
+        handleFilter()
+    }
+
     const handleFilter = () => {
         router.get(
             route('subjects.index'),
             {
+                faculty_id: selectedFaculty.value,
+                department_id: selectedDepartment.value,
                 major_id: selectedMajor.value,
+                degree_level_id: selectedDegreeLevel.value,
+                teacher_id: selectedTeacher.value,
                 sort_field: props.filters?.sort_field,
                 sort_order: props.filters?.sort_order,
             },
@@ -155,7 +361,11 @@
             route('subjects.index'),
             {
                 page,
+                faculty_id: selectedFaculty.value,
+                department_id: selectedDepartment.value,
                 major_id: selectedMajor.value,
+                degree_level_id: selectedDegreeLevel.value,
+                teacher_id: selectedTeacher.value,
                 sort_field: props.filters?.sort_field,
                 sort_order: props.filters?.sort_order,
             },
@@ -169,12 +379,14 @@
         isEdit.value = false
         editingId.value = null
         form.reset()
+        form.clearErrors()
         modalOpen.value = true
     }
 
     function openEdit(record) {
         isEdit.value = true
         editingId.value = record.id
+        form.clearErrors()
         form.name = record.name
         form.code = record.code
         form.major_id = record.major_id
@@ -185,23 +397,63 @@
         if (isEdit.value) {
             form.put(`/educational/subjects/${editingId.value}`, {
                 onSuccess: () => {
+                    message.success('Subject updated successfully')
                     modalOpen.value = false
                     router.reload({ preserveScroll: true })
                 },
+                onError: (errors) => {
+                    console.error('Update Error:', errors)
+                    message.error('Failed to update subject')
+                }
             })
         } else {
             form.post('/educational/subjects', {
                 onSuccess: () => {
+                    message.success('Subject created successfully')
                     modalOpen.value = false
                     router.reload({ preserveScroll: true })
                 },
+                onError: (errors) => {
+                    console.error('Create Error:', errors)
+                    message.error('Failed to create subject')
+                }
             })
         }
     }
 
     function destroy(id) {
         router.delete(`/educational/subjects/${id}`, {
-            onSuccess: () => router.reload({ preserveScroll: true }),
+            onSuccess: () => {
+                message.success('Subject deleted successfully')
+                router.reload({ preserveScroll: true })
+            },
+            onError: (errors) => {
+                console.error('Delete Error:', errors)
+                message.error('Failed to delete subject')
+            }
+        })
+    }
+
+    // ---------------- Teacher Assignment ----------------
+
+    function openAssign(record) {
+        selectedSubjectId.value = record.id
+        assignForm.clearErrors()
+        assignForm.teacher_ids = record.teachers.map(t => t.id)
+        assignModalOpen.value = true
+    }
+
+    function submitAssign() {
+        assignForm.post(route('subjects.assign-teachers', selectedSubjectId.value), {
+            onSuccess: () => {
+                message.success('Teachers assigned successfully')
+                assignModalOpen.value = false
+                router.reload({ preserveScroll: true })
+            },
+            onError: (errors) => {
+                console.error('Assign Error:', errors)
+                message.error('Failed to assign teachers')
+            }
         })
     }
 </script>

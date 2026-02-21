@@ -1,10 +1,8 @@
 <template>
   <AuthenticatedLayout :title="item ? 'Edit Book' : 'Add New Book'">
-    <div style="padding: 24px; max-width: 1200px; margin: 0 auto;">
       <a-page-header
         :title="item ? 'Edit Book' : 'Add New Book'"
         @back="() => router.get(route('lms.books.index'))"
-        style="background: white; border-radius: 8px; margin-bottom: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);"
       />
 
       <a-form layout="vertical">
@@ -55,8 +53,13 @@
                     </a-form-item>
                   </a-col>
                   <a-col :span="4">
-                    <a-button type="link" danger v-if="form.copies.length > 1" @click="removeCopy(index)">Remove</a-button>
+                                        <a-form-item label="action" equired>
+
+                  <BtnDelete  v-if="form.copies.length > 1" @click="removeCopy(index)"/>
+                                      </a-form-item>
+
                   </a-col>
+
                 </a-row>
               </div>
               <a-button type="dashed" block @click="addCopy" style="margin-top: 8px">
@@ -105,7 +108,6 @@
           </a-col>
         </a-row>
       </a-form>
-    </div>
   </AuthenticatedLayout>
 </template>
 
@@ -115,6 +117,7 @@ import { PlusOutlined, LoadingOutlined } from '@ant-design/icons-vue';
 import { useForm, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import { message } from 'ant-design-vue';
+    import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
 
 const props = defineProps({
   item: Object,

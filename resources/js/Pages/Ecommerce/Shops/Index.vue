@@ -117,7 +117,7 @@
     import { router } from '@inertiajs/vue3'
     import { theme } from 'ant-design-vue'
     import { LeftOutlined, SearchOutlined, ShopOutlined, CheckCircleFilled } from '@ant-design/icons-vue'
-    import Layout from '@/Pages/Ecommerce/layout.vue'
+    import Layout from '@/Pages/Ecommerce/layout/Index.vue'
     import { isDarkMode } from '@/theme/store/theme'
 
     const { useToken } = theme

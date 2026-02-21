@@ -121,7 +121,7 @@
 <script setup>
     import { ref, onMounted } from "vue"
     import { theme } from "ant-design-vue"
-    import AuthenticatedLayout from '@/Pages/Ecommerce/layout.vue'
+    import AuthenticatedLayout from '@/Pages/Ecommerce/layout/Index.vue'
     import ProductGrid from "@/Pages/Ecommerce/Product/components/ProductGrid.vue"
     import { Head } from '@inertiajs/vue3'
     import { 

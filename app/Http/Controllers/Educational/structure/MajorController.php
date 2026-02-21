@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Educational\Major;
 use App\Models\Educational\Department;
+use App\Models\Educational\Faculty;
+use Illuminate\Validation\Rule;
 
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Auth;
@@ -15,8 +17,15 @@ class MajorController extends Controller
     public function index(Request $request)
     {
         $departments = Department::get();
+        $faculties = Faculty::get();
       
         $query = Major::with(['department.faculty'])->whereHas('department.faculty');
+
+        if ($request->filled('faculty_id')) {
+            $query->whereHas('department', function($q) use ($request) {
+                $q->where('faculty_id', $request->faculty_id);
+            });
+        }
 
         if ($request->filled('department_id')) {
             $query->where('department_id', $request->department_id);
@@ -37,7 +46,9 @@ class MajorController extends Controller
         return Inertia::render('Educational/Major/Index', [
             'majors'      => $majors,
             'departments' => $departments,
+            'faculties'   => $faculties,
             'filters'    => $request->only([
+                'faculty_id',
                 'department_id',
                 'sort_field',
                 'sort_order',
@@ -46,66 +57,78 @@ class MajorController extends Controller
     }
 
 
-    public function index_json(Request $request)
-    {
-        try {
+    // public function index_json(Request $request)
+    // {
+    //     try {
 
-            $query = Major::with(['department.faculty']);
-            if ($request->has('department_id') && $request->department_id) {
-                $query->where('department_id', $request->department_id);
-            }
-            $majors = $query->get();
-            return response()->json([
-                'success' => true,
-                'message' => 'Majors retrieved successfully.',
-                'data' => $majors
-            ]);
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Failed to load majors: ' . $e->getMessage()
-            ], 500);
-        }
-    }
-    public function create()
-    {
-        $departments = Department::get();
-        return Inertia::render('Educational/Major/Create', [
-            'departments' => $departments
-        ]);
-    }
+    //         $query = Major::with(['department.faculty']);
+    //         if ($request->has('department_id') && $request->department_id) {
+    //             $query->where('department_id', $request->department_id);
+    //         }
+    //         $majors = $query->get();
+    //         return response()->json([
+    //             'success' => true,
+    //             'message' => 'Majors retrieved successfully.',
+    //             'data' => $majors
+    //         ]);
+    //     } catch (\Exception $e) {
+    //         return response()->json([
+    //             'success' => false,
+    //             'message' => 'Failed to load majors: ' . $e->getMessage()
+    //         ], 500);
+    //     }
+    // }
+    // public function create()
+    // {
+    //     $departments = Department::get();
+    //     return Inertia::render('Educational/Major/Create', [
+    //         'departments' => $departments
+    //     ]);
+    // }
 
     // Store new major
     public function store(Request $request)
     {
         $request->validate([
-            'name' => 'required|string|max:255',
-            'department_id' => 'required|exists:departments,id',
+     'name' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('majors')->where(function ($query) use ($request) {
+                    return $query->where('department_id', $request->department_id);
+                }),
+            ],
+                        'department_id' => 'required|exists:departments,id',
         ]);
         Major::create($request->all());
         return redirect()->route('majors.index')->with('success', 'Major created successfully.');
     }
 
     // Show edit form
-    public function edit(Major $major)
-    {
-        $departments = Department::get();
-        return Inertia::render('Educational/Major/Edit', [
-            'major' => $major,
-            'departments' => $departments
-        ]);
-    }
+    // public function edit(Major $major)
+    // {
+    //     $departments = Department::get();
+    //     return Inertia::render('Educational/Major/Edit', [
+    //         'major' => $major,
+    //         'departments' => $departments
+    //     ]);
+    // }
 
     // Update major
     public function update(Request $request, Major $major)
     {
 
         $request->validate([
-            'name' => 'required|string|max:255',
+            'name' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('majors')->ignore($major->id)->where(function ($query) use ($request) {
+                    return $query->where('department_id', $request->department_id);
+                }),
+            ],
             'department_id' => 'required|exists:departments,id',
         ]);
-        // Check department belongs to teacher's school
-        // $department = Department::where('id', $request->department_id)->whereHas('faculty')->first();
         $major->update($request->all());
         return redirect()->route('majors.index')->with('success', 'Major updated successfully.');
     }

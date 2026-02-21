@@ -47,7 +47,21 @@
     <Head title="theme" />
 
     <AuthenticatedLayout :header-title="`/theme/custom`">
-        <div class="">
+              
+    <a-page-header
+        title="custom UI"
+        sub-title="Manage your Payment Methods"
+        style="padding: 0 0 24px 0;"
+      >
+        <template #extra>
+          <a-space>
+
+          </a-space>
+        </template>
+        </a-page-header>
+
+
+\        <div class="">
             <a-row :gutter="[24, 24]">
                 <a-col :xs="24" :lg="12">
                     <a-card title="🎨 Live Preview (ការមើលជាមុនផ្ទាល់)" bordered class="shadow rounded-2xl">

@@ -66,27 +66,42 @@ const getVariantDisplay = (variant) => {
     <AuthenticatedLayout header-title="Product Details">
         <div class="p-6 max-w-7xl mx-auto">
             <!-- Header with Back Button -->
-            <div class="flex items-center justify-between mb-6">
-                <div class="flex items-center gap-4">
-                    <Link href="/admin/products" class="text-secondary hover:text-primary transition-colors">
+    
+
+
+     <a-page-header
+        title=" Products"
+        sub-title='{{  product.name }}'
+        style="padding: 0 0 24px 0;"
+      >
+        <template #extra>
+          <a-space>
+
+               <Link href="/admin/products" class="text-secondary hover:text-primary transition-colors">
                         <ArrowLeftOutlined style="font-size: 20px" />
                     </Link>
-                    <h1 class="text-2xl font-bold m-0">{{ product.name }}</h1>
-                </div>
-                <Space>
-                    <Link :href="route('admin.stock-logs.index', { product_id: product.id })">
+          <Link :href="route('admin.stock-logs.index', { product_id: product.id })">
                         <a-button shape="round">
                             <template #icon><HistoryOutlined /></template>
                             History
                         </a-button>
                     </Link>
-                </Space>
-            </div>
+
+          </a-space>
+        </template>
+        </a-page-header>
+
+
+
+
+
 
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <!-- Left: Product Summary -->
-                <div class="lg:col-span-1">
-                    <Card class="border-0 shadow-sm rounded-xl overflow-hidden mb-6">
+
+                <a-row>
+                    <a-col :lg="12">
+
+                           <Card class="border-0 shadow-sm rounded-xl overflow-hidden mb-6">
                         <div class="aspect-square bg-slate-50 relative overflow-hidden flex items-center justify-center">
                             <img 
                                 :src="product.image ? `/storage/${product.image}` : '/images/default-product.png'" 
@@ -110,14 +125,20 @@ const getVariantDisplay = (variant) => {
                             </Descriptions>
                         </div>
                     </Card>
-                    
-                    <Card title="Description" class="border-0 shadow-sm rounded-xl">
+
+                    </a-col>
+                    <a-col :lg="12">
+                      <Card title="Description" class="border-0 shadow-sm rounded-xl">
                         <div class="text-secondary whitespace-pre-wrap">
                             {{ product.description || 'No description available.' }}
                         </div>
                     </Card>
-                </div>
 
+                    </a-col>
+                </a-row>
+
+                
+            
                 <!-- Right: Variants & Stock Management -->
                 <div class="lg:col-span-2">
                     <Card class="border-0 shadow-sm rounded-xl" title="Inventory & Variants">
@@ -156,6 +177,8 @@ const getVariantDisplay = (variant) => {
                     </Card>
                 </div>
             </div>
+
+
         </div>
 
         <!-- Stock Management Modal -->

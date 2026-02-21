@@ -48,6 +48,9 @@
 
 <template>
     <AuthenticatedLayout :header-title="'/students/create'">
+
+
+        ddddddddd
         <div class="p-6 max-w-3xl mx-auto  shadow rounded-lg">
 
             <a-form layout="vertical" @submit.prevent="submitForm">

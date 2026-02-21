@@ -214,25 +214,6 @@ class StudentPaymentController extends Controller
 
 
 
-    public function idCard(Request $request)
-    {
-        if ($request->filled('student_register_id')) {
-            $register = StudentRegister::with([
-                'student.userInformation', // ព័ត៌មានសិស្ស
-                'majorPricing.majorDegreeLevel.major.department.faculty', // ជំនាញ
-                'majorPricing.academicYear', // ឆ្នាំសិក្សា
-            ])->findOrFail($request->student_register_id);
-
-            $student = $register->student; // សិស្ស
-            return view('id-card', compact('student', 'register'));
-        }
-
-        abort(400, 'សូមផ្ដល់ student_register_id');
-    }
-
-
-
-
     public function invoicePdf(Request $request)
     {
         // Case 1 — Multi Invoice (by register_id)

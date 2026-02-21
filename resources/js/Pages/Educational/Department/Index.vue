@@ -1,17 +1,66 @@
 <template>
-   <AuthenticatedLayout header-title="Departments">
+    <AuthenticatedLayout header-title="Departments">
+        <Programs />
 
-      <!-- Toolbar -->
-        <a-form layout="vertical" class="mb-3">
-            <a-select v-model:value="selectedFaculty" placeholder="Filter by Faculty" allow-clear style="width: 220px"
+
+
+
+       
+                                             <a-page-header
+        style="padding: 0 0 24px 0;"
+      >
+        <template #title>
+             Departments
+        </template>
+        <template #subTitle>
+             {{ currentFacultyName ? `Departments in ${currentFacultyName}` : 'All Departments' }}
+        </template>
+        
+        <template #breadcrumb>
+          <a-breadcrumb>
+            <a-breadcrumb-item>
+              <Link :href="route('faculties.index')">Faculties</Link>
+            </a-breadcrumb-item>
+            <a-breadcrumb-item v-if="currentFacultyName">
+              {{ currentFacultyName }}
+            </a-breadcrumb-item>
+            <a-breadcrumb-item>Departments</a-breadcrumb-item>
+          </a-breadcrumb>
+        </template>
+
+        <template #extra>
+          <a-space>
+            <BtnCreate @click="openModal" />
+
+          </a-space>
+        </template>
+        </a-page-header>
+
+            <a-form layout="vertical">
+                            <a-row :gutter="[16, 16]">
+
+
+                                 <a-col :lg="12">
+              <a-form-item label="faculty">
+
+                       <a-select v-model:value="selectedFaculty" placeholder="Filter by faculty" allow-clear style="width: 220px"
                 @change="handleFilter">
                 <a-select-option v-for="faculty in faculties" :key="faculty.id" :value="faculty.id">
                     {{ faculty.name }}
                 </a-select-option>
             </a-select>
+            </a-form-item>
+            
+                                </a-col>
 
-            <BtnCreate @click="openModal" />
-       </a-form>
+                                </a-row>
+                 </a-form>
+
+
+
+
+
+
         <!-- Table -->
        <a-table :data-source="departments.data" row-key="id" bordered :pagination="false" @change="handleTableChange">
             <!-- Index -->
@@ -50,10 +99,20 @@
         </div>
         <!-- Modal -->
         <a-modal :title="form.id ? 'Edit Department' : 'Add Department'" :open="isModalVisible" @ok="submitForm"
-            @cancel="closeModal" :confirmLoading="loading" okText="Save">
+            @cancel="closeModal" :confirmLoading="form.processing" okText="Save">
             <a-form layout="vertical">
-               <InputField label="Name" v-model="form.name" placeholder="Department name" />
-                <SelectField label="Faculty" v-model="form.faculty_id" :data="faculties" placeholder="Select faculty" />
+                <a-form-item label="Name" :validate-status="form.errors.name ? 'error' : ''" :help="form.errors.name">
+                    <a-input v-model:value="form.name" placeholder="Department name" />
+                </a-form-item>
+
+                <a-form-item label="Faculty" :validate-status="form.errors.faculty_id ? 'error' : ''" :help="form.errors.faculty_id">
+                    <a-select v-model:value="form.faculty_id" placeholder="Select faculty" show-search
+                        :filter-option="(input, option) => option.label.toLowerCase().indexOf(input.toLowerCase()) >= 0">
+                        <a-select-option v-for="faculty in faculties" :key="faculty.id" :value="faculty.id" :label="faculty.name">
+                            {{ faculty.name }}
+                        </a-select-option>
+                    </a-select>
+                </a-form-item>
             </a-form>
         </a-modal>
 
@@ -61,14 +120,12 @@
 </template>
 
 <script setup>
-    import { ref, reactive } from 'vue'
-    import { router } from '@inertiajs/vue3'
-    import axios from 'axios'
+    import Programs from '@/Pages/Educational/components/programs.vue'
+    import { ref, computed } from 'vue'
+    import { router, useForm, Link } from '@inertiajs/vue3'
     import { message, Modal } from 'ant-design-vue'
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 
-    import InputField from '@/Pages/components/form/InputField.vue'
-    import SelectField from '@/Pages/components/form/SelectField.vue'
     import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue'
     import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue'
     import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue'
@@ -82,12 +139,16 @@
     // Filter state
     const selectedFaculty = ref(props.filters?.faculty_id || null)
 
-    // Modal & form
-    const isModalVisible = ref(false)
-    const loading = ref(false)
-    const errors = reactive({})
+    const currentFacultyName = computed(() => {
+        if (!selectedFaculty.value) return null
+        const f = props.faculties.find(item => item.id == selectedFaculty.value)
+        return f ? f.name : null
+    })
 
-    const form = reactive({
+    // Modal state
+    const isModalVisible = ref(false)
+
+    const form = useForm({
         id: null,
         name: '',
         faculty_id: null,
@@ -144,11 +205,13 @@
     // -------------------- Modal logic --------------------
 
     function openModal() {
-        resetForm()
+        form.reset()
+        form.clearErrors()
         isModalVisible.value = true
     }
 
     function editDepartment(record) {
+        form.clearErrors()
         form.id = record.id
         form.name = record.name
         form.faculty_id = record.faculty_id
@@ -156,37 +219,36 @@
     }
 
     function closeModal() {
-        resetForm()
         isModalVisible.value = false
-    }
-
-    function resetForm() {
-        form.id = null
-        form.name = ''
-        form.faculty_id = null
-        Object.keys(errors).forEach(k => (errors[k] = ''))
+        form.reset()
+        form.clearErrors()
     }
 
     // -------------------- CRUD --------------------
 
-    async function submitForm() {
-        loading.value = true
-        const payload = { name: form.name, faculty_id: form.faculty_id }
-
-        try {
-            if (form.id) {
-                await axios.put(`/departments/${form.id}`, payload)
-                message.success('Department updated successfully')
-            } else {
-                await axios.post('/departments', payload)
-                message.success('Department created successfully')
-            }
-            closeModal()
-            router.reload({ preserveScroll: true })
-        } catch (err) {
-            handleError(err)
-        } finally {
-            loading.value = false
+    function submitForm() {
+        if (form.id) {
+            form.put(route('departments.update', form.id), {
+                onSuccess: () => {
+                    message.success('Department updated successfully')
+                    closeModal()
+                },
+                onError: (errors) => {
+                    console.error('Update Error:', errors)
+                    message.error('Failed to update department')
+                }
+            })
+        } else {
+            form.post(route('departments.store'), {
+                onSuccess: () => {
+                    message.success('Department created successfully')
+                    closeModal()
+                },
+                onError: (errors) => {
+                    console.error('Store Error:', errors)
+                    message.error('Failed to create department')
+                }
+            })
         }
     }
 
@@ -194,24 +256,18 @@
         Modal.confirm({
             title: 'Are you sure you want to delete this department?',
             okType: 'danger',
-            onOk: async () => {
-                await axios.delete(`/departments/${id}`)
-                message.success('Department deleted successfully')
-                router.reload({ preserveScroll: true })
+            onOk: () => {
+                router.delete(route('departments.destroy', id), {
+                    onSuccess: () => {
+                        message.success('Department deleted successfully')
+                    },
+                    onError: (errors) => {
+                        console.error('Delete Error:', errors)
+                        message.error('Failed to delete department')
+                    }
+                })
             },
         })
-    }
-
-    // -------------------- Error handling --------------------
-
-    function handleError(err) {
-        if (err.response?.data?.errors) {
-            Object.assign(errors, err.response.data.errors)
-            const first = Object.values(err.response.data.errors)[0][0]
-            message.error(first)
-        } else {
-            message.error('Something went wrong')
-        }
     }
 </script>
 

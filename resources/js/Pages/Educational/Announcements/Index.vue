@@ -1,7 +1,20 @@
 <template>
     <AuthenticatedLayout header-title="ការគ្រប់គ្រងសេចក្ដីជូនដំណឹង">
 
+
+                <a-page-header
+        title=" សេចក្ដីជូនដំណឹង"
+        sub-title="ការគ្រប់គ្រងសេចក្ដីជូនដំណឹង"
+        style="padding: 0 0 24px 0;"
+      >
+        <template #extra>
+          <a-space>
             <BtnCreate @click="openModal" />
+
+          </a-space>
+        </template>
+        </a-page-header>
+
 
             <a-table :dataSource="announcements.data" rowKey="id" :pagination="false" @change="handleTableChange">
                 <a-table-column title="#" key="index" :width="70">

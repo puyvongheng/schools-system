@@ -1,8 +1,23 @@
 <template>
     <AuthenticatedLayout header-title="Payment Methods">
         <div class="mb-3">
-            <BtnCreate @click="openCreate" />
         </div>
+
+
+                       
+              <a-page-header
+        title="Payment Methods"
+        sub-title="Manage your Payment Methods"
+        style="padding: 0 0 24px 0;"
+      >
+        <template #extra>
+          <a-space>
+            <BtnCreate @click="openCreate" />
+
+          </a-space>
+        </template>
+      </a-page-header>
+
 
         <!-- TABLE -->
         <a-table :data-source="methods" row-key="id" bordered size="small">

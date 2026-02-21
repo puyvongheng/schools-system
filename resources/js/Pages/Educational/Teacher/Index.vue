@@ -36,6 +36,7 @@
                         </a-form-item>
                     </a-col>
 
+
                     <!-- Filter Position -->
                     <a-col :xs="24" :sm="24" :md="12" :lg="6">
                         <a-form-item label="Filter Position">
@@ -61,6 +62,15 @@
                         <a-form-item :label=" ' ' ">
                             <BtnCreate @click="openAddModal" title="Add Teacher" />
                         </a-form-item>
+
+                              <PdfExporter :pdfUrl="exportPdfUrl" class="w-full">
+                                <template #button-label ><span >{{ $t('pdf') }}</span></template>
+                            </PdfExporter>
+
+                            <PdfExporter :pdfUrl="exportXlsUrl" :show-drawer="false">
+                                <template #button-label><span>{{ $t('xls') }}</span></template>
+                            </PdfExporter>
+                            
 
                         </a-col>
 
@@ -95,13 +105,13 @@
                   <a-flex-item >   
                     <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">មុខវិជ្ជា:</span>
 
-                    {{ selectedNames?.subject_name || 'All Subjects' }}
+                    {{ selectedNames?.subject_name || '............' }}
                 </a-flex-item>
 
                 <a-flex-item >   
                     <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">តួនាទី:</span>
 
-                    {{ filters.position || 'All Positions' }}
+                    {{ filters.position || '............' }}
                 </a-flex-item>
 
 
@@ -189,15 +199,12 @@
                 <!-- Actions Column -->
                 <template v-if="column.key === 'actions'">
                     <a-space>
-                        <a-tooltip title="Assign Subjects">
-                            <a-button type="default" size="small" @click="openSubjectModal(record)">
-                                <BookOutlined />
-                            </a-button>
-                        </a-tooltip>
+                
 
                         <a-tooltip title="Edit User Information">
                             <BtnEdit @click="openEditUserInformation(record.user_information?.id)" title="Edit Info" />
                         </a-tooltip>
+
 
                         <a-tooltip title="Edit Teacher">
                             <BtnEdit @click="openEditModal(record)" title="Edit Teacher" />
@@ -257,20 +264,32 @@
             />
         </a-drawer>
 
+        <a-drawer 
+            v-model:open="showAddressDrawer" 
+            width="600" 
+            title="Edit Teacher Address & Location"
+            destroy-on-close
+            @close="selectedAddressUserInfoId = null"
+        >
+      
+        </a-drawer>
+
+
     </AuthenticatedLayout>
 </template>
 
 <script setup>
-import { ref, reactive, computed, h } from 'vue';
+import { ref, reactive, computed, h, nextTick } from 'vue';
 import { router, Link } from '@inertiajs/vue3';
 import { message } from 'ant-design-vue';
 import { useI18n } from 'vue-i18n';
 import { debounce } from 'lodash';
+    import PdfExporter from '@/Pages/components/PdfExporter.vue'
 
 // Icons
 import {
     SearchOutlined, PlusOutlined, PhoneOutlined, BookOutlined,
-    UserAddOutlined, DeleteOutlined
+    UserAddOutlined, DeleteOutlined, EnvironmentOutlined
 } from '@ant-design/icons-vue';
 
 // Components
@@ -404,10 +423,7 @@ const openLoginModal = (record) => {
     showLoginModal.value = true;
 };
 
-const openSubjectModal = (record) => {
-    selectedTeacher.value = record;
-    showSubjectModal.value = true;
-};
+
 
 const openEditUserInformation = (id) => {
     selectedUserInfoId.value = id;
@@ -417,6 +433,14 @@ const openEditUserInformation = (id) => {
 const handleUserInfoSuccess = () => {
     showUserInfoDrawer.value = false;
     refreshData();
+};
+
+
+const handleAddressSuccess = () => {
+    showAddressDrawer.value = false;
+    nextTick(() => {
+        refreshData();
+    });
 };
 
 

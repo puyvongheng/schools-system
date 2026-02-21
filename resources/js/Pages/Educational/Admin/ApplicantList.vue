@@ -10,6 +10,8 @@
         ReloadOutlined,
         SafetyCertificateOutlined
     } from '@ant-design/icons-vue';
+        import PdfExporter from '@/Pages/components/PdfExporter.vue'
+
     import { message, Modal } from 'ant-design-vue';
     import dayjs from 'dayjs';
 
@@ -163,7 +165,6 @@
 
 <template>
     <AuthenticatedLayout>
-        <div class="p-4">
             <a-form layout="vertical">
                 <a-row :gutter="[16, 16]" align="bottom" class="mb-4">
                     <a-col :xs="24" :sm="12" :md="8">
@@ -201,33 +202,41 @@
                                 <ReloadOutlined /> Reset
                             </a-button>
                         </a-form-item>
+
+                               <PdfExporter :pdfUrl="exportPdfUrl" class="w-full">
+                                <template #button-label ><span >{{ $t('pdf') }}</span></template>
+                            </PdfExporter>
+
+                            <PdfExporter :pdfUrl="exportXlsUrl" :show-drawer="false">
+                                <template #button-label><span>{{ $t('xls') }}</span></template>
+                            </PdfExporter>
+                            
+                            
                     </a-col>
                 </a-row>
             </a-form>
 
+            
             <div class="mb-3 d-flex justify-content-between align-items-center">
                 <div>
                     <span style="font-family: 'Moul', sans-serif; color: #1890ff;">ឆ្នាំសិក្សា: </span>
-                    <span class="fw-bold">{{ selectedNames.academic_year_name || 'មិនទាន់ជ្រើសរើស' }}</span>
+                    <span class="fw-bold">{{ selectedNames.academic_year_name || '............' }}</span>
                     <a-divider type="vertical" />
                     <span style="font-family: 'Moul', sans-serif; color: #1890ff;">វេន: </span>
-                    <span class="fw-bold">{{ selectedNames.shift_name || 'ទាំងអស់' }}</span>
+                    <span class="fw-bold">{{ selectedNames.shift_name || '............' }}</span>
                     <a-divider type="vertical" />
                     <span style="font-family: 'Moul', sans-serif; color: #1890ff;">ស្ថានភាព: </span>
-                    <span class="fw-bold">{{ selectedNames.status || 'ទាំងអស់' }}</span>
+                    <span class="fw-bold">{{ selectedNames.status || '............' }}</span>
                     <a-divider type="vertical" />
                     <span style="font-family: 'Moul', sans-serif; color: #1890ff;">ភេទ: </span>
-                    <span class="fw-bold">{{ selectedNames.gender || 'ទាំងអស់' }}</span>
+                    <span class="fw-bold">{{ selectedNames.gender || '............' }}</span>
 
                     <a-divider type="vertical" />
                     <span style="font-family: 'Moul', sans-serif; color: #1890ff;">ជំនាញ: </span>
-                    <span class="fw-bold">{{ selectedNames.major_name || 'ទាំងអស់' }}</span>
+                    <span class="fw-bold">{{ selectedNames.major_name || '............' }}</span>
                     <a-divider type="vertical" />
                     <span style="font-family: 'Moul', sans-serif; color: #1890ff;">កម្រិតសិក្សា: </span>
-                    <span class="fw-bold">{{ selectedNames.degree_level_name || 'ទាំងអស់' }}</span>
-
-
-
+                    <span class="fw-bold">{{ selectedNames.degree_level_name || '............' }}</span>
                 </div>
             </div>
 
@@ -322,7 +331,6 @@
                     </template>
                 </template>
             </a-table>
-        </div>
     </AuthenticatedLayout>
 </template>
 

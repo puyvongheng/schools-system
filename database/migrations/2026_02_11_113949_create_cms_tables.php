@@ -79,6 +79,14 @@ return new class extends Migration
             $table->boolean('is_approved')->default(false); // អនុម័តឬអត់
             $table->timestamps();
         });
+
+        Schema::create('cms_post_likes', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('post_id')->constrained('cms_posts')->cascadeOnDelete();
+            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+            $table->timestamps();
+            $table->unique(['post_id', 'user_id']);
+        });
     }
 
     public function down(): void

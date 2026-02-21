@@ -504,33 +504,43 @@ const destroy = (id) => {
       </div>
 
       <div v-else>
-          <div class="flex justify-between items-center mb-6">
-              <div>
-                  <h1 class="fs-4 fw-bold mb-0">Products</h1>
-                  <p class="text-secondary small">Manage your store's inventory and variants.</p>
-              </div>
-              <div class="flex items-center gap-3">
-                  <Link :href="route('admin.stock-logs.index')">
+
+
+
+            
+                <a-page-header
+        title=" Products"
+        sub-title="Manage your store's inventory and variants."
+        style="padding: 0 0 24px 0;"
+      >
+        <template #extra>
+          <a-space>
+                   <a-input-search
+                          v-model:value="search"
+                          placeholder="Search product name..."
+                          @search="handleSearch"
+                          allow-clear
+                      />
+
+                <Link :href="route('admin.stock-logs.index')">
                       <a-button >
                           <template #icon><HistoryOutlined /></template>
                           Stock History
                       </a-button>
                   </Link>
                   <BtnCreate @click="openCreate" />
-              </div>
-          </div>
+
+          </a-space>
+        </template>
+        </a-page-header>
+
+
+
 
           <!-- Search & Filter Bar -->
-          <div class="mb-4 bg-white p-4 rounded-4 shadow-sm">
               <a-row :gutter="16" align="middle">
                   <a-col :xs="24" :md="12">
-                      <a-input-search
-                          v-model:value="search"
-                          placeholder="Search product name..."
-                          size="large"
-                          @search="handleSearch"
-                          allow-clear
-                      />
+               
                   </a-col>
                   <a-col :xs="24" :md="12" class="text-md-end mt-2 mt-md-0">
                       <a-space>
@@ -538,7 +548,6 @@ const destroy = (id) => {
                       </a-space>
                   </a-col>
               </a-row>
-          </div>
 
         <a-table 
           :dataSource="products.data" 

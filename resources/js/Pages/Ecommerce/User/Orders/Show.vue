@@ -160,7 +160,7 @@
 </template>
 
 <script setup>
-    import AuthenticatedLayout from '@/Pages/Ecommerce/layout.vue'
+    import AuthenticatedLayout from '@/Pages/Ecommerce/layout/Index.vue'
     import { 
         LeftOutlined, EllipsisOutlined, EnvironmentOutlined,
         ShoppingOutlined, CreditCardOutlined, CarOutlined,

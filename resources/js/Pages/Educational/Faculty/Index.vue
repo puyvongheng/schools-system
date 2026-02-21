@@ -1,18 +1,25 @@
 <template>
     <AuthenticatedLayout header-title="Faculties">
+        <Programs />
 
-           
-<a-form layout="vertical" class="mb-3">
-
-
-
-
-
-
-
-  
+       
+       
+                                             <a-page-header
+        title=" Faculties "
+  :sub-title="'Faculties'"
+        style="padding: 0 0 24px 0;"
+      >
+        <template #extra>
+          <a-space>
         <BtnCreate @click="openModal" />
-       </a-form>
+
+          </a-space>
+        </template>
+        </a-page-header>
+
+
+
+
             <!-- Table -->
        <a-table :dataSource="faculties.data" rowKey="id" :pagination="false" @change="handleTableChange">
 
@@ -46,6 +53,8 @@
 </template>
 
 <script setup>
+
+    import Programs from '@/Pages/Educational/components/programs.vue'
 
     import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
     import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';

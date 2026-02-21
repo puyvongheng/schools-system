@@ -10,15 +10,29 @@
                     @close="errorMessage = ''" />
             </div>
 
+
+
+
+            
             <a-row :gutter="24">
 
                 <a-col :xs="24" :lg="14">
 
-                    <BtnCreate @click="openCreateModal" />
 
                     
+              <a-page-header
+        title="banner-manager"
+        sub-title="Manage your banner-manager"
+        style="padding: 0 0 24px 0;"
+      >
+        <template #extra>
+          <a-space>
+                              <BtnCreate @click="openCreateModal"class="mb-2"/>
 
-                    <a-card  :bordered="true">
+          </a-space>
+        </template>
+      </a-page-header>
+
 
                         <div v-if="loadingList" class="p-4 text-center">
                             <a-spin />
@@ -26,30 +40,47 @@
 
                         <div v-else class="custom-drag-list">
                             <transition-group name="flip-list" tag="div">
-                                <div v-for="(slide, index) in slides" :key="slide.id" class="slide-row"
+                                <a-card v-for="(slide, index) in slides" :key="slide.id" class="slide-row"
                                     :class="{ 'dragging': draggedIndex === index }" draggable="true"
                                     @dragstart="onDragStart(index)" @dragover.prevent @dragenter.prevent
                                     @drop="onDrop(index)">
+
+                                    <a-row >
+                                        <a-col>
                                     <div class="drag-handle"><holder-outlined /></div>
 
-                                    <div class="row-thumb">
+                                        </a-col>
+                                        <a-col>
+                                               <div class="row-thumb">
                                         <img :src="getImageUrl(slide.image)" />
                                     </div>
 
-                                    <div class="row-info">
+
+                                        </a-col>
+                                        <a-col>
+     <div class="row-info">
                                         <div class="row-link" :title="slide.link">{{ slide.link || 'No Link' }}</div>
                                         <a-tag color="blue" class="mt-1">#{{ index + 1 }}</a-tag>
                                     </div>
 
     
-                                        <a-space >
+                                        </a-col>
+                                        <a-col>
+     <a-space >
                                         <BtnEdit @click="openEditModal(slide)" />
                                         <a-popconfirm title="Delete?" ok-text="Yes" cancel-text="No"
                                             @confirm="destroySlide(slide.id)">
                                             <BtnDelete/>
                                         </a-popconfirm>
                                         </a-space>
-                                </div>
+                                        </a-col>
+
+                                    </a-row>
+
+                                 
+                               
+                                   
+                                    </a-card>
                             </transition-group>
 
 
@@ -58,7 +89,6 @@
                             </div>
                         </div>
 
-                    </a-card>
                 </a-col>
 
                 <a-col :xs="24" :lg="10">

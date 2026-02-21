@@ -131,6 +131,7 @@
                 $table->integer('reviewCount')->default(0) ->comment('ចំនួនអ្នកรีวิว');
 
                 $table->decimal('price', 10, 2) ->comment('តម្លៃផលិតផល'); 
+                $table->json('gallery')->nullable()->after('image');
 
                 $table->foreignId('category_id')->nullable()->constrained('categories')->nullOnDelete();
                 $table->foreignId('shop_id')->constrained('shops')->onDelete('cascade');
@@ -242,18 +243,26 @@
             //ការបញ្ជាទិញ
             Schema::create('orders', function (Blueprint $table) {
                 $table->id();
-                $table->string('orderNumber')->unique()->comment('លេខកូដ');
-                $table->decimal('totalPrice', 12, 2)->comment('តម្លៃសរុប');
-                $table->decimal('subtotal', 12, 2)->comment('តម្លៃសរុប');
-                $table->decimal('discount', 12, 2)->comment('តម្លៃបញ្ចុះ');
-                $table->decimal('shipping', 12, 2)->comment('តម្លៃដឹកជញ្ជូន');
-                $table->decimal('tax', 12, 2)->comment('តម្លៃពន្ធ');
+                $table->string('orderNumber')->nullable()->unique()->after('id');
+                $table->decimal('totalPrice', 12, 2)->default(0)->after('shop_id');
+                $table->decimal('subtotal', 12, 2)->default(0)->after('totalPrice');
+                $table->decimal('discount', 12, 2)->default(0)->after('subtotal');
+                $table->decimal('shipping', 12, 2)->default(0)->after('tax');
+                $table->decimal('tax', 12, 2)->default(0)->after('discount');
                 $table->decimal('total', 12, 2)->comment('តម្លៃសរុប');
 
+                $table->string('table_number')->nullable()->after('service_type');
+                $table->string('tracking_number')->nullable()->after('table_number');
 
                 $table->foreignId('user_id')->nullable()->constrained()->onDelete('set null');
                 $table->foreignId('shipping_address_id')->nullable()->constrained('shipping_addresses')->nullOnDelete();
                 $table->foreignId('order_status_id')->nullable() ->constrained('order_statuses') ->nullOnDelete();
+                $table->foreignId('shop_id')->nullable()->after('user_id')->constrained('shops')->onDelete('cascade');
+
+
+
+
+
                 $table->timestamps();
             });
 
@@ -263,13 +272,12 @@
                 $table->id();
                 $table->integer('quantity')->default(1)->comment('ចំនួន');
                 $table->decimal('price', 10, 2)->comment('តម្លៃ');
-                $table->decimal('subtotal', 10, 2)->comment('តម្លៃសរុប');
-                $table->decimal('discount', 10, 2)->comment('តម្លៃបញ្ចុះ');
-                $table->decimal('total', 10, 2)->comment('តម្លៃសរុប');
+                $table->decimal('subtotal', 12, 2)->default(0)->after('price');
+                $table->decimal('discount', 12, 2)->default(0)->after('subtotal');
+                $table->decimal('total', 12, 2)->default(0)->after('discount');
 
-                
                 $table->foreignId('order_id')->constrained()->onDelete('cascade');
-                $table->foreignId('product_id')->constrained()->onDelete('cascade');
+                $table->foreignId('product_id')->nullable()->after('order_id')->constrained('products')->onDelete('cascade');
                 $table->foreignId('product_variant_id')->constrained()->onDelete('cascade');
                 $table->timestamps();
             });
@@ -340,6 +348,7 @@
             });
 
 
+
             //ប្រវត្តិប្រតិបត្តិការ
             Schema::create('transactions', function (Blueprint $table) {
                 $table->id();
@@ -357,20 +366,7 @@
             });
 
 
-            // Schema::create('khqr_payments', function (Blueprint $table) {
-            //     $table->id();
-            //     $table->foreignId('user_id')->constrained()->onDelete('cascade'); 
-            //     $table->string('qr_string', 2000); 
-            //     $table->decimal('amount', 12, 2)->default(0);
-            //     $table->string('md5_signature', 255)->nullable();
-            //     $table->enum('status', ['pending', 'success', 'failed', 'expired'])->default('pending');
-            //     $table->timestamp('expires_at')->nullable();
-            //     $table->boolean('used')->default(false);
-            //     $table->string('bank_reference')->nullable(); // e.g. bank callback ref
-            //     $table->timestamps();
-            //     $table->index('md5_signature');
-            //     $table->index(['user_id', 'status']);
-            // });
+     
 
 
 
@@ -400,6 +396,22 @@
                 $table->timestamps();
             });
 
+                  Schema::create('review_replies', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('review_id')->constrained()->onDelete('cascade');
+            $table->foreignId('user_id')->constrained()->onDelete('cascade');
+            $table->text('reply');
+            $table->boolean('is_seller')->default(false);
+            $table->timestamps();
+        });
+
+        Schema::create('review_likes', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('review_id')->constrained()->onDelete('cascade');
+            $table->foreignId('user_id')->constrained()->onDelete('cascade');
+            $table->timestamps();
+            $table->unique(['review_id', 'user_id']);
+        });
 
 
 

@@ -1,0 +1,286 @@
+import { ref, reactive } from 'vue'
+import { router } from '@inertiajs/vue3'
+import { Modal, message } from 'ant-design-vue'
+
+// Singleton so every component shares the same state
+let _props = null
+
+export function setProps(p) { _props = p }
+export function getProps() { return _props }
+
+/* ─── Filters ─────────────────────────────────────────────── */
+export const loadingTable = ref(false)
+export const majorSearch = ref('')
+
+export const filterForm = reactive({
+    major_degree_level_id: null,
+    academic_year_id: null,
+    semester_id: null,
+    year_level: null,
+    shift_id: null,
+})
+
+export function initFilters(filters, selectedMajorId, academicYears) {
+    filterForm.major_degree_level_id = filters?.major_degree_level_id ? parseInt(filters.major_degree_level_id) : null
+    filterForm.academic_year_id = filters?.academic_year_id ? parseInt(filters.academic_year_id) : null
+    filterForm.semester_id = filters?.semester_id ? parseInt(filters.semester_id) : null
+    filterForm.year_level = filters?.year_level ? parseInt(filters.year_level) : null
+    filterForm.shift_id = filters?.shift_id ? parseInt(filters.shift_id) : null
+}
+
+export function applyFilters() {
+    loadingTable.value = true
+    router.get(route('educational.curriculums.index'), {
+        major_id: _props.selectedMajorId,
+        ...filterForm,
+    }, {
+        preserveState: true,
+        onFinish: () => { loadingTable.value = false },
+    })
+}
+
+export function resetFilters() {
+    filterForm.major_degree_level_id = null
+    filterForm.academic_year_id = null
+    filterForm.year_level = null
+    filterForm.semester_id = null
+    filterForm.shift_id = null
+    applyFilters()
+}
+
+export function selectMajor(id) {
+    loadingTable.value = true
+    router.get(route('educational.curriculums.index'), {
+        major_id: id,
+        ...filterForm,
+    }, { onFinish: () => { loadingTable.value = false } })
+}
+
+export function toggleCurriculumStatus(record) {
+    router.put(route('educational.curriculums.update', record.id), {
+        is_active: !record.is_active,
+    }, {
+        onSuccess: () => message.success('Status updated.'),
+        onError: () => message.error('Failed to update status.'),
+    })
+}
+
+/* ─── Curriculum CRUD Modal ───────────────────────────────── */
+export const curriculumModal = reactive({
+    visible: false,
+    isEdit: false,
+    editId: null,
+    form: {
+        major_degree_level_id: null,
+        academic_year_id: null,
+        shift_id: null,
+        year_level: 1,
+        semester_id: null,
+        name: '',
+    },
+})
+
+export function showCurriculumModal(cur = null) {
+    curriculumModal.isEdit = !!cur
+    curriculumModal.editId = cur?.id || null
+    if (cur) {
+        curriculumModal.form = {
+            academic_year_id: cur.academic_year_id,
+            shift_id: cur.shift_id,
+            year_level: cur.year_level,
+            semester_id: cur.semester_id,
+            name: cur.name,
+        }
+    } else {
+        curriculumModal.form = {
+            major_degree_level_id: Number(_props.filters?.major_degree_level_id) || null,
+            academic_year_id: Number(_props.filters?.academic_year_id) || null,
+            semester_id: Number(_props.filters?.semester_id) || null,
+            shift_id: Number(_props.filters?.shift_id) || null,
+            year_level: Number(_props.filters?.year_level) || 1,
+            name: '',
+        }
+    }
+    curriculumModal.visible = true
+}
+
+export function handleCurriculumSubmit() {
+    const data = { ...curriculumModal.form, major_id: _props.selectedMajorId }
+    if (curriculumModal.isEdit) {
+        router.put(route('educational.curriculums.update', curriculumModal.editId), data, {
+            onSuccess: () => { curriculumModal.visible = false; message.success('បានកែប្រែជោគជ័យ') },
+            onError: () => message.error('មានបញ្ហាក្នុងការកែប្រែ'),
+        })
+    } else {
+        router.post(route('educational.curriculums.store'), data, {
+            onSuccess: () => { curriculumModal.visible = false; message.success('បានបង្កើតជោគជ័យ') },
+            onError: () => message.error('មានបញ្ហាក្នុងការបង្កើត'),
+        })
+    }
+}
+
+export function handleDeleteCurriculum(cur) {
+    Modal.confirm({
+        title: 'តើអ្នកពិតជាចង់លុបប្លុកនេះមែនទេ?',
+        content: `ប្លុក: ${cur.name}`,
+        okText: 'លុប', okType: 'danger',
+        onOk() {
+            router.delete(route('educational.curriculums.destroy', cur.id), {
+                onSuccess: () => message.success('បានលុបប្លុកជោគជ័យ'),
+                onError: () => message.error('មានបញ្ហាក្នុងការលុប'),
+            })
+        },
+    })
+}
+
+/* ─── Remove Subject from table row ──────────────────────── */
+export function handleRemoveSubject(cur, sub) {
+    Modal.confirm({
+        title: 'ដកមុខវិជ្ជាចេញ?',
+        content: `ដកមុខវិជ្ជា "${sub.name}" ចេញពីប្លុក "${cur.name}" មែនទេ?`,
+        okText: 'ដកចេញ', okType: 'danger',
+        onOk() {
+            router.delete(route('educational.curriculums.remove-subject', [cur.id, sub.id]), {
+                onSuccess: () => message.success('បានដកមុខវិជ្ជាចេញជោគជ័យ'),
+                onError: () => message.error('មានបញ្ហាក្នុងការដកមុខវិជ្ជាចេញ'),
+            })
+        },
+    })
+}
+
+/* ─── Multi-Select Add Subjects Modal ────────────────────── */
+export const addSubjectModal = reactive({
+    visible: false, loading: false,
+    curriculum: null,
+    search: '',
+    selected: [],   // [{ id, name, code, credit, is_required }]
+})
+
+export function handleOpenAddSubject(_sub = null, cur = null) {
+    addSubjectModal.curriculum = cur
+    addSubjectModal.search = ''
+    addSubjectModal.selected = []
+    addSubjectModal.visible = true
+}
+
+// Plain functions — addSubjectModal is reactive so templates re-render automatically
+export function getAlreadyInCurriculum() {
+    return addSubjectModal.curriculum?.subjects?.map(s => s.id) ?? []
+}
+export const isAlreadyInCurriculum = (id) => getAlreadyInCurriculum().includes(id)
+export const isChecked = (id) => addSubjectModal.selected.some(s => s.id === id)
+export const getSelected = (id) => addSubjectModal.selected.find(s => s.id === id)
+
+export function toggleSubject(sub) {
+    const idx = addSubjectModal.selected.findIndex(s => s.id === sub.id)
+    if (idx >= 0) addSubjectModal.selected.splice(idx, 1)
+    else addSubjectModal.selected.push({ id: sub.id, name: sub.name, code: sub.code, credit: sub.credit, is_required: true })
+}
+
+export function toggleRequired(id) {
+    const sel = getSelected(id)
+    if (sel) sel.is_required = !sel.is_required
+}
+
+export function isGroupAllSelected(group) {
+    return group.subjects.every(s => isChecked(s.id) || isAlreadyInCurriculum(s.id))
+}
+
+export function toggleGroup(group) {
+    const allSel = isGroupAllSelected(group)
+    for (const sub of group.subjects) {
+        if (isAlreadyInCurriculum(sub.id)) continue
+        const idx = addSubjectModal.selected.findIndex(s => s.id === sub.id)
+        if (allSel && idx >= 0) addSubjectModal.selected.splice(idx, 1)
+        else if (!allSel && idx < 0) addSubjectModal.selected.push({ id: sub.id, name: sub.name, code: sub.code, credit: sub.credit, is_required: true })
+    }
+}
+
+export function handleAddSubjectSubmit() {
+    if (!addSubjectModal.curriculum) return message.error('មិនបានជ្រើសប្លុក')
+    if (!addSubjectModal.selected.length) return message.error('សូមជ្រើសរើសមុខវិជ្ជាយ៉ាងហោចណាស់មួយ')
+    addSubjectModal.loading = true
+    router.post(
+        route('educational.curriculums.add-subject', addSubjectModal.curriculum.id),
+        { subjects: addSubjectModal.selected },
+        {
+            onSuccess: () => {
+                addSubjectModal.visible = false
+                addSubjectModal.loading = false
+                message.success(`បានបន្ថែមមុខវិជ្ជា ${addSubjectModal.selected.length} មុខជោគជ័យ`)
+            },
+            onError: () => {
+                addSubjectModal.loading = false
+                message.error('មានបញ្ហាក្នុងការបន្ថែមមុខវិជ្ជា')
+            },
+        }
+    )
+}
+
+/* ─── Clone Modal ─────────────────────────────────────────── */
+export const cloneModal = reactive({
+    visible: false, loading: false,
+    source: null,
+    form: { year_level: 1, academic_year_id: null, semester_id: null, shift_id: null, name: '', copy_subjects: true },
+})
+
+export function openCloneModal(cur) {
+    cloneModal.source = cur
+    cloneModal.form = {
+        year_level: cur.year_level,
+        academic_year_id: cur.academic_year_id,
+        semester_id: cur.semester_id,
+        shift_id: cur.shift_id,
+        name: cur.name + ' (Copy)',
+        copy_subjects: true,
+    }
+    cloneModal.visible = true
+}
+
+export function handleCloneSubmit() {
+    if (!cloneModal.source) return
+    cloneModal.loading = true
+    router.post(route('educational.curriculums.clone', cloneModal.source.id), cloneModal.form, {
+        onSuccess: () => {
+            cloneModal.visible = false
+            cloneModal.loading = false
+            message.success(`Clone ប្លុក "${cloneModal.form.name}" រួចរាល់!`)
+        },
+        onError: () => {
+            cloneModal.loading = false
+            message.error('មានបញ្ហាក្នុងការ Clone')
+        },
+    })
+}
+
+/* ─── Bulk Insert Modal ───────────────────────────────────── */
+const newBulkRow = () => ({ year_level: 1, semester_id: null, name: '' })
+
+export const bulkModal = reactive({
+    visible: false, loading: false,
+    shared: { academic_year_id: null, shift_id: null, major_degree_level_id: null },
+    rows: [newBulkRow()],
+})
+
+export function openBulkModal() {
+    bulkModal.shared.academic_year_id = Number(_props.filters?.academic_year_id) || null
+    bulkModal.shared.shift_id = Number(_props.filters?.shift_id) || null
+    bulkModal.shared.major_degree_level_id = Number(_props.filters?.major_degree_level_id) || null
+    bulkModal.rows = [newBulkRow()]
+    bulkModal.visible = true
+}
+
+export const addBulkRow = () => bulkModal.rows.push(newBulkRow())
+
+export function handleBulkSubmit() {
+    if (!bulkModal.rows.length) return message.error('សូមបន្ថែមជួរយ៉ាងហោចណាស់មួយ')
+    const items = bulkModal.rows.map(row => ({
+        ...row,
+        ...bulkModal.shared,
+    }))
+    bulkModal.loading = true
+    router.post(route('educational.curriculums.bulk'), { major_id: _props.selectedMajorId, items }, {
+        onSuccess: () => { bulkModal.visible = false; bulkModal.loading = false; message.success('Bulk Insert រួចរាល់!') },
+        onError: () => { bulkModal.loading = false; message.error('មានបញ្ហាក្នុងការ Bulk Insert') },
+    })
+}

@@ -1,6 +1,5 @@
 <template>
   <AuthenticatedLayout title="CMS - Posts">
-    <div style="padding: 24px; max-width: 1400px; margin: 0 auto;">
       
       <!-- HEADER -->
       <a-page-header
@@ -74,13 +73,11 @@
 
             <template v-if="column.key === 'actions'">
               <a-space>
-                <a-button type="link" @click="editPost(record.id)">
-                  <template #icon><EditOutlined /></template>
-                </a-button>
+           
+                <BtnEdit  @click="editPost(record.id)"/>
                 <a-popconfirm title="Are you sure to delete this post?" @confirm="deletePost(record.id)">
-                  <a-button type="link" danger>
-                    <template #icon><DeleteOutlined /></template>
-                  </a-button>
+               
+                  <BtnDelete/>
                 </a-popconfirm>
               </a-space>
             </template>
@@ -97,7 +94,6 @@
         </a-flex>
       </a-card>
 
-    </div>
   </AuthenticatedLayout>
 </template>
 
@@ -106,6 +102,15 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { ref, reactive } from 'vue';
 import { router } from '@inertiajs/vue3';
 import { message } from 'ant-design-vue';
+
+    import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
+    import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
+    import BtnView from '@/Pages/components/buttons/BtnView.vue';
+    import BtnSave from '@/Pages/components/buttons/BtnSave.vue';
+    import BtnCancel from '@/Pages/components/buttons/BtnCancel.vue';
+    import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue';
+
+    
 import axios from 'axios';
 import { 
   PlusOutlined, SearchOutlined, EditOutlined, 

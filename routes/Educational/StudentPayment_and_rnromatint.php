@@ -8,7 +8,8 @@ use Inertia\Inertia;
 // todo StudentPayment
 Route::get('/studentpayments-report', [\App\Http\Controllers\Educational\Student\StudentPaymentController::class, 'report']);
 
-Route::resource('studentpayments', \App\Http\Controllers\Educational\Student\StudentPaymentController::class)->only(['index', 'store', 'update', 'destroy']);
+Route::resource('studentpayments', \App\Http\Controllers\Educational\Student\StudentPaymentController::class)->only(['index', 'show', 'store', 'update', 'destroy']);
+Route::put('student-payments/{id}/verify', [\App\Http\Controllers\Educational\Student\StudentPaymentController::class, 'verify'])->name('student-payments.verify');
 
 
 // palyment

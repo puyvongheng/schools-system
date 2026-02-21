@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Run the migrations.
+     * សិក្សាអំពីការបង្កើតតារាងទាក់ទងនឹង DMS    គ្រប់គ្រងកន្លែងស្នាក់នៅសិស្ស
      */
     public function up(): void
     {

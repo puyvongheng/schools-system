@@ -74,7 +74,6 @@ const isMobile = false;
 .switch-button {
   width: 26px;
   height: 26px;
-  background: linear-gradient(145deg, #ffffff, #dcdcdc);
   border-radius: 50%;
   position: absolute;
   top: 3px;
@@ -119,10 +118,7 @@ const isMobile = false;
 /* Move Button */
 .hidden-checkbox:checked + .switch-track .switch-button {
   left: calc(100% - 29px); /* Move to right */
-  background: linear-gradient(145deg, #334155, #1e293b);
-  box-shadow: 
-    2px 2px 5px rgba(0, 0, 0, 0.4),
-    -1px -1px 2px rgba(255, 255, 255, 0.1);
+
 }
 
 /* Animate Icons */

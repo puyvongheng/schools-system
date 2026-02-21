@@ -13,6 +13,10 @@ import {
   WalletOutlined
 } from '@ant-design/icons-vue'
 
+
+        import PdfExporter from '@/Pages/components/PdfExporter.vue'
+
+
     import dayjs from 'dayjs'
 
     const props = defineProps({
@@ -199,11 +203,57 @@ import BtnView from '@/Pages/components/buttons/BtnView.vue'
 
                         </a-col> -->
 
+                        
+                            <PdfExporter :pdfUrl="exportPdfUrl" class="w-full">
+                                <template #button-label ><span >{{ $t('pdf') }}</span></template>
+                            </PdfExporter>
+
+                            <PdfExporter :pdfUrl="exportXlsUrl" :show-drawer="false">
+                                <template #button-label><span>{{ $t('xls') }}</span></template>
+                            </PdfExporter>
+
+
 
                   </a-row>
 
                 </a-form>
                 <br>
+
+
+                        <div class="mb-3 d-flex justify-content-between align-items-center">
+                            <div>
+                                <span style="font-family: 'Moul', sans-serif; color: #1890ff;">Payment Status: </span>
+                                <span class="fw-bold">
+                                     {{
+                                       state.filters.payment_status || '............'
+                                        }}
+                                    
+                                </span>
+                                <a-divider type="vertical" />
+                                <span style="font-family: 'Moul', sans-serif; color: #1890ff;">Verify Status: </span>
+                                <span class="fw-bold">
+                                     {{
+                                       state.filters.verify_status || '............'
+                                        }}
+                                    
+                                </span>
+                                <a-divider type="vertical" />
+
+                                <span style="font-family: 'Moul', sans-serif; color: #1890ff;">Dates: </span>
+                                <span class="fw-bold">
+                                     {{
+                                      dayjs(state.filters.dates[0]).format('YYYY-MM-DD') + ' - ' + dayjs(state.filters.dates[1]).format('YYYY-MM-DD') || '............'
+                                        }}
+                                    
+                                </span>
+                                <a-divider type="vertical" />
+
+
+                    
+                    
+                            </div>
+                            
+                        </div>
 
 
                 
@@ -222,11 +272,13 @@ import BtnView from '@/Pages/components/buttons/BtnView.vue'
 
                   <a-table-column title="Student" key="student">
                         <template #default="{ record }">
+                            <Link :href="'students/' + record.student?.id">
                             <div class="font-bold text-indigo-600">{{ record.student?.code }}</div>
                            <div class="text-xs text-gray-500">
                                 {{ record.student?.user_information?.first_name }} {{
                                     record.student?.user_information?.last_name }}
                             </div>
+                            </Link>
                         </template>
                     </a-table-column>
 
@@ -300,13 +352,7 @@ import BtnView from '@/Pages/components/buttons/BtnView.vue'
 
                             </CanPermission>
 
-                                <a-tooltip title="View Profile">
-                                    <Link :href="`/students/${record.student_id}`"
-                                      >
-                                     
-                                        <BtnView />
-                                    </Link>
-                               </a-tooltip>
+                        
 
                                 <a-tooltip title="Print Invoice">
                                     <a-button size="small" type="primary" ghost @click="printInvoice(record.id)">

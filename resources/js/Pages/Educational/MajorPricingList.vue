@@ -1,5 +1,6 @@
 <template>
     <AuthenticatedLayout header-title="តម្លៃសិក្សា (Major Pricings)">
+        <Programs />
        <div class="mb-3">
             <a-form layout="vertical">
                 <a-row :gutter="[16, 16]" align="middle">
@@ -210,6 +211,7 @@
 </template>
 
 <script setup>
+    import Programs from '@/Pages/Educational/components/programs.vue'
     import { ref } from 'vue';
     import { router, useForm } from '@inertiajs/vue3';
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';

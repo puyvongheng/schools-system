@@ -1,5 +1,6 @@
 <template>
     <AuthenticatedLayout>
+        <AcademicYears />
 
         <!-- HEADER -->
         <a-typography-title :level="2">Semesters</a-typography-title>
@@ -140,6 +141,7 @@
 </template>
 
 <script setup>
+    import AcademicYears from '@/Pages/Educational/components/academicyears.vue'
     import { ref, watch, computed } from 'vue'
     import { useForm, router } from '@inertiajs/vue3'
     import { message } from 'ant-design-vue'

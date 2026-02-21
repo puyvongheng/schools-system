@@ -2,59 +2,59 @@
 
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
+use App\Http\Controllers\Educational\Student\{StudentRegistrationController,StudentController,StudentEnrollmentController,StudentEducationController,StudentDocumentController,StudentExplorerController};
 
 Route::middleware(['auth', 'capacity'])->group(function () {
     Route::get('/my_register', fn() => Inertia::render('Educational/Home_studen'))->name('student.home');
 });
 
-Route::get('/students/register/{id}', [\App\Http\Controllers\Educational\Student\StudentRegistrationController::class, 'show']);
 
+Route::get('/students/register/{id}', [StudentRegistrationController::class, 'show'])->middleware('permission:view_student');
 
-Route::get('/img/avatar/{filename}', [\App\Http\Controllers\Educational\Student\StudentController::class, 'avatar'])->name('image.avatar');
+Route::get('/img/avatar/{filename}', [StudentController::class, 'avatar'])->name('image.avatar');
 
-Route::get('/students/tree', [\App\Http\Controllers\Educational\Student\StudentController::class, 'getTreeData']);
-
-
-// export
-
-Route::get('/students/{id}/profile-pdf',  [\App\Http\Controllers\Educational\Student\StudentController::class, 'studentProfilePdf']);
-Route::get('/students/export/pdf', [\App\Http\Controllers\Educational\Student\StudentController::class, 'pdf']);
-Route::get('/students/export/xls', [\App\Http\Controllers\Educational\Student\StudentController::class, 'xls']);
-Route::get('/students/export/cards_pdf', [\App\Http\Controllers\Educational\Student\StudentController::class, 'cards_pdf']);
+Route::get('/students/tree', [StudentController::class, 'getTreeData'])->middleware('permission:view_student');
 
 
 
-Route::get('/students_edit', [\App\Http\Controllers\Educational\Student\StudentController::class, 'edit']);
+Route::get('/students/{id}/profile-pdf',  [StudentController::class, 'studentProfilePdf'])->middleware('permission:view_student');
+Route::get('/students/export/pdf', [StudentController::class, 'pdf'])->middleware('permission:view_student');
+Route::get('/students/export/xls', [StudentController::class, 'xls'])->middleware('permission:view_student');
+Route::get('/students/export/cards_pdf', [StudentController::class, 'cards_pdf'])->middleware('permission:view_student');
 
 
-Route::resource('students', \App\Http\Controllers\Educational\Student\StudentController::class);
-Route::post('/students/{id}/verify-status', [\App\Http\Controllers\Educational\Student\StudentController::class, 'updateVerificationStatus']);
-Route::get('/students/{id}/json', [\App\Http\Controllers\Educational\Student\StudentController::class, 'showJson']);
-Route::get('/students_show', [\App\Http\Controllers\Educational\Student\StudentController::class, 'show']);
+Route::get('/students/create', [StudentController::class, 'create'])->name('students.create')->middleware('permission:create_student');
+Route::get('/students/{student}/edit', [StudentController::class, 'edit'])->name('students.edit')->middleware('permission:edit_student');
+Route::resource('students', StudentController::class)->middleware('permission:view_student');
+Route::post('/students/{id}/verify-status', [StudentController::class, 'updateVerificationStatus'])->middleware('permission:edit_student');
+Route::get('/students/{id}/json', [StudentController::class, 'showJson']);
+Route::get('/students_show', [StudentController::class, 'show'])->middleware('permission:view_student');
 
 
 
 
-Route::resource('enrollments', \App\Http\Controllers\Educational\Student\StudentEnrollmentController::class)->only(['index', 'store']);
-Route::prefix('students')->controller(\App\Http\Controllers\Educational\Student\StudentEnrollmentController::class)->group(function () {
-    Route::get('{id}/history', 'history');
-    Route::post('enroll', 'enroll');
-    Route::post('enrollWithPayment', 'enrollWithPayment');
-    Route::post('enrollWithPaymentMultiple', 'enrollWithPaymentMultiple');
-    Route::post('pay', 'pay');
+Route::resource('enrollments', StudentEnrollmentController::class)->only(['index', 'store']);
+Route::prefix('students')->controller(StudentEnrollmentController::class)->group(function () {
+    Route::get('{id}/history', 'history')->middleware('permission:view_student');
+    Route::post('enroll', 'enroll')->middleware('permission:create_student');
+    Route::post('enrollWithPayment', 'enrollWithPayment')->middleware('permission:create_student');
+    Route::post('enrollWithPaymentMultiple', 'enrollWithPaymentMultiple')->middleware('permission:create_student');
+    Route::post('pay', 'pay')->middleware('permission:create_student');
 });
 
 
-Route::put('/student-enrollments/{id}/status', [\App\Http\Controllers\Educational\Student\StudentEnrollmentController::class, 'updateStatus']);
-Route::put('/student-payments/{id}/verify', [\App\Http\Controllers\Educational\Student\StudentEnrollmentController::class, 'updateVerifyStatus']);
-Route::delete('/student-payments/{id}', [\App\Http\Controllers\Educational\Student\StudentEnrollmentController::class, 'destroy_pay']);
-Route::delete('/enrollments/{id}', [\App\Http\Controllers\Educational\Student\StudentEnrollmentController::class, 'deleteEnrollment'])->name('enrollments.delete');
+Route::put('/student-enrollments/{id}/status', [StudentEnrollmentController::class, 'updateStatus'])->middleware('permission:edit_student');
+Route::put('/student-payments/{id}/verify', [StudentEnrollmentController::class, 'updateVerifyStatus'])->middleware('permission:edit_student');
+Route::delete('/student-payments/{id}', [StudentEnrollmentController::class, 'destroy_pay'])->middleware('permission:delete_student');
+Route::delete('/enrollments/{id}', [StudentEnrollmentController::class, 'deleteEnrollment'])->name('enrollments.delete')->middleware('permission:delete_student');
 
 
 
-Route::get('/students/{student}/education', [App\Http\Controllers\Educational\Student\StudentEducationController::class, 'show']);
-Route::put('/students/{student}/education', [App\Http\Controllers\Educational\Student\StudentEducationController::class, 'update']);
-Route::get('/students/{student}/documents', [App\Http\Controllers\Educational\Student\StudentDocumentController::class, 'show']);
-Route::put('/students/{student}/documents', [App\Http\Controllers\Educational\Student\StudentDocumentController::class, 'update']);
+Route::get('/students/{student}/education', [StudentEducationController::class, 'show'])->middleware('permission:view_student');
+Route::put('/students/{student}/education', [StudentEducationController::class, 'update'])->middleware('permission:edit_student');
+Route::get('/students/{student}/documents', [StudentDocumentController::class, 'show'])->middleware('permission:view_student');
+Route::put('/students/{student}/documents', [StudentDocumentController::class, 'update'])->middleware('permission:edit_student');
+
+Route::get('students_explorer', [StudentExplorerController::class, 'explorer'])->name('students.explorer')->middleware('permission:view_student');
 
 

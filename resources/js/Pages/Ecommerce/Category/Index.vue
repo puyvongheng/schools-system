@@ -1,21 +1,27 @@
 <template>
     <AuthenticatedLayout>
-        <div class="category-manager">
 
-            <!-- HEADER -->
-            <div class="header-section">
-                <div>
-                    <h1 class="page-title"><appstore-outlined /> Categories Tree</h1>
-                    <p class="subtitle">Drag items to reorder or nest them as sub-categories.</p>
-                </div>
-                <div class="header-actions">
-                    <a-button @click="expandAll">Expand All</a-button>
+
+                            
+     <a-page-header
+        title=" Categories"
+        sub-title="Drag items to reorder or nest them as sub-categories"
+        style="padding: 0 0 24px 0;"
+      >
+        <template #extra>
+          <a-space>
+     
+   <a-button @click="expandAll">Expand All</a-button>
                     <a-button @click="collapseAll">Collapse All</a-button>
                     <a-button type="primary" @click="openCreate">
                         <plus-outlined /> Create Root
                     </a-button>
-                </div>
-            </div>
+    
+          </a-space>
+        </template>
+        </a-page-header>
+
+
 
             <!-- 🌲 DRAGGABLE TREE -->
             <a-card :bordered="false" class="tree-card">
@@ -62,22 +68,22 @@
                                     </a-tag>
 
                                     <div class="actions">
-                                        <a-tooltip title="Edit">
-                                            <a-button type="text" size="small" @click.stop="openEdit(dataRef)">
-                                                <edit-outlined class="text-blue-500" />
-                                            </a-button>
-                                        </a-tooltip>
-                                        
+                                    
                                         <a-tooltip title="Add Sub-Category">
                                             <a-button type="text" size="small" @click.stop="openCreateSub(dataRef.id)">
                                                 <plus-circle-outlined class="text-green-600" />
                                             </a-button>
                                         </a-tooltip>
 
+                                            <a-tooltip title="Edit">
+                                        
+                                            <BtnEdit   @click.stop="openEdit(dataRef)"/>
+                                        </a-tooltip>
+                                        
+
                                         <a-popconfirm title="Delete?" ok-text="Yes" cancel-text="No" @confirm="deleteCategory(dataRef.id)">
-                                            <a-button type="text" danger size="small" @click.stop>
-                                                <delete-outlined />
-                                            </a-button>
+                                          
+                                            <BtnDelete @click.stop />
                                         </a-popconfirm>
                                     </div>
                                 </div>
@@ -121,7 +127,6 @@
                 </a-form>
             </a-modal>
 
-        </div>
     </AuthenticatedLayout>
 </template>
 
@@ -129,6 +134,9 @@
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
 import { ref, onMounted } from "vue";
 import axios from "axios";
+    import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue'
+    import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue'
+    import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue'
 import { message } from "ant-design-vue";
     import {
         CloudUploadOutlined, PlusCircleOutlined,
@@ -330,19 +338,7 @@ const deleteCategory = (id) => {
 /* 🌲 TREE ROW STYLING */
 .tree-card { border-radius: 8px; overflow: hidden; }
 
-  :deep(.ant-tree-node-content-wrapper) {
-       width: 100%;
 
-        padding: 8px;
-        border: 1px solid wheat;
-
-
-
-
-
-
-  
-}
 
  
 .tree-node-row {
@@ -354,12 +350,11 @@ const deleteCategory = (id) => {
 }
 
 .node-left { display: flex; align-items: center; gap: 10px; }
-.node-icon { background: #e6f4ff; color: #1890ff; border: 1px solid #bae0ff; }
+.node-icon { color: #1890ff; border: 1px solid #bae0ff; }
 .node-name { font-weight: 500; font-size: 14px; }
-.count-badge { background: #eee; font-size: 10px; padding: 2px 6px; border-radius: 10px; color: #666; }
+.count-badge { font-size: 10px; padding: 2px 6px; border-radius: 10px; color: #666; }
 
 .node-right { display: flex; align-items: center; gap: 12px; }
-.actions { display: flex; gap: 4px; opacity: 0.4; transition: opacity 0.2s; }
 .tree-node-row:hover .actions { opacity: 1; }
 
 .empty-state { text-align: center; padding: 40px; }

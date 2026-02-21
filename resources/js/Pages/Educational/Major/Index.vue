@@ -1,18 +1,85 @@
 <template>
     <AuthenticatedLayout header-title="Majors">
+        <Programs />
 
       <!-- Toolbar -->
-        <a-form layout="vertical" class="mb-3">
+ 
 
 
-         <a-select v-model:value="selectedDepartment" placeholder="Filter by Department" allow-clear
-                style="width: 220px" @change="handleFilter">
-                <a-select-option v-for="dep in departments" :key="dep.id" :value="dep.id">
-                    {{ dep.name }}
-                </a-select-option>
-            </a-select>
+
+
+
+       
+
+                                             <a-page-header
+        style="padding: 0 0 24px 0;"
+      >
+        <template #title>
+             Majors
+        </template>
+        <template #subTitle>
+             {{ currentFacultyName ? `Majors in ${currentFacultyName}` : '' }}
+             {{ currentDepartmentName ? ` - ${currentDepartmentName}` : '' }}
+             {{ !currentFacultyName && !currentDepartmentName ? 'All Majors' : '' }}
+        </template>
+        
+        <template #breadcrumb>
+          <a-breadcrumb>
+            <a-breadcrumb-item>
+              <Link :href="route('faculties.index')">Faculties</Link>
+            </a-breadcrumb-item>
+            <a-breadcrumb-item>
+              <Link :href="route('departments.index')">Departments</Link>
+            </a-breadcrumb-item>
+            <a-breadcrumb-item v-if="currentDepartmentName">
+              {{ currentDepartmentName }}
+            </a-breadcrumb-item>
+            <a-breadcrumb-item>Majors</a-breadcrumb-item>
+          </a-breadcrumb>
+        </template>
+
+        <template #extra>
+          <a-space>
             <BtnCreate @click="openModal" />
-       </a-form>
+
+          </a-space>
+        </template>
+        </a-page-header>
+
+            <a-form layout="vertical">
+                <a-row :gutter="[16, 16]">
+                    <a-col :lg="12">
+                        <a-form-item label="Faculty">
+                            <a-select v-model:value="selectedFaculty" placeholder="Filter by Faculty" allow-clear
+                                style="width: 100%" @change="handleFacultyChange">
+                                <a-select-option v-for="f in faculties" :key="f.id" :value="f.id">
+                                    {{ f.name }}
+                                </a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+
+                    <a-col :lg="12">
+                        <a-form-item label="Department">
+                            <a-select v-model:value="selectedDepartment" placeholder="Filter by Department" allow-clear
+                                style="width: 100%" @change="handleFilter">
+                                <a-select-option v-for="dep in filteredDepartments" :key="dep.id" :value="dep.id">
+                                    {{ dep.name }}
+                                </a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+                </a-row>
+            </a-form>
+
+
+                 
+
+
+
+
+
+
 
       <!-- Table -->
        <a-table :data-source="majors.data" row-key="id" bordered :pagination="false" @change="handleTableChange">
@@ -63,15 +130,16 @@
 
         <!-- Modal -->
         <a-modal :title="form.id ? 'Edit Major' : 'Add Major'" :open="isModalVisible" @ok="submitForm"
-            @cancel="closeModal" :confirmLoading="loading" okText="Save">
+            @cancel="closeModal" :confirmLoading="form.processing" okText="Save">
             <a-form layout="vertical">
-               <a-form-item label="Name" required>
+               <a-form-item label="Name" required :validate-status="form.errors.name ? 'error' : ''" :help="form.errors.name">
                     <a-input v-model:value="form.name" placeholder="Enter major name" />
                 </a-form-item>
 
-              <a-form-item label="Department" required>
-                    <a-select v-model:value="form.department_id" placeholder="Select department">
-                        <a-select-option v-for="dep in departments" :key="dep.id" :value="dep.id">
+              <a-form-item label="Department" required :validate-status="form.errors.department_id ? 'error' : ''" :help="form.errors.department_id">
+                    <a-select v-model:value="form.department_id" placeholder="Select department" show-search
+                        :filter-option="(input, option) => option.label.toLowerCase().indexOf(input.toLowerCase()) >= 0">
+                        <a-select-option v-for="dep in departments" :key="dep.id" :value="dep.id" :label="dep.name">
                             {{ dep.name }}
                         </a-select-option>
                     </a-select>
@@ -84,9 +152,9 @@
 </template>
 
 <script setup>
-    import { ref, reactive } from 'vue'
-    import { router } from '@inertiajs/vue3'
-    import { Inertia } from '@inertiajs/inertia'
+    import Programs from '@/Pages/Educational/components/programs.vue'
+    import { ref, computed } from 'vue'
+    import { router, useForm, Link } from '@inertiajs/vue3'
     import { Modal, message } from 'ant-design-vue'
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 
@@ -97,17 +165,35 @@
     const props = defineProps({
         majors: Object,       // paginator
         departments: Array,
+        faculties: Array,
         filters: Object,
     })
 
     // Filter state
+    const selectedFaculty = ref(props.filters?.faculty_id || null)
     const selectedDepartment = ref(props.filters?.department_id || null)
+
+    const filteredDepartments = computed(() => {
+        if (!selectedFaculty.value || !props.departments) return props.departments || []
+        return props.departments.filter(d => d.faculty_id == selectedFaculty.value)
+    })
+
+    const currentDepartmentName = computed(() => {
+        if (!selectedDepartment.value || !props.departments) return null
+        const d = props.departments.find(item => item.id == selectedDepartment.value)
+        return d ? d.name : null
+    })
+
+    const currentFacultyName = computed(() => {
+        if (!selectedFaculty.value || !props.faculties) return null
+        const f = props.faculties.find(item => item.id == selectedFaculty.value)
+        return f ? f.name : null
+    })
 
     // Modal state
     const isModalVisible = ref(false)
-    const loading = ref(false)
 
-    const form = reactive({
+    const form = useForm({
         id: null,
         name: '',
         department_id: null,
@@ -119,6 +205,7 @@
         router.get(
             route('majors.index'),
             {
+                faculty_id: selectedFaculty.value,
                 department_id: selectedDepartment.value,
                 sort_field: sorter.field,
                 sort_order: sorter.order,
@@ -127,10 +214,16 @@
         )
     }
 
+    const handleFacultyChange = () => {
+        selectedDepartment.value = null // Clear department when faculty changes
+        handleFilter()
+    }
+
     const handleFilter = () => {
         router.get(
             route('majors.index'),
             {
+                faculty_id: selectedFaculty.value,
                 department_id: selectedDepartment.value,
                 sort_field: props.filters?.sort_field,
                 sort_order: props.filters?.sort_order,
@@ -144,6 +237,7 @@
             route('majors.index'),
             {
                 page,
+                faculty_id: selectedFaculty.value,
                 department_id: selectedDepartment.value,
                 sort_field: props.filters?.sort_field,
                 sort_order: props.filters?.sort_order,
@@ -155,11 +249,13 @@
     // -------------------- Modal logic --------------------
 
     function openModal() {
-        resetForm()
+        form.reset()
+        form.clearErrors()
         isModalVisible.value = true
     }
 
     function editMajor(record) {
+        form.clearErrors()
         form.id = record.id
         form.name = record.name
         form.department_id = record.department_id
@@ -167,42 +263,35 @@
     }
 
     function closeModal() {
-        resetForm()
         isModalVisible.value = false
-    }
-
-    function resetForm() {
-        form.id = null
-        form.name = ''
-        form.department_id = null
+        form.reset()
+        form.clearErrors()
     }
 
     // -------------------- CRUD --------------------
 
     function submitForm() {
-        loading.value = true
-        const payload = {
-            name: form.name,
-            department_id: form.department_id,
-        }
-
         if (form.id) {
-            Inertia.put(`/majors/${form.id}`, payload, {
+            form.put(route('majors.update', form.id), {
                 onSuccess: () => {
                     message.success('Major updated successfully')
                     closeModal()
-                    router.reload({ preserveScroll: true })
                 },
-                onFinish: () => (loading.value = false),
+                onError: (errors) => {
+                    console.error('Update Error:', errors)
+                    message.error('Failed to update major')
+                }
             })
         } else {
-            Inertia.post('/majors', payload, {
+            form.post(route('majors.store'), {
                 onSuccess: () => {
                     message.success('Major created successfully')
                     closeModal()
-                    router.reload({ preserveScroll: true })
                 },
-                onFinish: () => (loading.value = false),
+                onError: (errors) => {
+                    console.error('Store Error:', errors)
+                    message.error('Failed to create major')
+                }
             })
         }
     }
@@ -211,12 +300,15 @@
         Modal.confirm({
             title: 'Are you sure you want to delete this major?',
             okType: 'danger',
-            onOk() {
-                Inertia.delete(`/majors/${id}`, {
+            onOk: () => {
+                router.delete(route('majors.destroy', id), {
                     onSuccess: () => {
-                        message.success('Deleted successfully')
-                        router.reload({ preserveScroll: true })
+                        message.success('Major deleted successfully')
                     },
+                    onError: (errors) => {
+                        console.error('Delete Error:', errors)
+                        message.error('Failed to delete major')
+                    }
                 })
             },
         })

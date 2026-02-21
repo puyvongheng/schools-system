@@ -3,48 +3,64 @@
         <template #title>
             <a-row type="flex" justify="space-between" align="middle" >
                 <a-col>
-                    <a-space size="middle">
-                        <a-space direction="vertical" :size="0">
-                            <a-space size="small">
 
-                                <a-typography-text type="secondary" >
-                                    ឆ្នាំសិក្សា : {{ enrollment.academic_year?.name || 'N/A' }}
-                                </a-typography-text>
 
-                                <a-divider type="vertical" />
-                                <a-typography-text type="secondary">
-                                   ជំនាញោ : {{ enrollment.major_degree_level?.major?.name || 'Unknown Major' }}
-                                    ( {{
-                                        enrollment.major_degree_level?.degree_level?.name
-                                    }}
-                                    )
-                                </a-typography-text>
 
+
+                    
+                                <div class="mb-3 d-flex justify-content-between align-items-center">
+                                <div>
+                                <span style="font-family: 'Moul', sans-serif; color: #1890ff;">ឆ្នាំសិក្សា: </span>
+                                <span class="fw-bold">
+                                {{ enrollment.academic_year?.name || '............' }}
+                                </span>
                                 <a-divider type="vertical" />
 
-                                <a-typography-text type="secondary" >
-                                   វេនសិក្សា : {{ enrollment.shift?.name }}
-                                </a-typography-text>
+                                <span style="font-family: 'Moul', sans-serif; color: #1890ff;">ជំនាញ: </span>
+                                <span class="fw-bold">
+                                {{ enrollment.major_degree_level?.major?.name || '............' }}
+                                </span>
+                                 <a-divider type="vertical" />
+                                 <span style="font-family: 'Moul', sans-serif; color: #1890ff;">កម្រិត: </span>
+                                <span class="fw-bold">
+                                {{ enrollment.major_degree_level?.degree_level?.name || '............' }}
+                                </span>
+                                 <a-divider type="vertical" />
+                                 <span style="font-family: 'Moul', sans-serif; color: #1890ff;">ឆ្នាំទី: </span>
+                                <span class="fw-bold">
+                                {{ enrollment.year_level || '............' }}
+                                </span>
+                                 <a-divider type="vertical" />
+                                 <span style="font-family: 'Moul', sans-serif; color: #1890ff;">វេនសិក្សា: </span>
+                                <span class="fw-bold">
+                                {{ enrollment.shift?.name || '............' }}
+                                </span>
+                                 <a-divider type="vertical" />
+                                 <span style="font-family: 'Moul', sans-serif; color: #1890ff;">ជំានាន់: </span>
+                                <span class="fw-bold">
+                                {{ enrollment.generation?.name || '............' }}
+                                </span>
 
-                                <a-divider type="vertical" />
 
-                          
 
-                                <a-divider type="vertical" />
-                                <a-typography-text type="secondary" >
-                                ជំានាន់  : {{ enrollment.generation?.name || 'N/A' }}
-                                </a-typography-text>
+
+
+                           
+                         
+
+
+                            </div>
+                            
+
+
+                        </div>
+
+
 
                     
 
-                               <a-divider type="vertical" />
-                                <a-typography-text  type="secondary" >
-                                    ឆ្នាំទី: {{ enrollment.year_level || 'Unknown year_level' }}
-                                </a-typography-text>
 
-                            </a-space>
-                        </a-space>
-                    </a-space>
+                    
                 </a-col>
             </a-row>
         </template>

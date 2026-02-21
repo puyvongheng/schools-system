@@ -497,7 +497,6 @@ onUnmounted(() => {
     height: calc(100vh - 64px);
     display: flex;
     flex-direction: column;
-    background: #0f172a; /* Slate 900 */
     overflow: hidden;
     position: relative;
 }
@@ -546,7 +545,6 @@ onUnmounted(() => {
 }
 
 .canvas-grid {
-    background: rgba(15, 23, 42, 0.8);
     position: relative;
     box-shadow: 0 0 100px rgba(0,0,0,0.5);
     border: 1px solid rgba(255,255,255,0.05);

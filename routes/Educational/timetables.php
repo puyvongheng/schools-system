@@ -2,26 +2,21 @@
 
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
+use App\Http\Controllers\Educational\timetable\{StudyShiftController,TimeSlotController,TimetableController};
 
-Route::resource('study-shifts', \App\Http\Controllers\Educational\timetable\StudyShiftController::class);
-Route::resource('timeslots', \App\Http\Controllers\Educational\timetable\TimeSlotController::class)->only(['index', 'store', 'update', 'destroy']);
+Route::resource('study-shifts', StudyShiftController::class)->middleware('permission:view_timetables');
 
 
 
-Route::get('/timetables/pdf', [\App\Http\Controllers\Educational\timetable\TimetableController::class, 'Pdf']);
+Route::resource('timeslots', TimeSlotController::class)->only(['index', 'store', 'update', 'destroy'])->middleware('permission:view_timetables');
+
+Route::get('/timetables/pdf', [TimetableController::class, 'Pdf'])->middleware('permission:view_timetables');
 
 // CRUD
-Route::resource('timetables', \App\Http\Controllers\Educational\timetable\TimetableController::class)->only([
+Route::resource('timetables', TimetableController::class)->only([
     'index',
     'store',
     'update',
     'destroy'
-]);
+])->middleware('permission:view_timetables');
 
-
-
-Route::get(
-    '/educational-score',
-    fn() =>
-    Inertia::render('Educational/Score/Index')
-);

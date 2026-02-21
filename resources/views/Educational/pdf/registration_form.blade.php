@@ -32,9 +32,25 @@
             width: 113px;
             height: 151px;
             border: 1px solid #ccc;
-            text-align: center;
+            text-align: ;
             overflow: hidden;
             float: right;
+        }
+        .qr-container {
+            text-align: center;
+            float: right;
+            margin-left: 8px;
+            clear: right;
+           text-align: left;
+
+        }
+        .qr-label {
+            font-size: 9px;
+            color: #666;
+            margin-top: 2px;
+            text-align: center;
+                       text-align: left;
+
         }
 
         .footer-table { width: 100%; margin-top: 40px; }
@@ -43,6 +59,15 @@
     </style>
 </head>
 <body>
+
+@php
+    // ── QR code (mpdf/qrcode) ───────────────────────────────
+    $qrUrl  = url('/admin/applicants/' . $applicant->id);
+    $qrObj  = new \Mpdf\QrCode\QrCode($qrUrl, 'L');
+    $output = new \Mpdf\QrCode\Output\Png();
+    $qrPng  = $output->output($qrObj, 80);   // 80 px square
+    $qrB64  = 'data:image/png;base64,' . base64_encode($qrPng);
+@endphp
 
 <table class="header-table">
     <tr>
@@ -58,6 +83,7 @@
             <div style="margin-top: 8px;"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/1/10/National_Emblem_of_the_Kingdom_of_Cambodia.svg/100px-National_Emblem_of_the_Kingdom_of_Cambodia.svg.png" width="40"></div>
         </td>
         <td style="width: 30%; text-align: right; vertical-align: top;">
+            {{-- Photo --}}
             <div class="photo-container">
                 @php $photoPath = public_path('storage/' . $applicant->photo); @endphp
                 @if($applicant->photo && file_exists($photoPath))
@@ -66,6 +92,7 @@
                     <div style="line-height: 151px; color: #999; font-size: 11px;">រូបថត 4x6</div>
                 @endif
             </div>
+       
         </td>
     </tr>
 </table>
@@ -133,8 +160,16 @@
             <div style="font-family: 'muol'; margin-bottom: 80px;">ហត្ថលេខា និងឈ្មោះបេក្ខជន</div>
             <div style="font-weight: bold;">{{ ($applicant->last_name ?? '') . ' ' . ($applicant->first_name ?? '') }}</div>
         </td>
+
     </tr>
 </table>
+
+
+             {{-- QR Code below photo --}}
+            <div class="qr-container" style="margin-top: 6px;">
+                <img src="{{ $qrB64 }}" width="70" height="70" alt="QR">
+                <div class="qr-label">លេខ&shy;សំគាល់ #{{ $applicant->id }}</div>
+            </div>
 
 </body>
 </html>

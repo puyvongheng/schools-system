@@ -1,8 +1,10 @@
 <template>
   <a-dropdown :trigger="['click']" placement="bottomRight" :open="open" @openChange="open = $event">
-    <a-badge :count="unreadCount" :offset="[-2, 2]" size="small" style="cursor: pointer;">
+    
+    <a-badge :count="unreadCount" :offset="[-2, 2]" size="small" style="cursor: pointer; ">
       <BellOutlined :class="{ 'ringing': unreadCount > 0 }" style="font-size: 20px; color: #64748b" />
     </a-badge>
+
 
     <template #overlay>
       <a-card :bordered="false" style="width: 380px; box-shadow: 0 6px 16px rgba(0,0,0,0.08);" :body-style="{ padding: 0 }">

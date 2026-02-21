@@ -271,7 +271,6 @@
 
     /* Floor Card */
     .floor-card {
-        background: white;
         border-radius: 20px;
         padding: 24px;
         box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
@@ -360,7 +359,6 @@
 
     /* Rooms Container */
     .rooms-container {
-        background: #f8fafc;
         border-radius: 16px;
         padding: 24px;
     }
@@ -392,7 +390,6 @@
         grid-template-rows: repeat(var(--grid-rows), 1fr);
         gap: 12px;
         min-height: 400px;
-        background: white;
         border: 2px dashed #e2e8f0;
         border-radius: 12px;
         padding: 20px;

@@ -8,6 +8,7 @@ use App\Models\Educational\Department;
 use App\Models\Educational\Faculty;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 
 class DepartmentController extends Controller
@@ -56,66 +57,45 @@ class DepartmentController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
+            'name' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('departments')->where(function ($query) use ($request) {
+                    return $query->where('faculty_id', $request->faculty_id);
+                }),
+            ],
             'faculty_id' => 'required|exists:faculties,id',
         ]);
-        try {
-            $department = Department::create($validated);
-            $department->load('faculty');
-            return response()->json([
-                'success' => true,
-                'message' => 'Department created successfully.',
-                'data' => $department
-            ], 201);
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'error' => 'Failed to create department.',
-                'details' => $e->getMessage()
-            ], 500);
-        }
+
+        Department::create($validated);
+
+        return redirect()->back()->with('success', 'Department created successfully.');
     }
 
     public function update(Request $request, Department $department)
     {
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
+            'name' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('departments')->where(function ($query) use ($request) {
+                    return $query->where('faculty_id', $request->faculty_id);
+                })->ignore($department->id),
+            ],
             'faculty_id' => 'required|exists:faculties,id',
         ]);
 
-        try {
-            $department->update($validated);
-            $department->load('faculty');
-            return response()->json([
-                'success' => true,
-                'message' => 'Department updated successfully!',
-                'data' => $department
-            ], 200);
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'error' => 'Failed to update department.',
-                'details' => $e->getMessage()
-            ], 500);
-        }
+        $department->update($validated);
+
+        return redirect()->back()->with('success', 'Department updated successfully!');
     }
 
     public function destroy(Department $department)
     {
-        try {
-            $department->delete();
-            return response()->json([
-                'success' => true,
-                'message' => 'Department deleted successfully.',
-                'id' => $department->id
-            ], 200);
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Failed to delete department.',
-                'error' => $e->getMessage()
-            ], 500);
-        }
+        $department->delete();
+        return redirect()->back()->with('success', 'Department deleted successfully.');
     }
 
     public function departmentsByFaculty($facultyId)

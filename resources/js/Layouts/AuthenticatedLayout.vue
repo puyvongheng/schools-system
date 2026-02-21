@@ -152,7 +152,7 @@
         <!-- Menu Area -->
 
 
-        <div 
+        <!-- <div 
               :style="{
                 height: '55px',
               background: `linear-gradient(
@@ -164,7 +164,9 @@
         >
 
 
-        </div>
+        </div> -->
+
+
         <div class="menu-container custom-scrollbar">
           <Menu />
         </div>

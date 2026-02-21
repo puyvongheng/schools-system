@@ -17,12 +17,17 @@ class StudentRegister extends Model
         'tuition_fee',
         'status',
         'student_register_id',
+        // 'curriculum_id', // 👈 បន្ថែម curriculum_id នៅទីនេះ
     ];
 
 
-    /**  
-     * 🧩 សិស្សដែលបានចុះវគ្គសិក្សា
-     */
+    // public function curriculum()
+    // {
+    //     return $this->belongsTo(Curriculum::class, 'curriculum_id');
+    // }
+
+ 
+
     public function student()
     {
         return $this->belongsTo(Student::class);
@@ -32,18 +37,11 @@ class StudentRegister extends Model
         return $this->hasMany(StudentPayment::class, 'student_register_id');
     }
 
-
-    /**
-     * 🧩 ការចុះឈ្មោះសិក្សាប្រចាំឆ្នាំ (Student Enrollment)
-     */
     public function studentEnrollment()
     {
         return $this->belongsTo(StudentEnrollment::class, 'student_enrollment_id');
     }
 
-    /**
-     * 🧩 តម្លៃសិក្សា (Major Pricing)
-     */
     public function majorPricing()
     {
         return $this->belongsTo(MajorPricing::class, 'major_pricing_id');

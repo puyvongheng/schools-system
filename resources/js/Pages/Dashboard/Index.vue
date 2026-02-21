@@ -263,7 +263,8 @@ const statusChartSeries = computed(() => props.charts.applicantStatus.map(s => s
                             <VueApexCharts type="donut" width="100%" height="280" :options="majorChartOptions" :series="majorChartSeries" />
                         </div>
                     </div>
-                    <div class="chart-container glass-card flex-1" :style="{ background: token.colorBgContainer, borderColor: token.colorBorderSecondary }">
+                    <br>
+                    <div class="chart-container glass-card flex-1 m" :style="{ background: token.colorBgContainer, borderColor: token.colorBorderSecondary }">
                         <div class="container-header" :style="{ borderBottomColor: token.colorBorderSecondary }">
                             <h3 class="container-title" :style="{ color: token.colorTextHeading }"><BarChartOutlined class="icon" /> ស្ថានភាពអ្នកដាក់ពាក្យ</h3>
                         </div>

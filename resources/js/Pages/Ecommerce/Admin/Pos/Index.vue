@@ -54,6 +54,20 @@ const trackingNumber = ref('');
 const showVariantModal = ref(false);
 const selectedProductForVariants = ref(null);
 
+// --- Responsive State ---
+const isMobile = ref(false);
+const showCartDrawer = ref(false);
+
+const updateBreakpoint = () => {
+    isMobile.value = window.innerWidth < 1024;
+};
+
+onMounted(() => {
+    updateBreakpoint();
+    window.addEventListener('resize', updateBreakpoint);
+});
+
+
 // --- Computed ---
 const filteredProducts = computed(() => {
     return props.products.filter(p => {
@@ -135,6 +149,7 @@ const openPayment = () => {
     if (cart.value.length === 0) return;
     receivedAmount.value = 0;
     statusType.value = 'now';
+    showCartDrawer.value = false; // Close drawer on mobile
     showPaymentModal.value = true;
 };
 
@@ -225,10 +240,10 @@ onMounted(() => {
 const getStatusColor = (statusId) => {
     const colors = {
         1: 'orange', // Unpaid
-        2: 'green',  // Paid/Processing
-        3: 'blue',   // Ready/Packing
+        2: 'processing',  // Paid/Processing
+        3: 'cyan',   // Ready/Packing
         4: 'purple', // Shipped
-        5: 'cyan',   // Completed
+        5: 'success',   // Completed
         default: 'default'
     };
     return colors[statusId] || colors.default;
@@ -238,7 +253,6 @@ const getDynamicStatusLabel = (record) => {
     const type = record.service_type || 'retail';
     const status = record.order_status_id;
     
-    // 1: Pending, 2: Paid, 3: Preparing, 4: Shipped, 5: Delivered
     if (type === 'restaurant') {
         if (status === 1) return 'មិនទាន់បង់លុយ';
         if (status === 2) return 'កំពុងចម្អិន';
@@ -261,16 +275,16 @@ const getDynamicButton = (record) => {
     const type = record.service_type || 'retail';
     const status = record.order_status_id;
 
-    if (status === 1) return { label: 'បង់លុយ (Pay)', next: 2, color: '#10b981' };
+    if (status === 1) return { label: 'បង់លុយ (Pay)', next: 2, type: 'primary', danger: false };
     
     if (type === 'restaurant') {
-        if (status === 2) return { label: 'ធ្វើរួច (Done)', next: 3, color: '#f59e0b' };
-        if (status === 3) return { label: 'ជូនភ្ញៀវ (Serve)', next: 5, color: '#3b82f6' };
+        if (status === 2) return { label: 'ធ្វើរួច (Done)', next: 3, type: 'primary' };
+        if (status === 3) return { label: 'ជូនភ្ញៀវ (Serve)', next: 5, type: 'primary' };
     } else if (type === 'online') {
-        if (status === 2) return { label: 'ផ្ញើចេញ (Ship)', next: 4, color: '#8b5cf6' };
-        if (status === 4) return { label: 'ដល់ដៃ (Received)', next: 5, color: '#06b6d4' };
+        if (status === 2) return { label: 'ផ្ញើចេញ (Ship)', next: 4, type: 'primary' };
+        if (status === 4) return { label: 'ដល់ដៃ (Received)', next: 5, type: 'primary' };
     } else { // retail
-        if (status === 2) return { label: 'បញ្ចប់ (Finish)', next: 5, color: '#3b82f6' };
+        if (status === 2) return { label: 'បញ្ចប់ (Finish)', next: 5, type: 'primary' };
     }
     return null;
 };
@@ -311,30 +325,33 @@ const updateStatus = async (orderId, nextStatus) => {
 </script>
 
 <template>
-    <AuthenticatedLayout header-title="POS Experience">
-        <a-layout style="height: calc(100vh - 64px); padding: 16px; background: #f0f0f0; display: flex; gap: 16px;">
-            <a-layout-content style="background: transparent; padding: 0; overflow: hidden; flex: 1;">
+    <AuthenticatedLayout header-title="POS Experience" :nav_top_phone="false" :nav_top_desktop="false" :show_sider_desktop="false" :show_sider_phone="false" >
+        <a-layout 
+            style="height: calc(100vh - 64px); padding: 16px; gap: 16px; background: transparent;" 
+
+            :style="isMobile ? 'flex-direction: column; height: auto; overflow-y: auto;' : 'flex-direction: row;'"
+        >
+            <a-layout-content style="background: transparent; padding: 0; flex: 1;">
                 <a-space direction="vertical" size="middle" style="display: flex; height: 100%;">
                     <!-- Top Toolbar -->
-                    <a-card style="border: none; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); border-radius: 24px; overflow: hidden;" :bodyStyle="{ padding: '24px' }">
+                    <a-card style="border-radius: 12px; overflow: hidden;" :bodyStyle="{ padding: '16px' }">
                         <a-space direction="vertical" size="middle" style="display: flex">
-                            <a-row :gutter="[16, 16]" align="middle">
-                                <a-col :flex="1">
+                            <a-row :gutter="[12, 12]" align="middle">
+                                <a-col :xs="24" :md="12">
                                     <a-input 
                                         v-model:value="searchQuery" 
-                                        placeholder="Search products, SKUs..." 
-                                        style="height: 48px; border-radius: 12px; border: none; background: rgba(0,0,0,0.05);"
+                                        placeholder="Search products..." 
+                                        size="large"
+                                        style="border-radius: 8px;"
+                                        allow-clear
                                     >
-                                        <template #prefix><SearchOutlined class="search-icon" /></template>
+                                        <template #prefix><SearchOutlined /></template>
                                     </a-input>
                                 </a-col>
-                                <a-col>
-                                    <a-space>
-                                        <a-button type="text" style="height: 48px; width: 48px; border-radius: 12px; background: white; display: flex; align-items: center; justify-content: center;">
-                                            <FireOutlined style="color: #f97316; font-size: 18px;" />
-                                        </a-button>
+                                <a-col :xs="24" :md="12" style="text-align: right;">
+                                    <a-space wrap>
                                         <a-dropdown>
-                                            <a-button type="text" style="height: 48px; border-radius: 12px; background: white; padding: 0 16px; font-weight: bold;">
+                                            <a-button size="large" style="border-radius: 8px;">
                                                 <a-space>
                                                     <ShopOutlined v-if="businessMode === 'retail'" />
                                                     <CoffeeOutlined v-else-if="businessMode === 'restaurant'" />
@@ -344,119 +361,107 @@ const updateStatus = async (orderId, nextStatus) => {
                                             </a-button>
                                             <template #overlay>
                                                 <a-menu @click="({key}) => { businessMode = key; serviceType = key; }">
-                                                    <a-menu-item key="retail"><ShopOutlined /> Retail Store (លក់ទូទៅ)</a-menu-item>
-                                                    <a-menu-item key="restaurant"><CoffeeOutlined /> Food/Cafe (អាហារដ្ឋាន)</a-menu-item>
-                                                    <a-menu-item key="online"><GlobalOutlined /> Online Shop (លក់អនឡាញ)</a-menu-item>
+                                                    <a-menu-item key="retail"><ShopOutlined /> Retail Store</a-menu-item>
+                                                    <a-menu-item key="restaurant"><CoffeeOutlined /> Food/Cafe</a-menu-item>
+                                                    <a-menu-item key="online"><GlobalOutlined /> Online Shop</a-menu-item>
                                                 </a-menu>
                                             </template>
                                         </a-dropdown>
-                                        <a-button type="primary" @click="fetchOrders" :loading="isFetchingOrders" style="height: 48px; border-radius: 12px; display: flex; align-items: center; gap: 8px; font-weight: bold; background: #6b21a8; border: none;">
+                                        <a-button type="primary" size="large" @click="fetchOrders" :loading="isFetchingOrders" style="border-radius: 8px;">
                                             <template #icon><HistoryOutlined /></template>
-                                            ការបញ្ជាទិញ (ORDERS)
+                                            Orders
                                         </a-button>
                                     </a-space>
                                 </a-col>
                             </a-row>
-                            <!-- Horizontal Categories -->
-                            <div style="display: flex; overflow-x: auto; gap: 8px; padding-bottom: 8px;">
-                                <a-space size="small">
-                                    <a-button 
-                                        @click="selectedCategory = null"
-                                        class="category-btn"
-                                        :class="{ 'active': !selectedCategory }"
-                                        shape="round"
-                                        size="large"
-                                    >
-                                        <template #icon><TagOutlined /></template>
-                                        All Items
-                                    </a-button>
-                                    <a-button 
-                                        v-for="cat in categories" 
-                                        :key="cat.id"
-                                        @click="selectedCategory = cat.id"
-                                        class="category-btn"
-                                        :class="{ 'active': selectedCategory === cat.id }"
-                                        shape="round"
-                                        size="large"
-                                    >
+                            <div style="display: flex; overflow-x: auto; gap: 8px; padding-bottom: 4px;">
+                                <a-radio-group v-model:value="selectedCategory" button-style="solid">
+                                    <a-radio-button :value="null">All Items</a-radio-button>
+                                    <a-radio-button v-for="cat in categories" :key="cat.id" :value="cat.id">
                                         {{ cat.name }}
-                                    </a-button>
-                                </a-space>
+                                    </a-radio-button>
+                                </a-radio-group>
                             </div>
                         </a-space>
                     </a-card>
 
-                    <!-- Quick Stats Dashboard -->
                     <a-row :gutter="[16, 16]">
-                        <a-col :span="8">
-                            <a-card style="border-radius: 16px; border: none; background: #6b21a8;" :bodyStyle="{ padding: '16px', color: 'white' }">
+                        <a-col :xs="24" :sm="8">
+                            <a-card style="border-radius: 12px;" shadow="none">
                                 <a-statistic 
                                     :title="businessMode === 'restaurant' ? 'លក់បានសរុប (Total Sales)' : 'ការលក់សរុប (Total Sales)'" 
                                     :value="stats.total_sales" 
                                     prefix="$" 
-                                    :value-style="{ color: 'white', fontWeight: 'bold' }" 
-                                />
+                                    :value-style="{ color: 'var(--ant-primary-color)', fontWeight: 'bold' }" 
+                                >
+                                    <template #prefix><DollarOutlined /></template>
+                                </a-statistic>
                             </a-card>
                         </a-col>
-                        <a-col :span="8">
-                            <a-card style="border-radius: 16px; border: none; background: #f97316;" :bodyStyle="{ padding: '16px', color: 'white' }">
+                        <a-col :xs="24" :sm="8">
+                            <a-card style="border-radius: 12px;">
                                 <a-statistic 
                                     :title="businessMode === 'restaurant' ? 'តុមិនទាន់បង់ (Unpaid Tables)' : 'វិក្កយបត្រមិនទាន់បង់ (Unpaid)'" 
                                     :value="stats.pending_count" 
-                                    :value-style="{ color: 'white', fontWeight: 'bold' }" 
-                                />
+                                    :value-style="{ color: '#faad14', fontWeight: 'bold' }" 
+                                >
+                                    <template #prefix><HistoryOutlined /></template>
+                                </a-statistic>
                             </a-card>
                         </a-col>
-                        <a-col :span="8">
-                            <a-card style="border-radius: 16px; border: none; background: #3b82f6;" :bodyStyle="{ padding: '16px', color: 'white' }">
+                        <a-col :xs="24" :sm="8">
+                            <a-card style="border-radius: 12px;">
                                 <a-statistic 
                                     :title="businessMode === 'restaurant' ? 'ការកុម្ម៉ង់សរុប (Total Orders)' : 'វិក្កយបត្រសរុប (Total Orders)'" 
                                     :value="stats.total_orders" 
-                                    :value-style="{ color: 'white', fontWeight: 'bold' }" 
-                                />
+                                    :value-style="{ color: '#1890ff', fontWeight: 'bold' }" 
+                                >
+                                    <template #prefix><AppstoreOutlined /></template>
+                                </a-statistic>
                             </a-card>
                         </a-col>
                     </a-row>
 
-                    <!-- Product Catalog Grid -->
                     <div style="flex: 1; overflow-y: auto; padding-right: 8px;">
-                        <a-row :gutter="[24, 24]">
+                        <a-row :gutter="[16, 16]">
                             <a-col 
                                 v-for="p in filteredProducts" 
                                 :key="p.id"
-                                :xs="12" :sm="8" :md="8" :lg="6" :xl="4" :xxl="3"
+                                :xs="12" :sm="8" :md="6" :lg="4" :xl="3" :xxl="2"
                             >
                                 <a-card 
                                     hoverable
                                     @click="addToCart(p)"
-                                    style="border-radius: 16px; border: none; box-shadow: 0 1px 3px 0 rgba(0,0,0,0.1); overflow: hidden;"
+                                    style="border-radius: 12px; overflow: hidden;"
                                     :bodyStyle="{ padding: '12px' }"
                                 >
                                     <template #cover>
-                                        <div style="aspect-ratio: 1/1; position: relative; overflow: hidden; background: #fafafa;">
+                                        <div style="aspect-ratio: 1/1; position: relative; overflow: hidden;">
                                             <a-image 
                                                 :src="p.image ? `/storage/${p.image}` : '/no-img.png'" 
                                                 style="width: 100%; height: 100%; object-fit: cover;" 
                                                 :preview="false" 
                                             />
-                                            <div style="position: absolute; top: 8px; right: 8px; background: rgba(255,255,255,0.95); padding: 4px 10px; border-radius: 99px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
-                                                <a-typography-text strong style="color: #1890ff; font-size: 14px;">${{ p.price }}</a-typography-text>
+                                            <div style="position: absolute; top: 8px; right: 8px;">
+                                                <a-tag color="blue" style="margin: 0; font-weight: bold; border-radius: 4px;">
+                                                    ${{ p.price }}
+                                                </a-tag>
                                             </div>
                                         </div>
                                     </template>
 
                                     <a-space direction="vertical" size="small" style="width: 100%;">
-                                        <a-typography-text type="secondary" style="font-size: 10px; text-transform: uppercase; font-weight: bold; letter-spacing: 0.5px;">
+                                        <a-typography-text type="secondary" style="font-size: 10px; text-transform: uppercase;">
                                             {{ p.category?.name || 'GENERIC' }}
                                         </a-typography-text>
-                                        <a-typography-title :level="5" :ellipsis="{ rows: 2 }" style="margin: 0; height: 40px; font-size: 14px; line-height: 1.4;">
+                                        <a-typography-text strong :ellipsis="{ tooltip: p.name }" style="margin: 0; display: block;">
                                             {{ p.name }}
-                                        </a-typography-title>
-                                        <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #f0f0f0; padding-top: 8px; margin-top: 4px;">
-                                            <a-typography-text style="font-size: 12px;" :type="p.variants[0]?.stock <= 10 ? 'warning' : 'success'">
+                                        </a-typography-text>
+                                        <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid rgba(0,0,0,0.05); padding-top: 8px; margin-top: 4px;">
+                                            <a-typography-text style="font-size: 11px;" :type="p.variants[0]?.stock <= 10 ? 'warning' : 'secondary'">
                                                 {{ p.variants[0]?.stock }} in stock
                                             </a-typography-text>
-                                            <PlusOutlined style="color: #1890ff; font-size: 14px;" />
+                                            <PlusOutlined style="font-size: 12px; color: var(--ant-primary-color);" />
                                         </div>
                                     </a-space>
                                 </a-card>
@@ -466,106 +471,115 @@ const updateStatus = async (orderId, nextStatus) => {
                 </a-space>
             </a-layout-content>
 
-            <!-- Right Panel: Cart System -->
-            <a-layout-sider width="450" style="background: transparent; margin-left: 16px;">
-                <a-card style="height: 100%; border-radius: 24px; border: none; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); overflow: hidden;" :bodyStyle="{ height: '100%', display: 'flex', flexDirection: 'column', padding: '0' }">
-                    <div style="padding: 24px; display: flex; justify-content: space-between; align-items: center;">
-                        <a-space direction="vertical" size="0">
-                            <a-typography-title :level="2" style="margin: 0;">ORDER</a-typography-title>
-                            <a-typography-text type="secondary" style="font-size: 10px; text-transform: uppercase;">POS TERMINAL ALPHA</a-typography-text>
-                        </a-space>
-                        <a-button type="text" shape="circle" danger class="clear-cart-btn" @click="clearCart" :disabled="cart.length === 0">
-                            <template #icon><DeleteOutlined /></template>
-                        </a-button>
-                    </div>
-
-                    <!-- Cart Content -->
-                    <div style="flex: 1; overflow-y: auto; padding: 0 24px;">
-                        <a-list
-                            v-if="cart.length > 0"
-                            :data-source="cart"
-                            :split="false"
-                        >
-                            <template #renderItem="{ item, index }">
-                                <a-list-item style="padding: 8px 0; border: none;">
-                                    <a-card style="width: 100%; border-radius: 16px; border: 1px solid #f0f0f0;" :bodyStyle="{ padding: '12px' }">
-                                        <div style="display: flex; gap: 12px;">
-                                            <a-image :src="item.image ? `/storage/${item.image}` : '/no-img.png'" :width="64" :height="64" style="border-radius: 8px; object-fit: cover;" :preview="false" />
-                                            <div style="flex: 1; display: flex; flex-direction: column; justify-content: space-between;">
-                                                <div style="display: flex; justify-content: space-between; align-items: flex-start;">
-                                                    <div>
-                                                        <a-typography-title :level="5" style="margin: 0; font-size: 14px;">{{ item.name }}</a-typography-title>
-                                                        <a-typography-text type="secondary" style="font-size: 10px;">{{ item.variant_name }}</a-typography-text>
+            <!-- Cart Panel -->
+            <!-- Desktop Sider -->
+            <a-layout-sider v-if="!isMobile" width="400" style="background: transparent;">
+                <div class="cart-container-inner">
+                    <a-card style="height: 100%; border-radius: 12px; overflow: hidden;" :bodyStyle="{ height: '100%', display: 'flex', flexDirection: 'column', padding: '0' }">
+                        <div style="padding: 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(0,0,0,0.05);">
+                            <a-typography-title :level="4" style="margin: 0;"><ShoppingCartOutlined /> CART</a-typography-title>
+                            <a-button type="text" shape="circle" danger @click="clearCart" :disabled="cart.length === 0">
+                                <template #icon><DeleteOutlined /></template>
+                            </a-button>
+                        </div>
+                        <div style="flex: 1; overflow-y: auto; padding: 12px;">
+                            <a-list v-if="cart.length > 0" :data-source="cart" :split="false">
+                                <template #renderItem="{ item, index }">
+                                    <a-list-item style="padding: 4px 0;">
+                                        <a-card size="small" style="width: 100%; border-radius: 8px;">
+                                            <div style="display: flex; gap: 8px;">
+                                                <a-image :src="item.image ? `/storage/${item.image}` : '/no-img.png'" :width="48" :height="48" style="border-radius: 4px;" :preview="false" />
+                                                <div style="flex: 1;">
+                                                    <div style="display: flex; justify-content: space-between;">
+                                                        <a-typography-text strong style="font-size: 13px;">{{ item.name }}</a-typography-text>
+                                                        <a-typography-text strong>${{ (item.price * item.qty).toFixed(2) }}</a-typography-text>
                                                     </div>
-                                                    <a-typography-text strong color="primary">${{ (item.price * item.qty).toFixed(2) }}</a-typography-text>
-                                                </div>
-                                                <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 4px;">
-                                                    <a-space style="background: #f5f5f5; border-radius: 8px; padding: 2px 8px;">
-                                                        <a-button type="link" size="small" @click="updateQty(index, -1)" style="padding: 0; height: auto;"><MinusOutlined style="font-size: 10px;" /></a-button>
-                                                        <a-typography-text strong style="min-width: 20px; text-align: center;">{{ item.qty }}</a-typography-text>
-                                                        <a-button type="link" size="small" @click="updateQty(index, 1)" style="padding: 0; height: auto;"><PlusOutlined style="font-size: 10px;" /></a-button>
-                                                    </a-space>
-                                                    <a-button type="text" danger size="small" @click="removeFromCart(index)">
-                                                        <template #icon><DeleteOutlined /></template>
-                                                    </a-button>
+                                                    <a-typography-text type="secondary" style="font-size: 11px; display: block;">{{ item.variant_name }}</a-typography-text>
+                                                    <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 4px;">
+                                                        <a-space size="small">
+                                                            <a-button size="small" shape="circle" @click="updateQty(index, -1)"><MinusOutlined /></a-button>
+                                                            <a-typography-text strong>{{ item.qty }}</a-typography-text>
+                                                            <a-button size="small" shape="circle" @click="updateQty(index, 1)"><PlusOutlined /></a-button>
+                                                        </a-space>
+                                                        <a-button type="text" danger size="small" @click="removeFromCart(index)"><DeleteOutlined /></a-button>
+                                                    </div>
                                                 </div>
                                             </div>
+                                        </a-card>
+                                    </a-list-item>
+                                </template>
+                            </a-list>
+                            <a-empty v-else style="margin-top: 40px;" />
+                        </div>
+                        <div style="padding: 16px; border-top: 1px solid rgba(0,0,0,0.05);">
+                            <a-space direction="vertical" size="small" style="display: flex">
+                                <div style="display: flex; justify-content: space-between;">
+                                    <a-typography-text type="secondary">Subtotal</a-typography-text>
+                                    <a-typography-text>${{ subtotal.toFixed(2) }}</a-typography-text>
+                                </div>
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <a-typography-text type="secondary">Discount</a-typography-text>
+                                    <a-input-number v-model:value="discount" :min="0" size="small" prefix="$" style="width: 100px;" />
+                                </div>
+                                <a-divider style="margin: 8px 0;" />
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <a-typography-title :level="3" style="margin: 0;">Total</a-typography-title>
+                                    <a-typography-title :level="3" style="margin: 0; color: var(--ant-primary-color);">${{ cartTotal.toFixed(2) }}</a-typography-title>
+                                </div>
+                                <a-button type="primary" block size="large" style="height: 50px; border-radius: 8px; margin-top: 8px;" @click="openPayment" :disabled="cart.length === 0">
+                                    <template #icon><CreditCardOutlined /></template> CHECKOUT
+                                </a-button>
+                            </a-space>
+                        </div>
+                    </a-card>
+                </div>
+            </a-layout-sider>
+
+            <!-- Mobile Drawer -->
+            <a-drawer v-else v-model:visible="showCartDrawer" placement="right" :width="280" :closable="true" title="ORDER DETAILS">
+                <div style="height: 100%; display: flex; flex-direction: column;">
+                    <div style="flex: 1; overflow-y: auto; padding-bottom: 20px;">
+                        <a-list v-if="cart.length > 0" :data-source="cart" :split="false">
+                            <template #renderItem="{ item, index }">
+                                <a-card size="small" style="margin-bottom: 8px; border-radius: 8px;">
+                                    <div style="display: flex; gap: 8px;">
+                                        <div style="flex: 1;">
+                                            <a-typography-text strong style="font-size: 13px;">{{ item.name }}</a-typography-text>
+                                            <div style="display: flex; justify-content: space-between; margin-top: 4px;">
+                                                <a-space size="small">
+                                                    <a-button size="small" shape="circle" @click="updateQty(index, -1)"><MinusOutlined /></a-button>
+                                                    <a-typography-text strong>{{ item.qty }}</a-typography-text>
+                                                    <a-button size="small" shape="circle" @click="updateQty(index, 1)"><PlusOutlined /></a-button>
+                                                </a-space>
+                                                <a-typography-text strong>${{ (item.price * item.qty).toFixed(2) }}</a-typography-text>
+                                            </div>
                                         </div>
-                                    </a-card>
-                                </a-list-item>
+                                    </div>
+                                </a-card>
                             </template>
                         </a-list>
-
-                        <a-empty v-else style="height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;">
-                            <template #description>
-                                <a-typography-text type="secondary" strong>Cart is Empty</a-typography-text>
-                            </template>
-                            <template #image>
-                                <ShoppingCartOutlined style="font-size: 64px; color: #f0f0f0;" />
-                            </template>
-                        </a-empty>
+                        <a-empty v-else />
                     </div>
-
-                    <!-- Billing Footer -->
-                    <div style="padding: 24px; background: #fafafa; border-top: 1px solid #f0f0f0;">
-                        <a-space direction="vertical" size="small" style="display: flex">
-                            <div style="display: flex; justify-content: space-between; align-items: center;">
-                                <a-typography-text type="secondary" style="font-size: 11px;">SUBTOTAL</a-typography-text>
-                                <a-typography-text strong>${{ subtotal.toFixed(2) }}</a-typography-text>
-                            </div>
-                            <div style="display: flex; justify-content: space-between; align-items: center;">
-                                <a-typography-text type="secondary" style="font-size: 11px;">DISCOUNT</a-typography-text>
-                                <a-input-number 
-                                    v-model:value="discount" 
-                                    :min="0" 
-                                    size="small"
-                                    prefix="-$" 
-                                    :bordered="false" 
-                                    style="width: 80px; text-align: right;"
-                                />
-                            </div>
-                            <a-divider style="margin: 12px 0;" />
-                            <a-row justify="space-between" align="middle">
-                                <a-col>
-                                    <a-typography-text type="secondary" style="font-size: 10px; text-transform: uppercase;">Total Payable</a-typography-text>
-                                    <a-typography-title :level="2" style="margin: 0;">${{ cartTotal.toFixed(2) }}</a-typography-title>
-                                </a-col>
-                                <a-col>
-                                    <a-button 
-                                        type="primary" 
-                                        shape="round"
-                                        style="height: 56px; width: 80px; display: flex; align-items: center; justify-content: center;"
-                                        @click="openPayment"
-                                        :disabled="cart.length === 0"
-                                    >
-                                        <template #icon><CreditCardOutlined style="font-size: 24px;" /></template>
-                                    </a-button>
-                                </a-col>
-                            </a-row>
-                        </a-space>
+                    <div style="padding-top: 16px; border-top: 1px solid rgba(0,0,0,0.05);">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                            <a-typography-text type="secondary">Total</a-typography-text>
+                            <a-typography-text strong style="font-size: 18px; color: var(--ant-primary-color);">${{ cartTotal.toFixed(2) }}</a-typography-text>
+                        </div>
+                        <a-button type="primary" block size="large" @click="openPayment" :disabled="cart.length === 0">
+                            CHECKOUT
+                        </a-button>
                     </div>
-                </a-card>
-            </a-layout-sider>
+                </div>
+            </a-drawer>
+
+            <!-- Mobile Cart FAB -->
+            <div v-if="isMobile" style="position: fixed; bottom: 80px; right: 20px; z-index: 1000;">
+                <a-badge :count="cart.reduce((s, i) => s + i.qty, 0)">
+                    <a-button type="primary" shape="circle" size="large" style="width: 56px; height: 56px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);" @click="showCartDrawer = true">
+                        <template #icon><ShoppingCartOutlined style="font-size: 24px;" /></template>
+                    </a-button>
+                </a-badge>
+            </div>
         </a-layout>
 
         <!-- Modern Payment Modal -->
@@ -588,19 +602,19 @@ const updateStatus = async (orderId, nextStatus) => {
                 <div style="display: flex; gap: 8px; margin-bottom: 24px;">
                     <a-button 
                         v-for="s in [
-                            {id:'retail', label:'RETAIL', icon: ShopOutlined, kh:'លក់ទូទៅ'},
-                            {id:'restaurant', label:'DINE-IN', icon: CoffeeOutlined, kh:'ញ៉ាំក្នុងហាង'},
-                            {id:'online', label:'SHIPPING', icon: CarOutlined, kh:'ដឹកជញ្ជូន'}
+                            {id:'retail', label:'RETAIL', icon: ShopOutlined},
+                            {id:'restaurant', label:'DINE-IN', icon: CoffeeOutlined},
+                            {id:'online', label:'SHIPPING', icon: CarOutlined}
                         ]"
                         :key="s.id"
                         block
                         :type="serviceType === s.id ? 'primary' : 'default'"
                         @click="serviceType = s.id"
-                        style="height: auto; padding: 12px; border-radius: 10px;"
+                        style="height: 60px; border-radius: 8px;"
                     >
-                        <a-space direction="vertical" size="small">
+                        <a-space direction="vertical" size="0" style="display: flex; align-items: center;">
                             <component :is="s.icon" />
-                            <div style="font-size: 10px; font-weight: bold;">{{ s.label }}</div>
+                            <div style="font-size: 11px; font-weight: bold;">{{ s.label }}</div>
                         </a-space>
                     </a-button>
                 </div>
@@ -635,9 +649,9 @@ const updateStatus = async (orderId, nextStatus) => {
                     </a-button>
                 </div>
 
-                <a-card :bodyStyle="{ textAlign: 'center', padding: '32px' }" style="margin-bottom: 24px; background: #001529; border-radius: 16px; border: none;">
-                    <a-typography-text type="secondary" strong style="color: rgba(255,255,255,0.6); font-size: 10px; letter-spacing: 2px;">AMOUNT DUE</a-typography-text>
-                    <a-typography-title :level="1" style="color: white; margin: 0; font-size: 48px;">${{ cartTotal.toFixed(2) }}</a-typography-title>
+                <a-card :bodyStyle="{ textAlign: 'center', padding: '24px' }" style="margin-bottom: 24px; border-radius: 12px;">
+                    <a-typography-text type="secondary" strong style="font-size: 10px; letter-spacing: 1px;">AMOUNT DUE</a-typography-text>
+                    <a-typography-title :level="1" style="margin: 0; font-size: 42px; color: var(--ant-primary-color);">${{ cartTotal.toFixed(2) }}</a-typography-title>
                 </a-card>
 
                 <div v-if="statusType === 'now'">
@@ -658,10 +672,18 @@ const updateStatus = async (orderId, nextStatus) => {
                         </a-col>
                     </a-row>
 
-                    <a-card style="margin-bottom: 24px; background: #e6f7ff; border: 1px solid #91d5ff;" :bodyStyle="{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 24px' }">
-                        <a-typography-text strong style="color: #0050b3;">CHANGE DUE</a-typography-text>
-                        <a-typography-title :level="3" style="margin: 0; color: #0050b3;">${{ changeAmount.toFixed(2) }}</a-typography-title>
-                    </a-card>
+                    <a-alert 
+                        type="info" 
+                        show-icon 
+                        style="margin-bottom: 24px; border-radius: 8px;"
+                    >
+                        <template #message>
+                            <div style="display: flex; justify-content: space-between; width: 100%; align-items: center;">
+                                <a-typography-text strong>CHANGE DUE</a-typography-text>
+                                <a-typography-title :level="3" style="margin: 0;">${{ changeAmount.toFixed(2) }}</a-typography-title>
+                            </div>
+                        </template>
+                    </a-alert>
 
                     <a-space style="display: flex; width: 100%; margin-bottom: 24px;" size="middle">
                         <a-button 
@@ -675,11 +697,14 @@ const updateStatus = async (orderId, nextStatus) => {
                     </a-space>
                 </div>
 
-                <a-card v-else style="margin-bottom: 24px; background: #fffbe6; border: 1px solid #ffe58f; text-align: center;" :bodyStyle="{ padding: '32px' }">
-                    <CalculatorOutlined style="font-size: 48px; color: #faad14; margin-bottom: 16px;" />
-                    <a-typography-title :level="4" style="margin-bottom: 8px;">Deferred Payment</a-typography-title>
-                    <a-typography-text type="secondary">Order will be created as "Unpaid" for later settlement.</a-typography-text>
-                </a-card>
+                <a-alert 
+                    v-else 
+                    type="warning" 
+                    show-icon 
+                    message="Deferred Payment"
+                    description="Order will be created as Unpaid for later settlement."
+                    style="margin-bottom: 24px; padding: 20px; border-radius: 8px;"
+                />
 
                 <a-button 
                     type="primary" 
@@ -804,10 +829,11 @@ const updateStatus = async (orderId, nextStatus) => {
                         <a-space>
                             <a-button 
                                 v-if="getDynamicButton(record)" 
-                                type="primary" 
+                                :type="getDynamicButton(record).type" 
                                 size="small" 
                                 @click="updateStatus(record.id, getDynamicButton(record).next)" 
-                                :style="{ background: getDynamicButton(record).color, border: 'none' }"
+                                :danger="getDynamicButton(record).danger"
+                                style="border-radius: 4px;"
                             >
                                 {{ getDynamicButton(record).label }}
                             </a-button>
@@ -846,7 +872,7 @@ const updateStatus = async (orderId, nextStatus) => {
                             <a-typography-text strong>{{ getVariantName(variant) }}</a-typography-text>
                             <a-typography-text type="secondary" style="font-size: 12px;">Stock: {{ variant.stock }}</a-typography-text>
                         </div>
-                        <a-typography-text strong color="primary" style="font-size: 16px; color: #1890ff;">${{ variant.price }}</a-typography-text>
+                        <a-typography-text strong style="font-size: 16px; color: var(--ant-primary-color);">${{ variant.price }}</a-typography-text>
                     </a-button>
                 </div>
             </div>

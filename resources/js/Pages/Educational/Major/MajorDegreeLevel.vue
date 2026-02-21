@@ -1,22 +1,97 @@
 <template>
     <AuthenticatedLayout header-title="Major & Degree Levels">
-        <!-- Toolbar -->
-        <div class="mb-3 flex gap-2">
-            <a-select v-model:value="selectedMajor" placeholder="Filter by Major" allow-clear style="width: 220px"
-                @change="handleFilter">
-                <a-select-option v-for="m in majors" :key="m.id" :value="m.id">
-                    {{ m.name }}
-                </a-select-option>
-            </a-select>
+        <Programs />
 
-            <a-select v-model:value="selectedDegreeLevel" placeholder="Filter by Degree Level" allow-clear
-                style="width: 220px" @change="handleFilter">
-                <a-select-option v-for="d in degreeLevels" :key="d.id" :value="d.id">
-                    {{ d.name }}
-                </a-select-option>
-            </a-select>
+
+
+                                             <a-page-header
+        style="padding: 0 0 24px 0;"
+      >
+        <template #title>
+             Major Degree Levels
+        </template>
+        <template #subTitle>
+             {{ currentFacultyName ? `Majors in ${currentFacultyName}` : '' }}
+             {{ currentDepartmentName ? ` - ${currentDepartmentName}` : '' }}
+             {{ currentMajorName ? ` - ${currentMajorName}` : '' }}
+             {{ !currentFacultyName && !currentDepartmentName && !currentMajorName ? 'All Major Degree Levels' : '' }}
+        </template>
+
+        <template #breadcrumb>
+          <a-breadcrumb>
+            <a-breadcrumb-item>
+              <Link :href="route('faculties.index')">Faculties</Link>
+            </a-breadcrumb-item>
+            <a-breadcrumb-item>
+              <Link :href="route('departments.index')">Departments</Link>
+            </a-breadcrumb-item>
+            <a-breadcrumb-item>
+              <Link :href="route('majors.index')">Majors</Link>
+            </a-breadcrumb-item>
+            <a-breadcrumb-item v-if="currentMajorName">
+                 {{ currentMajorName }}
+            </a-breadcrumb-item>
+            <a-breadcrumb-item>Degree Levels</a-breadcrumb-item>
+          </a-breadcrumb>
+        </template>
+
+        <template #extra>
+          <a-space>
             <BtnCreate @click="openModal" />
-       </div>
+
+          </a-space>
+        </template>
+        </a-page-header>
+
+            <a-form layout="vertical">
+                <a-row :gutter="[16, 16]">
+                    <a-col :lg="6">
+                        <a-form-item label="Faculty">
+                            <a-select v-model:value="selectedFaculty" placeholder="Filter by Faculty" allow-clear
+                                style="width: 100%" @change="handleFacultyChange">
+                                <a-select-option v-for="f in faculties" :key="f.id" :value="f.id">
+                                    {{ f.name }}
+                                </a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+
+                    <a-col :lg="6">
+                        <a-form-item label="Department">
+                            <a-select v-model:value="selectedDepartment" placeholder="Filter by Department" allow-clear
+                                style="width: 100%" @change="handleDepartmentChange">
+                                <a-select-option v-for="d in filteredDepartments" :key="d.id" :value="d.id">
+                                    {{ d.name }}
+                                </a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+
+                    <a-col :lg="6">
+                        <a-form-item label="Major">
+                            <a-select v-model:value="selectedMajor" placeholder="Filter by Major" allow-clear style="width: 100%"
+                                @change="handleFilter">
+                                <a-select-option v-for="m in filteredMajors" :key="m.id" :value="m.id">
+                                    {{ m.name }}
+                                </a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+
+                    <a-col :lg="6">
+                        <a-form-item label="Degree Level">
+                            <a-select v-model:value="selectedDegreeLevel" placeholder="Degree Level" allow-clear style="width: 100%"
+                                @change="handleFilter">
+                                <a-select-option v-for="d in degreeLevels" :key="d.id" :value="d.id">
+                                    {{ d.name }}
+                                </a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+                </a-row>
+            </a-form>
+
+
 
         <!-- Table -->
        <a-table :data-source="data.data" row-key="id" bordered :pagination="false" @change="handleTableChange">
@@ -64,21 +139,45 @@
         </div>
         <!-- Modal -->
        <a-modal v-model:open="modalVisible" :title="form.id ? 'Edit Major–Degree Level' : 'Add Major–Degree Level'"
-            @ok="submitForm" :confirmLoading="loading">
+            @ok="submitForm" :confirmLoading="form.processing">
             <a-form layout="vertical">
-               <a-form-item label="Major" required :validate-status="errors.major_id ? 'error' : ''"
-                    :help="errors.major_id">
-                    <a-select v-model:value="form.major_id">
-                        <a-select-option v-for="m in majors" :key="m.id" :value="m.id">
+                <!-- Create New Major Toggle (Only on Create) -->
+                <div v-if="!form.id" class="mb-4">
+                    <a-checkbox v-model:checked="form.create_new_major">Create New Major</a-checkbox>
+                </div>
+
+                <!-- Existing Major Selection -->
+               <a-form-item v-if="!form.create_new_major" label="Major" required :validate-status="form.errors.major_id ? 'error' : ''"
+                    :help="form.errors.major_id">
+                    <a-select v-model:value="form.major_id" show-search
+                        :filter-option="(input, option) => option.label.toLowerCase().indexOf(input.toLowerCase()) >= 0">
+                        <a-select-option v-for="m in majors" :key="m.id" :value="m.id" :label="m.name">
                             {{ m.name }}
                         </a-select-option>
                     </a-select>
                 </a-form-item>
 
-              <a-form-item label="Degree Level" required :validate-status="errors.degree_level_id ? 'error' : ''"
-                    :help="errors.degree_level_id">
-                    <a-select v-model:value="form.degree_level_id">
-                        <a-select-option v-for="d in degreeLevels" :key="d.id" :value="d.id">
+                <!-- New Major Fields -->
+                <template v-else>
+                    <a-form-item label="New Major Name" required :validate-status="form.errors.major_name ? 'error' : ''" :help="form.errors.major_name">
+                        <a-input v-model:value="form.major_name" placeholder="Enter new major name" />
+                    </a-form-item>
+
+                    <a-form-item label="Department" required :validate-status="form.errors.department_id ? 'error' : ''" :help="form.errors.department_id">
+                        <a-select v-model:value="form.department_id" show-search
+                            :filter-option="(input, option) => option.label.toLowerCase().indexOf(input.toLowerCase()) >= 0">
+                            <a-select-option v-for="d in departments" :key="d.id" :value="d.id" :label="d.name">
+                                {{ d.name }}
+                            </a-select-option>
+                        </a-select>
+                    </a-form-item>
+                </template>
+
+              <a-form-item label="Degree Level" required :validate-status="form.errors.degree_level_id ? 'error' : ''"
+                    :help="form.errors.degree_level_id">
+                    <a-select v-model:value="form.degree_level_id" show-search
+                        :filter-option="(input, option) => option.label.toLowerCase().indexOf(input.toLowerCase()) >= 0">
+                        <a-select-option v-for="d in degreeLevels" :key="d.id" :value="d.id" :label="d.name">
                             {{ d.name }}
                         </a-select-option>
                     </a-select>
@@ -90,9 +189,9 @@
 </template>
 
 <script setup>
-    import { ref, reactive } from 'vue'
-    import { router } from '@inertiajs/vue3'
-    import axios from 'axios'
+    import Programs from '@/Pages/Educational/components/programs.vue'
+    import { ref, computed } from 'vue'
+    import { router, useForm, Link } from '@inertiajs/vue3'
     import { message } from 'ant-design-vue'
 
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
@@ -103,23 +202,62 @@
     const props = defineProps({
         data: Object,          // paginator
         majors: Array,
+        departments: Array,
+        faculties: Array,
         degreeLevels: Array,
         filters: Object,
     })
 
+    const selectedFaculty = ref(props.filters?.faculty_id || null)
+    const selectedDepartment = ref(props.filters?.department_id || null)
     const selectedMajor = ref(props.filters?.major_id || null)
     const selectedDegreeLevel = ref(props.filters?.degree_level_id || null)
 
-    const modalVisible = ref(false)
-    const loading = ref(false)
+    const filteredDepartments = computed(() => {
+        if (!selectedFaculty.value) return props.departments
+        return props.departments.filter(d => d.faculty_id == selectedFaculty.value)
+    })
 
-    const form = reactive({
+    const filteredMajors = computed(() => {
+        let list = props.majors
+        if (selectedDepartment.value) {
+            list = list.filter(m => m.department_id == selectedDepartment.value)
+        } else if (selectedFaculty.value) {
+            const depIds = filteredDepartments.value.map(d => d.id)
+            list = list.filter(m => depIds.includes(m.department_id))
+        }
+        return list
+    })
+
+    const currentFacultyName = computed(() => {
+        if (!selectedFaculty.value) return null
+        const f = props.faculties.find(item => item.id == selectedFaculty.value)
+        return f ? f.name : null
+    })
+
+    const currentDepartmentName = computed(() => {
+        if (!selectedDepartment.value) return null
+        const d = props.departments.find(item => item.id == selectedDepartment.value)
+        return d ? d.name : null
+    })
+
+    const currentMajorName = computed(() => {
+        if (!selectedMajor.value) return null
+        const m = props.majors.find(item => item.id == selectedMajor.value)
+        return m ? m.name : null
+    })
+
+    const modalVisible = ref(false)
+
+    const form = useForm({
         id: null,
         major_id: null,
         degree_level_id: null,
+        // Fields for creating new major
+        create_new_major: false,
+        major_name: '',
+        department_id: null,
     })
-
-    const errors = reactive({})
 
     // ---------------- Table logic ----------------
 
@@ -127,6 +265,8 @@
         router.get(
             route('major-degree-levels.index'),
             {
+                faculty_id: selectedFaculty.value,
+                department_id: selectedDepartment.value,
                 major_id: selectedMajor.value,
                 degree_level_id: selectedDegreeLevel.value,
                 sort_field: sorter.field,
@@ -136,10 +276,23 @@
         )
     }
 
+    const handleFacultyChange = () => {
+        selectedDepartment.value = null
+        selectedMajor.value = null
+        handleFilter()
+    }
+
+    const handleDepartmentChange = () => {
+        selectedMajor.value = null
+        handleFilter()
+    }
+
     const handleFilter = () => {
         router.get(
             route('major-degree-levels.index'),
             {
+                faculty_id: selectedFaculty.value,
+                department_id: selectedDepartment.value,
                 major_id: selectedMajor.value,
                 degree_level_id: selectedDegreeLevel.value,
                 sort_field: props.filters?.sort_field,
@@ -154,6 +307,8 @@
             route('major-degree-levels.index'),
             {
                 page,
+                faculty_id: selectedFaculty.value,
+                department_id: selectedDepartment.value,
                 major_id: selectedMajor.value,
                 degree_level_id: selectedDegreeLevel.value,
                 sort_field: props.filters?.sort_field,
@@ -166,53 +321,62 @@
     // ---------------- Modal & CRUD ----------------
 
     const openModal = () => {
-        resetForm()
+        form.reset()
+        form.clearErrors()
         modalVisible.value = true
     }
 
     const editRecord = (record) => {
+        form.clearErrors()
+        form.reset() // Reset to defaults
         form.id = record.id
         form.major_id = record.major_id
         form.degree_level_id = record.degree_level_id
         modalVisible.value = true
     }
 
-    const resetForm = () => {
-        form.id = null
-        form.major_id = null
-        form.degree_level_id = null
-        Object.keys(errors).forEach(k => (errors[k] = null))
+    const closeModal = () => {
+        modalVisible.value = false
+        form.reset()
+        form.clearErrors()
     }
 
-    const submitForm = async () => {
-        loading.value = true
-        try {
-            if (form.id) {
-                await axios.put(`/major-degree-levels/${form.id}`, form)
-                message.success('Updated successfully ✅')
-            } else {
-                await axios.post('/major-degree-levels', form)
-                message.success('Created successfully ✅')
-            }
-            modalVisible.value = false
-            router.reload({ preserveScroll: true })
-        } catch (e) {
-            if (e.response?.status === 409) {
-                message.warning(e.response.data.message)
-            } else if (e.response?.data?.errors) {
-                Object.assign(errors, e.response.data.errors)
-            } else {
-                message.error('Save failed ❌')
-            }
-        } finally {
-            loading.value = false
+    const submitForm = () => {
+        if (form.id) {
+            form.put(route('major-degree-levels.update', form.id), {
+                onSuccess: () => {
+                    message.success('Updated successfully ✅')
+                    closeModal()
+                },
+                onError: (errors) => {
+                    console.error('Update Error:', errors)
+                    message.error('Update failed ❌')
+                }
+            })
+        } else {
+            form.post(route('major-degree-levels.store'), {
+                onSuccess: () => {
+                    message.success('Created successfully ✅')
+                    closeModal()
+                },
+                onError: (errors) => {
+                    console.error('Store Error:', errors)
+                    message.error('Save failed ❌')
+                }
+            })
         }
     }
 
-    const deleteRecord = async (id) => {
-        await axios.delete(`/major-degree-levels/${id}`)
-        message.success('Deleted successfully 🗑️')
-        router.reload({ preserveScroll: true })
+    const deleteRecord = (id) => {
+        router.delete(route('major-degree-levels.destroy', id), {
+            onSuccess: () => {
+                message.success('Deleted successfully 🗑️')
+            },
+            onError: (errors) => {
+                console.error('Delete Error:', errors)
+                message.error('Delete failed ❌')
+            }
+        })
     }
 </script>
 

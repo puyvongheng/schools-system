@@ -277,7 +277,7 @@
         ShopOutlined, CheckCircleFilled
     } from '@ant-design/icons-vue'
     import { Empty, theme } from 'ant-design-vue'
-    import Layout from '@/Pages/Ecommerce/layout.vue'
+    import Layout from '@/Pages/Ecommerce/layout/Index.vue'
     import ProductGrid from '@/Pages/Ecommerce/Product/components/ProductGrid.vue'
     import { isDarkMode } from '@/theme/store/theme'
     import AOS from 'aos'

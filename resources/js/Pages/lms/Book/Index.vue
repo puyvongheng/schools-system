@@ -1,11 +1,9 @@
 <template>
   <AuthenticatedLayout title="LMS - Library Management">
-    <div style="padding: 24px;">
       <a-page-header
         title="Book Management"
         sub-title="Browse and manage library collection"
-        style="background: white; border-radius: 8px; margin-bottom: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);"
-      >
+  >
         <template #extra>
           <a-space>
              <a-button type="primary" @click="router.get(route('lms.books.create'))">
@@ -54,9 +52,9 @@
 
             <template v-if="column.key === 'actions'">
                <a-space>
-                  <a-button type="link" @click="router.get(route('lms.books.edit', record.id))">Edit</a-button>
+                <BtnEdit @click="router.get(route('lms.books.edit', record.id))"/>
                   <a-popconfirm title="Delete this book?" @confirm="handleDelete(record.id)">
-                     <a-button type="link" danger>Delete</a-button>
+                     <BtnDelete/>
                   </a-popconfirm>
                </a-space>
             </template>
@@ -72,7 +70,6 @@
           />
         </a-flex>
       </a-card>
-    </div>
   </AuthenticatedLayout>
 </template>
 
@@ -83,6 +80,12 @@ import { router } from '@inertiajs/vue3';
 import { reactive, ref } from 'vue';
 import { message } from 'ant-design-vue';
 import axios from 'axios';
+    import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
+    import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
+    import BtnView from '@/Pages/components/buttons/BtnView.vue';
+    import BtnSave from '@/Pages/components/buttons/BtnSave.vue';
+    import BtnCancel from '@/Pages/components/buttons/BtnCancel.vue';
+    import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue';
 
 const props = defineProps({
   books: Object,

@@ -1,6 +1,5 @@
 <template>
   <AuthenticatedLayout :title="item ? 'Edit Post' : 'New Post'">
-    <div style="padding: 24px; max-width: 1000px; margin: 0 auto;">
       
       <a-page-header
         :title="item ? 'Edit Post' : 'Create New Post'"
@@ -142,7 +141,6 @@
 
         </a-row>
       </a-form>
-    </div>
   </AuthenticatedLayout>
 </template>
 

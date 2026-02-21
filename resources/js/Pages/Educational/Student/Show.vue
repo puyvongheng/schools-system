@@ -39,6 +39,9 @@
         parents: Array,
         scholarships: Array,
         timeline: Array,
+        mom: Object,
+        dad: Object,
+        can_edit_parents: Boolean,
     })
 
     // --------------------
@@ -108,11 +111,39 @@
     import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
     import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
     import BtnView from '@/Pages/components/buttons/BtnView.vue';
+import { Popup } from 'leaflet'
+
+
+
+    import AddressForm from '@/Pages/Educational/UserInformation/AddressForm.vue'
+
+    const showAddressForm = ref(false)
+    const addressId = ref(null)
+
+    const openAddressForm = (id) => {
+        addressId.value = id
+        showAddressForm.value = true
+    }
+    const closeAddressForm = () => {
+        showAddressForm.value = false
+    }
+    
+
+
+
+
+
 
 </script>
 
 <template>
     <AuthenticatedLayout header-title="ព័ត៌មានផ្ទាល់ខ្លួន">
+
+               <a-drawer v-model:open="showAddressForm" width="520">
+                    {{ addressId }}
+        
+                    <AddressForm v-if="addressId" :id="addressId" />
+                </a-drawer>
 
       <!-- ACTION BUTTONS -->
 
@@ -131,7 +162,7 @@
 
       <a-drawer v-model:open="showUserInfoDrawer" width="520">
             <UserInformationForm v-if="selectedUserInfoId" :user-information-id="selectedUserInfoId" mode="update"
-                @cancel="showUserInfoDrawer = false" @updatesuccess="updatesuccess" ; " />
+                @cancel="showUserInfoDrawer = false" @updatesuccess="updatesuccess" />
         </a-drawer>
 
         
@@ -157,21 +188,6 @@
 
 
          <div v-if="student">
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
             <!-- 👤 Basic Info -->
@@ -201,22 +217,27 @@
                                         <a-row :gutter="[16, 12]">
                                             <a-col :xs="24" :sm="12">
                                                 <a-typography-text strong>កូដ៖ </a-typography-text>
-                                                <a-typography-text :copyable="{ tooltip: true }">{{ student.code || '-' }}</a-typography-text>
-                                            </a-col>
-
-                                            
-                                               <a-col :xs="24" :sm="12">
-                                                <a-typography-text strong>phone </a-typography-text>
-                                                <a-typography-text :copyable="{ tooltip: true }">{{ profile.phone || '-' }}</a-typography-text>
+                                                <a-typography-text :copyable="{ tooltip: true }">{{ student.code || '................' }}</a-typography-text>
                                             </a-col>
 
 
+                                            <a-col :xs="24" :sm="12">
+                                                <a-typography-text strong>អ៊ីមែល </a-typography-text>
+                                                <a-typography-text :copyable="{ tooltip: true }">{{ student?.user_information?.email || '................' }}</a-typography-text>
+                                            </a-col>
+
+
+
+                                            <a-col :xs="24" :sm="12">
+                                                <a-typography-text strong>លេខទូរស័ព្ទ </a-typography-text>
+                                                <a-typography-text :copyable="{ tooltip: true }">{{ profile.phone || '................' }}</a-typography-text>
+                                            </a-col>
 
                                             
                                             <a-col :xs="24" :sm="12">
                                                 <a-typography-text strong>ចុះឈ្មោះនៅឆ្នាំ៖ </a-typography-text>
                                                 <a-typography-text>
-                                                    {{ student?.academic_year?.name || '-' }}
+                                                    {{ student?.academic_year?.name || '................' }}
                                                 </a-typography-text>
                                             </a-col>
 
@@ -226,7 +247,7 @@
                                             <a-col :xs="24" :sm="12">
                                                 <a-typography-text strong>ជំនាន់៖ </a-typography-text>
                                                 <a-typography-text>
-                                                    {{ student?.academic_year?.generations || '-' }}
+                                                    {{ student?.academic_year?.generations || '................' }}
                                                 </a-typography-text>
                                             </a-col>
 
@@ -244,51 +265,109 @@
                                             </a-col>
 
                                             <a-col :xs="24" :sm="12">
-                                                <a-typography-text strong>នាមខ្លួន៖ </a-typography-text>
+                                                <a-typography-text strong>ឈ្មោះ </a-typography-text>
                                                 <a-typography-text>
-                                                    {{ profile?.first_name || '-' }}
+                                                    {{ profile?.full_name || '................' }}
                                                 </a-typography-text>
                                             </a-col>
 
                                             <a-col :xs="24" :sm="12">
-                                                <a-typography-text strong>នាមត្រកូល៖ </a-typography-text>
+                                                <a-typography-text strong>ឈ្មោះឡាតាំង៖ </a-typography-text>
                                                 <a-typography-text>
-                                                    {{ profile?.last_name || '-' }}
+                                                    {{ profile?.full_latin_name || '................' }}
                                                 </a-typography-text>
                                             </a-col>
 
                                             <a-col :xs="24" :sm="12">
                                                 <a-typography-text strong>ថ្ងៃកំណើត៖ </a-typography-text>
                                                 <a-typography-text>
-                                                    {{ profile?.dob || '-' }}
+                                                    {{ profile?.dob || '................' }}
                                                 </a-typography-text>
                                             </a-col>
 
                                             <a-col :xs="24" :sm="12">
                                                 <a-typography-text strong>មុខរបរ៖ </a-typography-text>
                                                 <a-typography-text>
-                                                    {{ profile?.profession || '-' }}
+                                                    {{ profile?.profession || '................' }}
                                                 </a-typography-text>
                                             </a-col>
 
                                             <a-col :xs="24">
                                                 <a-typography-text strong>អាសយដ្ឋានកំណើត៖ </a-typography-text>
                                                 <a-typography-text>
-                                                    {{ birth_address?.address_line1 || '-' }}
+                                                    {{ birth_address?.address_line1 || '................' }}
+
+                                                    <BtnEdit  @click="openAddressForm(birth_address?.id)"/>
+
                                                 </a-typography-text>
                                             </a-col>
 
                                             <a-col :xs="24">
                                                 <a-typography-text strong>អាសយដ្ឋានបច្ចុប្បន្ន៖ </a-typography-text>
                                                 <a-typography-text>
-                                                    {{ current_address?.address_line1 || '-' }}
+                                                    {{ current_address?.address_line1 || '................' }}
+                                                    <BtnEdit  @click="openAddressForm(current_address?.id)"/>
                                                 </a-typography-text>
                                             </a-col>
+
+                                      
 
                                
                                         </a-row>
                                     </a-typography>
                                 </a-card>
+
+
+
+                                
+    <a-row :gutter="[16, 16]">
+        <a-col :xs="24" :md="12">
+    <a-card :bordered="false" :title="'ម្តាយ'">
+        <template #extra>
+            <a-space>
+             <BtnEdit @click="openEditUserInformation(props.mom.id)" />
+                <!-- <BtnDelete /> -->
+            </a-space>
+        </template>
+
+
+        <p><b>ឈ្មោះ:</b> {{ props.mom?.full_name || '................' }} </p>
+            <p><b>ឈ្មោះឡាតាំង :</b> {{ props.mom?.full_latin_name || '................' }} </p>
+               
+            <p><b>ភេទ :</b> {{ props.mom?.gender || '................' }}</p>
+            <p><b>មុខរបរ :</b> {{ props.mom?.profession || '................' }}</p>
+            <p><b>ថ្ងៃខែឆ្នាំកំណើត:</b> {{ props.mom?.date_of_birth || '................' }}</p>
+
+
+
+        <p><b>ទូរស័ព្ទ :</b> <a-typography-text :copyable="{ tooltip: true }">{{ props.mom?.phone || '................' }}</a-typography-text></p>
+
+
+
+    </a-card>
+    </a-col>
+    <a-col :xs="24" :md="12">
+    <a-card :bordered="false" :title="'ឪពុក'">
+        <template #extra>
+            <a-space>
+             <BtnEdit @click="openEditUserInformation(props.dad.id)" />
+            </a-space>
+        </template>
+
+        <p><b>ឈ្មោះ:</b> {{ props.dad?.full_name || '................' }} </p>
+        <p><b>ឈ្មោះឡាតាំង :</b> {{ props.dad?.full_latin_name || '................' }} </p>
+        <p><b>ភេទ :</b> {{ props.dad?.gender || '................' }}</p>
+        <p><b>មុខរបរ :</b> {{ props.dad?.profession || '................' }}</p>
+        <p><b>ថ្ងៃខែឆ្នាំកំណើត:</b> {{ props.dad?.date_of_birth || '................' }}</p>
+        <p><b>ទូរស័ព្ទ :</b> <a-typography-text :copyable="{ tooltip: true }">{{ props.dad?.phone || '................' }}</a-typography-text></p>
+
+
+     
+
+    </a-card>
+    </a-col>
+    </a-row>
+
 
                            </a-tab-pane>
 
@@ -315,21 +394,21 @@
                                           <a-typography-paragraph>
                                                 <a-typography-text strong>វិទ្យាល័យ៖ </a-typography-text>
                                                 <a-typography-text>
-                                                    {{ student?.education?.high_school_name || '-' }}
+                                                    {{ student?.education?.high_school_name || '................' }}
                                                </a-typography-text>
                                             </a-typography-paragraph>
 
                                           <a-typography-paragraph>
                                                 <a-typography-text strong>ឆ្នាំបញ្ចប់៖ </a-typography-text>
                                                 <a-typography-text>
-                                                    {{ student?.education?.high_school_year || '-' }}
+                                                    {{ student?.education?.high_school_year || '................' }}
                                                </a-typography-text>
                                             </a-typography-paragraph>
 
                                           <a-typography-paragraph>
                                                 <a-typography-text strong>និទ្ទេស៖ </a-typography-text>
                                                 <a-typography-text>
-                                                    {{ student?.education?.diploma_grade || '-' }}
+                                                    {{ student?.education?.diploma_grade || '................' }}
                                                </a-typography-text>
                                             </a-typography-paragraph>
 
@@ -386,7 +465,11 @@
                           </a-tab-pane>
 
 
-                         <a-tab-pane key="3" tab="ឪពុកម្តាយ">
+
+
+
+
+                         <!-- <a-tab-pane key="4" tab="ឪពុកម្តាយ">
                                <span v-if="parents?.length" title="ព័ត៌មានឪពុកម្តាយ" :bordered="false">
                                     <a-row :gutter="[16, 16]">
                                         <a-col v-for="(p, i) in parents" :key="i" :xs="24" :md="12">
@@ -394,35 +477,8 @@
                                                 <template #extra>
                                                    <a-space>
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-                  
-
-
-
-                        <BtnEdit
+                                                            <BtnEdit
                                                             @click="openEditUserInformation(p.user_information.id)" />
-                                                        <!-- <BtnDelete /> -->
                                                     </a-space>
                                                 </template>
                                                 <p><b>ឈ្មោះ:</b> {{ p.user_information?.full_name || '-' }}</p>
@@ -432,7 +488,7 @@
                                         </a-col>
                                     </a-row>
                                </span>
-                            </a-tab-pane>
+                            </a-tab-pane> -->
 
 
                       </a-tabs>

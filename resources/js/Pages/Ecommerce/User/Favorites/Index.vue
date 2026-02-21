@@ -44,7 +44,7 @@
 </template>
 
 <script setup>
-    import AuthenticatedLayout from '@/Pages/Ecommerce/layout.vue'
+    import AuthenticatedLayout from '@/Pages/Ecommerce/layout/Index.vue'
     import ProductCard from '@/Pages/Ecommerce/Product/components/ProductCard.vue'
     import { ref, onMounted } from 'vue'
     import axios from 'axios'

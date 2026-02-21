@@ -486,8 +486,16 @@ const selectedNames = computed(() => ({
                     <a-button type="primary" @click="openPdf">
                         📄 Export PDF
                     </a-button>
+
+                         <Link href="/timeslots">
+                    <a-button type="primary" >
+                        Timeslots
+                    </a-button>
+                    </Link>
+
                     </a-flex>
 
+               
 
                     </a-form-item>
 
@@ -507,53 +515,52 @@ const selectedNames = computed(() => ({
 
                     <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">ឆ្នាំសិក្សា:</span>
            
-         {{ selectedNames.academic_year_name || 'N/A' }}
+         {{ selectedNames.academic_year_name || '............' }}
                 </a-flex-item>
 
                 <a-flex-item>   
                         <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">ឆមាស:</span>
-            {{ selectedNames.semester_name || 'N/A' }} 
+            {{ selectedNames.semester_name || '............' }} 
                 </a-flex-item>
 
                 <a-flex-item>   
                     <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">ជំនាន់:</span>
-            {{ selectedNames.generation_name || 'N/A' }}
+            {{ selectedNames.generation_name || '............' }}
                 </a-flex-item>
 
                 <a-flex-item>   
                         <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">ឆ្នាំ:</span>
-                {{  filter.year_level || 'All' }}
+                {{  filter.year_level || '............' }}
                 </a-flex-item>
 
                 <a-flex-item>   
                     <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">វេនសិក្សា:</span>
-            {{ selectedNames.shift_name || 'N/A' }}
+            {{ selectedNames.shift_name || '............' }}
                 </a-flex-item>
 
 
+                
 
 
                 <a-flex-item>   
                     <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">ជំនាញ:</span>
-{{ selectedMajorDegreeLevelName }}
+{{ selectedMajorDegreeLevelName || '............' }}
                 </a-flex-item>
 
                 <a-flex-item v-if="filter.teacher_id">   
                     <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">គ្រូ:</span>
-{{ selectedNames.teacher_name || 'N/A' }}
+{{ selectedNames.teacher_name || '............' }}
                 </a-flex-item>
 
                 <a-flex-item v-if="filter.room_id">   
                     <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">បន្ទប់:</span>
-{{ selectedNames.room_name || 'N/A' }}
+{{ selectedNames.room_name || '............' }}
                 </a-flex-item>
 
                 <a-flex-item v-if="filter.subject_id">   
                     <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">មុខវិជ្ជា:</span>
-{{ selectedNames.subject_name || 'N/A' }}
+{{ selectedNames.subject_name || '............' }}
                 </a-flex-item>
-           
-    
            </a-flex>
         </div> 
 

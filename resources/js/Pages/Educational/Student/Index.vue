@@ -19,6 +19,7 @@
     const studentsList = ref([...props.students])
   
 
+
     const filters = reactive({
         gender: props.filters.gender || '',
         search: props.filters.search || '',
@@ -31,13 +32,15 @@
         sort_field: props.filters.sort_field || '',
         sort_order: props.filters.sort_order || '',
 
+
+
         // ✅ បន្ថែមថ្មីត្រង់នេះ
         degree_level_id: props.filters.degree_level_id ? Number(props.filters.degree_level_id) : null,
         major_id: props.filters.major_id ? Number(props.filters.major_id) : null,
 
         academic_year_id: props.filters.academic_year_id ? Number(props.filters.academic_year_id) : null,
 
-        semesters_id: props.filters.semesters_id ? Number(props.filters.semesters_id) : null,
+        semesters_id: props.filters.semesters_id ? Number(props.filters.semesters_id)   : null,
         generation_id: props.filters.generation_id ? Number(props.filters.generation_id) : null,
 
         
@@ -451,6 +454,23 @@ const selectedNames = computed(() => ({
                             </template>
                             បន្ថែមសិស្ស
                         </a-button>
+
+                        <Link href="/students_explorer">
+                            <a-button type="primary" >
+                                explorer
+                            </a-button>
+                            </Link>
+
+                            <Link href="/admin/applicants">
+                            <a-button type="primary" >
+                                applicants
+                            </a-button>
+                            </Link>
+                            <Link href="/studentpayments">
+                            <a-button type="primary" >
+                                payments
+                            </a-button>
+                            </Link>
                     </a-space>
                 </a-col>
             </a-row>
@@ -677,15 +697,7 @@ const selectedNames = computed(() => ({
                    <a-divider style="border-color: #7cb305" dashed orientation="left">
                      table</a-divider>
 
-                    <!-- <a-col :xs="24" :sm="12" :md="8">
-                        <a-form-item label="School">
-                            <a-checkbox :checked="filters.school_id === 1"
-                                @change="e => filters.school_id = e.target.checked ? 1 : 0">
-                              School 
-                            </a-checkbox>
-                        </a-form-item>
-                    </a-col> -->
-
+       
                     <a-col :xs="24" :sm="12" :md="8">
                         <a-form-item label="address_show_details">
                             <a-checkbox :checked="filters.address_show_details === 1"
@@ -710,6 +722,8 @@ const selectedNames = computed(() => ({
                             <PdfExporter :pdfUrl="exportXlsUrl" :show-drawer="false">
                                 <template #button-label><span>{{ $t('xls') }}</span></template>
                             </PdfExporter>
+
+                            
                             <a-divider type="vertical" />
 
 
@@ -763,19 +777,19 @@ const selectedNames = computed(() => ({
 
                     <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">ឆ្នាំសិក្សា:</span>
            
-                    {{ selectedNames.academicYear || 'N/A' }}
+                    {{ selectedNames.academicYear || '............' }}
                 </a-flex-item>
 
                   <a-flex-item >   
 
                     <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">ឆមាស:</span>
-                {{ selectedNames.semester || 'N/A' }}
+                {{ selectedNames.semester || '............' }}
                 </a-flex-item>
 
             
                   <a-flex-item >   
                     <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">វេនសិក្សា:</span>
-                {{ selectedNames.shift || 'N/A' }}
+                {{ selectedNames.shift || '............' }}
                 </a-flex-item>
 
 
@@ -785,18 +799,18 @@ const selectedNames = computed(() => ({
 
                 <a-flex-item>   
                     <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">ឆ្នាំ:</span>
-            {{ filters.year_level || 'N/A' }} 
+            {{ filters.year_level || '............' }} 
                 </a-flex-item>
 
                 <a-flex-item>   
                     <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">ជំនាន់:</span>
-            {{ selectedNames.generation || 'N/A' }} 
+            {{ selectedNames.generation || '............' }} 
                 </a-flex-item>
             
 
                 <a-flex-item>   
                     <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">ជំនាញ:</span>
-            {{ selectedNames.major || 'N/A' }} ({{ selectedNames.degreeLevel }})
+            {{ selectedNames.major || '............' }} ({{ selectedNames.degreeLevel || '............' }})
 
 
                 </a-flex-item>

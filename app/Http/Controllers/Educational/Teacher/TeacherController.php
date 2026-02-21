@@ -1,0 +1,269 @@
+<?php
+
+namespace App\Http\Controllers\Educational\Teacher;
+
+use App\Http\Controllers\Controller;
+
+use App\Models\{User};
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use App\Models\Educational\{Subject, Teacher, TimeSlot};
+use Illuminate\Support\Facades\{DB, Log, Hash};
+use Inertia\Inertia;
+
+class TeacherController extends Controller
+{
+    private function filterTeachers(Request $request)
+    {
+        return Teacher::with([
+            'userInformation.user.roles',
+            'subjects',
+        ])
+        ->when($request->search, function ($query, $search) {
+            $query->where('code', 'like', "%{$search}%")
+                ->orWhereHas('userInformation', function ($q) use ($search) {
+                    $q->where('first_name', 'like', "%{$search}%")
+                      ->orWhere('last_name', 'like', "%{$search}%");
+                });
+        })
+        ->when($request->position, function ($query, $position) {
+            $query->where('position', $position);
+        })
+        ->when($request->subject_id, function ($query, $subjectId) {
+            $query->whereHas('subjects', function ($q) use ($subjectId) {
+                $q->where('subjects.id', $subjectId);
+            });
+        })
+        ->latest()
+        ->paginate(10)
+        ->withQueryString();
+    }
+
+    public function index(Request $request)
+    {
+        $teachers = $this->filterTeachers($request);
+        $subjects  = Subject::get();
+
+        return Inertia::render('Educational/Teacher/Index', [
+            'teachers'    => $teachers,
+            'allSubjects' => $subjects,
+            'filters'     => $request->only(['search', 'subject_id', 'position']),
+        ]);
+    }
+
+    public function pdf(Request $request) {}
+
+    public function excle() {}
+
+    public function csv() {}
+
+    public function apiTeacherSubjects($teacherId)
+    {
+        $teacher = Teacher::with('subjects')->findOrFail($teacherId);
+
+        $allSubjects = Subject::get()->map(function ($subject) use ($teacher) {
+            return [
+                'id'       => $subject->id,
+                'name'     => $subject->name,
+                'code'     => $subject->code,
+                'assigned' => $teacher->subjects->contains($subject->id),
+            ];
+        });
+
+        return response()->json([
+            'teacher' => [
+                'id'        => $teacher->id,
+                'name'      => $teacher->userInformation?->first_name,
+                'last_name' => $teacher->userInformation?->last_name,
+            ],
+            'subjects' => $allSubjects,
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'first_name' => 'required|string|max:255',
+            'last_name'  => 'required|string|max:255',
+            'gender'     => 'required|in:male,female',
+            'dob'        => 'nullable|date',
+            'phone'      => 'nullable|string|max:20',
+            'position'   => 'required|in:teacher,principal,head_of_department,vice_principal',
+            'code'       => ['required', 'string', 'max:50', Rule::unique('teachers')],
+            'avatar'     => 'nullable|image|max:2048',
+        ]);
+
+        try {
+            DB::transaction(function () use ($validated) {
+                $teacherData = [
+                    'code'     => $validated['code'],
+                    'position' => $validated['position'],
+                ];
+
+                $userInfoData = [
+                    'first_name' => $validated['first_name'],
+                    'last_name'  => $validated['last_name'],
+                    'gender'     => $validated['gender'],
+                    'dob'        => $validated['dob'],
+                    'phone'      => $validated['phone'] ?? null,
+                    'avatar'     => request()->file('avatar')
+                        ? request()->file('avatar')->store('avatars', 'public')
+                        : null,
+                ];
+
+                Teacher::createWithUserInformation(null, $teacherData, $userInfoData);
+            });
+
+            return redirect()->route('teachers.index')->with('success', 'Teacher created successfully.');
+        } catch (\Exception $e) {
+            Log::error('Teacher Store Error: ' . $e->getMessage());
+            return redirect()->back()->withErrors(['error' => 'Failed to create teacher. Please try again.']);
+        }
+    }
+
+    public function show($id)
+    {
+        $teacher = Teacher::with([
+            'userInformation.user',
+            'userInformation.currentAddress',
+            'userInformation.birthAddress',
+            'user',
+            'subjects',
+            'timeSlots',
+        ])->findOrFail($id);
+
+        return Inertia::render('Educational/Teacher/Show', [
+            'teacher'   => $teacher,
+            'timeSlots' => TimeSlot::with('shift')->get(),
+        ]);
+    }
+
+    public function update(Request $request, $id)
+    {
+        $teacher = Teacher::findOrFail($id);
+
+        $validated = $request->validate([
+            'first_name' => 'required|string|max:255',
+            'last_name'  => 'required|string|max:255',
+            'gender'     => 'required|in:male,female',
+            'dob'        => 'nullable|date',
+            'phone'      => 'nullable|string|max:20',
+            'position'   => 'required',
+            'code'       => ['required', Rule::unique('teachers')->ignore($teacher->id)],
+        ]);
+
+        try {
+            DB::transaction(function () use ($teacher, $validated) {
+                $teacher->update([
+                    'code'     => $validated['code'],
+                    'position' => $validated['position'],
+                ]);
+
+                $teacher->userInformation()->update([
+                    'first_name' => $validated['first_name'],
+                    'last_name'  => $validated['last_name'],
+                    'gender'     => $validated['gender'],
+                    'dob'        => $validated['dob'],
+                    'phone'      => $validated['phone'],
+                ]);
+            });
+
+            return redirect()->back()->with('success', 'Teacher updated successfully.');
+        } catch (\Exception $e) {
+            return redirect()->back()->withErrors(['error' => 'Update failed.']);
+        }
+    }
+
+    public function destroy($id)
+    {
+        $teacher = Teacher::findOrFail($id);
+
+        try {
+            DB::transaction(function () use ($teacher) {
+                if ($teacher->userInformation) {
+                    $teacher->userInformation->delete();
+                }
+                $teacher->delete();
+            });
+
+            return redirect()->route('teachers.index')->with('success', 'Teacher deleted successfully.');
+        } catch (\Exception $e) {
+            return redirect()->back()->withErrors(['error' => 'Delete failed.']);
+        }
+    }
+
+    public function createUserLogin(Request $request, Teacher $teacher)
+    {
+        if ($teacher->user_id) {
+            return redirect()->back()->withErrors(['error' => 'This teacher already has a login account.']);
+        }
+
+        $validated = $request->validate([
+            'email'    => 'required|email|unique:users,email',
+            'password' => 'required|min:6',
+            'name'     => 'required|string',
+            'role_id'  => 'required|exists:roles,id',
+        ]);
+
+        DB::transaction(function () use ($teacher, $validated) {
+            $user = User::create([
+                'name'     => $validated['name'],
+                'email'    => $validated['email'],
+                'password' => Hash::make($validated['password']),
+            ]);
+
+            $user->roles()->attach($validated['role_id']);
+            $teacher->update(['user_id' => $user->id]);
+
+            if ($teacher->userInformation) {
+                $teacher->userInformation->update([
+                    'user_id' => $user->id,
+                    'email'   => $validated['email'],
+                ]);
+            }
+        });
+
+        return redirect()->back()->with('success', 'Login account created successfully!');
+    }
+
+    public function assignSchedule(Request $request, $id)
+    {
+        $teacher = Teacher::findOrFail($id);
+
+        $request->validate([
+            'subject_ids'    => 'array',
+            'subject_ids.*'  => 'exists:subjects,id',
+            'time_slot_ids'  => 'array',
+            'time_slot_ids.*'=> 'exists:time_slots,id',
+        ]);
+
+        try {
+            DB::transaction(function () use ($teacher, $request) {
+                $teacher->subjects()->sync($request->input('subject_ids', []));
+                $teacher->timeSlots()->sync($request->input('time_slot_ids', []));
+            });
+
+            return redirect()->back()->with('success', 'Schedule updated successfully.');
+        } catch (\Exception $e) {
+            return redirect()->back()->withErrors(['error' => 'Failed to assign schedule.']);
+        }
+    }
+
+    public function assignSubjects(Request $request, $id)
+    {
+        $teacher = Teacher::findOrFail($id);
+
+        $validated = $request->validate([
+            'subject_ids'   => 'nullable|array',
+            'subject_ids.*' => 'exists:subjects,id',
+        ]);
+
+        try {
+            $teacher->subjects()->sync($validated['subject_ids'] ?? []);
+
+            return redirect()->back()->with('success', 'Subjects assigned successfully.');
+        } catch (\Exception $e) {
+            return redirect()->back()->withErrors(['error' => 'Failed to assign subjects.']);
+        }
+    }
+}

@@ -19,14 +19,13 @@ class Student extends Model
 
     protected $fillable = [
         'code',
-
         'user_information_id',
-
-        // 'student_type',
         'academic_year_id',
         'generation_id',
         'status',
     ];
+
+    
 
 
     // 1–1 Education
@@ -69,27 +68,6 @@ class Student extends Model
     }
 
 
-    // ✅ ឪពុកម្តាយ
-    public function parents()
-    {
-        return $this->hasMany(StudentParent::class, 'student_id');
-    }
-
-    public function mom()
-    {
-        return $this->hasOne(StudentParent::class, 'student_id')
-            ->where('type', 'mom')
-            ->with('userInformation');
-    }
-
-
-
-    public function dad()
-    {
-        return $this->hasOne(StudentParent::class, 'student_id')
-            ->where('type', 'dad')
-            ->with('userInformation');
-    }
 
 
     // 🧩 ទំនាក់ទំនងទៅនឹងការចុះឈ្មោះសិក្សា
@@ -151,7 +129,16 @@ class Student extends Model
 
     public function attendances()
     {
-        return $this->hasMany(StudentAttendance::class);
+        // student_attendances has student_enrollment_id (not student_id)
+        // chain: students.id → student_enrollments.student_id → student_attendances.student_enrollment_id
+        return $this->hasManyThrough(
+            StudentAttendance::class,
+            StudentEnrollment::class,
+            'student_id',           // FK on student_enrollments pointing to students
+            'student_enrollment_id', // FK on student_attendances pointing to student_enrollments
+            'id',                   // local key on students
+            'id'                    // local key on student_enrollments
+        );
     }
 
 

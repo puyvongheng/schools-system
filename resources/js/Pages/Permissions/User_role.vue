@@ -1,20 +1,26 @@
 <template>
     <AuthenticatedLayout :header-title="'User Management'">
 
-        <a-card :bordered="false" class="mb-4 shadow-sm">
-            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
-                <div>
-                    <h2 class="m-0 fw-bold">អ្នកប្រើប្រាស់ប្រព័ន្ធ</h2>
-                    <span class="text-muted small">គ្រប់គ្រងគណនី និងកម្រិតសិទ្ធិប្រើប្រាស់</span>
-                </div>
 
-                <div class="d-flex gap-2 align-items-center">
-                    <a-input-search v-model:value="search" placeholder="ស្វែងរកឈ្មោះ ឬអ៊ីមែល..." allow-clear
+
+
+        
+                <a-page-header
+        title=" អ្នកប្រើប្រាស់ប្រព័ន្ធ"
+        sub-title="គ្រប់គ្រងគណនី និងកម្រិតសិទ្ធិប្រើប្រាស់"
+        style="padding: 0 0 24px 0;"
+      >
+        <template #extra>
+          <a-space>
+                <a-input-search v-model:value="search" placeholder="ស្វែងរកឈ្មោះ ឬអ៊ីមែល..." allow-clear
                         @search="handleSearch" style="width: 300px" size="large" />
-                    <BtnCreate @click="openCreateModal" />
-                </div>
-            </div>
-        </a-card>
+            <BtnCreate @click="openModal" />
+
+          </a-space>
+        </template>
+        </a-page-header>
+
+
 
         <a-card :bordered="false" class="shadow-sm overflow-hidden" :body-style="{ padding: '0' }">
             <a-table :data-source="users.data" :pagination="paginationConfig" :loading="loading"

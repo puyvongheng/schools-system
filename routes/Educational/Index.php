@@ -57,11 +57,18 @@ Route::get('/major-json', [\App\Http\Controllers\Educational\structure\MajorCont
 
 //មមុខវិជ្ជា
 Route::resource('educational/subjects', \App\Http\Controllers\Educational\SubjectController::class);
+Route::post('educational/subjects/{subject}/assign-teachers', [\App\Http\Controllers\Educational\SubjectController::class, 'assignTeachers'])->name('subjects.assign-teachers');
 
 //ដេបាទេម់ង
 Route::resource('degree-levels', \App\Http\Controllers\Educational\structure\DegreeLevelController::class)->only(['index', 'store', 'update', 'destroy']);
 //ជំនាញ នែដេបាទេម់ង
 Route::resource('major-degree-levels', \App\Http\Controllers\Educational\Structure\MajorDegreeLevelController::class)->only(['index', 'store', 'update', 'destroy']);
+
+// Structure Diagram
+Route::get('educational/structure-diagram', [\App\Http\Controllers\Educational\structure\StructureDiagramController::class, 'index'])->name('structure-diagram.index');
+
+// Calendar Diagram
+Route::get('educational/calendar-diagram', [\App\Http\Controllers\Educational\Calendar\CalendarDiagramController::class, 'index'])->name('calendar-diagram.index');
 
 
 

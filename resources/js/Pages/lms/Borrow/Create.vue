@@ -1,10 +1,8 @@
 <template>
   <AuthenticatedLayout title="LMS - Admin Checkout">
-    <div style="padding: 24px; max-width: 800px; margin: 0 auto;">
       <a-page-header
         title="Admin Checkout"
         sub-title="Check out books for students manually"
-        style="background: white; border-radius: 8px; margin-bottom: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);"
       />
 
       <a-card :bordered="false" style="border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05)">
@@ -55,7 +53,6 @@
           </div>
         </a-form>
       </a-card>
-    </div>
   </AuthenticatedLayout>
 </template>
 

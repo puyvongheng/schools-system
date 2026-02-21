@@ -141,7 +141,7 @@
         LeftOutlined, ShareAltOutlined, EllipsisOutlined,
         ShopOutlined, MessageOutlined, ShoppingCartOutlined
     } from '@ant-design/icons-vue'
-    import AuthenticatedLayout from '@/Pages/Ecommerce/layout.vue'
+    import AuthenticatedLayout from '@/Pages/Ecommerce/layout/Index.vue'
     import ProductDetailInfo from "@/Pages/Ecommerce/Product/components/ProductDetailInfo.vue"
     import comment from '@/Pages/Ecommerce/Product/comment.vue'
     import VariantModal from '@/Pages/Ecommerce/Product/components/VariantModal.vue'

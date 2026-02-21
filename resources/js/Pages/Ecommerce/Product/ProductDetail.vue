@@ -253,7 +253,7 @@
     import { router } from '@inertiajs/vue3'
     import { message } from 'ant-design-vue'
     // import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
-        import AuthenticatedLayout from '@/Pages/Ecommerce/layout.vue'
+        import AuthenticatedLayout from '@/Pages/Ecommerce/layout/Index.vue'
 
     import {
         PlusOutlined,

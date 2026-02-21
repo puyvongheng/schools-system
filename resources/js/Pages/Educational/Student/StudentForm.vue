@@ -1,205 +1,394 @@
 <template>
-    <a-card :title="modeTitle" bordered>
+    <a-card :title="modeTitle">
 
-        <!-- ================= LOADING SKELETON ================= -->
-        <div v-if="loadingStudent" class="py-4">
+        <template #extra>
+            <Link v-if="mode === 'edit'" :href="`/students/${student?.id}/edit`">
+                <a-tooltip title="Open full page">
+                    <i class="fa-solid fa-up-right-from-square text-gray-400 hover:text-blue-500 transition-colors" />
+                </a-tooltip>
+            </Link>
+            <Link v-else href="/students/create">
+                <a-tooltip title="Open full page">
+                    <i class="fa-solid fa-up-right-from-square text-gray-400 hover:text-blue-500 transition-colors" />
+                </a-tooltip>
+            </Link>
+        </template>
 
-            <!-- Steps Skeleton -->
+        <!-- ===== LOADING SKELETON ===== -->
+        <div v-if="loadingStudent">
             <a-skeleton-button active block style="height: 32px; margin-bottom: 24px;" />
-
             <a-row :gutter="[16, 16]">
-                <!-- LEFT: Avatar Skeleton -->
                 <a-col :xs="24" :md="6">
-                    <a-space direction="vertical" size="large">
-                        <!-- Mimic Avatar -->
-                        <a-skeleton-image active style="width: 150px; height: 150px;" />
-                        <!-- Mimic Cover (hidden in logic but good to keep space or just hide) -->
-                    </a-space>
+                    <a-skeleton-image active style="width: 150px; height: 150px;" />
                 </a-col>
-
-                <!-- RIGHT: Inputs Grid Skeleton -->
                 <a-col :xs="24" :md="18">
                     <a-row :gutter="[16, 16]">
-                        <!-- Loop 8 times to simulate the input fields -->
-                        <a-col :xs="12" :md="7" v-for="n in 8" :key="n">
-                            <!-- Label placeholder -->
-                            <a-skeleton active :title="false" :paragraph="{ rows: 1, width: '40%' }"
-                                style="margin-bottom: 4px" />
-                            <!-- Input placeholder -->
+                        <a-col :xs="12" :md="8" v-for="n in 8" :key="n">
+                            <a-skeleton active :title="false" :paragraph="{ rows: 1, width: '40%' }" style="margin-bottom: 4px" />
                             <a-skeleton-input active size="default" style="width: 100%;" />
                         </a-col>
                     </a-row>
                 </a-col>
             </a-row>
-
-            <!-- Address Skeleton -->
-            <a-row :gutter="8" class="mt-4">
-                <a-col :xs="24" :md="12">
-                    <a-skeleton active :title="false" :paragraph="{ rows: 1, width: '30%' }" />
-                    <a-skeleton-input active style="width: 100%" />
-                </a-col>
-                <a-col :xs="24" :md="12">
-                    <a-skeleton active :title="false" :paragraph="{ rows: 1, width: '30%' }" />
-                    <a-skeleton-input active style="width: 100%" />
-                </a-col>
-            </a-row>
         </div>
 
-        <!-- ================= REAL FORM ================= -->
+        <!-- ===== REAL FORM ===== -->
         <div v-else>
-
-            <!-- ================= STEPS ================= -->
-            <a-steps v-model:current="currentStep" class="mb-4">
-                <a-step title="Student Info" />
-                <a-step title="Parents Info" />
-            </a-steps>
-
-            <!-- ================= FORM ================= -->
             <a-form layout="vertical" @submit.prevent="submit">
+                <a-tabs v-model:activeKey="activeTab" type="card">
 
-                <!-- ================= STEP 1 — STUDENT INFO ================= -->
-                <div v-show="currentStep === 0">
+                    <!-- ─────── Tab: Personal ─────── -->
+                    <a-tab-pane key="personal">
+                        <template #tab>
+                            <span><i class="fa-solid fa-user me-1" />ព័ត៌មានផ្ទាល់ខ្លួន</span>
+                        </template>
 
-                    <a-row :gutter="[16, 16]" align="middle">
+                        <a-row :gutter="[16, 16]">
+                            <!-- Avatar -->
+                            <a-col :xs="24" :md="5" class="flex flex-col items-center">
+                                <ImageUploader
+                                    v-model="form.avatar"
+                                    name-prefix="avatar"
+                                    :preview="storage(form.avatar_url)"
+                                    @optimized="f => form.avatar = f"
+                                    style="width: 150px; height: 150px;"
+                                />
+                                <p class="mt-2 text-gray-400 text-xs">
+                                    <i class="fa-solid fa-camera me-1" />រូបថតសិស្ស
+                                </p>
+                            </a-col>
 
-                        <!-- RIGHT (Avatar Section) -->
-                        <a-col :xs="24" :md="6">
-                            <ImageUploader v-model="form.avatar" style="width: 150px;" name-prefix="avatar"
-                                :preview="storage(form.avatar_url)" :max-width="1000" :max-height="1000" :quality="0.7"
-                                @optimized="f => form.avatar = f" />
+                            <!-- Fields -->
+                            <a-col :xs="24" :md="19">
+                                <a-row :gutter="[12, 0]">
 
-                            <ImageUploader v-model="form.cover" style="width: 150px;" name-prefix="cover"
-                                :preview="storage(form.cover_url)" :max-width="1000" :max-height="1000" :quality="0.7"
-                                @optimized="f => form.cover = f" hidden />
-                        </a-col>
+                                    <!-- Code + Academic Year + Status -->
+                                    <a-col :xs="24" :md="8">
+                                        <a-form-item :validate-status="v('code')" :help="form.error.code?.[0]">
+                                            <template #label><i class="fa-solid fa-hashtag me-1 text-blue-400" />លេខកូដ</template>
+                                            <a-input v-model:value="form.code" placeholder="ស្វ័យប្រវត្តិ">
+                                                <template #prefix><i class="fa-solid fa-hashtag text-gray-300" /></template>
+                                            </a-input>
+                                        </a-form-item>
+                                    </a-col>
 
-                        <!-- LEFT (Inputs Section) -->
-                        <a-col :xs="24" :md="18">
-                            <a-row :gutter="[16, 16]">
+                                    <a-col :xs="24" :md="8">
+                                        <a-form-item :validate-status="v('academic_year_id')">
+                                            <template #label><i class="fa-solid fa-calendar-days me-1 text-blue-400" />ឆ្នាំសិក្សា</template>
+                                            <a-select v-model:value="form.academic_year_id" style="width:100%" :options="academicYearOptions" allow-clear placeholder="-- ជ្រើស --" />
+                                        </a-form-item>
+                                    </a-col>
 
-                                <a-col :xs="12" :md="7">
-                                    <a-form-item label="Code" :help="form.error.code?.[0]" :validate-status="v('code')">
-                                        <a-input v-model:value="form.code" placeholder="STU-001" />
-                                    </a-form-item>
-                                </a-col>
+                                    <a-col :xs="12" :md="4">
+                                        <a-form-item>
+                                            <template #label><i class="fa-solid fa-circle-dot me-1 text-green-500" />ស្ថានភាព</template>
+                                            <a-select v-model:value="form.status" style="width:100%">
+                                                <a-select-option value="active"><a-badge status="success" />active</a-select-option>
+                                                <a-select-option value="inactive"><a-badge status="default" />inactive</a-select-option>
+                                                <a-select-option value="suspended"><a-badge status="warning" />suspended</a-select-option>
+                                                <a-select-option value="graduated"><a-badge status="processing" />graduated</a-select-option>
+                                                <a-select-option value="dropped"><a-badge status="error" />dropped</a-select-option>
+                                            </a-select>
+                                        </a-form-item>
+                                    </a-col>
 
-                                <a-col :xs="12" :md="7">
-                                    <a-form-item label="First Name" :help="form.error.first_name?.[0]"
-                                        :validate-status="v('first_name')">
-                                        <a-input v-model:value="form.first_name" />
-                                    </a-form-item>
-                                </a-col>
+                                    <a-col :xs="12" :md="4">
+                                        <a-form-item>
+                                            <template #label><i class="fa-solid fa-shield-halved me-1 text-purple-500" />Verification</template>
+                                            <a-select v-model:value="form.verification_status" style="width:100%">
+                                                <a-select-option value="pending"><a-badge status="warning" />pending</a-select-option>
+                                                <a-select-option value="verified"><a-badge status="success" />verified</a-select-option>
+                                                <a-select-option value="rejected"><a-badge status="error" />rejected</a-select-option>
+                                            </a-select>
+                                        </a-form-item>
+                                    </a-col>
 
-                                <a-col :xs="12" :md="7">
-                                    <a-form-item label="Last Name" :help="form.error.last_name?.[0]"
-                                        :validate-status="v('last_name')">
-                                        <a-input v-model:value="form.last_name" />
-                                    </a-form-item>
-                                </a-col>
+                                    <!-- Names -->
+                                    <a-col :xs="12" :md="8">
+                                        <a-form-item :validate-status="v('last_name')" :help="form.error.last_name?.[0]">
+                                            <template #label><i class="fa-solid fa-font me-1 text-blue-400" />នាមត្រកូល</template>
+                                            <a-input v-model:value="form.last_name">
+                                                <template #prefix><i class="fa-solid fa-user text-gray-300" /></template>
+                                            </a-input>
+                                        </a-form-item>
+                                    </a-col>
 
-                                <a-col :xs="12" :md="7">
-                                    <a-form-item label="Latin First Name" :help="form.error.latin_first_name?.[0]"
-                                        :validate-status="v('latin_first_name')">
-                                        <a-input v-model:value="form.latin_first_name" />
-                                    </a-form-item>
-                                </a-col>
+                                    <a-col :xs="12" :md="8">
+                                        <a-form-item :validate-status="v('first_name')" :help="form.error.first_name?.[0]">
+                                            <template #label><i class="fa-solid fa-font me-1 text-blue-400" />នាមខ្លួន</template>
+                                            <a-input v-model:value="form.first_name">
+                                                <template #prefix><i class="fa-solid fa-user text-gray-300" /></template>
+                                            </a-input>
+                                        </a-form-item>
+                                    </a-col>
 
-                                <a-col :xs="12" :md="7">
-                                    <a-form-item label="Latin Last Name" :help="form.error.latin_last_name?.[0]"
-                                        :validate-status="v('latin_last_name')">
-                                        <a-input v-model:value="form.latin_last_name" />
-                                    </a-form-item>
-                                </a-col>
+                                    <a-col :xs="12" :md="8">
+                                        <a-form-item :validate-status="v('gender')">
+                                            <template #label><i class="fa-solid fa-venus-mars me-1 text-pink-400" />ភេទ</template>
+                                            <a-select v-model:value="form.gender" style="width:100%">
+                                                <a-select-option value="male"><i class="fa-solid fa-mars me-1 text-blue-500" />ប្រុស</a-select-option>
+                                                <a-select-option value="female"><i class="fa-solid fa-venus me-1 text-pink-500" />ស្រី</a-select-option>
+                                                <a-select-option value="other"><i class="fa-solid fa-genderless me-1 text-gray-400" />ផ្សេងៗ</a-select-option>
+                                            </a-select>
+                                        </a-form-item>
+                                    </a-col>
 
-                                <a-col :xs="12" :md="7">
-                                    <a-form-item label="Gender" :help="form.error.gender?.[0]"
-                                        :validate-status="v('gender')">
-                                        <a-select v-model:value="form.gender">
-                                            <a-select-option value="male">Male</a-select-option>
-                                            <a-select-option value="female">Female</a-select-option>
-                                            <a-select-option value="other">Other</a-select-option>
-                                        </a-select>
-                                    </a-form-item>
-                                </a-col>
+                                    <a-col :xs="12" :md="8">
+                                        <a-form-item :validate-status="v('latin_last_name')">
+                                            <template #label><i class="fa-solid fa-a me-1 text-indigo-400" />Latin Last Name</template>
+                                            <a-input v-model:value="form.latin_last_name" placeholder="LAST NAME">
+                                                <template #prefix><i class="fa-solid fa-a text-gray-300" /></template>
+                                            </a-input>
+                                        </a-form-item>
+                                    </a-col>
 
-                                <a-col :xs="12" :md="7">
-                                    <a-form-item label="Date Of Birth" :help="form.error.dob?.[0]"
-                                        :validate-status="v('dob')">
-                                        <a-date-picker v-model:value="dob" style="width:100%" format="YYYY-MM-DD" />
-                                    </a-form-item>
-                                </a-col>
+                                    <a-col :xs="12" :md="8">
+                                        <a-form-item :validate-status="v('latin_first_name')">
+                                            <template #label><i class="fa-solid fa-a me-1 text-indigo-400" />Latin First Name</template>
+                                            <a-input v-model:value="form.latin_first_name" placeholder="FIRST NAME">
+                                                <template #prefix><i class="fa-solid fa-a text-gray-300" /></template>
+                                            </a-input>
+                                        </a-form-item>
+                                    </a-col>
 
-                                <a-col :xs="12" :md="7">
-                                    <a-form-item label="Phone" :help="form.error.phone?.[0]"
-                                        :validate-status="v('phone')">
-                                        <a-input v-model:value="form.phone" />
-                                    </a-form-item>
-                                </a-col>
+                                    <a-col :xs="12" :md="8">
+                                        <a-form-item :validate-status="v('dob')">
+                                            <template #label><i class="fa-solid fa-cake-candles me-1 text-orange-400" />ថ្ងៃខែឆ្នាំកំណើត</template>
+                                            <a-date-picker v-model:value="dob" style="width:100%" value-format="YYYY-MM-DD" />
+                                        </a-form-item>
+                                    </a-col>
 
-                            </a-row>
-                        </a-col>
-                    </a-row>
+                                    <a-col :xs="12" :md="8">
+                                        <a-form-item :validate-status="v('phone')">
+                                            <template #label><i class="fa-solid fa-phone me-1 text-green-500" />លេខទូរស័ព្ទ</template>
+                                            <a-input v-model:value="form.phone">
+                                                <template #prefix><i class="fa-solid fa-phone text-gray-300" /></template>
+                                            </a-input>
+                                        </a-form-item>
+                                    </a-col>
 
-                    <!-- Address -->
-                    <a-row :gutter="8">
-                        <a-col :xs="24" :md="12">
-                            <LocationSelector @data="form.birth_address = $event.detail" />
-                            <a-form-item label="Birth Address">
-                                <a-input v-model:value="form.birth_address" />
-                            </a-form-item>
-                        </a-col>
+                                </a-row>
+                            </a-col>
+                        </a-row>
+                    </a-tab-pane>
 
-                        <a-col :xs="24" :md="12">
-                            <LocationSelector @data="form.current_address = $event.detail" />
-                            <a-form-item label="Current Address">
-                                <a-input v-model:value="form.current_address" />
-                            </a-form-item>
-                        </a-col>
-                    </a-row>
+                    <!-- ─────── Tab: Address ─────── -->
+                    <a-tab-pane key="address">
+                        <template #tab>
+                            <span><i class="fa-solid fa-location-dot me-1" />អាសយដ្ឋាន</span>
+                        </template>
 
-                    <!-- NEXT BUTTON -->
-                    <a-button type="primary" class="mt-3" @click="nextStep">
-                        Next →
+                        <a-divider orientation="left">
+                            <i class="fa-solid fa-house me-1 text-blue-500" />អាសយដ្ឋានបច្ចុប្បន្ន
+                        </a-divider>
+                        <LocationSelector
+                            :province="form.current_province" :district="form.current_district"
+                            :commune="form.current_commune"   :village="form.current_village"
+                            :detail="form.current_address"
+                            @data="d => handleLocationUpdate('current', d)"
+                        />
+                        <a-form-item>
+                            <template #label><i class="fa-solid fa-map-pin me-1 text-blue-400" />អាសយដ្ឋានបច្ចុប្បន្នលម្អិត</template>
+                            <a-textarea v-model:value="form.current_address" :rows="2" />
+                        </a-form-item>
+
+                        <a-divider orientation="left">
+                            <i class="fa-solid fa-baby me-1 text-purple-500" />ទីកន្លែងកំណើត
+                        </a-divider>
+                        <LocationSelector
+                            :province="form.birth_province" :district="form.birth_district"
+                            :commune="form.birth_commune"   :village="form.birth_village"
+                            :detail="form.birth_address"
+                            @data="d => handleLocationUpdate('birth', d)"
+                        />
+                        <a-form-item>
+                            <template #label><i class="fa-solid fa-map-pin me-1 text-purple-400" />អាសយដ្ឋានកំណើតលម្អិត</template>
+                            <a-textarea v-model:value="form.birth_address" :rows="2" />
+                        </a-form-item>
+                    </a-tab-pane>
+
+                    <!-- ─────── Tab: Parents ─────── -->
+                    <a-tab-pane key="parents">
+                        <template #tab>
+                            <span><i class="fa-solid fa-people-group me-1" />អាណាព្យាបាល</span>
+                        </template>
+
+                        <a-row :gutter="16">
+                            <a-col :xs="24" :md="12">
+                                <a-card size="small">
+                                    <template #title>
+                                        <i class="fa-solid fa-person-dress me-1 text-pink-500" />ព័ត៌មានម្តាយ
+                                    </template>
+                                    <a-row :gutter="8">
+                                        <a-col :span="12">
+                                            <a-form-item label="នាមត្រកូល">
+                                                <a-input v-model:value="form.parents.mom.last_name">
+                                                    <template #prefix><i class="fa-solid fa-user text-gray-300" /></template>
+                                                </a-input>
+                                            </a-form-item>
+                                        </a-col>
+                                        <a-col :span="12">
+                                            <a-form-item label="នាមខ្លួន">
+                                                <a-input v-model:value="form.parents.mom.first_name">
+                                                    <template #prefix><i class="fa-solid fa-user text-gray-300" /></template>
+                                                </a-input>
+                                            </a-form-item>
+                                        </a-col>
+                                        <a-col :span="24">
+                                            <a-form-item>
+                                                <template #label><i class="fa-solid fa-phone me-1 text-green-500" />លេខទូរស័ព្ទ</template>
+                                                <a-input v-model:value="form.parents.mom.phone">
+                                                    <template #prefix><i class="fa-solid fa-phone text-gray-300" /></template>
+                                                </a-input>
+                                            </a-form-item>
+                                        </a-col>
+                                    </a-row>
+                                </a-card>
+                            </a-col>
+
+                            <a-col :xs="24" :md="12">
+                                <a-card size="small">
+                                    <template #title>
+                                        <i class="fa-solid fa-person me-1 text-blue-500" />ព័ត៌មានឪពុក
+                                    </template>
+                                    <a-row :gutter="8">
+                                        <a-col :span="12">
+                                            <a-form-item label="នាមត្រកូល">
+                                                <a-input v-model:value="form.parents.dad.last_name">
+                                                    <template #prefix><i class="fa-solid fa-user text-gray-300" /></template>
+                                                </a-input>
+                                            </a-form-item>
+                                        </a-col>
+                                        <a-col :span="12">
+                                            <a-form-item label="នាមខ្លួន">
+                                                <a-input v-model:value="form.parents.dad.first_name">
+                                                    <template #prefix><i class="fa-solid fa-user text-gray-300" /></template>
+                                                </a-input>
+                                            </a-form-item>
+                                        </a-col>
+                                        <a-col :span="24">
+                                            <a-form-item>
+                                                <template #label><i class="fa-solid fa-phone me-1 text-green-500" />លេខទូរស័ព្ទ</template>
+                                                <a-input v-model:value="form.parents.dad.phone">
+                                                    <template #prefix><i class="fa-solid fa-phone text-gray-300" /></template>
+                                                </a-input>
+                                            </a-form-item>
+                                        </a-col>
+                                    </a-row>
+                                </a-card>
+                            </a-col>
+                        </a-row>
+                    </a-tab-pane>
+
+                    <!-- ─────── Tab: Education ─────── -->
+                    <a-tab-pane key="education">
+                        <template #tab>
+                            <span><i class="fa-solid fa-graduation-cap me-1" />ការសិក្សា</span>
+                        </template>
+
+                        <a-row :gutter="[12, 0]">
+                            <a-col :xs="24" :md="12">
+                                <a-form-item>
+                                    <template #label><i class="fa-solid fa-school me-1 text-blue-400" />ឈ្មោះសាលាមធ្យមសិក្សា</template>
+                                    <a-input v-model:value="form.education.high_school_name">
+                                        <template #prefix><i class="fa-solid fa-school text-gray-300" /></template>
+                                    </a-input>
+                                </a-form-item>
+                            </a-col>
+                            <a-col :xs="24" :md="6">
+                                <a-form-item>
+                                    <template #label><i class="fa-solid fa-calendar me-1 text-blue-400" />ឆ្នាំបញ្ចប់</template>
+                                    <a-input v-model:value="form.education.high_school_year" placeholder="e.g. 2020" maxlength="4">
+                                        <template #prefix><i class="fa-solid fa-calendar-check text-gray-300" /></template>
+                                    </a-input>
+                                </a-form-item>
+                            </a-col>
+                            <a-col :xs="24" :md="6">
+                                <a-form-item>
+                                    <template #label><i class="fa-solid fa-star me-1 text-yellow-400" />ថ្នាក់ (Grade)</template>
+                                    <a-input v-model:value="form.education.diploma_grade" placeholder="A / B / ...">
+                                        <template #prefix><i class="fa-solid fa-award text-gray-300" /></template>
+                                    </a-input>
+                                </a-form-item>
+                            </a-col>
+                            <a-col :xs="24" :md="12">
+                                <a-form-item>
+                                    <template #label><i class="fa-solid fa-file-certificate me-1 text-green-500" />លេខសញ្ញាបត្រ</template>
+                                    <a-input v-model:value="form.education.diploma_no" placeholder="Diploma No.">
+                                        <template #prefix><i class="fa-solid fa-id-card text-gray-300" /></template>
+                                    </a-input>
+                                </a-form-item>
+                            </a-col>
+                        </a-row>
+                    </a-tab-pane>
+
+                    <!-- ─────── Tab: Documents ─────── -->
+                    <a-tab-pane key="documents">
+                        <template #tab>
+                            <span><i class="fa-solid fa-folder-open me-1" />ឯកសារ</span>
+                        </template>
+
+                        <a-row :gutter="[12, 0]">
+                            <a-col :xs="24" :md="12">
+                                <a-form-item>
+                                    <template #label><i class="fa-solid fa-id-card me-1 text-blue-500" />លេខអត្តសញ្ញាណប័ណ្ណ</template>
+                                    <a-input v-model:value="form.document.identity_card_no" placeholder="Identity card No.">
+                                        <template #prefix><i class="fa-solid fa-credit-card text-gray-300" /></template>
+                                    </a-input>
+                                </a-form-item>
+                            </a-col>
+
+                            <a-col :xs="24" :md="12">
+                                <a-form-item>
+                                    <template #label><i class="fa-solid fa-image me-1 text-blue-400" />រូបថតអត្តសញ្ញាណប័ណ្ណ</template>
+                                    <a-upload
+                                        :before-upload="f => { form.document.identity_card_photo = f; return false }"
+                                        :show-upload-list="false"
+                                        accept="image/*"
+                                    >
+                                        <a-button>
+                                            <i class="fa-solid fa-upload me-1" />
+                                            {{ form.document.identity_card_photo?.name ?? 'ជ្រើសរូប' }}
+                                        </a-button>
+                                    </a-upload>
+                                    <div v-if="form.document.identity_card_photo_url" class="mt-2">
+                                        <img :src="`/storage/${form.document.identity_card_photo_url}`" class="h-20 rounded border object-cover" />
+                                    </div>
+                                </a-form-item>
+                            </a-col>
+
+                            <a-col :xs="24" :md="12">
+                                <a-form-item>
+                                    <template #label><i class="fa-solid fa-scroll me-1 text-green-500" />រូបភាពសញ្ញាបត្រ</template>
+                                    <a-upload
+                                        :before-upload="f => { form.document.high_school_diploma_image = f; return false }"
+                                        :show-upload-list="false"
+                                        accept="image/*"
+                                    >
+                                        <a-button>
+                                            <i class="fa-solid fa-upload me-1" />
+                                            {{ form.document.high_school_diploma_image?.name ?? 'ជ្រើសរូប' }}
+                                        </a-button>
+                                    </a-upload>
+                                    <div v-if="form.document.high_school_diploma_image_url" class="mt-2">
+                                        <img :src="`/storage/${form.document.high_school_diploma_image_url}`" class="h-20 rounded border object-cover" />
+                                    </div>
+                                </a-form-item>
+                            </a-col>
+                        </a-row>
+                    </a-tab-pane>
+
+                </a-tabs>
+
+                <!-- ── Footer ── -->
+                <div class="flex justify-end gap-3 mt-6 border-t pt-4">
+                    <a-button @click="$emit('cancel')">
+                        <i class="fa-solid fa-arrow-left me-1" />Back
                     </a-button>
-
-                </div>
-
-                <!-- ================= STEP 2 — PARENTS INFO ================= -->
-                <div v-show="currentStep === 1">
-
-                    <a-divider>Parents</a-divider>
-
-                    <a-card size="small" title="Mother Information" class="mb-3">
-                        <a-row :gutter="8">
-                            <a-col :span="8"><a-input v-model:value="form.parents.mom.first_name"
-                                    placeholder="First Name" /></a-col>
-                            <a-col :span="8"><a-input v-model:value="form.parents.mom.last_name"
-                                    placeholder="Last Name" /></a-col>
-                            <a-col :span="8"><a-input v-model:value="form.parents.mom.phone"
-                                    placeholder="Phone" /></a-col>
-                        </a-row>
-                    </a-card>
-
-                    <a-card size="small" title="Father Information">
-                        <a-row :gutter="8">
-                            <a-col :span="8"><a-input v-model:value="form.parents.dad.first_name"
-                                    placeholder="First Name" /></a-col>
-                            <a-col :span="8"><a-input v-model:value="form.parents.dad.last_name"
-                                    placeholder="Last Name" /></a-col>
-                            <a-col :span="8"><a-input v-model:value="form.parents.dad.phone"
-                                    placeholder="Phone" /></a-col>
-                        </a-row>
-                    </a-card>
-
-                    <!-- ACTION BUTTONS -->
-                    <a-row class="mt-4" justify="space-between">
-                        <a-button @click="prevStep">← Back</a-button>
-
-                        <a-button type="primary" :loading="loading" html-type="submit">
-                            {{ mode === "edit" ? "Update Student" : "Create Student" }}
-                        </a-button>
-                    </a-row>
-
+                    <a-button type="primary" :loading="loading" html-type="submit">
+                        <i v-if="!loading" :class="mode === 'edit' ? 'fa-solid fa-pen-to-square' : 'fa-solid fa-floppy-disk'" class="me-1" />
+                        {{ mode === 'edit' ? 'Update Student' : 'Create Student' }}
+                    </a-button>
                 </div>
 
             </a-form>
@@ -208,196 +397,257 @@
 </template>
 
 <script setup>
-    // ... script remains exactly the same as your original ...
-    import ImageUploader from '@/Pages/ImageUploader.vue'
-    import LocationSelector from '@/Pages/LocationSelector.vue'
-    import { ref, reactive, watch, onMounted, computed } from "vue"
-    import axios from "axios"
-    import dayjs from "dayjs"
-    import { message } from "ant-design-vue"
+import ImageUploader from '@/Pages/ImageUploader.vue'
+import LocationSelector from '@/Pages/LocationSelector.vue'
+import { Link } from '@inertiajs/vue3'
+import { ref, reactive, computed, onMounted } from 'vue'
+import axios from 'axios'
+import dayjs from 'dayjs'
+import { message } from 'ant-design-vue'
 
-    const currentStep = ref(0)
+const props = defineProps({
+    id:            { type: Number, default: null },
+    student:       { type: Object, default: null },
+    mode:          { type: String, default: 'create' },
+    academicYears: { type: Array,  default: () => [] },
+})
 
-    const nextStep = () => {
-        currentStep.value = 1
+const emit = defineEmits(['saved', 'cancel', 'createsuccess', 'updatesuccess'])
+
+const activeTab      = ref('personal')
+const loadingStudent = ref(false)
+const loading        = ref(false)
+const dob            = ref(null)
+
+// ─── form state ──────────────────────────────────────────────
+const form = reactive({
+    // Student
+    code:                '',
+    academic_year_id:    null,
+    status:              'active',
+    verification_status: 'pending',
+
+    // UserInformation
+    first_name: '', last_name: '',
+    latin_first_name: '', latin_last_name: '',
+    gender: 'male',
+    dob:    null,
+    phone:  '',
+
+    // Addresses
+    birth_address:    '',
+    birth_province:   '', birth_district: '', birth_commune: '', birth_village: '',
+    current_address:  '',
+    current_province: '', current_district: '', current_commune: '', current_village: '',
+
+    // Avatar
+    avatar: null, avatar_url: null,
+    cover:  null, cover_url:  null,
+
+    // Parents
+    parents: {
+        mom: { first_name: '', last_name: '', phone: '', gender: 'female' },
+        dad: { first_name: '', last_name: '', phone: '', gender: 'male'   },
+    },
+
+    // Education
+    education: {
+        high_school_name:  '',
+        high_school_year:  '',
+        diploma_no:        '',
+        diploma_grade:     '',
+    },
+
+    // Documents
+    document: {
+        identity_card_no:               '',
+        identity_card_photo:             null,
+        identity_card_photo_url:         null,
+        high_school_diploma_image:       null,
+        high_school_diploma_image_url:   null,
+    },
+
+    error: {},
+})
+
+// ─── computed ────────────────────────────────────────────────
+const studentId = computed(() => props.id ?? props.student?.id ?? null)
+const modeTitle = computed(() => props.mode === 'edit' ? 'Edit Student' : 'Create Student')
+
+const academicYearOptions = computed(() =>
+    props.academicYears.map(y => ({ value: y.id, label: y.name }))
+)
+
+// ─── helpers ─────────────────────────────────────────────────
+const storage = p => p ? `/storage/${p}` : null
+const v       = f => form.error[f] ? 'error' : ''
+
+const handleLocationUpdate = (type, data) => {
+    const pfx = type === 'current' ? 'current' : 'birth'
+    form[`${pfx}_province`] = data.province
+    form[`${pfx}_district`] = data.district
+    form[`${pfx}_commune`]  = data.commune
+    form[`${pfx}_village`]  = data.village
+    form[`${pfx}_address`]  = data.detail
+}
+
+// ─── load student data ────────────────────────────────────────
+const loadStudent = async () => {
+    if (!studentId.value) return
+    loadingStudent.value = true
+    try {
+        const res = await axios.get(`/students/${studentId.value}/json`)
+        const s   = res.data.data
+
+        // Student fields
+        form.code                = s.code                || ''
+        form.academic_year_id    = s.academic_year_id    ?? null
+        form.status              = s.status              || 'active'
+        form.verification_status = s.verification_status || 'pending'
+
+        // UserInformation
+        const ui = s.user_information || {}
+        form.first_name       = ui.first_name       || ''
+        form.last_name        = ui.last_name        || ''
+        form.latin_first_name = ui.latin_first_name || ''
+        form.latin_last_name  = ui.latin_last_name  || ''
+        form.gender           = ui.gender           || 'male'
+        form.dob              = ui.dob              || null
+        dob.value             = form.dob ? dayjs(form.dob) : null
+        form.phone            = ui.phone            || ''
+        form.avatar_url       = ui.avatar           || null
+        form.cover_url        = ui.cover            || null
+
+        // Addresses
+        const ba = ui.birth_address   || {}
+        form.birth_province = ba.province      || ''
+        form.birth_district = ba.district      || ''
+        form.birth_commune  = ba.commune       || ''
+        form.birth_village  = ba.village       || ''
+        form.birth_address  = ba.address_line1 || ''
+
+        const ca = ui.current_address || {}
+        form.current_province = ca.province      || ''
+        form.current_district = ca.district      || ''
+        form.current_commune  = ca.commune       || ''
+        form.current_village  = ca.village       || ''
+        form.current_address  = ca.address_line1 || ''
+
+        // Parents
+        if (ui.mom) {
+            form.parents.mom.first_name = ui.mom.first_name || ''
+            form.parents.mom.last_name  = ui.mom.last_name  || ''
+            form.parents.mom.phone      = ui.mom.phone      || ''
+        }
+        if (ui.dad) {
+            form.parents.dad.first_name = ui.dad.first_name || ''
+            form.parents.dad.last_name  = ui.dad.last_name  || ''
+            form.parents.dad.phone      = ui.dad.phone      || ''
+        }
+
+        // Education
+        const edu = s.education || {}
+        form.education.high_school_name = edu.high_school_name || ''
+        form.education.high_school_year = edu.high_school_year || ''
+        form.education.diploma_no       = edu.diploma_no       || ''
+        form.education.diploma_grade    = edu.diploma_grade    || ''
+
+        // Documents
+        const doc = s.document || {}
+        form.document.identity_card_no             = doc.identity_card_no             || ''
+        form.document.identity_card_photo_url      = doc.identity_card_photo          || null
+        form.document.high_school_diploma_image_url= doc.high_school_diploma_image    || null
+
+    } catch (err) {
+        console.error(err)
+        message.error('Failed to load student data')
+    } finally {
+        loadingStudent.value = false
+    }
+}
+
+onMounted(() => {
+    if (props.mode === 'edit' || studentId.value) loadStudent()
+})
+
+// ─── build multipart payload ──────────────────────────────────
+const buildFormData = () => {
+    const fd = new FormData()
+
+    // Student-level fields
+    const studentFields = ['code', 'academic_year_id', 'status', 'verification_status']
+    studentFields.forEach(f => fd.append(f, form[f] ?? ''))
+
+    // UserInformation fields
+    const uiFields = [
+        'first_name', 'last_name', 'latin_first_name', 'latin_last_name',
+        'gender', 'dob', 'phone',
+        'birth_address',   'birth_province',   'birth_district',   'birth_commune',   'birth_village',
+        'current_address', 'current_province', 'current_district', 'current_commune', 'current_village',
+    ]
+    uiFields.forEach(f => fd.append(f, form[f] ?? ''))
+
+    if (form.avatar instanceof File) fd.append('avatar', form.avatar)
+    if (form.cover  instanceof File) fd.append('cover',  form.cover)
+
+    // Parents
+    fd.append('parents[mom][first_name]', form.parents.mom.first_name)
+    fd.append('parents[mom][last_name]',  form.parents.mom.last_name)
+    fd.append('parents[mom][phone]',      form.parents.mom.phone)
+    fd.append('parents[mom][gender]',     'female')
+    fd.append('parents[dad][first_name]', form.parents.dad.first_name)
+    fd.append('parents[dad][last_name]',  form.parents.dad.last_name)
+    fd.append('parents[dad][phone]',      form.parents.dad.phone)
+    fd.append('parents[dad][gender]',     'male')
+
+    // Education
+    fd.append('education[high_school_name]', form.education.high_school_name)
+    fd.append('education[high_school_year]', form.education.high_school_year)
+    fd.append('education[diploma_no]',       form.education.diploma_no)
+    fd.append('education[diploma_grade]',    form.education.diploma_grade)
+
+    // Documents
+    fd.append('document[identity_card_no]', form.document.identity_card_no)
+    if (form.document.identity_card_photo instanceof File)
+        fd.append('document[identity_card_photo]', form.document.identity_card_photo)
+    if (form.document.high_school_diploma_image instanceof File)
+        fd.append('document[high_school_diploma_image]', form.document.high_school_diploma_image)
+
+    return fd
+}
+
+// ─── submit ──────────────────────────────────────────────────
+const submit = async () => {
+    loading.value = true
+    form.error    = {}
+    const fd      = buildFormData()
+    let url       = '/students'
+
+    if (props.mode === 'edit') {
+        url = `/students/${studentId.value}`
+        fd.append('_method', 'PUT')
     }
 
-    const prevStep = () => {
-        currentStep.value = 0
-    }
-    const props = defineProps({
-        id: { type: Number, default: null },
-
-        student: { type: Object, default: null },
-        mode: { type: String, default: "create" }
-    })
-
-    const loadingStudent = ref(false)
-
-    const studentId = computed(() => {
-        return props.id ?? props.student?.id ?? null
-    })
-
-    const emit = defineEmits(["saved", "cancel", "createsuccess", "updatesuccess"])
-
-    const form = reactive({
-        code: "",
-        first_name: "",
-        last_name: "",
-        latin_first_name: "",
-        latin_last_name: "",
-        gender: "male",
-        dob: null,
-        phone: "",
-
-        birth_address: "",
-        current_address: "",
-
-        avatar: null,
-        cover: null,
-        avatar_url: null,
-        cover_url: null,
-
-        parents: {
-            mom: { first_name: "", last_name: "", phone: "", gender: "female" },
-            dad: { first_name: "", last_name: "", phone: "", gender: "male" }
-        },
-
-        error: {}
-    })
-
-    /* ================= LOAD STUDENT (Edit) ================= */
-    const loadStudent = async () => {
-        if (!studentId.value) return
-
-        loadingStudent.value = true   // <--- START LOADING
-
-
-        try {
-
-            const res = await axios.get(`/students/${studentId.value}/json`)
-            const s = res.data.data
-
-            form.code = s.code
-            form.first_name = s.user_information.first_name
-            form.last_name = s.user_information.last_name
-            form.latin_first_name = s.user_information.latin_first_name
-            form.latin_last_name = s.user_information.latin_last_name
-            form.gender = s.user_information.gender
-            form.dob = s.user_information.dob
-            form.phone = s.user_information.phone
-
-            form.birth_address = s.user_information.birth_address?.address_line1 ?? ""
-            form.current_address = s.user_information.current_address?.address_line1 ?? ""
-
-            form.avatar_url = s.user_information.avatar
-            form.cover_url = s.user_information.cover
-
-            // MOM
-            form.parents.mom.first_name = s.mom?.user_information?.first_name ?? ""
-            form.parents.mom.last_name = s.mom?.user_information?.last_name ?? ""
-            form.parents.mom.phone = s.mom?.user_information?.phone ?? ""
-
-            // DAD
-            form.parents.dad.first_name = s.dad?.user_information?.first_name ?? ""
-            form.parents.dad.last_name = s.dad?.user_information?.last_name ?? ""
-            form.parents.dad.phone = s.dad?.user_information?.phone ?? ""
-
-        } catch (err) {
+    try {
+        const res = await axios.post(url, fd)
+        message.success('Saved successfully')
+        emit('saved', res.data)
+        props.mode === 'create'
+            ? emit('createsuccess', res.data)
+            : emit('updatesuccess', res.data)
+    } catch (err) {
+        if (err.response?.status === 422) {
+            form.error = err.response.data.errors
+            message.error('Please correct the errors')
+            // Jump to the first tab that has an error
+            if (form.error.first_name || form.error.last_name || form.error.code)
+                activeTab.value = 'personal'
+        } else {
+            message.error(err.response?.data?.message || 'Server error')
             console.error(err)
-            message.error("Failed to load student data")
         }
-
-        loadingStudent.value = false   // <--- DONE LOADING
-
+    } finally {
+        loading.value = false
     }
-
-    onMounted(() => {
-        if (props.mode === "edit" && studentId.value) {
-            loadStudent()
-        }
-    })
-
-    /* ================= DOB ================= */
-    const dob = ref(null)
-    watch(() => form.dob, v => dob.value = v ? dayjs(v) : null)
-    watch(dob, d => form.dob = d ? d.format("YYYY-MM-DD") : "")
-
-    /* ================= HELPERS ================= */
-    const storage = p => p ? `/storage/${p}` : null
-
-    const v = f => form.error[f] ? "error" : ""
-
-    /* ================= FORMDATA ================= */
-    const buildFormData = () => {
-        const fd = new FormData()
-
-        const plainFields = [
-            "code", "first_name", "last_name", "latin_first_name", "latin_last_name",
-            "gender", "dob", "phone", "birth_address", "current_address"
-        ]
-
-        plainFields.forEach(f => fd.append(f, form[f] ?? ""))
-
-        if (form.avatar instanceof File) fd.append("avatar", form.avatar)
-        if (form.cover instanceof File) fd.append("cover", form.cover)
-
-        // MOM
-        fd.append("parents[mom][first_name]", form.parents.mom.first_name)
-        fd.append("parents[mom][last_name]", form.parents.mom.last_name)
-        fd.append("parents[mom][phone]", form.parents.mom.phone)
-        fd.append("parents[mom][gender]", "female")
-
-        // DAD
-        fd.append("parents[dad][first_name]", form.parents.dad.first_name)
-        fd.append("parents[dad][last_name]", form.parents.dad.last_name)
-        fd.append("parents[dad][phone]", form.parents.dad.phone)
-        fd.append("parents[dad][gender]", "male")
-
-        return fd
-    }
-
-    /* ================= SUBMIT ================= */
-    const loading = ref(false)
-
-    const submit = async () => {
-        loading.value = true
-        form.error = {}
-
-        const fd = buildFormData()
-
-        let url = "/students"
-
-
-        if (props.mode === "edit") {
-            url = `/students/${props.student.id}`
-            fd.append("_method", "PUT")
-        }
-
-
-        try {
-            const res = await axios.post(url, fd)
-            loading.value = false
-            message.success("Saved successfully")
-
-            props.mode === "create" ? emit("createsuccess", res.data) : emit("updatesuccess", res.data)
-            emit("saved", res.data)
-
-        } catch (err) {
-            loading.value = false
-
-            if (err.response?.status === 422) {
-                form.error = err.response.data.errors
-                message.error("Please correct the errors")
-            } else {
-                message.error("Server error")
-                console.error(err)
-            }
-        }
-    }
-
-    /* ================= CANCEL ================= */
-    const cancel = () => emit("cancel")
-
-    const modeTitle = computed(() => props.mode === "edit" ? "Edit Student" : "Create Student")
+}
 </script>

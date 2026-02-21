@@ -3,19 +3,28 @@
 namespace App\Http\Controllers\Educational\structure;
 
 use App\Http\Controllers\Controller;
-use App\Models\Educational\{MajorDegreeLevel, DegreeLevel, Major};
+use App\Models\Educational\{MajorDegreeLevel, DegreeLevel, Major, Department, Faculty};
 use Illuminate\Http\Request;
 use Inertia\Inertia;
-
-
-
 
 class MajorDegreeLevelController extends Controller
 {
    
     public function index(Request $request)
     {
-        $query = MajorDegreeLevel::with(['major', 'degreeLevel']);
+        $query = MajorDegreeLevel::with(['major.department.faculty', 'degreeLevel']);
+
+        if ($request->filled('faculty_id')) {
+            $query->whereHas('major.department', function($q) use ($request) {
+                $q->where('faculty_id', $request->faculty_id);
+            });
+        }
+
+        if ($request->filled('department_id')) {
+            $query->whereHas('major', function($q) use ($request) {
+                $q->where('department_id', $request->department_id);
+            });
+        }
 
         if ($request->filled('major_id')) {
             $query->where('major_id', $request->major_id);
@@ -24,40 +33,24 @@ class MajorDegreeLevelController extends Controller
         if ($request->filled('degree_level_id')) {
             $query->where('degree_level_id', $request->degree_level_id);
         }
-
+        
+        // ... sorting logic ...
         if ($request->filled('sort_field') && $request->filled('sort_order')) {
-            $allowedSorts = [
-                'major_id',
-                'degree_level_id',
-                'created_at',
-            ];
-
-            $field = in_array($request->sort_field, $allowedSorts)
-                ? $request->sort_field
-                : 'created_at';
-
+            $allowedSorts = ['major_id', 'degree_level_id', 'created_at'];
+            $field = in_array($request->sort_field, $allowedSorts)? $request->sort_field: 'created_at';
             $order = $request->sort_order === 'ascend' ? 'asc' : 'desc';
-
             $query->orderBy($field, $order);
         } else {
             $query->orderBy('created_at', 'desc');
         }
 
-        // 📄 Pagination
-        $data = $query
-            ->paginate(10)
-            ->withQueryString();
-
         return Inertia::render('Educational/Major/MajorDegreeLevel', [
-            'data' => $data,
-            'majors' => Major::select('id', 'name')->get(),
-            'degreeLevels' => DegreeLevel::select('id', 'name')->get(),
-            'filters' => $request->only([
-                'major_id',
-                'degree_level_id',
-                'sort_field',
-                'sort_order',
-            ]),
+            'data'         => $query->paginate(10)->withQueryString(),
+            'majors'       => Major::get(),
+            'departments'  => Department::get(),
+            'faculties'    => Faculty::get(),
+            'degreeLevels' => DegreeLevel::get(),
+            'filters'      => $request->only(['faculty_id', 'department_id', 'major_id', 'degree_level_id', 'sort_field', 'sort_order']),
         ]);
     }
 

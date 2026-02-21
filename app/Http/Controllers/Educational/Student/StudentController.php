@@ -12,7 +12,8 @@ use App\Models\Educational\{
     StudyShift,
     Semester,
     StudentDocument,
-    StudentEducation
+    StudentEducation,
+    StudentRegister,
 };
 use Illuminate\Http\Request;
 use App\Models\{UserInformation,};
@@ -28,90 +29,115 @@ use Barryvdh\Snappy\Facades\SnappyPdf;
 
 use Intervention\Image\Encoders\WebpEncoder;
 
-class StudentController extends Controller 
+class StudentController extends Controller
 {
-
-
-    public function avatar(Request $request, $filename)
+    public function create()
     {
-        $sizeParam    = $request->query('size', 'auto');
-        $hasWatermark = $request->boolean('watermark');
-
-        // ១. រករូបដើម
-        $originalPath = storage_path('app/public/avatars/' . $filename);
-        if (!file_exists($originalPath)) {
-            $originalPath = public_path('images/default-avatar.png');
-            if (!file_exists($originalPath)) abort(404);
-        }
-
-        // ២. យកពេលកែចុងក្រោយ (cache busting)
-        $lastModified = filemtime($originalPath);
-
-        // ៣. បង្កើត cache filename (ប្តូរពេលរូបប្តូរ)
-        $cacheFilename = sprintf(
-            'cache/avatars/%s_%s%s_%s.webp',
-            $sizeParam,
-            $hasWatermark ? 'w_' : '',
-            pathinfo($filename, PATHINFO_FILENAME),
-            $lastModified
-        );
-
-        // ៤. ប្រើ cache បើមាន
-        if (Storage::disk('public')->exists($cacheFilename)) {
-            return $this->imageResponse(
-                Storage::disk('public')->get($cacheFilename)
-            );
-        }
-
-        // ៥. Process រូប (ពេលចាំបាច់)
-        $manager = new \Intervention\Image\ImageManager(
-            new \Intervention\Image\Drivers\Gd\Driver()
-        );
-
-        $image = $manager->read($originalPath);
-
-        // Resize
-        if (preg_match('/^(\d+)x(\d+)$/', $sizeParam, $m)) {
-            $image->resize(
-                (int) $m[1],
-                (int) $m[2],
-                fn($c) => $c->aspectRatio()->upsize()
-            );
-        } elseif (is_numeric($sizeParam)) {
-            $s = (int) $sizeParam;
-            if ($s > 0) $image->cover($s, $s);
-        }
-
-        // Watermark
-        if ($hasWatermark) {
-            $watermarkPath = public_path('img/watermark/logo_small.png');
-            if (file_exists($watermarkPath)) {
-                $watermark = $manager->read($watermarkPath);
-                $watermark->scaleDown((int) ($image->width() * 0.2));
-                $image->place($watermark, 'bottom-right', 10, 10);
-            }
-        }
-
-        // ៦. Encode + Save cache
-        $encoded = $image->encode(
-            new \Intervention\Image\Encoders\WebpEncoder(80)
-        );
-
-        Storage::disk('public')->put(
-            $cacheFilename,
-            $encoded->toString()
-        );
-
-        return $this->imageResponse($encoded->toString());
+        return Inertia::render('Educational/Student/Page/Create', [
+            'mode'          => 'create',
+            'academicYears' => AcademicYear::orderBy('name')->get(['id', 'name']),
+        ]);
     }
 
-    private function imageResponse($data)
+    public function edit(Student $student)
     {
-        return response($data, 200)
-            ->header('Content-Type', 'image/webp')
-            ->header('Cache-Control', 'public, max-age=31536000, immutable') // Cache ១ឆ្នាំ
-            ->header('Expires', now()->addYear()->toRfc2822String());
+        $student->load([
+            'userInformation.birthAddress',
+            'userInformation.currentAddress',
+            'userInformation.mom',
+            'userInformation.dad',
+            'education',
+            'document',
+        ]);
+
+
+        return Inertia::render('Educational/Student/Page/Create', [
+            'mode'          => 'edit',
+            'student'       => $student,
+            'academicYears' => AcademicYear::orderBy('name')->get(['id', 'name']),
+        ]);
     }
+
+    // public function avatar(Request $request, $filename)
+    // {
+    //     $sizeParam    = $request->query('size', 'auto');
+    //     $hasWatermark = $request->boolean('watermark');
+
+    //     // ១. រករូបដើម
+    //     $originalPath = storage_path('app/public/avatars/' . $filename);
+    //     if (!file_exists($originalPath)) {
+    //         $originalPath = public_path('images/default-avatar.png');
+    //         if (!file_exists($originalPath)) abort(404);
+    //     }
+
+    //     // ២. យកពេលកែចុងក្រោយ (cache busting)
+    //     $lastModified = filemtime($originalPath);
+
+    //     // ៣. បង្កើត cache filename (ប្តូរពេលរូបប្តូរ)
+    //     $cacheFilename = sprintf(
+    //         'cache/avatars/%s_%s%s_%s.webp',
+    //         $sizeParam,
+    //         $hasWatermark ? 'w_' : '',
+    //         pathinfo($filename, PATHINFO_FILENAME),
+    //         $lastModified
+    //     );
+
+    //     // ៤. ប្រើ cache បើមាន
+    //     if (Storage::disk('public')->exists($cacheFilename)) {
+    //         return $this->imageResponse(
+    //             Storage::disk('public')->get($cacheFilename)
+    //         );
+    //     }
+
+    //     // ៥. Process រូប (ពេលចាំបាច់)
+    //     $manager = new \Intervention\Image\ImageManager(
+    //         new \Intervention\Image\Drivers\Gd\Driver()
+    //     );
+
+    //     $image = $manager->read($originalPath);
+
+    //     // Resize
+    //     if (preg_match('/^(\d+)x(\d+)$/', $sizeParam, $m)) {
+    //         $image->resize(
+    //             (int) $m[1],
+    //             (int) $m[2],
+    //             fn($c) => $c->aspectRatio()->upsize()
+    //         );
+    //     } elseif (is_numeric($sizeParam)) {
+    //         $s = (int) $sizeParam;
+    //         if ($s > 0) $image->cover($s, $s);
+    //     }
+
+    //     // Watermark
+    //     if ($hasWatermark) {
+    //         $watermarkPath = public_path('img/watermark/logo_small.png');
+    //         if (file_exists($watermarkPath)) {
+    //             $watermark = $manager->read($watermarkPath);
+    //             $watermark->scaleDown((int) ($image->width() * 0.2));
+    //             $image->place($watermark, 'bottom-right', 10, 10);
+    //         }
+    //     }
+
+    //     // ៦. Encode + Save cache
+    //     $encoded = $image->encode(
+    //         new \Intervention\Image\Encoders\WebpEncoder(80)
+    //     );
+
+    //     Storage::disk('public')->put(
+    //         $cacheFilename,
+    //         $encoded->toString()
+    //     );
+
+    //     return $this->imageResponse($encoded->toString());
+    // }
+
+    // private function imageResponse($data)
+    // {
+    //     return response($data, 200)
+    //         ->header('Content-Type', 'image/webp')
+    //         ->header('Cache-Control', 'public, max-age=31536000, immutable') // Cache ១ឆ្នាំ
+    //         ->header('Expires', now()->addYear()->toRfc2822String());
+    // }
 
 
     
@@ -569,15 +595,61 @@ class StudentController extends Controller
                 'academicYear',
                 'userInformation.birthAddress',
                 'userInformation.currentAddress',
-                'parents.userInformation',
-                'parents.userInformation',
+                'userInformation.mom',
+                'userInformation.dad',
             ]);
-            $parents = $student->parents->whereIn('type', ['mom', 'dad'])->values();
+
+        $userInfo = $student->userInformation;
+
+
+
+        if (!$userInfo) {
+            // Create empty UserInformation if missing
+            $userInfo = UserInformation::create([
+                'first_name' => null,
+                'last_name' => null,
+                'gender' => null,
+                'dob' => null,
+            ]);
+            $student->user_information_id = $userInfo->id;
+            $student->save();
+        }
+
+        // Auto-create mom if missing
+        if (!$userInfo->mom) {
+            $mom = UserInformation::create([
+                'first_name' => null,
+                'last_name' => null,
+                'gender' => 'female',
+                'dob' => null,
+            ]);
+            $userInfo->mom_user_information_id = $mom->id;
+            $userInfo->save();
+            $userInfo->setRelation('mom', $mom);
+        }
+
+        // Auto-create dad if missing
+        if (!$userInfo->dad) {
+            $dad = UserInformation::create([
+                'first_name' => null,
+                'last_name' => null,
+                'gender' => 'male',
+                'dob' => null,
+            ]);
+            $userInfo->dad_user_information_id = $dad->id;
+            $userInfo->save();
+            $userInfo->setRelation('dad', $dad);
+        }
+
+
+
+
+
 
             return Inertia::render('Educational/Student/Show', [
                 'student' => [
                     'user_information_id' => $student->user_information_id,
-
+                    'user_information' => $student->userInformation->user,
                     'id' => $student->id,
                     'code' => $student->code,
                     'status' => $student->status,
@@ -594,9 +666,12 @@ class StudentController extends Controller
                 'profile' => $student->userInformation,
                 'birth_address' => $student->userInformation?->birthAddress,
                 'current_address' => $student->userInformation?->currentAddress,
+                'mom' => $userInfo?->mom,
+                'dad' => $userInfo?->dad,
 
+                 'can_edit_parents' => auth()->user()->role === 'admin', // ✅ Only admin
 
-                'parents' => $parents,
+                // 'parents' => $parents,
 
             ]);
         } catch (\Exception $e) {
@@ -606,7 +681,6 @@ class StudentController extends Controller
                 'user_id' => auth()->id(),
                 'message' => $e->getMessage(),
             ]);
-
             abort(500, 'បរាជ័យក្នុងការទាញយកព័ត៌មានសិស្ស ❌');
         }
     }
@@ -615,338 +689,162 @@ class StudentController extends Controller
 
     public function store(Request $request)
     {
-
         $validated = $request->validate([
-            'code' => 'nullable|string|max:255|unique:students,code',
-            'first_name' => 'required|string|max:255',
-            'last_name' => 'required|string|max:255',
+            'code'             => 'nullable|string|max:255|unique:students,code',
+            'first_name'       => 'required|string|max:255',
+            'last_name'        => 'required|string|max:255',
             'latin_first_name' => 'nullable|string|max:255',
-            'latin_last_name' => 'nullable|string|max:255',
-            'gender' => 'required|in:male,female,other',
-            'dob' => 'nullable|date',
-            'avatar' => 'nullable|image|max:2048',
-            'cover' => 'nullable|image|max:4096',
+            'latin_last_name'  => 'nullable|string|max:255',
+            'gender'           => 'required|in:male,female,other',
+            'dob'              => 'nullable|date',
+            'phone'            => 'nullable|string|max:30',
+            'avatar'           => 'nullable|image|max:2048',
+            'cover'            => 'nullable|image|max:4096',
 
-            'birth_address' => 'nullable|string|max:255',
-            'current_address' => 'nullable|string|max:255',
-
+            'birth_address'    => 'nullable|string|max:255',
+            'current_address'  => 'nullable|string|max:255',
+            'birth_province'   => 'nullable|string',
+            'birth_district'   => 'nullable|string',
+            'birth_commune'    => 'nullable|string',
+            'birth_village'    => 'nullable|string',
+            'current_province' => 'nullable|string',
+            'current_district' => 'nullable|string',
+            'current_commune'  => 'nullable|string',
+            'current_village'  => 'nullable|string',
 
             'parents.mom.first_name' => 'nullable|string|max:255',
-            'parents.mom.last_name' => 'nullable|string|max:255',
-            'parents.mom.gender' => 'nullable|string|max:10',
-            'parents.mom.phone' => 'nullable|string|max:30',
-
+            'parents.mom.last_name'  => 'nullable|string|max:255',
+            'parents.mom.phone'      => 'nullable|string|max:30',
             'parents.dad.first_name' => 'nullable|string|max:255',
-            'parents.dad.last_name' => 'nullable|string|max:255',
-            'parents.dad.gender' => 'nullable|string|max:10',
-            'parents.dad.phone' => 'nullable|string|max:30',
+            'parents.dad.last_name'  => 'nullable|string|max:255',
+            'parents.dad.phone'      => 'nullable|string|max:30',
         ]);
 
         try {
             DB::beginTransaction();
 
-    
-            $userInfo = UserInformation::createForUser(
-                null,    // OR null → allowed now
-                [
-                'first_name'       => $validated['first_name'],
-                'last_name'        => $validated['last_name'],
-                'latin_first_name' => $validated['latin_first_name'] ?? null,
-                'latin_last_name'  => $validated['latin_last_name'] ?? null,
-                'gender'           => $validated['gender'],
-                'dob'              => $validated['dob'] ?? null,
-                'phone'            => $validated['phone'] ?? null,
-                'avatar'           => $request->file('avatar'),
-                'cover'            => $request->file('cover'),
-                'birth_address'    => $request->birth_address,
-                'current_address'  => $request->current_address,
-            ]);
+            $userInfo = UserInformation::createForUser(null, $request->all());
 
             $latestAcademicYearId = AcademicYear::latest('id')->value('id');
 
             $student = Student::create([
-                'code' => 'STU-' . strtoupper(substr(uniqid(), -6)),
+                'code'                => $validated['code'] ?? ('STU-' . strtoupper(substr(uniqid(), -6))),
                 'user_information_id' => $userInfo->id,
-                // 'school_id' => $schoolId,
-                'academic_year_id'    => $latestAcademicYearId ?? null,  // ⭐ AUTO SET HERE
-                'verification_status' => $validated['verification_status'] ?? 'pending',
-                'student_type' => $validated['student_type'] ?? 'normal',
-                'status' => $validated['status'] ?? 'active',
+                'academic_year_id'    => $latestAcademicYearId ?? null,
+                'verification_status' => 'pending',
+                'status'              => 'active',
             ]);
 
-            StudentDocument::create([
-                'student_id' => $student->id,
-                'identity_card_no' => $validated['documents']['identity_card_no'] ?? null,
-                'identity_card_photo' => $request->file('documents.identity_card_photo')
-                    ? $request->file('documents.identity_card_photo')->store('student_documents/identity_cards', 'public')
-                    : null,
-                'high_school_diploma_image' => $request->file('documents.high_school_diploma_image')
-                    ? $request->file('documents.high_school_diploma_image')->store('student_documents/diplomas', 'public')
-                    : null,
-            ]);
-            StudentEducation::create([
-                'student_id' => $student->id,
-                'high_school_name' => $validated['education']['high_school_name'] ?? null,
-                'high_school_year' => $validated['education']['high_school_year'] ?? null,
-                'diploma_no' => $validated['education']['diploma_no'] ?? null,
-                'diploma_grade' => $validated['education']['diploma_grade'] ?? null,
-            ]);
+            // Optional: Create placeholders for Education/Document if needed
+            $student->document()->create([]);
+            $student->education()->create([]);
 
-            $mom = $validated['parents']['mom'];
-                    $momInfo = UserInformation::create([
-                        'first_name' => $mom['first_name'],
-                        'last_name' => $mom['last_name'],
-                        'gender' => $mom['gender'] ?? null,
-                        'phone' => $mom['phone'] ?? null,
-                    ]);
-                    $student->parents()->create([
-                        'code' => 'MOM-' . strtoupper(substr(uniqid(), -5)),
-                        'type' => 'mom',                      // ⭐ REQUIRED
-                        'user_information_id' => $momInfo->id,
-                        'user_id' => Auth::id(),
-            ]);
-
-            // DAD
-            $dad = $validated['parents']['dad'];
-                    $dadInfo = UserInformation::create([
-                        'first_name' => $dad['first_name'],
-                        'last_name' => $dad['last_name'],
-                        'gender' => $dad['gender'] ?? null,
-                        'phone' => $dad['phone'] ?? null,
-                    ]);
-                    $student->parents()->create([
-                        'code' => 'DAD-' . strtoupper(substr(uniqid(), -5)),
-                        'type' => 'dad',                      // ⭐ REQUIRED
-                        'user_information_id' => $dadInfo->id,
-                        'user_id' => Auth::id(),
-            ]);
-
-
+            // Parents logic
+            $parentsInput = $request->input('parents', []);
+            if (!empty($parentsInput['mom']['first_name'])) {
+                $mom = UserInformation::create(array_merge($parentsInput['mom'], ['gender' => 'female']));
+                $userInfo->update(['mom_user_information_id' => $mom->id]);
+            }
+            if (!empty($parentsInput['dad']['first_name'])) {
+                $dad = UserInformation::create(array_merge($parentsInput['dad'], ['gender' => 'male']));
+                $userInfo->update(['dad_user_information_id' => $dad->id]);
+            }
 
             DB::commit();
-            return response()->json([
-                'success' => true,
-                'message' => 'Student created successfully.722',
-              
-            ], 201);
+            return response()->json(['success' => true, 'message' => 'Student created successfully.'], 201);
         } catch (\Exception $e) {
             DB::rollBack();
-
-            Log::error('❌ Student creation failed', [
-                'error_message' => $e->getMessage(),
-            ]);
-
-            return response()->json([
-                'success' => false,
-                'message' => 'Failed to create student!',
-                'error' => $e->getMessage(),
-            ], 500);
+            Log::error('❌ Student creation failed', ['error' => $e->getMessage()]);
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
         }
     }
-
-
-
 
     public function showJson($id)
     {
         $student = Student::with([
             'userInformation.birthAddress',
             'userInformation.currentAddress',
-            'mom',
-            'dad'
+            'userInformation.mom',
+            'userInformation.dad',
+            'education',
+            'document',
         ])->findOrFail($id);
 
         return response()->json([
             'success' => true,
-            'data' => $student
+            'data'    => $student,
         ]);
     }
 
-
     public function update(Request $request, Student $student)
     {
-
-
-        // 🔍 Validation
         $validated = $request->validate([
-
-            'code' => 'required|string|max:255|unique:students,code,' . $student->id,
-            // User info
-            'first_name' => 'required|string|max:255',
-            'last_name' => 'required|string|max:255',
+            'code'             => 'required|string|max:255|unique:students,code,' . $student->id,
+            'first_name'       => 'required|string|max:255',
+            'last_name'        => 'required|string|max:255',
             'latin_first_name' => 'nullable|string|max:255',
-            'latin_last_name' => 'nullable|string|max:255',
-            'gender' => 'required|in:male,female,other',
-            'dob' => 'nullable|date',
-            'phone'  => 'nullable|string|max:30',
+            'latin_last_name'  => 'nullable|string|max:255',
+            'gender'           => 'required|in:male,female,other',
+            'dob'              => 'nullable|date',
+            'phone'            => 'nullable|string|max:30',
 
-            // Files
-            'avatar' => 'nullable|image|max:2048',
-            'cover' => 'nullable|image|max:4096',
+            'birth_address'    => 'nullable|string|max:255',
+            'current_address'  => 'nullable|string|max:255',
+            'birth_province'   => 'nullable|string',
+            'birth_district'   => 'nullable|string',
+            'birth_commune'    => 'nullable|string',
+            'birth_village'    => 'nullable|string',
+            'current_province' => 'nullable|string',
+            'current_district' => 'nullable|string',
+            'current_commune'  => 'nullable|string',
+            'current_village'  => 'nullable|string',
 
-            // Address
-            'birth_address' => 'nullable|string|max:255',
-            'current_address' => 'nullable|string|max:255',
-
-
-            // Parents (mom & dad)
             'parents.mom.first_name' => 'nullable|string|max:255',
             'parents.mom.last_name'  => 'nullable|string|max:255',
             'parents.mom.phone'      => 'nullable|string|max:30',
-            'parents.mom.gender'     => 'nullable|in:female',
-
             'parents.dad.first_name' => 'nullable|string|max:255',
             'parents.dad.last_name'  => 'nullable|string|max:255',
             'parents.dad.phone'      => 'nullable|string|max:30',
-            'parents.dad.gender'     => 'nullable|in:male',
-
-
         ]);
 
         try {
             DB::beginTransaction();
 
-            /*
-        |--------------------------------------------------------------------------
-        | STEP 1 — Update Student
-        |--------------------------------------------------------------------------
-        */
-            $student->update([
-                'code' => $validated['code'],
-            ]);
+            $student->update(['code' => $validated['code']]);
+            $student->userInformation->updateForUser($request->all());
 
+            // Handle Parents
             $info = $student->userInformation;
-            $userInfoData = [
-                'first_name'       => $validated['first_name'],
-                'last_name'        => $validated['last_name'],
-                'latin_first_name' => $validated['latin_first_name'] ?? null,
-                'latin_last_name'  => $validated['latin_last_name'] ?? null,
-                'gender'           => $validated['gender'],
-                'dob'              => $validated['dob'] ?? null,
-                'phone'            => $validated['phone'] ?? null,
-            ];
-            if ($request->hasFile('avatar')) {
-                $userInfoData['avatar'] = $request->file('avatar');
-            }
-            if ($request->hasFile('cover')) {
-                $userInfoData['cover'] = $request->file('cover');
-            }
-            if ($request->birth_address !== null) {
-                $userInfoData['birth_address'] = $request->birth_address;
-            }
-            if ($request->current_address !== null) {
-                $userInfoData['current_address'] = $request->current_address;
-            }
+            $parentsInput = $request->input('parents', []);
 
-            $info->updateForUser($userInfoData);
-
-
-            if ($request->hasFile('avatar')) {
-                $info->update([
-                    'avatar' => $request->file('avatar')->store('avatars', 'public')
-                ]);
-            }
-
-            if ($request->hasFile('cover')) {
-                $info->update([
-                    'cover' => $request->file('cover')->store('covers', 'public')
-                ]);
-            }
-
-
-            if ($request->birth_address) {
-                $info->birthAddress()->updateOrCreate([], [
-                    'address_line1' => $request->birth_address
-                ]);
-            }
-
-            if ($request->current_address) {
-                $info->currentAddress()->updateOrCreate([], [
-                    'address_line1' => $request->current_address
-                ]);
-            }
-
-            $parents = $request->input('parents', []);
-
-            if (!empty($parents['mom'])) {
-                $momData = $parents['mom'];
-
-                // Get existing mom or create new relationship container
-                $mom = $student->mom()->first();
-
-                if ($mom) {
-                    // update user_information for mom
-                    $mom->userInformation->update([
-                        'first_name' => $momData['first_name'] ?? null,
-                        'last_name'  => $momData['last_name'] ?? null,
-                        'gender'     => 'female',
-                        'phone'      => $momData['phone'] ?? null,
-                    ]);
+            // Mom
+            if (!empty($parentsInput['mom']['first_name'])) {
+                if ($info->mom) {
+                    $info->mom->update($parentsInput['mom']);
                 } else {
-                    // create new user_information for mom
-                    $momInfo = \App\Models\UserInformation::create([
-                        'first_name' => $momData['first_name'] ?? null,
-                        'last_name'  => $momData['last_name'] ?? null,
-                        'gender'     => 'female',
-                        'phone'      => $momData['phone'] ?? null,
-                    ]);
-
-                    // attach as mom
-                    $student->parents()->create([
-                        'type' => 'mom',
-                        'user_information_id' => $momInfo->id,
-                    ]);
+                    $mom = UserInformation::create(array_merge($parentsInput['mom'], ['gender' => 'female']));
+                    $info->update(['mom_user_information_id' => $mom->id]);
                 }
             }
 
-            /* ------------------ DAD ------------------ */
-            if (!empty($parents['dad'])) {
-                $dadData = $parents['dad'];
-
-                // Get existing dad or create new
-                $dad = $student->dad()->first();
-
-                if ($dad) {
-                    $dad->userInformation->update([
-                        'first_name' => $dadData['first_name'] ?? null,
-                        'last_name'  => $dadData['last_name'] ?? null,
-                        'gender'     => 'male',
-                        'phone'      => $dadData['phone'] ?? null,
-                    ]);
+            // Dad
+            if (!empty($parentsInput['dad']['first_name'])) {
+                if ($info->dad) {
+                    $info->dad->update($parentsInput['dad']);
                 } else {
-                    $dadInfo = \App\Models\UserInformation::create([
-                        'first_name' => $dadData['first_name'] ?? null,
-                        'last_name'  => $dadData['last_name'] ?? null,
-                        'gender'     => 'male',
-                        'phone'      => $dadData['phone'] ?? null,
-                    ]);
-
-                    $student->parents()->create([
-                        'type' => 'dad',
-                        'user_information_id' => $dadInfo->id,
-                    ]);
+                    $dad = UserInformation::create(array_merge($parentsInput['dad'], ['gender' => 'male']));
+                    $info->update(['dad_user_information_id' => $dad->id]);
                 }
             }
-
 
             DB::commit();
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Student updated successfully.',
-              
-            ]);
+            return response()->json(['success' => true, 'message' => 'Student updated successfully.']);
         } catch (\Exception $e) {
             DB::rollBack();
-
-            return response()->json([
-                'success' => false,
-                'message' => 'Failed to update student.',
-                'error' => $e->getMessage(),
-                'line' => $e->getLine(),
-                'file' => $e->getFile(),
-            ], 500);
-        }}
+            Log::error('❌ Student update failed', ['error' => $e->getMessage()]);
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+        }
+    }
 
 
 
@@ -962,11 +860,6 @@ class StudentController extends Controller
         $student->deleteWithUserInformation();
         return redirect()->route('students.index')->with('success', 'Student deleted successfully.');
     }
-
-
-
-
-
 
     public function cards_pdf(Request $request)
     {
@@ -1043,15 +936,16 @@ class StudentController extends Controller
     public function studentProfilePdf($studentId)
     {
         $student = Student::with([
+            'userInformation.user',
             'userInformation.birthAddress',
             'userInformation.currentAddress',
-            'dad.userInformation',
-            'mom.userInformation',
+            'userInformation.mom',
+            'userInformation.dad',
             'enrollments.major',
             'enrollments.academicYear'
         ])->findOrFail($studentId);
 
-        $html = view('Educational.Student.profile-pdf', compact('student'))->render();
+        $html = view('Educational.student.profile-pdf', compact('student'))->render();
 
         $mpdf = new \Mpdf\Mpdf([
             'mode' => 'utf-8',
@@ -1067,5 +961,21 @@ class StudentController extends Controller
         $mpdf->WriteHTML($html);
 
         return $mpdf->Output("student-{$studentId}-profile.pdf", 'I');
+    }
+
+    public function idCard(Request $request)
+    {
+        if ($request->filled('student_register_id')) {
+            $register = StudentRegister::with([
+                'student.userInformation',
+                'majorPricing.majorDegreeLevel.major.department.faculty',
+                'majorPricing.academicYear',
+            ])->findOrFail($request->student_register_id);
+
+            $student = $register->student;
+            return view('id-card', compact('student', 'register'));
+        }
+
+        abort(400, 'Please provide a student_register_id.');
     }
 }

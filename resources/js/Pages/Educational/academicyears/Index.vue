@@ -1,5 +1,6 @@
 <template>
     <AuthenticatedLayout>
+        <AcademicYears />
 
         <Head title="Academic Years" />
 
@@ -15,6 +16,7 @@
                 </template>
             </a-input>
             <BtnCreate @click="openModal()" />
+
         </div>
 
         <!-- TABLE -->
@@ -119,6 +121,7 @@
 </template>
 
 <script setup>
+    import AcademicYears from '@/Pages/Educational/components/academicyears.vue'
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
     import { Head, useForm, router } from '@inertiajs/vue3'
     import { ref, watch } from 'vue'

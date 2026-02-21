@@ -26,6 +26,18 @@ return new class extends Migration
             $table->string('phone')->nullable()->comment('ទូរស័ព្ទ');      
             $table->string('avatar')->nullable()->comment('ប្រវត្តិរូប'); 
             $table->string('cover')->nullable()->comment('រូបភាពគម្រប'); 
+            
+
+
+
+            $table->foreignId('mom_user_information_id')
+                ->nullable()
+                ->constrained('user_information')
+                ->nullOnDelete();
+            $table->foreignId('dad_user_information_id') ->nullable()
+             ->constrained('user_information')  ->nullOnDelete();
+
+
 
             $table->foreignId('birth_address_id')->nullable()->constrained('addresses')->nullOnDelete()->comment('អាសយដ្ឋានកំណើត');
             $table->foreignId('current_address_id')->nullable()->constrained('addresses')->nullOnDelete()->comment('អាសយដ្ឋានបច្ចុប្បន្ន');
@@ -92,19 +104,6 @@ return new class extends Migration
         });
 
 
-
-
-        if (!Schema::hasTable('student_parents')) {
-            Schema::create('student_parents', function (Blueprint $table) {
-                $table->id();
-                $table->string('code')->unique()->nullable()->comment('លេខសម្គាល់ឪពុកម្ដាយ');
-                $table->enum('type', ['mom', 'dad'])->default('mom')->comment('ប្រភេទ');
-                $table->foreignId('student_id')->constrained()->onDelete('cascade')->comment('អត្តសញ្ញាណសិស្ស');
-                $table->foreignId('user_information_id')->constrained('user_information')->onDelete('cascade')->comment('អត្តសញ្ញាណអ្នកប្រើប្រាស់');
-                $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete()->comment('អត្តសញ្ញាណអ្នកប្រើប្រាស់');
-                $table->timestamps();
-            });
-        }
 
 
         Schema::create('semesters', function (Blueprint $table) {
@@ -245,6 +244,18 @@ return new class extends Migration
             $table->foreignId('subject_id')->constrained('subjects')->onDelete('cascade');
             $table->foreignId('teacher_id')->constrained('teachers')->onDelete('cascade');
             $table->timestamps();
+        });
+
+                Schema::create('student_attendances', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('student_id')->constrained('students')->cascadeOnDelete();
+            $table->foreignId('subject_id')->constrained('subjects')->cascadeOnDelete();
+            $table->date('attendance_date');
+            $table->enum('status', ['present','absent','late','excused'])->default('present');
+            $table->text('remarks')->nullable();
+            $table->timestamps();
+
+            $table->unique(['student_id', 'subject_id', 'attendance_date'], 'uq_student_subject_date');
         });
 
 

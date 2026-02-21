@@ -112,7 +112,7 @@
 </template>
 
 <script setup>
-    import AuthenticatedLayout from '@/Pages/Ecommerce/layout.vue'
+    import AuthenticatedLayout from '@/Pages/Ecommerce/layout/Index.vue'
     import { theme, message } from 'ant-design-vue'
     import { 
         SettingOutlined, WalletOutlined, InboxOutlined, 

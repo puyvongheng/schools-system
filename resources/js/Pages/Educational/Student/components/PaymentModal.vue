@@ -263,7 +263,7 @@
 
     const formatCurrency = (val) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(val || 0)
 
-    const isBankOrQR = computed(() => ['bakong-khqr', 'aba_pay', 'acleda_qr', 'bank_transfer'] .includes(form.payment_method))
+    const isBankOrQR = computed(() => ['bakong-khqr', 'invoice-upload', 'acleda_qr', 'bank_transfer'] .includes(form.payment_method))
 
     // ✅ Logic ដើម្បីចាប់យករូប QR តាម Method
     const getCurrentQRImage = computed(() => {

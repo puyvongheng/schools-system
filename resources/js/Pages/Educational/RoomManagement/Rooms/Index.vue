@@ -57,40 +57,7 @@
             </template>
         </a-page-header>
 
-        <!-- Stats Row -->
-        <a-row :gutter="[16, 16]" class="mb-4">
-            <a-col :xs="24" :sm="8">
-                <a-card :bordered="false">
-                    <a-statistic
-                        title="Total Rooms"
-                        :value="rooms.length"
-                    >
-                        <template #prefix><AppstoreOutlined style="margin-right: 6px;" /></template>
-                    </a-statistic>
-                </a-card>
-            </a-col>
-            <a-col :xs="24" :sm="8">
-                <a-card :bordered="false">
-                    <a-statistic
-                        title="Grid Size"
-                        :value="`${floor.width} × ${floor.height}`"
-                    >
-                        <template #prefix><TableOutlined style="margin-right: 6px;" /></template>
-                    </a-statistic>
-                </a-card>
-            </a-col>
-            <a-col :xs="24" :sm="8">
-                <a-card :bordered="false">
-                    <a-statistic
-                        title="Floor #"
-                        :value="floor.floor_number"
-                    >
-                        <template #prefix><BuildOutlined style="margin-right: 6px;" /></template>
-                    </a-statistic>
-                </a-card>
-            </a-col>
-        </a-row>
-
+    
         <!-- Rooms Table -->
         <a-card :bordered="false" style="border-radius: 16px;">
             <a-table

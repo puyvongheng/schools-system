@@ -248,6 +248,8 @@ const statusChartSeries = computed(() => props.charts.applicantStatus.map(s => s
                             <a-tag color="blue">Live Analytics</a-tag>
                         </div>
                         <div class="chart-wrapper">
+
+                            
                             <VueApexCharts type="line" height="400" :options="monthlyChartOptions" :series="monthlyChartSeries" />
                         </div>
                     </div>

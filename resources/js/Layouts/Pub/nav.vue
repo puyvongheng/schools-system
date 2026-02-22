@@ -313,9 +313,19 @@ function handleMobileMenuClick(e) {
     }
 }
 
-const logout = () => {
-    router.post(route('logout'));
-};
+
+    const logout = async () => {
+        isLoggingOut.value = true
+        try {
+            await axios.post(route('logout'))
+            message.success(t('logout_success') || 'Logged out successfully')
+            window.location.href = '/'
+        } catch (error) {
+            message.error(t('logout_failed') || 'Logout failed')
+        }
+    }
+
+
 </script>
 
 <style scoped>

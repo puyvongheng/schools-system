@@ -943,6 +943,7 @@ import Menuicon from './MenuItem.vue'; // Import the new component
 
 
  
+ <CanPermission :role="['Admin', 'Super-Admin']" > 
 
 
 
@@ -1035,17 +1036,6 @@ import Menuicon from './MenuItem.vue'; // Import the new component
           <Link href="/educational/room-management/buildings">{{ $t('menu.room_management') }}</Link>
         </a-menu-item>
 
-        <a-menu-item key="/educational/dms">
-          <template #icon>
-            <i class="fa-solid fa-hotel"></i>
-          </template>
-          <Link href="/educational/dms">{{ $t('អន្តេវាសិកដ្ឋាន (DMS)') }}
-                <a-badge 
-              count="Dev" 
-              color="cyan" 
-              :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }" 
-            /></Link>
-        </a-menu-item>
 
 
         
@@ -1124,30 +1114,26 @@ import Menuicon from './MenuItem.vue'; // Import the new component
           </a-menu-item>
 
 
-<!-- 
+
           <a-menu-item key="/faculties">
             <template #icon>
-              <span class="menu-icon">
-              <span style="display: inline-flex; align-items: center; gap: 4px;">
-                <span v-html="icons.faculties" style="width:18px;height:18px;display:inline-block"></span>
-              </span>
-              </span>
+                            <i class="fa-solid fa-book-open"></i>
+
             </template>
             <Link href="/faculties">{{ $t('menu.faculties') }}</Link>
           </a-menu-item>
 
           <a-menu-item key="/departments">
             <template #icon>
-              <span class="menu-icon">
-                <span v-html="icons.departments" style="width:18px;height:18px;display:inline-block"></span>
-              </span>
+                         <i class="fa-solid fa-book-open"></i>
+
             </template>
             <Link href="/departments">{{ $t('menu.departments') }}</Link>
-          </a-menu-item> -->
+          </a-menu-item>
 
           <a-menu-item key="/majors">
-            <template #icon>
-              <BookOutlined />
+              <template #icon>
+              <i class="fa-solid fa-book-open"></i>
             </template>
             <Link href="/majors">{{ $t('menu.majors') }}</Link>
           </a-menu-item>
@@ -1195,6 +1181,7 @@ import Menuicon from './MenuItem.vue'; // Import the new component
 
 
       </a-sub-menu>
+ </CanPermission> 
 
 
 
@@ -1275,6 +1262,7 @@ import Menuicon from './MenuItem.vue'; // Import the new component
                          <a-badge 
               count="Dev" 
               color="cyan" 
+              
               :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }" 
             />
           </Link>
@@ -1371,6 +1359,17 @@ import Menuicon from './MenuItem.vue'; // Import the new component
           </a-menu-item>
 
 
+        <a-menu-item key="/educational/dms">
+          <template #icon>
+            <i class="fa-solid fa-hotel"></i>
+          </template>
+          <Link href="/educational/dms">{{ $t('អន្តេវាសិកដ្ឋាន (DMS)') }}
+                <a-badge 
+              count="Dev" 
+              color="cyan" 
+              :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }" 
+            /></Link>
+        </a-menu-item>
 
 
 
@@ -1427,44 +1426,42 @@ import Menuicon from './MenuItem.vue'; // Import the new component
             /></Link>
   </a-menu-item>
 
-  <a-menu-item key="/lms/locations">
-    <template #icon>
-      <i class="fa-solid fa-location-dot"></i>
-    </template>
-    <Link href="/lms/locations">{{ $t('ទីតាំងទុកដាក់') }}
-                            <a-badge 
-              count="Dev" 
-              color="cyan" 
-              :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }" 
-            /></Link>
-  </a-menu-item>
+            <a-menu-item key="/lms/locations">
+              <template #icon>
+                <i class="fa-solid fa-location-dot"></i>
+              </template>
+              <Link href="/lms/locations">{{ $t('ទីតាំងទុកដាក់') }}
+                                      <a-badge 
+                        count="Dev" 
+                        color="cyan" 
+                        :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }" 
+                      /></Link>
+            </a-menu-item>
 
-  <a-menu-item key="/lms/borrows/create">
-    <template #icon>
-      <i class="fa-solid fa-hand-holding-hand"></i>
-    </template>
-    <Link href="/lms/borrows/create">{{ $t('បញ្ចេញសៀវភៅ') }}
-                            <a-badge 
-              count="Dev" 
-              color="cyan" 
-              :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }" 
-            /></Link>
-  </a-menu-item>
+        <a-menu-item key="/lms/borrows/create">
+          <template #icon>
+            <i class="fa-solid fa-hand-holding-hand"></i>
+          </template>
+          <Link href="/lms/borrows/create">{{ $t('បញ្ចេញសៀវភៅ') }}
+                                  <a-badge 
+                    count="Dev" 
+                    color="cyan" 
+                    :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }" 
+                  /></Link>
+        </a-menu-item>
 
-  <a-menu-item key="/lms/borrows">
-    <template #icon>
-      <i class="fa-solid fa-clock-rotate-left"></i>
-    </template>
-    <Link href="/lms/borrows">{{ $t('ប្រវត្តិខ្ចីសៀវភៅ') }}
-                            <a-badge 
-              count="Dev" 
-              color="cyan" 
-              :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }" 
-            /></Link>
-  </a-menu-item>
-</a-sub-menu>
-
-          
+          <a-menu-item key="/lms/borrows">
+            <template #icon>
+              <i class="fa-solid fa-clock-rotate-left"></i>
+            </template>
+            <Link href="/lms/borrows">{{ $t('ប្រវត្តិខ្ចីសៀវភៅ') }}
+                                    <a-badge 
+                      count="Dev" 
+                      color="cyan" 
+                      :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }" 
+                    /></Link>
+          </a-menu-item>
+        </a-sub-menu>
 
           <a-menu-item key="/ms/chat">
               <template #icon>
@@ -1486,15 +1483,12 @@ import Menuicon from './MenuItem.vue'; // Import the new component
       
  <CanPermission :role="['Admin', 'Super-Admin']" > 
  
-
-     
         <a-menu-item key="/Banner">
           <template #icon>
             <PictureOutlined />
           </template>
           <Link href="/Banner">{{ $t('menu.Banner') }}</Link>
         </a-menu-item>
-
 
       <a-menu-item key="/payment-methods">
         <template #icon>

@@ -31,10 +31,10 @@
                     <div class="menu-spacer"></div>
 
                     <!-- Shop Switcher -->
-                    <div class="px-2 pb-2">
+                    <!-- <div class="px-2 pb-2">
                         <ShopSwitcher />
                     </div>
-                    
+                     -->
                     <div class="menu-divider"></div>
 
                     <!-- PROFILE GROUP -->
@@ -175,8 +175,8 @@
 
                     <!-- LOGOUT -->
                     <div class="p-2">
-                        <a-button block @click="logout" :disabled="isLoggingOut">
-                            <span v-if="!isLoggingOut" class="btn-content">
+                        <a-button size="large" block @click="logout" :disabled="isLoggingOut">
+                            <span v-if="!isLoggingOut">
                                 <LogoutOutlined /> {{ t('logout') }}
                             </span>
                             <span v-else>Signing out...</span>

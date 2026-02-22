@@ -58,20 +58,17 @@
               
 
 
-                     <a-col :xs="24" :sm="24" :md="12" :lg="3">
+                     <a-col :xs="24" :sm="24" :md="12" :lg="4">
                         <a-form-item :label=" ' ' ">
                             <BtnCreate @click="openAddModal" title="Add Teacher" />
-                        </a-form-item>
-
+                        
                               <PdfExporter :pdfUrl="exportPdfUrl" class="w-full">
                                 <template #button-label ><span >{{ $t('pdf') }}</span></template>
                             </PdfExporter>
-
                             <PdfExporter :pdfUrl="exportXlsUrl" :show-drawer="false">
                                 <template #button-label><span>{{ $t('xls') }}</span></template>
                             </PdfExporter>
-                            
-
+                        </a-form-item>
                         </a-col>
 
                               <a-col :xs="24" :sm="24" :md="12" :lg="3">

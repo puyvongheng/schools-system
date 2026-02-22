@@ -128,7 +128,7 @@
         align-items: center;
         min-height: 100vh;
         padding: 20px;
-        background:
+        /* background:
             linear-gradient(
             -45deg,
             rgba(22, 119, 255, 0.75),
@@ -138,7 +138,7 @@
             ),
             url("https://nmu.edu.kh/wp-content/uploads/2023/07/photo_2023-07-19_14-05-10.jpg");
 
-    
+     */
   background-size: 400% 400%, cover;
         animation: gradientBG 15s ease infinite;
 
@@ -194,7 +194,6 @@
         align-items: center;
         justify-content: center;
         margin: 0 auto 12px;
-        box-shadow: 0 4px 15px rgba(22, 119, 255, 0.3);
     }
 
     .app-logo {

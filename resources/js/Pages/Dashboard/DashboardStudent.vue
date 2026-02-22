@@ -114,7 +114,7 @@ onMounted(() => {
 
 <template>
     <AuthenticatedLayout>
-        <div class="premium-student-dashboard" :style="{ background: token.colorBgLayout }">
+        <div class="premium-student-dashboard" >
             <!-- Decorative Orbs -->
             <div class="glow-orb orb-primary"></div>
             <div class="glow-orb orb-secondary"></div>
@@ -294,9 +294,7 @@ onMounted(() => {
 <style scoped>
 .premium-student-dashboard {
     min-height: calc(100vh - 64px);
-    padding: 24px;
-    position: relative;
-    overflow: hidden;
+  
 }
 
 /* Background Orbs */
@@ -310,8 +308,6 @@ onMounted(() => {
     z-index: 0;
     pointer-events: none;
 }
-.orb-primary { background: v-bind('token.colorPrimary'); top: -200px; right: -100px; }
-.orb-secondary { background: #52c41a; bottom: -150px; left: -100px; }
 
 .relative-content { position: relative; z-index: 1; }
 

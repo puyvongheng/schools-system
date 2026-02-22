@@ -4,17 +4,18 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use App\Http\Controllers\Educational\Student\{StudentRegistrationController,StudentController,StudentEnrollmentController,StudentEducationController,StudentDocumentController,StudentExplorerController};
 
-Route::middleware(['auth', 'capacity'])->group(function () {
+Route::get('/students/register/{id}', [StudentRegistrationController::class, 'show']);
+
+
+Route::middleware(['auth'])->group(function () {
     Route::get('/my_register', fn() => Inertia::render('Educational/Home_studen'))->name('student.home');
 });
 
 
-Route::get('/students/register/{id}', [StudentRegistrationController::class, 'show'])->middleware('permission:view_student');
 
 Route::get('/img/avatar/{filename}', [StudentController::class, 'avatar'])->name('image.avatar');
 
 Route::get('/students/tree', [StudentController::class, 'getTreeData'])->middleware('permission:view_student');
-
 
 
 Route::get('/students/{id}/profile-pdf',  [StudentController::class, 'studentProfilePdf'])->middleware('permission:view_student');
@@ -35,11 +36,11 @@ Route::get('/students_show', [StudentController::class, 'show'])->middleware('pe
 
 Route::resource('enrollments', StudentEnrollmentController::class)->only(['index', 'store']);
 Route::prefix('students')->controller(StudentEnrollmentController::class)->group(function () {
-    Route::get('{id}/history', 'history')->middleware('permission:view_student');
-    Route::post('enroll', 'enroll')->middleware('permission:create_student');
-    Route::post('enrollWithPayment', 'enrollWithPayment')->middleware('permission:create_student');
-    Route::post('enrollWithPaymentMultiple', 'enrollWithPaymentMultiple')->middleware('permission:create_student');
-    Route::post('pay', 'pay')->middleware('permission:create_student');
+    Route::get('{id}/history', 'history')->middleware('auth');
+    Route::post('enroll', 'enroll')->middleware('auth');
+    Route::post('enrollWithPayment', 'enrollWithPayment')->middleware('auth');
+    Route::post('enrollWithPaymentMultiple', 'enrollWithPaymentMultiple')->middleware('auth');
+    Route::post('pay', 'pay')->middleware('auth');
 });
 
 
@@ -54,7 +55,6 @@ Route::get('/students/{student}/education', [StudentEducationController::class, 
 Route::put('/students/{student}/education', [StudentEducationController::class, 'update'])->middleware('permission:edit_student');
 Route::get('/students/{student}/documents', [StudentDocumentController::class, 'show'])->middleware('permission:view_student');
 Route::put('/students/{student}/documents', [StudentDocumentController::class, 'update'])->middleware('permission:edit_student');
-
 Route::get('students_explorer', [StudentExplorerController::class, 'explorer'])->name('students.explorer')->middleware('permission:view_student');
 
 

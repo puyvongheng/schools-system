@@ -36,9 +36,9 @@
                 </p>
 
                 <!-- Date Info -->
-                <div class="date-info mb-5" data-aos="fade-up" data-aos-delay="500">
+                <!-- <div class="date-info mb-5" data-aos="fade-up" data-aos-delay="500">
                     <span class="date-icon">📅</span> ចូលរៀនលើកទី១: <strong>២៧ តុលា ២០២៥</strong>
-                </div>
+                </div> -->
 
                 <!-- Buttons -->
                 <div class="d-flex justify-content-center gap-3" data-aos="zoom-in" data-aos-delay="600">
@@ -128,9 +128,9 @@
         height: 100%;
         z-index: 2;
         background: linear-gradient(to bottom,
-                rgba(0, 0, 0, 0.2) 0%,
-                rgba(0, 0, 0, 0.4) 50%,
-                rgba(0, 0, 0, 0.9) 100%);
+                rgba(211, 211, 211, 0.2) 0%,
+                rgba(159, 159, 159, 0.4) 50%,
+                rgba(255, 178, 11, 0.378) 100%);
     }
 
     .content-layer {

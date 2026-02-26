@@ -43,9 +43,18 @@
                   <template #description>
                     <a-flex vertical gap="8">
                       <a-typography-paragraph type="secondary" ellipsis :content="item.payload.message" style="margin: 0; font-size: 13px" />
-                      <a-space v-if="item.payload.actions?.length" @click.stop>
-                        <a-button v-for="(btn, i) in item.payload.actions" :key="i" size="small" :type="btn.type === 'primary' ? 'primary' : 'default'" @click="runAction(item, btn)">{{ btn.label }}</a-button>
-                      </a-space>
+              <a-space v-if="item.payload.actions?.length" @click.stop>
+    <Link 
+      v-for="(btn, i) in item.payload.actions" 
+      :key="i" 
+      :href="btn.url || '#'" 
+      @click="runAction(item, btn)"
+    >
+      <a-button size="small" :type="btn.type === 'primary' ? 'primary' : 'default'">
+        {{ btn.label }}
+      </a-button>
+    </Link>
+  </a-space>
                     </a-flex>
                   </template>
                 </a-list-item-meta>
@@ -72,7 +81,7 @@ import axios from "axios";
 import { BellOutlined, NotificationOutlined, CheckOutlined } from "@ant-design/icons-vue";
 import { message, notification, Empty } from "ant-design-vue";
 import { usePage } from "@inertiajs/vue3";
-import { updateTitle } from "@/utils/browser/title";
+// import { updateTitle } from "@/utils/browser/title";
 import { setFaviconBadge } from "@/utils/browser/favicon";
 
 const notifications = ref([]);
@@ -89,7 +98,7 @@ const loadNotifications = async () => {
         const list = Array.isArray(data) ? data : (data.data || []); 
         notifications.value = list.map(n => ({ ...n, time: new Date(n.created_at).toLocaleString() }));
         unreadCount.value = notifications.value.filter(n => !n.read_at).length;
-        updateTitle(unreadCount.value);
+        // updateTitle(unreadCount.value);
         setFaviconBadge(unreadCount.value);
     } catch (err) { console.error(err); }
 };
@@ -149,7 +158,7 @@ onMounted(() => {
                 notifications.value.unshift({ id: crypto.randomUUID(), payload: e.payload, created_at: new Date(), time: new Date().toLocaleString(), read_at: null });
                 unreadCount.value++;
                 showToast(e.payload);
-                updateTitle(unreadCount.value); setFaviconBadge(unreadCount.value);
+                // updateTitle(unreadCount.value); setFaviconBadge(unreadCount.value);
             });
     }
 });

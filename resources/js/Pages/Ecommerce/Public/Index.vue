@@ -1,80 +1,18 @@
 <template>
+      
     <Layout>
+
+        <ShopHeader
+        :categories="categories"
+        :active-id="rootCategoryId"
+        @tab-change="handleTabChange"
+    />
+          
+
+   
         <div class="shop-page-wrapper" :style="{ background: token.colorBgLayout }">
             <!-- Background Orbs -->
-            <div class="glow-orb orb-1"></div>
-            <div class="glow-orb orb-2"></div>
-
-            <!-- Header Section -->
-            <header class="shop-header sticky-top shadow-sm" :style="{ background: isDarkMode ? 'rgba(15, 23, 42, 0.8)' : 'rgba(255, 255, 255, 0.9)', backdropFilter: 'blur(20px)', borderBottom: `1px solid ${token.colorBorderSecondary}` }">
-                <div class="header-content px-3 py-3">
-                    <a-row align="middle" :gutter="[16, 12]">
-                        <a-col :xs="4" :sm="2" class="text-center">
-                            <Link href="/profile">
-                                <a-avatar :style="{ background: 'linear-gradient(135deg, #FF3E3E 0%, #B70000 100%)' }" size="large" class="shadow-sm cursor-pointer hover-scale">
-                                    K
-                                </a-avatar>
-                            </Link>
-                        </a-col>
-                        
-                        <a-col :xs="14" :sm="18">
-                            <a-input-search 
-                                v-model:value="searchInput" 
-                                placeholder="Search premium products..." 
-                                class="premium-search" 
-                                @search="handleSearchClick"
-                                @click="handleSearchClick"
-                                :bordered="false"
-                                readonly
-                            >
-                                <template #prefix>
-                                    <SearchOutlined :style="{ color: token.colorTextDescription }" />
-                                </template>
-                            </a-input-search>
-                        </a-col>
-
-                        <a-col :xs="6" :sm="4" class="text-end d-flex align-items-center justify-content-end gap-3">
-                            <Theme />
-                            
-                            <!-- Wishlist Icon -->
-                            <a-badge :count="0" size="small">
-                                <Link href="/favorites"> <!-- Assuming a favorites page route or similar -->
-                                    <a-button type="text" shape="circle" size="large" :style="{ color: token.colorText }">
-                                        <template #icon><HeartOutlined style="font-size: 20px;" /></template>
-                                    </a-button>
-                                </Link>
-                            </a-badge>
-
-                            <!-- Cart Icon -->
-                            <a-badge :count="5" size="small">
-                                <Link href="/myCart">
-                                    <a-button type="text" shape="circle" size="large" :style="{ color: token.colorText }">
-                                        <template #icon><ShoppingCartOutlined style="font-size: 20px;" /></template>
-                                    </a-button>
-                                </Link>
-                            </a-badge>
-                        </a-col>
-                    </a-row>
-
-                    <!-- Horizontal Category Navigation -->
-                    <div class="category-navigation mt-3" :style="{ borderTop: `1px solid ${token.colorBorderSecondary}` }">
-                        <div class="scrollable-tabs px-2">
-                            <div 
-                                v-for="cat in categories" 
-                                :key="cat.id"
-                                class="tab-item"
-                                :class="{ active: rootCategoryId === cat.id }"
-                                @click="handleTabChange(cat.id)"
-                            >
-                                <span class="tab-text" :style="{ color: rootCategoryId === cat.id ? token.colorPrimary : token.colorTextSecondary }">
-                                    {{ cat.name }}
-                                </span>
-                                <div v-if="rootCategoryId === cat.id" class="active-indicator" :style="{ background: token.colorPrimary }"></div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </header>
+     
 
             <div class="main-container py-4">
                 <!-- Breadcrumbs -->
@@ -268,16 +206,15 @@
 <script setup>
     import { ref, onMounted, onBeforeUnmount, nextTick, watch, computed } from 'vue'
     import { router, Link } from '@inertiajs/vue3'
-    import Theme from '@/Layouts/Theme.vue'
     import axios from 'axios'
     import { 
-        SearchOutlined, ShoppingCartOutlined, HomeOutlined,
-        LineChartOutlined, ThunderboltOutlined, EyeOutlined,
-        FireOutlined, RocketOutlined, LoadingOutlined, HeartOutlined,
+        LineChartOutlined, ThunderboltOutlined,
+        FireOutlined, RocketOutlined, LoadingOutlined,
         ShopOutlined, CheckCircleFilled
     } from '@ant-design/icons-vue'
-    import { Empty, theme } from 'ant-design-vue'
+    import { theme } from 'ant-design-vue'
     import Layout from '@/Pages/Ecommerce/layout/Index.vue'
+    import ShopHeader from '@/Pages/Ecommerce/layout/ShopHeader.vue'
     import ProductGrid from '@/Pages/Ecommerce/Product/components/ProductGrid.vue'
     import { isDarkMode } from '@/theme/store/theme'
     import AOS from 'aos'
@@ -328,10 +265,14 @@
         return activeCategory.value?.id || null;
     });
 
-    const handleTabChange = (targetId) => {
-        const cat = categories.value.find(c => c.id === targetId);
-        if (cat) router.visit(route('shop.index', { category_slug: cat.slug }));
-    };
+    const handleTabChange = (cat) => {
+        if (cat?.slug) router.visit(route('shop.index', { category_slug: cat.slug }))
+        else {
+            // cat could also be just an id (legacy call)
+            const found = categories.value.find(c => c.id === cat)
+            if (found) router.visit(route('shop.index', { category_slug: found.slug }))
+        }
+    }
 
     const handleSubClick = (sub) => {
         router.visit(route('shop.index', { category_slug: sub.slug }));
@@ -447,51 +388,12 @@
         opacity: 0.15;
         pointer-events: none;
     }
-    .orb-1 { width: 500px; height: 500px; background: v-bind('token.colorPrimary'); top: -100px; right: -100px; }
-    .orb-2 { width: 600px; height: 600px; background: #FF3E3E; bottom: -150px; left: -150px; }
-
+ 
     .shop-header {
         position: sticky;
         top: 0;
         z-index: 1000;
         width: 100%;
-    }
-
-    .premium-search {
-        background: v-bind('token.colorFillQuaternary') !important;
-        border-radius: 20px !important;
-        padding: 4px 12px;
-        width: 100%;
-    }
-
-    .scrollable-tabs {
-        display: flex;
-        overflow-x: auto;
-        gap: 25px;
-        scrollbar-width: none;
-        padding: 5px 0;
-    }
-    .scrollable-tabs::-webkit-scrollbar { display: none; }
-
-    .tab-item {
-        position: relative;
-        cursor: pointer;
-        white-space: nowrap;
-        padding-bottom: 8px;
-    }
-    .tab-text {
-        font-size: 14px;
-        font-weight: 500;
-        transition: color 0.3s;
-    }
-    .tab-item.active .tab-text { font-weight: 700; }
-    .active-indicator {
-        position: absolute;
-        bottom: 0;
-        left: 0;
-        width: 100%;
-        height: 3px;
-        border-radius: 4px;
     }
 
     .main-container {
@@ -559,15 +461,8 @@
         padding-bottom: 10px;
     }
 
-    .shops-scroll-container::-webkit-scrollbar {
-        height: 6px;
-    }
-
-    .shops-scroll-container::-webkit-scrollbar-thumb {
-        background: v-bind('token.colorPrimary');
-        border-radius: 3px;
-    }
-
+ 
+ 
     .shop-card {
         transition: all 0.3s ease;
         position: relative;
@@ -601,12 +496,6 @@
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
     }
 
-    .shop-stats {
-        background: v-bind('isDarkMode ? "rgba(255, 255, 255, 0.05)" : "rgba(0, 0, 0, 0.02)"');
-        border-radius: 8px;
-        padding: 8px 12px;
-        margin-top: 8px;
-    }
 
     .stat-item {
         flex: 1;
@@ -630,22 +519,7 @@
         align-self: center;
     }
 
-    .visit-btn {
-        font-weight: 600;
-        transition: all 0.3s;
-    }
 
-    .visit-btn:hover {
-        transform: scale(1.05);
-    }
 
-    @media (max-width: 768px) {
-        .main-container { padding: 0 5px; }
-        .icon-box { border-radius: 18px; }
-        
-        .shops-scroll-container {
-            margin: 0 -12px;
-            padding: 0 12px;
-        }
-    }
+  
 </style>

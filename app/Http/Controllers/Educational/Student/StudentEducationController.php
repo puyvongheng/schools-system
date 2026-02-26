@@ -9,7 +9,6 @@ use Illuminate\Http\Request;
 class StudentEducationController extends Controller
 {
 
-
     public function show($studentId)
     {
         $education = StudentEducation::where('student_id', $studentId)->first();

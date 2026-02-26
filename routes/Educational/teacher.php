@@ -6,11 +6,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->group(function () {
     Route::post('/teachers/bulk-delete', [TeacherController::class, 'bulkDestroy']) ->name('teachers.bulk-delete')->middleware('permission:delete_teacher');
-
     Route::get('/teachers/{teacher}/subjects', [TeacherController::class, 'apiTeacherSubjects']);
-    
     Route::post('/teachers/{teacher}/create-user', [TeacherController::class, 'createUserLogin']) ->name('teachers.create-user')->middleware('permission:create_teacher');
-
     Route::post('/teachers/{teacher}/assign-schedule', [TeacherController::class, 'assignSchedule']) ->name('teachers.assign-schedule')->middleware('permission:create_teacher');
     Route::post('/teachers/{id}/assign-subjects', [TeacherController::class, 'assignSubjects'])->name('teachers.assign-subjects')->middleware('permission:create_teacher');
     Route::resource('teachers', TeacherController::class)->middleware('permission:view_teacher');
@@ -18,9 +15,8 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/teachers/teaching-time/toggle', [TeacherTeachingTimeController::class, 'toggle'])->name('teachers.teaching-time.toggle')->middleware('permission:create_teacher');
 });
 
-
 Route::middleware('auth:sanctum')->get('/time-slots', function () {
-    return TimeSlot::with('shift:id,name_kh')
+    return TimeSlot::with('shift:id,name')
         ->select(
             'id',
             'session_day',

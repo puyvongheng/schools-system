@@ -53,13 +53,9 @@
                             </a-select>
                         </a-form-item>
                     </a-col>
-
-                    <!-- Buttons Row -->
-              
-
-
                      <a-col :xs="24" :sm="24" :md="12" :lg="4">
                         <a-form-item :label=" ' ' ">
+
                             <BtnCreate @click="openAddModal" title="Add Teacher" />
                         
                               <PdfExporter :pdfUrl="exportPdfUrl" class="w-full">
@@ -93,12 +89,8 @@
 
 
 
-        
         <div class="filters-info text-center" >
             <a-flex>  
-
-         
-
                   <a-flex-item >   
                     <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">មុខវិជ្ជា:</span>
 
@@ -110,8 +102,6 @@
 
                     {{ filters.position || '............' }}
                 </a-flex-item>
-
-
            </a-flex>
         </div> 
 

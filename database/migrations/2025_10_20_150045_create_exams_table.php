@@ -23,8 +23,6 @@ return new class extends Migration
             });
         }
 
-
-
         if (!Schema::hasTable('scores')) {
             Schema::create('scores', function (Blueprint $table) {
                 $table->id();

@@ -210,20 +210,12 @@ class DashboardSummaryController extends Controller
         ]);
     }
 
-
-
-
-
-
-
     public function cpuUsage()
     {
         return response()->json([
             'cpu'      => $this->sys->cpuUsage(),
         ]);
     }
-
-
 
     public function memoryUsage()
     {

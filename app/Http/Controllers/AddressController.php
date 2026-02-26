@@ -9,9 +9,10 @@ use Illuminate\Support\Facades\DB;
 use App\Models\Address;
 
 class AddressController extends Controller
-
 {
 
+
+    // globle edit  user inframtion adress dob and other adress 
 
     public function show($id)
     {
@@ -20,7 +21,6 @@ class AddressController extends Controller
             'address' => $address,
         ]);
     }
-
 
     public function update(Request $request, $id)
     {

@@ -2,17 +2,18 @@
 
 use Illuminate\Support\Facades\{Route,Auth};
 use Inertia\Inertia;
-use App\Http\Controllers\Dashboard\{DashboardStudentController,DashboardTeacherController,DashboardController};
+use App\Http\Controllers\Dashboard\{DashboardStudentController,DashboardTeacherController,DashboardController,DashboardParentController};
 
 
 Route::get('/dashboard/students', [DashboardStudentController::class, 'index'])->name('dashboard.students');
 Route::get('/dashboard/teachers', [DashboardTeacherController::class, 'index'])->middleware(['auth', 'role:Teacher'])->name('dashboard.teachers');
+Route::get('/dashboard/parents', [DashboardParentController::class, 'index'])->middleware(['auth', 'role:Parent'])->name('dashboard.parents');
 Route::get('/dashboard', [DashboardController::class, 'index'])->middleware(['auth', 'role:Admin|Accountant'])->name('dashboard');
 
 
-Route::get('/', function () {
 
-    if (!Auth::check()) {
+Route::get('/', function () {
+     if (!Auth::check()) {
         return Inertia::render('Welcome', [
             'canLogin'    => Route::has('login'),
             'canRegister' => Route::has('register'),
@@ -23,20 +24,32 @@ Route::get('/', function () {
                         ->get()
         ]);
     }
-    /** @var \App\Models\User $user */
+
     $user = Auth::user();
-    return match (true) {
-        method_exists($user, 'student') && $user->student()->exists() => redirect()->route('dashboard.students'),
-        method_exists($user, 'teacher') && $user->teacher()->exists() => redirect()->route('dashboard.teachers'),
-        method_exists($user, 'hasRole') && $user->hasRole('Admin') => redirect()->route('dashboard'),
-        method_exists($user, 'hasRole') && $user->hasRole('Accountant') => redirect('studentpayments'),
 
-        method_exists($user, 'hasRole') && $user->hasRole('Teacher') => redirect()->route('dashboard.teachers'),
-        default => redirect()->route('register.index'),
-    };
+    // បង្រួម Logic ឱ្យខ្លី និងឆែក Role ជាចម្បង
+    if ($user->hasRole('Admin')) {
+        return redirect()->route('dashboard');
+    }
+
+    if ($user->hasRole('Accountant')) {
+        return redirect('studentpayments');
+    }
+
+    if ($user->hasRole('Teacher')) {
+        return redirect()->route('dashboard.teachers');
+    }
+    
+    if ($user->hasRole('Student')) {
+        return redirect()->route('dashboard.students');
+    }
+
+    if ($user->hasRole('Parent')) {
+        return redirect()->route('dashboard.parents');
+    }
+
+    return redirect()->route('login'); // បើអត់មាន Role អ្វីទាំងអស់
 })->name('welcome');
-
-
 
 
 

@@ -143,7 +143,8 @@
                                 <a-table 
                                     :dataSource="billingRecords" 
                                     :columns="billColumns" 
-                                    class="ant-table-premium"
+                                    size="small"
+                                    :scroll="{ x: 'max-content' }"
                                     :pagination="{ pageSize: 10 }"
                                 >
                                     <template #bodyCell="{ column, record }">
@@ -172,11 +173,11 @@
                         <a-table 
                             :dataSource="logs" 
                             :columns="logColumns" 
-                            class="ant-table-premium mt-4"
                             :pagination="{ pageSize: 15 }"
-                        >
+                            size="small"
+:scroll="{ x: 'max-content' }"                        >
                             <template #headerCell="{ title }">
-                                <span class="font-moul" style="font-size: 13px;">{{ title }}</span>
+                             {{ title }}
                             </template>
                             <template #bodyCell="{ column, record }">
                                 <template v-if="column.key === 'student'">

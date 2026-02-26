@@ -1,101 +1,191 @@
 <template>
     <AuthenticatedLayout :showBottomNav="true">
+
+        <!-- ── Shop Header ── -->
+        <ShopHeader />
+
         <div class="order-detail-wrapper" :style="{ background: token.colorBgLayout }">
-            <!-- Background Orbs -->
             <div class="glow-orb orb-1"></div>
             <div class="glow-orb orb-2"></div>
 
+            <!-- ══ BREADCRUMB (desktop) ══ -->
+            <div class="od-breadcrumb" :style="{ background: isDarkMode ? 'rgba(15,23,42,0.85)' : '#fff', borderBottom: `1px solid ${token.colorBorderSecondary}` }">
+                <div class="od-breadcrumb-inner">
+                    <a-space size="12" align="center">
+                        <a-button size="small" @click="router.visit('/user/orders')" class="od-back-btn">
+                            <template #icon><LeftOutlined /></template>
+                            My Orders
+                        </a-button>
+                        <a-breadcrumb separator=">">
+                            <a-breadcrumb-item><a href="/shop"><ShopOutlined style="margin-right:4px" />Shop</a></a-breadcrumb-item>
+                            <a-breadcrumb-item><a href="/user/orders"><ShoppingOutlined style="margin-right:4px" />My Orders</a></a-breadcrumb-item>
+                            <a-breadcrumb-item>Order #{{ order.id }}</a-breadcrumb-item>
+                        </a-breadcrumb>
+                    </a-space>
+                </div>
+            </div>
+
             <div class="page-container pb-32">
-                <!-- Mobile-Style Top Header -->
-                <div class="mobile-header sticky-top" :style="{ background: isDarkMode ? 'rgba(30, 41, 59, 0.7)' : 'rgba(255, 255, 255, 0.7)', backdropFilter: 'blur(20px)', borderBottom: `1px solid ${token.colorBorderSecondary}` }">
+
+                <!-- ══ MOBILE HEADER ══ -->
+                <div class="mobile-header sticky-top"
+                    :style="{ background: isDarkMode ? 'rgba(30,41,59,0.8)' : 'rgba(255,255,255,0.9)', backdropFilter: 'blur(20px)', borderBottom: `1px solid ${token.colorBorderSecondary}` }">
                     <a-flex align="center" gap="small" class="px-3 py-2">
-                        <a-button type="text" shape="circle" @click="$inertia.visit('/user/Myorders')">
+                        <a-button type="text" shape="circle" @click="router.visit('/user/orders')">
                             <template #icon><LeftOutlined :style="{ fontSize: '20px', color: token.colorText }" /></template>
                         </a-button>
-                        <div class="header-title flex-1 text-center fw-bold" :style="{ fontSize: '18px', color: token.colorTextHeading }">
+                        <div class="flex-1 text-center fw-bold" :style="{ fontSize: '18px', color: token.colorTextHeading }">
                             Order Details
                         </div>
-                        <a-button type="text" shape="circle">
-                            <template #icon><EllipsisOutlined :style="{ fontSize: '20px', color: token.colorText }" /></template>
-                        </a-button>
+                        <a-dropdown placement="bottomRight">
+                            <a-button type="text" shape="circle">
+                                <template #icon><EllipsisOutlined :style="{ fontSize: '22px', color: token.colorText }" /></template>
+                            </a-button>
+                            <template #overlay>
+                                <a-menu>
+                                    <a-menu-item key="invoice" @click="downloadInvoice">
+                                        <FilePdfOutlined style="margin-right:8px" />Download Invoice
+                                    </a-menu-item>
+                                    <a-menu-item key="contact" @click="router.visit('/contact')">
+                                        <MessageOutlined style="margin-right:8px" />Contact Support
+                                    </a-menu-item>
+                                </a-menu>
+                            </template>
+                        </a-dropdown>
                     </a-flex>
                 </div>
 
-                <!-- 🚛 STATUS BANNER -->
-                <div 
-                    class="status-banner px-5 py-6 text-white"
+                <!-- ══ STATUS BANNER ══ -->
+                <div class="status-banner px-5 py-6 text-white"
                     :style="{ background: getStatusBackground(order.order_status?.key) }"
-                    data-aos="fade-down"
-                >
+                    data-aos="fade-down">
                     <a-flex align="center" justify="space-between">
                         <div>
-                            <div class="fw-bold fs-3">{{ order.order_status?.label }}</div>
-                            <div class="opacity-75 fs-12 mt-1">Order #{{ order.id }}</div>
-                            <div class="opacity-75 fs-12">{{ formatDate(order.created_at) }}</div>
+                            <div class="fw-bold" style="font-size:26px">{{ order.order_status?.label }}</div>
+                            <div class="opacity-75 mt-1" style="font-size:13px">Order #{{ order.id }}</div>
+                            <div class="opacity-75" style="font-size:13px">{{ formatDateFull(order.created_at) }}</div>
                         </div>
-                        <div class="status-icon">
-                            <component :is="getStatusIcon(order.order_status?.key)" style="font-size: 56px; opacity: 0.8;" />
+                        <div class="status-icon-wrap">
+                            <component :is="getStatusIcon(order.order_status?.key)" style="font-size:52px;opacity:0.85" />
                         </div>
                     </a-flex>
+
+                    <!-- Progress Steps inside banner -->
+                    <a-steps
+                        :current="statusStep"
+                        size="small"
+                        class="mt-4 banner-steps"
+                        :style="{ '--ant-steps-finish-color': 'rgba(255,255,255,0.9)' }"
+                    >
+                        <a-step title="Ordered" />
+                        <a-step title="Processing" />
+                        <a-step title="Shipped" />
+                        <a-step title="Delivered" />
+                    </a-steps>
                 </div>
 
                 <div class="order-detail-body px-3 mt-n4">
-                    <!-- 📦 TIMELINE / SHIPMENT -->
-                    <div v-if="order.shipments?.length" class="section glass-card p-4 mb-4 rounded-4 border" :style="{ background: isDarkMode ? 'rgba(30, 41, 59, 0.5)' : 'rgba(255, 255, 255, 0.8)', borderColor: token.colorBorderSecondary }" data-aos="fade-up">
-                        <div class="d-flex align-items-center gap-2 mb-4 fw-bold" :style="{ color: token.colorTextHeading }">
-                            <CarOutlined :style="{ color: token.colorPrimary }" /> Shipping Status
+
+                    <!-- ══ QUICK ACTIONS (top of body) ══ -->
+                    <div class="section glass-card p-3 mb-4 rounded-4 border" data-aos="fade-up"
+                        :style="{ background: isDarkMode ? 'rgba(30,41,59,0.5)' : '#fff', borderColor: token.colorBorderSecondary }">
+                        <a-flex gap="8" wrap="wrap" justify="center">
+                            <!-- ❤️ Like -->
+                            <a-tooltip :title="liked ? 'Remove from favourites' : 'Add to favourites'">
+                                <a-button shape="round" :type="liked ? 'primary' : 'default'" :danger="liked" @click="toggleLike" class="action-quick-btn">
+                                    <template #icon><HeartFilled v-if="liked" /><HeartOutlined v-else /></template>
+                                    {{ liked ? 'Liked' : 'Like' }}
+                                </a-button>
+                            </a-tooltip>
+                            <!-- ⭐ Rate (completed) -->
+                            <a-button
+                                v-if="order.order_status?.key?.toUpperCase() === 'COMPLETED'"
+                                shape="round"
+                                :style="{ borderColor: '#faad14', color: '#d48806' }"
+                                @click="rateModalOpen = true"
+                                class="action-quick-btn"
+                            >
+                                <template #icon><StarOutlined /></template>
+                                Rate Order
+                            </a-button>
+                            <!-- 📄 Invoice -->
+                            <a-button shape="round" @click="downloadInvoice" class="action-quick-btn">
+                                <template #icon><FilePdfOutlined /></template>
+                                Invoice
+                            </a-button>
+                            <!-- 💬 Contact -->
+                            <a-button shape="round" @click="router.visit('/contact')" class="action-quick-btn">
+                                <template #icon><MessageOutlined /></template>
+                                Support
+                            </a-button>
+                        </a-flex>
+                    </div>
+
+                    <!-- ══ SHIPMENT TIMELINE ══ -->
+                    <div v-if="order.shipments?.length"
+                        class="section glass-card p-4 mb-4 rounded-4 border" data-aos="fade-up"
+                        :style="{ background: isDarkMode ? 'rgba(30,41,59,0.5)' : '#fff', borderColor: token.colorBorderSecondary }">
+                        <div class="section-title" :style="{ color: token.colorTextHeading }">
+                            <CarOutlined :style="{ color: token.colorPrimary }" />
+                            Shipping Updates
                         </div>
                         <a-steps direction="vertical" size="small" :current="order.shipments[0].logs.length - 1">
-                            <a-step 
-                                v-for="log in order.shipments[0].logs.slice().reverse()" 
-                                :key="log.id"
+                            <a-step
+                                v-for="log in order.shipments[0].logs.slice().reverse()" :key="log.id"
                                 :title="log.shipping_status?.label"
                                 :description="formatDateFull(log.created_at)"
-                                :style="{ color: token.colorText }"
                             />
                         </a-steps>
                     </div>
 
-                    <!-- 📍 DELIVERY ADDRESS -->
-                    <div class="section glass-card p-4 mb-4 rounded-4 border" :style="{ background: isDarkMode ? 'rgba(30, 41, 59, 0.5)' : 'rgba(255, 255, 255, 0.8)', borderColor: token.colorBorderSecondary }" data-aos="fade-up">
-                        <div class="d-flex align-items-center gap-2 mb-3 fw-bold" :style="{ color: token.colorTextHeading }">
-                            <EnvironmentOutlined class="text-danger" /> Delivery Address
+                    <!-- ══ DELIVERY ADDRESS ══ -->
+                    <div class="section glass-card p-4 mb-4 rounded-4 border" data-aos="fade-up"
+                        :style="{ background: isDarkMode ? 'rgba(30,41,59,0.5)' : '#fff', borderColor: token.colorBorderSecondary }">
+                        <div class="section-title" :style="{ color: token.colorTextHeading }">
+                            <EnvironmentOutlined style="color:#ff4d4f" />
+                            Delivery Address
                         </div>
-                        <div v-if="order.shipping_address" class="address-details" style="font-size: 14px;">
+                        <div v-if="order.shipping_address" style="font-size:14px">
                             <div class="fw-bold" :style="{ color: token.colorText }">{{ order.shipping_address.name }}</div>
                             <div :style="{ color: token.colorTextSecondary }">{{ order.shipping_address.phone }}</div>
-                            <div :style="{ color: token.colorTextDescription, marginTop: '4px' }">
-                                {{ order.shipping_address.address_line1 }}, 
-                                {{ order.shipping_address.address_line2 ? order.shipping_address.address_line2 + ', ' : '' }}
+                            <div class="mt-1" :style="{ color: token.colorTextSecondary, lineHeight: '1.6' }">
+                                {{ order.shipping_address.address_line1 }}<span v-if="order.shipping_address.address_line2">, {{ order.shipping_address.address_line2 }}</span>,
                                 {{ order.shipping_address.city }}, {{ order.shipping_address.country }}
                             </div>
                         </div>
+                        <a-empty v-else description="No delivery address" />
                     </div>
 
-                    <!-- 🛒 ORDER ITEMS -->
-                    <div class="section glass-card p-4 mb-4 rounded-4 border" :style="{ background: isDarkMode ? 'rgba(30, 41, 59, 0.5)' : 'rgba(255, 255, 255, 0.8)', borderColor: token.colorBorderSecondary }" data-aos="fade-up">
-                        <div class="d-flex align-items-center gap-2 mb-4 fw-bold" :style="{ color: token.colorTextHeading }">
-                            <ShoppingOutlined :style="{ color: token.colorPrimary }" /> Ordered Items
+                    <!-- ══ ORDER ITEMS ══ -->
+                    <div class="section glass-card p-4 mb-4 rounded-4 border" data-aos="fade-up"
+                        :style="{ background: isDarkMode ? 'rgba(30,41,59,0.5)' : '#fff', borderColor: token.colorBorderSecondary }">
+                        <div class="section-title" :style="{ color: token.colorTextHeading }">
+                            <ShoppingOutlined :style="{ color: token.colorPrimary }" />
+                            Ordered Items
+                            <a-badge :count="order.items?.length" color="#1677ff" style="margin-left:6px" />
                         </div>
                         <div class="item-list">
-                            <div 
-                                v-for="item in order.items" 
-                                :key="item.id" 
-                                class="d-flex gap-3 mb-4 last-child-no-margin clickable premium-item-row"
-                                @click="$inertia.visit('/product/' + item.product_variant?.product?.slug)"
+                            <div
+                                v-for="item in order.items" :key="item.id"
+                                class="item-row d-flex gap-3 mb-4 last-child-no-margin"
+                                @click="goToProduct(item)"
                             >
-                                <div class="item-img rounded-3 border" :style="{ width: '70px', height: '70px', overflow: 'hidden', flexShrink: 0, borderColor: token.colorBorderSecondary }">
+                                <div class="item-img rounded-3 border flex-shrink-0"
+                                    :style="{ width:'72px', height:'72px', overflow:'hidden', borderColor: token.colorBorderSecondary }">
                                     <img :src="getItemImage(item)" class="w-100 h-100 object-fit-cover" />
                                 </div>
                                 <div class="item-info flex-1">
-                                    <div class="name fw-medium text-truncate-2" :style="{ fontSize: '15px', color: token.colorText }">{{ item.product_variant?.product?.name }}</div>
+                                    <div class="fw-medium text-truncate-2" :style="{ fontSize:'14px', color: token.colorText }">
+                                        {{ item.product_variant?.product?.name }}
+                                    </div>
                                     <div class="d-flex justify-content-between align-items-end mt-1">
-                                        <div style="font-size: 13px;">
-                                            <span v-if="item.product_variant?.variant_name" class="px-2 rounded-pill" :style="{ background: token.colorFillSecondary, color: token.colorTextSecondary }">{{ item.product_variant?.variant_name }}</span>
-                                        </div>
-                                        <div class="item-price">
-                                            <span class="fw-bold d-block text-end" :style="{ color: token.colorText }">${{ formatPrice(item.price) }}</span>
-                                            <span :style="{ fontSize: '12px', color: token.colorTextDescription }" class="d-block text-end">x{{ item.quantity }}</span>
+                                        <span v-if="item.product_variant?.variant_name" class="variant-chip"
+                                            :style="{ background: token.colorFillSecondary, color: token.colorTextSecondary }">
+                                            {{ item.product_variant.variant_name }}
+                                        </span>
+                                        <div class="text-end">
+                                            <div class="fw-bold" :style="{ color: '#ff4d4f' }">${{ formatPrice(item.price) }}</div>
+                                            <div style="font-size:12px" :style="{ color: token.colorTextSecondary }">×{{ item.quantity }}</div>
                                         </div>
                                     </div>
                                 </div>
@@ -103,32 +193,44 @@
                         </div>
                     </div>
 
-                    <!-- 💳 PAYMENT INFO -->
-                    <div class="section glass-card p-4 mb-4 rounded-4 border" :style="{ background: isDarkMode ? 'rgba(30, 41, 59, 0.5)' : 'rgba(255, 255, 255, 0.8)', borderColor: token.colorBorderSecondary }" data-aos="fade-up">
-                        <div class="d-flex align-items-center gap-2 mb-3 fw-bold" :style="{ color: token.colorTextHeading }">
-                            <CreditCardOutlined :style="{ color: token.colorPrimary }" /> Payment Method
+                    <!-- ══ PAYMENT ══ -->
+                    <div class="section glass-card p-4 mb-4 rounded-4 border" data-aos="fade-up"
+                        :style="{ background: isDarkMode ? 'rgba(30,41,59,0.5)' : '#fff', borderColor: token.colorBorderSecondary }">
+                        <div class="section-title" :style="{ color: token.colorTextHeading }">
+                            <CreditCardOutlined :style="{ color: token.colorPrimary }" />
+                            Payment Method
                         </div>
-                        <div class="payment-details d-flex align-items-center gap-3" style="font-size: 14px;">
-                            <div :style="{ background: token.colorFillSecondary, padding: '10px', borderRadius: '8px' }">
-                                <DollarOutlined v-if="order.payment?.payment_method_id === 1" class="text-success" style="font-size: 20px;" />
-                                <CheckOutlined v-else class="text-primary" style="font-size: 20px;" />
+                        <div class="d-flex align-items-center gap-3" style="font-size:14px">
+                            <div class="payment-icon-box" :style="{ background: token.colorFillSecondary }">
+                                <DollarOutlined style="font-size:20px;color:#52c41a" />
                             </div>
-                            <span :style="{ color: token.colorText, fontWeight: '500' }">{{ order.payment?.payment_method?.label || 'Cash' }}</span>
+                            <span class="fw-medium" :style="{ color: token.colorText }">
+                                {{ order.payment?.payment_method?.label || 'Cash on Delivery' }}
+                            </span>
+                            <a-tag v-if="order.payment?.paid_at" color="success" size="small">Paid</a-tag>
+                            <a-tag v-else color="warning" size="small">Pending</a-tag>
                         </div>
                     </div>
 
-                    <!-- 🧾 ORDER BILL -->
-                    <div class="section glass-card p-4 mb-4 rounded-4 border" :style="{ background: isDarkMode ? 'rgba(30, 41, 59, 0.5)' : 'rgba(255, 255, 255, 0.8)', borderColor: token.colorBorderSecondary }" data-aos="fade-up">
+                    <!-- ══ BILL SUMMARY ══ -->
+                    <div class="section glass-card p-4 mb-4 rounded-4 border" data-aos="fade-up"
+                        :style="{ background: isDarkMode ? 'rgba(30,41,59,0.5)' : '#fff', borderColor: token.colorBorderSecondary }">
+                        <div class="section-title" :style="{ color: token.colorTextHeading }">
+                            <FileTextOutlined :style="{ color: token.colorPrimary }" />
+                            Bill Summary
+                        </div>
                         <div class="d-flex flex-column gap-3">
                             <div class="d-flex justify-content-between" :style="{ color: token.colorTextSecondary }">
-                                <span>Order Time</span>
+                                <span>Order Date</span>
                                 <span :style="{ color: token.colorText }">{{ formatDateFull(order.created_at) }}</span>
                             </div>
                             <div class="d-flex justify-content-between" :style="{ color: token.colorTextSecondary }">
-                                <span>Payment Time</span>
-                                <span :style="{ color: token.colorText }">{{ order.payment?.paid_at ? formatDateFull(order.payment.paid_at) : '-' }}</span>
+                                <span>Payment Date</span>
+                                <span :style="{ color: token.colorText }">
+                                    {{ order.payment?.paid_at ? formatDateFull(order.payment.paid_at) : '—' }}
+                                </span>
                             </div>
-                            <a-divider :style="{ margin: '8px 0', borderColor: token.colorBorderSecondary }" />
+                            <a-divider :style="{ margin: '4px 0', borderColor: token.colorBorderSecondary }" />
                             <div class="d-flex justify-content-between" :style="{ color: token.colorTextSecondary }">
                                 <span>Subtotal</span>
                                 <span :style="{ color: token.colorText }">${{ formatPrice(order.subtotal) }}</span>
@@ -137,196 +239,350 @@
                                 <span>Shipping Fee</span>
                                 <span :style="{ color: token.colorText }">${{ formatPrice(order.shipping_fee) }}</span>
                             </div>
-                            <div class="d-flex justify-content-between align-items-center mt-2">
-                                <span class="fw-bold" :style="{ color: token.colorTextHeading, fontSize: '15px' }">Total Payment</span>
-                                <span class="fw-bold" :style="{ color: '#ff4d4f', fontSize: '22px' }">${{ formatPrice(order.grand_total) }}</span>
+                            <a-divider :style="{ margin: '4px 0', borderColor: token.colorBorderSecondary }" />
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="fw-bold" :style="{ color: token.colorTextHeading, fontSize:'15px' }">Total</span>
+                                <span class="fw-bold" :style="{ color: '#ff4d4f', fontSize:'22px' }">${{ formatPrice(order.grand_total) }}</span>
                             </div>
                         </div>
                     </div>
+
                 </div>
 
-                <!-- 🔘 ACTION BUTTONS -->
-                <div 
-                    class="fixed-bottom-actions border-top d-flex gap-3 justify-content-end px-4"
-                    :style="{ background: isDarkMode ? 'rgba(15, 23, 42, 0.8)' : 'rgba(255, 255, 255, 0.8)', backdropFilter: 'blur(20px)', borderTopColor: token.colorBorderSecondary }"
-                >
-                    <a-button shape="round" size="large" @click="$inertia.visit('/customer-care/contact-us')" :style="{ background: 'transparent', borderColor: token.colorBorder }">Contact Us</a-button>
-                    <a-button v-if="order.order_status?.key === 'PENDING'" type="primary" danger shape="round" size="large" class="premium-action-btn">Pay Now</a-button>
-                    <a-button v-else-if="order.order_status?.key === 'COMPLETED'" type="primary" shape="round" size="large" class="premium-action-btn">Buy Again</a-button>
+                <!-- ══ FIXED BOTTOM ACTIONS ══ -->
+                <div class="fixed-bottom-actions border-top"
+                    :style="{ background: isDarkMode ? 'rgba(15,23,42,0.85)' : 'rgba(255,255,255,0.9)', backdropFilter: 'blur(20px)', borderTopColor: token.colorBorderSecondary }">
+                    <a-flex gap="10" align="center" justify="flex-end" class="h-100 px-4">
+                        <a-button shape="round" size="large" @click="router.visit('/contact')"
+                            :style="{ background: 'transparent', borderColor: token.colorBorder }">
+                            <template #icon><MessageOutlined /></template>
+                            Support
+                        </a-button>
+                        <a-button
+                            v-if="order.order_status?.key?.toUpperCase() === 'PENDING'"
+                            type="primary" danger shape="round" size="large" class="premium-action-btn"
+                            @click="router.visit(`/checkout/pay/${order.id}`)">
+                            <template #icon><CreditCardOutlined /></template>
+                            Pay Now
+                        </a-button>
+                        <a-button
+                            v-else-if="order.order_status?.key?.toUpperCase() === 'COMPLETED'"
+                            type="primary" shape="round" size="large" class="premium-action-btn"
+                            @click="buyAgain">
+                            <template #icon><ShoppingCartOutlined /></template>
+                            Buy Again
+                        </a-button>
+                    </a-flex>
                 </div>
             </div>
         </div>
+
+        <!-- ══ RATE MODAL ══ -->
+        <a-modal v-model:open="rateModalOpen" title="Rate Your Order" :footer="null" centered width="440px">
+            <div class="rate-modal-body">
+                <div class="text-center mb-4">
+                    <div :style="{ color: token.colorTextSecondary, fontSize:'13px' }">Order #{{ order.id }}</div>
+                    <div class="fw-bold mt-1" :style="{ color: token.colorTextHeading }">How was your experience?</div>
+                </div>
+                <div v-for="(item, i) in (order.items ?? []).slice(0, 3)" :key="i" class="rate-item mb-3">
+                    <div class="d-flex gap-3 align-items-center">
+                        <img :src="getItemImage(item)" class="rate-item-img rounded-3" />
+                        <div class="flex-1">
+                            <div class="fw-medium text-truncate-2" :style="{ fontSize:'13px', color: token.colorText }">
+                                {{ item.product_variant?.product?.name }}
+                            </div>
+                            <a-rate v-model:value="ratings[i]" allow-half style="font-size:20px;margin-top:4px" />
+                        </div>
+                    </div>
+                </div>
+                <a-textarea v-model:value="ratingComment" placeholder="Share your experience (optional)..." :rows="3" class="mt-3" style="border-radius:8px" />
+                <a-button type="primary" danger block size="large" shape="round" class="mt-4" @click="submitRating" :loading="submittingRating">
+                    <template #icon><StarFilled /></template>
+                    Submit Review
+                </a-button>
+            </div>
+        </a-modal>
+
     </AuthenticatedLayout>
 </template>
 
 <script setup>
-    import AuthenticatedLayout from '@/Pages/Ecommerce/layout/Index.vue'
-    import { 
-        LeftOutlined, EllipsisOutlined, EnvironmentOutlined,
-        ShoppingOutlined, CreditCardOutlined, CarOutlined,
-        ClockCircleOutlined, CheckCircleOutlined, SyncOutlined,
-        CloseCircleOutlined, DollarOutlined, CheckOutlined
-    } from '@ant-design/icons-vue';
-    import { ref, onMounted } from 'vue';
-    import { theme } from 'ant-design-vue';
-    import { isDarkMode } from '@/theme/store/theme'
-    import AOS from 'aos'
-    import 'aos/dist/aos.css'
+import AuthenticatedLayout from '@/Pages/Ecommerce/layout/Index.vue'
+import ShopHeader from '@/Pages/Ecommerce/layout/ShopHeader.vue'
+import { ref, computed, onMounted } from 'vue'
+import { theme, message } from 'ant-design-vue'
+import { router } from '@inertiajs/vue3'
+import axios from 'axios'
+import {
+    LeftOutlined, EllipsisOutlined, EnvironmentOutlined,
+    ShoppingOutlined, ShoppingCartOutlined, CreditCardOutlined, CarOutlined,
+    ClockCircleOutlined, CheckCircleOutlined, SyncOutlined, CloseCircleOutlined,
+    DollarOutlined, ShopOutlined, HeartOutlined, HeartFilled,
+    StarOutlined, StarFilled, FilePdfOutlined, MessageOutlined, FileTextOutlined
+} from '@ant-design/icons-vue'
+import { isDarkMode } from '@/theme/store/theme'
+import AOS from 'aos'
+import 'aos/dist/aos.css'
 
-    const { useToken } = theme;
-    const { token } = useToken();
+const { useToken } = theme
+const { token } = useToken()
 
-    const props = defineProps({
-        order: { type: Object, required: true }
-    });
+const props = defineProps({
+    order: { type: Object, required: true }
+})
 
-    onMounted(() => {
-        AOS.init({ duration: 800, once: true });
-    });
+onMounted(() => AOS.init({ duration: 700, once: true }))
 
-    const formatDate = (date) => {
-        if (!date) return '';
-        return new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-    };
+// ── Like ─────────────────────────────────────────────────────────
+const liked = ref(false)
+const toggleLike = () => {
+    liked.value = !liked.value
+    message.success(liked.value ? 'Added to favourites ❤️' : 'Removed from favourites')
+}
 
-    const formatDateFull = (date) => {
-        if (!date) return '';
-        return new Date(date).toLocaleString('en-US', { 
-            month: 'short', day: 'numeric', year: 'numeric',
-            hour: '2-digit', minute: '2-digit'
-        });
-    };
+// ── Rate Modal ────────────────────────────────────────────────────
+const rateModalOpen    = ref(false)
+const ratings          = ref(Array(3).fill(5))
+const ratingComment    = ref('')
+const submittingRating = ref(false)
 
-    const formatPrice = (value) => {
-        if (value === null || value === undefined) return '0.00';
-        const num = typeof value === 'string' ? parseFloat(value) : value;
-        return isNaN(num) ? '0.00' : num.toFixed(2);
-    };
+const submitRating = async () => {
+    submittingRating.value = true
+    try {
+        await axios.post('/reviews', {
+            order_id: props.order.id,
+            comment:  ratingComment.value,
+            ratings:  ratings.value,
+        })
+        message.success('Thank you for your review! ⭐')
+        rateModalOpen.value = false
+    } catch {
+        message.error('Failed to submit review.')
+    } finally {
+        submittingRating.value = false
+    }
+}
 
-    const getItemImage = (item) => {
-        const path = item.product_variant?.images?.[0]?.image_path || item.product_variant?.product?.image;
-        if (!path) return '/images/placeholder.png';
-        return path.startsWith('http') ? path : `/storage/${path}`;
-    };
+// ── Invoice ───────────────────────────────────────────────────────
+const downloadInvoice = () => {
+    window.open(`/orders/${props.order.id}/invoice`, '_blank')
+}
 
-    const getStatusBackground = (key) => {
-        switch (key?.toUpperCase()) {
-            case 'PENDING': return 'linear-gradient(135deg, #ff7875 0%, #ff4d4f 100%)';
-            case 'PROCESSING': return 'linear-gradient(135deg, #69c0ff 0%, #1890ff 100%)';
-            case 'SHIPPED': return 'linear-gradient(135deg, #ffd666 0%, #faad14 100%)';
-            case 'COMPLETED': return 'linear-gradient(135deg, #95de64 0%, #52c41a 100%)';
-            default: return 'linear-gradient(135deg, #bfbfbf 0%, #8c8c8c 100%)';
-        }
-    };
+// ── Buy again ─────────────────────────────────────────────────────
+const buyAgain = async () => {
+    try {
+        await axios.post('/cart/bulk-add', {
+            items: props.order.items.map(i => ({
+                variant_id: i.product_variant_id,
+                qty: i.quantity
+            }))
+        })
+        message.success('Items added to cart!')
+        router.visit('/cart')
+    } catch {
+        message.error('Could not add items to cart.')
+    }
+}
 
-    const getStatusIcon = (key) => {
-        switch (key?.toUpperCase()) {
-            case 'PENDING': return ClockCircleOutlined;
-            case 'PROCESSING': return SyncOutlined;
-            case 'SHIPPED': return CarOutlined;
-            case 'COMPLETED': return CheckCircleOutlined;
-            default: return CloseCircleOutlined;
-        }
-    };
+// ── Status progress step ──────────────────────────────────────────
+const statusStep = computed(() => {
+    const key = props.order.order_status?.key?.toUpperCase()
+    return { PENDING: 0, PROCESSING: 1, SHIPPED: 2, COMPLETED: 3 }[key] ?? 0
+})
+
+// ── Helpers ───────────────────────────────────────────────────────
+const formatDateFull = (date) => {
+    if (!date) return '—'
+    return new Date(date).toLocaleString('en-US', {
+        month: 'short', day: 'numeric', year: 'numeric',
+        hour: '2-digit', minute: '2-digit'
+    })
+}
+
+const formatPrice = (value) => {
+    if (value == null) return '0.00'
+    return parseFloat(value).toFixed(2)
+}
+
+const getItemImage = (item) => {
+    const path = item.product_variant?.images?.[0]?.image_path || item.product_variant?.product?.image
+    if (!path) return '/images/placeholder.png'
+    return path.startsWith('http') ? path : `/storage/${path}`
+}
+
+const goToProduct = (item) => {
+    const slug = item.product_variant?.product?.slug
+    if (slug) router.visit(`/product/${slug}`)
+}
+
+const getStatusBackground = (key) => {
+    const map = {
+        PENDING:    'linear-gradient(135deg,#ff7875,#ff4d4f)',
+        PROCESSING: 'linear-gradient(135deg,#69c0ff,#1677ff)',
+        SHIPPED:    'linear-gradient(135deg,#ffd666,#faad14)',
+        COMPLETED:  'linear-gradient(135deg,#95de64,#52c41a)',
+    }
+    return map[key?.toUpperCase()] ?? 'linear-gradient(135deg,#d9d9d9,#8c8c8c)'
+}
+
+const getStatusIcon = (key) => {
+    const map = {
+        PENDING:    ClockCircleOutlined,
+        PROCESSING: SyncOutlined,
+        SHIPPED:    CarOutlined,
+        COMPLETED:  CheckCircleOutlined,
+    }
+    return map[key?.toUpperCase()] ?? CloseCircleOutlined
+}
 </script>
 
 <style scoped>
-    .order-detail-wrapper {
-        min-height: 100vh;
-        position: relative;
-        overflow: hidden;
-    }
+/* ══ Wrapper ═══════════════════════════════════════════ */
+.order-detail-wrapper {
+    min-height: 100vh;
+    position: relative;
+    overflow: hidden;
+}
+.glow-orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(120px);
+    z-index: 0;
+    opacity: 0.12;
+    pointer-events: none;
+}
+.orb-1 { width: 500px; height: 500px; background: v-bind('token.colorPrimary'); top: -100px; right: -100px; }
+.orb-2 { width: 600px; height: 600px; background: #ff4d4f; bottom: -150px; left: -150px; }
 
-    .glow-orb {
-        position: absolute;
-        border-radius: 50%;
-        filter: blur(120px);
-        z-index: 0;
-        opacity: 0.15;
-        pointer-events: none;
-    }
-    .orb-1 { width: 500px; height: 500px; background: v-bind('token.colorPrimary'); top: -100px; right: -100px; }
-    .orb-2 { width: 600px; height: 600px; background: #FF3E3E; bottom: -150px; left: -150px; }
+/* ══ Breadcrumb ════════════════════════════════════════ */
+.od-breadcrumb { padding: 10px 0; }
+.od-breadcrumb-inner {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+}
+.od-back-btn { font-weight: 600; }
 
-    .page-container {
-        max-width: 800px;
-        margin: 0 auto;
-        min-height: 100vh;
-        position: relative;
-        z-index: 1;
-    }
+/* ══ Mobile header ════════════════════════════════════ */
+.mobile-header { display: none; }
+.sticky-top { position: sticky; top: 0; z-index: 1001; }
 
-    .sticky-top {
-        position: sticky;
-        top: 0;
-        z-index: 1001;
-    }
+/* ══ Container ════════════════════════════════════════ */
+.page-container {
+    max-width: 800px;
+    margin: 0 auto;
+    min-height: 100vh;
+    position: relative;
+    z-index: 1;
+}
 
-    .status-banner {
-        border-bottom-left-radius: 30px;
-        border-bottom-right-radius: 30px;
-        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-    }
+/* ══ Status Banner ════════════════════════════════════ */
+.status-banner {
+    border-bottom-left-radius: 28px;
+    border-bottom-right-radius: 28px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+}
+.status-icon-wrap { flex-shrink: 0; }
 
-    .mt-n4 { margin-top: -1.5rem !important; }
+/* Banner steps override */
+.banner-steps :deep(.ant-steps-item-title) { color: rgba(255,255,255,0.9) !important; font-size: 12px !important; }
+.banner-steps :deep(.ant-steps-item-process .ant-steps-item-icon) { background: rgba(255,255,255,0.3) !important; border-color: #fff !important; }
+.banner-steps :deep(.ant-steps-item-finish .ant-steps-item-icon) { background: rgba(255,255,255,0.2) !important; border-color: rgba(255,255,255,0.6) !important; }
+.banner-steps :deep(.ant-steps-item-finish .anticon) { color: #fff !important; }
+.banner-steps :deep(.ant-steps-item-tail::after) { background: rgba(255,255,255,0.4) !important; }
 
-    .glass-card {
-        backdrop-filter: blur(20px);
-        box-shadow: 0 4px 20px rgba(0,0,0,0.05);
-    }
+/* ══ Body ═════════════════════════════════════════════ */
+.mt-n4 { margin-top: -1.5rem !important; }
+.order-detail-body {}
 
-    .fs-12 { font-size: 12px; }
-    .last-child-no-margin:last-child { margin-bottom: 0 !important; }
-    
-    .text-truncate-2 {
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-    }
+/* ══ Quick action bar ═════════════════════════════════ */
+.action-quick-btn { font-weight: 600; }
 
-    .clickable { cursor: pointer; }
-    
-    .premium-item-row {
-        transition: all 0.3s;
-    }
-    .premium-item-row:hover {
-        transform: translateX(5px);
-    }
+/* ══ Section cards ════════════════════════════════════ */
+.glass-card {
+    backdrop-filter: blur(20px);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+}
+.section-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 15px;
+    margin-bottom: 16px;
+}
 
-    .fixed-bottom-actions {
-        position: fixed;
-        bottom: 0;
-        left: 50%;
-        transform: translateX(-50%);
-        width: 100%;
-        max-width: 800px;
-        height: 85px;
-        align-items: center;
-        z-index: 1000;
-        box-shadow: 0 -10px 30px rgba(0,0,0,0.05);
-    }
+/* ══ Items ════════════════════════════════════════════ */
+.item-row {
+    cursor: pointer;
+    transition: transform 0.2s;
+}
+.item-row:hover { transform: translateX(4px); }
 
-    .premium-action-btn {
-        box-shadow: 0 8px 16px rgba(22, 119, 255, 0.2);
-        min-width: 140px;
-        font-weight: 700;
-    }
+.variant-chip {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 100px;
+}
+.last-child-no-margin:last-child { margin-bottom: 0 !important; }
+.text-truncate-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
 
-    @media (max-width: 768px) {
-        .page-container, .fixed-bottom-actions {
-            max-width: 100%;
-        }
-    }
+/* ══ Payment icon ═════════════════════════════════════ */
+.payment-icon-box {
+    width: 42px; height: 42px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+}
 
-    :deep(.ant-steps-item-title) {
-        font-size: 14px !important;
-        font-weight: 600 !important;
-        color: v-bind('token.colorText') !important;
-    }
-    :deep(.ant-steps-item-description) {
-        font-size: 12px !important;
-        color: v-bind('token.colorTextSecondary') !important;
-    }
+/* ══ Fixed bottom bar ═════════════════════════════════ */
+.fixed-bottom-actions {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 800px;
+    height: 80px;
+    z-index: 1000;
+    box-shadow: 0 -8px 24px rgba(0,0,0,0.08);
+}
+.premium-action-btn {
+    min-width: 140px;
+    font-weight: 700;
+    box-shadow: 0 8px 20px rgba(22,119,255,0.2);
+}
+
+/* ══ Rate Modal ═══════════════════════════════════════ */
+.rate-item-img {
+    width: 56px; height: 56px;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+/* ══ Steps deep ═══════════════════════════════════════ */
+:deep(.ant-steps-item-title) {
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    color: v-bind('token.colorText') !important;
+}
+:deep(.ant-steps-item-description) {
+    font-size: 11px !important;
+    color: v-bind('token.colorTextSecondary') !important;
+}
+
+/* ══ RESPONSIVE ══════════════════════════════════════ */
+@media (max-width: 768px) {
+    .od-breadcrumb { display: none; }
+    .mobile-header { display: block !important; }
+    .page-container, .fixed-bottom-actions { max-width: 100%; }
+}
 </style>

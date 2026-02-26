@@ -1,7 +1,7 @@
 <?php
 
 use Inertia\Inertia;
-
+use App\Http\Controllers\Educational\PublicEducationalController;
 
 
 
@@ -13,8 +13,8 @@ Route::get('/privacy-policy', fn() => Inertia::render('Public/Privacy'))->name('
 
 
 // Public Educational Explorer
-Route::get('/majors-explorer', [\App\Http\Controllers\Educational\PublicEducationalController::class, 'majors'])->name('public.majors');
-Route::get('/teachers-explorer', [\App\Http\Controllers\Educational\PublicEducationalController::class, 'teachers'])->name('public.teachers');
+Route::get('/majors-explorer', [PublicEducationalController::class, 'majors'])->name('public.majors');
+Route::get('/teachers-explorer', [PublicEducationalController::class, 'teachers'])->name('public.teachers');
 
 
 

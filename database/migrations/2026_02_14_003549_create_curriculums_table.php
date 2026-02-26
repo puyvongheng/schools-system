@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Run the migrations.
+     * ​ file migration នេះគឺសម្រាប់បង្កើតតារាងទាក់ទងនឹង curriculum គ្រប់គ្រងកម្មវិធីសិក្សា
      */
     public function up(): void
     {
@@ -76,9 +76,7 @@ return new class extends Migration
 
     }
 
-    /**
-     * Reverse the migrations.
-     */
+
     public function down(): void
     {
         Schema::dropIfExists('curriculums');

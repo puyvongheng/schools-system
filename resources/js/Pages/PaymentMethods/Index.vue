@@ -59,7 +59,7 @@
                     <a-space>
                         <BtnEdit @click="openEdit(record)" />
 
-                        <a-popconfirm title="Delete this payment method?" ok-text="Yes" cancel-text="No"
+                        <a-popconfirm title="Delete this payment method?"
                             @confirm="deleteItem(record.id)">
                             <BtnDelete />
                         </a-popconfirm>
@@ -70,7 +70,7 @@
 
         <!-- MODAL -->
         <a-modal :title="isEdit ? 'Edit Payment Method' : 'Create Payment Method'" v-model:open="modalOpen"
-            @ok="handleSubmit" ok-text="Save" :confirmLoading="form.processing">
+            @ok="handleSubmit" :confirmLoading="form.processing">
             <a-form layout="vertical">
                 <a-row>
                     <a-col  :lg="24">
@@ -126,17 +126,14 @@
 
          <a-col :lg="12">
                 <a-form-item label="Status">
-                    <a-select v-model:value="form.status">
-                        <a-select-option value="active">Active</a-select-option>
-                        <a-select-option value="inactive">Inactive</a-select-option>
-                    </a-select>
+               
 <!-- 
                              <a-switch  v-model:checked="form.status === 'active'"
                        /> -->
                       
                                       
                     <a-switch v-model:checked="form.status" checked-children="ប្រើ"
-                                un-checked-children="ផុត" />
+                           class="square-switch"    un-checked-children="ផុត" />
 
 
 
@@ -144,12 +141,23 @@
                 </a-col>
                 </a-row>
 
-                <pre>{{ form }}</pre>
 
             </a-form>
         </a-modal>
     </AuthenticatedLayout>
 </template>
+<style scoped>
+/* ធ្វើឱ្យតួ Switch ខាងក្រៅទៅជាការ៉េ */
+:deep(.ant-switch) {
+    border-radius: 0px !important; /* ដូរទៅ 0px បើចង់បានការ៉េកែង ៩០ ដឺក្រេ */
+}
+
+/* ធ្វើឱ្យកូនប៊ូតុងពណ៌សខាងក្នុងទៅជាការ៉េដូចគ្នា */
+:deep(.ant-switch .ant-switch-handle::before) {
+    border-radius: 0px !important;
+    
+}
+</style>
 
 <script setup>
     import { ref } from 'vue'

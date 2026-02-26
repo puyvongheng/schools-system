@@ -60,7 +60,6 @@ class AcademicYear extends Model
             self::clearCache($academicYear->id);
         });
     }
-
     public static function clearCache(int $id): void
     {
         Cache::forget("academic_year_{$id}");

@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Run the migrations.
+     * ការបង្កើតតារាង subscription system​ សម្រាប់​ subscription shop
      */
     public function up(): void
     {
@@ -22,10 +22,7 @@ return new class extends Migration
 
     Schema::create('subscription_plans', function (Blueprint $table) {
         $table->id();
-        $table->foreignId('service_id')
-              ->constrained('services')
-              ->onDelete('cascade');
-
+        $table->foreignId('service_id')->constrained('services')->onDelete('cascade');
         $table->string('plan_name', 100);
         $table->decimal('price', 10, 2);
         $table->enum('billing_cycle', ['monthly', 'yearly', 'lifetime']);
@@ -45,9 +42,6 @@ return new class extends Migration
     });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('services');

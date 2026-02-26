@@ -28,6 +28,7 @@ Route::get('/students/create', [StudentController::class, 'create'])->name('stud
 Route::get('/students/{student}/edit', [StudentController::class, 'edit'])->name('students.edit')->middleware('permission:edit_student');
 Route::resource('students', StudentController::class)->middleware('permission:view_student');
 Route::post('/students/{id}/verify-status', [StudentController::class, 'updateVerificationStatus'])->middleware('permission:edit_student');
+Route::post('/students/parents/{user_information_id}/create-user', [StudentController::class, 'createParentUser'])->middleware('permission:edit_student');
 Route::get('/students/{id}/json', [StudentController::class, 'showJson']);
 Route::get('/students_show', [StudentController::class, 'show'])->middleware('permission:view_student');
 

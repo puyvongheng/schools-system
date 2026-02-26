@@ -325,7 +325,7 @@ const selectedNames = computed(() => ({
     shift_name: findNameById(
         shifts.value,
         filter.shift_id,
-        'name_kh'
+        'name'
     ),
 
     teacher_name: findNameById(
@@ -447,7 +447,7 @@ const selectedNames = computed(() => ({
                             <a-select placeholder="Shift" v-model:value="filter.shift_id" allow-clear
                                 >
                                 <a-select-option v-for="s in shifts" :key="s.id" :value="s.id">
-                                    {{ s.name_kh }}
+                                    {{ s.name }}
                                 </a-select-option>
                             </a-select>
                         </a-form-item>

@@ -16,7 +16,6 @@ class Curriculum extends Model
         'academic_year_id',
         'shift_id',
         'year_level',
-        // 'semester',
         'semester_id',
         'name',
         'is_active',

@@ -70,7 +70,6 @@
   import GoBack from './goBack.vue'
   import hader from './Sidebar_hader.vue'
   import Nav from './nav.vue'
-  import Nav_buttom from './nav_buttom.vue'
 
 
 
@@ -132,8 +131,7 @@
 
 
 
-
-
+import { MenuUnfoldOutlined, MenuFoldOutlined } from '@ant-design/icons-vue';
 </script>
 
 <template>
@@ -166,17 +164,25 @@
 
         </div> -->
 
+          <div class=" p-3" @click="toggleCollapsed">
+ <MenuUnfoldOutlined v-if="collapsed" style="font-size: 20px;" />
+  <MenuFoldOutlined v-else style="font-size: 20px;" />
+  <span v-if="!collapsed" class="ml-2 text-sm"></span>
+          </div>
+
+          
 
         <div class="menu-container custom-scrollbar">
           <Menu />
         </div>
        <!-- Bottom Toggle Button -->
         <div class="sider-footer">
-          <div class="collapse-trigger" @click="toggleCollapsed">
+          <!-- <div class="collapse-trigger" @click="toggleCollapsed">
             <span v-if="collapsed" v-html="icons.menuUnfold"></span>
             <span v-else v-html="icons.menuFold"></span>
             <span v-if="!collapsed" class="ml-2 text-sm"></span>
-          </div>
+          </div> -->
+          
        </div>
     </a-layout-sider>
 
@@ -236,7 +242,6 @@
        </a-layout-content>
 
       <!-- Mobile Bottom Nav -->
-        <Nav_buttom v-if="isMobile && props.nav_buttom_phone" class="glass-bottom-nav" />
 
     </a-layout>
     </a-layout>

@@ -12,9 +12,7 @@ use Illuminate\Http\Request;
 
 class PublicEducationalController extends Controller
 {
-    /**
-     * Display all majors grouped by Faculty and Department.
-     */
+   
     public function majors()
     {
         $faculties = Faculty::with(['departments.majors'])->get();
@@ -24,25 +22,16 @@ class PublicEducationalController extends Controller
         ]);
     }
 
-    /**
-     * Display teachers in a tree-like or hierarchical grid.
-     */
     public function teachers()
     {
-        $teachers = Teacher::with(['userInformation', 'subjects'])
-            ->get()
-            ->groupBy('position');
-
-        // Hierarchy mapping (Principal -> Vice Principal -> Head of Dept -> Teacher)
+        $teachers = Teacher::with(['userInformation', 'subjects']) ->get()->groupBy('position');
         $hierarchyOrder = ['principal', 'vice_principal', 'head_of_department', 'teacher'];
-        
         $groupedTeachers = [];
         foreach ($hierarchyOrder as $pos) {
             if (isset($teachers[$pos])) {
                 $groupedTeachers[$pos] = $teachers[$pos];
             }
         }
-
         return Inertia::render('Public/Educational/Teachers', [
             'groupedTeachers' => $groupedTeachers
         ]);

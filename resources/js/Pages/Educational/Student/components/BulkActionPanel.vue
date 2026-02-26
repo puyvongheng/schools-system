@@ -9,13 +9,11 @@
 <script setup>
     import { ref } from 'vue'
     import axios from 'axios'
-
     const props = defineProps({
         selectedRowKeys: Array,
     })
-
+    
     const emit = defineEmits(['enrollCompleted'])
-
     const handleBulkEnroll = async () => {
         if (!props.selectedRowKeys.length) return
         try {

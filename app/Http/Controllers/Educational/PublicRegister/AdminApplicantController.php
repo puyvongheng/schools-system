@@ -70,7 +70,7 @@ class AdminApplicantController extends Controller
             'majorDegreeLevel:id,major_id,degree_level_id',
             'majorDegreeLevel.major:id,name',
             'majorDegreeLevel.degreeLevel:id,name',
-            'shift:id,name_en',
+            'shift:id,name',
             'user:id,email',
         ]);
 
@@ -88,7 +88,7 @@ class AdminApplicantController extends Controller
             'academicYears' => AcademicYear::orderBy('name')->get(['id', 'name', 'generations']),
             'majors'        => Major::orderBy('name')->get(['id', 'name']),
             'degreeLevels'  => DegreeLevel::orderBy('name')->get(['id', 'name']),
-            'shifts'        => StudyShift::orderBy('name_en')->get(['id', 'name_kh as name']),
+            'shifts'        => StudyShift::orderBy('name')->get(['id', 'name']),
         ];
 
         return Inertia::render('Educational/Admin/ApplicantList', [
@@ -274,25 +274,51 @@ class AdminApplicantController extends Controller
 
                         // Dad
                         if ($applicant->details->father_first_name) {
-                            $dadInfo = UserInformation::updateOrCreate([
-                                'first_name' => $applicant->details->father_first_name,
-                                'last_name'  => $applicant->details->father_last_name,
-                                'profession' => $applicant->job,
-                                'phone'      => $applicant->details->father_phone,
-                                'gender'     => 'male',
-                            ]);
+                            $query = UserInformation::where('gender', 'male');
+                            
+                            if (!empty($applicant->details->father_phone)) {
+                                $query->where('phone', $applicant->details->father_phone);
+                            } else {
+                                $query->where('first_name', $applicant->details->father_first_name)
+                                      ->where('last_name', $applicant->details->father_last_name);
+                            }
+                            
+                            $dadInfo = $query->first();
+
+                            if (!$dadInfo) {
+                                $dadInfo = UserInformation::create([
+                                    'first_name' => $applicant->details->father_first_name,
+                                    'last_name'  => $applicant->details->father_last_name,
+                                    'profession' => $applicant->details->father_job ?? null,
+                                    'phone'      => $applicant->details->father_phone,
+                                    'gender'     => 'male',
+                                ]);
+                            }
                             $userInfo->update(['dad_user_information_id' => $dadInfo->id]);
                         }
 
                         // Mom
                         if ($applicant->details->mother_first_name) {
-                            $momInfo = UserInformation::updateOrCreate([
-                                'first_name' => $applicant->details->mother_first_name,
-                                'last_name'  => $applicant->details->mother_last_name,
-                                'profession' => $applicant->mother_job,
-                                'phone'      => $applicant->details->mother_phone,
-                                'gender'     => 'female',
-                            ]);
+                            $query = UserInformation::where('gender', 'female');
+                            
+                            if (!empty($applicant->details->mother_phone)) {
+                                $query->where('phone', $applicant->details->mother_phone);
+                            } else {
+                                $query->where('first_name', $applicant->details->mother_first_name)
+                                      ->where('last_name', $applicant->details->mother_last_name);
+                            }
+                            
+                            $momInfo = $query->first();
+
+                            if (!$momInfo) {
+                                $momInfo = UserInformation::create([
+                                    'first_name' => $applicant->details->mother_first_name,
+                                    'last_name'  => $applicant->details->mother_last_name,
+                                    'profession' => $applicant->details->mother_job ?? null,
+                                    'phone'      => $applicant->details->mother_phone,
+                                    'gender'     => 'female',
+                                ]);
+                            }
                             $userInfo->update(['mom_user_information_id' => $momInfo->id]);
                         }
                     }

@@ -17,6 +17,7 @@ class StudyShiftController extends Controller
         return StudyShift::all();
     }
 
+    
     public function store(Request $request)
     {
         $data = $request->validate([

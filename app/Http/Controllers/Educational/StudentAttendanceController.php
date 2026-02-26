@@ -20,7 +20,7 @@ class StudentAttendanceController extends Controller
     {
         $academicYears = AcademicYear::latest()->get();
         $majors = Major::all();
-        $shifts = StudyShift::select('id', 'name_kh', 'name_kh as name')->get();
+        $shifts = StudyShift::select('id', 'name')->get();
 
         $filters = $request->only([
             'academic_year_id',
@@ -29,14 +29,16 @@ class StudentAttendanceController extends Controller
             'subject_id',
             'shift_id',
             'year_level',
-            'date',
+            'month',
         ]);
 
-        if (!$request->date) {
-            $filters['date'] = now()->format('Y-m-d');
+        if (empty($filters['month'])) {
+            $filters['month'] = now()->format('Y-m');
         }
 
-        $date = $filters['date'];
+        $monthStr = $filters['month'];
+        $year = substr($monthStr, 0, 4);
+        $monthNum = substr($monthStr, 5, 2);
 
         // ─── Load students ────────────────────────────────────────────────
         // Minimum required: academic_year_id + major_id
@@ -59,9 +61,10 @@ class StudentAttendanceController extends Controller
                           ->when($request->shift_id,   fn($sq) => $sq->where('shift_id',   $request->shift_id))
                           ->when($request->year_level, fn($sq) => $sq->where('year_level', $request->year_level));
                     },
-                    // Scope attendance to the chosen date (and subject if given)
-                    'attendances' => function ($q) use ($request, $date) {
-                        $q->where('attendance_date', $date);
+                    // Scope attendance to the chosen month (and subject if given)
+                    'attendances' => function ($q) use ($request, $year, $monthNum) {
+                        $q->whereYear('attendance_date', $year)
+                          ->whereMonth('attendance_date', $monthNum);
                         if ($request->subject_id) {
                             $q->where('subject_id', $request->subject_id);
                         }
@@ -96,27 +99,36 @@ class StudentAttendanceController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'date'                              => 'required|date',
+            'month'                             => 'required|date_format:Y-m',
             'subject_id'                        => 'required|exists:subjects,id',
             'attendances'                       => 'required|array',
             'attendances.*.student_enrollment_id' => 'required|exists:student_enrollments,id',
-            'attendances.*.status'              => 'required|in:present,absent,late,excused',
-            'attendances.*.remarks'             => 'nullable|string',
+            'attendances.*.days'                => 'required|array',
         ]);
 
         DB::transaction(function () use ($request) {
             foreach ($request->attendances as $att) {
-                StudentAttendance::updateOrCreate(
-                    [
-                        'student_enrollment_id' => $att['student_enrollment_id'],
-                        'subject_id'            => $request->subject_id,
-                        'attendance_date'       => $request->date,
-                    ],
-                    [
-                        'status'  => $att['status'],
-                        'remarks' => $att['remarks'] ?? null,
-                    ]
-                );
+                foreach ($att['days'] as $date => $status) {
+                    if (empty($status) || $status === 'none') {
+                        StudentAttendance::where([
+                            'student_enrollment_id' => $att['student_enrollment_id'],
+                            'subject_id'            => $request->subject_id,
+                            'attendance_date'       => $date,
+                        ])->delete();
+                    } else {
+                        StudentAttendance::updateOrCreate(
+                            [
+                                'student_enrollment_id' => $att['student_enrollment_id'],
+                                'subject_id'            => $request->subject_id,
+                                'attendance_date'       => $date,
+                            ],
+                            [
+                                'status'  => $status,
+                                'remarks' => null, // Not tracking remarks in grid for now
+                            ]
+                        );
+                    }
+                }
             }
         });
 

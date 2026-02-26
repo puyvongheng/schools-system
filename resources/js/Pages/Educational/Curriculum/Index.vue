@@ -265,46 +265,44 @@
                         </a-table-column>
 
                         <!-- Actions -->
-                        <a-table-column key="action" title="សកម្មភាព" :width="'180px'" fixed="right">
+                        <a-table-column key="action" title="" :width="'60px'" fixed="right" align="center">
                             <template #default="{ record }">
-                                <a-space direction="vertical" size="small" style="width:100%">
-                                    <!-- Quick links dropdown -->
-                                    <a-dropdown>
-                                        <a-button type="primary" size="small" block>
-                                            អ្វីដែលចង់ធ្វើ <DownOutlined />
-                                        </a-button>
-                                        <template #overlay>
-                                            <div style="display:flex; flex-direction:column; gap:4px; padding:8px;">
-                                                <Link :href="`/timetables?academic_years_id=${record.academic_year_id}&semester_id=${record.semester_id}&major_degree_level_id=${record.major_degree_level_id}&shift_id=${record.shift_id}&year_level=${record.year_level}`">
-                                                    <a-button type="primary" size="small" block>កាវិភាគ</a-button>
-                                                </Link>
-                                                <Link :href="`/students?academic_year_id=${record.academic_year_id}&semesters_id=${record.semester_id}&major_degree_level_id=${record.major_degree_level_id}&shifts_id=${record.shift_id}&year_level=${record.year_level}`">
-                                                    <a-button type="primary" size="small" block>សិស្ស</a-button>
-                                                </Link>
-                                                <Link :href="`/educational/attendance?academic_year_id=${record.academic_year_id}`">
-                                                    <a-button type="primary" size="small" block>អវត្តមាន</a-button>
-                                                </Link>
-                                                <Link :href="`/educational/scores?academic_year_id=${record.academic_year_id}`">
-                                                    <a-button type="primary" size="small" block>ពិន្ទុ</a-button>
-                                                </Link>
-                                            </div>
-                                        </template>
-                                    </a-dropdown>
+                                <a-popover trigger="click" placement="bottomRight">
+                                    <template #content>
+                                        <div style="display:flex; flex-direction:column; gap:4px; min-width: 160px;">
+                                            <Link :href="`/timetables?academic_years_id=${record.academic_year_id}&semester_id=${record.semester_id}&major_degree_level_id=${record.major_degree_level_id}&shift_id=${record.shift_id}&year_level=${record.year_level}`">
+                                                <a-button type="text" size="small" block style="text-align: left;">ការវិភាគ</a-button>
+                                            </Link>
+                                            <Link :href="`/students?academic_year_id=${record.academic_year_id}&semesters_id=${record.semester_id}&major_degree_level_id=${record.major_degree_level_id}&shifts_id=${record.shift_id}&year_level=${record.year_level}`">
+                                                <a-button type="text" size="small" block style="text-align: left;">សិស្ស</a-button>
+                                            </Link>
+                                            <Link :href="`/educational/attendance?academic_year_id=${record.academic_year_id}`">
+                                                <a-button type="text" size="small" block style="text-align: left;">អវត្តមាន</a-button>
+                                            </Link>
+                                            <Link :href="`/educational/scores?academic_year_id=${record.academic_year_id}`">
+                                                <a-button type="text" size="small" block style="text-align: left;">ពិន្ទុ</a-button>
+                                            </Link>
 
-                                    <!-- Row actions -->
-                                    <a-space size="small">
-                                        <a-button type="dashed" size="small" @click="handleOpenAddSubject(null, record)">
-                                            <template #icon><PlusOutlined /></template> មុខវិជ្ជា
-                                        </a-button>
-                                        <a-tooltip title="Clone">
-                                            <a-button size="small" @click="openCloneModal(record)">
-                                                <template #icon><CopyOutlined /></template>
+                                            <a-divider style="margin: 4px 0;" />
+
+                                            <a-button type="text" size="small" block style="text-align: left;" @click="handleOpenAddSubject(null, record)">
+                                                <template #icon><PlusOutlined /></template> បន្ថែមមុខវិជ្ជា
                                             </a-button>
-                                        </a-tooltip>
-                                        <BtnEdit @click="showCurriculumModal(record)" />
-                                        <BtnDelete @click="handleDeleteCurriculum(record)" />
-                                    </a-space>
-                                </a-space>
+                                            <a-button type="text" size="small" block style="text-align: left;" @click="openCloneModal(record)">
+                                                <template #icon><CopyOutlined /></template> ចម្លង (Clone)
+                                            </a-button>
+                                            <a-button type="text" size="small" block style="text-align: left; color:#1890ff;" @click="showCurriculumModal(record)">
+                                                កែប្រែ
+                                            </a-button>
+                                            <a-button type="text" danger size="small" block style="text-align: left;" @click="handleDeleteCurriculum(record)">
+                                                លុបចោល
+                                            </a-button>
+                                        </div>
+                                    </template>
+                                    <a-button type="text" shape="circle" class="text-gray-500 hover:text-blue-500">
+                                        <UnorderedListOutlined />
+                                    </a-button>
+                                </a-popover>
                             </template>
                         </a-table-column>
                     </a-table>

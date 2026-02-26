@@ -6,9 +6,8 @@
 
     return new class extends Migration
     {
-        /**
-         * Run the migrations.
-         */
+       
+        //​ file migration នេះគឺសម្រាប់បង្កើតតារាងទាក់ទងនឹង shop
         public function up(): void
         {
 
@@ -19,7 +18,6 @@
                 $table->integer('sort_order')->default(0) ->comment('លំដាប់ Slide');
                 $table->timestamps();
             });
-
 
             Schema::create('shops', function (Blueprint $table) {
                 $table->id();
@@ -35,7 +33,6 @@
                 $table->enum('status', ['active', 'inactive'])->default('active')->comment('Status of shop');
                 $table->double('lat')->nullable()->comment('Latitude of shop');
                 $table->double('lng')->nullable()->comment('Longitude of shop');
-
                 $table->timestamps();
             });
 
@@ -182,10 +179,56 @@
 
 
 
+
+
+            Schema::create('ingredients', function (Blueprint $table) {
+                $table->id();
+                $table->string('name')->comment('ឈ្មោះគ្រឿងផ្សំ');
+                $table->string('image')->nullable()->comment('រូបភាពគ្រឿងផ្សំ');
+                //    $table->integer('stock_quantity')->default(0)->comment('ចំនួនស្តុកគ្រឿងផ្សំ');
+                $table->string('unit')->default('pcs')->comment('Unit (g, pcs, ml, ...)'); // optional
+          
+                $table->decimal('stock_quantity', 10, 2)->default(0)->after('image');
+
+                $table->timestamps();
+            });
+            
+            Schema::create('ingredient_product', function (Blueprint $table) {
+                $table->foreignId('product_id')->constrained('products')->onDelete('cascade');
+                $table->foreignId('ingredient_id')->constrained('ingredients')->onDelete('cascade');
+                $table->string('quantity')->nullable()->comment('ចំនួន/ទម្ងន់');
+                $table->primary(['product_id', 'ingredient_id']);
+            });
+
+            Schema::create('ingredient_usage', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('ingredient_id')->constrained('ingredients')->onDelete('cascade');
+                $table->foreignId('product_id')->nullable()->constrained('products')->onDelete('cascade');
+                $table->foreignId('product_variant_id')->nullable()->constrained('product_variants')->onDelete('cascade');
+                $table->decimal('quantity', 12, 4)->comment('Amount used');
+                $table->timestamps();
+            });
+
+            Schema::create('ingredient_variant', function (Blueprint $table) {
+                $table->foreignId('product_variant_id')->constrained('product_variants')->onDelete('cascade');
+                $table->foreignId('ingredient_id')->constrained('ingredients')->onDelete('cascade');
+                $table->string('quantity')->nullable()->comment('ចំនួន/ទម្ងន់');
+                $table->primary(['product_variant_id', 'ingredient_id']);
+            });
+
+               // Ingredient Usage Table (Track consumption)
+            Schema::create('ingredient_usage', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('ingredient_id')->constrained('ingredients')->onDelete('cascade');
+                $table->foreignId('product_id')->nullable()->constrained('products')->onDelete('cascade');
+                $table->foreignId('product_variant_id')->nullable()->constrained('product_variants')->onDelete('cascade');
+                $table->string('quantity')->comment('ចំនួនដែលប្រើ');
+                $table->timestamps();
+            });
+
+
       
-
-
-
+            
             // ----------------- លក់ -----------------//
             // រទេះរុញ
             Schema::create('carts', function (Blueprint $table) {
@@ -367,14 +410,6 @@
 
 
      
-
-
-
-
-
-            
-
-
 
             // ====================  Reviews / Ratings ==================== ---//
             //ការវាយតម្លៃផលិតផល

@@ -198,7 +198,7 @@
                             rowKey="enrollment_id"
                             bordered 
                             :pagination="false" 
-                            :scroll="{ x: 'max-content' }"
+                            :scroll="{ x: 'max-content' }" size="small"         
                         >
                             <template #headerCell="{ column }">
                                 <template v-if="column.dataIndex === 'name'">

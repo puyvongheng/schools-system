@@ -313,19 +313,19 @@ function handleMobileMenuClick(e) {
     }
 }
 
+    import { message } from 'ant-design-vue'
+    import axios from 'axios'
+
 
     const logout = async () => {
-        isLoggingOut.value = true
         try {
             await axios.post(route('logout'))
-            message.success(t('logout_success') || 'Logged out successfully')
+            message.success( 'Logged out successfully')
             window.location.href = '/'
         } catch (error) {
-            message.error(t('logout_failed') || 'Logout failed')
+            console.error(error)
         }
     }
-
-
 </script>
 
 <style scoped>

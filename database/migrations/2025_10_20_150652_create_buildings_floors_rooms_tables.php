@@ -6,15 +6,10 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
+   // បង្កើតតារាងអគារ ជាន់ បន្ទប់
     public function up(): void
     {
 
-        // -------------------
-        // Rooms
-        // -------------------
         Schema::create('buildings', function (Blueprint $table) {
             $table->id();
             $table->string('name')->comment('ឈ្មោះអគារ');
@@ -47,10 +42,6 @@ return new class extends Migration
             });
         }
 
-
-
-
-
         Schema::create('item_types', function (Blueprint $table) {
             $table->id();
             $table->string('name')->comment('ឈ្មោះប្រភេទ');
@@ -73,9 +64,6 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         // បិទ Foreign Key ដើម្បីអាចលុបតារាងបានគ្រប់លំដាប់

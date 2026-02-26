@@ -17,7 +17,6 @@ class StudentDocumentController extends Controller
             'data' => $document,
         ]);
     }
-
     public function update(Request $request, $studentId)
     {
         $data = $request->validate([

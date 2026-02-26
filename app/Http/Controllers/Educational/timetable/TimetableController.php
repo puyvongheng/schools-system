@@ -25,9 +25,6 @@ class TimetableController extends Controller
     }
 
 
-
-
-
     private function applyFilters($query, Request $request)
     {
 
@@ -98,17 +95,12 @@ class TimetableController extends Controller
         ]);
       }else{
         $teacher_id = $user->teacher->id ?? null;
-
-
         if ($teacher_id) {
 
         $teachers = Teacher::with('userInformation:id,first_name,last_name')
         ->where('id', $teacher_id)
         ->get()
-        ->map(fn ($t) => [
-            'id' => $t->id,
-            'name' => $t->userInformation->first_name . ' ' . $t->userInformation->last_name,
-        ]);
+        ->map(fn ($t) => [ 'id' => $t->id, 'name' => $t->userInformation->first_name . ' ' . $t->userInformation->last_name, ]);
         }else{
             $teachers = [];
         }
@@ -135,9 +127,8 @@ class TimetableController extends Controller
             'rooms'     => Room::select('id', 'name')->get(),
             'academic_years' => AcademicYear::latest('id')->get(['id', 'name', 'generations']),
             // 'generations' => Generation::latest('id')->get(['id', 'name']),
-            'shifts' => StudyShift::select('id', 'name_kh')->get(),
+            'shifts' => StudyShift::select('id', 'name')->get(),
             'subjects' => Subject::select('id', 'name')->get(),
-
         ];
 
         $selectedAcademicYearId = $request->input('academic_years_id');
@@ -145,11 +136,8 @@ class TimetableController extends Controller
             $selectedAcademicYearId = AcademicYear::latest('id')->value('id');
         }
 
-
         // options semesters fillter find semester have yaer id if not  
         $options['semesters'] = Semester::where('academic_year_id', $selectedAcademicYearId)->select('id', 'name')->get();
-
-
 
         $grouped = [];
         $timeSlots = TimeSlot::orderBy('session_time_start')
@@ -170,11 +158,10 @@ class TimetableController extends Controller
 
             $Query = Timetable::with([
                 'majorDegreeLevel',
-                // 'major:id,name',
                 'teacher.userInformation',
-                    'room:id,name',
-                    'subject:id,name',
-                    'timeSlot',
+                 'room:id,name',
+                'subject:id,name',
+                'timeSlot',
                 ]);
             $timetables = $this->applyFilters($Query, $request)->get();
             foreach ($timeSlots as $ts) {

@@ -15,6 +15,8 @@ use Carbon\Carbon;
 use App\Services\Notification\{NotificationService, TelegramFluent};
 
 
+//កុំលុប
+
 class StudentRegistrationController extends Controller
 {
 
@@ -193,28 +195,41 @@ class StudentRegistrationController extends Controller
 
             // 5. Parents (Refactored Loop)
             $parentsData = [
-                'mom' => ['gender' => 'female'],
-                'dad' => ['gender' => 'male']
+                'mom' => ['gender' => 'female', 'field' => 'mom_user_information_id'],
+                'dad' => ['gender' => 'male', 'field' => 'dad_user_information_id']
             ];
 
+            $updateUserInfo = [];
             foreach ($parentsData as $key => $meta) {
                 if (!empty($validated['parents'][$key]['first_name'])) {
                     $pData = $validated['parents'][$key];
 
-                    $pInfo = UserInformation::create([
-                        'first_name' => $pData['first_name'],
-                        'last_name'  => $pData['last_name'],
-                        'gender'     => $meta['gender'],
-                        'phone'      => $pData['phone'] ?? null,
-                    ]);
+                    $query = UserInformation::where('gender', $meta['gender']);
+                    
+                    if (!empty($pData['phone'])) {
+                        $query->where('phone', $pData['phone']);
+                    } else {
+                        $query->where('first_name', $pData['first_name'])
+                              ->where('last_name', $pData['last_name']);
+                    }
+                    
+                    $pInfo = $query->first();
 
-                    $student->parents()->create([
-                        'code'                => strtoupper($key) . '-' . strtoupper(substr(uniqid(), -5)),
-                        'type'                => $key,
-                        'user_information_id' => $pInfo->id,
-                        'user_id'             => $user->id, // Linking parent to student's user account? Verify if this is intended. Usually parents have their own users or null.
-                    ]);
+                    if (!$pInfo) {
+                        $pInfo = UserInformation::create([
+                            'first_name' => $pData['first_name'],
+                            'last_name'  => $pData['last_name'],
+                            'gender'     => $meta['gender'],
+                            'phone'      => $pData['phone'] ?? null,
+                        ]);
+                    }
+
+                    $updateUserInfo[$meta['field']] = $pInfo->id;
                 }
+            }
+            
+            if (!empty($updateUserInfo)) {
+                $userInfo->update($updateUserInfo);
             }
 
             // 6. Scholarship
@@ -409,14 +424,6 @@ class StudentRegistrationController extends Controller
             ], 404);
         }
     }
-
-
-
-
-
-
-
-
 
 
     public function reportFiltered(Request $request)

@@ -337,8 +337,6 @@ const statusChartSeries = computed(() => props.charts.applicantStatus.map(s => s
     gap: 12px;
     box-shadow: 0 2px 6px rgba(0,0,0,0.03);
 }
-.year-filter-pill .label { font-weight: 600; font-size: 13px; }
-.year-filter-pill :deep(.ant-select-selector) { border: none !important; background: transparent !important; box-shadow: none !important; }
 
 /* Stats Grid */
 .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin-bottom: 30px; }

@@ -21,17 +21,17 @@
 
                     
               <a-page-header
-        title="banner-manager"
-        sub-title="Manage your banner-manager"
-        style="padding: 0 0 24px 0;"
-      >
-        <template #extra>
-          <a-space>
-                              <BtnCreate @click="openCreateModal"class="mb-2"/>
+                title="banner-manager"
+                sub-title="Manage your banner-manager"
+                style="padding: 0 0 24px 0;"
+            >
+                <template #extra>
+                <a-space>
+                                    <BtnCreate @click="openCreateModal"class="mb-2"/>
 
-          </a-space>
-        </template>
-      </a-page-header>
+                </a-space>
+                </template>
+            </a-page-header>
 
 
                         <div v-if="loadingList" class="p-4 text-center">
@@ -40,47 +40,60 @@
 
                         <div v-else class="custom-drag-list">
                             <transition-group name="flip-list" tag="div">
-                                <a-card v-for="(slide, index) in slides" :key="slide.id" class="slide-row"
-                                    :class="{ 'dragging': draggedIndex === index }" draggable="true"
-                                    @dragstart="onDragStart(index)" @dragover.prevent @dragenter.prevent
-                                    @drop="onDrop(index)">
+<a-card 
+    v-for="(slide, index) in slides" 
+    :key="slide.id" 
+    class="mb-3 shadow-sm"
+    :class="{ 'opacity-50 border border-primary': draggedIndex === index }" 
+    draggable="true"
+    @dragstart="onDragStart(index)" 
+    @dragover.prevent 
+    @dragenter.prevent
+    @drop="onDrop(index)"
+    :bodyStyle="{ padding: '16px' }"
+>
+    <a-row type="flex" align="middle" :gutter="16">
+        
+        <a-col class="d-flex align-items-center" style="cursor: grab;">
+            <holder-outlined class="text-secondary fs-5" />
+        </a-col>
 
-                                    <a-row >
-                                        <a-col>
-                                    <div class="drag-handle"><holder-outlined /></div>
+        <a-col>
+            <img 
+                :src="getImageUrl(slide.image)" 
+                class="rounded border" 
+                style="width: 80px; height: 50px; object-fit: cover;" 
+            />
+        </a-col>
+        <a-col flex="auto" style="min-width: 0;">
+            <a-space direction="vertical" :size="4" style="width: 100%;">
+                <a-typography-text 
+                    type="secondary" 
+                    :ellipsis="{ tooltip: slide.link || 'No Link' }"
+                    style="display: block;"
+                >
+                    {{ slide.link || 'No Link' }}
+                </a-typography-text>
+                <div>
+                    <a-tag color="blue">#{{ index + 1 }}</a-tag>
+                </div>
+            </a-space>
+        </a-col>
+        <a-col>
+            <a-space>
+                <BtnEdit @click="openEditModal(slide)" />
+                <a-popconfirm 
+                    title="Delete?" 
+              
+                    @confirm="destroySlide(slide.id)"
+                >
+                    <BtnDelete/>
+                </a-popconfirm>
+            </a-space>
+        </a-col>
 
-                                        </a-col>
-                                        <a-col>
-                                               <div class="row-thumb">
-                                        <img :src="getImageUrl(slide.image)" />
-                                    </div>
-
-
-                                        </a-col>
-                                        <a-col>
-     <div class="row-info">
-                                        <div class="row-link" :title="slide.link">{{ slide.link || 'No Link' }}</div>
-                                        <a-tag color="blue" class="mt-1">#{{ index + 1 }}</a-tag>
-                                    </div>
-
-    
-                                        </a-col>
-                                        <a-col>
-     <a-space >
-                                        <BtnEdit @click="openEditModal(slide)" />
-                                        <a-popconfirm title="Delete?" ok-text="Yes" cancel-text="No"
-                                            @confirm="destroySlide(slide.id)">
-                                            <BtnDelete/>
-                                        </a-popconfirm>
-                                        </a-space>
-                                        </a-col>
-
-                                    </a-row>
-
-                                 
-                               
-                                   
-                                    </a-card>
+    </a-row>
+</a-card>
                             </transition-group>
 
 
@@ -108,8 +121,12 @@
                                         </div>
                                     </a-carousel>
 
+
                                     <div v-else class="empty-slide-state"><file-image-outlined
                                             style="font-size:32px;" /></div>
+
+                                                                                
+
                                 </div>
                                 <div class="mock-content">
                                     <div class="mock-line" style="width: 80%"></div>

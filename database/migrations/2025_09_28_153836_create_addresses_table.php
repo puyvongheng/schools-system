@@ -15,15 +15,12 @@ return new class extends Migration
             $table->id();
             $table->string('name')->nullable()->comment('ឈ្មោះអាសយដ្ឋាន');
             $table->string('address_line1')->nullable()->comment('លេខផ្ទះ ផ្លូវ');
-
             $table->string('village')->nullable()->comment('ភូមិ');
             $table->string('commune')->nullable()->comment('ឃុំ / សង្កាត់');
             $table->string('district')->nullable()->comment('ស្រុក / ខណ្ឌ');
             $table->string('province')->nullable()->comment('ខេត្ត / រាជធានី');
             $table->string('city')->nullable()->comment('ទីក្រុង');
-
             $table->string('country')->nullable()->comment('ប្រទេស');
-
             $table->timestamps();
         });
     }

@@ -6,6 +6,10 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+
+    /**
+     * ការបង្កើតតារាង ms system ​សម្រាប់ ការជជែកគ្នា ​និង​ការផ្ញើសារ excample ឆាតក្នុងប្រព័ន្ធ
+     */
     public function up(): void
     {
         /*
@@ -15,14 +19,9 @@ return new class extends Migration
         */
         Schema::create('ms_conversations', function (Blueprint $table) {
             $table->id();
-            $table->enum('type', ['private','group'])
-                  ->default('private')
-                  ->comment('ប្រភេទជជែក');
-            $table->string('name')->nullable()
-                  ->comment('ឈ្មោះ Group');
-            $table->foreignId('created_by')
-                  ->constrained('users')
-                  ->cascadeOnDelete();
+            $table->enum('type', ['private','group'])->default('private')->comment('ប្រភេទជជែក');
+            $table->string('name')->nullable()->comment('ឈ្មោះ Group');
+            $table->foreignId('created_by')->constrained('users')->cascadeOnDelete();
             $table->timestamps();
         });
 

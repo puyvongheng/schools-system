@@ -42,8 +42,9 @@ class MajorTotalScoreController extends Controller
             'semesters' => $selectedYearId
                 ? Semester::where('academic_year_id', $selectedYearId)->get(['id', 'name'])
                 : collect(),
-            'majors' => Major::get(['id', 'name']),
-            'shifts' => Shift::get(['id', 'name_kh']),
+            'majors'        => Major::get(['id', 'name']),
+            'scoreTypes'    => ScoreType::orderBy('id')->get(['id', 'name', 'max_score', 'weight']),
+            'shifts'        => Shift::get(['id', 'name']),
         ];
 
         /* =========================

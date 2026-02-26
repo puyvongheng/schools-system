@@ -6,17 +6,13 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
+   //​  សម្រាប់ផ្ញើសារ ទៅកាន់ user 
     public function up(): void
     {
         Schema::create('notifications', function (Blueprint $table) {
             $table->id();
             $table->string('title')->comment('ចំណងជើង ex: ស្សិកសាចុះឈ្មោះ');
             $table->text('message')->nullable()->comment('សារ');
-
-
             $table->string('icon')->nullable()->comment('រូបតំណាង');               
             $table->json('tags')->nullable()->comment('ស្លាក');              
             $table->json('meta')->nullable()->comment('ទិន្នន័យបន្ថែម');         

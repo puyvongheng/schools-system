@@ -10,8 +10,7 @@
         sub-title="តាមដាន និងកត់ត្រាវត្តមានប្រចាំមុខវិជ្ជា"
       >
         <template #extra>
-                                 <a-date-picker v-model:value="form.date" format="YYYY-MM-DD" value-format="YYYY-MM-DD" class="modern-datepicker" @change="reload" />
-
+                                 <a-date-picker v-model:value="form.month" picker="month" format="YYYY-MM" value-format="YYYY-MM" class="modern-datepicker" @change="reload" />
         </template>
       </a-page-header>
 
@@ -19,7 +18,7 @@
 
 
                 <!-- FILTERS -->
-                <div class="filter-card" data-aos="fade-up" :style="{ background: token.colorBgContainer, borderColor: token.colorBorderSecondary }">
+                <div class="filter-card" :style="{ background: token.colorBgContainer, borderColor: token.colorBorderSecondary }">
                     <a-form layout="vertical">
                         <a-row :gutter="16">
                             <a-col :xs="24" :sm="12" :md="6">
@@ -71,10 +70,10 @@
                      <div class="mb-3 d-flex justify-content-between align-items-center">
                             <div>
                                 <span style="font-family: 'Moul', sans-serif; color: #1890ff;">ឆ្នាំសិក្សា: </span>
-                                <span class="fw-bold">
+                                 <span class="fw-bold">
                                      {{
-                                            academicYears.find(
-                                            y => y.id === filters.academic_year_id
+                                            academicYears?.find(
+                                            y => String(y.id) === String(filters.academic_year_id)
                                             )?.name || '............'
                                         }}
                                     
@@ -85,8 +84,8 @@
                             <span style="font-family: 'Moul', sans-serif; color: #1890ff;">ឆមាស: </span>
                                 <span class="fw-bold">
                                      {{
-                                            semesters.find(
-                                            y => y.id === filters.semester_id
+                                            semesters?.find(
+                                            y => String(y.id) === String(filters.semester_id)
                                             )?.name || '............'
                                         }}
                                     
@@ -97,8 +96,8 @@
                                 <span style="font-family: 'Moul', sans-serif; color: #1890ff;">ជំនាញ: </span>
                                 <span class="fw-bold">
                                      {{
-                                            majors.find(
-                                            y => y.id === filters.major_id
+                                            majors?.find(
+                                            y => String(y.id) === String(filters.major_id)
                                             )?.name || '............'
                                         }}
                                     
@@ -108,8 +107,8 @@
                                 <span style="font-family: 'Moul', sans-serif; color: #1890ff;">វេនសិក្សា: </span>
                                 <span class="fw-bold">
                                      {{
-                                            shifts.find(
-                                            y => y.id === filters.shift_id
+                                            shifts?.find(
+                                            y => String(y.id) === String(filters.shift_id)
                                             )?.name_kh || '............'
                                         }}
                                     
@@ -119,8 +118,8 @@
                                 <span style="font-family: 'Moul', sans-serif; color: #1890ff;">មុខវិជ្ជា: </span>
                                 <span class="fw-bold">
                                      {{
-                                            subjects.find(
-                                            y => y.id === filters.subject_id
+                                            subjects?.find(
+                                            y => String(y.id) === String(filters.subject_id)
                                             )?.name || '............'
                                         }}
                                     
@@ -145,39 +144,53 @@
 
 
                 <!-- ATTENDANCE LIST -->
-                <div v-if="students.length > 0" class="list-card" data-aos="fade-up" :style="{ background: token.colorBgContainer, borderColor: token.colorBorderSecondary }">
+                <div v-if="students.length > 0" class="list-card" :style="{ background: token.colorBgContainer, borderColor: token.colorBorderSecondary }">
                     <div class="list-header" :style="{ borderBottomColor: token.colorBorderSecondary }">
                         <span class="count-badge" :style="{ background: token.colorInfoBg, color: token.colorInfoText }">{{ students.length }} នាក់</span>
-                        <div class="bulk-actions">
-                            <a-button type="link" @click="setAllStatus('present')">វត្តមានទាំងអស់</a-button>
-                            <a-divider type="vertical" />
-                            <a-button type="primary" class="premium-btn" @click="submitAttendance">
-                                <SaveOutlined /> រក្សាទុក
-                            </a-button>
+                        <div class="bulk-actions flex items-center gap-2">
+                            <span v-if="isSaving" class="text-green-600 font-medium">
+                                <a-spin size="small" /> កំពុងរក្សាទុក...
+                            </span>
                         </div>
                     </div>
 
-                    <a-table :dataSource="attendanceData" :columns="columns" :pagination="false" class="modern-table">
+                    <a-table :dataSource="attendanceData" :columns="columns" :pagination="false" class="modern-table" :scroll="{ x: 'max-content' }" size="small" bordered>
                         <template #bodyCell="{ column, record }">
                             <template v-if="column.key === 'student'">
-                                <div class="student-info">
-                                    <a-avatar :src="record.avatar" size="large" :style="{ background: token.colorFillSecondary }">{{ record.full_name_kh.charAt(0) }}</a-avatar>
-                                    <div class="name-wrap">
-                                        <span class="kh-name" :style="{ color: token.colorTextHeading }">{{ record.full_name_kh }}</span>
-                                        <span class="code" :style="{ color: token.colorTextDescription }">{{ record.code }}</span>
+                                <div class="student-info" style="min-width: 250px;">
+                                    <a-avatar :src="record.avatar" size="default" :style="{ background: token.colorFillSecondary }">{{ record.full_name_kh.charAt(0) }}</a-avatar>
+                                    <div class="name-wrap" style="margin-left: 8px;">
+                                        <b class="kh-name" :style="{ color: token.colorTextHeading }">{{ record.full_name_kh }}</b>
+                                        <div class="code" style="font-size: 0.8em;" :style="{ color: token.colorTextDescription }">{{ record.code }}</div>
                                     </div>
                                 </div>
                             </template>
-                            <template v-if="column.key === 'status'">
-                                <a-radio-group v-model:value="record.status" button-style="solid" size="small" class="status-group">
-                                    <a-radio-button value="present" class="status-present">វត្តមាន</a-radio-button>
-                                    <a-radio-button value="late" class="status-late">យឺត</a-radio-button>
-                                    <a-radio-button value="absent" class="status-absent">អវត្តមាន</a-radio-button>
-                                    <a-radio-button value="excused" class="status-excused">ច្បាប់</a-radio-button>
-                                </a-radio-group>
+                            
+                            <!-- Total Column -->
+                            <template v-else-if="column.key === 'total'">
+                                <div class="flex flex-col gap-1 text-xs">
+                                    <span class="text-green-600 font-bold">វត្តមាន: {{ countStatus(record, 'present') }}</span>
+                                    <span class="text-red-500 font-bold">អវត្តមាន: {{ countStatus(record, 'absent') }}</span>
+                                    <span class="text-yellow-600 font-bold">យឺត: {{ countStatus(record, 'late') }}</span>
+                                    <span class="text-blue-500 font-bold">ច្បាប់: {{ countStatus(record, 'excused') }}</span>
+                                </div>
                             </template>
-                            <template v-if="column.key === 'remarks'">
-                                <a-input v-model:value="record.remarks" placeholder="សម្គាល់..." class="minimal-input" :style="{ background: isDarkMode ? token.colorFillTertiary : token.colorFillSecondary }" />
+
+                            <!-- Date Columns -->
+                            <template v-else>
+                                <a-popover trigger="click" placement="bottom">
+                                    <template #content>
+                                        <a-button size="small" type="text" @click="setDayStatus(record, column.key, 'present')">វត្តមាន (P)</a-button><br>
+                                        <a-button size="small" type="text" danger @click="setDayStatus(record, column.key, 'absent')">អវត្តមាន (A)</a-button><br>
+                                        <a-button size="small" type="text" style="color:#faad14" @click="setDayStatus(record, column.key, 'late')">យឺត (L)</a-button><br>
+                                        <a-button size="small" type="text" style="color:#1890ff" @click="setDayStatus(record, column.key, 'excused')">ច្បាប់ (E)</a-button><br>
+                                        <a-divider style="margin: 4px 0" />
+                                        <a-button size="small" type="text" @click="setDayStatus(record, column.key, 'none')">មិនកំណត់</a-button>
+                                    </template>
+                                    <div class="cursor-pointer text-center font-bold p-1 rounded" :class="getStatusClass(record.days[column.key])" style="min-width: 30px;">
+                                        {{ getStatusChar(record.days[column.key]) }}
+                                    </div>
+                                </a-popover>
                             </template>
                         </template>
                     </a-table>
@@ -205,8 +218,6 @@ import { router } from '@inertiajs/vue3'
 import { message } from 'ant-design-vue'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import { SaveOutlined, CalendarOutlined } from '@ant-design/icons-vue'
-import AOS from 'aos'
-import 'aos/dist/aos.css'
 import dayjs from 'dayjs'
 import { theme } from 'ant-design-vue'
 import { isDarkMode } from '@/theme/store/theme'
@@ -226,36 +237,42 @@ const props = defineProps({
 
 const activeTab = ref('list')
 const attendanceData = ref([])
+const isSaving = ref(false)
 
 const filters = reactive({
-    academic_year_id: props.filters.academic_year_id ?? null,
-    semester_id:      props.filters.semester_id      ?? null,
-    major_id:         props.filters.major_id         ?? null,
-    subject_id:       props.filters.subject_id       ?? null,
-    shift_id:         props.filters.shift_id         ?? null,
-    year_level:       props.filters.year_level       ?? null,
+    academic_year_id: props.filters.academic_year_id ? Number(props.filters.academic_year_id) : null,
+    semester_id:      props.filters.semester_id      ? Number(props.filters.semester_id)      : null,
+    major_id:         props.filters.major_id         ? Number(props.filters.major_id)         : null,
+    subject_id:       props.filters.subject_id       ? Number(props.filters.subject_id)       : null,
+    shift_id:         props.filters.shift_id         ? Number(props.filters.shift_id)         : null,
+    year_level:       props.filters.year_level       ? Number(props.filters.year_level)       : null,
 })
 const form = reactive({
-    date: props.filters.date || dayjs().format('YYYY-MM-DD')
+    month: props.filters.month || dayjs().format('YYYY-MM')
 })
 
 onMounted(() => {
-    AOS.init({ duration: 800, once: true })
     initAttendanceData()
 })
 
 const initAttendanceData = () => {
     attendanceData.value = props.students.map(s => {
         const enrollment = s.enrollments && s.enrollments.length > 0 ? s.enrollments[0] : null
-        const existing   = s.attendances && s.attendances.length > 0 ? s.attendances[0] : null
+        
+        const daysObj = {}
+        if (s.attendances && s.attendances.length > 0) {
+            s.attendances.forEach(att => {
+                daysObj[att.attendance_date] = att.status
+            })
+        }
+
         return {
             student_id:            s.id,                            // display only
             student_enrollment_id: enrollment?.id ?? null,          // sent to backend
             code:             s.code,
             full_name_kh:     s.user_information?.full_name_kh ?? '—',
             avatar:           s.user_information?.avatar ? `/storage/${s.user_information.avatar}` : null,
-            status:           existing ? existing.status : 'present',
-            remarks:          existing ? existing.remarks : ''
+            days:             daysObj
         }
     })
 }
@@ -281,9 +298,9 @@ watch(
             shift_id:         newFilters.shift_id         ?? null,
             year_level:       newFilters.year_level       ?? null,
         })
-        // Keep form.date in sync too
-        if (newFilters.date && newFilters.date !== form.date) {
-            form.date = newFilters.date
+        // Keep form.month in sync too
+        if (newFilters.month && newFilters.month !== form.month) {
+            form.month = newFilters.month
         }
     },
     { deep: true }
@@ -292,9 +309,9 @@ watch(
 const reload = (options = {}) => {
     router.get(
         route('educational.attendance.index'),
-        { ...filters, date: form.date },
+        { ...filters, month: form.month },
         {
-            // Don't preserve state for date/subject changes — we need fresh attendance data
+            // Don't preserve state for date/subject changes
             preserveState: false,
             preserveScroll: true,
             ...options,
@@ -316,22 +333,91 @@ const setAllStatus = (status) => {
     attendanceData.value.forEach(row => row.status = status)
 }
 
+let debounceTimer = null;
 const submitAttendance = () => {
     if (!filters.subject_id) return message.warning('សូមជ្រើសរើសមុខវិជ្ជា')
     
-    router.post(route('educational.attendance.store'), {
-        date: form.date,
-        subject_id: filters.subject_id,
-        attendances: attendanceData.value
-    }, {
-        onSuccess: () => message.success('រក្សាទុកបានជោគជ័យ')
-    })
+    isSaving.value = true
+    
+    if (debounceTimer) clearTimeout(debounceTimer);
+    
+    debounceTimer = setTimeout(() => {
+        router.post(route('educational.attendance.store'), {
+            month: form.month,
+            subject_id: filters.subject_id,
+            attendances: attendanceData.value
+        }, {
+            preserveState: true,
+            preserveScroll: true,
+            onSuccess: () => {
+                isSaving.value = false
+                message.success('បានរក្សាទុក!', 1)
+            },
+            onError: () => {
+                isSaving.value = false
+                message.error('មានបញ្ហាក្នុងការរក្សាទុក')
+            }
+        })
+    }, 800); // Wait 800ms before sending to server to prevent lag
 }
 
-const columns = [
-    { title: 'សិស្ស (Student)', key: 'student', width: 300 },
-    { title: 'ស្ថានភាព (Status)', key: 'status', width: 400, align: 'center' },
-    { title: 'សម្គាល់ (Remarks)', key: 'remarks' }
-]
+import { computed } from 'vue'
+
+const columns = computed(() => {
+    const cols = [
+        { title: 'ឈ្មោះសិស្ស', key: 'student', fixed: 'left', width: 250 },
+    ];
+
+    if (!form.month) return cols;
+
+    try {
+        const startObj = dayjs(form.month, 'YYYY-MM').startOf('month');
+        const endObj = startObj.endOf('month');
+        const daysInMonth = endObj.date();
+
+        for (let i = 1; i <= daysInMonth; i++) {
+            const fullDate = startObj.date(i).format('YYYY-MM-DD');
+            const displayDate = startObj.date(i).format('DD/MM');
+            cols.push({
+                title: displayDate,
+                key: fullDate,
+                width: 60,
+                align: 'center'
+            });
+        }
+    } catch (e) {
+        console.error("Date format error:", e);
+    }
+
+    cols.push({ title: 'សរុប (Total)', key: 'total', width: 120, fixed: 'right' });
+    return cols;
+});
+
+const countStatus = (record, status) => Object.values(record.days).filter(s => s === status).length
+
+const setDayStatus = (record, dateKey, status) => {
+    record.days[dateKey] = status;
+    submitAttendance(); // Auto save on change
+}
+
+const getStatusChar = (status) => {
+    switch (status) {
+        case 'present': return '✓';
+        case 'absent': return 'A';
+        case 'late': return 'L';
+        case 'excused': return 'E';
+        default: return '-';
+    }
+}
+
+const getStatusClass = (status) => {
+    switch (status) {
+        case 'present': return 'text-green-600 bg-green-50';
+        case 'absent': return 'text-red-600 bg-red-50';
+        case 'late': return 'text-yellow-600 bg-yellow-50';
+        case 'excused': return 'text-blue-600 bg-blue-50';
+        default: return 'text-gray-300';
+    }
+}
 
 </script>

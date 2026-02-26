@@ -43,6 +43,7 @@ class TelegramService
 
         return $this->request("sendMessage", $payload);
     }
+    
 
     public function sendPhoto(string $url, string $caption = '', ?string $chatId = null)
     {

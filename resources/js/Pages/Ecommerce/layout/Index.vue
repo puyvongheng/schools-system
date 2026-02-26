@@ -1,7 +1,7 @@
 <script setup>
   import { ref, onMounted, onBeforeUnmount, computed, watch, nextTick } from 'vue'
   import { theme } from 'ant-design-vue'
-  import Nav_buttom from '@/Layouts/nav_buttom.vue'
+  import Nav_buttom from '@/Pages/Ecommerce/layout/nav_buttom.vue'
   
   const { useToken } = theme
   const { token } = useToken()

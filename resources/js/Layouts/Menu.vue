@@ -1145,7 +1145,6 @@ import Menuicon from './MenuItem.vue'; // Import the new component
             <Link href="/major-degree-levels">{{ $t('menu.major_degree_level') }}</Link>
           </a-menu-item>
 
-
           <a-menu-item key="/educational/subjects">
             <template #icon>
               <i class="fa-solid fa-book-open"></i>
@@ -1157,7 +1156,6 @@ import Menuicon from './MenuItem.vue'; // Import the new component
           <template #icon>
             <i class="fa-solid fa-scroll"></i>
           </template>
-          
           <Link href="/educational/curriculums">
             <span>កម្មវិធីសិក្សា (Curriculum)</span>
             <a-badge 
@@ -1167,19 +1165,7 @@ import Menuicon from './MenuItem.vue'; // Import the new component
             />
           </Link>
         </a-menu-item>
-
- 
-
-
         </a-sub-menu>
-
-
-
-
-
-
-
-
       </a-sub-menu>
  </CanPermission> 
 

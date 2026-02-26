@@ -74,7 +74,7 @@ class ScoreController extends Controller
 
 
             'scoreTypes'    => ScoreType::orderBy('id')->get(['id', 'name', 'max_score', 'weight']),
-            'shifts'        => Shift::get(['id', 'name_kh']),
+            'shifts'        => Shift::get(['id', 'name']),
         ];
 
         /* =========================
@@ -381,10 +381,10 @@ class ScoreController extends Controller
                 'm.name as major_name',
                 'se.year_level',
                 'sh.id as shift_id',
-                'sh.name_kh as shift_name',
+                'sh.name as shift_name',
                 DB::raw('count(distinct se.student_id) as student_count')
             ])
-            ->groupBy(['ay.id', 'ay.name', 'ay.generations', 'sem.id', 'sem.name', 'm.id', 'm.name', 'se.year_level', 'sh.id', 'sh.name_kh'])
+            ->groupBy(['ay.id', 'ay.name', 'ay.generations', 'sem.id', 'sem.name', 'm.id', 'm.name', 'se.year_level', 'sh.id', 'sh.name'])
             ->orderBy('ay.name', 'desc')
             ->orderBy('sem.name', 'asc')
             ->get();

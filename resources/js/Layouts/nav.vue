@@ -7,24 +7,29 @@
         <div class="header-container">
             <!-- Left side: Menu button -->
             <div class="left-section">
-                <a-button type="text" class="menu-btn" @click="isMobile ? toggleDrawer() : sidebar()">
+
+
+
+                <a-button type="text"  v-if="isMobile" class="menu-btn" @click="isMobile ? toggleDrawer() : sidebar()">
                     <template #icon>
                         <MenuUnfoldOutlined :rotate="isMobile ? 0 : collapsed ? 180 : 0" />
                     </template>
                 </a-button>
+
                 
                 <!-- Center: Logo or Title (Mobile) -->
                 <div v-if="isMobile" class="title-section">
                     <span class="header-title">{{ headerTitle || 'PayWay' }}</span>
                 </div>
+
             </div>
 
             <!-- Center: Logo (Desktop) -->
             <div v-if="!isMobile" class="center-section">
-     <img src="/assets/images/logo/ប្រព័ន្ធគ្រប់គ្រងសាលា.png"
-     alt="Logo"
-     class="header-logo" />
-            </div>
+            <img src="/assets/images/logo/ប្រព័ន្ធគ្រប់គ្រងសាលា.png"
+            alt="Logo"
+            class="header-logo" />
+                    </div>
 
             <!-- Right side: Actions -->
             <div class="right-section">

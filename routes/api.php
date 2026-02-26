@@ -1,27 +1,26 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Auth\ApiAuthController;
+// use App\Http\Controllers\Auth\ApiAuthController;
 
 // ✅ Public routes
-Route::post('/register', [ApiAuthController::class, 'register']);
-Route::post('/login', [ApiAuthController::class, 'login']);
+// Route::post('/register', [ApiAuthController::class, 'register']);
+// Route::post('/login', [ApiAuthController::class, 'login']);
 
-// ✅ Protected routes
-Route::middleware('auth:sanctum')->group(function () {
-    Route::get('/me', [ApiAuthController::class, 'me']);
-    Route::post('/logout', [ApiAuthController::class, 'logout']);
-});
+// Route::middleware('auth:sanctum')->group(function () {
+//     Route::get('/me', [ApiAuthController::class, 'me']);
+//     Route::post('/logout', [ApiAuthController::class, 'logout']);
+// });
 
 
 
 Route::post('/telegram/webhook', [App\Http\Controllers\TelegramWebhookController::class, 'handle']);
 
 Route::get('/payment-methods', function () {
-    // return \App\Models\PaymentMethod::where('status', true)->get();
         return \App\Models\PaymentMethod::cachedActive();
 
 });
+
 
 
 use App\Http\Controllers\Notifications\NotificationController;

@@ -6,6 +6,8 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+
+    // សម្រាប់ដាក់ពាក្យចូលរៀន តាមអនឡាញ
    
     public function up(): void
     {
@@ -15,11 +17,9 @@ return new class extends Migration
             $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete()->after('id');
             $table->string('app_no', 50)->unique()->comment('លេខពាក្យ');
 
-
             $table->string('full_name_kh')->nullable()->comment('ឈ្មោះពេញជាភាសាខ្មែរ');
             $table->string('full_name_en')->nullable()->comment('ឈ្មោះពេញជាភាសាអង់គ្លេស');
 
-            //mname
             $table->string('first_name')->nullable()->comment('ឈ្មោះ');
             $table->string('last_name')->nullable()->comment('នាម');
 
@@ -105,9 +105,7 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        // ===============================
-        // 3️⃣ Applicant Payments
-        // ===============================
+     
         Schema::create('applicant_payments', function (Blueprint $table) {
             $table->id();
             $table->foreignId('applicant_id')->constrained('applicants')->cascadeOnDelete();
@@ -119,7 +117,6 @@ return new class extends Migration
             $table->enum('payment_status', ['pending', 'verified', 'rejected'])->default('pending')->comment('ស្ថានភាព');
             $table->dateTime('verified_at')->nullable()->comment('ថ្ងៃទីបង់ប្រាក់');
             $table->foreignId('verified_by')->nullable()->constrained('users')->nullOnDelete()->comment('អ្នកបង់ប្រាក់');
-
             $table->timestamps();
         });
 
@@ -133,6 +130,7 @@ return new class extends Migration
     {
         // ត្រូវលុបតាមលំដាប់លំដោយ ដើម្បីកុំឱ្យជាប់ Foreign Key constraint
         Schema::dropIfExists('applicant_payments');
+        Schema::dropIfExists('applicant_details');
         Schema::dropIfExists('applicants');
     }
 };

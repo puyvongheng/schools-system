@@ -23,7 +23,7 @@ Route::post('/checkout', function (Request $request) {
     return Inertia::render('Ecommerce/Checkout/CreateOrder', ['items' => $request->items]);
 })->name('checkout.post');
 
-// User orders page
+// User orders page (auth required – page calls /api/user/orders)
 Route::get('/user/orders', function () {
     return Inertia::render('Ecommerce/User/Orders/Index');
-});
+})->middleware('auth');

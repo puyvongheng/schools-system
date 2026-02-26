@@ -26,11 +26,13 @@ class AnnouncementController extends Controller
     }
 
   
+
     public function create()
     {
         return Inertia::render('Educational/Announcements/Create');
     }
 
+    
     public function store(Request $request)
     {
         $validated = $request->validate([

@@ -1,197 +1,183 @@
 <!DOCTYPE html>
 <html lang="km">
 <head>
-<meta charset="UTF-8">
-<style>
-    @page {
-        margin: 20px 30px;
-    }
+    <meta charset="UTF-8">
+    <style>
+        @page {
+            margin: 15px 20px;
+        }
 
-    body {
-        font-family: 'Kantumruy_Pro', sans-serif;
-        font-size: 11px;
-        line-height: 1.9;
-        color: #333;
-    }
+        body {
+            font-family: 'Khmer OS Battambang', 'Kantumruy_Pro', sans-serif;
+            font-size: 11px;
+            color: #000;
+            line-height: 1.5;
+        }
 
-    /* Typography Utilities */
-    .muol { font-family: 'muol', sans-serif; }
-    .bold { font-weight: bold; }
-    .Kantumruy_Pro { font-family: 'Kantumruy_Pro'; }
+        .moul { font-family: 'Moul', 'Khmer OS Muol Light', serif; }
+        .times { font-family: 'Times New Roman', serif; }
 
-
-
-        /* ៣. Helper Classes */
         .text-center { text-align: center; }
         .text-left { text-align: left; }
         .text-right { text-align: right; }
         .text-bold { font-weight: bold; }
-        .uppercase { text-transform: uppercase; }
-        .font-moul { font-family: 'Moul', serif; }
-        .font-tacteng { font-family: 'Tacteng', serif; }
-        
-        .text-primary { color: #0B3D91; } /* ពណ៌ខៀវក្រម៉ៅ */
-        .text-muted { color: #666; }
+        .text-blue { color: #000080; } /* Typical formal blue */
+        .text-red { color: #cc0000; }
 
-        /* ៤. Header Table (ជំនួស Flexbox) */
+        /* Simple Header */
         .header-table {
             width: 100%;
             border: none;
-            margin-bottom: 20px;
-            border-bottom: 2px solid #0B3D91; /* បន្ទាត់ក្រោម Header */
-            padding-bottom: 10px;
+            margin-bottom: 15px;
         }
-        .header-table td { vertical-align: middle; }
+        .header-table td { vertical-align: top; }
 
-        /* ៥. Data Table (តារាងទិន្នន័យ) */
+        .header-left {
+            font-size: 12pt;
+        }
+        
+        .header-center {
+            text-align: center;
+        }
+
+        /* Classic Data Table */
         .data-table {
             width: 100%;
             border-collapse: collapse;
             margin-top: 10px;
         }
 
-        .data-table th {
-            background-color: #0B3D91; /* ក្បាលតារាងពណ៌ខៀវ */
-            color: #ffffff;
-            padding: 10px 5px;
-            font-family: 'Moul';
-            font-size: 9pt;
-            border: 1px solid #0B3D91;
-            white-space: nowrap;
-        }
-
-        .data-table td {
-            padding: 8px 5px;
-            border: 1px solid #e0e0e0; /* បន្ទាត់តារាងពណ៌ប្រផេះស្រាល */
+        /* Standard black vertical borders, thin red horizontal borders for rows */
+        .data-table th, .data-table td {
+            border: 1px solid #000;
+            padding: 3px 5px;
             vertical-align: middle;
-            font-size: 9pt;
+            font-size: 10pt;
         }
 
-        /* ៦. Zebra Striping (ឆូតឆ្លាស់ពណ៌) */
-        .data-table tr:nth-child(even) {
-            background-color: #f3f6fc; /* ពណ៌ផ្ទៃមេឃស្រាលៗ */
-        }
-        
-        .badge {
-            padding: 3px 6px;
-            border-radius: 4px;
-            font-size: 8pt;
-            color: white;
-            background-color: #888;
-        }
-        .badge-male { background-color: #0d6efd; }
-        .badge-female { background-color: #d63384; }
+    
 
+        .data-table th {
+            font-family: 'Moul', serif;
+            font-size: 10pt;
+            font-weight: normal;
+            text-align: center;
+            background-color: transparent;
+        }
+
+        /* Summary Footer */
+        .footer-table {
+            width: 100%;
+            border: none;
+            margin-top: 25px;
+            font-size: 11pt;
+        }
+        .footer-table td {
+            vertical-align: top;
+        }
     </style>
 </head>
 <body>
- <table class="header-table">
+    <table class="header-table">
         <tr>
-            
-
-            <td width="25%">
-                            @if($typefile === 'pdf')
-
-                <img src="{{ public_path('img/logo/logo.jpg') }}" style="width: 70px; height: auto;">
-                @else
-                
-                @endif
-
-            </td>
-            
-            <td width="50%" class="text-center">
-                <div class="moul text-primary" style="font-size: 14pt;">ព្រះរាជាណាចក្រកម្ពុជា</div>
-                <div class="moul text-primary" style="font-size: 12pt;">ជាតិ សាសនា ព្រះមហាក្សត្រ</div>
-                <div class="font-tacteng" style="font-size: 30pt; color: #D4AF37; line-height: 0.5;">3</div>
-                
-                <div class="font-moul" style="font-size: 16pt; margin-top: 15px;">បញ្ជីរាយនាមនិស្សិត</div>
-                <div style="font-size: 10pt;" class="text-muted">Student List Report</div>
-            </td>
-
-            <td width="25%" class="text-right">
-                <div class="font-moul text-primary" style="font-size: 10pt;">សាកលវិទ្យាល័យជាតិមានជ័យ</div>
-                <div style="font-size: 9pt; margin-top: 5px;">
-                    <span class="text-bold">កាលបរិច្ឆេទ:</span> {{ $date }}<br>
-                    <span class="text-bold">អ្នកបញ្ជូន:</span> {{ $exportedBy }}
+            <!-- Left Side / School Info matching classic style -->
+            <td width="30%" class="header-left text-blue moul">
+                @if($typefile === 'pdf')
+                <div style="text-align: center; margin-bottom: 5px;">
+                    <img src="{{ public_path('img/logo/logo.jpg') }}" style="width: 50px; height: auto;">
                 </div>
+                @endif
+                <div style="text-align: center;">សាកលវិទ្យាល័យជាតិមានជ័យ</div>
+            </td>
+            
+            <!-- Center Side / Kingdom of Cambodia -->
+            <td width="40%" class="header-center">
+                <div class="moul text-blue" style="font-size: 12pt;">ព្រះរាជាណាចក្រកម្ពុជា</div>
+                <div class="moul text-blue" style="font-size: 11pt;">ជាតិ សាសនា ព្រះមហាក្សត្រ</div>
+                <div style="font-family: 'Tacteng', serif; font-size: 24pt; margin-top: -8px; color:#D4AF37">3</div>
+                
+                <div class="moul text-blue" style="font-size: 14pt; margin-top: 15px;">បញ្ជីរាយនាមនិស្សិត</div>
+            </td>
+
+            <!-- Right Side / Print Info -->
+            <td width="30%" class="text-right" style="font-size: 10pt; padding-top: 25px;">
+                កាលបរិច្ឆេទ: <span class="times">{{ $date }}</span><br>
+                អ្នកបញ្ជូន: <span class="moul">{{ $exportedBy }}</span>
             </td>
         </tr>
     </table>
 
-    
-
     <table class="data-table">
         <thead>
-   
             <tr>
-                <th width="5%">ល.រ<br><small>No.</small></th>
-                <th width="10%">អត្តលេខ<br><small>ID</small></th>
-                <th width="20%">ឈ្មោះខ្មែរ<br><small>Khmer Name</small></th>
-                <th width="20%">ឈ្មោះឡាតាំង<br><small>Latin Name</small></th>
-                <th width="8%">ភេទ<br><small>Sex</small></th>
-                <th width="12%">ថ្ងៃកំណើត<br><small>DOB</small></th>
-                <th width="15%">លេខទូរស័ព្ទ<br><small>Phone</small></th>
-                <th width="10%">ផ្សេងៗ<br><small>Remark</small></th>
+                <th width="5%">ល.រ</th>
+                <th width="12%">អត្តលេខ</th>
+                <th width="18%">គោត្តនាម និង នាម</th>
+                <th width="18%">ឈ្មោះឡាតាំង</th>
+                <th width="8%">ភេទ</th>
+                <th width="12%">ថ្ងៃខែឆ្នាំកំណើត</th>
+                <th width="15%">លេខទូរស័ព្ទ</th>
+                <th width="12%">ផ្សេងៗ</th>
             </tr>
         </thead>
         <tbody>
             @forelse($students as $index => $student)
             <tr>
-                <td class="text-center">{{ $index + 1 }}</td>
-                
-                <td class="text-center text-bold">{{ $student->code }}</td>
-
-                <td>
+                <td class="text-center times text-bold">{{ $index + 1 }}</td>
+                <td class="text-center times text-bold">{{ $student->code }}</td>
+                <td class="text-bold">
                     {{ $student->userInformation->last_name ?? '' }} 
                     {{ $student->userInformation->first_name ?? '' }}
                 </td>
-
-                <td class="uppercase text-bold" style="color: #444;">
+                <td class="times" style="text-transform: uppercase;">
                     {{ $student->userInformation->latin_last_name ?? '' }} 
                     {{ $student->userInformation->latin_first_name ?? '' }}
                 </td>
-
                 <td class="text-center">
                     @php $g = $student->userInformation->gender ?? null; @endphp
                     @if($g === 'male')
-                        <span style="color: #0B3D91;">ប្រុស</span>
+                        ប្រុស
                     @elseif($g === 'female')
-                        <span style="color: #d63384;">ស្រី</span>
+                        ស្រី
                     @else
                         -
                     @endif
                 </td>
-
-                <td class="text-center">
-                    {{ $student->userInformation->dob ? \Carbon\Carbon::parse($student->userInformation->dob)->format('d-M-Y') : '-' }}
+                <td class="text-center times">
+                    {{ $student->userInformation->dob ? \Carbon\Carbon::parse($student->userInformation->dob)->format('d/m/Y') : '-' }}
                 </td>
-
-                <td class="text-center">
+                <td class="text-center times">
                     {{ $student->userInformation->phone ?? '-' }}
                 </td>
-
                 <td></td>
             </tr>
             @empty
             <tr>
-                <td colspan="8" class="text-center" style="padding: 20px; color: #777;">
-                    មិនមានទិន្នន័យសិស្សទេ
+                <td colspan="8" class="text-center" style="padding: 15px;">
+                    គ្មានទិន្នន័យ
                 </td>
             </tr>
             @endforelse
         </tbody>
     </table>
 
-    <table width="100%" style="margin-top: 30px; border: none;">
+    <table class="footer-table">
         <tr>
-            <td width="33%"></td>
-            <td width="33%"></td>
-            <td width="33%" class="text-center font-moul" style="font-size: 10pt;">
-                <div>បានឃើញ និងឯកភាព</div>
-                <div style="margin-top: 60px;">ហត្ថលេខា</div>
+            <td width="35%">
+                <div>ចំនួនសិស្សសរុប៖ <span class="times text-bold">{{ count($students) }}</span> នាក់</div>
+                <div>ស្រី៖ <span class="times text-bold">{{ collect($students)->filter(function($s) { return ($s->userInformation->gender ?? '') === 'female'; })->count() }}</span> នាក់</div>
+            </td>
+            <td width="30%" class="text-center">
+                <div class="moul" style="font-size: 11pt;">បានឃើញ និងឯកភាព</div>
+                <div class="moul" style="margin-top: 5px;">នាយក</div>
+                <div style="margin-top: 60px;">.............................................</div>
+            </td>
+            <td width="35%" class="text-center">
+                <div class="times">ធ្វើនៅ..............., ថ្ងៃទី....... ខែ....... ឆ្នាំ២០២...</div>
+                <div class="moul" style="margin-top: 5px;">អ្នករៀបចំ</div>
+                <div style="margin-top: 60px;">.............................................</div>
             </td>
         </tr>
     </table>
-
 </body>
 </html>

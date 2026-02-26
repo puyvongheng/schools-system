@@ -11,10 +11,7 @@ Route::post('/buildings', [BuildingController::class, 'store']);
 Route::put('/buildings/{building}', [BuildingController::class, 'update']);
 Route::delete('/buildings/{building}', [BuildingController::class, 'destroy']);
 
-Route::get(
-'/buildings/{building}/overview',
-[BuildingController::class, 'overview']
-);
+Route::get('/buildings/{building}/overview',[BuildingController::class, 'overview']);
 
 
 /* ----------------------
@@ -51,14 +48,9 @@ Route::get('/rooms/{room}/canvas', [RoomController::class, 'designCanvas']);
 /* ----------------------
 * Room Items CRUD
 * ---------------------- */
-
 Route::post('/room-items', [RoomItemController::class, 'store']);
 Route::put('/room-items/{item}', [RoomItemController::class, 'update']);
 Route::delete('/room-items/{item}', [RoomItemController::class, 'destroy']);
-
 // Optional: list items (filtered by room)
 Route::get('/room-items', [RoomController::class, 'items']);
-
-Route::resource('item-types', ItemTypeController::class)
-->only(['index', 'store', 'update', 'destroy']);
-});
+Route::resource('item-types', ItemTypeController::class)->only(['index', 'store', 'update', 'destroy']);});

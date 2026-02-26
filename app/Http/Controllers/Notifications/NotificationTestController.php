@@ -14,12 +14,41 @@ use App\Services\Notification\TelegramService;
 use App\Services\Notification\EmailService;
 use App\Services\Notification\TelegramFluent;
 
+use App\Jobs\SendEmail;
+use App\Jobs\SendTelegramNotification;
+use App\Jobs\SendNotification;
 
 
 class NotificationTestController extends Controller
 {
 
     public function send(Request $request)
+    {
+ 
+
+
+        SendTelegramNotification::dispatch(
+             TelegramFluent::make()
+             ->chat("7797068349")
+            ->title("Test Telegram")
+            ->message("This is a test telegram.")
+        );
+
+        // ២. ផ្ញើ Email (ត្រូវប្រើ Mailable Class)
+         SendEmail::dispatch(
+            new \App\Mail\InvoiceMail(
+                [
+                    'title' => 'Test Invoice',
+                    'body' => 'This is a test invoice.'
+                ]
+            ),
+           "soksaot@example.com"
+        );
+
+    return response()->json(['status' => 'success', 'message' => 'Jobs dispatched!']);
+    }
+
+    public function send00(Request $request)
     {
 
 
@@ -56,10 +85,10 @@ class NotificationTestController extends Controller
         ];
 
         // 4. Send
-        TelegramFluent::make()
-            ->title("🧾 Invoice #999")
-            ->table($tableData, $columns, ['GRAND TOTAL:' => '$' . number_format($grandTotal, 2)])
-            ->send();
+        // TelegramFluent::make()
+        //     ->title("🧾 Invoice #999")
+        //     ->table($tableData, $columns, ['GRAND TOTAL:' => '$' . number_format($grandTotal, 2)])
+        //     ->send();
 
    
 
@@ -97,10 +126,8 @@ HTML;
         ->title("🚀 New Update Available")
         ->subtitle("Version 2.0 Released")
         
-        // ប្រើប្រាស់សារដែលបាន Format រួច
         ->message($fullFormatMessage)
 
-        // URL នេះនឹងបង្កើត Card Preview នៅខាងក្រោមសារ
         ->linkPreview("https://www.lazada.co.th/products/pdp-i2997678-s3581788.html?scm=1007.17760.398138.0&pvid=c45daafb-91f1-4ff9-bbb5-13611191fd4c&search=flashsale&spm=a2o4m.homepage.FlashSale.d_2997678")
 
         ->footer("System Notification")

@@ -25,7 +25,7 @@ class CurriculumController extends Controller
         $majors = Major::with(['department'])->get();
         $academicYears = AcademicYear::latest()->get(); // Assuming 'latest' means most recent year
      
-        $studyShifts = StudyShift::select('id', 'name_kh as name')->get();
+        $studyShifts = StudyShift::select('id', 'name')->get();
         $majorDegreeLevels = MajorDegreeLevel::with(['major', 'degreeLevel'])->get();
 
         // null = "show all" — do NOT auto-select the first major

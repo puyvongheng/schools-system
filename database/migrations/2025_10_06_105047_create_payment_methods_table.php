@@ -19,7 +19,6 @@ return new class extends Migration
             $table->text('description')->nullable()->comment('សារ'); 
             // $table->enum('status', ['active', 'inactive'])->default('active')->comment('ស្ថានភាព');
             $table->boolean('status')->default(true);
-
             $table->timestamps();
         });
     }

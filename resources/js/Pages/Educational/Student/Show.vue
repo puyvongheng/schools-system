@@ -1,6 +1,7 @@
 <script setup>
     import { ref, computed } from 'vue'
     import { Inertia } from '@inertiajs/inertia'
+    import { useForm } from '@inertiajs/vue3'
     import {
         message,
         Card,
@@ -131,8 +132,42 @@ import { Popup } from 'leaflet'
 
 
 
+    const createUserModalVisible = ref(false)
+    const creatingUserFor = ref(null)
 
+    const userForm = useForm({
+        email: '',
+        password: ''
+    })
 
+    const openCreateUserModal = (user_information_id) => {
+        creatingUserFor.value = user_information_id
+        userForm.reset()
+        userForm.clearErrors()
+        createUserModalVisible.value = true
+    }
+
+    const cancelCreateUserModal = () => {
+        createUserModalVisible.value = false
+        creatingUserFor.value = null
+    }
+
+    const createParentUserSubmit = () => {
+        if (!creatingUserFor.value) return;
+
+        userForm.post(`/students/parents/${creatingUserFor.value}/create-user`, {
+            preserveScroll: true,
+            onSuccess: (page) => {
+                if(page.props.flash?.success) {
+                    message.success(page.props.flash.success)
+                    cancelCreateUserModal()
+                }
+            },
+            onError: (errors) => {
+                message.error('មានបញ្ហាក្នុងការបង្កើតគណនី')
+            }
+        })
+    }
 
 </script>
 
@@ -144,6 +179,18 @@ import { Popup } from 'leaflet'
         
                     <AddressForm v-if="addressId" :id="addressId" />
                 </a-drawer>
+
+        <!-- Create Parent User Modal -->
+        <a-modal v-model:open="createUserModalVisible" title="បង្កើតគណនីឪពុកម្តាយ (Create User Login)" @ok="createParentUserSubmit" @cancel="cancelCreateUserModal" :confirmLoading="userForm.processing">
+            <a-form layout="vertical">
+                <a-form-item label="អ៊ីមែល (Email)" :validateStatus="userForm.errors.email ? 'error' : ''" :help="userForm.errors.email">
+                    <a-input v-model:value="userForm.email" placeholder="បញ្ចូលអ៊ីមែល" />
+                </a-form-item>
+                <a-form-item label="ពាក្យសម្ងាត់ (Password)" :validateStatus="userForm.errors.password ? 'error' : ''" :help="userForm.errors.password">
+                    <a-input-password v-model:value="userForm.password" placeholder="បញ្ចូលពាក្យសម្ងាត់ (យ៉ាងតិច ៦ ខ្ទង់)" />
+                </a-form-item>
+            </a-form>
+        </a-modal>
 
       <!-- ACTION BUTTONS -->
 
@@ -342,7 +389,16 @@ import { Popup } from 'leaflet'
 
         <p><b>ទូរស័ព្ទ :</b> <a-typography-text :copyable="{ tooltip: true }">{{ props.mom?.phone || '................' }}</a-typography-text></p>
 
-
+        <p>
+            <b>គណនី :</b> 
+            <span v-if="props.mom?.user?.email">
+                <a-typography-text :copyable="{ tooltip: true }">{{ props.mom.user.email }}</a-typography-text>
+            </span>
+            <a-button v-else-if="props.mom?.id" size="small" type="primary" @click="openCreateUserModal(props.mom.id)">
+                Create User Login
+            </a-button>
+            <span v-else>................</span>
+        </p>
 
     </a-card>
     </a-col>
@@ -361,7 +417,16 @@ import { Popup } from 'leaflet'
         <p><b>ថ្ងៃខែឆ្នាំកំណើត:</b> {{ props.dad?.date_of_birth || '................' }}</p>
         <p><b>ទូរស័ព្ទ :</b> <a-typography-text :copyable="{ tooltip: true }">{{ props.dad?.phone || '................' }}</a-typography-text></p>
 
-
+        <p>
+            <b>គណនី :</b> 
+            <span v-if="props.dad?.user?.email">
+                <a-typography-text :copyable="{ tooltip: true }">{{ props.dad.user.email }}</a-typography-text>
+            </span>
+            <a-button v-else-if="props.dad?.id" size="small" type="primary" @click="openCreateUserModal(props.dad.id)">
+                Create User Login
+            </a-button>
+            <span v-else>................</span>
+        </p>
      
 
     </a-card>

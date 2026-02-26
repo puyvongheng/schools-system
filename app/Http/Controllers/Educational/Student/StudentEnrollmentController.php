@@ -14,6 +14,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 use App\Services\Notification\{NotificationService, TelegramFluent};
+use App\Jobs\SendTelegramNotification;
+use App\Jobs\SendNotification;
+
 
 
 
@@ -21,12 +24,6 @@ class StudentEnrollmentController extends Controller
 {
 
 
-
-
-
-    /**
-     * 🟢 ចុះឈ្មោះសិក្សា (Enroll student for academic year)
-     */
     public function enroll(Request $request)
     {
         $request->validate([
@@ -354,25 +351,22 @@ class StudentEnrollmentController extends Controller
 
             DB::commit();
 
-            TelegramFluent::make()
-                ->chat("7797068349")
-                ->title("💰 វិក្កយបត្របង់ប្រាក់ថ្មី{$payment->transaction_ref}")
-                ->subtitle("ស្ថានភាព៖ រងចាំការពិនិត្យ")
-                ->nav(["Dashboard", "Payments", "Students"])
-                ->message(
-                    "👤 សិស្ស: {$student->userInformation->full_name}\n" .
+
+
+         SendTelegramNotification::dispatch(
+                TelegramFluent::make()
+                    ->chat('7797068349')
+                    ->title("បង់ប្រាក់ថ្មី {$payment->transaction_ref}")
+                    ->message("សិស្ស: {$student->userInformation->full_name}\n" .
                         "🆔 កូដសិស្ស: {$student->code}\n" .
                         "💵 ប្រាក់បានបង់: " . number_format($payment->amount_paid, 2) . " $\n" .
-                        "📅 កាលបរិច្ឆេទ: " . now()->format('Y-m-d H:i')
-                )
-                ->footer("ផ្ញើដោយប្រព័ន្ធ Student Management System")
-                ->send();
+                        "📅 កាលបរិច្ឆេទ: " . now()->format('Y-m-d H:i'))
+                    ->footer('បង់ប្រាក់ថ្មី')
+            );
 
-
-
-            // 2. System Notification (Database)
+        SendNotification::dispatch(
             NotificationService::toAdmins()
-                ->title("💰 វិក្កយបត្របង់ប្រាក់ថ្មី")
+                ->title("💰 វិក្កយបត្របង់ប្រាក់ថ្មី {$payment->transaction_ref}")
                 ->subtitle("👤 {$student->userInformation->full_name}")
                 ->icon("💳")
                 ->tags(["payment", "invoice", "student"])
@@ -399,7 +393,56 @@ class StudentEnrollmentController extends Controller
                 ],
                 ])
                 ->warning("រងចាំការពិនិត្យ")
-                ->send();
+        );
+
+
+
+            // TelegramFluent::make()
+            //     ->chat("7797068349")
+            //     ->title("💰 វិក្កយបត្របង់ប្រាក់ថ្មី{$payment->transaction_ref}")
+            //     ->subtitle("ស្ថានភាព៖ រងចាំការពិនិត្យ")
+            //     ->nav(["Dashboard", "Payments", "Students"])
+            //     ->message(
+            //         "👤 សិស្ស: {$student->userInformation->full_name}\n" .
+            //             "🆔 កូដសិស្ស: {$student->code}\n" .
+            //             "💵 ប្រាក់បានបង់: " . number_format($payment->amount_paid, 2) . " $\n" .
+            //             "📅 កាលបរិច្ឆេទ: " . now()->format('Y-m-d H:i')
+            //     )
+            //     ->footer("ផ្ញើដោយប្រព័ន្ធ Student Management System")
+            //     ->send();
+
+
+
+            // 2. System Notification (Database)
+            // NotificationService::toAdmins()
+            //     ->title("💰 វិក្កយបត្របង់ប្រាក់ថ្មី")
+            //     ->subtitle("👤 {$student->userInformation->full_name}")
+            //     ->icon("💳")
+            //     ->tags(["payment", "invoice", "student"])
+            //     ->category("student_payment")
+            //     ->priority(1)
+            //     ->meta([
+            //         "student_id"   => $student->id,
+            //         "payment_id"   => $payment->id,
+            //         "amount_paid"  => $payment->amount_paid,
+            //         "paid_at"      => now()->format("Y-m-d H:i"),
+            //     ])
+
+            //     ->message(
+            //         "សិស្ស {$student->userInformation->full_name} បានបង់ប្រាក់ចំនួន " .
+            //             number_format($payment->amount_paid, 2) . " $"
+            //     )
+
+            //     ->actions([
+            //         [
+            //             "label" => "👁 មើលវិក្កយបត្រ",
+            //             "action" => "open_url",
+            //             "type" => "primary",
+            //         "url"    => url('student-payments/show/' . $payment->id),
+            //     ],
+            //     ])
+            //     ->warning("រងចាំការពិនិត្យ")
+            //     ->send();
 
 
 

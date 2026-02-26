@@ -271,8 +271,6 @@ class StudentController extends Controller
     }
 
 
-
-
     private function getSummaryStats()
     {
         return Student::toBase()
@@ -315,7 +313,7 @@ class StudentController extends Controller
                 ])->with([
                         'major:id,name',
                     'generation:id,generations',
-                        'shift:id,name_kh'
+                        'shift:id,name'
                     ]);
                 }])
             )
@@ -345,7 +343,7 @@ class StudentController extends Controller
             'majors'         => Major::select('id', 'name')->get(),
             'generations'    => AcademicYear::select('id', 'generations')->get(),
             'academic_years' => AcademicYear::select('id', 'name')->get(),
-            'shifts'         => StudyShift::select('id', 'name_kh')->get(), // ប្រើ name_kh ជា name
+            'shifts'         => StudyShift::select('id', 'name')->get(), // ប្រើ name_kh ជា name
         ];
 
         $semestersQuery = Semester::query()->orderBy('id', 'desc'); // latest first
@@ -595,8 +593,8 @@ class StudentController extends Controller
                 'academicYear',
                 'userInformation.birthAddress',
                 'userInformation.currentAddress',
-                'userInformation.mom',
-                'userInformation.dad',
+                'userInformation.mom.user',
+                'userInformation.dad.user',
             ]);
 
         $userInfo = $student->userInformation;
@@ -687,6 +685,41 @@ class StudentController extends Controller
 
 
 
+    public function createParentUser(Request $request, $user_information_id)
+    {
+        $request->validate([
+            'email' => 'required|email|unique:users,email',
+            'password' => 'required|min:6'
+        ]);
+
+        try {
+            DB::beginTransaction();
+            $userInfo = UserInformation::findOrFail($user_information_id);
+
+            if ($userInfo->user_id) {
+                return redirect()->back()->with('error', 'គណនីនេះមាន User រួចហើយ');
+            }
+
+            $user = \App\Models\User::create([
+                'name' => $userInfo->full_name ?? 'Parent User',
+                'email' => $request->email,
+                'password' => \Illuminate\Support\Facades\Hash::make($request->password),
+            ]);
+
+            $user->assignRole('Parent');
+
+            $userInfo->update(['user_id' => $user->id]);
+
+            DB::commit();
+
+            return redirect()->back()->with('success', 'បានបង្កើតគណនីជោគជ័យ។ Email: ' . $request->email);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Log::error('❌ Create Parent User Error', ['message' => $e->getMessage()]);
+            return redirect()->back()->with('error', 'មានបញ្ហាក្នុងការបង្កើតគណនី: ' . $e->getMessage());
+        }
+    }
+
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -741,13 +774,44 @@ class StudentController extends Controller
 
             // Parents logic
             $parentsInput = $request->input('parents', []);
+            $updateUserInfo = [];
+            
+            // Mom
             if (!empty($parentsInput['mom']['first_name'])) {
-                $mom = UserInformation::create(array_merge($parentsInput['mom'], ['gender' => 'female']));
-                $userInfo->update(['mom_user_information_id' => $mom->id]);
+                $momData = $parentsInput['mom'];
+                $query = UserInformation::where('gender', 'female');
+                if (!empty($momData['phone'])) {
+                    $query->where('phone', $momData['phone']);
+                } else {
+                    $query->where('first_name', $momData['first_name'])
+                          ->where('last_name', $momData['last_name']);
+                }
+                $mom = $query->first();
+                if (!$mom) {
+                    $mom = UserInformation::create(array_merge($momData, ['gender' => 'female']));
+                }
+                $updateUserInfo['mom_user_information_id'] = $mom->id;
             }
+
+            // Dad
             if (!empty($parentsInput['dad']['first_name'])) {
-                $dad = UserInformation::create(array_merge($parentsInput['dad'], ['gender' => 'male']));
-                $userInfo->update(['dad_user_information_id' => $dad->id]);
+                $dadData = $parentsInput['dad'];
+                $query = UserInformation::where('gender', 'male');
+                if (!empty($dadData['phone'])) {
+                    $query->where('phone', $dadData['phone']);
+                } else {
+                    $query->where('first_name', $dadData['first_name'])
+                          ->where('last_name', $dadData['last_name']);
+                }
+                $dad = $query->first();
+                if (!$dad) {
+                    $dad = UserInformation::create(array_merge($dadData, ['gender' => 'male']));
+                }
+                $updateUserInfo['dad_user_information_id'] = $dad->id;
+            }
+
+            if (!empty($updateUserInfo)) {
+                $userInfo->update($updateUserInfo);
             }
 
             DB::commit();
@@ -819,20 +883,44 @@ class StudentController extends Controller
 
             // Mom
             if (!empty($parentsInput['mom']['first_name'])) {
+                $momData = $parentsInput['mom'];
+                
                 if ($info->mom) {
-                    $info->mom->update($parentsInput['mom']);
+                    $info->mom->update($momData);
                 } else {
-                    $mom = UserInformation::create(array_merge($parentsInput['mom'], ['gender' => 'female']));
+                    $query = UserInformation::where('gender', 'female');
+                    if (!empty($momData['phone'])) {
+                        $query->where('phone', $momData['phone']);
+                    } else {
+                        $query->where('first_name', $momData['first_name'])
+                              ->where('last_name', $momData['last_name']);
+                    }
+                    $mom = $query->first();
+                    if (!$mom) {
+                        $mom = UserInformation::create(array_merge($momData, ['gender' => 'female']));
+                    }
                     $info->update(['mom_user_information_id' => $mom->id]);
                 }
             }
 
             // Dad
             if (!empty($parentsInput['dad']['first_name'])) {
+                $dadData = $parentsInput['dad'];
+
                 if ($info->dad) {
-                    $info->dad->update($parentsInput['dad']);
+                    $info->dad->update($dadData);
                 } else {
-                    $dad = UserInformation::create(array_merge($parentsInput['dad'], ['gender' => 'male']));
+                    $query = UserInformation::where('gender', 'male');
+                    if (!empty($dadData['phone'])) {
+                        $query->where('phone', $dadData['phone']);
+                    } else {
+                        $query->where('first_name', $dadData['first_name'])
+                              ->where('last_name', $dadData['last_name']);
+                    }
+                    $dad = $query->first();
+                    if (!$dad) {
+                        $dad = UserInformation::create(array_merge($dadData, ['gender' => 'male']));
+                    }
                     $info->update(['dad_user_information_id' => $dad->id]);
                 }
             }

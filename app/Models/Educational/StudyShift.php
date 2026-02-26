@@ -9,8 +9,7 @@ class StudyShift extends Model
     use HasFactory;
 
     protected $fillable = [
-        'name_kh',
-        'name_en',
+        'name',
         'start_time',
         'end_time',
         'is_weekend',

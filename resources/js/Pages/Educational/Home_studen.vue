@@ -16,11 +16,9 @@
 </script>
 
 <template>
-    <!--  update ui to used antdv all not used css and not used boostap not used html update to moden ui -->
     <AuthenticatedLayout>
        <div v-if="user.student">
         <a-flex vertical gap="middle">
-
             <a-flex justify="space-between" align="start">
                 <a-button type="primary"  @click="showTuitionModal = true">
                     ចុះឈ្មោះ
@@ -31,13 +29,7 @@
                     <StudentTuitionManager v-if="showTuitionModal" :id="user.student.id" />
                 </a-modal>
             </a-flex>
-
-            <!-- Student history always visible -->
             <StudentHistory :id="user.student.id" />
-
-
-       
-
         </a-flex>
         </div>
     </AuthenticatedLayout>

@@ -32,10 +32,13 @@ Route::middleware('auth:sanctum')->group(function () {
         return Inertia::render('Ecommerce/User/Favorites/Index');
     })->name('favorites.page');
 
+
     // Profile & Settings
-    Route::get('/profile', function () {
+    Route::get('/ecommerce/profile', function () {
         return Inertia::render('Ecommerce/User/Profile/Index');
     })->name('ecommerce.profile');
+
+
     Route::get('/user/settings', function () {
         return Inertia::render('Ecommerce/User/Profile/Index');
     })->name('user.settings');

@@ -17,31 +17,21 @@ class AuthenticatedSessionController extends Controller
 
     public function create(): Response | RedirectResponse
     {
-        // Optimized redirect logic
         if (Auth::check()) {
-
             return redirect()->intended('/');
         }
-
         return Inertia::render('Auth/Login', [
             'canResetPassword' => Route::has('password.request'),
             'status' => session('status'),
         ]);
     }
 
-
-
-
-    /**
-     * Handle an incoming authentication request.
-     */
     public function store(LoginRequest $request): RedirectResponse
     {
         $request->authenticate();
         $request->session()->regenerate();
         return redirect()->intended('/');
     }
-
     public function destroy(Request $request) // no : RedirectResponse
     {
         Auth::guard('web')->logout();
@@ -69,4 +59,6 @@ class AuthenticatedSessionController extends Controller
             'roles' => $user->getRoleNames(),
         ]);
     }
+
+
 }

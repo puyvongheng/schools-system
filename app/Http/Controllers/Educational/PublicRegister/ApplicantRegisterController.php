@@ -18,6 +18,10 @@ use Illuminate\Support\Facades\Storage;
 
 use App\Services\Notification\{NotificationService, TelegramFluent};
 
+use App\Jobs\SendTelegramNotification;
+use App\Jobs\SendNotification;
+
+
 
 class ApplicantRegisterController extends Controller
 {
@@ -408,6 +412,31 @@ class ApplicantRegisterController extends Controller
                     );
                 }
 
+
+
+
+                SendTelegramNotification::dispatch(
+                    TelegramFluent::make()
+                        ->chat("7797068349")
+                        ->title("🎓 ចុះឈ្មោះសិស្សថ្មី")
+                        ->subtitle("ស្ថានភាព៖ {$applicant->status}")
+                        ->nav(["Dashboard", "Students", "Registration"])
+                        ->message(
+                            "👤 {$applicant->last_name} {$applicant->first_name} បានចុះឈ្មោះ។"
+                        )
+                        ->footer("✔️ ផ្ញើដោយប្រព័ន្ធ Student Management System")
+                );
+                SendNotification::dispatch(
+                    NotificationService::toAdmins()
+                        ->title("🎓 ចុះឈ្មោះសិស្សថ្មី")
+                        ->subtitle("👤 {$applicant->first_name} {$applicant->last_name} បានចុះឈ្មោះ។")
+                        ->icon("🟦")
+                        ->tags(["student", "registration", "system"])
+                        ->category("student_registration")
+                        ->message("👤 {$applicant->first_name} {$applicant->last_name} បានចុះឈ្មោះ។")
+                        ->footer("✔️ ផ្ញើដោយប្រព័ន្ធ Student Management System")
+                );
+                
 
 
                 // 🔥 ONLY SEND NOTIFICATIONS WHEN STEP 2 IS COMPLETED

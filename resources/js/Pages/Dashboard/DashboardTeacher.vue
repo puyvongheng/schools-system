@@ -14,8 +14,6 @@ import {
     BellOutlined
 } from '@ant-design/icons-vue'
 import dayjs from 'dayjs'
-import AOS from 'aos'
-import 'aos/dist/aos.css'
 
 const { useToken } = theme
 const { token } = useToken()
@@ -61,21 +59,17 @@ const getCardStyle = (sessionDay) => {
     return { background: token.value.colorBgContainer }
 }
 
-onMounted(() => {
-    AOS.init({ duration: 800, once: true })
-})
+
 </script>
 
 <template>
     <AuthenticatedLayout>
-        <div class="premium-dashboard" :style="{ background: token.colorBgLayout }">
-            <!-- Background Orbs -->
-            <div class="glow-orb orb-1"></div>
-            <div class="glow-orb orb-2"></div>
+        <div class="premium-dashboard" >
+     
 
             <a-row :gutter="[24, 24]" class="relative-content">
                 <!-- Welcome Section -->
-                <a-col :span="24" data-aos="fade-down">
+                <a-col :span="24" >
                     <a-card :bordered="false" class="welcome-glass-card">
                         <div class="welcome-gradient-overlay"></div>
                         <a-flex align="center" gap="large" class="welcome-content">
@@ -104,7 +98,7 @@ onMounted(() => {
                 </a-col>
 
                 <!-- Left Column: Schedule -->
-                <a-col :xs="24" :lg="16" data-aos="fade-right">
+                <a-col :xs="24" :lg="16" >
                     <a-card :bordered="false" class="glass-card full-height">
                         <template #title>
                             <span class="card-title" :style="{ color: token.colorTextHeading }">
@@ -121,7 +115,7 @@ onMounted(() => {
                             <a-empty v-if="schedules.length === 0" description="មិនមានកាលវិភាគបង្រៀនទេ" />
                             <div v-else class="schedule-list">
                                 <div v-for="(item, index) in schedules" :key="index" class="schedule-item-card" 
-                                     :style="getCardStyle(item.time_slot?.session_day)" data-aos="fade-up" :data-aos-delay="index * 100">
+                                     :style="getCardStyle(item.time_slot?.session_day)" >
                                     <div class="item-header">
                                         <h3 class="subject-name" :style="{ color: token.colorTextHeading }">{{ item.subject?.name }}</h3>
                                         <a-tag :color="item.time_slot?.session_day === todayStr ? 'green' : 'blue'" class="day-tag">
@@ -148,7 +142,7 @@ onMounted(() => {
                 </a-col>
 
                 <!-- Right Column: Announcements & Quick Links -->
-                <a-col :xs="24" :lg="8" data-aos="fade-left">
+                <a-col :xs="24" :lg="8" >
                     <a-flex vertical gap="middle">
                         <!-- Quick Links -->
                         <a-card :bordered="false" class="glass-card">
@@ -274,6 +268,7 @@ onMounted(() => {
     background: rgba(30, 41, 59, 0.7);
     border: 1px solid rgba(255, 255, 255, 0.1);
 }
+
 
 .welcome-glass-card {
     position: relative;

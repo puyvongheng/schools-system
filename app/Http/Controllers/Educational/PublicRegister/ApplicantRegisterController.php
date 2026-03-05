@@ -4,22 +4,16 @@ namespace App\Http\Controllers\Educational\PublicRegister;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Models\Educational\PublicRegister\Applicant;
-use App\Models\Educational\PublicRegister\ApplicantDetail;
+use App\Models\Educational\PublicRegister\{Applicant,ApplicantDetail};
 use App\Models\Educational\StudyShift;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\{Hash,DB,Auth};
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Storage;
-
 use App\Services\Notification\{NotificationService, TelegramFluent};
-
-use App\Jobs\SendTelegramNotification;
-use App\Jobs\SendNotification;
+use App\Jobs\{SendTelegramNotification,SendNotification};
 
 
 
@@ -57,17 +51,15 @@ class ApplicantRegisterController extends Controller
 
 
 
-        if (!$latestAcademicYear) {
-            $major_pricing = collect(); // empty collection
-        } else {
-
-        $major_pricing = \App\Models\Educational\MajorPricing::with([
-            'academicYear',
-            'majorDegreeLevel.major',
-            'majorDegreeLevel.degreeLevel'
-        ])->where('is_active', true)
-        ->where('academic_year_id', $latestAcademicYear->id)
-         ->get();
+        $curriculums = collect();
+        if ($latestAcademicYear) {
+            $curriculums = \App\Models\Educational\Curriculum::with([
+                'academicYear',
+                'majorDegreeLevel.major',
+                'majorDegreeLevel.degreeLevel'
+            ])->where('is_active', true)
+            ->where('academic_year_id', $latestAcademicYear->id)
+            ->get();
         }
         
 
@@ -155,7 +147,7 @@ class ApplicantRegisterController extends Controller
             'dropdowns' => [
                 'shifts' => $shifts,
                 'majorDegreeLevels' => $majorDegreeLevels,
-                'major_pricing' => $major_pricing,
+                'curriculums' => $curriculums,
             ],
         ]);
     }
@@ -164,7 +156,8 @@ class ApplicantRegisterController extends Controller
     public function downloadRegistrationPdf(Applicant $applicant)
     {
         $applicant->load([
-            'majorPricing.academicYear', // Load ឆ្លងកាត់ majorPricing            'user',
+            'curriculum.academicYear', 
+            'user',
             'details',
             'majorDegreeLevel.major',
             'majorDegreeLevel.degreeLevel',
@@ -247,6 +240,10 @@ class ApplicantRegisterController extends Controller
         return DB::transaction(function () use ($request, $step, $userId) {
 
             $applicantId = $request->input('applicant_id');
+            $applicant = null;
+            if ($applicantId) {
+                $applicant = Applicant::find($applicantId);
+            }
 
             // --- STEP 1: ACCOUNT & BLANK APPLICANT ---
             if ($step === 0 || $request->filled('email')) {
@@ -303,7 +300,7 @@ class ApplicantRegisterController extends Controller
                 if ($request->filled('phone')) $applicantData['phone'] = $request->phone;
                 if ($request->filled('gender')) $applicantData['gender'] = $request->gender;
                 if ($request->filled('dob')) $applicantData['dob'] = $request->dob;
-                if ($request->filled('major_pricing_id')) $applicantData['major_pricing_id'] = $request->major_pricing_id;
+                if ($request->filled('curriculum_id')) $applicantData['major_pricing_id'] = $request->curriculum_id;
                 if ($request->filled('major_degree_level_id')) $applicantData['major_degree_level_id'] = $request->major_degree_level_id;
                 if ($request->filled('shift_id')) $applicantData['shift_id'] = $request->shift_id;
 
@@ -396,11 +393,10 @@ class ApplicantRegisterController extends Controller
                 ];
 
 
-                if ($request->filled('major_pricing_id')) $applicantData['major_pricing_id'] = $request->major_pricing_id;
+                if ($request->filled('curriculum_id')) $applicantData['major_pricing_id'] = $request->curriculum_id;
                 if ($request->filled('major_degree_level_id')) $applicantData['major_degree_level_id'] = $request->major_degree_level_id;
                 if ($request->filled('shift_id')) $applicantData['shift_id'] = $request->shift_id;
-
-                Applicant::where('id', $applicantId)->update($applicantData);
+                $applicant = Applicant::updateOrCreate(['id' => $applicantId], $applicantData);
 
 
 

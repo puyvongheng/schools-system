@@ -5,7 +5,7 @@ namespace App\Models\Educational;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-use App\Models\Educational\PaymentMethod; // ✅ ត្រឹមត្រូវ
+use App\Models\PaymentMethod; // ✅ ត្រឹមត្រូវ
 
 use App\Models\User; // សម្រាប់ created_by និង verified_by
 
@@ -20,9 +20,6 @@ class StudentPayment extends Model
         'student_id',
         'student_enrollment_id',
         'student_register_id',
-        'major_id',
-        'academic_year_id',
-        'major_pricing_id',
         'amount_due',
         'amount_paid',
         'balance',
@@ -37,6 +34,26 @@ class StudentPayment extends Model
         'verify_status',
         'verified_by',
         'verified_at',
+    ];
+
+    protected $casts = [
+        'student_id' => 'integer',
+        'student_enrollment_id' => 'integer',
+        'student_register_id' => 'integer',
+        'amount_due' => 'decimal:2',
+        'amount_paid' => 'decimal:2',
+        'balance' => 'decimal:2',
+        'payment_status' => 'string',
+        'payment_method' => 'string',
+        'transaction_ref' => 'string',
+        'date_due' => 'date',
+        'payment_date' => 'date',
+        'payment_method_id' => 'integer',
+        'created_by' => 'integer',
+        'receipt_image' => 'string',
+        'verify_status' => 'string',
+        'verified_by' => 'integer',
+        'verified_at' => 'datetime',
     ];
 
     public function student()
@@ -56,20 +73,13 @@ class StudentPayment extends Model
  
 
 
-    public function major()
-    {
-        return $this->belongsTo(Major::class, 'major_id');
-    }
     public function academicYear()
     {
-        return $this->belongsTo(AcademicYear::class, 'academic_year_id');
+        return $this->enrollment->curriculum?->academicYear;
     }
 
 
-    public function majorPricing()
-    {
-        return $this->belongsTo(MajorPricing::class, 'major_pricing_id');
-    }
+
 
     public function paymentMethod()
     {
@@ -85,5 +95,87 @@ class StudentPayment extends Model
     public function createdBy()
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function scopeFilter($query, array $filters)
+    {
+        return $query->when($filters['search'] ?? null, function ($q, $search) {
+            $q->whereHas('student', function ($sq) use ($search) {
+                $sq->where('code', 'like', "%{$search}%")
+                  ->orWhereHas('userInformation', function ($u) use ($search) {
+                      $u->where('first_name', 'like', "%{$search}%")
+                        ->orWhere('last_name', 'like', "%{$search}%");
+                  });
+            });
+        })
+        ->when($filters['payment_status'] ?? null, fn($q, $v) => $q->where('payment_status', $v))
+        ->when($filters['verify_status'] ?? null, fn($q, $v) => $q->where('verify_status', $v))
+        ->when($filters['due_status'] ?? null, function ($q, $v) {
+            if ($v == 'overdue') {
+                $q->where('balance', '>', 0)->where('date_due', '<', now());
+            } elseif ($v == 'due_soon') {
+                $q->where('balance', '>', 0)->whereBetween('date_due', [now(), now()->addDays(7)]);
+            }
+        })
+        ->when($filters['from_date'] ?? null, fn($q, $v) => $q->whereDate('payment_date', '>=', $v))
+        ->when($filters['to_date'] ?? null, fn($q, $v) => $q->whereDate('payment_date', '<=', $v));
+    }
+
+    /**
+     * Delete a payment and its associated receipt image.
+     */
+    public static function destroyPayment($id)
+    {
+        $payment = self::findOrFail($id);
+        if ($payment->receipt_image && \Illuminate\Support\Facades\Storage::disk('public')->exists($payment->receipt_image)) {
+            \Illuminate\Support\Facades\Storage::disk('public')->delete($payment->receipt_image);
+        }
+        return $payment->delete();
+    }
+
+    /**
+     * Process a student payment with business logic.
+     */
+    public static function processPayment(array $data, $receiptFile = null)
+    {
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($data, $receiptFile) {
+            $register = StudentRegister::with(['student', 'studentEnrollment.curriculum.majorDegreeLevel.major'])->findOrFail($data['student_register_id']);
+            $student = $register->student;
+            $curriculum = $register->studentEnrollment->curriculum;
+            $user = $student->user; 
+            $amountDue = $curriculum->price ?? $register->tuition_fee;
+            $amountPaid = $data['amount_paid'];
+
+            if (isset($data['payment_method']) && $data['payment_method'] === 'wallet') {
+                $wallet = $user?->wallet;
+                if (!$wallet || $wallet->balance < $amountPaid) {
+                    throw new \Exception('សមតុល្យក្នុងកាបូបមិនគ្រប់គ្រាន់ ឬមិនទាន់មានកាបូបលុយ');
+                }
+                $wallet->decrement('balance', $amountPaid);
+            }
+
+            $totalPaidBefore = self::where('student_register_id', $register->id)->sum('amount_paid');
+            $newTotalPaid = $totalPaidBefore + $amountPaid;
+            $balance = $amountDue - $newTotalPaid;
+            $status = $balance <= 0 ? 'paid' : ($balance < $amountDue ? 'partial' : 'unpaid');
+
+            $receiptPath = $receiptFile ? $receiptFile->store('receipts', 'public') : null;
+
+            return self::create([
+                'student_id' => $student->id,
+                'student_enrollment_id' => $register->student_enrollment_id,
+                'student_register_id' => $register->id,
+                'amount_due' => $amountDue,
+                'amount_paid' => $amountPaid,
+                'balance' => max($balance, 0),
+                'payment_status' => $status,
+                'payment_method' => $data['payment_method'] ?? 'Cash',
+                'payment_method_id' => $data['payment_method_id'] ?? null,
+                'transaction_ref' => 'PAY-' . strtoupper(uniqid()),
+                'payment_date' => \Carbon\Carbon::now(),
+                'created_by' => auth()->id(),
+                'receipt_image' => $receiptPath,
+            ]);
+        });
     }
 }

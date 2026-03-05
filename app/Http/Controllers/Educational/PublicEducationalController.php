@@ -3,10 +3,7 @@
 namespace App\Http\Controllers\Educational;
 
 use App\Http\Controllers\Controller;
-use App\Models\Educational\Faculty;
-use App\Models\Educational\Teacher;
-use App\Models\Educational\Department;
-use App\Models\Educational\Major;
+use App\Models\Educational\{Faculty,Teacher,Department,Major};
 use Inertia\Inertia;
 use Illuminate\Http\Request;
 

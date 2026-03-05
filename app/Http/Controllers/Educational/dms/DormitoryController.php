@@ -3,13 +3,7 @@
 namespace App\Http\Controllers\Educational\Dms;
 
 use App\Http\Controllers\Controller;
-use App\Models\Educational\Dms\Dormitory;
-use App\Models\Educational\Dms\Room;
-use App\Models\Educational\Dms\Bed;
-use App\Models\Educational\Dms\StudentRoomAssignment;
-use App\Models\Educational\Dms\Utility;
-use App\Models\Educational\Dms\BillingRecord;
-use App\Models\Educational\Dms\CheckInOutLog;
+use App\Models\Educational\Dms\{Dormitory,Room,Bed,StudentRoomAssignment,Utility,BillingRecord,CheckInOutLog};
 use App\Models\Educational\Student;
 use Illuminate\Http\Request;
 use Inertia\Inertia;

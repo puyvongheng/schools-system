@@ -1,14 +1,12 @@
 <?php
-
 namespace App\Http\Controllers\Educational\timetable;
-
-use App\Models\Educational\{ TimeSlot,Teacher, TeacherTeachingTime, AcademicYear, MajorDegreeLevel, Timetable, StudyShift, Semester, Subject};
-
+use App\Models\Educational\{  AcademicYear, MajorDegreeLevel, Semester, Subject};
+use App\Models\Educational\Teacher\{Teacher,TeacherTeachingTime};
+use App\Models\Educational\Timetable\{StudyShift,Timetable,TimeSlot};
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use App\Models\Educational\RoomManagement\Room;
 use Inertia\Inertia;
-
 
 class TimetableController extends Controller
 {
@@ -24,35 +22,6 @@ class TimetableController extends Controller
         ])->get();
     }
 
-
-    private function applyFilters($query, Request $request)
-    {
-
-        
-        return $query
-            ->when($request->major_degree_level_id, fn($q, $v) => $q->where('major_degree_level_id', $v))
-
-            ->when($request->academic_year_id, fn($q, $v) => $q->where('academic_year_id', $v))
-
-            ->when($request->batch, fn($q, $v) => $q->where('batch', $v))
-
-            ->when(
-                $request->shift_id,
-                fn($q, $v) =>
-                $q->whereHas('timeSlot', fn($t) => $t->where('shift_id', $v))
-            )
-
-
-            ->when($request->year_level, fn($q, $v) => $q->where('year_level', $v))
-            ->when($request->generation_id, fn($q, $v) => $q->where('generation_id', $v))
-            ->when($request->teacher_id, fn($q, $v) => $q->where('teacher_id', $v))
-            ->when($request->room_id, fn($q, $v) => $q->where('room_id', $v))
-            ->when($request->semester_id, fn($q, $v) => $q->where('semester_id', $v))
-            ->when($request->day, fn($q, $v) => $q->whereHas('timeSlot', fn($t) => $t->where('session_day', $v)));
-    }
-
-
-
     // 🔹 Private helper to check if sufficient filters are provided
     private function hasSufficientFilters(Request $request): bool
     {
@@ -67,283 +36,252 @@ class TimetableController extends Controller
         ]);
 
         // លក្ខខណ្ឌទី ២: មើលតាមគ្រូ ឬ បន្ទប់ (គ្រាន់តែមាន ឆ្នាំសិក្សា + ឆមាស + គ្រូ/បន្ទប់)
-        $isResourceView = $request->filled(['academic_years_id', 'semester_id'])
+        $isResourceView = ($request->filled('academic_years_id') || $request->filled('academic_year_id'))
+            && $request->filled('semester_id')
             && ($request->filled('teacher_id') || $request->filled('room_id'));
 
         return $isClassView || $isResourceView;
     }
 
-
-    // ===========================
-    // 🔥 INDEX FUNCTION (CLEAN)
-    // ===========================
     public function index(Request $request)
     {
-
-        //  promission check
         $user = auth()->user();
-
         $teachers = [];
 
-
-      if ($user->can('create_timetables')) {    
-      $teachers = Teacher::with('userInformation:id,first_name,last_name')
-        ->get()
-        ->map(fn ($t) => [
-            'id' => $t->id,
-            'name' => $t->userInformation->first_name . ' ' . $t->userInformation->last_name,
-        ]);
-      }else{
-        $teacher_id = $user->teacher->id ?? null;
-        if ($teacher_id) {
-
-        $teachers = Teacher::with('userInformation:id,first_name,last_name')
-        ->where('id', $teacher_id)
-        ->get()
-        ->map(fn ($t) => [ 'id' => $t->id, 'name' => $t->userInformation->first_name . ' ' . $t->userInformation->last_name, ]);
-        }else{
-            $teachers = [];
+        if ($user->can('create_timetables')) {
+            $teachers = Teacher::with('userInformation:id,first_name,last_name')
+                ->get()
+                ->map(fn ($t) => [
+                    'id' => $t->id,
+                    'name' => $t->userInformation->first_name . ' ' . $t->userInformation->last_name,
+                ]);
+        } else {
+            $teacher_id = $user->teacher->id ?? null;
+            if ($teacher_id) {
+                $teachers = Teacher::with('userInformation:id,first_name,last_name')
+                    ->where('id', $teacher_id)
+                    ->get()
+                    ->map(fn ($t) => [
+                        'id' => $t->id,
+                        'name' => $t->userInformation->first_name . ' ' . $t->userInformation->last_name,
+                    ]);
+            }
         }
 
-      } 
-
-
-
-
-
-        // 4. Dropdown Options (Compact)
         $options = [
-
-            'major_degree_levels' => MajorDegreeLevel::with([
-                'major:id,name',
-                'degreeLevel:id,name'
-            ])
-                ->get(['id', 'major_id', 'degree_level_id']),
-
-        
+            'major_degree_levels' => MajorDegreeLevel::with(['major:id,name', 'degreeLevel:id,name'])->get(['id', 'major_id', 'degree_level_id']),
             'teachers' => $teachers,
-            
-
-            'rooms'     => Room::select('id', 'name')->get(),
+            'rooms' => Room::select('id', 'name')->get(),
             'academic_years' => AcademicYear::latest('id')->get(['id', 'name', 'generations']),
-            // 'generations' => Generation::latest('id')->get(['id', 'name']),
             'shifts' => StudyShift::select('id', 'name')->get(),
             'subjects' => Subject::select('id', 'name')->get(),
         ];
 
-        $selectedAcademicYearId = $request->input('academic_years_id');
-        if (!$selectedAcademicYearId) { // if not id usedlst id
+        $selectedAcademicYearId = $request->input('academic_years_id') ?? $request->input('academic_year_id');
+        if (!$selectedAcademicYearId) {
             $selectedAcademicYearId = AcademicYear::latest('id')->value('id');
         }
 
-        // options semesters fillter find semester have yaer id if not  
         $options['semesters'] = Semester::where('academic_year_id', $selectedAcademicYearId)->select('id', 'name')->get();
 
         $grouped = [];
         $timeSlots = TimeSlot::orderBy('session_time_start')
-            ->when(
-                $request->shift_id,
-                fn($q, $v) => $q->where('shift_id', $v))->get()
-            ->map(function ($ts) {
-                return [
-                    'id' => $ts->id,
-                    'session_day' => trim($ts->session_day),
-                    'session_time_start' => substr($ts->session_time_start, 0, 5),
-                    'session_time_end' => substr($ts->session_time_end, 0, 5),
-                    'label' => trim($ts->label),
-                ];
-            });
+            ->when($request->shift_id, fn($q, $v) => $q->where('shift_id', $v))
+            ->get()
+            ->map(fn ($ts) => [
+                'id' => $ts->id,
+                'session_day' => trim($ts->session_day),
+                'session_time_start' => substr($ts->session_time_start, 0, 5),
+                'session_time_end' => substr($ts->session_time_end, 0, 5),
+                'label' => trim($ts->label),
+            ]);
 
         if ($this->hasSufficientFilters($request)) {
+            $timetables = Timetable::filter($request->all())
+                ->with(['majorDegreeLevel', 'teacher.userInformation', 'room:id,name', 'subject:id,name', 'timeSlot'])
+                ->get();
 
-            $Query = Timetable::with([
-                'majorDegreeLevel',
-                'teacher.userInformation',
-                 'room:id,name',
-                'subject:id,name',
-                'timeSlot',
-                ]);
-            $timetables = $this->applyFilters($Query, $request)->get();
             foreach ($timeSlots as $ts) {
-                    $timeKey = $ts['session_time_start'] . ' - ' . $ts['session_time_end'];
-                    // Initialize row if not exists
-                    if (!isset($grouped[$timeKey])) { $grouped[$timeKey] = ['time' => $timeKey, 'days' => []];}
-                    $matched = $timetables->first(fn($t) => $t->time_slots_id == $ts['id']);
-                    $grouped[$timeKey]['days'][$ts['session_day']] = $matched ? [
-                        'id' => $matched->id,
-                        'subject' => $matched->subject->name ?? '-',
-                        'teacher' => $matched->teacher->userInformation->last_name ?? '-',
-                        'room' => $matched->room->name ?? '-',
+                $timeKey = $ts['session_time_start'] . ' - ' . $ts['session_time_end'];
+                if (!isset($grouped[$timeKey])) {
+                    $grouped[$timeKey] = ['time' => $timeKey, 'days' => []];
+                }
+                $matched = $timetables->first(fn($t) => $t->time_slots_id == $ts['id']);
+                $grouped[$timeKey]['days'][$ts['session_day']] = $matched ? [
+                    'id' => $matched->id,
+                    'subject' => $matched->subject->name ?? '-',
+                    'teacher' => $matched->teacher->userInformation->last_name ?? '-',
+                    'room' => $matched->room->name ?? '-',
                     'time_slots_id' => $matched->time_slots_id,
                     'teacher_id' => $matched->teacher_id,
-                        'room_id' => $matched->room_id,
-                        'semester_id' => $matched->semester_id,
-                    ] : null;
-                }
+                    'room_id' => $matched->room_id,
+                    'semester_id' => $matched->semester_id,
+                ] : null;
+            }
+        }
 
-}
-
-
- 
         return Inertia::render('Educational/timetables/Index', [
             'grouped' => $grouped,
-
             'timeSlots' => $timeSlots,
-            // Dropdowns
-            'options'   => $options, // Pass as 'options' object
-            'filters' => [
-                'major_id'         => $request->input('major_id', null),
-                'major_degree_level_id'         => $request->input('major_degree_level_id', null),
-                'academic_year_id' => $request->input('academic_years_id', null),
-                'academic_year_name' => $request->input('academic_years_id') ? AcademicYear::find($request->academic_years_id)?->name : '-',
-                // semmer 
-                'semester_id'      => $request->input('semester_id', null),
+            'options' => $options,
+            'filters' => array_merge($request->all(), [
+                'academic_year_name' => $selectedAcademicYearId ? AcademicYear::find($selectedAcademicYearId)?->name : '-',
                 'semester_name' => $request->input('semester_id') ? Semester::find($request->semester_id)?->name : '-',
-
-                // វេនសិក្សារ
-                'shift_id'         => $request->input('shift_id', null),
-                'shift_name' => $request->input('shift_id') ? StudyShift::find($request->shift_id)?->name_kh : '-',
-
-                // ជំនាន់
-                'generation_id'    => $request->input('generation_id', null),
+                'shift_name' => $request->input('shift_id') ? StudyShift::find($request->shift_id)?->name : '-',
                 'generation_name' => $request->input('generation_id') ? AcademicYear::find($request->generation_id)?->name : '-',
-
-                // ឆ្នាំ
-                'year_level'       => $request->input('year_level', null),
-                // other 
-                'subject_id'       => $request->input('subject_id', null),
-                'teacher_id'       => $request->input('teacher_id', null),
-                'room_id'          => $request->input('room_id', null),
-                'time_slots_id'    => $request->input('time_slots_id', null),
-
-
-            ],
-
-
+                'academic_years_id' => $selectedAcademicYearId, // Ensure consistent key
+            ]),
         ]);
     }
 
-
-
-    
-
-
-
-
-
-    public function Pdf(Request $request)
+    public function pdf(Request $request)
     {
-        $grouped = [];
-        $timeSlots = TimeSlot::orderBy('session_time_start')
-            ->get()
-            ->map(function ($ts) {
-                return [
-                    'id' => $ts->id,
-                    'session_day' => trim($ts->session_day),
-                    'session_time_start' => substr($ts->session_time_start, 0, 5),
-                    'session_time_end' => substr($ts->session_time_end, 0, 5),
-                    'label' => trim($ts->label),
-                ];
-            });
-
-        if ($this->hasSufficientFilters($request)) {
-            $timetableQuery = Timetable::with([
-            'teacher.userInformation',
-            'room',
-            'subject',
-            'timeSlot',
-        ]);
-        $timetables = $this->applyFilters($timetableQuery, $request)->get();
-        foreach ($timeSlots as $ts) {
-            $timeKey = $ts['session_time_start'] . ' - ' . $ts['session_time_end'];
-
-            if (!isset($grouped[$timeKey])) {
-                $grouped[$timeKey] = [
-                    'time' => $timeKey,
-                    'days' => []
-                ];
-            }
-            $matched = $timetables->first(
-                fn($t) =>
-                $t->time_slots_id == $ts['id']
-                    && trim($t->timeSlot->session_day) === $ts['session_day']
-            );
-
-            $grouped[$timeKey]['days'][$ts['session_day']] = $matched ? [
-                'id' => $matched->id,
-                'subject' => $matched->subject->name ?? '-',
-                'teacher' => $matched->teacher->userInformation->last_name ?? '-',
-                'room' => $matched->room->name ?? '-',
-            ] : null;
-        }
-
-}
-
-
-
-
-
-        $mpdf = new \Mpdf\Mpdf([
+        $data = $this->prepareExportData($request);
+        
+         $mpdf = new \Mpdf\Mpdf([
             'mode' => 'utf-8',
-            'format' => 'A4-L',
-            'margin_top' => 10,
-            'margin_bottom' => 10,
-            'fontDir' => array_merge((new \Mpdf\Config\ConfigVariables())->getDefaults()['fontDir'], [
-                public_path('fonts'),
-            ]),
-            'fontdata' => (new \Mpdf\Config\FontVariables())->getDefaults()['fontdata'] + [
+            'format' => 'A4-L',  // Landscape A4
+            // 'default_font' => 'siemreap',  // Good for default text
+
+            'margin_top' => 5,      // space for header
+            'margin_bottom' => 5,   // space for footer
+            'autoScriptToLang' => true,
+            'autoLangToFont' => true,
+            'autoArabic' => true,
+            'useSubstitutions' => false,
+
+            'fontDir' => [public_path('fonts')],
+            'fontdata' => [
                 'battambang' => [
                     'R' => 'KhmerOSbattambang.ttf',
+                    'useOTL' => 0xFF,
+                ],
+                'Kantumruy_Pro' => [
+                    'R' => 'Kantumruy_Pro/static/KantumruyPro-Regular.ttf',
                     'useOTL' => 0xFF,
                 ],
                 'muol' => [
                     'R' => 'KHMMOOL.TTF',
                     'useOTL' => 0xFF,
                 ],
+                'siemreap' => [
+                    'R' => 'KhmerOSsiemreap.ttf',
+                    'useOTL' => 0xFF,
+                ],
+                'tacteng' => [
+                    'R' => 'TACTENG.TTF',
+                ],
             ],
-            'default_font' => 'battambang', // 🔥 កំណត់ឱ្យប្រើហ្វុនបាត់ដំបងជាគោល
-            'autoScriptToLang' => true,
-            'autoLangToFont' => true,
+
+            
         ]);
 
-
-        
-
-
-        // 3. Load Blade
-        $html = view('educational.timetable.timetable_pdf', [
-            'grouped' => $grouped,
-
-            'filters' => [
-                // major 
-                'major_name' =>   $request->input('major_degree_level_id') ?  MajorDegreeLevel::find($request->major_degree_level_id)?->major->name : '-',
-                'academic_year_id' => $request->input('academic_years_id', null),
-                'academic_year_name' => $request->input('academic_years_id') ? AcademicYear::find($request->academic_years_id)?->name : '-',
-                // semmer 
-                'semester_id'      => $request->input('semester_id', null),
-                'semester_name' => $request->input('semester_id') ? Semester::find($request->semester_id)?->name : '-',
-                // វេនសិក្សារ
-                'shift_id'         => $request->input('shift_id', null),
-                'shift_name' => $request->input('shift_id') ? StudyShift::find($request->shift_id)?->name_kh : '-',
-                // ជំនាន់
-                'generation_id'    => $request->input('generation_id', null),
-                'generation_name' => $request->input('generation_id') ? AcademicYear::find($request->generation_id)?->name : '-',
-                // ឆ្នាំ
-                'year_level'       => $request->input('year_level', null),
-            ],
-            // 'timetables' => $timetables
-        ])->render();
-
-
-
-
-        $fileName = 'timetable-' . now()->format('Ymd_His') . '.pdf';
+        $html = view('educational.timetable.timetable_pdf', $data)->render();
         $mpdf->WriteHTML($html);
-        return $mpdf->Output($fileName, 'I');
+        return $mpdf->Output('timetable-' . now()->format('Ymd_His') . '.pdf', 'I');
+    }
+
+    public function excle(Request $request)
+    {
+        $data = $this->prepareExportData($request);
+        $html = view('educational.timetable.timetable_pdf', $data)->render();
+        
+        $filename = 'timetable_' . now()->format('Ymd_His') . '.xls';
+        return response("\xEF\xBB\xBF" . $html)
+            ->header('Content-Type', 'application/vnd.ms-excel; charset=UTF-8')
+            ->header('Content-Disposition', "attachment; filename=\"$filename\"")
+            ->header('Cache-Control', 'max-age=0');
+    }
+
+    public function csv(Request $request)
+    {
+        $timetables = Timetable::filter($request->all())
+            ->with(['teacher.userInformation', 'room', 'subject', 'timeSlot'])
+            ->get();
+
+        $filename = 'timetable_' . now()->format('Ymd_His') . '.csv';
+        
+        return response()->stream(function () use ($timetables) {
+            $handle = fopen('php://output', 'w');
+            fputs($handle, "\xEF\xBB\xBF");
+            fputcsv($handle, ['Day', 'Time', 'Subject', 'Teacher', 'Room']);
+
+            foreach ($timetables as $t) {
+                fputcsv($handle, [
+                    $t->timeSlot->session_day ?? '-',
+                    ($t->timeSlot->session_time_start ?? '-') . ' - ' . ($t->timeSlot->session_time_end ?? '-'),
+                    $t->subject->name ?? '-',
+                    $t->teacher->userInformation->last_name ?? '-',
+                    $t->room->name ?? '-'
+                ]);
+            }
+            fclose($handle);
+        }, 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => "attachment; filename=\"$filename\"",
+        ]);
+    }
+
+    private function prepareExportData(Request $request)
+    {
+        $grouped = [];
+        $timeSlots = TimeSlot::orderBy('session_time_start')
+            ->when($request->shift_id, fn($q, $v) => $q->where('shift_id', $v))
+            ->get()
+            ->map(fn ($ts) => [
+                'id' => $ts->id,
+                'session_day' => trim($ts->session_day),
+                'session_time_start' => substr($ts->session_time_start, 0, 5),
+                'session_time_end' => substr($ts->session_time_end, 0, 5),
+            ]);
+
+        $timetables = Timetable::filter($request->all())
+            ->with(['teacher.userInformation', 'room', 'subject', 'timeSlot'])
+            ->get();
+
+    
+
+        foreach ($timeSlots as $ts) {
+            $timeKey = $ts['session_time_start'] . ' - ' . $ts['session_time_end'];
+            if (!isset($grouped[$timeKey])) {
+                $grouped[$timeKey] = ['time' => $timeKey, 'days' => []];
+            }
+            $matched = $timetables->first(fn($t) => $t->time_slots_id == $ts['id']);
+            $grouped[$timeKey]['days'][$ts['session_day']] = $matched ? [
+                'subject' => $matched->subject->name ?? '-',
+                'teacher' => $matched->teacher->userInformation->last_name ?? '-',
+                'room' => $matched->room->name ?? '-',
+            ] : null;
+        }
+
+                // ១. ទាញយក MajorDegreeLevel មកទុកសិន ដើម្បីកុំឱ្យ Query ច្រើនដង
+        $majorDegree = $request->filled('major_degree_level_id') 
+            ? MajorDegreeLevel::with('major.department.faculty')->find($request->major_degree_level_id) 
+            : null;
+        $faculty_name = $majorDegree?->major?->department?->faculty?->name ?? '-';
+                
+
+        return [
+            'grouped' => $grouped,
+            'filters' => [
+                'major_name' => $request->filled('major_degree_level_id') ? MajorDegreeLevel::find($request->major_degree_level_id)?->major->name : '-',
+                'academic_year_name' => ($request->academic_years_id || $request->academic_year_id) ? AcademicYear::find($request->academic_years_id ?? $request->academic_year_id)?->name : '-',
+                'semester_name' => $request->semester_id ? Semester::find($request->semester_id)?->name : '-',
+                'shift_name' => $request->shift_id ? StudyShift::find($request->shift_id)?->name : '-',
+                'generation_name' => $request->generation_id ? AcademicYear::find($request->generation_id)?->generations : '-',
+                'year_level' => $request->year_level ? $request->year_level : '-',
+                'major_degree_level_name' => $request->major_degree_level_id ? MajorDegreeLevel::find($request->major_degree_level_id)?->degreeLevel->name : '-',
+                'faculty_name' => $faculty_name,
+
+            ],
+            'exportedBy' => auth()->user()->name ?? auth()->user()->email,
+            'date' => now()->format('d/m/Y'),
+        ];
     }
 
 
 
+    
 
 
 

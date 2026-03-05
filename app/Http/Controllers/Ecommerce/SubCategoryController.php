@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Ecommerce;
 
 use App\Http\Controllers\Controller;
-use App\Models\Ecommerce\Category;
+use App\Models\Ecommerce\Products\Category;
 use App\Models\Ecommerce\SubCategory;
 use Illuminate\Http\Request;
 use Inertia\Inertia;

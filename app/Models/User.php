@@ -1,22 +1,16 @@
 <?php
-
 namespace App\Models;
-
-
 use App\Models\Ecommerce\{Shop, ShippingAddress, Employee};
-use App\Models\Educational\Student;
-use App\Models\Educational\Teacher;
+use App\Models\Educational\{Student};
+use App\Models\Educational\Teacher\Teacher;
+
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
-
-
 use Laravel\Sanctum\HasApiTokens;
-
 class User extends Authenticatable
 {
-
 
     use HasApiTokens, HasRoles, HasFactory, Notifiable;
 

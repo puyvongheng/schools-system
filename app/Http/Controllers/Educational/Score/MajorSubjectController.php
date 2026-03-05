@@ -3,9 +3,7 @@
 namespace App\Http\Controllers\Educational\Score;
 
 use App\Http\Controllers\Controller;
-use App\Models\Educational\Major;
-use App\Models\Educational\Subject;
-use App\Models\Educational\Timetable;
+use App\Models\Educational\{Major,Subject,Timetable};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;

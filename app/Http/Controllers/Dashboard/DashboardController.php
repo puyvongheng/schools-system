@@ -3,11 +3,10 @@
 namespace App\Http\Controllers\Dashboard;
 
 use App\Http\Controllers\Controller;
-use App\Models\Educational\MajorDegreeLevel;
 use App\Models\Educational\RoomManagement\Room;
-use App\Models\Educational\Student;
-use App\Models\Educational\StudentPayment;
-use App\Models\Educational\Teacher;
+use App\Models\Educational\{Student,StudentPayment,MajorDegreeLevel};
+
+use App\Models\Educational\Teacher\Teacher;
 use App\Models\Educational\PublicRegister\Applicant;
 use Inertia\Inertia;
 use Carbon\Carbon;
@@ -64,8 +63,9 @@ class DashboardController extends Controller
 
         // 3. Major Distribution (Donut Chart)
         $majorStats = MajorDegreeLevel::with('major')
-            ->select('major_degree_levels.major_id', DB::raw('count(DISTINCT student_id) as student_count'))
-            ->join('student_enrollments', 'major_degree_levels.id', '=', 'student_enrollments.major_degree_level_id')
+            ->select('major_degree_levels.major_id', DB::raw('count(DISTINCT student_enrollments.student_id) as student_count'))
+            ->join('curriculums', 'major_degree_levels.id', '=', 'curriculums.major_degree_level_id')
+            ->join('student_enrollments', 'curriculums.id', '=', 'student_enrollments.curriculum_id')
             ->groupBy('major_degree_levels.major_id')
             ->get()
             ->map(fn($m) => [

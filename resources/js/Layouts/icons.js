@@ -1,8 +1,8 @@
-export default {
+﻿export default {
 
 
-      school: '/icons/school.png',
-    shop: `
+  school: '/icons/school.png',
+  shop: `
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18">
   <defs>
     <!-- 🌈 Gradient for Active -->
@@ -27,7 +27,7 @@ export default {
   <rect x="10" y="14" width="4" height="6" fill="#fff"/>
 </svg>
 `
-,    dashboard: `
+  , dashboard: `
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18">
   <defs>
     <linearGradient id="gradActive" x1="0" y1="0" x2="1" y2="1">
@@ -47,7 +47,7 @@ export default {
 `,
 
 
-        brands: `
+  brands: `
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18">
   <defs>
     <linearGradient id="gradBrandActive" x1="0" y1="0" x2="1" y2="1">
@@ -70,7 +70,7 @@ export default {
 
 
 
-        school: `
+  school: `
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18">
   <defs>
     <!-- Gradient ពេល Active -->
@@ -95,10 +95,10 @@ export default {
   <rect x="11" y="15" width="2" height="5" fill="#fff"/>
 </svg>
 `
-        ,
+  ,
 
-        // ⚙️ SETTINGS
-        settings: `
+  // ⚙️ SETTINGS
+  settings: `
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18">
   <defs>
     <linearGradient id="gradSettingsActive" x1="0" y1="0" x2="1" y2="1">
@@ -114,8 +114,8 @@ export default {
 </svg>
 `,
 
-        // 🎨 THEME UI (custom theme)
-        themeui: `
+  // 🎨 THEME UI (custom theme)
+  themeui: `
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18">
   <defs>
     <linearGradient id="gradThemeActive" x1="0" y1="0" x2="1" y2="1">
@@ -132,8 +132,8 @@ export default {
 </svg>
 `,
 
-        // 🛡️ PERMISSION / PROMOTION
-        promotion: `
+  // 🛡️ PERMISSION / PROMOTION
+  promotion: `
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18">
   <defs>
     <linearGradient id="gradPromotionActive" x1="0" y1="0" x2="1" y2="1">
@@ -149,19 +149,19 @@ export default {
   <path fill="#fff" d="M12 8l-2 4h4l-2 4"/>
 </svg>
 `
-,
+  ,
 
 
-        user: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 12a5 5 0 100-10 5 5 0 000 10zm0 2c-4.33 0-8 2.17-8 4v2h16v-2c0-1.83-3.67-4-8-4z"/></svg>`
+  user: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 12a5 5 0 100-10 5 5 0 000 10zm0 2c-4.33 0-8 2.17-8 4v2h16v-2c0-1.83-3.67-4-8-4z"/></svg>`
 
 
-   
-   
-   
-   ,
-   
 
-   reports: `
+
+
+  ,
+
+
+  reports: `
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18">
   <defs>
     <linearGradient id="gradThemeActive" x1="0" y1="0" x2="1" y2="1">
@@ -190,8 +190,8 @@ export default {
 
 
 
-        ,
-        payment: `
+  ,
+  payment: `
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
     <defs>
       <linearGradient id="gradPay" x1="0" y1="0" x2="1" y2="1">
@@ -205,7 +205,7 @@ export default {
   </svg>
   `,
 
-        teacher: `
+  teacher: `
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
     <defs>
       <linearGradient id="gradTeacher" x1="0" y1="0" x2="1" y2="1">
@@ -218,7 +218,7 @@ export default {
   </svg>
   `,
 
-        major: `
+  major: `
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
     <defs>
       <linearGradient id="gradMajor" x1="0" y1="0" x2="1" y2="1">
@@ -230,7 +230,7 @@ export default {
     <path fill="url(#gradMajor)" opacity="0.4" d="M12 12 3 8v8l9 4 9-4v-2l-9 4z"/>
   </svg>
   `,
-        manage_school: `
+  manage_school: `
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18">
   <defs>
     <linearGradient id="gradSchool" x1="0" y1="0" x2="1" y2="1">
@@ -257,7 +257,7 @@ export default {
   <path d="M12 2.5h3v2h-3z" fill="url(#gradSchool)"/>
 </svg>
 `
-        
-        
-        
+
+
+
 }

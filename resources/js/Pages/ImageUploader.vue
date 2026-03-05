@@ -13,7 +13,6 @@
                     alt="Preview" class="preview-image" />
             </div>
         </div>
-
         <!-- 🧾 Info Tags -->
         <div class="d-flex flex-wrap  justify-content-around " v-if="fileName || sizeBefore">
             <a-tag color="green" class="mt-1 text-truncate" style="width: 200px; display: inline-block;">

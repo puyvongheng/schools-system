@@ -10,9 +10,11 @@
           
 
    
-        <div class="shop-page-wrapper" :style="{ background: token.colorBgLayout }">
+        <div class="shop-page-wrapper" >
             <!-- Background Orbs -->
      
+                <Banner v-if="!breadcrumbs.length"/>
+
 
             <div class="main-container py-4">
                 <!-- Breadcrumbs -->
@@ -214,6 +216,9 @@
     } from '@ant-design/icons-vue'
     import { theme } from 'ant-design-vue'
     import Layout from '@/Pages/Ecommerce/layout/Index.vue'
+    import Banner from '@/Pages/Ecommerce/Public/Banner.vue'
+
+
     import ShopHeader from '@/Pages/Ecommerce/layout/ShopHeader.vue'
     import ProductGrid from '@/Pages/Ecommerce/Product/components/ProductGrid.vue'
     import { isDarkMode } from '@/theme/store/theme'

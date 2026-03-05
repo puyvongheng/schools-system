@@ -1,14 +1,10 @@
 <?php
-
 namespace App\Http\Controllers;
-
 use App\Models\Session;
 use Illuminate\Http\Request;
 use Jenssegers\Agent\Agent;
 use Laravel\Sanctum\PersonalAccessToken;
 use Illuminate\Support\Facades\Storage;
-
-
 class SessionController extends Controller
 {
     public function index()

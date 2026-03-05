@@ -35,7 +35,6 @@
 
         /* width: 100%; */
         background: #f0f0f0;
-        border-radius: 8px;
         overflow: hidden;
     }
 

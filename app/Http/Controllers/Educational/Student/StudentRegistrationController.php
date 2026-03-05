@@ -1,26 +1,14 @@
 <?php
-
 namespace App\Http\Controllers\Educational\Student;
-
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{DB, Hash, Auth, Log};
-
-use App\Models\{User,UserInformation};
-use App\Models\Educational\{Student, Major,AcademicYear, StudyShift, StudentPayment, StudentRegister};
-
-use Carbon\Carbon; 
-
-
+use App\Models\{User, UserInformation};
+use App\Models\Educational\{ Student, Major, AcademicYear, StudyShift, StudentPayment,  StudentRegister};
 use App\Services\Notification\{NotificationService, TelegramFluent};
-
-
-//កុំលុប
-
+use Carbon\Carbon; 
 class StudentRegistrationController extends Controller
 {
-
-
 
     public function index(Request $request)
     {
@@ -29,34 +17,36 @@ class StudentRegistrationController extends Controller
                 'id',
                 'student_id',
                 'student_enrollment_id',
-                'major_pricing_id',
                 'status',
             ])
-            ->with(['student:id,code',  ]);
+            ->with([
+                'student:id,code',
+                'studentEnrollment.curriculum.majorDegreeLevel.major:id,name',
+                'studentEnrollment.curriculum.academicYear:id,name',
+                'studentEnrollment.curriculum.studyShift:id,name',
+                'studentEnrollment.curriculum.generation:id,generations',
+            ]);
 
             if ($request->filled('academic_year_id')) {
-                $query->whereHas('studentEnrollment', function ($q) use ($request) {
+                $query->whereHas('studentEnrollment.curriculum', function ($q) use ($request) {
                     $q->where('academic_year_id', $request->academic_year_id);
                 });
             }
-            
-
 
             if ($request->filled('major_id')) {
-                $query->whereHas('studentEnrollment', function ($q) use ($request) {
+                $query->whereHas('studentEnrollment.curriculum.majorDegreeLevel', function ($q) use ($request) {
                     $q->where('major_id', $request->major_id);
                 });
             }
 
-
             if ($request->filled('shift_id')) {
-                $query->whereHas('studentEnrollment', function ($q) use ($request) {
+                $query->whereHas('studentEnrollment.curriculum', function ($q) use ($request) {
                     $q->where('shift_id', $request->shift_id);
                 });
             }
 
             if ($request->filled('generation_id')) {
-                $query->whereHas('studentEnrollment', function ($q) use ($request) {
+                $query->whereHas('studentEnrollment.curriculum', function ($q) use ($request) {
                     $q->where('generation_id', $request->generation_id);
                 });
             }
@@ -67,17 +57,15 @@ class StudentRegistrationController extends Controller
 
             $data = $query->latest()->get();
 
-
             $filters = [
                 'academic_years' => AcademicYear::select('id', 'name')->orderBy('id', 'desc')->get(),
                 'majors' => Major::select('id', 'name')->orderBy('name')->get(),
-                'shifts' => StudyShift::select('id', 'name_kh')->get(),
+                'shifts' => StudyShift::select('id', 'name')->get(),
                 'statuses' => ['registered', 'ongoing', 'completed', 'dropped', 'failed'],
             ];
 
-
             if ($request->get('group_by') === 'major') {
-                $grouped = $data->groupBy(fn($item) => $item->studentEnrollment->major->name ?? 'មិនមានជំនាញ');
+                $grouped = $data->groupBy(fn($item) => $item->studentEnrollment->curriculum->majorDegreeLevel->major->name ?? 'មិនមានជំនាញ');
                 $summary = $grouped->map(fn($group) => [
                     'total_students' => $group->count(),
                     'students' => $group,
@@ -86,17 +74,14 @@ class StudentRegistrationController extends Controller
                     'success' => true,
                     'message' => 'របាយការណ៍តាមជំនាញ ✅',
                     'filters' => $filters,
-
                     'data' => $summary,
                 ]);
             }
-
 
             return response()->json([
                 'success' => true,
                 'message' => 'ទាញយកបញ្ជីការចុះឈ្មោះវគ្គសិក្សាបានជោគជ័យ ✅',
                 'filters' => $filters,
-
                 'data' => $data,
             ]);
 
@@ -128,7 +113,6 @@ class StudentRegistrationController extends Controller
             'gender'           => 'required|in:male,female,other',
             'dob'              => 'required|date',
             'phone'            => 'required|string',
-            // 'school_id'        => 'required|integer|exists:schools,id', // Added School ID validation
 
             'avatar'           => 'required|image|mimes:jpeg,png,jpg|max:2048',
             'birth_address'    => 'required|string',
@@ -260,61 +244,7 @@ class StudentRegistrationController extends Controller
             // 🔔 NOTIFICATIONS (Shutdown Function)
             // ---------------------------------------------------------
 
-            // IMPORTANT: Pass $userInfo and $latestAcademicYear into 'use'
-            register_shutdown_function(function () use ($validated, $student, $userInfo, $latestAcademicYear) {
-                try {
-                    $schoolName = $latestAcademicYear->school->name_kh ?? 'មិនមាន';
-                    $avatarUrl  = $userInfo->avatar_url ?? "https://png.pngtree.com/png-vector/20231019/ourmid/pngtree-user-profile-avatar-png-image_10211467.png";
-
-                    // 1. Telegram
-                    TelegramFluent::make()
-                        ->chat("7797068349")
-                        ->title("🎓 ចុះឈ្មោះសិស្សថ្មី")
-                        ->subtitle("ស្ថានភាព៖ បានបញ្ចប់ដោយជោគជ័យ")
-                        ->nav(["Dashboard", "Students", "Registration"])
-                        ->message(
-                            "<b>🎉 ការចុះឈ្មោះសិស្សថ្មីបានបញ្ចប់!</b>\n\n" .
-                                "<b>👤 ឈ្មោះសិស្ស៖</b> {$validated['last_name']} {$validated['first_name']}\n" .
-                                "<b>🆔 លេខកូដសិស្ស៖</b> {$student->code}\n" .
-                                "<b>🎯 ប្រភេទសិស្ស៖</b> " . ucfirst($validated['student_type']) . "\n\n" .
-                                "<b>📅 ថ្ងៃចុះឈ្មោះ៖</b> " . now()->format('Y-m-d H:i') . "\n" .
-                                "<b>🏫 សាលាដែលបានជ្រើស៖</b> {$schoolName}\n\n" .
-                                "📌 <i>សូមពិនិត្យព័ត៌មានបន្ថែមនៅក្នុងប្រព័ន្ធ។</i>"
-                        )
-                        ->photo($avatarUrl, "🎭 រូបសិស្ស")
-                        ->buttons([
-                            ['text' => '👁 មើលព័ត៌មានសិស្ស', 'url' => config('app.url') . "/students/{$student->id}"],
-                            ['text' => '➕ បន្ថែមវគ្គសិក្សា', 'url' => config('app.url') . "/enrollments/create?student_id={$student->id}"]
-                        ])
-                        ->footer("✔️ ផ្ញើដោយប្រព័ន្ធ Student Management System")
-                        ->send();
-
-                    // 2. System Notification (Database)
-                    NotificationService::toAdmins()
-                        ->title("🎓 ចុះឈ្មោះសិស្សថ្មី")
-                        ->subtitle("ព័ត៌មានសិស្សថ្មីត្រូវបានបញ្ចូលក្នុងប្រព័ន្ធ")
-                        ->icon("🟦")
-                        ->tags(["student", "registration", "system"])
-                        ->category("student_registration")
-                        ->priority(2)
-                        ->meta([
-                            "student_code" => $student->code,
-                            "student_name" => $validated['last_name'] . " " . $validated['first_name'],
-                            "registered_at" => now()->format("Y-m-d H:i"),
-                        ])
-                        ->message("👤 {$validated['last_name']} {$validated['first_name']} ({$student->code}) បានចុះឈ្មោះ។")
-                        ->url("/studentspage/{$student->id}")
-                        ->actions([
-                            ["label" => "👁 មើលសិស្ស", "action" => "open_url", "type" => "primary"],
-                        ])
-                        ->success("ការចុះឈ្មោះត្រូវបានបញ្ចប់ដោយជោគជ័យ")
-                        ->send();
-                } catch (\Exception $ex) {
-                    Log::error("❌ Notification send failed after response", [
-                        "error" => $ex->getMessage()
-                    ]);
-                }
-            });
+     
 
             return response()->json([
                 'success' => true,
@@ -341,14 +271,14 @@ class StudentRegistrationController extends Controller
 
     public function show($id)
     {
+
         try {
             $register = StudentRegister::with([
-                'student',
-                'studentEnrollment',
-                'majorPricing',
-                'subject'
+                'studentEnrollment.curriculum.semester',
+                'studentEnrollment.curriculum.majorDegreeLevel.major',
             ])->findOrFail($id);
 
+      
             // 🔹 ទាញប្រវត្តិបង់ប្រាក់ទាំងអស់សម្រាប់វគ្គនេះ
             $payments = StudentPayment::where('student_register_id', $register->id)
                 ->orderBy('payment_date', 'desc')
@@ -362,29 +292,28 @@ class StudentRegistrationController extends Controller
                     'payment_date'
                 ]);
 
-            // 🔹 ការបង់ប្រាក់ចុងក្រោយបំផុត
             $lastPayment = $payments->first();
-
-            // 🔹 គណនាចំនួនសរុប
             $totalPaid = $payments->sum('amount_paid');
-            $totalDue = $payments->max('amount_due') ?: ($register->majorPricing->final_fee ?? $register->tuition_fee);
+            $totalDue = $payments->max('amount_due') ?: ($register->studentEnrollment->curriculum->price ?? $register->tuition_fee);
             $remainingBalance = $totalDue - $totalPaid;
+
+            // 📅 ទាញយកថ្ងៃខែពី Semester
+            $semester = $register->studentEnrollment->curriculum->semester;
 
             return response()->json([
                 'success' => true,
                 'data' => [
                     'id' => $register->id,
                     'student_id' => $register->student_id,
-                    'student_name' => $register->student
-                        ? $register->student->first_name . ' ' . $register->student->last_name
-                        : null,
-                    'subject' => $register->subject->subject_name ?? 'មិនមាន',
                     'tuition_fee' => $register->tuition_fee,
-                    'final_fee' => $register->majorPricing->final_fee ?? $register->tuition_fee,
+                    'final_fee' => $register->studentEnrollment->curriculum->price ?? $register->tuition_fee,
                     'total_due' => $totalDue,
                     'total_paid' => $totalPaid,
                     'remaining_balance' => max($remainingBalance, 0),
                     'status' => $register->status,
+
+                        // 🔹 បន្ថែមថ្ងៃខែសិក្សាសម្រាប់ឱ្យដឹងថ្ងៃត្រូវបង់ (Start/End Date)
+                    'semester' => $semester,
 
                     // 💰 ការបង់ប្រាក់ចុងក្រោយបំផុត
                     'last_payment' => $lastPayment ? [
@@ -398,8 +327,6 @@ class StudentRegistrationController extends Controller
                             ? \Carbon\Carbon::parse($lastPayment->payment_date)->format('Y-m-d')
                             : null,
                     ] : null,
-
-                    // 📜 ប្រវត្តិបង់ប្រាក់ទាំងអស់
                     'payment_history' => $payments->map(function ($p) {
                         return [
                             'id' => $p->id,

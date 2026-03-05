@@ -1,11 +1,7 @@
 <?php
-
 use Illuminate\Support\Facades\Route;
-
 use App\Http\Controllers\Educational\RoomManagement\{BuildingController,FloorController,RoomController,RoomItemController,ItemTypeController};
 Route::prefix('educational/room-management')->middleware(['auth'])->group(function () {
-
-
 Route::get('/buildings', [BuildingController::class, 'index']);
 Route::post('/buildings', [BuildingController::class, 'store']);
 Route::put('/buildings/{building}', [BuildingController::class, 'update']);

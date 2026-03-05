@@ -4,17 +4,16 @@ namespace App\Http\Controllers\Educational\Student;
 
 use App\Http\Controllers\Controller;
 use App\Models\Educational\{
-
     Student,
     DegreeLevel,
     Major,
     AcademicYear,
-    StudyShift,
     Semester,
     StudentDocument,
     StudentEducation,
     StudentRegister,
 };
+use App\Models\Educational\Timetable\StudyShift;
 use Illuminate\Http\Request;
 use App\Models\{UserInformation,};
 use Inertia\Inertia;
@@ -50,7 +49,6 @@ class StudentController extends Controller
             'document',
         ]);
 
-
         return Inertia::render('Educational/Student/Page/Create', [
             'mode'          => 'edit',
             'student'       => $student,
@@ -58,216 +56,11 @@ class StudentController extends Controller
         ]);
     }
 
-    // public function avatar(Request $request, $filename)
-    // {
-    //     $sizeParam    = $request->query('size', 'auto');
-    //     $hasWatermark = $request->boolean('watermark');
-
-    //     // ១. រករូបដើម
-    //     $originalPath = storage_path('app/public/avatars/' . $filename);
-    //     if (!file_exists($originalPath)) {
-    //         $originalPath = public_path('images/default-avatar.png');
-    //         if (!file_exists($originalPath)) abort(404);
-    //     }
-
-    //     // ២. យកពេលកែចុងក្រោយ (cache busting)
-    //     $lastModified = filemtime($originalPath);
-
-    //     // ៣. បង្កើត cache filename (ប្តូរពេលរូបប្តូរ)
-    //     $cacheFilename = sprintf(
-    //         'cache/avatars/%s_%s%s_%s.webp',
-    //         $sizeParam,
-    //         $hasWatermark ? 'w_' : '',
-    //         pathinfo($filename, PATHINFO_FILENAME),
-    //         $lastModified
-    //     );
-
-    //     // ៤. ប្រើ cache បើមាន
-    //     if (Storage::disk('public')->exists($cacheFilename)) {
-    //         return $this->imageResponse(
-    //             Storage::disk('public')->get($cacheFilename)
-    //         );
-    //     }
-
-    //     // ៥. Process រូប (ពេលចាំបាច់)
-    //     $manager = new \Intervention\Image\ImageManager(
-    //         new \Intervention\Image\Drivers\Gd\Driver()
-    //     );
-
-    //     $image = $manager->read($originalPath);
-
-    //     // Resize
-    //     if (preg_match('/^(\d+)x(\d+)$/', $sizeParam, $m)) {
-    //         $image->resize(
-    //             (int) $m[1],
-    //             (int) $m[2],
-    //             fn($c) => $c->aspectRatio()->upsize()
-    //         );
-    //     } elseif (is_numeric($sizeParam)) {
-    //         $s = (int) $sizeParam;
-    //         if ($s > 0) $image->cover($s, $s);
-    //     }
-
-    //     // Watermark
-    //     if ($hasWatermark) {
-    //         $watermarkPath = public_path('img/watermark/logo_small.png');
-    //         if (file_exists($watermarkPath)) {
-    //             $watermark = $manager->read($watermarkPath);
-    //             $watermark->scaleDown((int) ($image->width() * 0.2));
-    //             $image->place($watermark, 'bottom-right', 10, 10);
-    //         }
-    //     }
-
-    //     // ៦. Encode + Save cache
-    //     $encoded = $image->encode(
-    //         new \Intervention\Image\Encoders\WebpEncoder(80)
-    //     );
-
-    //     Storage::disk('public')->put(
-    //         $cacheFilename,
-    //         $encoded->toString()
-    //     );
-
-    //     return $this->imageResponse($encoded->toString());
-    // }
-
-    // private function imageResponse($data)
-    // {
-    //     return response($data, 200)
-    //         ->header('Content-Type', 'image/webp')
-    //         ->header('Cache-Control', 'public, max-age=31536000, immutable') // Cache ១ឆ្នាំ
-    //         ->header('Expires', now()->addYear()->toRfc2822String());
-    // }
-
-
-    
-
 
 
     private function filterStudents(Request $request)
     {
-
-        $query = Student::query();
-        if ($request->filled('gender')) {
-            $query->whereHas('userInformation', function ($q) use ($request) {
-                $q->where('gender', $request->gender);
-            });
-        }
-    
-        if ($request->filled('search')) {
-            $raw = $request->search;
-            $searchTerm = mb_strtolower(preg_replace('/\s+/', '', $raw));
-            $query->where(function ($q) use ($searchTerm) {
-                $q->whereRaw('LOWER(code) LIKE ?', ["%{$searchTerm}%"])
-                    ->orWhereHas('userInformation', function ($q2) use ($searchTerm) {
-                        $q2->whereRaw('LOWER(first_name) LIKE ?', ["%{$searchTerm}%"])
-                            ->orWhereRaw('LOWER(last_name) LIKE ?', ["%{$searchTerm}%"])
-                            ->orWhereRaw('LOWER(latin_first_name) LIKE ?', ["%{$searchTerm}%"])
-                            ->orWhereRaw('LOWER(latin_last_name) LIKE ?', ["%{$searchTerm}%"])
-                            ->orWhereRaw('phone LIKE ?', ["%{$searchTerm}%"])
-                            ->orWhereRaw(
-                                "LOWER(REPLACE(CONCAT_WS('', COALESCE(first_name, ''), COALESCE(last_name, '')), ' ', '')) LIKE ?",
-                                ["%{$searchTerm}%"]
-                            )
-                            ->orWhereRaw(
-                                "LOWER(REPLACE(CONCAT_WS('', COALESCE(latin_first_name, ''), COALESCE(latin_last_name, '')), ' ', '')) LIKE ?",
-                                ["%{$searchTerm}%"]
-                    )
-                            ->orWhereHas('user', function ($q3) use ($searchTerm) {
-                                $q3->whereRaw('LOWER(email) LIKE ?', ["%{$searchTerm}%"]);
-                            });
-                    });
-            });
-        }
-
-        if ($request->filled('verification_status')) {
-            $query->where('verification_status', $request->verification_status);
-        }
-
-        if ($request->boolean('has_register')) {
-            $query->whereHas('registers');
-        }
-
-        if ($request->boolean('no_has_register')) {
-            $query->whereDoesntHave('registers');
-        }
-  
-        if ($request->filled('is_new_days') && (int)$request->is_new_days > 0) {
-            $days = (int)$request->is_new_days;
-            $query->where('created_at', '>=', now()->subDays($days));
-        }
-
-        if ($request->filled('start_date')) {
-            $query->whereDate('created_at', '>=', $request->start_date);
-        }
-
-        if ($request->filled('end_date')) {
-            $query->whereDate('created_at', '<=', $request->end_date);
-        }
-
-        $query->when(
-            $request->filled('degree_level_id') ||
-                $request->filled('major_id') ||
-                $request->filled('generation_id') ||
-                $request->filled('year_level') ||
-                $request->filled('academic_year_id') ||
-                $request->filled('shifts'),
-            fn($q) => $q->whereHas('latestEnrollment', function ($q2) use ($request) {
-                $q2->when(
-                    $request->filled('year_level'),
-                    fn($q3) =>
-                    $q3->where('year_level', $request->year_level)
-                );
-                $q2->when(
-                    $request->filled('major_id'),
-                    fn($q3) =>
-                    $q3->where('major_id', $request->major_id)
-                );
-                $q2->when(
-                    $request->filled('academic_year_id'),
-                    fn($q3) =>
-                    $q3->where('academic_year_id', $request->academic_year_id)
-                );
-                $q2->when(
-                    $request->filled('shifts'),
-                    fn($q3) =>
-                    $q3->where('shift_id', $request->shifts)
-                );
-
-                $q2->when(
-                    $request->filled('degree_level_id'),
-                    fn($q3) =>
-                    $q3->whereHas(
-                        'major.majorDegreeLevel',
-                        fn($q4) =>
-                        $q4->where('degree_level_id', $request->degree_level_id)
-                    )
-                );
-
-            })
-        );
-
-
-        if ($request->filled('sort_field') && $request->filled('sort_order')) {
-            $field = $request->sort_field;
-            $order = $request->sort_order === 'ascend' ? 'asc' : 'desc';
-            // special case for name sorting
-            if ($field === 'name') {
-                $query->leftJoin('user_information', 'user_information.id', '=', 'students.user_information_id')
-                    ->select('students.*') // IMPORTANT: keep base table!
-                    ->orderBy('user_information.first_name', $order)
-                    ->orderBy('user_information.last_name', $order);
-            } else {
-                $query->orderBy($field, $order);
-            }
-        }
-
-
-        if (!$request->filled('sort_field')) {
-            $query->orderBy('created_at', 'desc');
-        }
-
-        return $query;
+        return Student::filter($request->all());
     }
 
 
@@ -286,109 +79,85 @@ class StudentController extends Controller
     public function index(Request $request)
     {
         $stats = $this->getSummaryStats();
-        $students = $this->filterStudents($request)
+        
+        $studentsQuery = $this->filterStudents($request)
             ->with([
-            'userInformation:id,first_name,last_name,avatar,phone,dob,gender,user_id'
-        ])->when(
-            $request->boolean('address_show_details'),
-            fn($query) => $query->with([
-                'userInformation.birthAddress:id,address_line1',
-                'userInformation.currentAddress:id,address_line1',
+                'userInformation:id,first_name,last_name,avatar,phone,dob,gender,user_id'
             ])
-        )
+            ->when($request->boolean('address_show_details'), function ($query) {
+                $query->with([
+                    'userInformation.birthAddress:id,address_line1',
+                    'userInformation.currentAddress:id,address_line1',
+                ]);
+            })
+            ->when($request->boolean('mom_show_details'), function ($query) {
+                $query->with(['userInformation.mom:id,first_name,last_name,phone']);
+            })
+            ->when($request->boolean('dad_show_details'), function ($query) {
+                $query->with(['userInformation.dad:id,first_name,last_name,phone']);
+            })
 
-            ->when(
-                $request->filled('academic_year_id'),
-                fn($query) =>
+            ->when($request->boolean('has_register'), function ($query) {
+                $query->has('latestEnrollment');
+            })
+            ->when($request->boolean('has_no_register'), function ($query) {
+                $query->doesntHave('latestEnrollment');
+            })
+
+
+            ->when($request->filled('academic_year_id') || $request->filled('generation_id') || $request->boolean('major_show_details'), function ($query) {
+              
+                $query->with(['academicYear:id,name,generations']);
                 $query->with(['latestEnrollment' => function ($q) {
-
-                $q->select([
-                    'student_enrollments.id',
-                    'student_enrollments.student_id',
-                    'student_enrollments.academic_year_id',
-                    'student_enrollments.generation_id',
-                    'student_enrollments.major_id',
-                    'student_enrollments.shift_id',
-                    'student_enrollments.year_level',
-                ])->with([
-                        'major:id,name',
-                    'generation:id,generations',
-                        'shift:id,name'
+                    $q->select([
+                        'student_enrollments.id', 
+                        'student_enrollments.student_id', 
+                        'student_enrollments.curriculum_id',
+                        'student_enrollments.status',
+                    ])->with([
+                        'curriculum:id,academic_year_id,generation_id,shift_id,year_level,major_degree_level_id',
+                        'curriculum.academicYear:id,name',
+                        'curriculum.generation:id,generations',
+                        'curriculum.studyShift:id,name',
+                        'curriculum.majorDegreeLevel.major:id,name'
                     ]);
-                }])
-            )
-
-
-
-            ->get()
-            ->map(function ($student) {
-
-            $student->is_new = $student->created_at
-                ? $student->created_at->gt(now()->subDays(7))
-                : false;
-                return $student;
+                }]);
             });
 
-
+        // Use pagination for best performance
+        $perPage = $request->input('per_page', 10);
+        $paginatedStudents = $studentsQuery->paginate($perPage)->withQueryString();
 
         $dropdowns = [
-            'genders' => ['male', 'female', 'other'],
-            'verification_statuses' => [
-                'unverified', 
-                'pending',    
-                'verified',  
-                'rejected',  
-            ],
-            'degree_levels'  => DegreeLevel::select('id', 'name')->get(),
-            'majors'         => Major::select('id', 'name')->get(),
-            'generations'    => AcademicYear::select('id', 'generations')->get(),
-            'academic_years' => AcademicYear::select('id', 'name')->get(),
-            'shifts'         => StudyShift::select('id', 'name')->get(), // ប្រើ name_kh ជា name
+            'genders'               => ['male', 'female', 'other'],
+            'verification_statuses' => ['unverified', 'pending', 'verified', 'rejected'],
+            'degree_levels'         => DegreeLevel::select('id', 'name')->get(),
+            'majors'                => Major::select('id', 'name')->get(),
+            'generations'           => AcademicYear::whereNotNull('generations')->select('id', 'generations')->get(),
+            'academic_years'        => AcademicYear::select('id', 'name')->get(),
+            'shifts'                => StudyShift::select('id', 'name')->get(),
         ];
 
-        $semestersQuery = Semester::query()->orderBy('id', 'desc'); // latest first
-        if ($request->filled('academic_year_id')) {
-            $academicYearId = $request->academic_year_id;
-            $semestersQuery->where('academic_year_id', $academicYearId);
-        } else {
-            $semestersQuery->limit(2);
-        }
+        $dropdowns['semesters'] = Semester::when($request->filled('academic_year_id'), function ($q) use ($request) {
+                $q->where('academic_year_id', $request->academic_year_id);
+            })
+            ->orderBy('id', 'desc')
+            ->limit($request->filled('academic_year_id') ? 10 : 2)
+            ->get();
 
-        $dropdowns['semesters'] = $semestersQuery->get();
         return Inertia::render('Educational/Student/Index', [
-            'students' => $students,
-            'dropdowns' => $dropdowns,
-            'stats' => $stats,
-            'filters' => [
-                // table dympay
-                'address_show_details'=>$request->input('address_show_details',''),
-
-                // 🔹 Dropdown / selects
-                'academic_year_id'     => $request->input('academic_year_id', ''),
-                'semesters_id'            => $request->input('semesters_id', ''),
-                'generation_id'        => $request->input('generation_id', ''),
-                'shifts_id'               => $request->input('shifts_id', ''),
-                'degree_level_id'      => $request->input('degree_level_id', ''),
-                'major_id'             => $request->input('major_id', ''),
-                'year_level'           => $request->input('year_level', ''),
-
-                'gender' => $request->input('gender', ''),
-                'search' => $request->input('search', ''),
-                'verification_status' => $request->input('verification_status', ''),
-                'has_register' => (bool) $request->boolean('has_register'),
-                'no_has_register' => (bool) $request->boolean('no_has_register'),
-                'is_new_days' => $request->input('is_new_days', ''),
-                'start_date' => $request->input('start_date', ''),
-                'end_date' => $request->input('end_date', ''),
-
-                // 🔹 Sorting
-                'sort_field' => $request->sort_field,
-                'sort_order' => $request->sort_order,
-
+            'students'  => $paginatedStudents->items(), // Keep Array for now to avoid breaking UI, or send full paginator
+            'pagination' => [
+                'current_page' => $paginatedStudents->currentPage(),
+                'total'        => $paginatedStudents->total(),
+                'per_page'     => $paginatedStudents->perPage(),
             ],
-
+            'dropdowns' => $dropdowns,
+            'stats'     => $stats,
+            'filters'   => $request->all(),
         ]);
     }
+
 
 
 
@@ -446,8 +215,6 @@ class StudentController extends Controller
 
             'margin_top' => 35,      // space for header
             'margin_bottom' => 20,   // space for footer
-
-
             'autoScriptToLang' => true,
             'autoLangToFont' => true,
             'autoArabic' => true,
@@ -961,15 +728,11 @@ class StudentController extends Controller
                 $q->select([
                     'student_enrollments.id',
                     'student_enrollments.student_id',
-                    'student_enrollments.academic_year_id',
-                    'student_enrollments.generation_id',
-                    'student_enrollments.major_id',
-                    'student_enrollments.shift_id',
-                    'student_enrollments.year_level',
+                    'student_enrollments.curriculum_id',
                 ])->with([
-                    'major:id,name',
-                    'generation:id,name',
-                    'shift:id,name_kh'
+                    'curriculum.majorDegreeLevel.major:id,name',
+                    'curriculum.generation:id,name',
+                    'curriculum.studyShift:id,name'
                 ]);
             }])
         );
@@ -1029,8 +792,8 @@ class StudentController extends Controller
             'userInformation.currentAddress',
             'userInformation.mom',
             'userInformation.dad',
-            'enrollments.major',
-            'enrollments.academicYear'
+            'enrollments.curriculum.majorDegreeLevel.major',
+            'enrollments.curriculum.academicYear'
         ])->findOrFail($studentId);
 
         $html = view('Educational.student.profile-pdf', compact('student'))->render();

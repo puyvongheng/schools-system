@@ -4,9 +4,9 @@ namespace App\Http\Controllers; // Confirmed correct namespace
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use App\Models\Ecommerce\Product;
-use App\Models\Ecommerce\ProductVariant;
-use App\Models\Ecommerce\Stock;
+use App\Models\Ecommerce\Products\Product;
+use App\Models\Ecommerce\Products\ProductVariant;
+use App\Models\Ecommerce\Products\Stock;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Log; // Added for error logging
 

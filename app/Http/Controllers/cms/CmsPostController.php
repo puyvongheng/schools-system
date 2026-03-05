@@ -1,22 +1,18 @@
 <?php
 
 namespace App\Http\Controllers\cms;
-
 use App\Http\Controllers\Controller;
-use App\Models\cms\CmsPost;
-use App\Models\cms\CmsCategory;
-use App\Models\cms\CmsTag;
+use App\Models\cms\{CmsPost,CmsCategory,CmsTag};
 use Illuminate\Http\Request;
-use Inertia\Inertia;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Auth;
+use Inertia\Inertia;
 
 class CmsPostController extends Controller
 {
     public function index(Request $request)
     {
         $query = CmsPost::with(['user', 'categories', 'tags']);
-
         if ($request->search) {
             $query->where('title', 'like', "%{$request->search}%");
         }

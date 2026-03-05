@@ -20,9 +20,12 @@ class LmsBorrow extends Model
     ];
 
     protected $casts = [
+        'book_copy_id' => 'integer',
+        'user_id' => 'integer',
         'borrow_date' => 'date',
         'due_date' => 'date',
         'return_date' => 'date',
+        'status' => 'string',
     ];
 
     public function bookCopy(): BelongsTo

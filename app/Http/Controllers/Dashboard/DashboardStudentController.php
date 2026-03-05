@@ -26,39 +26,19 @@ class DashboardStudentController extends Controller
         // ទាញយក Enrollment + Related Info
         $latestEnrollment = $student->latestEnrollment()
             ->with([
-                'major:id,name',
-
-
-                'shift:id,name_kh as name',
-                 'academicYear:id,name',
-
-                'majorDegreeLevel.degreeLevel:id,name',
-
-
-
-
-            'academicYear:id,name',
-                'shift:id,name_kh',
-            'generation:id,generations as name',
-
-
-
-
-
-            'payments:id,student_enrollment_id'
+                'curriculum.majorDegreeLevel.major:id,name',
+                'curriculum.studyShift:id,name',
+                'curriculum.academicYear:id,name',
+                'curriculum.generation:id,generations as name',
+                'payments:id,student_enrollment_id'
             ])
             ->first();
 
-
-
         if (!$latestEnrollment) {
-
             return Inertia::render('Dashboard/DashboardStudent', ['data' => ['student' => $student]]);
         }
-     
 
-
-        $semesters = $latestEnrollment->academicYear?->lastSemester;
+        $semesters = $latestEnrollment->curriculum->academicYear?->lastSemester;
 
         // Timetables
         $timetables = Timetable::with([
@@ -69,11 +49,11 @@ class DashboardStudentController extends Controller
         ])
         
             ->where([
-                ['major_degree_level_id', $latestEnrollment->major_degree_level_id],
-                ['academic_year_id', $latestEnrollment->academic_year_id],
-                ['year_level', $latestEnrollment->year_level],
-                ['generation_id', $latestEnrollment->generation_id],
-                ['shift_id', $latestEnrollment->shift_id],
+                ['major_degree_level_id', $latestEnrollment->curriculum->major_degree_level_id],
+                ['academic_year_id', $latestEnrollment->curriculum->academic_year_id],
+                ['year_level', $latestEnrollment->curriculum->year_level],
+                ['generation_id', $latestEnrollment->curriculum->generation_id],
+                ['shift_id', $latestEnrollment->curriculum->shift_id],
                 ['semester_id', $semesters?->id],
             ])
 

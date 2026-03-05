@@ -1,0 +1,146 @@
+<?php
+namespace App\Models\Educational\Teacher;
+use App\Models\UserInformation;
+use App\Models\Educational\Timetable\{TimeSlot};
+
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use App\Models\Educational\Subject;
+use App\Models\User;
+class Teacher extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'code',
+        'user_information_id',
+        'position',
+    ];
+
+    protected $casts = [
+        'code' => 'string',
+        'user_information_id' => 'integer',
+        'position' => 'string',
+        'hire_date' => 'date',
+    ];
+
+
+    // Relationships
+    public function userInformation()
+    {
+        return $this->belongsTo(UserInformation::class);
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+    
+
+
+
+
+    public static function createWithUserInformation(?User $user, array $teacherData, array $userInfoData)
+    {
+        $userId = $user?->id ?? null;
+
+        $userInfo = \App\Models\UserInformation::createForUser($userId, $userInfoData);
+        return self::create(array_merge($teacherData, [
+            'user_information_id' => $userInfo->id,
+            // 'user_id' => $userId,
+        ]));
+    }
+    public function updateWithUserInformation(array $teacherData, ?array $userInfoData = null)
+    {
+        $this->update($teacherData);
+        if ($userInfoData && $this->userInformation) {
+            $this->userInformation->updateForUser($userInfoData);
+        }
+        return $this;
+    }
+
+
+
+   
+
+
+
+    // ✅ New: Relationship to Subjects
+    public function subjects()
+    {
+        return $this->belongsToMany(Subject::class, 'subject_teacher');
+    }
+
+    // ✅ New: Relationship to TimeSlots (Many-to-Many via the custom pivot/table)
+    public function timeSlots()
+    {
+        return $this->belongsToMany(TimeSlot::class, 'teacher_teaching_time', 'teacher_id', 'time_slot_id')
+            ->withPivot('note')
+            ->withTimestamps();
+    }
+
+    
+
+
+
+    /**
+     * Scope for advanced teacher filtering.
+     */
+    public function scopeFilter($query, array $filters)
+    {
+        $query->where(function ($q) use ($filters) {
+            if (!empty($filters['search'])) {
+                $search = $filters['search'];
+                $q->where('code', 'like', "%{$search}%")
+                    ->orWhereHas('userInformation', function ($sq) use ($search) {
+                        $sq->where('first_name', 'like', "%{$search}%")
+                          ->orWhere('last_name', 'like', "%{$search}%")
+                          ->orWhere('latin_first_name', 'like', "%{$search}%")
+                          ->orWhere('latin_last_name', 'like', "%{$search}%")
+                          ->orWhere('phone', 'like', "%{$search}%");
+                    });
+            }
+
+            if (!empty($filters['position'])) {
+                $q->where('position', $filters['position']);
+            }
+
+            if (!empty($filters['subject_id'])) {
+                $q->whereHas('subjects', function ($sq) use ($filters) {
+                    $sq->where('subjects.id', $filters['subject_id']);
+                });
+            }
+
+            if (!empty($filters['gender'])) {
+                $q->whereHas('userInformation', function ($sq) use ($filters) {
+                    $sq->where('gender', $filters['gender']);
+                });
+            }
+        });
+
+        // Sorting Logic
+        if (!empty($filters['sort_field']) && !empty($filters['sort_order'])) {
+            $field = $filters['sort_field'];
+            $order = $filters['sort_order'] === 'ascend' || $filters['sort_order'] === 'asc' ? 'asc' : 'desc';
+
+            if (in_array($field, ['name', 'gender'])) {
+                $query->leftJoin('user_information', 'user_information.id', '=', 'teachers.user_information_id')
+                      ->select('teachers.*');
+                
+                if ($field === 'name') {
+                    $query->orderBy('user_information.first_name', $order)
+                          ->orderBy('user_information.last_name', $order);
+                } elseif ($field === 'gender') {
+                    $query->orderBy('user_information.gender', $order);
+                }
+            } else {
+                $query->orderBy('teachers.' . $field, $order);
+            }
+        } else {
+            $query->orderBy('teachers.created_at', 'desc');
+        }
+
+        return $query;
+    }
+}

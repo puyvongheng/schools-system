@@ -3,10 +3,8 @@
 namespace App\Http\Controllers\Educational\Score;
 
 use App\Http\Controllers\Controller;
-use App\Models\Educational\AcademicYear;
-use App\Models\Educational\Major;
-use App\Models\Educational\Score\Score;
-use App\Models\Educational\Score\ScoreType;
+use App\Models\Educational\{AcademicYear,Major};
+use App\Models\Educational\Score\{Score,ScoreType};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -29,12 +27,14 @@ class MajorGpaController extends Controller
             $enrollments = DB::table('student_enrollments as se')
                 ->join('students as s', 's.id', '=', 'se.student_id')
                 ->join('user_information as ui', 'ui.id', '=', 's.user_information_id')
-                ->where('se.academic_year_id', $request->academic_year_id)
-                ->where('se.major_id', $request->major_id)
-                ->when($request->generation_id, fn($q, $gen) => $q->where('se.generation_id', $gen))
+                ->join('curriculums as c', 'c.id', '=', 'se.curriculum_id')
+                ->join('major_degree_levels as mdl', 'mdl.id', '=', 'c.major_degree_level_id')
+                ->where('c.academic_year_id', $request->academic_year_id)
+                ->where('mdl.major_id', $request->major_id)
+                ->when($request->generation_id, fn($q, $gen) => $q->where('c.generation_id', $gen))
                 ->select([
                     'se.id as enrollment_id',
-                    'se.year_level',
+                    'c.year_level',
                     's.code',
                     'ui.latin_first_name',
                     'ui.latin_last_name',

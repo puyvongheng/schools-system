@@ -5,8 +5,7 @@ namespace App\Http\Controllers\Educational\Calendar;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
-use App\Models\Educational\Semester;
-use App\Models\Educational\AcademicYear;
+use App\Models\Educational\{Semester,AcademicYear};
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -15,52 +14,145 @@ class SemesterController extends Controller
     public function index(Request $request)
     {
         // 1. Load Dropdown Data (Optimized)
-        $academicYears = AcademicYear::select('id', 'name')->latest()->get();
+        $academicYears = AcademicYear::select('id', 'name')->orderBy('generations', 'desc')->get();
 
         // 2. Default to latest Academic Year if none selected and not searching
         $selectedYearId = $request->input('academic_year_id');
-        if (!$selectedYearId && !$request->filled('search')) {
-            $selectedYearId = $academicYears->first()?->id;
-        }
 
-        // 3. Build Query
-        $query = Semester::query()->with(['academicYear:id,name'])->whereHas('academicYear');
-
-        // 4. Filters
-        if ($request->input('search')) {
-            $search = $request->input('search');
-            $query->where(function (Builder $q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhereHas('academicYear', function ($q) use ($search) {
-                        $q->where('name', 'like', "%{$search}%");
-                    });
-            });
-        }
-
+  if (!$request->has('academic_year_id') && !$request->filled('search')) {
+        $selectedYearId = $academicYears->first()?->id;
         if ($selectedYearId) {
-            $query->where('academic_year_id', $selectedYearId);
+            $request->merge(['academic_year_id' => $selectedYearId]);
         }
-
-        // 5. Sorting
-        if ($request->filled('sort_field') && $request->filled('sort_order')) {
-            $allowedSorts = ['id', 'name', 'academic_year_id', 'start_date', 'end_date', 'created_at'];
-            $field = in_array($request->sort_field, $allowedSorts) ? $request->sort_field : 'created_at';
-            $order = $request->sort_order === 'ascend' ? 'asc' : 'desc';
-            $query->orderBy($field, $order);
-        } else {
-            $query->orderBy('created_at', 'desc');
-        }
-
-        // 6. Pagination
-        $semesters = $query->paginate(10)->withQueryString();
+    }
+        // 3. Pagination
+        $semesters = Semester::filter($request->all())
+            ->with(['academicYear:id,name'])
+            ->paginate($request->input('per_page', 10))
+            ->withQueryString();
 
         return Inertia::render('Educational/Semester/Index', [
             'semesters' => $semesters,
             'academicYears' => $academicYears,
-            'filters' => array_merge($request->only(['search', 'sort_field', 'sort_order']), [
-                'academic_year_id' => $selectedYearId
-            ]),
+            'filters' => $request->all(),
         ]);
+    }
+
+    public function pdf(Request $request)
+    {
+        $semesters = Semester::filter($request->all())->with(['academicYear'])->get();
+
+        $html = view('Educational.pdf.semesters', [
+            'semesters'  => $semesters,
+            'exportedBy' => auth()->user()->name ?? auth()->user()->email,
+            'date'       => now()->format('d/m/Y'),
+            'typefile'   => 'pdf'
+        ])->render();
+
+        $mpdf = new \Mpdf\Mpdf([
+            'mode' => 'utf-8',
+            'format' => 'A4-P',
+            'margin_top' => 15,
+            'margin_bottom' => 15,
+            'autoScriptToLang' => true,
+            'autoLangToFont' => true,
+            'fontDir' => [public_path('fonts')],
+            'fontdata' => [
+                'battambang' => ['R' => 'KhmerOSbattambang.ttf', 'useOTL' => 0xFF],
+                'muol'       => ['R' => 'KHMMOOL.TTF', 'useOTL' => 0xFF],
+                'tacteng'    => ['R' => 'TACTENG.TTF'],
+            ]
+        ]);
+        $mpdf->WriteHTML($html);
+        return $mpdf->Output('semesters.pdf', 'I');
+    }
+
+    public function excle(Request $request)
+    {
+        $semesters = Semester::filter($request->all())->with(['academicYear'])->get();
+
+        $html = view('Educational.pdf.semesters', [
+            'semesters'  => $semesters,
+            'exportedBy' => auth()->user()->name ?? auth()->user()->email,
+            'date'       => now()->format('d/m/Y'),
+            'typefile'   => 'xls'
+        ])->render();
+
+        $filename = 'semesters_' . now()->format('Ymd_His') . '.xls';
+        $bom = "\xEF\xBB\xBF";
+        
+        return response($bom . $html)
+            ->header('Content-Type', 'application/vnd.ms-excel; charset=UTF-8')
+            ->header('Content-Disposition', "attachment; filename=\"$filename\"")
+            ->header('Cache-Control', 'max-age=0');
+    }
+
+    public function csv(Request $request)
+    {
+        $semesters = Semester::filter($request->all())->with(['academicYear'])->get();
+        $filename = 'semesters_' . now()->format('Ymd_His') . '.csv';
+        
+        $headers = [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => "attachment; filename=\"$filename\"",
+            'Cache-Control' => 'max-age=0',
+        ];
+
+        return response()->stream(function () use ($semesters) {
+            $handle = fopen('php://output', 'w');
+            fputs($handle, "\xEF\xBB\xBF");
+            fputcsv($handle, ['Semester Name', 'Academic Year', 'Start Date', 'End Date', 'Status']);
+
+            foreach ($semesters as $s) {
+                fputcsv($handle, [
+                    $s->name,
+                    $s->academicYear->name ?? '',
+                    $s->start_date ? $s->start_date->format('Y-m-d') : '',
+                    $s->end_date ? $s->end_date->format('Y-m-d') : '',
+                    $s->status ? 'Active' : 'Inactive'
+                ]);
+            }
+            fclose($handle);
+        }, 200, $headers);
+    }
+
+    public function import(Request $request)
+    {
+        $request->validate(['file' => 'required|file|mimes:csv,txt']);
+        $file = $request->file('file');
+        $handle = fopen($file->getRealPath(), 'r');
+        $bom = fread($handle, 3);
+        if ($bom != "\xEF\xBB\xBF") rewind($handle);
+
+        $headers = fgetcsv($handle);
+        if (!$headers) return redirect()->back()->withErrors(['file' => 'File is empty.']);
+        $headers = array_map(fn($h) => strtolower(trim($h)), $headers);
+
+        $count = 0;
+        while (($data = fgetcsv($handle)) !== FALSE) {
+            if (count($headers) !== count($data)) continue;
+            $row = array_combine($headers, $data);
+            
+            $yearName = $row['academic year'] ?? $row['ឆ្នាំសិក្សា'] ?? null;
+            $year = AcademicYear::where('name', $yearName)->first();
+            
+            if ($year) {
+                Semester::updateOrCreate(
+                    [
+                        'name' => $row['semester name'] ?? $row['ឆមាស'] ?? $row['name'],
+                        'academic_year_id' => $year->id
+                    ],
+                    [
+                        'start_date' => isset($row['start_date']) ? \Carbon\Carbon::parse($row['start_date']) : null,
+                        'end_date' => isset($row['end_date']) ? \Carbon\Carbon::parse($row['end_date']) : null,
+                        'status' => true
+                    ]
+                );
+                $count++;
+            }
+        }
+        fclose($handle);
+        return redirect()->back()->with('success', "Imported {$count} semesters.");
     }
 
     public function store(Request $request)

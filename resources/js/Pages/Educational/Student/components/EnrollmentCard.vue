@@ -7,38 +7,44 @@
 
 
 
-                    
+
                                 <div class="mb-3 d-flex justify-content-between align-items-center">
                                 <div>
                                 <span style="font-family: 'Moul', sans-serif; color: #1890ff;">ឆ្នាំសិក្សា: </span>
                                 <span class="fw-bold">
-                                {{ enrollment.academic_year?.name || '............' }}
+                                {{ enrollment.curriculum.academic_year?.name || '............' }}
                                 </span>
+                                
+<span style="font-family: 'Moul', sans-serif; color: #1890ff;">ឆមាស: </span>
+<span class="fw-bold">
+    {{ enrollment.curriculum.semester?.name || '............' }}
+</span>
+
                                 <a-divider type="vertical" />
 
                                 <span style="font-family: 'Moul', sans-serif; color: #1890ff;">ជំនាញ: </span>
                                 <span class="fw-bold">
-                                {{ enrollment.major_degree_level?.major?.name || '............' }}
+                                {{ enrollment.curriculum.major_degree_level?.major?.name || '............' }}
                                 </span>
                                  <a-divider type="vertical" />
                                  <span style="font-family: 'Moul', sans-serif; color: #1890ff;">កម្រិត: </span>
                                 <span class="fw-bold">
-                                {{ enrollment.major_degree_level?.degree_level?.name || '............' }}
+                                {{ enrollment.curriculum.major_degree_level?.degree_level?.name || '............' }}
                                 </span>
                                  <a-divider type="vertical" />
                                  <span style="font-family: 'Moul', sans-serif; color: #1890ff;">ឆ្នាំទី: </span>
                                 <span class="fw-bold">
-                                {{ enrollment.year_level || '............' }}
+                                {{ enrollment.curriculum.year_level || '............' }}
                                 </span>
                                  <a-divider type="vertical" />
                                  <span style="font-family: 'Moul', sans-serif; color: #1890ff;">វេនសិក្សា: </span>
                                 <span class="fw-bold">
-                                {{ enrollment.shift?.name || '............' }}
+                                {{ enrollment.curriculum.study_shift?.name || '............' }}
                                 </span>
                                  <a-divider type="vertical" />
                                  <span style="font-family: 'Moul', sans-serif; color: #1890ff;">ជំានាន់: </span>
                                 <span class="fw-bold">
-                                {{ enrollment.generation?.name || '............' }}
+                                {{ enrollment.curriculum.generation?.name || '............' }}
                                 </span>
 
 
@@ -155,7 +161,7 @@
     import RegisterTable from './RegisterTable.vue'
 
     defineProps(['enrollment'])
-    defineEmits(['delete', 'pay', 'refresh'])
+    const emit = defineEmits(['delete', 'pay', 'refresh'])
     import { usePage, router } from '@inertiajs/vue3'
 
     import axios from 'axios';

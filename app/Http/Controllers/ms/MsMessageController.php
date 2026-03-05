@@ -1,15 +1,11 @@
 <?php
-
 namespace App\Http\Controllers\ms;
-
 use App\Http\Controllers\Controller;
-use App\Models\ms\MsConversation;
-use App\Models\ms\MsMessage;
+use App\Models\ms\{MsConversation,MsMessage};
 use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\{Auth,DB};
 
 class MsMessageController extends Controller
 {

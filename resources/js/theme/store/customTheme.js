@@ -1,6 +1,5 @@
 // // resources/js/theme/store/customTheme.js
 import { reactive, watch } from 'vue';
-
 // User-customizable theme variables
 export const customTheme = reactive({
   fontSize: 12,

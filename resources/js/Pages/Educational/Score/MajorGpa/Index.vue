@@ -118,8 +118,7 @@ import { router } from '@inertiajs/vue3'
 import { TeamOutlined, DashboardOutlined } from '@ant-design/icons-vue'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import { theme } from 'ant-design-vue'
-import AOS from 'aos'
-import 'aos/dist/aos.css'
+
 
 const { useToken } = theme
 const { token } = useToken()
@@ -140,7 +139,6 @@ const localData = ref([...props.data])
 const isLoading = ref(false)
 
 onMounted(() => {
-    AOS.init({ duration: 800, once: true })
 })
 
 watch(() => props.data, v => (localData.value = [...v]))

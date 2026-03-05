@@ -1,13 +1,11 @@
 <?php
 
 namespace App\Http\Controllers\Finance;
-
 use App\Http\Controllers\Controller;
-
 use App\Models\PaymentMethod;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule; // Import Rule
-use Inertia\Inertia; // 2. Check Import
+use Illuminate\Validation\Rule; 
+use Inertia\Inertia; 
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 class PaymentMethodController extends Controller

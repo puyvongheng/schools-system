@@ -1,19 +1,11 @@
 <?php
-
 namespace App\Http\Controllers;
-
 use App\Http\Requests\ProfileUpdateRequest;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
-use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Redirect;
-use Inertia\Inertia;
-use Inertia\Response;
+use Illuminate\Http\{RedirectResponse,Request};
+use Illuminate\Support\Facades\{Auth,Redirect,Validator};
+use Inertia\{Inertia,Response};
 use App\Models\UserInformation;
-use Illuminate\Support\Facades\Validator;
-
-// for runder and sned data to indeex page profiel 
 class ProfileController extends Controller
 {
 

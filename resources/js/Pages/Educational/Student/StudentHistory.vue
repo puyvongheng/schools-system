@@ -1,51 +1,31 @@
 <template>
-
-                <!-- RIGHT -->
         <a-button type="primary"  :loading="loading" @click="fetchHistory">
-                            <template #icon>
-                                <ReloadOutlined />
-                            </template>
-                           ទាញយកទិន្នន័យ
-            </a-button>
-
-
+            <template #icon>
+                <ReloadOutlined />
+            </template> ទាញយកទិន្នន័យ
+        </a-button>
         <a-spin :spinning="loading" tip="Loading data..." size="large">
-            
             <div v-if="error" class="section-spacer"><a-alert type="error" show-icon :message="error" /></div>
-
-
             <template v-if="student?.enrollments?.length">
-                <EnrollmentCard 
-                    v-for="en in student.enrollments" 
+                <EnrollmentCard
+                    v-for="en in student.enrollments"
                     :key="en.id" 
                     :enrollment="en"
                     @delete="deleteEnrollment"
                     @pay="openPayModal"
-                    @refresh="fetchHistory"
-                />
-               
+                    @refresh="fetchHistory"/>
             </template>
             <div v-else class="empty-history-container">
                 <a-empty description="No Student History Found" />
             </div>
-
         </a-spin>
-
-        <PaymentModal 
-            v-model:open="payModalVisible" 
-            
-            :register-id="selectedRegisterId" 
-            @success="fetchHistory"
-        />
-
-
+        <PaymentModal v-model:open="payModalVisible" :register-id="selectedRegisterId" @success="fetchHistory"  />
 </template>
-
 <script setup>
 import { ref, onMounted } from 'vue'
 import axios from 'axios'
 import { message } from 'ant-design-vue'
-import { UserOutlined, ReloadOutlined } from '@ant-design/icons-vue'
+import { ReloadOutlined } from '@ant-design/icons-vue'
 import EnrollmentCard from './components/EnrollmentCard.vue'
 import PaymentModal from './components/PaymentModal.vue'
 
@@ -55,14 +35,12 @@ const loading = ref(false)
 const error = ref(null)
 const payModalVisible = ref(false)
 const selectedRegisterId = ref(null)
-
     const fetchHistory = async () => {
         if (!props.id) {
             console.error("Missing Student ID");
             error.value = "Student ID not found";
             return;
         }
-
         loading.value = true
         try {
             console.log("Fetching history for ID:", props.id); // ដាក់ log មើល
@@ -75,8 +53,6 @@ const selectedRegisterId = ref(null)
             loading.value = false // ត្រូវតែដំណើរការរហូត ទោះបី Error ក៏ដោយ
         }
     }
-    
-
 const deleteEnrollment = async (id) => {
     try {
         await axios.delete(`/enrollments/${id}`)
@@ -89,6 +65,5 @@ const openPayModal = (regId) => {
     selectedRegisterId.value = regId
     payModalVisible.value = true
 }
-
 onMounted(fetchHistory)
 </script>

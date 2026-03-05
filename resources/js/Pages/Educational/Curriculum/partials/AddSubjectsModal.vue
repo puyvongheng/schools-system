@@ -30,7 +30,7 @@
                 <div style="max-height:420px; overflow-y:auto; padding-right:4px;">
                     <div v-for="group in filteredSubjectGroups" :key="group.label" class="mb-3">
                         <!-- Group header -->
-                        <div style="display:flex; align-items:center; justify-content:space-between; padding:4px 8px; background:#f5f5f5; border-radius:6px; margin-bottom:6px;">
+                        <div style="display:flex; align-items:center; justify-content:space-between; padding:4px 8px;  border-radius:6px; margin-bottom:6px;">
                             <a-typography-text strong style="font-size:13px">
                                 📚 {{ group.label }}
                                 <a-badge :count="group.subjects.filter(s => isChecked(s.id)).length" :overflow-count="999" style="margin-left:6px" />

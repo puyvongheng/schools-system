@@ -23,6 +23,17 @@ class Employee extends Model
 
 
         ];
+    
+    protected $casts = [
+        'user_information_id' => 'integer',
+        'user_id' => 'integer',
+        'position' => 'string',
+        'shop_id' => 'integer',
+        'branch_id' => 'integer',
+        'status' => 'string',
+        'invite_status' => 'string',
+        'invite_token' => 'string',
+    ];
 
     public function shop()
     {

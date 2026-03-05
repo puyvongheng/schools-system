@@ -11,6 +11,16 @@ class LmsBook extends Model
     protected $table = 'lms_books';
     protected $fillable = ['title', 'author', 'isbn', 'category_id', 'description', 'cover_image'];
 
+    protected $casts = [
+        'title' => 'string',
+        'author' => 'string',
+        'isbn' => 'string',
+        'category_id' => 'integer',
+        'description' => 'string',
+        'cover_image' => 'string',
+    ];
+
+
     public function category(): BelongsTo
     {
         return $this->belongsTo(LmsCategory::class, 'category_id');

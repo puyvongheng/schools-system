@@ -20,8 +20,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import KpiStatsCard from '../Partials/KpiStatsCard.vue'
 import RecentPayments from './components/RecentPayments.vue'
 import RecentStudentsApplicant from './components/RecentStudentsApplicant.vue'
-import AOS from 'aos'
-import 'aos/dist/aos.css'
+
 import { theme } from 'ant-design-vue'
 import { isDarkMode } from '@/theme/store/theme'
 
@@ -40,7 +39,6 @@ const selectedYear = ref(props.filters.year)
 const isRefreshing = ref(false)
 
 onMounted(() => {
-    AOS.init({ duration: 800, once: true })
 })
 
 const handleYearChange = (year) => {
@@ -190,7 +188,7 @@ const statusChartSeries = computed(() => props.charts.applicantStatus.map(s => s
     <AuthenticatedLayout :header-title="$t('Dashboard')">
         <div class="dashboard-wrapper" >
             <!-- HEADER SECTION -->
-            <div class="glass-header" data-aos="fade-down" :style="{ background: isDarkMode ? 'rgba(31, 41, 55, 0.8)' : 'rgba(255, 255, 255, 0.8)', borderColor: token.colorBorderSecondary }">
+            <div class="glass-header"  :style="{ background: isDarkMode ? 'rgba(31, 41, 55, 0.8)' : 'rgba(255, 255, 255, 0.8)', borderColor: token.colorBorderSecondary }">
                 <div class="header-content">
                     <div class="welcome-text">
                         <h1 class="font-moul" :style="{ color: token.colorPrimary }">ផ្ទាំងគ្រប់គ្រងទិន្នន័យ (Smart Dashboard)</h1>
@@ -215,7 +213,7 @@ const statusChartSeries = computed(() => props.charts.applicantStatus.map(s => s
 
             <!-- STATS GRID -->
             <div class="stats-grid">
-                <div v-for="(stat, i) in stats" :key="i" class="modern-stat-card" data-aos="zoom-in" :data-aos-delay="i * 100" :style="{ background: token.colorBgContainer, borderColor: token.colorBorderSecondary }">
+                <div v-for="(stat, i) in stats" :key="i" class="modern-stat-card"   :style="{ background: token.colorBgContainer, borderColor: token.colorBorderSecondary }">
                     <div class="card-bg" :style="{ background: stat.bg }"></div>
                     <div class="card-content">
                         <div class="top-row">
@@ -241,7 +239,7 @@ const statusChartSeries = computed(() => props.charts.applicantStatus.map(s => s
             <!-- CHARTS SECTION -->
             <div class="charts-row">
                 <!-- Main Analytics -->
-                <div class="analytics-main" data-aos="fade-right">
+                <div class="analytics-main" >
                     <div class="chart-container glass-card" :style="{ background: token.colorBgContainer, borderColor: token.colorBorderSecondary }">
                         <div class="container-header" :style="{ borderBottomColor: token.colorBorderSecondary }">
                             <h3 class="container-title" :style="{ color: token.colorTextHeading }"><LineChartOutlined class="icon" /> និន្នាការចុះឈ្មោះ និងចំណូលប្រចាំខែ</h3>
@@ -256,7 +254,7 @@ const statusChartSeries = computed(() => props.charts.applicantStatus.map(s => s
                 </div>
 
                 <!-- Sideway Analytics -->
-                <div class="analytics-side" data-aos="fade-left">
+                <div class="analytics-side" >
                     <div class="chart-container glass-card mb-6" :style="{ background: token.colorBgContainer, borderColor: token.colorBorderSecondary }">
                         <div class="container-header" :style="{ borderBottomColor: token.colorBorderSecondary }">
                             <h3 class="container-title" :style="{ color: token.colorTextHeading }"><PieChartOutlined class="icon" /> អត្រាសិស្សតាមជំនាញ</h3>
@@ -278,7 +276,7 @@ const statusChartSeries = computed(() => props.charts.applicantStatus.map(s => s
             </div>
 
             <!-- DATA TABLES SECTION -->
-            <div class="data-row" data-aos="fade-up">
+            <div class="data-row" >
                 <div class="table-card glass-card" :style="{ background: token.colorBgContainer, borderColor: token.colorBorderSecondary }">
                     <div class="card-head">
                         <div class="head-left">

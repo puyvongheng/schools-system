@@ -130,31 +130,19 @@
             <td width="45%">
                 <span class="label-text">ជំនាញ (Major):</span>
                 <span class="input-line" style="display: inline-block; min-width: 220px;">
-                    {{ $payment->student?->majorDegreeLevel?->major?->name ?? '....................................' }}
+                    {{ $payment->enrollment?->curriculum?->majorDegreeLevel?->major?->name ?? '....................................' }}
                 </span>
-
-                <div class="info-label">ជំនាញ / Major</div>
-            <div class="info-value">{{ $payment->register->majorPricing->majorDegreeLevel->major->name ?? '---' }}</div>
-            
-            {{-- <div class="info-label">ជំនាន់ / Generation</div>
-            {{-- ទាញពី enrollment->generation ដែលជា belongsTo AcademicYear --}}
-            {{-- <div class="info-value">{{ $payment->enrollment->generation->name ?? '---' }}</div>
-
-            <div class="info-label">វេនសិក្សា / Shift</div>
-            <div class="info-value">{{ $payment->enrollment->shift->name_kh ?? '---' }}</div> --}} --}}
-
-
             </td>
             <td width="25%">
                 <span class="label-text">ជំនាន់:</span>
                 <span class="input-line" style="display: inline-block; min-width: 70px; text-align: center;">
-                    {{ $payment->student?->academicYear?->generations ?? '..........' }}
+                    {{ $payment->enrollment?->curriculum?->generation?->generations ?? '..........' }}
                 </span>
             </td>
             <td width="30%">
                 <span class="label-text">ឆ្នាំទី:</span>
                 <span class="input-line" style="display: inline-block; min-width: 80px; text-align: center;">
-                    {{ $payment->student?->current_year ?? '..........' }}
+                    {{ $payment->enrollment?->curriculum?->year_level ?? '..........' }}
                 </span>
             </td>
         </tr>

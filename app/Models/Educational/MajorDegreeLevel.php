@@ -17,6 +17,14 @@ class MajorDegreeLevel extends Model
         'is_active',
     ];
 
+    protected $casts = [
+        'major_id' => 'integer',
+        'degree_level_id' => 'integer',
+        'tuition_fee' => 'decimal:2',
+        'duration_years' => 'integer',
+        'is_active' => 'boolean',
+    ];
+
     public function major()
     {
         return $this->belongsTo(Major::class);
@@ -25,8 +33,8 @@ class MajorDegreeLevel extends Model
     {
         return $this->belongsTo(DegreeLevel::class);
     }
-    public function pricings()
+    public function curriculums()
     {
-        return $this->hasMany(MajorPricing::class);
+        return $this->hasMany(Curriculum::class);
     }
 }

@@ -1,34 +1,27 @@
 <?php
-
 namespace App\Models;
-
 use App\Models\Ecommerce\Payment;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
-
-
-
 class PaymentMethod extends Model
 {
     use HasFactory;
-
     protected $fillable = [
         'name',
         'icon',
         'slug',
         'description',
         'status',
-        ];
-
+    ];
     protected $casts = [
+        'name' => 'string',
+        'icon' => 'string',
+        'slug' => 'string',
+        'description' => 'string',
         'status' => 'boolean'
    
     ];
-
-
-        
-
 
     public function payments()
     {

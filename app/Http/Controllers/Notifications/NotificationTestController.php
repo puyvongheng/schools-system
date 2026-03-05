@@ -1,23 +1,12 @@
 <?php
-
 namespace App\Http\Controllers\Notifications;
-
 use App\Http\Controllers\Controller;
-
 use App\Events\SystemNotificationEvent;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Spatie\Permission\Models\Role;
-
-use App\Services\Notification\NotificationService;
-use App\Services\Notification\TelegramService;
-use App\Services\Notification\EmailService;
-use App\Services\Notification\TelegramFluent;
-
-use App\Jobs\SendEmail;
-use App\Jobs\SendTelegramNotification;
-use App\Jobs\SendNotification;
-
+use App\Services\Notification\{NotificationService,TelegramService,EmailService,TelegramFluent};
+use App\Jobs\{SendEmail,SendTelegramNotification,SendNotification};
 
 class NotificationTestController extends Controller
 {

@@ -1,9 +1,7 @@
 <?php
-
-use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
+use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Ecommerce\CategoryController;
-
 Route::get('/categoriespage', function () {
     return Inertia::render('Ecommerce/Category/Index');
 })->name('categories.page')->middleware('role:Admin');

@@ -1,10 +1,10 @@
 <script setup>
     import { ref, computed } from 'vue'
-    import { Head } from '@inertiajs/vue3'
+    import { Head, router } from '@inertiajs/vue3'
     import {
         Card, Button, Modal, Radio, Table, Divider, message,
-        Row, Col, Typography, BadgeRibbon, Space,
-        Switch, Tag, Tooltip, theme
+        Row, Col, Typography, Tag, Switch, Space, theme,
+        Empty, Alert
     } from 'ant-design-vue'
     import {
         CheckCircleFilled,
@@ -12,519 +12,410 @@
         RocketOutlined,
         CrownFilled,
         ThunderboltFilled,
-        WalletOutlined,
-        CreditCardOutlined,
-        QrcodeOutlined,
-        GlobalOutlined,
-        InfoCircleOutlined,
         StarFilled,
-        SafetyCertificateFilled,
-        FireFilled
+        ShoppingCartOutlined,
+        LoginOutlined
     } from '@ant-design/icons-vue'
+    import Layout from '@/Pages/Ecommerce/layout/Index.vue'
 
-    const { Title, Text, Paragraph } = Typography
+    const { Title, Text } = Typography
     const { useToken } = theme
     const { token } = useToken()
 
-    // State
-    const billingCycle = ref('monthly') // 'monthly' or 'yearly'
-    const selectedPlan = ref(null)
-    const showPayment = ref(false)
-    const paymentMethod = ref('card')
-
-    // Pricing Logic
-    const isYearly = computed(() => billingCycle.value === 'yearly')
-
-    // --- 1. DYNAMIC DATA: Plans (You can add as many as you want here) ---
-    const plans = computed(() => [
-        {
-            key: 'free',
-            name: 'Starter',
-            price: 0,
-            priceYearly: 0,
-            popular: false,
-            icon: RocketOutlined,
-            iconColor: '#52c41a',
-            description: 'For hobbyists.',
-            buttonText: 'Start Free',
-            features: ['1 Store', '100 Products', 'Basic Support']
-        },
-        {
-            key: 'pro',
-            name: 'Professional',
-            price: 29,
-            priceYearly: 24,
-            popular: true, // This one will be highlighted by default
-            icon: ThunderboltFilled,
-            iconColor: '#1890ff',
-            description: 'For growing businesses.',
-            buttonText: 'Get Pro',
-            features: ['5 Stores', 'Unlimited Products', 'Priority Support', 'Custom Domain']
-        },
-        {
-            key: 'business',
-            name: 'Enterprise',
-            price: 99,
-            priceYearly: 79,
-            popular: false,
-            icon: CrownFilled,
-            iconColor: '#722ed1',
-            description: 'For large teams.',
-            buttonText: 'Contact Sales',
-            features: ['Unlimited Stores', '24/7 Support', 'Real-time Analytics', 'API Access']
-        },
-        {
-            key: 'ultimate', // Added a 4th plan to show dynamic capability
-            name: 'Ultimate',
-            price: 199,
-            priceYearly: 159,
-            popular: false,
-            icon: FireFilled,
-            iconColor: '#f5222d',
-            description: 'Global scale.',
-            buttonText: 'Go Ultimate',
-            features: ['Dedicated Server', 'Account Manager', 'Whitelabel', 'On-premise']
-        }
-    ])
-
-    // --- 2. DYNAMIC ACTIVE STATE (Highlights the card) ---
-    // Default to the popular plan, or the second one if none are popular
-    const defaultActive = plans.value.find(p => p.popular)?.key || plans.value[1].key
-    const activePlanKey = ref(defaultActive)
-
-    const setActive = (key) => {
-        activePlanKey.value = key
-    }
-
-    // Reset to default when mouse leaves the grid area
-    const resetActive = () => {
-        activePlanKey.value = defaultActive
-    }
-
-    // --- 3. DYNAMIC COMPARISON TABLE DATA ---
-    const rawFeatureData = [
-        { feature: 'Monthly Users', free: '1k', pro: '50k', business: 'Unlim.', ultimate: 'Unlim.' },
-        { feature: 'Storage', free: '500MB', pro: '50GB', business: '1TB', ultimate: '10TB' },
-        { feature: 'Team Members', free: '1', pro: '5', business: '20', ultimate: 'Unlimited' },
-        { feature: 'Transaction Fee', free: '5%', pro: '1%', business: '0%', ultimate: '0%' },
-        { feature: 'Audit Logs', free: false, pro: true, business: true, ultimate: true },
-        { feature: 'SSO', free: false, pro: false, business: true, ultimate: true },
-    ]
-
-    // Dynamically generate columns based on the 'plans' array
-    const tableColumns = computed(() => {
-        const cols = [
-            { title: 'Feature', dataIndex: 'feature', fixed: 'left', width: 150 }
-        ]
-        // Loop through plans to create columns
-        plans.value.forEach(plan => {
-            cols.push({
-                title: plan.name,
-                dataIndex: plan.key,
-                align: 'center',
-                width: 120,
-                // Highlight column header if active
-                customHeaderCell: () => ({
-                    style: {
-                        color: activePlanKey.value === plan.key ? plan.iconColor : 'inherit',
-                        fontWeight: activePlanKey.value === plan.key ? 'bold' : 'normal'
-                    }
-                })
-            })
-        })
-        return cols
+    const props = defineProps({
+        services: Array,
+        mySubscriptions: Array,
+        auth: Object
     })
 
-    // Methods
+    // State
+    const billingCycle = ref('monthly') 
+    const isYearly = computed(() => billingCycle.value === 'yearly')
+    
+    // Select first service by default
+    const activeServiceId = ref(props.services?.[0]?.id)
+    const activeService = computed(() => props.services.find(s => s.id === activeServiceId.value))
+
+    // Pricing Logic
+    const showPayment = ref(false)
+    const selectedPlan = ref(null)
+    const processing = ref(false)
+
     const upgrade = (plan) => {
-        selectedPlan.value = plan
-        if (plan.buttonText.includes('Contact')) {
-            message.info('Redirecting to sales team...')
+        if (!props.auth.user) {
+            message.warning('Please login to subscribe')
+            router.get('/login')
             return
         }
+        selectedPlan.value = plan
         showPayment.value = true
     }
 
     const confirmPayment = () => {
-        const finalPrice = isYearly.value ? selectedPlan.value.priceYearly * 12 : selectedPlan.value.price
-        message.loading('Processing payment...', 1)
-            .then(() => message.success(`Subscribed to ${selectedPlan.value.name}!`))
-        showPayment.value = false
+        processing.value = true
+        router.post(route('subscription.subscribe'), {
+            plan_id: selectedPlan.value.id,
+            billing_cycle: billingCycle.value,
+            payment_method: 'card'
+        }, {
+            onSuccess: () => {
+                showPayment.value = false
+                processing.value = false
+                message.success('Subscribed successfully!')
+            },
+            onError: () => {
+                processing.value = false
+                message.error('Subscription failed. Please try again.')
+            }
+        })
     }
+
+    const isSubscribed = (planId) => {
+        return props.mySubscriptions?.some(s => s.plan_id === planId)
+    }
+
+    const tableColumns = computed(() => [
+        { title: 'Feature', dataIndex: 'name', key: 'name', fixed: 'left' },
+        ... (activeService.value?.plans || []).map(p => ({
+            title: p.name,
+            dataIndex: p.id,
+            key: p.id,
+            align: 'center'
+        }))
+    ])
+
+    // Mock features for table if not set
+    const comparisonData = computed(() => {
+        const features = ['Users', 'Storage', 'Support', 'API Access', 'Custom Branding'];
+        return features.map(f => {
+            const row = { name: f };
+            activeService.value?.plans.forEach(p => {
+                // Just for UI demo if features array is empty
+                row[p.id] = Math.random() > 0.5 ? true : (Math.random() > 0.5 ? 'Included' : false);
+            });
+            return row;
+        });
+    });
+
 </script>
 
 <template>
+    <Layout>
+        <Head title="Upgrade Plan" />
+        
+        <div class="pricing-container">
+            <div class="content-wrapper">
+                
+                <!-- ─── HEADER ─── -->
+                <div class="header-section">
+                    <Title :level="1" class="main-title">Elevate Your Experience</Title>
+                    <Paragraph class="subtitle">Choose the plan that fits your business scale.</Paragraph>
 
-    <Head title="Pricing Plans" />
-
-    <a-layout >
-    <div class="page-wrapper">
-        <div class="container">
-
-            <!-- Header -->
-            <div class="header-section fade-in-up">
-                <Title :level="1" class="main-title">Choose your perfect plan</Title>
-
-                <!-- Billing Toggle -->
-                <div class="billing-toggle">
-                    <span :class="{ 'active-cycle': !isYearly }">Monthly</span>
-                    <Switch v-model:checked="billingCycle" checkedValue="yearly" unCheckedValue="monthly" />
-                    <span :class="{ 'active-cycle': isYearly }">Yearly</span>
-                    <Tag color="success" v-if="isYearly" class="save-tag">SAVE 20%</Tag>
+                    <!-- Billing Toggle -->
+                    <div class="billing-toggle">
+                        <span :class="{ 'active-cycle': !isYearly }">Monthly</span>
+                        <Switch v-model:checked="billingCycle" checkedValue="yearly" unCheckedValue="monthly" />
+                        <span :class="{ 'active-cycle': isYearly }">Yearly</span>
+                        <Tag color="success" v-if="isYearly" class="save-tag">SAVE 20%</Tag>
+                    </div>
                 </div>
-            </div>
 
-            <!-- 
-               DYNAMIC PLANS GRID 
-               @mouseleave="resetActive" -> Returns highlight to the 'Popular' plan when user moves mouse away
-            -->
-            <div class="plans-grid-container" @mouseleave="resetActive">
-                <Row :gutter="[24, 24]" justify="center" align="middle" class="pricing-row">
+                <!-- ─── SERVICE TABS ─── -->
+                <div class="service-tabs" v-if="services.length > 1">
+                    <a-radio-group v-model:value="activeServiceId" button-style="solid" size="large">
+                        <a-radio-button v-for="s in services" :key="s.id" :value="s.id">
+                            {{ s.name }}
+                        </a-radio-button>
+                    </a-radio-group>
+                </div>
 
-                    <Col v-for="(plan, i) in plans" :key="plan.key" :xs="24" :sm="12" :md="12" :lg="6" :xl="6"
-                        class="pricing-col fade-in-up" :style="{ animationDelay: `${i * 0.1}s` }">
+                <!-- ─── PLANS GRID ─── -->
+                <div v-if="activeService" class="plans-wrapper">
+                    <Row :gutter="[24, 24]" justify="center">
+                        <Col v-for="plan in activeService.plans" :key="plan.id" :xs="24" :sm="12" :lg="6">
+                            <div class="plan-card-wrapper" :class="{ 'is-popular': plan.is_popular }">
+                                <div v-if="plan.is_popular" class="popular-badge">
+                                    <StarFilled /> POPULAR
+                                </div>
+                                
+                                <Card class="plan-card" :bordered="false">
+                                    <div class="plan-header">
+                                        <div class="icon-wrap" :style="{ background: activeService.color + '20', color: activeService.color }">
+                                            <component :is="plan.name === 'Enterprise' ? CrownFilled : ThunderboltFilled" />
+                                        </div>
+                                        <Title :level="4" style="margin: 8px 0 4px;">{{ plan.name }}</Title>
+                                        <Text type="secondary" style="font-size: 13px;">Perfect for your needs</Text>
+                                    </div>
 
-                        <!-- 
-                            Wrapper handles the "Pop" effect.
-                            @mouseenter -> Sets this card as the active one
-                        -->
-                        <div class="card-wrapper" :class="{
-                            'is-active': activePlanKey === plan.key,
-                            'is-inactive': activePlanKey !== plan.key
-                        }" @mouseenter="setActive(plan.key)">
+                                    <div class="price-box">
+                                        <div class="price-row">
+                                            <span class="currency">$</span>
+                                            <span class="amount">{{ isYearly ? plan.price_yearly : plan.price }}</span>
+                                            <span class="period">/mo</span>
+                                        </div>
+                                        <Text v-if="isYearly" type="success" style="font-size: 12px;">Billed yearly</Text>
+                                    </div>
 
-                            <!-- Popular Label (Only shows if popular OR currently hovered/active) -->
-                            <div v-if="plan.popular" class="popular-tag">
-                                <StarFilled /> Most Popular
+                                    <Button 
+                                        block 
+                                        size="large" 
+                                        :type="plan.is_popular || isSubscribed(plan.id) ? 'primary' : 'default'"
+                                        class="action-btn"
+                                        :disabled="isSubscribed(plan.id)"
+                                        @click="upgrade(plan)"
+                                    >
+                                        <template #icon v-if="isSubscribed(plan.id)"><CheckCircleFilled /></template>
+                                        {{ isSubscribed(plan.id) ? 'Current Plan' : 'Get Started' }}
+                                    </Button>
+
+                                    <Divider style="margin: 20px 0 16px;" />
+
+                                    <ul class="feature-list">
+                                        <li v-for="(feat, idx) in plan.features" :key="idx">
+                                            <CheckCircleFilled class="check-icon" />
+                                            <span>{{ feat }}</span>
+                                        </li>
+                                    </ul>
+                                </Card>
                             </div>
+                        </Col>
+                    </Row>
+                </div>
 
-                            <Card hoverable class="pricing-card" :bordered="false">
+                <div v-else style="padding: 100px 0;">
+                    <Empty description="No plans available at the moment." />
+                </div>
 
-                                <div class="card-header">
-                                    <div class="icon-box"
-                                        :style="{ color: plan.iconColor, background: `${plan.iconColor}15` }">
-                                        <component :is="plan.icon" style="font-size: 24px;" />
-                                    </div>
-                                    <Title :level="4" style="margin: 0;">{{ plan.name }}</Title>
-                                    <Text type="secondary" class="desc-text">{{ plan.description }}</Text>
-                                </div>
-
-                                <div class="price-section">
-                                    <div class="price-row">
-                                        <sup class="currency">$</sup>
-                                        <span class="amount">{{ isYearly ? plan.priceYearly : plan.price }}</span>
-                                        <sub class="period">/mo</sub>
-                                    </div>
-                                </div>
-
-                                <Button block size="large" :type="activePlanKey === plan.key ? 'primary' : 'default'"
-                                    :class="activePlanKey === plan.key ? 'active-btn' : ''" @click="upgrade(plan)">
-                                    {{ plan.buttonText }}
-                                </Button>
-
-                                <Divider style="margin: 20px 0;" />
-
-                                <ul class="features-list">
-                                    <li v-for="(f, idx) in plan.features" :key="idx">
-                                        <CheckCircleFilled style="color: #52c41a; margin-right: 8px;" />
-                                        {{ f }}
-                                    </li>
-                                </ul>
-                            </Card>
-                        </div>
-                    </Col>
-                </Row>
-            </div>
-
-            <!-- Dynamic Comparison Table -->
-            <div class="comparison-section fade-in-up" style="animation-delay: 0.4s">
-                <Title :level="3" style="text-align: center; margin-bottom: 30px;">Compare Features</Title>
-
-                <Card :bordered="false" class="comparison-card">
-                    <Table :dataSource="rawFeatureData" :columns="tableColumns" :pagination="false" rowKey="feature"
-                        size="middle" :scroll="{ x: 800 }">
-                        <template #bodyCell="{ column, text }">
-                            <!-- Feature Name Column -->
-                            <if v-if="column.dataIndex === 'feature'">
-                                <Text strong>{{ text }}</Text>
-                            </if>
-
-                            <!-- Dynamic Plan Columns -->
-                            <template v-else>
-                                <!-- Highlight the cell if it belongs to the Active Plan -->
-                                <div :class="{ 'active-cell': activePlanKey === column.dataIndex }">
-                                    <div v-if="text === true">
-                                        <CheckCircleFilled style="color: #52c41a; font-size: 18px;" />
-                                    </div>
-                                    <div v-else-if="text === false">
-                                        <CloseCircleOutlined style="color: #d9d9d9;" />
-                                    </div>
-                                    <div v-else>
-                                        <Text>{{ text }}</Text>
-                                    </div>
-                                </div>
+                <!-- ─── COMPARISON ─── -->
+                <div class="comparison-section" v-if="activeService?.plans.length > 1">
+                    <Title :level="2" style="text-align: center; margin-bottom: 40px;">Compare Details</Title>
+                    <Card :bordered="false" class="comparison-card">
+                        <Table :dataSource="comparisonData" :columns="tableColumns" :pagination="false" :scroll="{ x: true }">
+                            <template #bodyCell="{ column, text }">
+                                <template v-if="column.dataIndex !== 'name'">
+                                    <div v-if="text === true"><CheckCircleFilled style="color: #52c41a; font-size: 20px;" /></div>
+                                    <div v-else-if="text === false"><CloseCircleOutlined style="color: #ff4d4f; font-size: 20px;" /></div>
+                                    <div v-else><Text strong>{{ text }}</Text></div>
+                                </template>
                             </template>
-                        </template>
-                    </Table>
-                </Card>
-            </div>
+                        </Table>
+                    </Card>
+                </div>
 
+            </div>
         </div>
 
-        <!-- Reuse existing Payment Modal (Simplified for brevity) -->
-        <Modal v-model:open="showPayment" title="Payment" centered :footer="null">
-            <div style="padding: 20px; text-align: center;">
-                <Title :level="4">Total: ${{ isYearly ? selectedPlan?.priceYearly * 12 : selectedPlan?.price }}</Title>
-                <Button type="primary" block size="large" @click="confirmPayment">Pay Now</Button>
+        <!-- Payment Modal -->
+        <Modal v-model:open="showPayment" title="Complete Subscription" centered :footer="null">
+            <div class="payment-modal-content">
+                <div class="summary-card">
+                    <Text type="secondary">Plan Selected</Text>
+                    <Title :level="4" style="margin: 0;">{{ selectedPlan?.name }} ({{ billingCycle }})</Title>
+                    <Divider style="margin: 12px 0;" />
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <Text strong>Total Due</Text>
+                        <Title :level="3" style="margin: 0; color: #1677ff;">
+                            ${{ isYearly ? selectedPlan?.price_yearly * 12 : selectedPlan?.price }}
+                        </Title>
+                    </div>
+                </div>
+
+                <Alert 
+                    message="Instant Activation" 
+                    description="Your features will be available immediately after payment." 
+                    type="info" 
+                    show-icon 
+                    style="margin-bottom: 24px"
+                />
+
+                <Button type="primary" block size="large" @click="confirmPayment" :loading="processing">
+                    <template #icon><ShoppingCartOutlined /></template>
+                    Pay & Subscribe Now
+                </Button>
             </div>
         </Modal>
-    </div>
-    </a-layout>
+
+    </Layout>
 </template>
 
 <style scoped>
+.pricing-container {
+    min-height: 100vh;
+    padding: 60px 20px;
+    background: #f8fafc;
+}
 
-    /* Page & Layout */
-    .page-wrapper {
-        min-height: 100vh;
-        padding: 40px 0;
-        font-family: 'Inter', sans-serif;
-    }
+.content-wrapper {
+    max-width: 1200px;
+    margin: 0 auto;
+}
 
-    .container {
-        max-width: 1200px;
-        margin: 0 auto;
-        padding: 0 20px;
-    }
+.header-section {
+    text-align: center;
+    margin-bottom: 60px;
+}
 
-    /* Header */
-    .header-section {
-        text-align: center;
-        margin-bottom: 50px;
-    }
+.main-title {
+    font-size: 42px;
+    font-weight: 800;
+    margin-bottom: 12px;
+}
 
-    .pill-tag {
-        border-radius: 20px;
-        padding: 4px 12px;
-        font-weight: 600;
-        margin-bottom: 16px;
-    }
+.subtitle {
+    font-size: 18px;
+    color: #64748b;
+}
 
-    .billing-toggle {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        gap: 10px;
-        font-size: 16px;
-        margin-top: 20px;
-    }
+.billing-toggle {
+    margin-top: 30px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    font-weight: 600;
+}
 
-    .active-cycle {
-        font-weight: bold;
-    }
+.save-tag {
+    font-size: 12px;
+    border-radius: 20px;
+}
 
-    .save-tag {
-        border-radius: 12px;
-        font-size: 11px;
-        font-weight: bold;
-    }
+.service-tabs {
+    text-align: center;
+    margin-bottom: 40px;
+}
 
-    /* --- DYNAMIC CARD STYLES --- */
-    .plans-grid-container {
-        padding: 20px 0;
-    }
+/* Plan Cards */
+.plan-card-wrapper {
+    position: relative;
+    height: 100%;
+    transition: transform 0.3s ease;
+}
 
-    .card-wrapper {
-        position: relative;
-        transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
-        height: 100%;
-        /* Default state */
-        transform: scale(1);
-        opacity: 1;
-        z-index: 1;
-    }
+.plan-card-wrapper:hover {
+    transform: translateY(-8px);
+}
 
-    /* 
-   LOGIC: The "Active" card gets bigger (scale 1.05) 
-   and stands out (opacity 1, higher z-index).
-   Others get slightly smaller or fade.
-*/
-    .card-wrapper.is-active {
-        transform: scale(1.08);
-        /* ធំជាងគេតិច (Bigger) */
-        z-index: 10;
-    }
+.is-popular {
+    transform: scale(1.05);
+}
 
-    .card-wrapper.is-inactive {
-        transform: scale(0.95);
-        opacity: 0.7;
-        /* Blur out others slightly */
-        filter: blur(0.5px);
-    }
+.popular-badge {
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1677ff;
+    color: white;
+    padding: 4px 16px;
+    border-radius: 20px;
+    font-weight: 800;
+    font-size: 12px;
+    z-index: 10;
+    box-shadow: 0 4px 12px rgba(22, 119, 255, 0.4);
+}
 
-    .pricing-card {
-        border-radius: 24px;
-        height: 100%;
-        border: 1px solid rgba(0, 0, 0, 0.06);
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
-        transition: all 0.3s ease;
-        overflow: hidden;
-    }
+.plan-card {
+    border-radius: 24px;
+    height: 100%;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
+}
 
-    /* Active Card Styling (ច្បាស់ជាង) */
-    .card-wrapper.is-active .pricing-card {
-        border-color: #1890ff;
-        box-shadow: 0 25px 50px rgba(24, 144, 255, 0.15);
-        /* Strong shadow */
-    }
+.is-popular .plan-card {
+    box-shadow: 0 20px 40px -10px rgba(22, 119, 255, 0.15);
+    border: 2px solid #1677ff20;
+}
 
-    /* Popular Tag */
-    .popular-tag {
-        position: absolute;
-        top: -12px;
-        left: 50%;
-        transform: translateX(-50%);
-        background: #1890ff;
-        color: white;
-        padding: 4px 12px;
-        border-radius: 12px;
-        font-size: 12px;
-        font-weight: bold;
-        z-index: 20;
-        white-space: nowrap;
-        box-shadow: 0 4px 10px rgba(24, 144, 255, 0.4);
-    }
+.plan-header {
+    text-align: center;
+    margin-bottom: 24px;
+}
 
-    .icon-box {
-        width: 48px;
-        height: 48px;
-        border-radius: 14px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        margin-bottom: 12px;
-    }
+.icon-wrap {
+    width: 60px;
+    height: 60px;
+    border-radius: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 12px;
+    font-size: 24px;
+}
 
-    .price-row {
-        display: flex;
-        align-items: baseline;
-        margin: 16px 0;
-    }
+.price-box {
+    text-align: center;
+    margin-bottom: 24px;
+}
 
-    .amount {
-        font-size: 42px;
-        font-weight: 800;
-        color: #1f2937;
-        line-height: 1;
-    }
+.price-row {
+    display: flex;
+    justify-content: center;
+    align-items: baseline;
+    color: #0f172a;
+}
 
-    .currency {
-        font-size: 20px;
-        font-weight: 600;
-        top: -10px;
-    }
+.amount {
+    font-size: 48px;
+    font-weight: 800;
+}
 
-    .period {
-        font-size: 14px;
-        margin-left: 4px;
-    }
+.currency {
+    font-size: 24px;
+    font-weight: 600;
+    margin-right: 2px;
+}
 
-    .features-list {
-        list-style: none;
-        padding: 0;
-        margin: 0;
-        text-align: left;
-    }
+.period {
+    color: #64748b;
+    margin-left: 4px;
+}
 
-    .features-list li {
-        display: flex;
-        align-items: center;
-        margin-bottom: 10px;
-        font-size: 14px;
-    }
+.action-btn {
+    height: 52px;
+    border-radius: 14px;
+    font-weight: 700;
+    font-size: 16px;
+}
 
-    /* Button Styles */
-    .active-btn {
-        background: #1890ff;
-        box-shadow: 0 4px 14px rgba(24, 144, 255, 0.4);
-        border: none;
-        font-weight: 600;
-    }
+.feature-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
 
-    .active-btn:hover {
-        background: #40a9ff;
-        transform: translateY(-2px);
-    }
+.feature-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 12px;
+    font-size: 14px;
+    color: #475569;
+}
 
-    /* Comparison Table */
-    .comparison-section {
-        margin-top: 60px;
-    }
+.check-icon {
+    color: #10b981;
+    margin-top: 3px;
+}
 
-    .comparison-card {
-        border-radius: 16px;
-        overflow: hidden;
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
-    }
+.comparison-section {
+    margin-top: 100px;
+}
 
-    /* Highlight cell in table if active */
-    .active-cell {
-        background-color: rgba(24, 144, 255, 0.04);
-        margin: -16px;
-        /* Expand to fill cell */
-        padding: 16px;
-        height: 100%;
-        border-radius: 0;
-        font-weight: 500;
-    }
+.comparison-card {
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+}
 
-    /* --- ANIMATION --- */
-    .fade-in-up {
-        animation: fadeInUp 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
-        opacity: 0;
-        transform: translateY(20px);
-    }
+.payment-modal-content {
+    padding: 10px;
+}
 
-    @keyframes fadeInUp {
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
-
-    /* --- MOBILE RESPONSIVE --- */
-    @media (max-width: 768px) {
-        .pricing-row {
-            /* Horizontal Scroll on Mobile */
-            display: flex !important;
-            flex-wrap: nowrap !important;
-            overflow-x: auto;
-            justify-content: flex-start !important;
-            /* Fix hidden items */
-            padding: 40px 20px;
-            /* Extra padding for scale effect */
-            margin: 0 -20px;
-            scroll-snap-type: x mandatory;
-        }
-
-        .pricing-col {
-            flex: 0 0 80%;
-            /* Show 80% of card to encourage scroll */
-            max-width: 80% !important;
-            scroll-snap-align: center;
-        }
-
-        /* Disable the hover scaling on mobile to prevent layout jumps, 
-       just keep active one highlighted statically if needed */
-        .card-wrapper.is-inactive {
-            transform: scale(0.95);
-            opacity: 0.8;
-            filter: none;
-        }
-
-        .card-wrapper.is-active {
-            transform: scale(1);
-            z-index: 2;
-        }
-    }
+.summary-card {
+    background: #f8fafc;
+    padding: 24px;
+    border-radius: 16px;
+    margin-bottom: 24px;
+    border: 1px solid #e2e8f0;
+}
 </style>

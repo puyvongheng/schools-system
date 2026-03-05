@@ -15,6 +15,10 @@ class Cart extends Model
         'user_id',
     ];
 
+    protected $casts = [
+        'user_id' => 'integer',
+    ];
+
     public function items()
     {
         return $this->hasMany(CartItem::class);

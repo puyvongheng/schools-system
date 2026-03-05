@@ -1,8 +1,4 @@
 <?php
-
-
-
-
 use App\Http\Controllers\System\CambodiaGeographyController;
 Route::prefix('geo')->group(function () {
     Route::get('/provinces', [CambodiaGeographyController::class, 'provinces']);

@@ -1,9 +1,6 @@
 <?php
-
 use Illuminate\Support\Facades\Route;
-
 use App\Http\Controllers\ProfileController as p;
-
 Route::get('/profile', [p::class, 'Profile'])->name('profile.edit');
 Route::patch('/profile', [p::class, 'update'])->name('profile.update');
 Route::delete('/profile', [p::class, 'destroy'])->name('profile.destroy');

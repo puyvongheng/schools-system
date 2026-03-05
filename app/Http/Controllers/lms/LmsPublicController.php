@@ -3,8 +3,7 @@
 namespace App\Http\Controllers\lms;
 
 use App\Http\Controllers\Controller;
-use App\Models\lms\LmsBook;
-use App\Models\lms\LmsCategory;
+use App\Models\lms\{LmsBook,LmsCategory};
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 

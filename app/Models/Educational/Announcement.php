@@ -24,6 +24,10 @@ class Announcement extends Model
      * Cast attributes
      */
     protected $casts = [
+        'title' => 'string',
+        'content' => 'string',
+        'image' => 'string',
+        'type' => 'string',
         'publish_date' => 'date',
         'is_active' => 'boolean',
     ];

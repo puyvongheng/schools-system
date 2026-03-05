@@ -5,7 +5,7 @@
     </Head>
 
     <AuthenticatedLayout :showBottomNav="true">
-        <div class="shop-page-wrapper" :style="{ background: token.colorBgLayout }">
+        <div class="shop-page-wrapper" >
             <!-- Background Orbs -->
             <div class="glow-orb orb-1"></div>
             <div class="glow-orb orb-2"></div>

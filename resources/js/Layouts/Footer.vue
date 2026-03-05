@@ -132,7 +132,7 @@
 </template>
 
 <script setup>
-    import {
+import {
         EnvironmentOutlined, PhoneOutlined, MailOutlined,
         AppleFilled, AndroidFilled,
         FacebookFilled, YoutubeFilled, LinkedinFilled, SendOutlined

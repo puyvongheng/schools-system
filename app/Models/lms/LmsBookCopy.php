@@ -11,6 +11,13 @@ class LmsBookCopy extends Model
     protected $table = 'lms_book_copies';
     protected $fillable = ['book_id', 'location_id', 'barcode', 'status'];
 
+    protected $casts = [
+        'book_id' => 'integer',
+        'location_id' => 'integer',
+        'barcode' => 'string',
+        'status' => 'string',
+    ];
+
     public function book(): BelongsTo
     {
         return $this->belongsTo(LmsBook::class, 'book_id');

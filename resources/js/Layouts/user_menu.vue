@@ -15,30 +15,26 @@
                 </a-avatar>
                 <!-- Online Status Dot -->
         
+                    <!-- Shop Switcher -->
+                    <!-- <div class="px-2 pb-2">
+                        <ShopSwitcher />
+                    </div>
+                     -->
 
 
 
         <!-- 2. GLASS DROPDOWN MENU -->
         <template #overlay>
             <div >
-                <a-menu class="custom-glass-menu" mode="vertical">
 
-                    <!-- Header Section -->
-                    <div class="menu-header">
+                <a-menu       mode="inline"
+>                    <div class="menu-header">
                          <AvatarInfo />
                     </div>
 
-                    <div class="menu-spacer"></div>
-
-                    <!-- Shop Switcher -->
-                    <!-- <div class="px-2 pb-2">
-                        <ShopSwitcher />
-                    </div>
-                     -->
-                    <div class="menu-divider"></div>
-
                     <!-- PROFILE GROUP -->
-                    <a-sub-menu key="profile-sub" popupClassName="glass-submenu-popup">
+                    <a-sub-menu key="profile-sub">
+
                         <template #title>
                             <span class="menu-label-row">
                                 <div class="icon-box gradient-blue"><SettingOutlined /></div>
@@ -52,6 +48,7 @@
                                 <span>{{ t('edit') }} {{ t('profile') }}</span>
                             </span>
                         </a-menu-item>
+                        
                         <a-menu-item key="change-password" @click="visit('/profile')">
                             <span class="menu-label-row">
                                 <div class="icon-box gradient-blue"><SettingOutlined /></div>
@@ -145,6 +142,7 @@
                                 </span>
                             </a-menu-item>
                         </a-menu-item-group>
+                        
 
                         <a-menu-item-group :title="t('shop_support') || 'Shop Support'">
                             <a-menu-item key="shop-help" @click="visit('/shop/help-center')">
@@ -184,6 +182,8 @@
                     </div>
 
                 </a-menu>
+
+
             </div>
         </template>
     </a-dropdown>

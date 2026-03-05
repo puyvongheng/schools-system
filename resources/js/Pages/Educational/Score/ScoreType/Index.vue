@@ -1,7 +1,7 @@
 <template>
     <AuthenticatedLayout :header-title="$t('កំណត់ប្រភេទពិន្ទុ (Score Types)')">
         <a-layout style="background: transparent; padding: 24px;">
-            <a-card :bordered="false" class="glass-card shadow-sm" data-aos="fade-up">
+            <a-card :bordered="false" class="glass-card shadow-sm">
                 <!-- Header Section -->
                 <template #title>
                     <a-space direction="vertical" size="small">
@@ -95,8 +95,7 @@ import { useForm, router } from "@inertiajs/vue3";
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons-vue'
 import { theme } from 'ant-design-vue'
-import AOS from 'aos'
-import 'aos/dist/aos.css'
+
 
 const { useToken } = theme
 const { token } = useToken()
@@ -107,7 +106,6 @@ const props = defineProps({
 });
 
 onMounted(() => {
-    AOS.init({ duration: 800, once: true })
 })
 
 // Table columns

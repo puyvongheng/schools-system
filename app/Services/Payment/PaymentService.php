@@ -1,12 +1,6 @@
 <?php
-
 namespace App\Services\Payment;
-
-use App\Services\Payment\Gateways\StripeGateway;
-use App\Services\Payment\Gateways\PayPalGateway;
-use App\Services\Payment\Gateways\ABAPaywayGateway;
-use App\Services\Payment\Gateways\VisaMasterGateway;
-
+use App\Services\Payment\Gateways\{StripeGateway,PayPalGateway,ABAPaywayGateway,VisaMasterGateway};
 class PaymentService
 {
     protected $gateway;

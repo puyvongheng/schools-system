@@ -1,15 +1,10 @@
 <?php
-
 namespace App\Http\Controllers;
-
 use App\Models\UserInformation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-
 class UserInformationController extends Controller
 {
-
-
     public function store(Request $request)
     {
         $data = $request->validate([

@@ -15,6 +15,12 @@ class MsMessageAttachment extends Model
         'file_type',
     ];
 
+    protected $casts = [
+        'message_id' => 'integer',
+        'file_path' => 'string',
+        'file_type' => 'string',
+    ];
+
     public function message(): BelongsTo
     {
         return $this->belongsTo(MsMessage::class, 'message_id');

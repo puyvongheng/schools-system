@@ -11,7 +11,7 @@ use App\Models\Educational\Department;
 use App\Models\Educational\Major;
 use App\Models\Educational\DegreeLevel;
 use App\Models\Educational\MajorDegreeLevel;
-use App\Models\Educational\MajorPricing;
+use App\Models\Educational\Curriculum;
 use Illuminate\Support\Carbon;
 
 class EducationalStructureSeeder extends Seeder
@@ -114,16 +114,14 @@ class EducationalStructureSeeder extends Seeder
          * 8. Major Pricing
          * ---------------------------------------------------------
          */
-        MajorPricing::updateOrCreate(
+        Curriculum::updateOrCreate(
             [
                 'academic_year_id' => $academicYear->id,
                 'major_degree_level_id' => $mdl->id,
             ],
             [
-                'tuition_fee' => 750,
+                'price' => 750,
                 'is_active' => true,
-                'effective_date' => Carbon::now()->subMonth(),
-                'expiry_date' => Carbon::now()->addYear(),
                 'max_students' => 50,
             ]
         );

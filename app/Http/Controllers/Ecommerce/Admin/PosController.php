@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Ecommerce\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Ecommerce\Product;
-use App\Models\Ecommerce\Category;
+use App\Models\Ecommerce\Products\Product;
+use App\Models\Ecommerce\Products\Category;
 use App\Models\Ecommerce\Order;
 use App\Models\Ecommerce\OrderStatus;
 use App\Models\Ecommerce\Shop;
@@ -69,7 +69,7 @@ class PosController extends Controller
 
         // 0. Pre-check Stock Availability
         foreach ($request->items as $item) {
-            $variant = \App\Models\Ecommerce\ProductVariant::find($item['variant_id']);
+            $variant = \App\Models\Ecommerce\Products\ProductVariant::find($item['variant_id']);
             if (!$variant) {
                 return response()->json([
                     'success' => false, 
@@ -132,7 +132,7 @@ class PosController extends Controller
                 ]);
 
                 // Deduct stock from variant
-                $variant = \App\Models\Ecommerce\ProductVariant::with('ingredients')->find($item['variant_id']);
+                $variant = \App\Models\Ecommerce\Products\ProductVariant::with('ingredients')->find($item['variant_id']);
                 if ($variant) {
                     $variant->decrement('stock', $item['qty']);
                     

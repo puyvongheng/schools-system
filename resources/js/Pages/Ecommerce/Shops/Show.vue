@@ -1,6 +1,6 @@
 <template>
     <Layout>
-        <div class="shop-detail-wrapper" :style="{ background: token.colorBgLayout }">
+        <div class="shop-detail-wrapper" >
             <div class="glow-orb orb-1"></div>
             <div class="glow-orb orb-2"></div>
 

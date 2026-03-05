@@ -3,7 +3,7 @@
 
         <ShopHeader />
 
-        <div class="profile-wrapper" :style="{ background: token.colorBgLayout }">
+        <div class="profile-wrapper" >
             <div class="glow-orb orb-1"></div>
             <div class="glow-orb orb-2"></div>
 

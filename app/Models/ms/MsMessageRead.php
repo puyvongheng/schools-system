@@ -16,9 +16,12 @@ class MsMessageRead extends Model
         'read_at',
     ];
 
+
     public $timestamps = false;
 
     protected $casts = [
+        'message_id' => 'integer',
+        'user_id' => 'integer',
         'read_at' => 'datetime',
     ];
 

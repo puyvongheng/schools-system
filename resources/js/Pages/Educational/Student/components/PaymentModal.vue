@@ -6,8 +6,14 @@
         class="modern-payment-modal" @cancel="$emit('update:open', false)">
 
 
+
+
+
+
         <a-spin :spinning="loading">
             <a-row :gutter="[32, 32]">
+
+                
                 <a-col :xs="24" :md="9">
                     <div  v-if="registerInfo">                
                     <a-space direction="vertical" size="small">
@@ -17,7 +23,6 @@
                                 {{ formatCurrency(registerInfo.total_due) }}
                                 </a-typography-text>
                             </a-space>
-
                             <a-space justify="space-between" style="width: 100%">
                                 <a-typography-text type="secondary">ប្រាក់បានបង់</a-typography-text>
                                 <a-typography-text>
@@ -32,8 +37,9 @@
                                 </a-typography-text>
                             </a-space>
                         </a-space>
-
                         <br>
+
+
 
 
                             <a-space direction="vertical" size="small">
@@ -62,6 +68,10 @@
 
                         <div class="circle-decoration"></div>
                     </div>
+             
+
+
+
                 </a-col>
 
                 <a-col :xs="24" :md="15">
@@ -256,7 +266,6 @@
     const form = reactive({
         amount_paid: 0,
         payment_method: '',
-
         receipt_image: null,
         payment_method_id:null,
     })

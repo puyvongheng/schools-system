@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers\Ecommerce;
 use App\Http\Controllers\Controller;
-use App\Models\Ecommerce\Category;
+use App\Models\Ecommerce\Products\Category;
 use Illuminate\Http\Request;
-use App\Models\Ecommerce\Product;
+use App\Models\Ecommerce\Products\Product;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Auth;
 
@@ -112,9 +112,9 @@ class ProductController extends Controller
 
     public function categoryPage($slug, Request $request)
     {
-        $category = \App\Models\Ecommerce\Category::where('slug', $slug)->firstOrFail();
+        $category = Category::where('slug', $slug)->firstOrFail();
         // Load all subcategories
-        $subCategories = \App\Models\Ecommerce\Category::where('parent_id', $category->id)
+        $subCategories = Category::where('parent_id', $category->id)
             ->where('status', 'active')
             ->orderBy('sort_order')
             ->get(['id', 'name', 'slug', 'icon']);

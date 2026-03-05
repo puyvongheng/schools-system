@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Ecommerce;
 use App\Http\Controllers\Controller;
 use App\Models\Ecommerce\Cart;
 use App\Models\Ecommerce\CartItem;
-use App\Models\Ecommerce\ProductVariant;
+use App\Models\Ecommerce\Products\ProductVariant;
 use Illuminate\Http\Request;
 
 class CartController extends Controller

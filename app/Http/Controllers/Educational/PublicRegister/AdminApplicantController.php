@@ -3,15 +3,12 @@
 namespace App\Http\Controllers\Educational\PublicRegister;
 
 use App\Http\Controllers\Controller;
-use App\Models\Educational\PublicRegister\Applicant;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
-use Illuminate\Support\Facades\DB;
-
 use App\Models\Educational\{
     Student,
     AcademicYear,
-    MajorPricing,
+    Curriculum,
     StudentRegister,
     StudentEducation,
     StudentDocument,
@@ -21,10 +18,11 @@ use App\Models\Educational\{
     StudentEnrollment,
     StudentPayment,
 };
+use App\Models\Educational\PublicRegister\Applicant;
 use App\Models\{Address, UserInformation};
-use Illuminate\Support\Facades\Storage;
-use App\Helpers\FileHelper;
+use Illuminate\Support\Facades\{Storage,DB};
 use Illuminate\Database\Eloquent\Builder;
+use App\Helpers\FileHelper;
 
 class AdminApplicantController extends Controller
 {
@@ -132,13 +130,13 @@ class AdminApplicantController extends Controller
 
                     // Decrement available seats
                     if ($applicant->major_pricing_id) {
-                        $pricing = MajorPricing::lockForUpdate()->find($applicant->major_pricing_id);
+                        $curriculum = Curriculum::lockForUpdate()->find($applicant->major_pricing_id);
 
-                        if ($pricing) {
-                            if ($pricing->max_students <= 0) {
+                        if ($curriculum) {
+                            if ($curriculum->max_students <= 0) {
                                 throw new \Exception('No seats left for this program.');
                             }
-                            $pricing->decrement('max_students');
+                            $curriculum->decrement('max_students');
                         }
                     }
 
@@ -206,35 +204,20 @@ class AdminApplicantController extends Controller
                         $studentEnrollment = StudentEnrollment::firstOrCreate(
                             [
                                 'student_id'       => $student->id,
-                                'academic_year_id' => $academicYear->id,
+                                'curriculum_id'    => $applicant->major_pricing_id,
                             ],
                             [
-                                'year_level'            => 1,
-                                'major_id'              => $applicant->major_id,
-                                'major_degree_level_id' => $applicant->major_degree_level_id,
-                                'major_pricing_id'      => $applicant->major_pricing_id,
-                                'shift_id'              => $applicant->shift_id,
-                                'generation_id'         => $academicYear->id,
-                                'enrolled_at'           => now(),
+                                'status'            => 'active',
                             ]
                         );
 
-                        $pricing      = MajorPricing::find($applicant->major_pricing_id);
-                        $tuition_fee  = $pricing?->tuition_fee ?? 0;
-                        $discountType = $pricing?->discount_type ?? null;
-                        $discountVal  = $pricing?->discount_value ?? 0;
-
-                        if ($discountType === 'fixed') {
-                            $tuition_fee -= $discountVal;
-                        } elseif ($discountType === 'percent') {
-                            $tuition_fee -= ($tuition_fee * $discountVal / 100);
-                        }
+                        $curriculum   = Curriculum::find($applicant->major_pricing_id);
+                        $tuition_fee  = $curriculum?->price ?? 0;
 
                         StudentRegister::firstOrCreate(
                             [
                                 'student_id'            => $student->id,
                                 'student_enrollment_id' => $studentEnrollment->id,
-                                'major_pricing_id'      => $applicant->major_pricing_id,
                             ],
                             [
                                 'tuition_fee' => $tuition_fee,

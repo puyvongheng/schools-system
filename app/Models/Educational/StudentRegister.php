@@ -12,12 +12,19 @@ class StudentRegister extends Model
     protected $fillable = [
         'student_id',
         'student_enrollment_id',
-        'major_pricing_id',
         'subject_id',
         'tuition_fee',
         'status',
         'student_register_id',
-        // 'curriculum_id', // 👈 បន្ថែម curriculum_id នៅទីនេះ
+    ];
+
+    protected $casts = [
+        'student_id' => 'integer',
+        'student_enrollment_id' => 'integer',
+        'subject_id' => 'integer',
+        'tuition_fee' => 'decimal:2',
+        'status' => 'string',
+        'student_register_id' => 'integer',
     ];
 
 
@@ -42,10 +49,7 @@ class StudentRegister extends Model
         return $this->belongsTo(StudentEnrollment::class, 'student_enrollment_id');
     }
 
-    public function majorPricing()
-    {
-        return $this->belongsTo(MajorPricing::class, 'major_pricing_id');
-    }
+
 
 
     public function subject()

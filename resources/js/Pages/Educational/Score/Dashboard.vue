@@ -1,7 +1,6 @@
 <template>
     <AuthenticatedLayout :header-title="$t('ផ្ទាំងគ្រប់គ្រងពិន្ទុ (Score Dashboard)')">
-        <a-layout style="background: transparent; padding: 24px;">
-            <a-card :bordered="false" class="shadow-sm">
+            <a-card :bordered="false" >
                 <!-- Header Section -->
                 <template #title>
                     <a-space direction="vertical" size="small">
@@ -25,7 +24,6 @@
 
 
                 <!-- Filters Section -->
-                <a-card size="small" :bordered="false" class="mb-8" :style="{ background: token.colorFillAlter, borderRadius: '12px' }">
                     <a-form layout="vertical">
                         <a-row :gutter="[16, 16]" align="bottom">
                             <a-col :xs="24" :sm="8" :md="7">
@@ -50,14 +48,13 @@
                                 </a-form-item>
                             </a-col>
                             <a-col :xs="24" :md="3">
-                                <a-button type="primary" block @click="reload" class="search-btn">
+                                <a-button type="primary" block @click="reload" >
                                     <template #icon><SearchOutlined /></template>
                                     ស្វែងរក
                                 </a-button>
                             </a-col>
                         </a-row>
                     </a-form>
-                </a-card>
 
 
                 
@@ -112,7 +109,7 @@
                 <a-row :gutter="[24, 24]" v-else>
                     <a-col v-for="cls in classes" :key="`${cls.academic_year_id}-${cls.semester_id}-${cls.major_id}-${cls.year_level}-${cls.shift_id}`" 
                         :xs="24" :sm="12" :lg="8">
-                        <a-card hoverable class="modern-class-card" @click="goToSummary(cls)">
+                        <a-card hoverable @click="goToSummary(cls)">
                             <div class="card-header pb-4 mb-4 border-b border-gray-100 flex justify-between items-start">
                                 <div class="flex-1">
                                     <a-tag :color="token.colorPrimary" class="mb-2 uppercase text-[10px] tracking-wider">{{ cls.academic_year_name }}</a-tag>
@@ -180,7 +177,6 @@
                     </a-col>
                 </a-row>
             </a-card>
-        </a-layout>
     </AuthenticatedLayout>
 </template>
 
@@ -193,8 +189,7 @@ import {
     FileTextOutlined, InfoCircleOutlined, BookOutlined
 } from '@ant-design/icons-vue'
 import { theme } from 'ant-design-vue'
-import AOS from 'aos'
-import 'aos/dist/aos.css'
+
 
 const { useToken } = theme
 const { token } = useToken()
@@ -208,7 +203,6 @@ const props = defineProps({
 const activeTab = ref('overview')
 
 onMounted(() => {
-    AOS.init({ duration: 800, once: true })
 })
 
 const filters = ref({
@@ -243,60 +237,3 @@ const downloadCertificate = (student, cls, rank) => {
     window.open(url, '_blank')
 }
 </script>
-
-<style scoped>
-.font-moul { font-family: 'Moul', serif; }
-.w-full { width: 100%; }
-
-.shadow-sm {
-    box-shadow: 0 4px 15px rgba(0,0,0,0.05) !important;
-}
-
-.search-btn {
-    height: 38px;
-    border-radius: 8px;
-    font-weight: 600;
-}
-
-.modern-class-card {
-    border-radius: 20px !important;
-    border: 1px solid rgba(0,0,0,0.05) !important;
-    transition: all 0.3s ease !important;
-    overflow: hidden;
-}
-
-.modern-class-card:hover {
-    transform: translateY(-8px);
-    box-shadow: 0 15px 30px rgba(0,0,0,0.08) !important;
-    border-color: v-bind('token.colorPrimary') !important;
-}
-
-.truncate-2 {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    line-clamp: 2;
-    overflow: hidden;
-    height: 3rem;
-}
-
-.hall-of-fame {
-    transition: all 0.3s ease;
-}
-
-.group-student:hover .rank-icon-wrapper {
-    transform: scale(1.15);
-}
-
-.rank-icon-wrapper {
-    transition: transform 0.2s ease;
-}
-
-:deep(.ant-card-body) {
-    padding: 24px !important;
-}
-
-.modern-class-card :deep(.ant-badge-count) {
-    font-weight: 700;
-}
-</style>

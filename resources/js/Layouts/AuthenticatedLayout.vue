@@ -42,8 +42,8 @@
   function initAOS() {
     AOS.init({
       duration: 80,      // រយៈពេលអានិមេសន៍ (ms) = 800 មីលីវិនាទី
-      once: false,        // បង្ហាញ animation ម្តងទេម្តង ឬអាច loop បាន
-      mirror: true,       // អនុញ្ញាតឲ្យ animation វិលឡើងវិញពេល scroll
+once: true, // ប្តូរមក true ដើម្បីកុំឱ្យវា Re-animate រាល់ពេលយើង scroll ចុះឡើង
+//       mirror: true,       // អនុញ្ញាតឲ្យ animation វិលឡើងវិញពេល scroll
       easing: 'ease-out-cubic',  // របៀប transition ជា easing
     })
   }
@@ -85,62 +85,25 @@
 
 
 
-  const icons = {
-    menuUnfold: `
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="22" height="22">
-  <defs>
-    <linearGradient id="gradMenuActive" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#3B82F6"/>
-      <stop offset="100%" stop-color="#06B6D4"/>
-    </linearGradient>
-    <linearGradient id="gradMenuInactive" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#9CA3AF"/>
-      <stop offset="100%" stop-color="#6B7280"/>
-    </linearGradient>
-  </defs>
-  <rect x="3" y="5" width="15" height="2" rx="1" fill="url(#gradMenuActive)" />
-  <rect x="3" y="11" width="15" height="2" rx="1" fill="url(#gradMenuActive)" />
-  <rect x="3" y="17" width="15" height="2" rx="1" fill="url(#gradMenuActive)" />
-
-  <path fill="url(#gradMenuActive)" d="M8 6l5 6-5 6V6z"   transform="translate(10, 0)"/>
-
-</svg>
-`,
-      menuFold: `
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="22" height="22">
-  <defs>
-    <linearGradient id="gradMenuActive" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#3B82F6"/>
-      <stop offset="100%" stop-color="#06B6D4"/>
-    </linearGradient>
-    <linearGradient id="gradMenuInactive" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#9CA3AF"/>
-      <stop offset="100%" stop-color="#6B7280"/>
-    </linearGradient>
-  </defs>
-  <rect x="3" y="5" width="15" height="2" rx="1" fill="url(#gradMenuActive)" />
-  <rect x="3" y="11" width="15" height="2" rx="1" fill="url(#gradMenuActive)" />
-  <rect x="3" y="17" width="15" height="2" rx="1" fill="url(#gradMenuActive)" />
-<path
-  fill="url(#gradMenuActive)"
-  d="M16 6l-5 6 6 6V6z"
-  transform="translate(9, 0)"
-/></svg>
-`
-    }
-
-
-
 import { MenuUnfoldOutlined, MenuFoldOutlined } from '@ant-design/icons-vue';
 </script>
 
+<style scoped>
+/* ធ្វើឱ្យតួ Switch ខាងក្រៅទៅជាការ៉េ */
+:deep(.ant-switch) {
+border-radius: v-bind('token.borderRadius + "px"') !important;}
+
+/* ធ្វើឱ្យកូនប៊ូតុងពណ៌សខាងក្នុងទៅជាការ៉េដូចគ្នា */
+:deep(.ant-switch .ant-switch-handle::before) {
+border-radius: v-bind('token.borderRadius + "px"') !important;    
+}
+</style>
+
 <template>
 
-
 <!-- 1. Main Animated Container -->
-  <div class="app-layout-container" :class="{ 'dark-mode': isDarkMode }">
+  <div class="app-layout-container">
     <!-- Desktop Header / Nav -->
-
 
   <a-layout class="bg-transparent" style="height: calc(100vh - 64px);">
       <!-- 2. Glass Sidebar (Desktop) -->
@@ -410,10 +373,6 @@ background-color: rgba(255, 200, 0, 0) !important;
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
    background: rgba(0, 0, 0, 0.397);
   }
-
-
-
-
 
 
 

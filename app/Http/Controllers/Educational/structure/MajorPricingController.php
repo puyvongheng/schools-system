@@ -4,13 +4,8 @@ namespace App\Http\Controllers\Educational\structure;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
-
-
-use App\Models\Educational\{MajorPricing, StudyShift};
-use App\Models\Educational\MajorDegreeLevel;
-use App\Models\Educational\AcademicYear;
+use Illuminate\Support\Facades\{DB,Log};
+use App\Models\Educational\{Curriculum, StudyShift,MajorDegreeLevel,AcademicYear};
 use Inertia\Inertia;
 
 
@@ -20,7 +15,7 @@ class MajorPricingController extends Controller
 
     public function filter(Request $request)
     {
-        $query = MajorPricing::with([
+        $query = Curriculum::with([
             'academicYear',
             'majorDegreeLevel.major.department.faculty',
             'majorDegreeLevel.degreeLevel'
@@ -69,7 +64,7 @@ class MajorPricingController extends Controller
             'degreeLevel'
         ])->get();
 
-        $query = MajorPricing::with([
+        $query = Curriculum::with([
             'majorDegreeLevel.major.department.faculty',
             'academicYear',
             'majorDegreeLevel.degreeLevel',
@@ -140,7 +135,7 @@ class MajorPricingController extends Controller
 
 
             // 🧮 Build query
-            $pricings = MajorPricing::with(['academicYear', 'majorDegreeLevel'])
+            $pricings = Curriculum::with(['academicYear', 'majorDegreeLevel'])
                 ->where('academic_year_id', $latestAcademicYear->id)
 
                 ->currentlyEffective() ->orderByDesc('id') ->get();
@@ -195,7 +190,7 @@ class MajorPricingController extends Controller
             );
             $validated['final_fee'] = $finalFee;
 
-            MajorPricing::create($validated);
+            Curriculum::create($validated);
 
             DB::commit();
             return redirect()->back()->with('success', 'បានបង្កើតតម្លៃសិក្សាថ្មីដោយជោគជ័យ ✅');
@@ -212,7 +207,7 @@ class MajorPricingController extends Controller
     public function show($id)
     {
         try {
-            $pricing = MajorPricing::with([
+            $pricing = Curriculum::with([
                 'majorDegreeLevel.major.department.faculty',
                 'academicYear',
             ])->findOrFail($id);
@@ -252,7 +247,7 @@ class MajorPricingController extends Controller
         ]);
 
         try {
-            $pricing = MajorPricing::findOrFail($id);
+            $pricing = Curriculum::findOrFail($id);
 
             $finalFee = $this->calculateFinalFee(
                 $validated['tuition_fee'] ?? $pricing->tuition_fee,
@@ -277,7 +272,7 @@ class MajorPricingController extends Controller
     public function destroy($id)
     {
         try {
-            $pricing = MajorPricing::findOrFail($id);
+            $pricing = Curriculum::findOrFail($id);
             $pricing->delete();
 
             // ✅ CORRECT: Redirect back
@@ -300,7 +295,7 @@ class MajorPricingController extends Controller
     }
 
     
-    public function updateStatus(Request $request, MajorPricing $majorPricing)
+    public function updateStatus(Request $request, Curriculum $majorPricing)
     {
         $request->validate([
             'is_active' => 'required|boolean',

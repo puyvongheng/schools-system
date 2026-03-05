@@ -18,6 +18,13 @@ class MsMessage extends Model
         'message_type',
     ];
 
+    protected $casts = [
+        'conversation_id' => 'integer',
+        'sender_id' => 'integer',
+        'message' => 'string',
+        'message_type' => 'string',
+    ];
+
     public function conversation(): BelongsTo
     {
         return $this->belongsTo(MsConversation::class, 'conversation_id');

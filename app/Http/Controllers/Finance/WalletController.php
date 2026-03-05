@@ -1,20 +1,11 @@
 <?php
-
 namespace App\Http\Controllers\Finance;
-
 use App\Http\Controllers\Controller;
-
-use App\Models\Wallet;
-use App\Models\Transaction;
+use App\Models\{Wallet,Transaction};
 use Illuminate\Http\Request;
-
 use App\Models\KhqrPayment;
 use App\Services\KHQR\KHQR;
-
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\{Auth,DB,Log,Cache};
 
 class WalletController extends Controller
 {

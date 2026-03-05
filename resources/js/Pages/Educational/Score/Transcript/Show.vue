@@ -1,5 +1,5 @@
 <template>
-    <AuthenticatedLayout>
+    <AuthenticatedLayout :header-title="$t('ព្រឹត្តិបត្រពិន្ទុនិស្សិត (Student Transcript)')">
         <a-layout style="min-height: 100vh; padding: 24px;">
             <a-layout-content style="max-width: 1200px; margin: 0 auto; width: 100%;">
 
@@ -9,6 +9,19 @@
 
                         <template #tags>
                             <a-tag color="blue">Active Student</a-tag>
+                        </template>
+                        <template #extra>
+                            <Link :href="route('educational.transcript.index')">
+                                <a-button type="default">
+                                    <template #icon><RollbackOutlined /></template>
+                                    ត្រឡប់ក្រោយ (Back)
+                                </a-button>
+                            </Link>
+
+                            <a-button type="primary" style="background-color: #52c41a; border-color: #52c41a; margin-left: 8px;" @click="downloadPdf">
+                                <template #icon><FilePdfOutlined /></template>
+                                ទាញយកឯកសារ (Download PDF)
+                            </a-button>
                         </template>
 
                         <a-descriptions size="small" :column="3">
@@ -164,11 +177,17 @@
 <script setup>
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
     import { ref } from 'vue';
+    import { RollbackOutlined, FilePdfOutlined } from '@ant-design/icons-vue';
+    import { Link, router } from '@inertiajs/vue3';
 
     const props = defineProps({
         student: Object,
         academic_history: Array
     });
+
+    const downloadPdf = () => {
+        window.open(route('educational.transcript.show.pdf', props.student.id), '_blank');
+    };
 
     // --- Table Columns Definition ---
     const courseColumns = [

@@ -17,6 +17,11 @@ class Department extends Model
         'faculty_id'
         ];
 
+    protected $casts = [
+        'name' => 'string',
+        'faculty_id' => 'integer',
+    ];
+
     public function faculty()
     {
         return $this->belongsTo(Faculty::class);

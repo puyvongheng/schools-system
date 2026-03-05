@@ -1,10 +1,7 @@
 <?php
-
 namespace App\Models;
-
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-
 class UserNotification extends Model
 {
     use HasFactory;
@@ -17,6 +14,8 @@ class UserNotification extends Model
     ];
 
     protected $casts = [
+        'user_id' => 'integer',
+        'notification_id' => 'integer',
         'is_read' => 'boolean',
         'send_status' => 'boolean',
     ];

@@ -11,11 +11,9 @@
     import OrderStatusCards from '@/Pages/Ecommerce/OrderStatusCards.vue'
     import BarChart from './BarChart.vue'
     import CambodiaMap from './CambodiaMap.vue'
-
     // Icons
     import { UserOutlined, RiseOutlined, BarChartOutlined, PieChartOutlined, EnvironmentOutlined } from '@ant-design/icons-vue'
     import { theme } from 'ant-design-vue'
-
     const { useToken } = theme
     const { token } = useToken()
     const { props: pageProps } = usePage()
@@ -29,7 +27,6 @@
     const studentregisters = ref({ labels: [], datasets: [] })
     const studentregisterschartType = ref('bar')
     const filters = ref({ group: 'month', dates: [dayjs().startOf('year'), dayjs()] })
-
     // Dynamic Styles
     const cardStyle = computed(() => ({
         backgroundColor: token.value.colorBgContainer,
@@ -49,7 +46,6 @@
                 axios.get('/dashboard/total-users'), axios.get('/dashboard/online-users'),
                 axios.get('/dashboard/traffic-today'), axios.get('/dashboard/ecommerce-stats')
             ])
-
             stats.value = [
                 { title: 'អ្នកមើលថ្ងៃនេះ', value: today.data.traffic_today, icon: RiseOutlined, color: 'linear-gradient(135deg, #722ed1 0%, #b37feb 100%)' },
                 { title: 'កំពុង Online', value: online.data.online_users, icon: RiseOutlined, color: 'linear-gradient(135deg, #52c41a 0%, #95de64 100%)' },
@@ -64,12 +60,9 @@
             loading.value = false
         }
     })
-
     const fetchReport = async () => { /* ទុកដដែលដូចកូដចាស់បង... */ }
 
-
     watch(filters, fetchReport, { deep: true })
-
 
     import VueApexCharts from "vue3-apexcharts";
     const series = [{ name: "Sales", data: [30, 40, 45, 50, 49] }];
@@ -78,23 +71,10 @@
         series: [{ name: "Sales", data: [10, 20, 30] }],
         xaxis: { categories: ["Jan", "Feb", "Mar"] }
     };
-
-
 </script>
-
 <template>
-
   <Head title="Dashboard" />
-
-
  <AuthenticatedLayout :nav_buttom_phone="true">
-
-
-
-
-
-
-
 
 <div class="dashboard-wrapper">
             <WelcomeBanner :userName="user.name" :bannerStyle="bannerStyle" />

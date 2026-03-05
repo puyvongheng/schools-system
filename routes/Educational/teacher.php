@@ -1,20 +1,20 @@
 <?php
-
-use App\Http\Controllers\Educational\Teacher\{TeacherController,TeacherTeachingTimeController};
-use App\Models\Educational\TimeSlot;
+use App\Models\Educational\Timetable\{StudyShift, TimeSlot};
 use Illuminate\Support\Facades\Route;
-
+use App\Http\Controllers\Educational\Teacher\{TeacherController,TeacherTeachingTimeController};
 Route::middleware(['auth'])->group(function () {
     Route::post('/teachers/bulk-delete', [TeacherController::class, 'bulkDestroy']) ->name('teachers.bulk-delete')->middleware('permission:delete_teacher');
     Route::get('/teachers/{teacher}/subjects', [TeacherController::class, 'apiTeacherSubjects']);
     Route::post('/teachers/{teacher}/create-user', [TeacherController::class, 'createUserLogin']) ->name('teachers.create-user')->middleware('permission:create_teacher');
     Route::post('/teachers/{teacher}/assign-schedule', [TeacherController::class, 'assignSchedule']) ->name('teachers.assign-schedule')->middleware('permission:create_teacher');
     Route::post('/teachers/{id}/assign-subjects', [TeacherController::class, 'assignSubjects'])->name('teachers.assign-subjects')->middleware('permission:create_teacher');
+    Route::get('/teachers/export/pdf', [TeacherController::class, 'pdf'])->name('teachers.pdf');
+    Route::get('/teachers/export/excle', [TeacherController::class, 'excle'])->name('teachers.xls');
+    Route::get('/teachers/export/csv', [TeacherController::class, 'csv'])->name('teachers.csv');
     Route::resource('teachers', TeacherController::class)->middleware('permission:view_teacher');
     Route::get('/teachers/{teacher}/teaching-time', [TeacherTeachingTimeController::class, 'index'])->middleware('permission:view_teacher');
     Route::post('/teachers/teaching-time/toggle', [TeacherTeachingTimeController::class, 'toggle'])->name('teachers.teaching-time.toggle')->middleware('permission:create_teacher');
 });
-
 Route::middleware('auth:sanctum')->get('/time-slots', function () {
     return TimeSlot::with('shift:id,name')
         ->select(

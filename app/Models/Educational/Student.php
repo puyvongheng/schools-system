@@ -25,7 +25,20 @@ class Student extends Model
         'status',
     ];
 
-    
+    protected $appends = ['is_new'];
+
+    public function getIsNewAttribute()
+    {
+        return $this->created_at ? $this->created_at->gt(now()->subDays(7)) : false;
+    }
+
+    protected $casts = [
+        'code' => 'string',
+        'user_information_id' => 'integer',
+        'academic_year_id' => 'integer',
+        'generation_id' => 'integer',
+        'status' => 'string',
+    ];
 
 
     // 1–1 Education
@@ -64,7 +77,14 @@ class Student extends Model
 
     public function scores()
     {
-        return $this->hasMany(Score::class, 'student_id');
+        return $this->hasManyThrough(
+            Score::class,
+            StudentEnrollment::class,
+            'student_id',            // FK on student_enrollments
+            'student_enrollment_id', // FK on scores
+            'id',                    // Local key on students
+            'id'                     // Local key on student_enrollments
+        );
     }
 
 
@@ -220,4 +240,112 @@ class Student extends Model
 
 
 
+    /**
+     * Scope for advanced student filtering.
+     *
+     * @param \Illuminate\Database\Eloquent\Builder $query
+     * @param array $filters
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    public function scopeFilter($query, array $filters)
+    {
+        $query->where(function ($q) use ($filters) {
+
+            // Search by keyword (Code, Name, Phone, Email)
+            if (!empty($filters['search'])) {
+                $raw = $filters['search'];
+                $searchTerm = mb_strtolower(preg_replace('/\s+/', '', $raw));
+                
+                $q->where(function ($sq) use ($searchTerm) {
+                    $sq->whereRaw('LOWER(code) LIKE ?', ["%{$searchTerm}%"])
+                        ->orWhereHas('userInformation', function ($u) use ($searchTerm) {
+                            $u->where(function ($uq) use ($searchTerm) {
+                                $uq->whereRaw('LOWER(first_name) LIKE ?', ["%{$searchTerm}%"])
+                                    ->orWhereRaw('LOWER(last_name) LIKE ?', ["%{$searchTerm}%"])
+                                    ->orWhereRaw('LOWER(latin_first_name) LIKE ?', ["%{$searchTerm}%"])
+                                    ->orWhereRaw('LOWER(latin_last_name) LIKE ?', ["%{$searchTerm}%"])
+                                    ->orWhereRaw('phone LIKE ?', ["%{$searchTerm}%"])
+                                    ->orWhereRaw("LOWER(REPLACE(CONCAT_WS('', COALESCE(first_name, ''), COALESCE(last_name, '')), ' ', '')) LIKE ?", ["%{$searchTerm}%"])
+                                    ->orWhereRaw("LOWER(REPLACE(CONCAT_WS('', COALESCE(latin_first_name, ''), COALESCE(latin_last_name, '')), ' ', '')) LIKE ?", ["%{$searchTerm}%"]);
+                            })->orWhereHas('user', function ($us) use ($searchTerm) {
+                                $us->whereRaw('LOWER(email) LIKE ?', ["%{$searchTerm}%"]);
+                            });
+                        });
+                });
+            }
+
+            // Gender Filter
+            if (!empty($filters['gender'])) {
+                $q->whereHas('userInformation', fn($u) => $u->where('gender', $filters['gender']));
+            }
+
+            // Verification Status
+            if (!empty($filters['verification_status'])) {
+                $q->where('verification_status', $filters['verification_status']);
+            }
+
+            // Registration Existence
+            if (isset($filters['has_register']) && $filters['has_register'] === true) {
+                $q->has('latestEnrollment');
+            }
+            
+            if (isset($filters['no_has_register']) && $filters['no_has_register'] === true) {
+                $q->doesntHave('latestEnrollment');
+            }
+
+            // Recency Filter
+            if (!empty($filters['is_new_days']) && (int)$filters['is_new_days'] > 0) {
+                $q->where('created_at', '>=', now()->subDays((int)$filters['is_new_days']));
+            }
+
+            // Date Range
+            if (!empty($filters['start_date'])) {
+                $q->whereDate('created_at', '>=', $filters['start_date']);
+            }
+            if (!empty($filters['end_date'])) {
+                $q->whereDate('created_at', '<=', $filters['end_date']);
+            }
+
+            // Enrollment Specific Filters
+            $enrollmentFilters = ['degree_level_id', 'major_id', 'generation_id', 'year_level', 'academic_year_id', 'shifts'];
+          
+            $hasEnrollmentFilter = collect($enrollmentFilters)->some(fn($key) => !empty($filters[$key]));
+
+            if ($hasEnrollmentFilter) {
+                $q->whereHas('latestEnrollment.curriculum', function ($e) use ($filters) {
+                    $e->when(!empty($filters['year_level']), fn($eq) => $eq->where('year_level', $filters['year_level']));
+                    $e->when(!empty($filters['academic_year_id']), fn($eq) => $eq->where('academic_year_id', $filters['academic_year_id']));
+                    $e->when(!empty($filters['shifts']), fn($eq) => $eq->where('shift_id', $filters['shifts']));
+                    $e->when(!empty($filters['generation_id']), fn($eq) => $eq->where('generation_id', $filters['generation_id']));
+                    
+                    if (!empty($filters['major_id'])) {
+                        $e->whereHas('majorDegreeLevel', fn($m) => $m->where('major_id', $filters['major_id']));
+                    }
+                    
+                    if (!empty($filters['degree_level_id'])) {
+                        $e->whereHas('majorDegreeLevel', fn($m) => $m->where('degree_level_id', $filters['degree_level_id']));
+                    }
+                });
+            }
+        });
+
+        // Sorting Logic
+        if (!empty($filters['sort_field']) && !empty($filters['sort_order'])) {
+            $field = $filters['sort_field'];
+            $order = $filters['sort_order'] === 'ascend' ? 'asc' : 'desc';
+
+            if ($field === 'name') {
+                $query->leftJoin('user_information', 'user_information.id', '=', 'students.user_information_id')
+                    ->select('students.*')
+                    ->orderBy('user_information.first_name', $order)
+                    ->orderBy('user_information.last_name', $order);
+            } else {
+                $query->orderBy('students.' . $field, $order);
+            }
+        } elseif (empty($filters['sort_field'])) {
+            $query->orderBy('students.created_at', 'desc');
+        }
+
+        return $query;
     }
+}

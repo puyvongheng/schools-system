@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Ecommerce;
 
 use App\Http\Controllers\Controller;
-use App\Models\Ecommerce\Product;
+use App\Models\Ecommerce\Products\Product;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use App\Models\Ecommerce\Shop;

@@ -6,7 +6,7 @@
 
         <!-- ══════════════ DESKTOP BREADCRUMB BAR ══════════════ -->
         <div class="cart-breadcrumb-bar d-none d-lg-block"
-            :style="{ background: isDarkMode ? 'rgba(15,23,42,0.9)' : '#fff', borderBottom: `1px solid ${token.colorBorderSecondary}` }">
+          >
             <div class="cart-breadcrumb-inner">
                 <a-flex align="center" justify="space-between">
                     <!-- Left: back + breadcrumb -->
@@ -39,7 +39,7 @@
             </div>
         </div>
 
-        <div class="cart-page-wrapper" :style="{ background: token.colorBgLayout }">
+        <div class="cart-page-wrapper">
             <div class="glow-orb orb-1"></div>
             <div class="glow-orb orb-2"></div>
 

@@ -15,6 +15,13 @@ class StudentDocument extends Model
         'high_school_diploma_image',
     ];
 
+    protected $casts = [
+        'student_id' => 'integer',
+        'identity_card_no' => 'string',
+        'identity_card_photo' => 'string',
+        'high_school_diploma_image' => 'string',
+    ];
+
     /**
      * One-to-One (belongs to Student)
      */

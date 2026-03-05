@@ -1,21 +1,17 @@
 <?php
-
 namespace App\Http\Controllers\Educational\timetable;
-
 use App\Http\Controllers\Controller;
-use App\Models\Educational\{StudyShift, TimeSlot};
+use App\Models\Educational\Timetable\{StudyShift, TimeSlot};
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Log;
 
 class TimeSlotController extends Controller
 {
-    // =============== INDEX (For Vue Inertia) ===============
     public function index()
     {
         $timeSlots = TimeSlot::with([
-            'shift:id,name_kh',
-            //    'school:id,name'
+            'shift:id,name',
         ])->get()
             ->map(function ($item) {
                 return [
@@ -26,14 +22,12 @@ class TimeSlotController extends Controller
                     'session_time_end' => substr($item->session_time_end, 0, 5),
                     'is_active' => $item->is_active,
                     'shift' => $item->shift,
-                // 'school' => $item->school,
             ];
             });
 
         return Inertia::render('Educational/timetables/TimeSlotIndex', [
             'timeSlots' => $timeSlots,
-            'shifts' => StudyShift::select('id', 'name_kh')->get(),
-            //   'schools' => School::select('id', 'name')->get(),
+            'shifts' => StudyShift::select('id', 'name')->get(),
             'days' => ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
         ]);
     }

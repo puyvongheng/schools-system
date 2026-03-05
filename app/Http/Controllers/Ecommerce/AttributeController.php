@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Ecommerce;
 
 use App\Http\Controllers\Controller;
-use App\Models\Ecommerce\Attribute;
-use App\Models\Ecommerce\AttributeValue;
+use App\Models\Ecommerce\Products\Attribute;
+use App\Models\Ecommerce\Products\AttributeValue;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Auth;

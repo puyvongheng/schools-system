@@ -16,21 +16,28 @@
         <a-form layout="vertical">
             <!-- Shared settings -->
             <a-row :gutter="12">
-                <a-col :span="8">
+                <a-col :span="6">
                     <a-form-item label="ឆ្នាំសិក្សា">
                         <a-select v-model:value="bulkModal.shared.academic_year_id" placeholder="ជ្រើរសើស" allow-clear style="width:100%">
                             <a-select-option v-for="ay in academicYears" :key="ay.id" :value="ay.id">{{ ay.name }}</a-select-option>
                         </a-select>
                     </a-form-item>
                 </a-col>
-                <a-col :span="8">
+                <a-col :span="6">
+                    <a-form-item label="ជំនាន់">
+                        <a-select v-model:value="bulkModal.shared.generation_id" placeholder="ជ្រើរសើស" allow-clear style="width:100%">
+                            <a-select-option v-for="ay in academicYears" :key="ay.id" :value="ay.id">{{ ay.generations }}</a-select-option>
+                        </a-select>
+                    </a-form-item>
+                </a-col>
+                <a-col :span="6">
                     <a-form-item label="វេនសិក្សា">
                         <a-select v-model:value="bulkModal.shared.shift_id" placeholder="ជ្រើរសើស" allow-clear style="width:100%">
                             <a-select-option v-for="s in studyShifts" :key="s.id" :value="s.id">{{ s.name }}</a-select-option>
                         </a-select>
                     </a-form-item>
                 </a-col>
-                <a-col :span="8">
+                <a-col :span="6">
                     <a-form-item label="កម្រិតជំនាញ">
                         <a-select v-model:value="bulkModal.shared.major_degree_level_id" placeholder="ជ្រើរសើស" allow-clear style="width:100%">
                             <a-select-option
@@ -61,12 +68,27 @@
                             </a-select>
                         </a-form-item>
                     </a-col>
-                    <a-col :span="11">
+                    <a-col :span="4">
                         <a-form-item :label="idx === 0 ? 'ឈ្មោះ (ស្រេចចិត្ត)' : ''" style="margin-bottom:0">
                             <a-input v-model:value="row.name" :placeholder="`Year ${row.year_level} Block`" allow-clear />
                         </a-form-item>
                     </a-col>
-                    <a-col :span="3" :style="{ paddingTop: idx === 0 ? '22px' : '0' }">
+                    <a-col :span="3">
+                        <a-form-item :label="idx === 0 ? 'ក្រុម' : ''" style="margin-bottom:0">
+                            <a-input v-model:value="row.group" placeholder="ក្រុម" allow-clear />
+                        </a-form-item>
+                    </a-col>
+                    <a-col :span="3">
+                        <a-form-item :label="idx === 0 ? 'អតិបរមា' : ''" style="margin-bottom:0">
+                            <a-input-number v-model:value="row.max_students" :min="1" style="width:100%" placeholder="សិស្ស" />
+                        </a-form-item>
+                    </a-col>
+                    <a-col :span="3">
+                        <a-form-item :label="idx === 0 ? 'តម្លៃ' : ''" style="margin-bottom:0">
+                            <a-input-number v-model:value="row.price" :min="0" :step="0.01" style="width:100%" placeholder="តម្លៃ" />
+                        </a-form-item>
+                    </a-col>
+                    <a-col :span="1" :style="{ paddingTop: idx === 0 ? '22px' : '0' }">
                         <a-button danger type="text" size="small"
                             @click="bulkModal.rows.splice(idx, 1)"
                             :disabled="bulkModal.rows.length === 1"

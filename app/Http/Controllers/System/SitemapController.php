@@ -1,12 +1,8 @@
 <?php
-
 namespace App\Http\Controllers;
-
-use App\Models\Ecommerce\Product;
-use App\Models\Ecommerce\Shop;
+use App\Models\Ecommerce\{Product,Shop};
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Http\Response;
-
 class SitemapController extends Controller
 {
     /**

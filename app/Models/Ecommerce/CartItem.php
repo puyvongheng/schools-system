@@ -15,6 +15,12 @@ class CartItem extends Model
         'quantity',
     ];
 
+    protected $casts = [
+        'cart_id' => 'integer',
+        'product_variant_id' => 'integer',
+        'quantity' => 'integer',
+    ];
+
     public function cart()
     {
         return $this->belongsTo(Cart::class);

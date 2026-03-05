@@ -4,75 +4,296 @@ namespace App\Http\Controllers\Educational\Calendar;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use App\Models\Educational\AcademicYear;
+use App\Models\Educational\{AcademicYear, Semester};
 use Inertia\Inertia;
-use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\{DB, Log};
+use Carbon\Carbon;
 
 class AcademicYearController extends Controller
 {
+    // ══════════════════════════════════════════════════════
+    // INDEX
+    // ══════════════════════════════════════════════════════
+
     public function index(Request $request)
     {
-        $query = AcademicYear::query();
+        $query = AcademicYear::filter($request->all());
 
-        // Search
-        if ($request->input('search')) {
-            $search = $request->input('search');
-            $query->where(function (Builder $q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('generations', 'like', "%{$search}%");
-            });
+        if ($request->boolean('trashed')) {
+            $query->onlyTrashed();
         }
 
-        // Sorting
-        if ($request->filled('sort_field') && $request->filled('sort_order')) {
-            $allowedSorts = ['name', 'generations', 'start_date', 'end_date', 'created_at', 'status'];
-
-            $field = in_array($request->sort_field, $allowedSorts)
-                ? $request->sort_field
-                : 'created_at';
-
-            $order = $request->sort_order === 'ascend' ? 'asc' : 'desc';
-
-            $query->orderBy($field, $order);
-        } else {
-            $query->orderBy('created_at', 'desc');
-        }
-
-        $academicYears = $query
-            ->paginate(10)
+        $academicYears = $query->paginate($request->input('per_page', 10))
             ->withQueryString();
+
+        // Load recent activity logs for this model
+        $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'academic_year')
+            ->with('causer')
+            ->latest()
+            ->take(20)
+            ->get()
+            ->map(fn($a) => [
+                'id'          => $a->id,
+                'description' => $a->description,
+                'event'       => $a->event,
+                'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
+                'subject_id'  => $a->subject_id,
+                'properties'  => $a->properties,
+                'created_at'  => $a->created_at?->format('d/m/Y H:i'),
+            ]);
 
         return Inertia::render('Educational/academicyears/Index', [
             'academicYears' => $academicYears,
-            'filters' => $request->only(['search', 'sort_field', 'sort_order']),
+            'filters'       => $request->all(),
+            'activities'    => $activities,
         ]);
     }
+
+    // ══════════════════════════════════════════════════════
+    // EXPORT: PDF
+    // ══════════════════════════════════════════════════════
+
+    public function pdf(Request $request)
+    {
+        $academicYears = AcademicYear::filter($request->all())->get();
+
+        $html = view('Educational.pdf.academic_years', [
+            'academicYears' => $academicYears,
+            'exportedBy'    => auth()->user()->name ?? auth()->user()->email,
+            'date'          => now()->format('d/m/Y'),
+            'typefile'      => 'pdf'
+        ])->render();
+
+        $mpdf = new \Mpdf\Mpdf([
+            'mode'             => 'utf-8',
+            'format'           => 'A4-P',
+            'margin_top'       => 15,
+            'margin_bottom'    => 15,
+            'autoScriptToLang' => true,
+            'autoLangToFont'   => true,
+            'fontDir'          => [public_path('fonts')],
+            'fontdata'         => [
+                'battambang' => ['R' => 'KhmerOSbattambang.ttf', 'useOTL' => 0xFF],
+                'muol'       => ['R' => 'KHMMOOL.TTF', 'useOTL' => 0xFF],
+                'tacteng'    => ['R' => 'TACTENG.TTF'],
+            ]
+        ]);
+        $mpdf->WriteHTML($html);
+
+        // Log export activity
+        activity('academic_year')
+            ->causedBy(auth()->user())
+            ->log('Exported Academic Years as PDF by ' . (auth()->user()->name ?? auth()->user()->email));
+
+        return $mpdf->Output('academic_years.pdf', 'I');
+    }
+
+    // ══════════════════════════════════════════════════════
+    // EXPORT: Excel
+    // ══════════════════════════════════════════════════════
+
+    public function excle(Request $request)
+    {
+        $academicYears = AcademicYear::filter($request->all())->get();
+
+        $html = view('Educational.pdf.academic_years', [
+            'academicYears' => $academicYears,
+            'exportedBy'    => auth()->user()->name ?? auth()->user()->email,
+            'date'          => now()->format('d/m/Y'),
+            'typefile'      => 'xls'
+        ])->render();
+
+        $filename = 'academic_years_' . now()->format('Ymd_His') . '.xls';
+        $bom = "\xEF\xBB\xBF";
+
+        activity('academic_year')
+            ->causedBy(auth()->user())
+            ->log('Exported Academic Years as Excel by ' . (auth()->user()->name ?? auth()->user()->email));
+
+        return response($bom . $html)
+            ->header('Content-Type', 'application/vnd.ms-excel; charset=UTF-8')
+            ->header('Content-Disposition', "attachment; filename=\"$filename\"")
+            ->header('Cache-Control', 'max-age=0');
+    }
+
+    // ══════════════════════════════════════════════════════
+    // EXPORT: CSV
+    // ══════════════════════════════════════════════════════
+
+    public function csv(Request $request)
+    {
+        $academicYears = AcademicYear::filter($request->all())->get();
+
+        $filename = 'academic_years_' . now()->format('Ymd_His') . '.csv';
+
+        $headers = [
+            'Content-Type'        => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => "attachment; filename=\"$filename\"",
+            'Cache-Control'       => 'max-age=0',
+        ];
+
+        activity('academic_year')
+            ->causedBy(auth()->user())
+            ->log('Exported Academic Years as CSV by ' . (auth()->user()->name ?? auth()->user()->email));
+
+        return response()->stream(function () use ($academicYears) {
+            $handle = fopen('php://output', 'w');
+            fputs($handle, "\xEF\xBB\xBF");
+            fputcsv($handle, ['Name', 'Generations', 'Start Date', 'End Date', 'Status']);
+
+            foreach ($academicYears as $year) {
+                fputcsv($handle, [
+                    $year->name,
+                    $year->generations,
+                    $year->start_date ? $year->start_date->format('Y-m-d') : '',
+                    $year->end_date ? $year->end_date->format('Y-m-d') : '',
+                    $year->status ? 'Active' : 'Inactive'
+                ]);
+            }
+            fclose($handle);
+        }, 200, $headers);
+    }
+
+    // ══════════════════════════════════════════════════════
+    // IMPORT: CSV
+    // ══════════════════════════════════════════════════════
+
+    public function import(Request $request)
+    {
+        $request->validate([
+            'file' => 'required|file|mimes:csv,txt,xlsx,xls'
+        ]);
+
+        $file      = $request->file('file');
+        $path      = $file->getRealPath();
+        $extension = $file->getClientOriginalExtension();
+        $count     = 0;
+        $errors    = [];
+
+        try {
+            if (in_array($extension, ['csv', 'txt'])) {
+                $handle = fopen($path, 'r');
+                $bom    = fread($handle, 3);
+                if ($bom != "\xEF\xBB\xBF") rewind($handle);
+
+                $headers = fgetcsv($handle);
+                if (!$headers) {
+                    fclose($handle);
+                    return redirect()->back()->withErrors(['file' => 'File is empty.']);
+                }
+
+                $headers = array_map(fn($h) => strtolower(trim($h)), $headers);
+
+                while (($data = fgetcsv($handle)) !== FALSE) {
+                    if (count($headers) !== count($data)) {
+                        $errors[] = "Skipped row " . ($count + count($errors) + 2) . " due to column mismatch.";
+                        continue;
+                    }
+                    $row = array_combine($headers, $data);
+                    $this->processImportRow($row, $count, $errors);
+                }
+                fclose($handle);
+            } else {
+                return redirect()->back()->withErrors(['file' => 'Currently only CSV files are supported. Please save as CSV.']);
+            }
+
+            activity('academic_year')
+                ->causedBy(auth()->user())
+                ->withProperties(['imported_count' => $count, 'errors' => $errors])
+                ->log("Imported {$count} Academic Years via CSV.");
+
+            if (!empty($errors)) {
+                return redirect()->back()->with('warning', "Imported {$count} records with some errors: " . implode(', ', $errors));
+            }
+
+            return redirect()->back()->with('success', "Successfully imported {$count} academic years.");
+
+        } catch (\Exception $e) {
+            return redirect()->back()->withErrors(['file' => 'Import failed: ' . $e->getMessage()]);
+        }
+    }
+
+    protected function processImportRow($row, &$count, &$errors)
+    {
+        $name  = $row['name'] ?? $row['année académique'] ?? $row['ឆ្នាំសិក្សា'] ?? null;
+        $gen   = $row['generations'] ?? $row['generation'] ?? $row['ជំនាន់'] ?? null;
+        $start = $row['start_date'] ?? $row['start date'] ?? $row['ថ្ងៃចាប់ផ្ដើម'] ?? null;
+        $end   = $row['end_date'] ?? $row['end date'] ?? $row['ថ្ងៃបញ្ចប់'] ?? null;
+
+        if ($name) {
+            try {
+                AcademicYear::updateOrCreate(
+                    ['name' => $name],
+                    [
+                        'generations' => (int)$gen,
+                        'start_date'  => $start ? Carbon::parse($start) : null,
+                        'end_date'    => $end ? Carbon::parse($end) : null,
+                        'status'      => true
+                    ]
+                );
+                $count++;
+            } catch (\Exception $e) {
+                $errors[] = "Error at '{$name}': " . $e->getMessage();
+            }
+        }
+    }
+
+    // ══════════════════════════════════════════════════════
+    // STORE
+    // ══════════════════════════════════════════════════════
 
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'name'        => 'required|string|max:255',
+            'name'        => 'required|string|max:255|unique:academic_years,name',
             'start_date'  => 'required|date',
             'end_date'    => 'required|date|after_or_equal:start_date',
             'generations' => 'required|integer|min:1',
         ]);
 
+        DB::beginTransaction();
 
-            // Check if an academic year with the same name already exists
-        $existingAcademicYear = AcademicYear::where('name', $validated['name'])->first();
+        try {
+            $academicYear = AcademicYear::create([
+                'name'        => $validated['name'],
+                'start_date'  => $validated['start_date'],
+                'end_date'    => $validated['end_date'],
+                'generations' => $validated['generations'],
+                'status'      => true,
+            ]);
 
-        if ($existingAcademicYear) {
-            return redirect()->back()->withInput()->withErrors(['name' => 'An academic year with this name already exists.']);
+            // Auto-create 2 Semesters
+            foreach (['Semester 1', 'Semester 2'] as $semesterName) {
+                Semester::create([
+                    'name'             => $semesterName,
+                    'academic_year_id' => $academicYear->id,
+                    'start_date'       => $validated['start_date'],
+                    'end_date'         => $validated['end_date'],
+                ]);
+            }
+
+            // Log: activity is auto-logged by LogsActivity trait on the model
+            activity('academic_year')
+                ->causedBy(auth()->user())
+                ->performedOn($academicYear)
+                ->withProperties([
+                    'name'        => $academicYear->name,
+                    'generations' => $academicYear->generations,
+                ])
+                ->log("Created Academic Year \"{$academicYear->name}\" with 2 semesters.");
+
+            DB::commit();
+            return redirect()->back()->with('success', 'Academic Year and 2 Semesters created successfully.');
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return redirect()->back()->withInput()->withErrors(['error' => 'Something went wrong: ' . $e->getMessage()]);
         }
-
-
-        // default status true
-        $validated['status'] = true;
-
-        AcademicYear::create($validated);
-
-        return redirect()->back()->with('success', 'Academic Year created successfully.');
     }
+
+    // ══════════════════════════════════════════════════════
+    // UPDATE
+    // ══════════════════════════════════════════════════════
 
     public function update(Request $request, $id)
     {
@@ -85,42 +306,93 @@ class AcademicYearController extends Controller
             'end_date'    => 'required|date|after_or_equal:start_date',
         ]);
 
-                // Check for duplicate academic year names, excluding the current academic year being updated
         $existingAcademicYear = AcademicYear::where('name', $validated['name'])
-                                            ->where('id', '!=', $academicYear->id) // Exclude the current academic year
-                                            ->first();
+            ->where('id', '!=', $academicYear->id)
+            ->first();
 
         if ($existingAcademicYear) {
             return redirect()->back()->withInput()->withErrors(['name' => 'Another academic year with this name already exists.']);
         }
 
-
-
-
-
         $academicYear->update($validated);
+
+        // model trait auto-logs the update; no manual log needed here
 
         return redirect()->back()->with('success', 'Academic Year updated successfully.');
     }
 
+    // ══════════════════════════════════════════════════════
+    // DESTROY (Soft Delete / Force Delete)
+    // ══════════════════════════════════════════════════════
 
     public function destroy($id)
     {
-        // Using route model binding for consistency and cleaner code
-        $academicYear = AcademicYear::findOrFail($id);
+        DB::beginTransaction();
+        try {
+            $academicYear = AcademicYear::withTrashed()->findOrFail($id);
 
-        // Optional: Add a check for related semesters before deleting
-        if ($academicYear->semesters()->count() > 0) {
-            return redirect()->back()->with('error', 'Cannot delete academic year because it has associated semesters.');
+            if ($academicYear->trashed()) {
+                $name = $academicYear->name;
+
+                $academicYear->semesters()->forceDelete();
+                $academicYear->forceDelete();
+
+                activity('academic_year')
+                    ->causedBy(auth()->user())
+                    ->withProperties(['academic_year_id' => $id, 'name' => $name])
+                    ->log("Permanently deleted Academic Year \"{$name}\".");
+
+                DB::commit();
+                return redirect()->back()->with('success', 'Academic Year and its semesters permanently deleted.');
+            }
+
+            // Soft delete semesters & the academic year (trait auto-logs deleted)
+            $academicYear->semesters()->each(fn($s) => $s->delete());
+            $academicYear->delete();
+
+            DB::commit();
+            return redirect()->back()->with('success', 'Academic Year moved to trash.');
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return redirect()->back()->with('error', 'Delete failed: ' . $e->getMessage());
         }
-        $academicYear->delete();
-        return redirect()->back()->with('success', 'Academic Year deleted successfully.');
     }
 
+    // ══════════════════════════════════════════════════════
+    // RESTORE
+    // ══════════════════════════════════════════════════════
 
+    public function restore($id)
+    {
+        DB::beginTransaction();
+        try {
+            $academicYear = AcademicYear::onlyTrashed()->findOrFail($id);
 
+            $academicYear->restore();
 
-    // ✅ STATUS UPDATE
+            $academicYear->semesters()->withTrashed()->each(fn($s) => $s->restore());
+
+            // Log restore manually (trait auto-logs 'restored' event)
+            activity('academic_year')
+                ->causedBy(auth()->user())
+                ->performedOn($academicYear)
+                ->log("Restored Academic Year \"{$academicYear->name}\".");
+
+            DB::commit();
+            return redirect()->back()->with('success', 'Academic Year and its semesters restored successfully.');
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Log::error($e->getMessage());
+            return redirect()->back()->with('error', 'Restore failed: ' . $e->getMessage());
+        }
+    }
+
+    // ══════════════════════════════════════════════════════
+    // UPDATE STATUS
+    // ══════════════════════════════════════════════════════
+
     public function updateStatus(Request $request, $id)
     {
         $request->validate([
@@ -128,8 +400,19 @@ class AcademicYearController extends Controller
         ]);
 
         $academicYear = AcademicYear::findOrFail($id);
+        $oldStatus    = $academicYear->status;
         $academicYear->status = $request->status;
         $academicYear->save();
+
+        // Activity auto-logged via trait; add custom context log
+        activity('academic_year')
+            ->causedBy(auth()->user())
+            ->performedOn($academicYear)
+            ->withProperties([
+                'old_status' => $oldStatus ? 'Active' : 'Inactive',
+                'new_status' => $request->status ? 'Active' : 'Inactive',
+            ])
+            ->log("Status of Academic Year \"{$academicYear->name}\" changed to " . ($request->status ? 'Active' : 'Inactive') . ".");
 
         return redirect()->back()->with('success', 'Status updated successfully.');
     }

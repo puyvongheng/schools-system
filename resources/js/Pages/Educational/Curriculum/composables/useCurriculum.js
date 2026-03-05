@@ -18,6 +18,7 @@ export const filterForm = reactive({
     semester_id: null,
     year_level: null,
     shift_id: null,
+    generation_id: null,
 })
 
 export function initFilters(filters, selectedMajorId, academicYears) {
@@ -26,6 +27,7 @@ export function initFilters(filters, selectedMajorId, academicYears) {
     filterForm.semester_id = filters?.semester_id ? parseInt(filters.semester_id) : null
     filterForm.year_level = filters?.year_level ? parseInt(filters.year_level) : null
     filterForm.shift_id = filters?.shift_id ? parseInt(filters.shift_id) : null
+    filterForm.generation_id = filters?.generation_id ? parseInt(filters.generation_id) : null
 }
 
 export function applyFilters() {
@@ -45,6 +47,7 @@ export function resetFilters() {
     filterForm.year_level = null
     filterForm.semester_id = null
     filterForm.shift_id = null
+    filterForm.generation_id = null
     applyFilters()
 }
 
@@ -59,6 +62,7 @@ export function selectMajor(id) {
 export function toggleCurriculumStatus(record) {
     router.put(route('educational.curriculums.update', record.id), {
         is_active: !record.is_active,
+        year_level: record.year_level,
     }, {
         onSuccess: () => message.success('Status updated.'),
         onError: () => message.error('Failed to update status.'),
@@ -76,7 +80,11 @@ export const curriculumModal = reactive({
         shift_id: null,
         year_level: 1,
         semester_id: null,
+        generation_id: null,
         name: '',
+        price: null,
+        max_students: null,
+        group: '',
     },
 })
 
@@ -89,7 +97,11 @@ export function showCurriculumModal(cur = null) {
             shift_id: cur.shift_id,
             year_level: cur.year_level,
             semester_id: cur.semester_id,
+            generation_id: cur.generation_id,
             name: cur.name,
+            price: cur.price,
+            max_students: cur.max_students,
+            group: cur.group,
         }
     } else {
         curriculumModal.form = {
@@ -97,8 +109,12 @@ export function showCurriculumModal(cur = null) {
             academic_year_id: Number(_props.filters?.academic_year_id) || null,
             semester_id: Number(_props.filters?.semester_id) || null,
             shift_id: Number(_props.filters?.shift_id) || null,
+            generation_id: Number(_props.filters?.generation_id) || null,
             year_level: Number(_props.filters?.year_level) || 1,
             name: '',
+            price: null,
+            max_students: null,
+            group: '',
         }
     }
     curriculumModal.visible = true
@@ -109,12 +125,26 @@ export function handleCurriculumSubmit() {
     if (curriculumModal.isEdit) {
         router.put(route('educational.curriculums.update', curriculumModal.editId), data, {
             onSuccess: () => { curriculumModal.visible = false; message.success('បានកែប្រែជោគជ័យ') },
-            onError: () => message.error('មានបញ្ហាក្នុងការកែប្រែ'),
+            onError: (errors) => {
+                console.error("Update Errors:", errors)
+                if (typeof errors === 'object' && errors !== null) {
+                    Object.values(errors).forEach(err => message.error(err))
+                } else {
+                    message.error('មានបញ្ហាក្នុងការកែប្រែ')
+                }
+            },
         })
     } else {
         router.post(route('educational.curriculums.store'), data, {
             onSuccess: () => { curriculumModal.visible = false; message.success('បានបង្កើតជោគជ័យ') },
-            onError: () => message.error('មានបញ្ហាក្នុងការបង្កើត'),
+            onError: (errors) => {
+                console.error("Store Errors:", errors)
+                if (typeof errors === 'object' && errors !== null) {
+                    Object.values(errors).forEach(err => message.error(err))
+                } else {
+                    message.error('មានបញ្ហាក្នុងការបង្កើត')
+                }
+            },
         })
     }
 }
@@ -209,9 +239,14 @@ export function handleAddSubjectSubmit() {
                 addSubjectModal.loading = false
                 message.success(`បានបន្ថែមមុខវិជ្ជា ${addSubjectModal.selected.length} មុខជោគជ័យ`)
             },
-            onError: () => {
+            onError: (errors) => {
                 addSubjectModal.loading = false
-                message.error('មានបញ្ហាក្នុងការបន្ថែមមុខវិជ្ជា')
+                console.error("Add Subject Errors:", errors)
+                if (typeof errors === 'object' && errors !== null) {
+                    Object.values(errors).forEach(err => message.error(err))
+                } else {
+                    message.error('មានបញ្ហាក្នុងការបន្ថែមមុខវិជ្ជា')
+                }
             },
         }
     )
@@ -221,7 +256,7 @@ export function handleAddSubjectSubmit() {
 export const cloneModal = reactive({
     visible: false, loading: false,
     source: null,
-    form: { year_level: 1, academic_year_id: null, semester_id: null, shift_id: null, name: '', copy_subjects: true },
+    form: { year_level: 1, academic_year_id: null, semester_id: null, shift_id: null, generation_id: null, name: '', copy_subjects: true, price: null, max_students: null, group: '' },
 })
 
 export function openCloneModal(cur) {
@@ -231,8 +266,12 @@ export function openCloneModal(cur) {
         academic_year_id: cur.academic_year_id,
         semester_id: cur.semester_id,
         shift_id: cur.shift_id,
+        generation_id: cur.generation_id,
         name: cur.name + ' (Copy)',
         copy_subjects: true,
+        price: cur.price,
+        max_students: cur.max_students,
+        group: cur.group,
     }
     cloneModal.visible = true
 }
@@ -246,19 +285,24 @@ export function handleCloneSubmit() {
             cloneModal.loading = false
             message.success(`Clone ប្លុក "${cloneModal.form.name}" រួចរាល់!`)
         },
-        onError: () => {
+        onError: (errors) => {
             cloneModal.loading = false
-            message.error('មានបញ្ហាក្នុងការ Clone')
+            console.error("Clone Errors:", errors)
+            if (typeof errors === 'object' && errors !== null) {
+                Object.values(errors).forEach(err => message.error(err))
+            } else {
+                message.error('មានបញ្ហាក្នុងការ Clone')
+            }
         },
     })
 }
 
 /* ─── Bulk Insert Modal ───────────────────────────────────── */
-const newBulkRow = () => ({ year_level: 1, semester_id: null, name: '' })
+const newBulkRow = () => ({ year_level: 1, semester_id: null, name: '', price: null, max_students: null, group: '' })
 
 export const bulkModal = reactive({
     visible: false, loading: false,
-    shared: { academic_year_id: null, shift_id: null, major_degree_level_id: null },
+    shared: { academic_year_id: null, shift_id: null, major_degree_level_id: null, generation_id: null },
     rows: [newBulkRow()],
 })
 
@@ -266,6 +310,7 @@ export function openBulkModal() {
     bulkModal.shared.academic_year_id = Number(_props.filters?.academic_year_id) || null
     bulkModal.shared.shift_id = Number(_props.filters?.shift_id) || null
     bulkModal.shared.major_degree_level_id = Number(_props.filters?.major_degree_level_id) || null
+    bulkModal.shared.generation_id = Number(_props.filters?.generation_id) || null
     bulkModal.rows = [newBulkRow()]
     bulkModal.visible = true
 }
@@ -281,6 +326,14 @@ export function handleBulkSubmit() {
     bulkModal.loading = true
     router.post(route('educational.curriculums.bulk'), { major_id: _props.selectedMajorId, items }, {
         onSuccess: () => { bulkModal.visible = false; bulkModal.loading = false; message.success('Bulk Insert រួចរាល់!') },
-        onError: () => { bulkModal.loading = false; message.error('មានបញ្ហាក្នុងការ Bulk Insert') },
+        onError: (errors) => {
+            bulkModal.loading = false;
+            console.error("Bulk Insert Errors:", errors);
+            if (typeof errors === 'object' && errors !== null) {
+                Object.values(errors).forEach(err => message.error(err))
+            } else {
+                message.error('មានបញ្ហាក្នុងការ Bulk Insert')
+            }
+        },
     })
 }

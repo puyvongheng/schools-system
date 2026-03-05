@@ -7,55 +7,117 @@ use App\Http\Controllers\Controller;
 use App\Models\{User};
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use App\Models\Educational\{Subject, Teacher, TimeSlot};
+use App\Models\Educational\{Subject};
+use App\Models\Educational\Timetable\{TimeSlot};
+use App\Models\Educational\Teacher\Teacher;
 use Illuminate\Support\Facades\{DB, Log, Hash};
 use Inertia\Inertia;
 
 class TeacherController extends Controller
 {
-    private function filterTeachers(Request $request)
-    {
-        return Teacher::with([
-            'userInformation.user.roles',
-            'subjects',
-        ])
-        ->when($request->search, function ($query, $search) {
-            $query->where('code', 'like', "%{$search}%")
-                ->orWhereHas('userInformation', function ($q) use ($search) {
-                    $q->where('first_name', 'like', "%{$search}%")
-                      ->orWhere('last_name', 'like', "%{$search}%");
-                });
-        })
-        ->when($request->position, function ($query, $position) {
-            $query->where('position', $position);
-        })
-        ->when($request->subject_id, function ($query, $subjectId) {
-            $query->whereHas('subjects', function ($q) use ($subjectId) {
-                $q->where('subjects.id', $subjectId);
-            });
-        })
-        ->latest()
-        ->paginate(10)
-        ->withQueryString();
-    }
-
     public function index(Request $request)
     {
-        $teachers = $this->filterTeachers($request);
-        $subjects  = Subject::get();
+        $teachers = Teacher::filter($request->all())
+            ->with(['userInformation', 'subjects'])
+            ->paginate($request->input('per_page', 10))
+            ->withQueryString();
+
+        $subjects = Subject::select('id', 'name')->get();
 
         return Inertia::render('Educational/Teacher/Index', [
             'teachers'    => $teachers,
             'allSubjects' => $subjects,
-            'filters'     => $request->only(['search', 'subject_id', 'position']),
+            'filters'     => $request->all(),
         ]);
     }
 
-    public function pdf(Request $request) {}
+    public function pdf(Request $request)
+    {
+        $teachers = Teacher::filter($request->all())
+            ->with(['userInformation', 'subjects'])
+            ->get();
 
-    public function excle() {}
+        $html = view('Educational.pdf.teachers', [
+            'teachers'   => $teachers,
+            'exportedBy' => auth()->user()->name ?? auth()->user()->email,
+            'date'       => now()->format('d/m/Y'),
+            'typefile'   => 'pdf'
+        ])->render();
 
-    public function csv() {}
+        $mpdf = new \Mpdf\Mpdf([
+            'mode' => 'utf-8',
+            'format' => 'A4-L',
+            'margin_top' => 15,
+            'margin_bottom' => 15,
+            'autoScriptToLang' => true,
+            'autoLangToFont' => true,
+        ]);
+
+        $mpdf->WriteHTML($html);
+        return $mpdf->Output('teachers_list.pdf', 'I');
+    }
+
+    public function excle(Request $request)
+    {
+        $teachers = Teacher::filter($request->all())
+            ->with(['userInformation', 'subjects'])
+            ->get();
+
+        $html = view('Educational.pdf.teachers', [
+            'teachers'   => $teachers,
+            'exportedBy' => auth()->user()->name ?? auth()->user()->email,
+            'date'       => now()->format('d/m/Y'),
+            'typefile'   => 'xls'
+        ])->render();
+
+        $filename = 'teachers_' . now()->format('Ymd_His') . '.xls';
+        $bom = "\xEF\xBB\xBF";
+        
+        return response($bom . $html)
+            ->header('Content-Type', 'application/vnd.ms-excel; charset=UTF-8')
+            ->header('Content-Disposition', "attachment; filename=\"$filename\"")
+            ->header('Cache-Control', 'max-age=0');
+    }
+
+    public function csv(Request $request)
+    {
+        $teachers = Teacher::filter($request->all())
+            ->with(['userInformation', 'subjects'])
+            ->get();
+
+        $filename = 'teachers_' . now()->format('Ymd_His') . '.csv';
+        
+        $headers = [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => "attachment; filename=\"$filename\"",
+            'Cache-Control' => 'max-age=0',
+        ];
+
+        return response()->stream(function () use ($teachers) {
+            $handle = fopen('php://output', 'w');
+            
+            // Add BOM for UTF-8 Excel support
+            fputs($handle, "\xEF\xBB\xBF");
+
+            // Headers
+            fputcsv($handle, ['Teacher Code', 'Full Name', 'Gender', 'Position', 'Phone', 'Subjects']);
+
+            foreach ($teachers as $teacher) {
+                $fullName = ($teacher->userInformation->last_name ?? '') . ' ' . ($teacher->userInformation->first_name ?? '');
+                $subjects = $teacher->subjects->pluck('name')->implode(', ');
+                
+                fputcsv($handle, [
+                    $teacher->code,
+                    $fullName,
+                    $teacher->userInformation->gender ?? '-',
+                    $teacher->position,
+                    $teacher->userInformation->phone ?? '-',
+                    $subjects
+                ]);
+            }
+            fclose($handle);
+        }, 200, $headers);
+    }
 
     public function apiTeacherSubjects($teacherId)
     {
@@ -264,6 +326,29 @@ class TeacherController extends Controller
             return redirect()->back()->with('success', 'Subjects assigned successfully.');
         } catch (\Exception $e) {
             return redirect()->back()->withErrors(['error' => 'Failed to assign subjects.']);
+        }
+    }
+    public function bulkDestroy(Request $request)
+    {
+        $ids = $request->input('ids', []);
+        if (empty($ids)) {
+            return redirect()->back()->withErrors(['error' => 'No teachers selected.']);
+        }
+
+        try {
+            DB::transaction(function () use ($ids) {
+                Teacher::whereIn('id', $ids)->each(function ($teacher) {
+                    if ($teacher->userInformation) {
+                        $teacher->userInformation->delete();
+                    }
+                    $teacher->delete();
+                });
+            });
+
+            return redirect()->back()->with('success', 'Selected teachers deleted successfully.');
+        } catch (\Exception $e) {
+            Log::error('Bulk Delete Error: ' . $e->getMessage());
+            return redirect()->back()->withErrors(['error' => 'Bulk delete failed.']);
         }
     }
 }

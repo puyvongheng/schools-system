@@ -1,25 +1,15 @@
 <?php
-
 namespace App\Http\Controllers\Educational\Score;
-
 use App\Http\Controllers\Controller;
-use App\Models\Educational\AcademicYear;
-use App\Models\Educational\Student;
+use App\Models\Educational\{AcademicYear,Student,Major,MajorDegreeLevel,Semester};
 use App\Models\Educational\Score\Score;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
-use App\Models\Educational\Major;
-use App\Models\Educational\MajorDegreeLevel;
-use App\Models\Educational\Semester;
-use App\Models\Educational\Term;
 use Mpdf\Mpdf;
 
 
 class TranscriptController extends Controller
 {
-
-
-
     public function index(Request $request)
     {
         // 1. Get Filters
@@ -30,10 +20,7 @@ class TranscriptController extends Controller
             'major_id',
             'major_degree_level_id',
             'semester_id',
-            //   'term_id'
         ]);
-
-        // 2. Load Dropdowns for UI
         $majors           = Major::select('id', 'name')->get();
         $academicYears    = AcademicYear::orderBy('name', 'desc')->get();
         $majorDegreeLevels = MajorDegreeLevel::with('degreeLevel', 'major')->get()->map(function ($item) {
@@ -42,14 +29,13 @@ class TranscriptController extends Controller
                 'name' => $item->major->name . ' - ' . $item->degreeLevel->name
             ];
         });
-        $semesters        = Semester::all();
+        $semesters  = Semester::all();
 
         // 3. Query Students
         $query = Student::with([
             'userInformation',
-            'enrollments.major',
-            'enrollments.academicYear',
-            'scores.subject'
+            'enrollments.curriculum.majorDegreeLevel.major',
+            'enrollments.curriculum.academicYear',
         ]);
 
         // --- A. FILTER: User Information (Gender, Name) ---
@@ -70,93 +56,98 @@ class TranscriptController extends Controller
             $query->orWhere('code', 'like', "%{$filters['search']}%");
         }
 
-        // --- B. FILTER: Enrollment Details (Year, Major, Degree, Semester) ---
-        // We group these under one whereHas to ensure they apply to the *same* enrollment context if needed,
-        // though separating them allows finding students who *ever* had that property.
-        // Here we apply them generally.
+        // --- B. FILTER: Enrollment Details (Year, Major, Degree) ---
+        // Only apply whereHas if at least one enrollment filter is active
+        $hasEnrollFilter = !empty($filters['academic_year_id'])
+            || !empty($filters['major_id'])
+            || !empty($filters['major_degree_level_id']);
 
-        $query->whereHas('enrollments', function ($q) use ($filters) {
-            if (!empty($filters['academic_year_id'])) {
-                $q->where('academic_year_id', $filters['academic_year_id']);
-            }
-            if (!empty($filters['major_id'])) {
-                $q->where('major_id', $filters['major_id']);
-            }
-            if (!empty($filters['major_degree_level_id'])) {
-                $q->where('major_degree_level_id', $filters['major_degree_level_id']);
-            }
-            if (!empty($filters['semester_id'])) {
-                $q->where('semester_id', $filters['semester_id']); // Assuming semester is on enrollment
-            }
-        });
+        if ($hasEnrollFilter) {
+            $query->whereHas('enrollments.curriculum', function ($q) use ($filters) {
+                if (!empty($filters['academic_year_id'])) {
+                    $q->where('academic_year_id', $filters['academic_year_id']);
+                }
+                if (!empty($filters['major_id'])) {
+                    $q->whereHas('majorDegreeLevel', fn($m) => $m->where('major_id', $filters['major_id']));
+                }
+                if (!empty($filters['major_degree_level_id'])) {
+                    $q->where('major_degree_level_id', $filters['major_degree_level_id']);
+                }
+            });
+        }
 
         // --- C. FILTER: Term (Via Scores/Exams) ---
         // Since Terms are usually linked to Exams, we filter students who have taken an exam in this term.
-        if (!empty($filters['term_id'])) {
-            $query->whereHas('scores.exam', function ($q) use ($filters) {
-                $q->where('term_id', $filters['term_id']);
-            });
-        }
+        // if (!empty($filters['term_id'])) {
+        //     $query->whereHas('scores.exam', function ($q) use ($filters) {
+        //         $q->where('term_id', $filters['term_id']);
+        //     });
+        // }
 
         // Fetch Collection
         $studentsCollection = $query->get();
 
-        // 4. Calculate GPA & Map Data
-        $rankedStudents = $studentsCollection->map(function ($student) {
+        // 4. Compute GPA from DB (via enrollment IDs)
+        $studentIds = $studentsCollection->pluck('id');
 
-            // Get latest or relevant enrollment info
+        // Get enrollment_id -> student_id mapping
+        $enrollmentMap = \App\Models\Educational\StudentEnrollment::whereIn('student_id', $studentIds)
+            ->get(['id', 'student_id'])
+            ->groupBy('student_id');
+
+        // Get all scores for these enrollments
+        $allEnrollmentIds = $enrollmentMap->flatten()->pluck('id');
+        $allScores = Score::with(['subject', 'scoreType'])
+            ->whereIn('student_enrollment_id', $allEnrollmentIds)
+            ->get()
+            ->groupBy('student_enrollment_id');
+
+        $rankedStudents = $studentsCollection->map(function ($student) use ($enrollmentMap, $allScores) {
             $enrollment = $student->enrollments->first();
-            $majorName = $enrollment?->major?->name ?? 'N/A';
-            $yearName  = $enrollment?->academicYear?->name ?? '-';
+            $majorName  = $enrollment?->curriculum?->majorDegreeLevel?->major?->name ?? 'N/A';
+            $yearName   = $enrollment?->curriculum?->academicYear?->name ?? '-';
+            $fullName   = ($student->userInformation->latin_last_name ?? '') . ' ' . ($student->userInformation->latin_first_name ?? '');
 
-            $fullName = ($student->userInformation->latin_last_name ?? '') . ' ' . ($student->userInformation->latin_first_name ?? '');
+            // Collect scores for all enrollments of this student
+            $studentEnrollIds = $enrollmentMap->get($student->id, collect())->pluck('id');
+            $myScores = $studentEnrollIds->flatMap(fn($eid) => $allScores->get($eid, collect()));
 
-            // Calculate Cumulative GPA
-            $totalPoints = 0;
+            $totalPoints  = 0;
             $totalCredits = 0;
+            $scoreBreakdown = [];
 
-            foreach ($student->scores as $score) {
+            foreach ($myScores as $score) {
                 if ($score->subject && $score->score !== null) {
-                    $credits = $score->subject->credit_score ?? 3;
-                    $gpaPoint = $this->calculateGPAPoint($score->score);
-
-                    $totalPoints += ($gpaPoint * $credits);
+                    $credits   = $score->subject->credit_score ?? 3;
+                    $gpaPoint  = $this->calculateGPAPoint($score->score);
+                    $totalPoints  += ($gpaPoint * $credits);
                     $totalCredits += $credits;
+                    $scoreBreakdown[] = [
+                        'subject' => $score->subject->name ?? '-',
+                        'type'    => $score->scoreType?->name ?? '-',
+                        'score'   => $score->score,
+                        'max'     => $score->scoreType?->max_score ?? 100,
+                    ];
                 }
             }
 
             $gpa = $totalCredits > 0 ? round($totalPoints / $totalCredits, 2) : 0.00;
 
-
-            // ⭐ SCORE BREAKDOWN ⭐
-            $scoreBreakdown = $student->scores->map(function ($sc) {
-                return [
-                    'subject' => $sc->subject?->name ?? '-',
-                    'type'    => $sc->scoreType?->name ?? '-',
-                    'score'   => $sc->score,
-                    'max'     => $sc->max_score,
-                ];
-            })->values();
-
-
             return [
-                'id' => $student->id,
-                'code' => $student->code,
-                'name' => $fullName,
-                'gender' => $student->userInformation->gender ?? '-',
-                'dob'   => $student->userInformation->dob ?? '-',
-                'avatar' => $student->userInformation->avatar ?? null,
-                'major' => $majorName,
-                'academic_year' => $yearName,
-                'gpa' => $gpa,
-                'total_credits' => $totalCredits,
-                'score_breakdown' => $scoreBreakdown,
-
-
-
+                'id'             => $student->id,
+                'code'           => $student->code,
+                'name'           => $fullName,
+                'gender'         => $student->userInformation->gender ?? '-',
+                'dob'            => $student->userInformation->dob ?? '-',
+                'avatar'         => $student->userInformation->avatar ?? null,
+                'major'          => $majorName,
+                'academic_year'  => $yearName,
+                'gpa'            => $gpa,
+                'total_credits'  => $totalCredits,
+                'score_breakdown'=> $scoreBreakdown,
             ];
         })
-            ->sortByDesc('gpa') // Sort by GPA
+            ->sortByDesc('gpa')
             ->values()
             ->map(function ($item, $index) {
                 $item['rank'] = $index + 1;
@@ -171,7 +162,7 @@ class TranscriptController extends Controller
                 'academic_years' => $academicYears,
                 'major_degree_levels' => $majorDegreeLevels,
                 'semesters' => $semesters,
-                'terms' => $terms,
+                'terms' => [],
             ],
             'filters' => $filters
         ]);
@@ -190,13 +181,12 @@ class TranscriptController extends Controller
             'major_id',
             'major_degree_level_id',
             'semester_id',
-            // 'term_id'
         ]);
 
         // 2. Query Setup
         $query = Student::with([
             'userInformation',
-            'enrollments.major',
+            'enrollments.curriculum.majorDegreeLevel.major',
             'scores.subject'
         ]);
 
@@ -226,10 +216,11 @@ class TranscriptController extends Controller
         }
 
         // B. Enrollment Filters (Note: Removed semester_id if column doesn't exist)
-        $query->whereHas('enrollments', function ($q) use ($filters) {
+        $query->whereHas('enrollments.curriculum', function ($q) use ($filters) {
             if (!empty($filters['academic_year_id'])) $q->where('academic_year_id', $filters['academic_year_id']);
-            if (!empty($filters['major_id'])) $q->where('major_id', $filters['major_id']);
-            // Only add this if the column exists in your DB
+            if (!empty($filters['major_id'])) {
+                $q->whereHas('majorDegreeLevel', fn($m) => $m->where('major_id', $filters['major_id']));
+            }
             if (!empty($filters['major_degree_level_id'])) $q->where('major_degree_level_id', $filters['major_degree_level_id']);
         });
 
@@ -311,7 +302,7 @@ class TranscriptController extends Controller
             $yearName = AcademicYear::find($filters['academic_year_id'])?->name ?? 'Unknown';
         }
 
-        $html = view('score.transcript.index', [
+        $html = view('Educational.pdf.transcript', [
             'students' => $rankedStudents,
             'subjects' => $subjects,
             'info' => [
@@ -346,30 +337,26 @@ class TranscriptController extends Controller
     public function show($student_id)
     {
         // 1. Fetch Student
-        $student = Student::with(['userInformation', 'enrollments.major'])
+        $student = Student::with(['userInformation', 'enrollments.curriculum.majorDegreeLevel.major'])
             ->findOrFail($student_id);
 
-        $majorName = $student->enrollments->first()?->major?->name ?? 'N/A';
+        $majorName = $student->enrollments->first()?->curriculum?->majorDegreeLevel?->major?->name ?? 'N/A';
 
         // 2. Fetch Scores
-        // 🟢 FIX 1: Use whereHas('exam') to ensure we only get scores linked to an existing exam
-        // OR handle the nulls in the loop below. I will keep it loose here but fix the loop.
-        $rawScores = Score::with(['subject', 'exam.term', 'scoreType'])
-            ->where('student_id', $student_id)
+        $enrollmentIds = $student->enrollments->pluck('id');
+
+        $rawScores = Score::with(['subject', 'scoreType', 'semester.academicYear'])
+            ->whereIn('student_enrollment_id', $enrollmentIds)
             ->get();
 
         $grouped = $rawScores->groupBy(function ($score) {
-            // 🟢 FIX 2: Handle NULL Exam or NULL Exam Date
-            // If exam is null, try to use the score's created_at year, otherwise 'N/A'
-            $date = $score->exam?->exam_date ?? $score->created_at;
-
-            return $date ? Carbon::parse($date)->year : 'Unknown Year';
+            $year = $score->semester?->academicYear?->name ?? 'Unknown Year';
+            return $year;
         })->map(function ($scoresInYear, $year) {
 
-            // Inside Year, Group by Semester (Term)
+            // Inside Year, Group by Semester
             $semesters = $scoresInYear->groupBy(function ($score) {
-                // 🟢 FIX 3: Null safe operator for term name
-                return $score->exam?->term?->name ?? 'Unknown Semester';
+                return $score->semester?->name ?? 'Unknown Semester';
             })->map(function ($scoresInSem, $semName) {
 
                 // Inside Semester, Group by Subject
@@ -438,6 +425,7 @@ class TranscriptController extends Controller
 
         return inertia('Educational/Score/Transcript/Show', [
             'student' => [
+                'id' => $student->id,
                 'name' => ($student->userInformation->latin_last_name ?? '') . ' ' . ($student->userInformation->latin_first_name ?? ''),
                 'code' => $student->code,
                 'major' => $majorName,
@@ -446,21 +434,271 @@ class TranscriptController extends Controller
         ]);
     }
 
+    public function showPdf($student_id)
+    {
+        // 1. Fetch Student
+        $student = Student::with(['userInformation', 'enrollments.curriculum.majorDegreeLevel.major'])
+            ->findOrFail($student_id);
+
+        $majorName = $student->enrollments->first()?->curriculum?->majorDegreeLevel?->major?->name ?? 'N/A';
+        $degreeName = $student->enrollments->first()?->curriculum?->majorDegreeLevel?->degreeLevel?->name ?? 'N/A';
+
+        // 2. Fetch Scores
+        $enrollmentIds = $student->enrollments->pluck('id');
+
+        $rawScores = Score::with(['subject', 'scoreType', 'semester.academicYear'])
+            ->whereIn('student_enrollment_id', $enrollmentIds)
+            ->get();
+
+        $grouped = $rawScores->groupBy(function ($score) {
+            return $score->semester?->academicYear?->name ?? 'Unknown Year';
+        })->map(function ($scoresInYear, $year) {
+
+            // Inside Year, Group by Semester
+            $semesters = $scoresInYear->groupBy(function ($score) {
+                return $score->semester?->name ?? 'Unknown Semester';
+            })->map(function ($scoresInSem, $semName) {
+
+                // Inside Semester, Group by Subject
+                $subjects = $scoresInSem->groupBy('subject_id')->map(function ($subjectScores) {
+
+                    $subject = $subjectScores->first()->subject;
+                    if (!$subject) return null;
+
+                    $totalScore = $subjectScores->sum('score');
+
+                    return [
+                        'subject' => $subject->name,
+                        'credits' => $subject->credit_score ?? 3,
+                        'score'   => $totalScore,
+                        'grade'   => $this->calculateGrade($totalScore),
+                        'gpa_point' => $this->calculateGPAPoint($totalScore),
+                    ];
+                })->filter();
+
+                // Calculate Semester GPA
+                $totalPoints = $subjects->sum(fn($s) => $s['gpa_point'] * $s['credits']);
+                $totalCredits = $subjects->sum('credits');
+                $gpa = $totalCredits > 0 ? round($totalPoints / $totalCredits, 2) : 0;
+
+                return [
+                    'semester_name' => $semName,
+                    'gpa' => $gpa,
+                    'credits' => $totalCredits,
+                    'courses' => $subjects->values()
+                ];
+            })->values();
+
+            // Calculate Annual Summary
+            $annualCredits = $semesters->sum('credits');
+            $allCoursesInYear = $semesters->pluck('courses')->flatten(1);
+            $yearTotalPoints = $allCoursesInYear->sum(fn($c) => $c['gpa_point'] * $c['credits']);
+            $annualGPA = $annualCredits > 0 ? round($yearTotalPoints / $annualCredits, 2) : 0;
+
+            return [
+                'year' => $year,
+                'annual_gpa' => $annualGPA,
+                'total_credits' => $annualCredits,
+                'semesters' => $semesters->sortBy('semester_name')
+            ];
+        })->filter(function ($group) {
+            return $group['year'] !== 'Unknown Year';
+        })->sortByDesc('year')->values();
+        
+        // Compute overall cumulative GPA
+        $allCourses = $grouped->pluck('semesters')->flatten(1)->pluck('courses')->flatten(1);
+        $totalEarnedCredits = $allCourses->sum('credits');
+        $totalGPAPoints = $allCourses->sum(fn($c) => $c['gpa_point'] * $c['credits']);
+        $cumGPA = $totalEarnedCredits > 0 ? round($totalGPAPoints / $totalEarnedCredits, 2) : 0;
+
+        $viewData = [
+            'student' => [
+                'id' => $student->id,
+                'name_kh' => ($student->userInformation->last_name ?? '') . ' ' . ($student->userInformation->first_name ?? ''),
+                'name_latin' => strtoupper(($student->userInformation->latin_last_name ?? '') . ' ' . ($student->userInformation->latin_first_name ?? '')),
+                'code' => $student->code,
+                'gender' => $student->userInformation->gender === 'Female' ? 'F' : 'M',
+                'dob' => $student->userInformation->dob ? Carbon::parse($student->userInformation->dob)->format('d/m/Y') : '-',
+                'major' => $majorName,
+                'degree' => $degreeName,
+            ],
+            'academic_history' => $grouped,
+            'cum_gpa' => $cumGPA,
+            'total_credits' => $totalEarnedCredits
+        ];
+
+        // Ensure you have a blade file here!
+        if (!view()->exists('Educational.pdf.transcript-single')) {
+            return response('No PDF template found', 404);
+        }
+
+        $html = view('Educational.pdf.transcript-single', $viewData)->render();
+
+        $mpdf = new Mpdf([
+            'mode' => 'utf-8',
+            'format' => 'A4-P',
+            'margin_top' => 10,
+            'margin_bottom' => 10,
+            'margin_left' => 15,
+            'margin_right' => 15,
+            'autoScriptToLang' => true,
+            'autoLangToFont' => true,
+            'fontDir' => [public_path('fonts')],
+            'fontdata' => [
+                "battambang" => ["R" => "KhmerOSbattambang.ttf", "useOTL" => 0xFF],
+                "muol" => ["R" => "KHMMOOL.TTF", "useOTL" => 0xFF],
+            ],
+            'default_font' => 'battambang'
+        ]);
+
+        $mpdf->WriteHTML($html);
+        return $mpdf->Output("Transcript_{$student->code}.pdf", "I");
+    }
+
+    public function showPdfDetail($student_id)
+    {
+        // 1. Fetch Student
+        $student = Student::with(['userInformation', 'enrollments.curriculum.majorDegreeLevel.major'])
+            ->findOrFail($student_id);
+
+        $majorName = $student->enrollments->first()?->curriculum?->majorDegreeLevel?->major?->name ?? 'N/A';
+        $degreeName = $student->enrollments->first()?->curriculum?->majorDegreeLevel?->degreeLevel?->name ?? 'N/A';
+
+        // 2. Fetch Scores
+        $enrollmentIds = $student->enrollments->pluck('id');
+
+        $rawScores = Score::with(['subject', 'scoreType', 'semester.academicYear'])
+            ->whereIn('student_enrollment_id', $enrollmentIds)
+            ->get();
+
+        $grouped = $rawScores->groupBy(function ($score) {
+            return $score->semester?->academicYear?->name ?? 'Unknown Year';
+        })->map(function ($scoresInYear, $year) {
+
+            $semesters = $scoresInYear->groupBy(function ($score) {
+                return $score->semester?->name ?? 'Unknown Semester';
+            })->map(function ($scoresInSem, $semName) {
+
+                $subjects = $scoresInSem->groupBy('subject_id')->map(function ($subjectScores) {
+                    $subject = $subjectScores->first()->subject;
+                    if (!$subject) return null;
+
+                    $totalScore = $subjectScores->sum('score');
+
+                    // Detail breakdown
+                    $details = $subjectScores->map(function ($s) {
+                        return [
+                            'type' => $s->scoreType->name ?? 'General',
+                            'score' => $s->score,
+                            'max'   => $s->scoreType->max_score ?? 100
+                        ];
+                    });
+
+                    return [
+                        'subject' => $subject->name,
+                        'credits' => $subject->credit_score ?? 3,
+                        'score'   => $totalScore,
+                        'grade'   => $this->calculateGrade($totalScore),
+                        'gpa_point' => $this->calculateGPAPoint($totalScore),
+                        'details' => $details
+                    ];
+                })->filter();
+
+                $totalPoints = $subjects->sum(fn($s) => $s['gpa_point'] * $s['credits']);
+                $totalCredits = $subjects->sum('credits');
+                $gpa = $totalCredits > 0 ? round($totalPoints / $totalCredits, 2) : 0;
+
+                return [
+                    'semester_name' => $semName,
+                    'gpa' => $gpa,
+                    'credits' => $totalCredits,
+                    'courses' => $subjects->values()
+                ];
+            })->values();
+
+            $annualCredits = $semesters->sum('credits');
+            $allCoursesInYear = $semesters->pluck('courses')->flatten(1);
+            $yearTotalPoints = $allCoursesInYear->sum(fn($c) => $c['gpa_point'] * $c['credits']);
+            $annualGPA = $annualCredits > 0 ? round($yearTotalPoints / $annualCredits, 2) : 0;
+
+            return [
+                'year' => $year,
+                'annual_gpa' => $annualGPA,
+                'total_credits' => $annualCredits,
+                'semesters' => $semesters->sortBy('semester_name')
+            ];
+        })->filter(function ($group) {
+            return $group['year'] !== 'Unknown Year';
+        })->sortByDesc('year')->values();
+        
+        $allCourses = $grouped->pluck('semesters')->flatten(1)->pluck('courses')->flatten(1);
+        $totalEarnedCredits = $allCourses->sum('credits');
+        $totalGPAPoints = $allCourses->sum(fn($c) => $c['gpa_point'] * $c['credits']);
+        $cumGPA = $totalEarnedCredits > 0 ? round($totalGPAPoints / $totalEarnedCredits, 2) : 0;
+
+        $viewData = [
+            'student' => [
+                'id' => $student->id,
+                'name_kh' => ($student->userInformation->last_name ?? '') . ' ' . ($student->userInformation->first_name ?? ''),
+                'name_latin' => strtoupper(($student->userInformation->latin_last_name ?? '') . ' ' . ($student->userInformation->latin_first_name ?? '')),
+                'code' => $student->code,
+                'gender' => $student->userInformation->gender === 'Female' ? 'F' : 'M',
+                'dob' => $student->userInformation->dob ? Carbon::parse($student->userInformation->dob)->format('d/m/Y') : '-',
+                'major' => $majorName,
+                'degree' => $degreeName,
+            ],
+            'academic_history' => $grouped,
+            'cum_gpa' => $cumGPA,
+            'total_credits' => $totalEarnedCredits
+        ];
+
+        // Ensure you have a blade file here!
+        if (!view()->exists('Educational.pdf.transcript-single-detail')) {
+            return response('No PDF template found', 404);
+        }
+
+        $html = view('Educational.pdf.transcript-single-detail', $viewData)->render();
+
+        $mpdf = new Mpdf([
+            'mode' => 'utf-8',
+            'format' => 'A4-P',
+            'margin_top' => 10,
+            'margin_bottom' => 10,
+            'margin_left' => 15,
+            'margin_right' => 15,
+            'autoScriptToLang' => true,
+            'autoLangToFont' => true,
+            'fontDir' => [public_path('fonts')],
+            'fontdata' => [
+                "battambang" => ["R" => "KhmerOSbattambang.ttf", "useOTL" => 0xFF],
+                "muol" => ["R" => "KHMMOOL.TTF", "useOTL" => 0xFF],
+            ],
+            'default_font' => 'battambang'
+        ]);
+
+        $mpdf->WriteHTML($html);
+        return $mpdf->Output("Transcript_Detail_{$student->code}.pdf", "I");
+    }
+
+
+
+
+
 
 
     private function generateTranscriptView($student_id)
     {
         // ... Your existing logic for Show ...
         // Just for context:
-        $student = Student::with(['userInformation', 'enrollments.major'])->findOrFail($student_id);
-        $majorName = $student->enrollments->first()?->major?->name ?? 'N/A';
-        $rawScores = Score::with(['subject', 'exam.term', 'scoreType', 'exam'])->where('student_id', $student_id)->get();
+        $student = Student::with(['userInformation', 'enrollments.curriculum.majorDegreeLevel.major'])->findOrFail($student_id);
+        $majorName = $student->enrollments->first()?->curriculum?->majorDegreeLevel?->major?->name ?? 'N/A';
+        $enrollmentIds = $student->enrollments->pluck('id');
+        $rawScores = Score::with(['subject', 'scoreType'])->whereIn('student_enrollment_id', $enrollmentIds)->get();
 
         // ... grouping logic ...
         // (Copy the grouping logic from previous answer)
         $grouped = $rawScores->groupBy(function ($score) {
-            $date = $score->exam?->exam_date ?? $score->created_at;
-            return $date ? Carbon::parse($date)->year : 'Unknown Year';
+            return 'Unknown Year';
         })->map(function ($scoresInYear) {
             // ... (rest of logic) ...
             // Simplified for this snippet placeholder

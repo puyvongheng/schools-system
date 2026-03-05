@@ -4,8 +4,7 @@ namespace App\Http\Controllers\Educational\structure;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use App\Models\Educational\Department;
-use App\Models\Educational\Faculty;
+use App\Models\Educational\{Department,Faculty};
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;

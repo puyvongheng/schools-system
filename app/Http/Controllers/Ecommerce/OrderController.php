@@ -162,7 +162,7 @@ class OrderController extends Controller
             $subtotal = 0;
 
             foreach ($validated['items'] as $item) {
-                $variant = \App\Models\Ecommerce\ProductVariant::find($item['variant_id']);
+                $variant = \App\Models\Ecommerce\Products\ProductVariant::find($item['variant_id']);
 
                 // Unexpected error handling
                 if (!$variant) {
@@ -200,7 +200,7 @@ class OrderController extends Controller
             // 🟩 CREATE ORDER ITEMS
             // -----------------------------------
             foreach ($validated['items'] as $item) {
-                $variant = \App\Models\Ecommerce\ProductVariant::find($item['variant_id']);
+                $variant = \App\Models\Ecommerce\Products\ProductVariant::find($item['variant_id']);
 
                 $order->items()->create([
                     'product_variant_id' => $item['variant_id'],

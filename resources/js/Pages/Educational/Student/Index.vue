@@ -5,21 +5,25 @@
     import axios from 'axios'
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
     import PdfExporter from '@/Pages/components/PdfExporter.vue'
-
+    import { formatDateLocalized, } from '@/utils/browser/dateFormatter'
+    import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
+    import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
+    import BtnView from '@/Pages/components/buttons/BtnView.vue';
     const props = defineProps({
         students: {
             type: Array,
             default: () => []
         },
         stats: Object, 
-
+        pagination: Object,
         dropdowns: Object,
         filters: { type: Object, default: () => ({}) }
     })
     const studentsList = ref([...props.students])
-  
-
-
+    
+    watch(() => props.students, (newVal) => {
+        studentsList.value = [...newVal]
+    }, { deep: true })
     const filters = reactive({
         gender: props.filters.gender || '',
         search: props.filters.search || '',
@@ -31,9 +35,6 @@
         end_date: props.filters.end_date || '',
         sort_field: props.filters.sort_field || '',
         sort_order: props.filters.sort_order || '',
-
-
-
         // ✅ បន្ថែមថ្មីត្រង់នេះ
         degree_level_id: props.filters.degree_level_id ? Number(props.filters.degree_level_id) : null,
         major_id: props.filters.major_id ? Number(props.filters.major_id) : null,
@@ -43,23 +44,16 @@
         semesters_id: props.filters.semesters_id ? Number(props.filters.semesters_id)   : null,
         generation_id: props.filters.generation_id ? Number(props.filters.generation_id) : null,
 
-        
-        
         school_id: props.filters.school_id ? Number(props.filters.school_id) : null,
 
-
         shifts_id: props.filters.shifts_id ? Number(props.filters.shifts_id) : null,
-
-        address_show_details: props.filters.address_show_details ? Number(props.filters.address_show_details) : null,
-
+        address_show_details: props.filters.address_show_details ? Number(props.filters.address_show_details) : 0,
+        mom_show_details: props.filters.mom_show_details ? Number(props.filters.mom_show_details) : 0,
+        dad_show_details: props.filters.dad_show_details ? Number(props.filters.dad_show_details) : 0,
+        major_show_details: props.filters.major_show_details ? Number(props.filters.major_show_details) : 0,
         year_level:props.filters.year_level?.toString() ? Number(props.filters.year_level)?.toString() : null,
         
-
-
     })
-
-
-
 
     const applyFilter = () => {
         router.get(
@@ -67,24 +61,21 @@
             {
                 ...filters,
             },
-    
-
+            {
+                preserveScroll: true,  // រក្សា scroll position
+            }
         )
     }
-
 
     watch(() => filters.search, () => {
         applyFilter()
     })
-
-
     watch(() => filters.academic_year_id, async (newYearId) => {
         router.get(
             route('students.index'),
             {
                 ...filters,
             },
-
             {
                 preserveState: true,   // រក្សា state របស់ page
                 preserveScroll: true,  // រក្សា scroll position
@@ -94,12 +85,6 @@
         )
         filters.semesters_id = null
     })
-
-    import { formatDateLocalized, } from '@/utils/browser/dateFormatter'
-    import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
-    import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
-    import BtnView from '@/Pages/components/buttons/BtnView.vue';
-
 
     const updateVerification = async (id, status) => {
         try {
@@ -116,9 +101,6 @@
             message.error('បច្ចុប្បន្នភាពបរាជ័យ!')
         }
     }
-
-
-    // ១. បង្កើត Function ជំនួយសម្រាប់សម្អាត Query String
     const getCleanQueryString = () => {
         const params = new URLSearchParams();
 
@@ -131,19 +113,14 @@
                 params.append(key, value);
             }
         }
-
         return params.toString();
     };
-
-    // ២. ហៅ Function នោះនៅក្នុង Computed
     const exportPdfUrlcard = computed(() => {
         return `/students/export/cards_pdf?${getCleanQueryString()}`;
     });
-
     const exportPdfUrl = computed(() => {
         return `/students/export/pdf?${getCleanQueryString()}`;
     });
-
     const exportXlsUrl = computed(() => {
         return `/students/export/xls?${getCleanQueryString()}`;
     });
@@ -245,16 +222,12 @@
     }));
 
 
-
-
-
       const paginationConfig = reactive({
-        current: 1,
-        pageSize: 10,
-        total: 0, // នឹងត្រូវ Update នៅពេលទិន្នន័យមកពី Backend
-        showSizeChanger: true, // បង្ហាញកន្លែងប្តូរចំនួន (10, 20, 50...)
+        current: props.pagination?.current_page || 1,
+        pageSize: props.pagination?.per_page || 10,
+        total: props.pagination?.total || 0,
+        showSizeChanger: true,
         pageSizeOptions: ['10', '20', '50', '100'],
-          // ប្រើ h() ដើម្បីដាក់ពណ៌តាមផ្នែកនីមួយៗ
           showTotal: (total) => {
               const male = props.stats?.male || 0;
               const female = props.stats?.female || 0;
@@ -280,6 +253,14 @@
           },
     });
 
+    watch(() => props.pagination, (newVal) => {
+        if (newVal) {
+            paginationConfig.current = newVal.current_page;
+            paginationConfig.pageSize = newVal.per_page;
+            paginationConfig.total = newVal.total;
+        }
+    }, { immediate: true });
+
 
     // ចាប់ Event ពេលអ្នកប្រើប្តូរទំព័រ ឬប្តូរ Page Size លើ Table
     const handleTableChange = (pagination, tableFilters, sorter) => {
@@ -287,38 +268,30 @@
         paginationConfig.current = pagination.current;
         paginationConfig.pageSize = pagination.pageSize;
 
-        // ២. Update filters object
-        filters.per_page = pagination.pageSize;
-
-        // ៤. ផ្ញើទៅ Backend (ប្រើ pagination.current ជំនួស page)
-        router.get(
-            route('students.index'),
-            {
-                ...filters,
-                page: pagination.current // ✅ ត្រូវប្រើបែបនេះ
-            },
-            {
-                preserveState: true,
-                preserveScroll: true,
-                replace: true ,
-                onSuccess: () => {
-                    // ប្រសិនបើបងប្រើ paginate() នៅ Backend 
-                    // paginationConfig.total នឹង Update តាមរយៈ computed រួចជាស្រេច
-                }
+        // ២. Update Sorting Logic ✅ (បន្ថែមផ្នែកនេះ)
+        if (sorter && sorter.field && sorter.order) {
+                filters.sort_field = sorter.field;
+                filters.sort_order = sorter.order; // តម្លៃដែលបានគឺ 'ascend' ឬ 'descend'
+            } else {
+                // បើគេឈប់ Sort (ចុចលើកទី ៣)
+                filters.sort_field = '';
+                filters.sort_order = '';
             }
-        );
+
+ // ៣. ផ្ញើទៅ Backend
+    router.get(
+        route('students.index'),
+        { ...filters, page: pagination.current },
+        { preserveState: true, replace: true }
+    );
+
     };
-
-
-
 
     const deleteStudent = (id) => {
         router.delete(route('students.destroy', id), {
             preserveScroll: true,
             onSuccess: () => {
-
                 message.success('លុបសិស្សបានជោគជ័យ')
-
                 router.get(
                     route('students.index'),
                     {
@@ -332,7 +305,6 @@
                     }
 
                 )
-
             },
             onError: () => {
                 message.error('លុបសិស្សបរាជ័យ')
@@ -340,24 +312,20 @@
         })
     }
 
-
     const findNameById = (list, id, key = 'name') => {
     if (!id || !Array.isArray(list)) return null
-
     const item = list.find(i => i.id === Number(id))
     return item ? item[key] : null
 }
 
-
 const selectedNames = computed(() => ({
-    shift: findNameById(props.dropdowns?.shifts, filters.shifts_id, 'name_kh'), 
+    shift: findNameById(props.dropdowns?.shifts, filters.shifts_id, 'name'), 
     semester: findNameById(props.dropdowns?.semesters, filters.semesters_id, 'name'),
     academicYear: findNameById(props.dropdowns?.academic_years, filters.academic_year_id, 'name'),
     major: findNameById(props.dropdowns?.majors, filters.major_id, 'name'),
     generation: findNameById(props.dropdowns?.generations, filters.generation_id, 'generations'),
     degreeLevel: findNameById(props.dropdowns?.degree_levels, filters.degree_level_id, 'name'),
 }))
-
 
 </script>
 
@@ -430,9 +398,9 @@ const selectedNames = computed(() => ({
             <a-row :gutter="[16, 16]" align="middle">
 
                 
-                <a-col :xs="24" :md="10">
+                <a-col :xs="24" :md="10" :lg="6">
                     <a-input v-model:value="filters.search" allow-clear placeholder="ស្វែងរកតាមកូដ ឬឈ្មោះ..."
-                        @pressEnter="applyFilters">
+                        @pressEnter="applyFilter">
                         <template #prefix>
                             <SearchOutlined />
                         </template>
@@ -456,42 +424,48 @@ const selectedNames = computed(() => ({
                         </a-button>
 
                         <Link href="/students_explorer">
-                            <a-button type="primary" >
-                                explorer
+                            <a-button type="primary"
+                            size="small" >   explorer
                             </a-button>
                             </Link>
-
                             <Link href="/admin/applicants">
-                            <a-button type="primary" >
+                            <a-button type="primary"
+                            size="small" >
                                 applicants
                             </a-button>
                             </Link>
                             <Link href="/studentpayments">
-                            <a-button type="primary" >
+                            <a-button type="primary" 
+                            size="small">
                                 payments
                             </a-button>
                             </Link>
+                            <Link :href="`/timetables?academic_years_id=${filters.academic_year_id}&semester_id=${filters.semester_id}&major_degree_level_id=${filters.major_degree_level_id}&shift_id=${filters.shift_id}&year_level=${filters.year_level}`">
+                                    <a-button type="primary" size="small" block style="text-align: left;">ការវិភាគ</a-button>
+                                </Link>
+                                <Link :href="`/students?academic_year_id=${filters.academic_year_id}&semesters_id=${filters.semester_id}&major_degree_level_id=${filters.major_degree_level_id}&shifts_id=${filters.shift_id}&year_level=${filters.year_level}`">
+                                    <a-button type="primary" size="small" block style="text-align: left;">សិស្ស</a-button>
+                                </Link>
+                                <Link :href="`/educational/attendance?academic_year_id=${filters.academic_year_id}`">
+                                    <a-button type="primary" size="small" block style="text-align: left;">អវត្តមាន</a-button>
+                                </Link>
+                                <Link :href="`/educational/scores?academic_year_id=${filters.academic_year_id}`">
+                                    <a-button type="primary" size="small" block style="text-align: left;">ពិន្ទុ</a-button>
+                                </Link>
                     </a-space>
                 </a-col>
             </a-row>
        </div>
-
-
-
         <a-modal v-model:open="modalVisible" :title="modalTitle" width="800px" destroyOnClose :footer="false">
             <StudentForm :student="selectedStudent" :mode="formMode" @saved="onSaved" @cancel="closeModal"
                 @createsuccess="handleSaved" @updatesuccess="applyFilter" />
         </a-modal>
-
-
         <a-drawer title="ចម្រោះទិន្នន័យលម្អិត" placement="right" :width="drawerWidth" :open="drawerVisible"
             @close="onDrawerClose">
-
             <template #extra>
                 <a-button style="margin-right: 8px" @click="resetFilters">Reset</a-button>
                 <a-button type="primary" @click="applyFilter">យល់ព្រម</a-button>
             </template>
-
             <a-form layout="vertical">
                 <a-row :gutter="16">
                     <a-col :span="24" :lg="5">
@@ -502,7 +476,6 @@ const selectedNames = computed(() => ({
                                     <span class="status-dot all"></span> ទាំងអស់
                                     {{ stats.total }}
                                 </a-select-option>
-
                                 <a-select-option value="unverified">
                                     <span class="status-dot unverified"></span> មិនទាន់ផ្ទៀងផ្ទាត់
                                     {{ stats.unverified }}
@@ -524,8 +497,6 @@ const selectedNames = computed(() => ({
                             </a-select>
                         </a-form-item>
                     </a-col>
-
-
                   <a-col :span="12" :lg="3">
                         <a-form-item label="ភេទ">
                             <a-select v-model:value="filters.gender" placeholder="ជ្រើសរើសភេទ" allow-clear
@@ -548,8 +519,6 @@ const selectedNames = computed(() => ({
                             </a-select>
                         </a-form-item>
                     </a-col>
-
-
                     <a-col :span="12" :lg="4">
                         <a-form-item label="ចាប់ពីថ្ងៃ">
                             <a-date-picker v-model:value="filters.start_date" valueFormat="YYYY-MM-DD"
@@ -576,7 +545,7 @@ const selectedNames = computed(() => ({
                 <a-divider style="border-color: #7cb305" dashed orientation="left"> កាសិក្សារ</a-divider>
 
 
-                          <a-col :xs="24" :sm="12" :md="8":lg="3"> 
+                <a-col :xs="24" :sm="12" :md="8":lg="5"> 
                 <a-form-item label="ឆ្នាំសិក្សា"> 
                             <a-select
                                 v-model:value="filters.academic_year_id" placeholder="ជ្រើសរើស" allow-clear
@@ -602,7 +571,7 @@ const selectedNames = computed(() => ({
                     </a-col>
 
 
-                   <a-col :xs="24" :sm="12" :md="8" :lg="3">
+                   <a-col :xs="24" :sm="12" :md="8" :lg="4">
                         <a-form-item label="កម្រិតសិក្សា">
                             <a-select v-select v-model:value="filters.degree_level_id" placeholder="ជ្រើសរើសកម្រិត"
                                 allow-clear>
@@ -663,7 +632,7 @@ const selectedNames = computed(() => ({
                                 style="width: 100%" @change="val => filters.shifts_id = val">
                                 <a-select-option v-for="shift in dropdowns.shifts" :key="shift.id"
                                     :value="shift.id">
-                                    {{ shift.name_kh }}
+                                    {{ shift.name }}
                                 </a-select-option>
                             </a-select>
                         </a-form-item>
@@ -685,10 +654,10 @@ const selectedNames = computed(() => ({
 
                             <a-divider style="border-color: #7cb305" dashed  orientation="left"> ជម្រើសបន្ថែម</a-divider>
                             <a-space direction="horizontal" wrap>
-                                <a-checkbox v-model:checked="filters.has_register" @change="applyFilters">
+                                <a-checkbox v-model:checked="filters.has_register" @change="applyFilter">
                                     មានការចុះវគ្គសិក្សា
                                 </a-checkbox>
-                                <a-checkbox v-model:checked="filters.no_has_register" @change="toggleRegisterFilters">
+                                <a-checkbox v-model:checked="filters.no_has_register" @change="applyFilter">
                                     មិនទាន់ចុះវគ្គសិក្សា
                                 </a-checkbox>
                             </a-space>
@@ -698,12 +667,26 @@ const selectedNames = computed(() => ({
                      table</a-divider>
 
        
-                    <a-col :xs="24" :sm="12" :md="8">
-                        <a-form-item label="address_show_details">
-                            <a-checkbox :checked="filters.address_show_details === 1"
-                                @change="e => filters.address_show_details = e.target.checked ? 1 : 0">
-                                Address
-                            </a-checkbox>
+                    <a-col :xs="24" :sm="24" :md="24">
+                        <a-form-item label="បង្ហាញព័ត៌មានបន្ថែមក្នុងតារាង">
+                            <a-space direction="horizontal" wrap>
+                                <a-checkbox :checked="filters.address_show_details === 1"
+                                    @change="e => { filters.address_show_details = e.target.checked ? 1 : 0; applyFilter() }">
+                                    អាសយដ្ឋាន (Address)
+                                </a-checkbox>
+                                <a-checkbox :checked="filters.mom_show_details === 1"
+                                    @change="e => { filters.mom_show_details = e.target.checked ? 1 : 0; applyFilter() }">
+                                    ម្តាយ (Mom)
+                                </a-checkbox>
+                                <a-checkbox :checked="filters.dad_show_details === 1"
+                                    @change="e => { filters.dad_show_details = e.target.checked ? 1 : 0; applyFilter() }">
+                                    ឪពុក (Dad)
+                                </a-checkbox>
+                                <a-checkbox :checked="filters.major_show_details === 1"
+                                    @change="e => { filters.major_show_details = e.target.checked ? 1 : 0; applyFilter() }">
+                                    ជំនាញ (Major)
+                                </a-checkbox>
+                            </a-space>
                         </a-form-item>
                     </a-col>
 
@@ -761,22 +744,17 @@ const selectedNames = computed(() => ({
             </a-form>
         </a-drawer>
 
-
-
- 
      <div v-if="selectedRowKeys.length > 0" class="mt-2">
             <a-button type="primary" danger size="small">
                 លុបទិន្នន័យដែលជ្រើសរើស ({{ selectedRowKeys.length }})
             </a-button>
         </div>
 
-
         
 
                 <a-flex-item >   
-
                     <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">ឆ្នាំសិក្សា:</span>
-           
+
                     {{ selectedNames.academicYear || '............' }}
                 </a-flex-item>
 
@@ -791,12 +769,6 @@ const selectedNames = computed(() => ({
                     <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">វេនសិក្សា:</span>
                 {{ selectedNames.shift || '............' }}
                 </a-flex-item>
-
-
-                
-                
-             
-
                 <a-flex-item>   
                     <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">ឆ្នាំ:</span>
             {{ filters.year_level || '............' }} 
@@ -832,6 +804,9 @@ row-key="id"
          bordered size="small"
 :row-selection="rowSelection" :scroll="{ x: 'max-content' }">
 
+
+
+
             <a-table-column :title="$t('avatar')" key="avatar">
                <template #default="{ record }">
                    <a-image v-if="record.user_information?.avatar" :src="`/storage/${record.user_information?.avatar}`"
@@ -860,17 +835,16 @@ row-key="id"
             </a-table-column>
 
 
-         <a-table-column :title="$t('id')" key="id" :sorter="(a, b) => a.id - b.id">
+         <a-table-column :title="$t('id')" data-index="id" 
+    key="id" 
+    :sorter="true" 
+    :sort-order="filters.sort_field === 'id' ? filters.sort_order : null">
                 <template #default="{ record }">
                    {{ record.id }}
-  
             </template>
             </a-table-column>
 
-            
-
             <a-table-column :title="$t('academic_year')" key="academic_year" v-if="filters.academic_year_id">
-
                 <template #default="{ record }">
                     <span v-if="record.academic_year">
                         {{ record.academic_year.name }}
@@ -881,61 +855,78 @@ row-key="id"
                 </template>
             </a-table-column>
 
-          <a-table-column :title="$t('address_show_details')" key="address_show_details"
+          <a-table-column :title="$t('address')" key="address_show_details"
                 v-if="filters.address_show_details">
 
                 <template #default="{ record }">
-                   <span v-if="record.user_information?.birth_address">
-                        {{ record.user_information.birth_address.address_line1 }}
+                   <span v-if="record.user_information?.birth_address" style="font-size: 11px;">
+                        <a-tag color="blue">Birth:</a-tag> {{ record.user_information.birth_address.address_line1 }}
                     </span>
 
                     <br />
 
-                    <span v-if="record.user_information?.current_address">
-                        {{ record.user_information.current_address.address_line1 }}
+                    <span v-if="record.user_information?.current_address" style="font-size: 11px;">
+                         <a-tag color="green">Current:</a-tag> {{ record.user_information.current_address.address_line1 }}
                     </span>
                 
                 </template>
             </a-table-column>
 
-            
-
-<a-table-column v-if="filters.school_id" :title="$t('សាខា')" key="school">
+            <a-table-column :title="$t('mother')" key="mom_show_details" v-if="filters.mom_show_details">
                 <template #default="{ record }">
-                   {{ record.school?.name || 'N/A' }}
+                    <div v-if="record.user_information?.mom">
+                        {{ record.user_information.mom.first_name }} {{ record.user_information.mom.last_name }}
+                        <br>
+                        <small class="text-secondary">{{ record.user_information.mom.phone }}</small>
+                    </div>
+                    <span v-else>-</span>
                 </template>
             </a-table-column>
 
+            <a-table-column :title="$t('father')" key="dad_show_details" v-if="filters.dad_show_details">
+                <template #default="{ record }">
+                    <div v-if="record.user_information?.dad">
+                        {{ record.user_information.dad.first_name }} {{ record.user_information.dad.last_name }}
+                        <br>
+                        <small class="text-secondary">{{ record.user_information.dad.phone }}</small>
+                    </div>
+                    <span v-else>-</span>
+                </template>
+            </a-table-column>
+
+
             <a-table-column :title="$t('code')" dataIndex="code" key="code" 
-              :sorter="(a, b) => (a.code || '').localeCompare(b.code || '')" />
+              :sorter="true" :sort-order="filters.sort_field === 'code' ? filters.sort_order : null" />
 
 
-            <a-table-column :title="$t('name')">
+            <a-table-column :title="$t('name')" dataIndex="name" key="name" :sorter="true" :sort-order="filters.sort_field === 'name' ? filters.sort_order : null" >
                <template #default="{ record }">
                    {{ record.user_information.first_name }} {{ record.user_information.last_name }}
                 </template>
             </a-table-column>
 
 
-         <a-table-column :title="$t('major')" width="120px">
+         <a-table-column :title="$t('major')" width="150px" v-if="filters.major_show_details">
                 <template #default="{ record }">
-                    <span v-if="record.latest_enrollment?.major">
-                        <a-typography-text type="secondary"> ជំនាញ</a-typography-text>  {{ record.latest_enrollment.major.name }}
-                       <br>
-                        
-                      <a-typography-text type="secondary"> ឆ្នាំ</a-typography-text> {{ record.latest_enrollment.year_level }}
-        
-              <br>
-                        <a-typography-text type="secondary"> ជមនាន់</a-typography-text>
-
-                      {{ record.latest_enrollment.generation?.generations }}
-
-                      <br>
-
-                      <a-typography-text type="secondary"> វេនសិក្សា</a-typography-text>{{ record.latest_enrollment.shift.name_kh }}
-                    </span>
+                    <div v-if="record.latest_enrollment?.curriculum" style="font-size: 11px; line-height: 1.6;">
+                        <div>
+                            <a-typography-text type="secondary">ជំនាញ: </a-typography-text>
+                            <span class="font-semibold">{{ record.latest_enrollment.curriculum.major_degree_level?.major?.name }}</span>
+                        </div>
+                        <div>
+                            <a-typography-text type="secondary">ឆ្នាំ: </a-typography-text>
+                            <span>{{ record.latest_enrollment.curriculum.year_level }}</span>
+                        </div>
+                        <div>
+                            <a-typography-text type="secondary">ជំនាន់: </a-typography-text>
+                            <span>{{ record.latest_enrollment.curriculum.generation?.generations }}</span>
+                        </div>
+                        <div>
+                            <a-typography-text type="secondary">វេន: </a-typography-text>
+                            <span>{{ record.latest_enrollment.curriculum.study_shift?.name }}</span>
+                        </div>
+                    </div>
                     <span v-else>-</span>
-
                 </template>
             </a-table-column>
 
@@ -997,24 +988,10 @@ row-key="id"
                     </span>
                 </template>
             </a-table-column>
-
-          <!--
-            <a-table-column :title="$t('account')" key="Account">
-                <template #default="{ record }">
-                    <template v-if="record.user_information?.user_id">
-
-                    </template>
-                    <template v-else>
-                        <a-button type="primary" size="small" @click="createLogin(record)">
-                            {{ $t('create_user_login') }}
-                        </a-button>
-                    </template>
-                </template>
-          </a-table-column> -->
-
-
             <!-- ✅ ACTION BUTTONS -->
-           <a-table-column title="Action" key="action">
+           <a-table-column title="Action" key="action" 
+             align="right"
+    fixed="right">
                 <template #default="{ record }">
                     <a-space>
                         <Link :href="`/students/${record.id}`" preserve-scroll>
@@ -1026,7 +1003,6 @@ row-key="id"
                             ok-type="danger" @confirm="deleteStudent(record.id)">
                             <BtnDelete />
                         </a-popconfirm>
-
                     </a-space>
                 </template>
             </a-table-column>

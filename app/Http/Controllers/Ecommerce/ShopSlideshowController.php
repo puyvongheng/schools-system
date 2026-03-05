@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Ecommerce;
 
 use App\Http\Controllers\Controller;
-use App\Models\Ecommerce\ShopSlideshow;
+use App\Models\Ecommerce\Slideshow;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Cache; // <--- កុំភ្លេច Import Cache
@@ -14,7 +14,7 @@ class ShopSlideshowController extends Controller
     public function index()
     {
         try {
-            return ShopSlideshow::getSlides();
+            return Slideshow::getSlides();
         } catch (\Exception $e) {
             Log::error("Slideshow index error: " . $e->getMessage());
             return response()->json(['error' => 'Failed to load slides'], 500);
@@ -33,7 +33,7 @@ class ShopSlideshowController extends Controller
         $slides = $request->input('slides');
 
         foreach ($slides as $slide) {
-            ShopSlideshow::where('id', $slide['id'])
+            Slideshow::where('id', $slide['id'])
                 ->update(['sort_order' => $slide['sort_order']]);
         }
 
@@ -56,7 +56,7 @@ class ShopSlideshowController extends Controller
             $path = $request->file('image')->store('slideshows', 'public');
 
             // ពេល create, Model នឹង check limit 20 មុនគេ
-            $slide = ShopSlideshow::create([
+            $slide = Slideshow::create([
                 'image' => $path,
                 'link' => $request->link,
                 'sort_order' => $request->sort_order ?? 0,
@@ -78,7 +78,7 @@ class ShopSlideshowController extends Controller
     public function update(Request $request, $id)
     {
         try {
-            $slide = ShopSlideshow::findOrFail($id);
+            $slide = Slideshow::findOrFail($id);
 
             $request->validate([
                 'image' => 'nullable|image|max:4096',
@@ -107,7 +107,7 @@ class ShopSlideshowController extends Controller
     public function destroy($id)
     {
         try {
-            $slide = ShopSlideshow::findOrFail($id);
+            $slide = Slideshow::findOrFail($id);
             $slide->delete(); // Trigger 'deleted' event -> Clear Cache
 
             return response()->json(['message' => 'Deleted successfully']);

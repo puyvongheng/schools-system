@@ -1,10 +1,7 @@
 <?php
-
 namespace App\Models;
-
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-
 class Transaction extends Model
 {
     use HasFactory;
@@ -21,6 +18,18 @@ class Transaction extends Model
         'reference',     
         'hash',        
 
+    ];
+
+    protected $casts = [
+        'user_id' => 'integer',
+        'payment_method_id' => 'integer',
+        'amount' => 'decimal:2',
+        'type' => 'string',
+        'status' => 'string',
+        'notes' => 'string',
+        'source' => 'string',
+        'reference' => 'string',
+        'hash' => 'string',
     ];
 
 

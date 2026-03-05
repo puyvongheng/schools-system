@@ -3,7 +3,7 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
-use App\Models\Ecommerce\Category;
+use App\Models\Ecommerce\Products\Category;
 use App\Models\Ecommerce\SubCategory;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;

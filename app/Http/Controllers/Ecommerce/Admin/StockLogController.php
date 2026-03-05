@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Ecommerce\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Ecommerce\StockLog;
+use App\Models\Ecommerce\Products\StockLog;
 use App\Models\Ecommerce\Shop;
 use Illuminate\Http\Request;
 use Inertia\Inertia;

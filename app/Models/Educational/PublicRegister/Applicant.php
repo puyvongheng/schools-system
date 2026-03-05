@@ -2,7 +2,7 @@
 
 namespace App\Models\Educational\PublicRegister;
 
-use App\Models\Educational\MajorPricing;
+use App\Models\Educational\Curriculum;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -55,10 +55,10 @@ class Applicant extends Model
     }
 
 
-    public function majorPricing()
+    public function curriculum()
     {
         return $this->belongsTo(
-            MajorPricing::class,
+            Curriculum::class,
             'major_pricing_id'
         );
     }
@@ -66,7 +66,7 @@ class Applicant extends Model
 
     public function academicYear()
     {
-        return $this->majorPricing->academicYear();
+        return $this->curriculum?->academicYear;
     }
 
     // Relationships

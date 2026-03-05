@@ -3,11 +3,11 @@
 namespace App\Http\Controllers\Ecommerce;
 
 use App\Http\Controllers\Controller;
-use App\Models\Ecommerce\Review;
-use App\Models\Ecommerce\ReviewImage;
-use App\Models\Ecommerce\ReviewLike;
-use App\Models\Ecommerce\ReviewReply;
-use App\Models\Ecommerce\Product;
+use App\Models\Ecommerce\Reviews\Review;
+use App\Models\Ecommerce\Reviews\ReviewImage;
+use App\Models\Ecommerce\Reviews\ReviewLike;
+use App\Models\Ecommerce\Reviews\ReviewReply;
+use App\Models\Ecommerce\Products\Product;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;

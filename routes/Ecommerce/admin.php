@@ -1,10 +1,7 @@
 <?php
-
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Ecommerce\Admin\{ProductController, StockLogController, PosController, IngredientController};
-
 Route::middleware(['auth', 'role:Admin'])->prefix('admin')->group(function () {
-
     // Products
     Route::get('/products',              [ProductController::class, 'index'])->name('admin.products.index');
     Route::post('/products',             [ProductController::class, 'store'])->name('admin.products.store');
@@ -17,11 +14,13 @@ Route::middleware(['auth', 'role:Admin'])->prefix('admin')->group(function () {
     Route::get('/stock-logs', [StockLogController::class, 'index'])->name('admin.stock-logs.index');
 
     // POS
-    Route::get('/pos',                          [PosController::class, 'index'])->name('admin.pos.index');
-    Route::post('/pos/store',                   [PosController::class, 'store'])->name('admin.pos.store');
-    Route::get('/pos/orders',                   [PosController::class, 'getOrders'])->name('admin.pos.orders');
-    Route::get('/pos/stats',                    [PosController::class, 'getStats'])->name('admin.pos.stats');
-    Route::post('/pos/orders/{id}/status',      [PosController::class, 'updateOrderStatus'])->name('admin.pos.orders.status');
+    Route::middleware(['check.subscription:POS_SYSTEM'])->group(function () {
+        Route::get('/pos',                          [PosController::class, 'index'])->name('admin.pos.index');
+        Route::post('/pos/store',                   [PosController::class, 'store'])->name('admin.pos.store');
+        Route::get('/pos/orders',                   [PosController::class, 'getOrders'])->name('admin.pos.orders');
+        Route::get('/pos/stats',                    [PosController::class, 'getStats'])->name('admin.pos.stats');
+        Route::post('/pos/orders/{id}/status',      [PosController::class, 'updateOrderStatus'])->name('admin.pos.orders.status');
+    });
 
     // Ingredients
     Route::get('/ingredients',                          [IngredientController::class, 'index'])->name('admin.ingredients.index');

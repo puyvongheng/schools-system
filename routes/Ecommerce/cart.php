@@ -1,13 +1,10 @@
 <?php
-
-use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
+use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Ecommerce\CartController;
-
 Route::get('/myCart', function () {
     return Inertia::render('Ecommerce/Cart/Index');
 });
-
 Route::get('/cart/list',                  [CartController::class, 'index']);
 Route::post('/cart/add',                  [CartController::class, 'add']);
 Route::post('/cart/update/{variantId}',   [CartController::class, 'updateQty']);

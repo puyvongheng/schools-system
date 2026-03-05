@@ -3,7 +3,8 @@
 namespace App\Http\Controllers\Educational\Teacher;
 
 use App\Http\Controllers\Controller;
-use App\Models\Educational\TeacherTeachingTime;
+use App\Models\Educational\Teacher\TeacherTeachingTime;
+
 use Illuminate\Http\Request;
 
 class TeacherTeachingTimeController extends Controller

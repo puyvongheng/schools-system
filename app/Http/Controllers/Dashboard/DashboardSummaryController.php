@@ -1,18 +1,13 @@
 <?php
 
 namespace App\Http\Controllers\Dashboard;
-
 use App\Http\Controllers\Controller;
-
-use App\Models\Ecommerce\Order;
-use App\Models\Ecommerce\OrderStatus;
+use App\Models\Ecommerce\{Order,OrderStatus};
 use App\Models\Educational\{Student, AcademicYear};
-
 use App\Models\Transaction;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
 use App\Services\SystemHealthService;
-
 use Illuminate\Support\Facades\{Auth, DB, Log};
 
 class DashboardSummaryController extends Controller

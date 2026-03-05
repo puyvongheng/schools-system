@@ -1,10 +1,8 @@
 <?php
-
+use Inertia\Inertia;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
 use App\Http\Controllers\Ecommerce\OrderController;
-
 // Admin orders
 Route::get('/admin/orders',              [OrderController::class, 'index'])->name('admin.orders.index');
 Route::get('/admin/orders/{id}',         [OrderController::class, 'show']);

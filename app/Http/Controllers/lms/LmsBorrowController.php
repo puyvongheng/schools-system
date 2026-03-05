@@ -3,9 +3,7 @@
 namespace App\Http\Controllers\lms;
 
 use App\Http\Controllers\Controller;
-use App\Models\lms\LmsBorrow;
-use App\Models\lms\LmsBookCopy;
-use App\Models\lms\LmsFine;
+use App\Models\lms\{LmsBorrow,LmsBookCopy,LmsFine};
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Auth;

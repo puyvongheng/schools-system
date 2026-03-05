@@ -7,7 +7,7 @@
     <Layout :showBottomNav="false">
              
 
-        <div class="lz-page" :style="{ background: token.colorBgLayout }">
+        <div class="lz-page">
 
       
             

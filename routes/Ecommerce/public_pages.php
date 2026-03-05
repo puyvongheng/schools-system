@@ -1,8 +1,6 @@
 <?php
-
-use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
-
+use Illuminate\Support\Facades\Route;
 // Main shop / category browsing page
 Route::get('/shop/{category_slug?}', function ($category_slug = null) {
     $categories = \App\Models\Ecommerce\Category::whereNull('parent_id')

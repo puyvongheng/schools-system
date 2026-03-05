@@ -16,6 +16,13 @@ class CurriculumSubject extends Model
         'order',
     ];
 
+    protected $casts = [
+        'curriculum_id' => 'integer',
+        'subject_id' => 'integer',
+        'is_required' => 'boolean',
+        'order' => 'integer',
+    ];
+
     public function curriculum()
     {
         return $this->belongsTo(Curriculum::class);

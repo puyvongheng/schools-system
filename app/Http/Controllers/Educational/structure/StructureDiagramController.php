@@ -3,21 +3,12 @@
 namespace App\Http\Controllers\Educational\structure;
 
 use App\Http\Controllers\Controller;
-use App\Models\Educational\Faculty;
-use App\Models\Educational\Department;
-use App\Models\Educational\Major;
-use App\Models\Educational\MajorDegreeLevel;
-use App\Models\Educational\Subject;
+use App\Models\Educational\{Faculty,Department,Major,MajorDegreeLevel,Subject};
 use Inertia\Inertia;
-
 use Illuminate\Support\Facades\Cache;
-
 class StructureDiagramController extends Controller
 {
-    /**
-     * Get the full academic structure hierarchy.
-     * Optimized with column selection and caching.
-     */
+   
     public function index()
     {
         // Cache the structure for 30 minutes to boost performance

@@ -1,8 +1,6 @@
 <?php
-
-use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
-
+use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Educational\PublicRegister\{AdminApplicantController,ApplicantRegisterController};
 Route::get('/public-register', [ApplicantRegisterController::class, 'index'])->name('register.index');
 Route::post('/public-register/save', [ApplicantRegisterController::class, 'save'])->name('register.save');

@@ -18,6 +18,12 @@ class MsConversation extends Model
         'created_by',
     ];
 
+    protected $casts = [
+        'type' => 'string',
+        'name' => 'string',
+        'created_by' => 'integer',
+    ];
+
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');

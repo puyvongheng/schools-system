@@ -1,13 +1,12 @@
 <?php
-
 namespace App\Models;
+use App\Models\Educational\{ Student};
+use App\Models\Educational\Teacher\Teacher;
 
-use App\Models\Educational\{Teacher, Student};
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Http\UploadedFile;
-
 class UserInformation extends Model
 {
     use HasFactory;
@@ -28,14 +27,27 @@ class UserInformation extends Model
         'phone',
         'mom_user_information_id',
         'dad_user_information_id',
-
-
     ];
     protected $casts = [
+        'first_name' => 'string',
+        'last_name' => 'string',
+        'latin_first_name' => 'string',
+        'latin_last_name' => 'string',
+        'profession' => 'string',
+        'gender' => 'string',
+        'dob' => 'date:Y-m-d',
+        'avatar' => 'string',
+        'cover' => 'string',
+        'birth_address_id' => 'integer',
+        'current_address_id' => 'integer',
+        'user_id' => 'integer',
+        'phone' => 'string',
+        'mom_user_information_id' => 'integer',
+        'dad_user_information_id' => 'integer',
         'created_at' => 'datetime:Y-m-d-H-i',
         'updated_at' => 'datetime:Y-m-d-H-i',
     ];
-    protected $appends = ['full_name','full_latin_name'];
+    protected $appends = ['full_name','full_latin_name', 'full_name_kh'];
 
     public function getFullLatinNameAttribute()
     {
@@ -44,6 +56,11 @@ class UserInformation extends Model
 
 
     public function getFullNameAttribute()
+    {
+        return "{$this->first_name} {$this->last_name}";
+    }
+
+    public function getFullNameKhAttribute()
     {
         return "{$this->first_name} {$this->last_name}";
     }

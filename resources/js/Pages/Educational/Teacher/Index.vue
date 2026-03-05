@@ -53,20 +53,26 @@
                             </a-select>
                         </a-form-item>
                     </a-col>
-                     <a-col :xs="24" :sm="24" :md="12" :lg="4">
-                        <a-form-item :label=" ' ' ">
+                      <a-col :xs="24" :sm="24" :md="12" :lg="10">
+                        <a-form-item label=" ">
+                            <a-space wrap>
+                                <BtnCreate @click="openAddModal" title="Add Teacher" />
+                                
+                                <PdfExporter :pdfUrl="exportPdfUrl">
+                                    <template #button-label><span>PDF</span></template>
+                                </PdfExporter>
 
-                            <BtnCreate @click="openAddModal" title="Add Teacher" />
-                        
-                              <PdfExporter :pdfUrl="exportPdfUrl" class="w-full">
-                                <template #button-label ><span >{{ $t('pdf') }}</span></template>
-                            </PdfExporter>
-                            <PdfExporter :pdfUrl="exportXlsUrl" :show-drawer="false">
-                                <template #button-label><span>{{ $t('xls') }}</span></template>
-                            </PdfExporter>
+                                <PdfExporter :pdfUrl="exportXlsUrl" :show-drawer="false">
+                                    <template #button-label><span>Excel</span></template>
+                                </PdfExporter>
+
+                                <PdfExporter :pdfUrl="exportCsvUrl" :show-drawer="false">
+                                    <template #button-label><span>CSV</span></template>
+                                </PdfExporter>
+                            </a-space>
                         </a-form-item>
-                        </a-col>
-
+                    </a-col>
+<!-- 
                               <a-col :xs="24" :sm="24" :md="12" :lg="3">
                    
                     <a-form-item :label="' ' ">
@@ -79,13 +85,12 @@
                             </a-popconfirm>
                         </a-form-item>
                     </a-col>
-
+ -->
 
 
                 </a-row>
             </a-form>
         </div>
-
 
 
 
@@ -116,8 +121,7 @@
             :scroll="{ x: 'max-content' }"
             :pagination="paginationConfig" 
             :loading="isLoading" 
-            @change="handleTableChange"
-        >
+            @change="handleTableChange">
             <!-- Avatar Column -->
             <template #bodyCell="{ column, record }">
                 <template v-if="column.key === 'avatar'">
@@ -136,26 +140,20 @@
                         {{ record.user_information?.first_name?.charAt(0).toUpperCase() }}
                     </a-avatar>
                 </template>
-
-                <!-- Name Column -->
+                <template v-if="column.key === 'code'">
+                    <a-typography-text strong>{{ record.code }}</a-typography-text>
+                </template>
                 <template v-if="column.key === 'name'">
                     <a-typography-text strong>
                         {{ record.user_information?.last_name }} {{ record.user_information?.first_name }}
                     </a-typography-text>
-                    <div style="font-size: 12px; color: #888;">{{ record.code }}</div>
                 </template>
-
-                <!-- Gender Column -->
                 <template v-if="column.key === 'gender'">
                    <span style="text-transform: capitalize;">{{ record.user_information?.gender }}</span>
                 </template>
-
-                 <!-- Position Column -->
                 <template v-if="column.key === 'position'">
-        {{ record.position?.replace(/_/g, ' ') }}
+                    {{ record.position?.replace(/_/g, ' ') }}
                 </template>
-
-                <!-- Role/Account Column -->
                 <template v-if="column.key === 'role'">
                     <div v-if="record.user_information?.user">
                         <div>{{ record.user_information?.user?.email }}</div>
@@ -184,84 +182,64 @@
                 </template>
 
                 <!-- Actions Column -->
-                <template v-if="column.key === 'actions'">
+                <template v-if="column.key === 'actions'" align="right"fixed="right">
                     <a-space>
-                
-
                         <a-tooltip title="Edit User Information">
                             <BtnEdit @click="openEditUserInformation(record.user_information?.id)" title="Edit Info" />
                         </a-tooltip>
-
-
                         <a-tooltip title="Edit Teacher">
                             <BtnEdit @click="openEditModal(record)" title="Edit Teacher" />
                         </a-tooltip>
-
                         <a-tooltip title="View Teacher">
                             <Link :href="`/teachers/${record.id}`">
                                 <BtnView />
                             </Link>
                         </a-tooltip>
-
                         <a-popconfirm 
                             title="Delete this teacher?" 
                             ok-text="Yes" 
                             cancel-text="No" 
-                            @confirm="deleteTeacher(record.id)"
-                        >
-                            <BtnDelete />
+                            @confirm="deleteTeacher(record.id)">
+                            <BtnDelete />   
                         </a-popconfirm>
                     </a-space>
                 </template>
             </template>
         </a-table>
-
         <!-- Modals -->
         <TeacherFormModal 
             v-model:open="isModalOpen" 
             :teacher-data="editingTeacher" 
         />
-        
 
         <TeacherLoginModal 
             :open="showLoginModal" 
             :teacher="selectedTeacher" 
             @close="showLoginModal = false"
-            @success="refreshData" 
-        />
-        
+            @success="refreshData" />
         <SubjectModal 
             :open="showSubjectModal" 
             :teacherId="selectedTeacher?.id" 
             @close="showSubjectModal = false"
-            @success="refreshData" 
-        />
-
+            @success="refreshData" />
         <a-drawer 
             v-model:open="showUserInfoDrawer" 
             width="520" 
-            title="Edit User Information"
-        >
+            title="Edit User Information">
             <UserInformationForm 
                 v-if="selectedUserInfoId" 
                 :user-information-id="selectedUserInfoId" 
                 mode="update"
                 @cancel="showUserInfoDrawer = false" 
-                @updatesuccess="handleUserInfoSuccess"
-            />
+                @updatesuccess="handleUserInfoSuccess"/>
         </a-drawer>
-
         <a-drawer 
             v-model:open="showAddressDrawer" 
             width="600" 
             title="Edit Teacher Address & Location"
             destroy-on-close
-            @close="selectedAddressUserInfoId = null"
-        >
-      
+            @close="selectedAddressUserInfoId = null" >
         </a-drawer>
-
-
     </AuthenticatedLayout>
 </template>
 
@@ -323,9 +301,11 @@ const filters = reactive({
 // --- Table Columns ---
 const columns = [
     { title: '', key: 'avatar', width: 60, align: 'center' },
-    { title: 'Name / Code', key: 'name', sorter: true },
-    { title: 'Gender', key: 'gender', width: 80 },
-    { title: 'Position', key: 'position' },
+    { title: 'ID', dataIndex: 'id', key: 'id', sorter: true, width: 80 },
+    { title: 'Code', dataIndex: 'code', key: 'code', sorter: true },
+    { title: 'Name', key: 'name', sorter: true },
+    { title: 'Gender', key: 'gender', width: 100, sorter: true },
+    { title: 'Position', key: 'position', sorter: true },
     { title: 'Account / Role', key: 'role' },
     { title: 'Contact', key: 'contact' },
     { title: 'Actions', key: 'actions', width: 200, fixed: 'right' },
@@ -478,4 +458,18 @@ const selectedNames = computed(() => ({
 
 
 
+const getCleanQueryString = () => {
+    const params = new URLSearchParams();
+    for (const key in filters) {
+        const value = filters[key];
+        if (value !== null && value !== undefined && value !== '' && value !== 'null') {
+            params.append(key, value);
+        }
+    }
+    return params.toString();
+};
+
+const exportPdfUrl = computed(() => `/teachers/export/pdf?${getCleanQueryString()}`);
+const exportXlsUrl = computed(() => `/teachers/export/excle?${getCleanQueryString()}`);
+const exportCsvUrl = computed(() => `/teachers/export/csv?${getCleanQueryString()}`);
 </script>

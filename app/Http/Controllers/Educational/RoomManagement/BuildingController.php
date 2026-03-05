@@ -3,8 +3,7 @@
 namespace App\Http\Controllers\Educational\RoomManagement;
 
 use App\Http\Controllers\Controller;
-use App\Models\Educational\RoomManagement\Building;
-use App\Models\Educational\RoomManagement\Floor;
+use App\Models\Educational\RoomManagement\{Building,Floor};
 use App\Models\Educational\School;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;

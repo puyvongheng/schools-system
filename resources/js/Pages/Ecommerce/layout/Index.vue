@@ -31,30 +31,34 @@
 </script>
 
 <template>
-  <div class="app-layout-container" :class="{ 'dark-mode': isDarkMode }">
-    <a-layout>
-      <a-layout class="bg-transparent">
-        <a-layout-content class="main-content-wrapper">
+      <a-layout class="app-layout-container">
+        
           <div class="content-body custom-scrollbar" :style="{ paddingBottom: isMobile && props.showBottomNav ? '80px' : '0' }">
             <slot />
+
+
+
           </div>
-        </a-layout-content>
       </a-layout>
-    </a-layout>
 
     <!-- Mobile Bottom Nav -->
     <Nav_buttom v-if="isMobile && props.showBottomNav" style="z-index: 2000;" />
-  </div>
 </template>
 
 <style scoped>
+
+
+/* --- 1. Global Animated Background --- */
   .app-layout-container {
-    background-color: v-bind("token.colorBgContainer") !important;
+   background-color: v-bind("token.colorBgContainer") !important;
+   color: v-bind('token.colorText') !important;
     min-height: 100vh;
+    background-size: 400% 400%;
     display: flex;
     flex-direction: column;
     overflow: hidden;
   }
+
   .main-content-wrapper {
     height: 100vh;
     overflow: hidden;

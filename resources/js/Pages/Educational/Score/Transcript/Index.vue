@@ -1,14 +1,24 @@
 <template>
-    <AuthenticatedLayout>
+    <AuthenticatedLayout :header-title="$t('ចំណាត់ថ្នាក់និស្សិត (Student Ranking)')">
 
                 <!-- 1. HEADER -->
-                <div class="header-section">
-                    <a-typography-title :level="2" class="page-title">
-                        🏆 ចំណាត់ថ្នាក់និស្សិត (Student Ranking)
-                    </a-typography-title>
-                    <p class="text-gray-500">
-                        Filter students by Year, Major, or Term to view GPA rankings.
-                    </p>
+                <div class="header-section mb-4 flex justify-between items-center bg-white p-4 rounded-lg shadow-sm">
+                    <div>
+                        <a-typography-title :level="3" class="m-0 font-moul" style="color: #1890ff;">
+                            ចំណាត់ថ្នាក់និស្សិត
+                        </a-typography-title>
+                        <p class="text-gray-500 m-0 mt-1">
+                            ពិនិត្យមើលចំណាត់ថ្នាក់ និងព្រឹត្តិបត្រពិន្ទុរបស់សិស្ស
+                        </p>
+                    </div>
+                    <div>
+                        <Link :href="route('educational.scores.dashboard')">
+                            <a-button type="primary">
+                                <template #icon><DashboardOutlined /></template>
+                                មឺនុយមេ (Score Dashboard)
+                            </a-button>
+                        </Link>
+                    </div>
                 </div>
 
 
@@ -263,8 +273,10 @@
         FilterOutlined,
         FileSearchOutlined,
         ManOutlined,
-        WomanOutlined
+        WomanOutlined,
+        DashboardOutlined
     } from '@ant-design/icons-vue';
+    import { Link } from '@inertiajs/vue3';
 
     const props = defineProps({
         students: Array,

@@ -4,8 +4,7 @@ namespace App\Http\Controllers\Permissions;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use Spatie\Permission\Models\Role;
-use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\{Role,Permission};
 use Inertia\Inertia;
 use Illuminate\Validation\Rule;
 

@@ -16,6 +16,10 @@ class Faculty extends Model
         'name',
     ];
 
+    protected $casts = [
+        'name' => 'string',
+    ];
+
     public function departments()
     {
         return $this->hasMany(Department::class);

@@ -8,67 +8,61 @@
                     </a-typography-title>
 
 
-                            <a-form-item label="វេនសិក្សា (Shift)" required name="shift_id">
-                                <a-select v-model:value="form.shift_id"  placeholder="ជ្រើសរើសវេនសិក្សា" allow-clear
+                            <a-form-item label="ជ្រើសរើសវេនសិក្សា (Shift)" name="shift_id">
+                                <a-select v-model:value="form.shift_id"  placeholder="ជ្រើសរើសវេនសិក្សា (បើចង់ប្ដូរពីកម្មវិធី)" allow-clear
                                     style="width: 100%">
                                     <a-select-option v-for="shift in shifts" :key="shift.id" :value="shift.id">
-                                        {{ shift.name_kh }}
+                                        {{ shift.name }}
                                     </a-select-option>
                                 </a-select>
                             </a-form-item>
 
 
 
-                      <a-form-item label="ជ្រើសរើសតម្លៃសិក្សា (Major Pricing)" required>
-                        <a-select v-model:value="form.major_pricing_id" show-search  allowClear :loading="loadingPricings"
-                        placeholder="ស្វែងរកតាម ឆ្នាំសិក្សា / ជំនាញ..." @change="onSelectPricing"
-                        option-filter-prop="label" class="pricing-select" :listHeight="350">
+                            <!-- <pre>{{ curriculums }}</pre> -->
+
+                      <a-form-item label="ជ្រើសរើសកម្មវិធីសិក្សា (Curriculum)" required>
+                        <a-select v-model:value="form.curriculum_id" show-search  allowClear :loading="loadingCurriculums"
+                        placeholder="ស្វែងរកតាម កម្មវិធីសិក្សា / ជំនាញ..." @change="onSelectCurriculum"
+                        option-filter-prop="label" class="curriculum-select" :listHeight="350">
                         
-                        <a-select-option v-for="p in pricings" :key="p.id" :value="p.id"
-                            :label="`${p.academic_year?.name} - ${p.major_degree_level?.major?.name}`">
+                        <a-select-option v-for="c in curriculums" :key="c.id" :value="c.id"
+                            :label="`${c.academic_year?.name} - ${c.name} - ${c.major_degree_level?.major?.name}`">
                             <a-row :gutter="[8, 4]" align="middle">
 
                                 <a-col :span="24">
                                     <a-space>
-                                        <a-typography-text strong>
-                                            {{ p.major_degree_level?.major?.name }}
-                                        </a-typography-text>
-                                        <a-tag :color="getDegreeColor(p.major_degree_level?.degree_level?.name)">
-                                            {{ p.major_degree_level?.degree_level?.name }}
-                                        </a-tag>
+                                        
+                           ជំនាញ: {{ c.major_degree_level?.major?.name }}
+                           កម្រិត: {{ c.major_degree_level?.degree_level?.name }}
+                        វេនសិក្សា:    {{ c.study_shift?.name }}
+                           
+                           
+
+
+                                  
                                     </a-space>
                                 </a-col>
 
                                 <a-col :span="24">
                                     <a-space direction="vertical" :size="0">
                                         <a-typography-text type="secondary">
-                                            ឆ្នាំសិក្សា: {{ p.academic_year?.name }}
-                                        </a-typography-text>
-                                        <a-typography-text type="secondary" style="font-size: 12px;">
-                                            ({{ formatDate(p.academic_year?.start_date) }} - {{
-                                            formatDate(p.academic_year?.end_date) }})
+                                            ឆ្នាំសិក្សា: {{ c.academic_year?.name  || '......'}}
+                                            ឆមាស: {{ c.semester?.name || '......'}}
+                                            ឆ្នាំទី: {{ 
+   
+      c.year_level || '......'
+    }}
+                                            ជំនាន:  {{c.generation?.name || '......'}}
                                         </a-typography-text>
                                     </a-space>
                                 </a-col>
 
                                 <a-col :span="24" style="margin-top: 4px;">
                                     <a-space align="center">
-
-                                        <template v-if="Number(p.discount_value) > 0">
-                                            <a-typography-text delete type="secondary">
-                                                {{ formatCurrency(p.tuition_fee) }}
-                                            </a-typography-text>
-
-                                            <a-tag color="error">
-                                                {{ p.discount_type === 'percent' ? `-${Number(p.discount_value)}%` :
-                                                `-${formatCurrency(p.discount_value)}` }}
-                                            </a-tag>
-                                        </template>
-
                                         <a-typography-text type="success" strong>
-                                            {{ formatCurrency(calculateFinalPrice(p)) }}
+                                            {{ formatCurrency(c.price) }}
                                         </a-typography-text>
-
                                     </a-space>
                                 </a-col>
 
@@ -78,7 +72,7 @@
                 </a-form-item>
 
                             <transition name="fade">
-                                <a-card v-if="selectedPricing" size="small"
+                                <a-card v-if="selectedCurriculum" size="small"
                                     class="bg-blue-50 border-blue-100 mt-4 rounded-lg">
                                     <template #title>
                                         <span class="text-blue-700"><i
@@ -86,24 +80,48 @@
                                     </template>
 
                                     <a-descriptions :column="1" size="small">
-                                        <a-descriptions-item label="សាកលវិទ្យាល័យ">
-                                            {{ selectedPricing.major_degree_level?.major?.department?.faculty?.name }}
-                                        </a-descriptions-item>
+                 
                                         <a-descriptions-item label="ជំនាញ">
-                                            <span class="font-semibold">{{
-                                                selectedPricing.major_degree_level?.major?.name }}</span>
+                                        {{ selectedCurriculum.major_degree_level?.major?.name || '......' }}
                                         </a-descriptions-item>
                                         <a-descriptions-item label="កម្រិត">
                                             <a-tag
-                                                :color="getDegreeColor(selectedPricing.major_degree_level?.degree_level?.name)">
-                                                {{ selectedPricing.major_degree_level?.degree_level?.name }}
+                                                :color="getDegreeColor(selectedCurriculum.major_degree_level?.degree_level?.name)">
+                                                {{ selectedCurriculum.major_degree_level?.degree_level?.name || '......' }}
                                             </a-tag>
                                         </a-descriptions-item>
+                                        <a-descriptions-item label="ជំនាន">
+                                            {{ selectedCurriculum.generation?.name || '......' }}
+                                        </a-descriptions-item>
+
+                                        <a-descriptions-item label="តម្លៃ">
+                                            {{ formatCurrency(selectedCurriculum.price) }}
+                                        </a-descriptions-item>
+                                        <a-descriptions-item label="ក្រុម">
+                                            {{ selectedCurriculum.group || '......' }}
+                                        </a-descriptions-item>
+                                        <a-descriptions-item label="ឆ្នាំទឹកប្រាក់">
+                                            {{ selectedCurriculum.year_level || '......' }}
+                                            
+                                     {{ 
+                                        selectedCurriculum.year_level === 1 ? 'I' :
+                                        selectedCurriculum.year_level === 2 ? 'II' :
+                                        selectedCurriculum.year_level === 3 ? 'III' :
+                                        selectedCurriculum.year_level === 4 ? 'IV' :
+                                        selectedCurriculum.year_level || '......'
+                                        }}
+
+                                        </a-descriptions-item>
+
+
 
 
                                         <a-descriptions-item label="វេនសិក្សា">
                                             <span v-if="form.shift_id" class="font-bold text-purple-600">
-                                                {{shifts.find(s => s.id === form.shift_id)?.name_kh}}
+                                                {{shifts.find(s => s.id === form.shift_id)?.name}}
+                                            </span>
+                                            <span v-else-if="selectedCurriculum.study_shift" class="font-bold text-purple-600">
+                                                {{selectedCurriculum.study_shift?.name}} (មកពីកម្មវិធី)
                                             </span>
                                             <span v-else class="text-gray-400 text-xs">-</span>
                                         </a-descriptions-item>
@@ -121,15 +139,9 @@
 
                           <a-typography-text>
                                 តម្លៃសិក្សា:
-                                {{ formatCurrency(selectedPricing?.tuition_fee) }}
+                                {{ formatCurrency(selectedCurriculum?.price) }}
 
                           </a-typography-text>
-
-                          <a-typography-text v-if="selectedPricing?.discount_type === 'percent'">
-                                បញ្ចុះតម្លៃ:
-                                ({{ selectedPricing?.discount_value }}%)
-                               -{{ formatCurrency(calculatedDiscount) }}
-                            </a-typography-text>
 
 
     
@@ -186,24 +198,18 @@
 
     // --- State ---
     const studentId = ref(props.id);
-    const pricings = ref([]);
+    const curriculums = ref([]);
     const shifts = ref([]);
-    const selectedPricing = ref(null);
+    const selectedCurriculum = ref(null);
     const loading = ref(false);
-    const loadingPricings = ref(false);
+    const loadingCurriculums = ref(false);
     const result = ref(null);
     const showResultModal = ref(false);
 
     const form = ref({
         student_id: studentId.value,
-        major_pricing_id: null,
-        major_degree_level_id: null,
-
-        academic_year_id: null,
-        major_id: null,
-        shift_id: null, // Fixed: removed 's'
-        year_level: null,
-        tuition_fee: 0,
+        curriculum_id: null,
+        shift_id: null,
         amount_due: 0,
         amount_paid: 0,
         payment_method_id: null,
@@ -224,24 +230,16 @@
         return colors[name] || 'default';
     };
 
-    const calculateFinalPrice = (pricing) => {
-        if (!pricing) return 0;
-        const fee = Number(pricing.tuition_fee || 0);
-        const discountVal = Number(pricing.discount_value || 0);
-        if (discountVal <= 0) return fee;
-        return pricing.discount_type === 'percent' ? fee - (fee * discountVal / 100) : fee - discountVal;
+    const calculateFinalPrice = (curriculum) => {
+        if (!curriculum) return 0;
+        return Number(curriculum.price || 0);
     };
 
     // --- Computed ---
-    const calculatedDiscount = computed(() => {
-        if (!selectedPricing.value) return 0;
-        const price = Number(selectedPricing.value.tuition_fee || 0);
-        return price - calculateFinalPrice(selectedPricing.value);
-    });
 
     const calculatedGrandTotal = computed(() => {
-        if (!selectedPricing.value) return 0;
-        return calculateFinalPrice(selectedPricing.value);
+        if (!selectedCurriculum.value) return 0;
+        return calculateFinalPrice(selectedCurriculum.value);
     });
 
     const remainingAmount = computed(() => {
@@ -250,44 +248,41 @@
     });
 
     // --- Actions ---
-    async function loadPricings() {
-        loadingPricings.value = true;
+    async function loadCurriculums() {
+        loadingCurriculums.value = true;
         try {
-            const { data } = await axios.get('/major-pricings/latest-active');
-            pricings.value = data.data || [];
+            const { data } = await axios.get('/educational/curriculums/json');
+            // Filter only active
+            curriculums.value = data.curriculums.filter(c => c.is_active) || [];
             shifts.value = data.shifts || [];
         } catch (e) {
             console.error(e);
-            message.error('មិនអាចទាញទិន្នន័យតម្លៃសិក្សាបានទេ');
+            message.error('មិនអាចទាញទិន្នន័យកម្មវិធីសិក្សាបានទេ');
         } finally {
-            loadingPricings.value = false;
+            loadingCurriculums.value = false;
         }
     }
 
-    function onSelectPricing(id) {
-        const pricing = pricings.value.find(p => p.id === id);
-        selectedPricing.value = pricing;
+    function onSelectCurriculum(id) {
+        const curriculum = curriculums.value.find(p => p.id === id);
+        selectedCurriculum.value = curriculum;
 
-        if (pricing) {
-            form.value.major_pricing_id = pricing.id;
-            form.value.academic_year_id = pricing.academic_year_id;
-            form.value.major_id = pricing.major_degree_level?.major_id;
-            form.value.major_degree_level_id = pricing.major_degree_level_id;
+        if (curriculum) {
+            form.value.curriculum_id = curriculum.id;
+            // auto select shift if the curriculum has one
+            if (curriculum.shift_id) {
+                form.value.shift_id = curriculum.shift_id;
+            }
 
-            form.value.tuition_fee = Number(pricing.tuition_fee);
-
-
-            // amount_due
             // Auto Calculate Amount Due
-            form.value.amount_due = calculateFinalPrice(pricing);
+            form.value.amount_due = calculateFinalPrice(curriculum);
             form.value.amount_paid = 0;
         }
     }
 
     async function submitAll() {
         if (!form.value.student_id) return message.warning('សូមបញ្ចូលលេខសម្គាល់សិស្ស');
-        if (!form.value.major_pricing_id) return message.warning('សូមជ្រើសរើសតម្លៃសិក្សា');
-        if (!form.value.shift_id) return message.warning('សូមជ្រើសរើសវេនសិក្សា');
+        if (!form.value.curriculum_id) return message.warning('សូមជ្រើសរើសកម្មវិធីសិក្សា');
 
         loading.value = true;
         try {
@@ -311,33 +306,27 @@
     function resetForm() {
         showResultModal.value = false;
         result.value = null;
-        selectedPricing.value = null;
+        selectedCurriculum.value = null;
         form.value = {
             student_id: studentId.value,
-            major_pricing_id: null,
-            academic_year_id: null,
-            major_id: null,
+            curriculum_id: null,
             shift_id: null,
-            year_level: null,
-            student_type: 'normal',
-            tuition_fee: 0,
             amount_due: 0,
             amount_paid: 0,
             payment_method_id: null,
         };
     }
 
-    onMounted(() => loadPricings());
+    onMounted(() => loadCurriculums());
 </script>
 
 <style scoped>
 
     /* ធ្វើឲ្យ Select Dropdown ខ្ពស់ ដើម្បីដាក់ Card បានស្អាត */
-    :deep(.pricing-select .ant-select-selector) {
+    :deep(.curriculum-select .ant-select-selector) {
         height: auto !important;
         height: 24px;
       
     }
 
- 
 </style>

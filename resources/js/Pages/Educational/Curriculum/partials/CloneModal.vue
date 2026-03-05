@@ -29,6 +29,14 @@
                     </a-form-item>
                 </a-col>
 
+                <a-col :xs="24" :sm="24">
+                    <a-form-item label="ជំនាន់">
+                        <a-select v-model:value="cloneModal.form.generation_id" placeholder="ជ្រើរសើស" allow-clear style="width:100%">
+                            <a-select-option v-for="ay in academicYears" :key="ay.id" :value="ay.id">{{ ay.generations }}</a-select-option>
+                        </a-select>
+                    </a-form-item>
+                </a-col>
+
                 <a-col :xs="24" :sm="12">
                     <a-form-item label="ឆមាស">
                         <a-select v-model:value="cloneModal.form.semester_id" placeholder="ជ្រើរសើស" allow-clear style="width:100%">
@@ -42,6 +50,24 @@
                         <a-select v-model:value="cloneModal.form.shift_id" placeholder="ជ្រើរសើស" allow-clear style="width:100%">
                             <a-select-option v-for="s in studyShifts" :key="s.id" :value="s.id">{{ s.name }}</a-select-option>
                         </a-select>
+                    </a-form-item>
+                </a-col>
+
+                <a-col :xs="24" :sm="12">
+                    <a-form-item label="ក្រុម">
+                        <a-input v-model:value="cloneModal.form.group" placeholder="បញ្ជូលក្រុម" />
+                    </a-form-item>
+                </a-col>
+
+                <a-col :xs="24" :sm="6">
+                    <a-form-item label="សិស្សអតិបរមា">
+                        <a-input-number v-model:value="cloneModal.form.max_students" :min="1" style="width:100%" placeholder="ឧ. 30" />
+                    </a-form-item>
+                </a-col>
+
+                <a-col :xs="24" :sm="6">
+                    <a-form-item label="តម្លៃ">
+                        <a-input-number v-model:value="cloneModal.form.price" :min="0" :step="0.01" style="width:100%" placeholder="ឧ. 500" />
                     </a-form-item>
                 </a-col>
 

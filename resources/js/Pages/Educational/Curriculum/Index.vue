@@ -6,11 +6,11 @@
             <!-- ─── Sidebar: Major Selection ─────────────────────────── -->
             <a-col :xs="24" :lg="7" :xl="6">
                 <a-flex vertical>
-                    <a-card-meta title="ជំនាញសិក្សា">
+                    <!-- <a-card-meta title="ជំនាញសិក្សា">
                         <template #description>
                             <span>ជ្រើសរើសដើម្បីរៀបចំ</span>
                         </template>
-                    </a-card-meta>
+                    </a-card-meta> -->
 
                     <a-input v-model:value="majorSearch" placeholder="ស្វែងរកជំនាញ..." size="large" class="my-2">
                         <template #prefix><SearchOutlined /></template>
@@ -19,8 +19,7 @@
                     <!-- "Show All" button -->
                     <a-card
                         :hoverable="true"
-                        style="width:100%; cursor:pointer; margin-bottom:6px;"
-                        :style="{ border: !selectedMajorId ? '2px solid #4dc2ca' : '1px solid #f0f0f0' }"
+                        :style="{ border: !selectedMajorId ? '1px solid #4dc2ca' : '1px solid #f0f0f0' }"
                         @click="selectMajor(null)"
                     >
                         <a-card-meta>
@@ -29,7 +28,7 @@
                             <template #description>
                                 <a-badge :count="curriculums.length" :overflow-count="999"
                                     :number-style="{ backgroundColor: '#4dc2ca' }" />
-                                <span style="margin-left:6px; font-size:11px; color:#999">ប្លុកសរុប</span>
+                                <span style="margin-left:6px;">ប្លុកសរុប</span>
                             </template>
                         </a-card-meta>
                     </a-card>
@@ -99,6 +98,38 @@
                         </template>
                         <template #extra>
                             <a-space>
+                                <a-dropdown>
+                                    <template #overlay>
+                                        <a-menu>
+                                            <a-menu-item key="pdf_current" @click="exportToPDF('current')">
+                                                <FilePdfOutlined /> របាយការណ៍បច្ចុប្បន្ន (PDF)
+                                            </a-menu-item>
+                                            <a-menu-item key="pdf_major" @click="exportToPDF('major')">
+                                                <FilePdfOutlined /> តាមជំនាញ (PDF)
+                                            </a-menu-item>
+                                            <a-menu-item key="pdf_year" @click="exportToPDF('year')">
+                                                <FilePdfOutlined /> តាមឆ្នាំសិក្សា (PDF)
+                                            </a-menu-item>
+                                            <a-menu-item key="pdf_analytics" @click="exportToPDF('analytics')">
+                                                <PieChartOutlined /> ស្ថិតិ និងការវិភាគ (PDF)
+                                            </a-menu-item>
+                                            <a-menu-item key="zip_years" @click="exportToZIP">
+                                                <FileZipOutlined /> ចងក្រងជា ZIP តាមឆ្នាំ (តម្រូវការ Zip Ext)
+                                            </a-menu-item>
+                                            <a-menu-item key="pdf_all_years" @click="exportToPDF('year')">
+                                                <FilePdfOutlined /> ឆ្នាំសិក្សាទាំងអស់ (PDF តែមួយ)
+                                            </a-menu-item>
+                                            <a-divider />
+                                            <a-menu-item key="excel_current" @click="exportToExcel">
+                                                <FileExcelOutlined /> បញ្ជីសរុប (Excel)
+                                            </a-menu-item>
+                                        </a-menu>
+                                    </template>
+                                    <a-button>
+                                        <template #icon><PrinterOutlined /></template> របាយការណ៍ <DownOutlined />
+                                    </a-button>
+                                </a-dropdown>
+
                                 <a-button @click="openBulkModal" :disabled="!selectedMajorId">
                                     <template #icon><AppstoreAddOutlined /></template> Bulk Insert
                                 </a-button>
@@ -129,40 +160,55 @@
                             <a-col :xs="24" :sm="12" :md="6" :lg="4">
                                 <a-form-item label="ឆ្នាំសិក្សា">
                                     <a-select v-model:value="filterForm.academic_year_id" placeholder="ជ្រើរសើស" allow-clear @change="applyFilters" style="width:100%">
-                                        <a-select-option v-for="ay in academicYears" :key="ay.id" :value="ay.id">{{ ay.name }}</a-select-option>
+                                        <a-select-option v-for="ay in academicYears" :key="ay.id" :value="ay.id">{{ ay.name }} -{{ ay.generations }}</a-select-option>
                                     </a-select>
                                 </a-form-item>
                             </a-col>
-                            <a-col :xs="24" :sm="12" :md="6" :lg="4">
+
+                            <a-col :xs="24" :sm="12" :md="6" :lg="2">
                                 <a-form-item label="ឆមាស">
                                     <a-select v-model:value="filterForm.semester_id" placeholder="ជ្រើរសើស" allow-clear @change="applyFilters" style="width:100%">
                                         <a-select-option v-for="sem in semesters" :key="sem.id" :value="sem.id">{{ sem.name }}</a-select-option>
                                     </a-select>
                                 </a-form-item>
                             </a-col>
-                            <a-col :xs="24" :sm="12" :md="6" :lg="4">
+
+                            <a-col :xs="24" :sm="12" :md="6" :lg="2">
+                                <a-form-item label="ជំនាន់">
+                                    <a-select v-model:value="filterForm.generation_id" placeholder="ជ្រើរសើស" allow-clear @change="applyFilters" style="width:100%">
+                                        <a-select-option v-for="ay in academicYears" :key="ay.id" :value="ay.id">{{ ay.generations }}</a-select-option>
+                                    </a-select>
+                                </a-form-item>
+
+                            </a-col>
+                       
+                            <a-col :xs="24" :sm="12" :md="6" :lg="3">
                                 <a-form-item label="វេនសិក្សា">
                                     <a-select v-model:value="filterForm.shift_id" placeholder="ជ្រើរសើស" allow-clear @change="applyFilters" style="width:100%">
                                         <a-select-option v-for="sh in studyShifts" :key="sh.id" :value="sh.id">{{ sh.name }}</a-select-option>
                                     </a-select>
                                 </a-form-item>
                             </a-col>
-                            <a-col :xs="24" :sm="12" :md="4" :lg="3">
+                            <a-col :xs="24" :sm="12" :md="4" :lg="2">
                                 <a-form-item label="ឆ្នាំ">
                                     <a-select v-model:value="filterForm.year_level" placeholder="ឆ្នាំ" allow-clear @change="applyFilters" style="width:100%">
                                         <a-select-option :value="1">ឆ្នាំ១</a-select-option>
                                         <a-select-option :value="2">ឆ្នាំ២</a-select-option>
                                         <a-select-option :value="3">ឆ្នាំ៣</a-select-option>
                                         <a-select-option :value="4">ឆ្នាំ៤</a-select-option>
-                                        <a-select-option :value="5">ឆ្នាំ៥</a-select-option>
                                     </a-select>
                                 </a-form-item>
                             </a-col>
-                            <a-col :xs="24" :sm="12" :md="4" :lg="3">
+                            <a-col :xs="24" :sm="12" :md="4" :lg="2">
                                 <a-form-item label=" ">
                                     <a-button @click="resetFilters">
                                         <template #icon><CloseCircleOutlined /></template> Reset
                                     </a-button>
+                                </a-form-item>
+                            </a-col>
+                            <a-col :xs="24" :sm="12" :md="6" :lg="3">
+                                <a-form-item label="បង្ហាញមុខវិជ្ជា">
+                                    <a-switch v-model:checked="showSubjects" checked-children="បង្ហាញ" un-checked-children="លាក់" />
                                 </a-form-item>
                             </a-col>
                         </a-row>
@@ -182,6 +228,14 @@
                             :customCell="cellProps('academic_year_id')">
                             <template #default="{ record }">
                                 <a-tag color="purple">{{ record.academic_year?.name || 'N/A' }}</a-tag>
+                            </template>
+                        </a-table-column>
+
+                        <!-- 1b. ជំនាន់ -->
+                        <a-table-column key="generation" title="ជំនាន់"
+                            :customCell="cellProps('generation_id')">
+                            <template #default="{ record }">
+                                <a-tag color="orange">{{ record.generation?.generations || 'N/A' }}</a-tag>
                             </template>
                         </a-table-column>
 
@@ -232,8 +286,25 @@
                             </template>
                         </a-table-column>
 
+                        <!-- 6. ក្រុម -->
+                        <a-table-column key="group" title="ក្រុម">
+                            <template #default="{ record }">
+                                <span>{{ record.group || 'N/A' }}</span>
+                            </template>
+                        </a-table-column>
+
+                        <!-- 7. អតិបរមា និង តម្លៃ -->
+                        <a-table-column key="details" title="អតិបរមា / តម្លៃ">
+                            <template #default="{ record }">
+                                <div style="font-size: 11px;">
+                                    <div>អតិបរមា: <a-tag>{{ record.max_students || 'N/A' }}</a-tag></div>
+                                    <div style="margin-top: 4px;">តម្លៃ: <a-tag color="gold">{{ record.price ? '$' + record.price : 'N/A' }}</a-tag></div>
+                                </div>
+                            </template>
+                        </a-table-column>
+
                         <!-- Subjects column -->
-                        <a-table-column key="subjects" title="មុខវិជ្ជា" :width="'38%'">
+                        <a-table-column v-if="showSubjects" key="subjects" title="មុខវិជ្ជា" :width="'38%'">
                             <template #default="{ record }">
                                 <a-list size="small" :data-source="record.subjects || []" bordered>
                                     <template #renderItem="{ item }">
@@ -270,16 +341,21 @@
                                 <a-popover trigger="click" placement="bottomRight">
                                     <template #content>
                                         <div style="display:flex; flex-direction:column; gap:4px; min-width: 160px;">
-                                            <Link :href="`/timetables?academic_years_id=${record.academic_year_id}&semester_id=${record.semester_id}&major_degree_level_id=${record.major_degree_level_id}&shift_id=${record.shift_id}&year_level=${record.year_level}`">
+                                            <Link :href="route('educational.curriculums.show', record.id)">
+                                                <a-button type="text" size="small" block style="text-align: left;">
+                                                    <template #icon><EyeOutlined /></template> មើលលម្អិត
+                                                </a-button>
+                                            </Link>
+                                            <Link :href="`/timetables?academic_years_id=${record.academic_year_id}&generation_id=${record.generation_id}&semester_id=${record.semester_id}&major_degree_level_id=${record.major_degree_level_id}&shift_id=${record.shift_id}&year_level=${record.year_level}`">
                                                 <a-button type="text" size="small" block style="text-align: left;">ការវិភាគ</a-button>
                                             </Link>
-                                            <Link :href="`/students?academic_year_id=${record.academic_year_id}&semesters_id=${record.semester_id}&major_degree_level_id=${record.major_degree_level_id}&shifts_id=${record.shift_id}&year_level=${record.year_level}`">
+                                            <Link :href="`/students?academic_year_id=${record.academic_year_id}&generation_id=${record.generation_id}&semesters_id=${record.semester_id}&major_degree_level_id=${record.major_degree_level_id}&shifts_id=${record.shift_id}&year_level=${record.year_level}`">
                                                 <a-button type="text" size="small" block style="text-align: left;">សិស្ស</a-button>
                                             </Link>
-                                            <Link :href="`/educational/attendance?academic_year_id=${record.academic_year_id}`">
+                                            <Link :href="`/educational/attendance?academic_year_id=${record.academic_year_id}&generation_id=${record.generation_id}&semester_id=${record.semester_id}&shift_id=${record.shift_id}&major_degree_level_id=${record.major_degree_level_id}&year_level=${record.year_level}`">
                                                 <a-button type="text" size="small" block style="text-align: left;">អវត្តមាន</a-button>
                                             </Link>
-                                            <Link :href="`/educational/scores?academic_year_id=${record.academic_year_id}`">
+                                            <Link :href="`/educational/scores?academic_year_id=${record.academic_year_id}&generation_id=${record.generation_id}&semester_id=${record.semester_id}&shift_id=${record.shift_id}&major_degree_level_id=${record.major_degree_level_id}&year_level=${record.year_level}`">
                                                 <a-button type="text" size="small" block style="text-align: left;">ពិន្ទុ</a-button>
                                             </Link>
 
@@ -339,6 +415,7 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+const showSubjects = ref(true)
 import { Link } from '@inertiajs/vue3'
 import { message } from 'ant-design-vue'
 import dayjs from 'dayjs'
@@ -358,7 +435,34 @@ import {
     PlusOutlined, SearchOutlined, ApartmentOutlined,
     PlusCircleOutlined, CloseCircleOutlined, UnorderedListOutlined,
     CopyOutlined, AppstoreAddOutlined, DownOutlined,
+    FilePdfOutlined, FileExcelOutlined, EyeOutlined, PrinterOutlined,
+    PieChartOutlined, FileZipOutlined,
 } from '@ant-design/icons-vue'
+
+const exportToZIP = () => {
+    const params = new URLSearchParams({
+        ...filterForm,
+        major_id: props.selectedMajorId || '',
+    }).toString()
+    window.location.href = route('educational.curriculums.zip') + '?' + params
+}
+
+const exportToPDF = (type = 'current') => {
+    const params = new URLSearchParams({
+        ...filterForm,
+        major_id: props.selectedMajorId || '',
+        report_type: type,
+    }).toString()
+    window.open(route('educational.curriculums.pdf') + '?' + params, '_blank')
+}
+
+const exportToExcel = () => {
+    const params = new URLSearchParams({
+        ...filterForm,
+        major_id: props.selectedMajorId || '',
+    }).toString()
+    window.location.href = route('educational.curriculums.excel') + '?' + params
+}
 
 import {
     setProps,
@@ -408,7 +512,7 @@ const selectedMajor = computed(() => props.majors.find(m => m.id === props.selec
 
 // ─── Grouped table: sort + rowSpan ────────────────────────────
 // The 5 nesting keys in order: outer → inner
-const GROUP_KEYS = ['academic_year_id', 'semester_id', 'year_level', 'major_degree_level_id', 'shift_id']
+const GROUP_KEYS = ['academic_year_id', 'generation_id', 'semester_id', 'year_level', 'major_degree_level_id', 'shift_id']
 
 // Sort curricula by the group keys so equal values are adjacent
 const sortedCurriculums = computed(() => {

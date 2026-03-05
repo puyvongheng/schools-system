@@ -15,6 +15,12 @@ class DegreeLevel extends Model
         'duration_years'
     ];
 
+    protected $casts = [
+        'code' => 'string',
+        'name' => 'string',
+        'duration_years' => 'integer',
+    ];
+
     public function majors()
     {
         return $this->belongsToMany(Major::class, 'major_degree_levels')->withPivot(['tuition_fee', 'duration_years', 'is_active'])->withTimestamps();

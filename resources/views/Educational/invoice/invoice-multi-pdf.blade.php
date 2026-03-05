@@ -100,9 +100,9 @@
                 </tr>
                 <tr style="margin-top: 5px;">
                     <td colspan="2">
-                        កម្រិតសិក្សា៖ <span class="dotted-underline">{{ $payments->first()->register->majorPricing->majorDegreeLevel->degreeLevel->name ?? '........' }}</span>
-                        ជំនាញ៖ <span class="dotted-underline">{{ $payments->first()->register->majorPricing->majorDegreeLevel->major->name ?? '........' }}</span>
-                        ឆ្នាំសិក្សា៖ <span class="dotted-underline">{{ $payments->first()->register->majorPricing->academicYear->name ?? '........' }}</span>
+                        កម្រិតសិក្សា៖ <span class="dotted-underline">{{ $payments->first()->enrollment?->curriculum?->majorDegreeLevel?->degreeLevel?->name ?? '........' }}</span>
+                        ជំនាញ៖ <span class="dotted-underline">{{ $payments->first()->enrollment?->curriculum?->majorDegreeLevel?->major?->name ?? '........' }}</span>
+                        ឆ្នាំសិក្សា៖ <span class="dotted-underline">{{ $payments->first()->enrollment?->curriculum?->academicYear?->name ?? '........' }}</span>
                     </td>
                 </tr>
             </table>

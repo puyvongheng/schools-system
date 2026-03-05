@@ -13,7 +13,7 @@
             </section>
 
             <!-- Quick Access / Features -->
-            <section class="features-section" data-aos="fade-up">
+            <section class="features-section" >
                 <div class="content-limit">
                     <a-row :gutter="[32, 32]">
                         <a-col :xs="24" :md="8">
@@ -47,7 +47,7 @@
             <!-- News & Updates Section -->
             <section class="news-section">
                 <div class="content-limit">
-                    <div class="section-header" data-aos="fade-right">
+                    <div class="section-header" >
                         <div class="header-text">
                             <div class="pre-title" :style="{ color: token.colorPrimary }">ព័ត៌មាន និងព្រឹត្តិការណ៍</div>
                             <h2 :style="{ color: token.colorTextHeading }">បច្ចុប្បន្នភាពចុងក្រោយ</h2>
@@ -58,7 +58,7 @@
                     </div>
 
                     <a-row :gutter="[32, 32]" v-if="posts && posts.length">
-                        <a-col v-for="(post, index) in posts" :key="post.id" :xs="24" :sm="12" :lg="8" data-aos="fade-up" :data-aos-delay="index * 100">
+                        <a-col v-for="(post, index) in posts" :key="post.id" :xs="24" :sm="12" :lg="8">
                             <div class="modern-news-card" @click="goToPost(post.slug)" :style="{ background: token.colorBgContainer, borderColor: token.colorBorderSecondary }">
                                 <div class="card-media">
                                     <div class="media-overlay"></div>
@@ -85,7 +85,7 @@
                         </a-col>
                     </a-row>
 
-                    <div v-else class="empty-news-state" data-aos="zoom-in" :style="{ background: token.colorBgContainer, borderColor: token.colorBorderSecondary }">
+                    <div v-else class="empty-news-state"  :style="{ background: token.colorBgContainer, borderColor: token.colorBorderSecondary }">
                         <a-empty description="មិនទាន់មានព័ត៌មានថ្មីៗនៅឡើយទេ" />
                     </div>
                 </div>
@@ -113,8 +113,7 @@ import {
     BulbOutlined, 
     TeamOutlined 
 } from '@ant-design/icons-vue'
-import AOS from 'aos'
-import 'aos/dist/aos.css'
+
 import { theme } from 'ant-design-vue'
 import { isDarkMode } from '@/theme/store/theme'
 
@@ -126,11 +125,6 @@ defineProps({
 })
 
 onMounted(() => {
-    AOS.init({
-        duration: 1000,
-        once: true,
-        easing: 'ease-out-quad'
-    })
 })
 
 const goToPost = (slug) => {
@@ -151,7 +145,7 @@ const goToPost = (slug) => {
 .content-limit {
     max-width: 1400px;
     margin: 0 auto;
-    padding: 0 40px;
+    padding: 0 24px;
 }
 
 /* Background Decorations */
@@ -165,7 +159,7 @@ const goToPost = (slug) => {
 .orb-2 { width: 300px; height: 300px; bottom: 20%; left: -100px; }
 
 /* Sections */
-section { position: relative; z-index: 1; padding: 80px 0; }
+section { position: relative; z-index: 1; padding: 60px 0; }
 .hero-wrapper { padding: 0; }
 
 /* Feature Cards */

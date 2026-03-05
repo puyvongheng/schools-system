@@ -3,12 +3,7 @@
 namespace App\Http\Controllers\Educational\Student;
 
 use App\Http\Controllers\Controller;
-use App\Models\Educational\{
-    AcademicYear,
-    Semester,
-    StudentEnrollment,
-    Student
-};
+use App\Models\Educational\{ AcademicYear,Semester, StudentEnrollment, Student};
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 

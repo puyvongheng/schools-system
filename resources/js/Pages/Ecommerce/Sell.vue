@@ -1,7 +1,5 @@
 <template>
   <!-- <AuthenticatedLayout> -->
-    <div class="app-container">
-      
       <header class="menu-header">
         <div class="header-content">
           <div class="brand">
@@ -150,7 +148,6 @@
         </div>
       </a-drawer>
 
-    </div>
   <!-- </AuthenticatedLayout> -->
 </template>
 
@@ -260,12 +257,7 @@ onUnmounted(() => window.removeEventListener('resize', () => windowWidth.value =
 
 <style scoped>
 
-.app-container {
-  min-height: 100vh;
-  background-color: #f8f9fa;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  padding-bottom: 80px;
-}
+
 
 /* --- Header --- */
 .menu-header {

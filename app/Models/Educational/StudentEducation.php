@@ -17,6 +17,14 @@ class StudentEducation extends Model
         'diploma_grade',
     ];
 
+    protected $casts = [
+        'student_id' => 'integer',
+        'high_school_name' => 'string',
+        'high_school_year' => 'integer',
+        'diploma_no' => 'string',
+        'diploma_grade' => 'string',
+    ];
+
     /**
      * One-to-One (belongs to Student)
      */

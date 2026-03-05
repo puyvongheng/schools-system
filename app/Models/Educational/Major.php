@@ -20,6 +20,12 @@ class Major extends Model
         'duration_years'
     ];
 
+    protected $casts = [
+        'name' => 'string',
+        'department_id' => 'integer',
+        'duration_years' => 'integer',
+    ];
+
     public function department()
     {
         return $this->belongsTo(Department::class);

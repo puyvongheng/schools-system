@@ -1,6 +1,6 @@
 <template>
     <AuthenticatedLayout :showBottomNav="true">
-        <div class="favorites-page-wrapper" :style="{ background: token.colorBgLayout }">
+        <div class="favorites-page-wrapper" >
             <div class="glow-orb orb-1"></div>
             <div class="glow-orb orb-2"></div>
 

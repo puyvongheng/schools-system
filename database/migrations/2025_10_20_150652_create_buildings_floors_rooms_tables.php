@@ -27,7 +27,6 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        if (!Schema::hasTable('rooms')) {
             Schema::create('rooms', function (Blueprint $table) {
                 $table->id();
                 $table->string('name')->comment('ឈ្មោះបន្ទប់');
@@ -40,7 +39,8 @@ return new class extends Migration
                 $table->text('extra')->nullable()->comment('ព័ត៌មានបន្ថែម');
                 $table->timestamps();
             });
-        }
+
+
 
         Schema::create('item_types', function (Blueprint $table) {
             $table->id();
@@ -62,6 +62,7 @@ return new class extends Migration
             $table->text('extra')->nullable()->comment('ព័ត៌មានបន្ថែម'); 
             $table->timestamps();
         });
+        
     }
 
     public function down(): void

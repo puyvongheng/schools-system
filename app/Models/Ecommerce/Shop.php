@@ -5,6 +5,7 @@ namespace App\Models\Ecommerce;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Models\Ecommerce\Products\Product;
 
 
 class Shop extends Model
@@ -19,6 +20,16 @@ class Shop extends Model
         'logo',
         'banner',
         'status'
+    ];
+
+    protected $casts = [
+        'user_id' => 'integer',
+        'name' => 'string',
+        'slug' => 'string',
+        'description' => 'string',
+        'logo' => 'string',
+        'banner' => 'string',
+        'status' => 'boolean',
     ];
 
     public function user()

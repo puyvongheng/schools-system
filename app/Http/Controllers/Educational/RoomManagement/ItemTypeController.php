@@ -3,9 +3,7 @@
 namespace App\Http\Controllers\Educational\RoomManagement;
 
 use App\Http\Controllers\Controller;
-use App\Models\Educational\RoomManagement\ItemType;
-use App\Models\Educational\RoomManagement\Room;
-use App\Models\Educational\RoomManagement\RoomItem;
+use App\Models\Educational\RoomManagement\{ItemType,Room,RoomItem};
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 

@@ -3,11 +3,12 @@ import { ref, reactive, computed } from 'vue';
 import { 
     HistoryOutlined, EyeOutlined, PlusOutlined, 
     UploadOutlined, DeleteOutlined, ThunderboltOutlined,
-    RightOutlined 
+    RightOutlined, ShopOutlined
 } from '@ant-design/icons-vue';
 import { router } from '@inertiajs/vue3';
-import { message, Modal } from 'ant-design-vue';
+import { message, Modal, notification } from 'ant-design-vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import axios from 'axios';
 
 // --- Props ---
 const props = defineProps({
@@ -22,13 +23,25 @@ const props = defineProps({
   ingredients_list: Array
 });
 
-const switchShop = (shopId) => {
-    router.post('/shops/switch', { shop_id: shopId }, {
-        onSuccess: () => {
-            message.success('Shop switched successfully');
-            router.reload();
-        }
-    });
+const switchingShop = ref(false);
+
+const switchShop = async (shopId) => {
+    switchingShop.value = true;
+    try {
+        const res = await axios.post('/shops/switch', { shop_id: shopId });
+        notification.success({
+            message: 'Shop Switched! 🛒',
+            description: res.data?.message || 'Active shop has been changed. Reloading...',
+            duration: 2
+        });
+        setTimeout(() => window.location.reload(), 900);
+    } catch (err) {
+        notification.error({
+            message: 'Switch Failed',
+            description: err.response?.data?.message || 'Could not switch shop. Please try again.',
+        });
+        switchingShop.value = false;
+    }
 };
 
 // --- State ---
@@ -493,11 +506,13 @@ const destroy = (id) => {
                       class="shop-choice-card text-center border-0 shadow-sm rounded-4"
                       @click="switchShop(shop.id)"
                   >
-                      <div class="shop-avatar mx-auto mb-3 border-4 border-white shadow-sm overflow-hidden" style="width: 80px; height: 80px; border-radius: 20px;">
-                          <img :src="shop.logo ? `/storage/${shop.logo}` : '/images/default-shop.png'" class="w-100 h-100 object-fit-cover" />
-                      </div>
-                      <h3 class="fw-bold fs-6 mb-1">{{ shop.name }}</h3>
-                      <a-tag color="blue" size="small">{{ shop.role || 'Owner' }}</a-tag>
+                      <a-spin :spinning="switchingShop" tip="Switching...">
+                          <div class="shop-avatar mx-auto mb-3 border-4 border-white shadow-sm overflow-hidden" style="width: 80px; height: 80px; border-radius: 20px;">
+                              <img :src="shop.logo ? `/storage/${shop.logo}` : '/images/default-shop.png'" class="w-100 h-100 object-fit-cover" />
+                          </div>
+                          <h3 class="fw-bold fs-6 mb-1">{{ shop.name }}</h3>
+                          <a-tag color="blue" size="small">{{ shop.role || 'Owner' }}</a-tag>
+                      </a-spin>
                   </a-card>
               </div>
           </div>

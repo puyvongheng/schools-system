@@ -3,13 +3,9 @@
 namespace App\Http\Controllers\Notifications;
 
 use App\Http\Controllers\Controller;
-use App\Models\Notification;
-use App\Models\UserNotification;
+use App\Models\{Notification,UserNotification};
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Log;
-
+use Illuminate\Support\Facades\{Auth,Cache,Log};
 class NotificationController extends Controller
 {
     /** Cache TTL in seconds (5 minutes). */

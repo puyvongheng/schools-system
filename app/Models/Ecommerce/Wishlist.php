@@ -15,6 +15,11 @@ class Wishlist extends Model
         'product_id',
     ];
 
+    protected $casts = [
+        'user_id' => 'integer',
+        'product_id' => 'integer',
+    ];
+
     /**
      * The user who owns this wishlist item
      */

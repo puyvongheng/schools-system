@@ -268,21 +268,29 @@
 
     const getCleanQueryString = () => {
         const params = new URLSearchParams();
-
-        for (const key in filter.value) {
-            const value = filter.value[key];
+        Object.keys(filter).forEach(key => {
+            const value = filter[key];
             if (value !== null && value !== undefined && value !== '') {
                 params.append(key, value);
             }
-        }
-
+        });
         return params.toString();
     };
 
 
     const pdfUrl = computed(() => {
         const qs = getCleanQueryString();
-        return qs ? `/timetables/pdf?${qs}` : '/timetables/pdf';
+        return `/timetables/export/pdf?${qs}`;
+    });
+
+    const xlsUrl = computed(() => {
+        const qs = getCleanQueryString();
+        return `/timetables/export/excle?${qs}`;
+    });
+
+    const csvUrl = computed(() => {
+        const qs = getCleanQueryString();
+        return `/timetables/export/csv?${qs}`;
     });
 
     const openPdf = () => {
@@ -294,6 +302,7 @@
 
     import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
     import BtnView from '@/Pages/components/buttons/BtnView.vue';
+    import PdfExporter from '@/Pages/components/PdfExporter.vue';
 
     
     
@@ -386,7 +395,7 @@ const selectedNames = computed(() => ({
 
                         <a-col :xs="24" :sm="12" :md="12" :lg="3">
 
-                      <a-form-item label="generations" required name="generation_id">
+                      <a-form-item label="generations"  name="generation_id">
                             <a-select placeholder="academic_years" v-model:value="filter.generation_id" allow-clear
                                >
                                 <a-select-option v-for="a in academic_years" :key="a.id" :value="a.id">
@@ -483,9 +492,19 @@ const selectedNames = computed(() => ({
                         <a-flex wrap="wrap" gap="small">
                     <a-button type="primary"  html-type="submit">Apply</a-button>
                     <a-button @click="resetFilter">Reset</a-button>
-                    <a-button type="primary" @click="openPdf">
-                        📄 Export PDF
-                    </a-button>
+                    <a-space>
+                        <PdfExporter :pdfUrl="pdfUrl">
+                            <template #button-label><span>PDF</span></template>
+                        </PdfExporter>
+
+                        <PdfExporter :pdfUrl="xlsUrl" :show-drawer="false">
+                            <template #button-label><span>Excel</span></template>
+                        </PdfExporter>
+
+                        <PdfExporter :pdfUrl="csvUrl" :show-drawer="false">
+                            <template #button-label><span>CSV</span></template>
+                        </PdfExporter>
+                    </a-space>
 
                          <Link href="/timeslots">
                     <a-button type="primary" >

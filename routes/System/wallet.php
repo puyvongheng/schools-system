@@ -1,9 +1,6 @@
 <?php
-
 use Illuminate\Support\Facades\Route;
-
-use App\Http\Controllers\Finance\WalletController;
-use App\Http\Controllers\Finance\PaymentController;
+use App\Http\Controllers\Finance\{WalletController,PaymentController};
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/wallet', [WalletController::class, 'showMyWallet']);
     Route::get('/wallet/topup', [WalletController::class, 'generateTopupQr']);

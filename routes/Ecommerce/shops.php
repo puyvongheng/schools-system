@@ -1,9 +1,7 @@
 <?php
-
-use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
+use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Ecommerce\{ShopController, InviteEmployeeController, EmployeeController};
-
 // Public shop pages & API
 Route::get('/show_shops/{id}', [ShopController::class, 'show']);
 Route::get('/shops/{slug}',    [ShopController::class, 'showBySlug'])->name('shops.show');

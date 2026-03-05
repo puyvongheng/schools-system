@@ -1,14 +1,8 @@
 <?php
-
-
 namespace App\Http\Controllers\Educational\timetable;
-
 use App\Http\Controllers\Controller;
-
-
 use App\Models\Educational\StudyShift;
 use Illuminate\Http\Request;
-
 
 class StudyShiftController extends Controller
 {

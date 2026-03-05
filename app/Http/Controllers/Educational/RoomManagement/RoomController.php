@@ -3,8 +3,7 @@
 namespace App\Http\Controllers\Educational\RoomManagement;
 
 use App\Http\Controllers\Controller;
-use App\Models\Educational\RoomManagement\Room;
-use App\Models\Educational\RoomManagement\Floor;
+use App\Models\Educational\RoomManagement\{Room,Floor};
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 

@@ -1,6 +1,6 @@
 <template>
     <Layout>
-        <div class="category-page-wrapper" :style="{ background: token.colorBgLayout }">
+        <div class="category-page-wrapper">
             <div class="glow-orb orb-1"></div>
             <div class="glow-orb orb-2"></div>
 

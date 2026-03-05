@@ -1,11 +1,7 @@
 <?php
-
-use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
-use App\Http\Controllers\Ecommerce\{UserPreferenceController, ShippingAddressController};
-use App\Http\Controllers\Ecommerce\ReviewController;
-
-// Shipping Addresses
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Ecommerce\{UserPreferenceController, ShippingAddressController,ReviewController};
 Route::get('/ShippingAddress', function () {
     return Inertia::render('Ecommerce/User/ShippingAddress/Index');
 });
@@ -16,14 +12,11 @@ Route::middleware('auth')->group(function () {
     Route::delete('/user/address/{id}',       [ShippingAddressController::class, 'destroy']);
     Route::post('/user/address/{id}/default', [ShippingAddressController::class, 'setDefault']);
 });
-
-// Wishlist, Favorites, Profile, Reviews (sanctum)
 Route::middleware('auth:sanctum')->group(function () {
     // Wishlist
     Route::post('/wishlist/add',    [UserPreferenceController::class, 'addWishlist']);
     Route::post('/wishlist/remove', [UserPreferenceController::class, 'removeWishlist']);
     Route::get('/wishlist',         [UserPreferenceController::class, 'wishlist']);
-
     // Favorites
     Route::post('/favorite/add',    [UserPreferenceController::class, 'addFavorite']);
     Route::post('/favorite/remove', [UserPreferenceController::class, 'removeFavorite']);

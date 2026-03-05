@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Ecommerce\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Ecommerce\Ingredient;
+use App\Models\Ecommerce\Products\Ingredient;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Storage;

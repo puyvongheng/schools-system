@@ -146,18 +146,7 @@
         </a-modal>
     </AuthenticatedLayout>
 </template>
-<style scoped>
-/* ធ្វើឱ្យតួ Switch ខាងក្រៅទៅជាការ៉េ */
-:deep(.ant-switch) {
-    border-radius: 0px !important; /* ដូរទៅ 0px បើចង់បានការ៉េកែង ៩០ ដឺក្រេ */
-}
 
-/* ធ្វើឱ្យកូនប៊ូតុងពណ៌សខាងក្នុងទៅជាការ៉េដូចគ្នា */
-:deep(.ant-switch .ant-switch-handle::before) {
-    border-radius: 0px !important;
-    
-}
-</style>
 
 <script setup>
     import { ref } from 'vue'

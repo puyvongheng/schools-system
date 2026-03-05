@@ -3,13 +3,19 @@
 <head>
     <meta charset="UTF-8">
     <style>
+        @page {
+    margin: 10mm; /* កំណត់ Margin នៃសន្លឹក PDF ទាំងមូល */
+}
+
         /* កំណត់ Font ឱ្យចំឈ្មោះក្នុង Controller */
         body { 
             font-family: 'battambang', sans-serif; 
             font-size: 11px; 
             color: #333; 
             line-height: 1.4;
-        }
+width: 100%;
+
+}
         .muol { font-family: 'muol', serif; }
         
         .filter-item { display: inline-block; width: 32%; margin-bottom: 5px; }
@@ -32,10 +38,11 @@
 
 {{-- ============ HEADER ============ --}}
 <div class="header">
-    <div style="width: 20%;">
-        {{-- <img class="UniversityLogo" style="width: 60px"src="img/logo/logo.png"alt="UniversityLogo"> --}}
+    <div style="width: 20%; text-align:center; ">
+<img class="UniversityLogo" style="width: 60px" src="{{ public_path('img/logo/logo.png') }}" alt="UniversityLogo">
         <p style="margin-top: 5px;" class="muol">សាកលវិទ្យាល័យជាតិមានជ័យ<br>ការិយាល័យសិក្សា</p>
     </div>
+
 
     <div class="title-block"  style="text-align:center;  font-size:14px;" class="muol">
         <p style="   margin-bottom:2px;line-height: 1.5  " >ព្រះរាជាណាចក្រកម្ពុជា</p>
@@ -43,6 +50,12 @@
         <img width="100px" src="https://puyvongheng.github.io/img/Screenshot%202024-11-13%20105603.png" alt="">
         <br><br>
 
+        កាលវិភាគប្រចាំឆមាស{{ $filters['semester_name'] ?? '........'}}/Timetable Semester {{ $filters['semester_name'] ?? '........'}}
+
+        <br>
+        ជំនាន់ទី {{ $filters['generation_name'] ?? '........'}}ឆ្នាំទី​​​​​​     {{ $filters['year_level']  ?? '........'}}     {{ $filters['faculty_name'] ?? '........'}}       ឆ្នាំសិក្សា  {{ $filters['academic_year_name'] ?? '........'}}
+
+        <br>ចាប់ផ្តើមពីថ្ងៃសៅរ៍ ៥កើត ខែផល្គុន ឆ្នាំម្សាញ់ សប្តស័ក ព.ស២៥៦៩ ត្រូវនឹងថ្ងៃទី២១ ខែកុម្ភៈ ឆ្នាំ២០២៦ វេនសិក្សា {{ $filters['shift_name'] ?? '........'}}
     </div>
 </div>
 
@@ -51,15 +64,17 @@
 
 @if ($filters)
 <div class="filters-info text-center">
-    <span><strong>ជំនាញ:</strong> {{ $filters['major_name'] }}   </span>
+    <span><strong>ជំនាញ:</strong> {{ $filters['major_name'] ?? '........'}}  - {{ $filters['major_degree_level_name'] ?? '........'}}  </span>
     <br>
-    <span><strong>ឆ្នាំសិក្សា:</strong> {{ $filters['academic_year_name'] }}</span>
+    <span><strong>ឆ្នាំ:</strong> {{ $filters['year_level']  ?? '........'}}</span>
+    <br>
+    <span><strong>ឆ្នាំសិក្សា:</strong> {{ $filters['academic_year_name'] ?? '........'}}</span>
        <br>
-    <span><strong>ឆមាស:</strong> {{ $filters['semester_name'] }}</span>
+    <span><strong>ឆមាស:</strong> {{ $filters['semester_name'] ?? '........'}}</span>
        <br>
-    <span><strong>វេនសិក្សា:</strong> {{ $filters['shift_name'] }}</span>
+    <span><strong>វេនសិក្សា:</strong> {{ $filters['shift_name'] ?? '........'}}</span>
        <br>
-    <span><strong>ជំនាន់:</strong> {{ $filters['generation_name'] }}</span>
+    <span><strong>ជំនាន់:</strong> {{ $filters['generation_name'] ?? '........'}}</span>
 </div>
 @endif
 
@@ -98,8 +113,10 @@ foreach ($grouped as $time => $row) {
 
 
 
+<h3 style="text-align:sart; "class="muol">
+    <span><strong>ជំនាញ:</strong> {{ $filters['major_name'] ?? '........'}}  - {{ $filters['major_degree_level_name'] ?? '........'}}  </span>
+</h3>
 
-<h3 style="text-align:center; "class="muol">កាលវិភាគសិក្សា (Timetable)</h3>
 
 
 <table>
@@ -129,7 +146,43 @@ foreach ($grouped as $time => $row) {
             </tr>
         @endforeach
     </tbody>
+
+
 </table>
+
+
+<div style="margin-top: 30px; width: 100%; clear: both;">
+    
+    <div style="float: left; width: 48%; text-align: center; position: relative;">
+
+        <p style="font-family: 'muol', serif; margin: 0;">បានឃើញ និងឯកភាព</p>
+        <p style="font-family: 'muol', serif; margin: 0;">ជ. សាកលវិទ្យាធិការ</p>
+        <p style="font-family: 'muol', serif; margin: 0;">សាកលវិទ្យាធិការរង</p>
+        
+
+    </div>
+
+    <div style="float: right; width: 45%; text-align: center;">
+
+
+            <p style="margin: 0; line-height: 1.5;">ថ្ងៃអង្គារ ១០រោច ខែផល្គុន ឆ្នាំម្សាញ់</p>
+        <p style="margin: 0; line-height: 1.5;">សប្តស័ក ព.ស.២៥៦៩</p>
+        <p style="margin: 0; line-height: 1.5;">បន្ទាយមានជ័យ ថ្ងៃទី០៣ ខែកុម្ភៈ ឆ្នាំ២០២៦</p>
+        <p style="font-family: 'muol', serif; margin: 5px 0 0 0;">ប្រធានការិយាល័យសិក្សា</p>
+
+        <br><br><br><br>
+        <p style="font-family: 'muol', serif; font-size: 14px; margin: 0;">សៅ វុទ្ធី</p>
+
+
+
+    
+
+
+    </div>
+
+    <div style="clear: both;"></div>
+</div>
+
 
 </body>
 </html>

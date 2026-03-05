@@ -4,7 +4,7 @@
         <!-- ── Shop Header ── -->
         <ShopHeader />
 
-        <div class="orders-page-wrapper" :style="{ background: token.colorBgLayout }">
+        <div class="orders-page-wrapper" >
             <!-- Background Orbs -->
             <div class="glow-orb orb-1"></div>
             <div class="glow-orb orb-2"></div>

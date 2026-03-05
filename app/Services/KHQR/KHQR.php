@@ -1,23 +1,10 @@
 <?php
-
 namespace App\Services\KHQR;
-
-use App\Services\KHQR\sdk\CRC;
-use App\Services\KHQR\sdk\MCC;
-use App\Services\KHQR\sdk\HASH;
-use App\Services\KHQR\sdk\Amount;
-use App\Services\KHQR\sdk\TimeStamp;
-use App\Services\KHQR\sdk\CountryCode;
-use App\Services\KHQR\sdk\MerchantCity;
-use App\Services\KHQR\sdk\MerchantName;
-use App\Services\KHQR\sdk\PointOfInitiation;
-use App\Services\KHQR\sdk\TransactionCurrency;
-use App\Services\KHQR\sdk\AdditionalDataField;
-use App\Services\KHQR\sdk\PayloadFormatIndicator;
-use App\Services\KHQR\sdk\GlobalUniqueIdentifier;
+use App\Services\KHQR\sdk\{CRC,MCC,HASH,Amount,TimeStamp,CountryCode,
+    MerchantCity,MerchantName,MerchantName,PointOfInitiation,TransactionCurrency,AdditionalDataField,PayloadFormatIndicator
+,GlobalUniqueIdentifier
+};
 use Exception;
-
-
 class KHQR
 {
     private $crc;

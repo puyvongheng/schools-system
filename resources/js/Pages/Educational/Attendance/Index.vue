@@ -10,7 +10,20 @@
         sub-title="តាមដាន និងកត់ត្រាវត្តមានប្រចាំមុខវិជ្ជា"
       >
         <template #extra>
-                                 <a-date-picker v-model:value="form.month" picker="month" format="YYYY-MM" value-format="YYYY-MM" class="modern-datepicker" @change="reload" />
+            <a-space>
+                <a-date-picker v-model:value="form.month" picker="month" format="YYYY-MM" value-format="YYYY-MM" class="modern-datepicker" @change="reload" />
+                <a-space v-if="students.length > 0">
+                    <PdfExporter :pdfUrl="exportPdfUrl">
+                        <template #button-label><span>PDF</span></template>
+                    </PdfExporter>
+                    <PdfExporter :pdfUrl="exportXlsUrl" :show-drawer="false">
+                        <template #button-label><span>Excel</span></template>
+                    </PdfExporter>
+                    <PdfExporter :pdfUrl="exportCsvUrl" :show-drawer="false">
+                        <template #button-label><span>CSV</span></template>
+                    </PdfExporter>
+                </a-space>
+            </a-space>
         </template>
       </a-page-header>
 
@@ -37,7 +50,7 @@
                             </a-col>
                             <a-col :xs="24" :sm="12" :md="6">
                                 <a-form-item label="ជំនាញ">
-                                    <a-select v-model:value="filters.major_id" @change="handleMajorChange" placeholder="ជ្រើសរើសជំនាញ" block>
+                                    <a-select v-model:value="filters.major_degree_level_id" @change="handleMajorChange" placeholder="ជ្រើសរើសជំនាញ" block>
                                         <a-select-option v-for="m in majors" :key="m.id" :value="m.id">{{ m.name }}</a-select-option>
                                     </a-select>
                                 </a-form-item>
@@ -97,7 +110,7 @@
                                 <span class="fw-bold">
                                      {{
                                             majors?.find(
-                                            y => String(y.id) === String(filters.major_id)
+                                            y => String(y.id) === String(filters.major_degree_level_id)
                                             )?.name || '............'
                                         }}
                                     
@@ -109,7 +122,7 @@
                                      {{
                                             shifts?.find(
                                             y => String(y.id) === String(filters.shift_id)
-                                            )?.name_kh || '............'
+                                            )?.name || '............'
                                         }}
                                     
                                 </span>
@@ -169,10 +182,18 @@
                             <!-- Total Column -->
                             <template v-else-if="column.key === 'total'">
                                 <div class="flex flex-col gap-1 text-xs">
-                                    <span class="text-green-600 font-bold">វត្តមាន: {{ countStatus(record, 'present') }}</span>
-                                    <span class="text-red-500 font-bold">អវត្តមាន: {{ countStatus(record, 'absent') }}</span>
-                                    <span class="text-yellow-600 font-bold">យឺត: {{ countStatus(record, 'late') }}</span>
-                                    <span class="text-blue-500 font-bold">ច្បាប់: {{ countStatus(record, 'excused') }}</span>
+                                    <a-tag color="success" style="margin: 2px 0;">
+                                        វត្តមាន: {{ countStatus(record, 'present') }}
+                                    </a-tag>
+                                    <a-tag color="error" style="margin: 2px 0;">
+                                        អវត្តមាន: {{ countStatus(record, 'absent') }}
+                                    </a-tag>
+                                    <a-tag color="warning" style="margin: 2px 0;">
+                                        យឺត: {{ countStatus(record, 'late') }}
+                                    </a-tag>
+                                    <a-tag color="processing" style="margin: 2px 0;">
+                                        ច្បាប់: {{ countStatus(record, 'excused') }}
+                                    </a-tag>
                                 </div>
                             </template>
 
@@ -199,7 +220,7 @@
                 <div v-else class="empty-state">
                     <a-empty>
                         <template #description>
-                            <span v-if="!filters.academic_year_id || !filters.major_id">
+                            <span v-if="!filters.academic_year_id || !filters.major_degree_level_id">
                                 សូមជ្រើសរើស <strong>ឆ្នាំសិក្សា</strong> និង <strong>ជំនាញ</strong> ដើម្បីមើលបញ្ជីឈ្មោះសិស្ស
                             </span>
                             <span v-else>
@@ -213,7 +234,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, watch, onMounted } from 'vue'
+import { ref, reactive, watch, onMounted, computed } from 'vue'
 import { router } from '@inertiajs/vue3'
 import { message } from 'ant-design-vue'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
@@ -221,6 +242,7 @@ import { SaveOutlined, CalendarOutlined } from '@ant-design/icons-vue'
 import dayjs from 'dayjs'
 import { theme } from 'ant-design-vue'
 import { isDarkMode } from '@/theme/store/theme'
+import PdfExporter from '@/Pages/components/PdfExporter.vue'
 
 const { useToken } = theme
 const { token } = useToken()
@@ -235,6 +257,22 @@ const props = defineProps({
     filters: Object
 })
 
+const getCleanQueryString = () => {
+    const params = new URLSearchParams()
+    if (filters.academic_year_id) params.append('academic_year_id', filters.academic_year_id)
+    if (filters.semester_id)      params.append('semester_id',      filters.semester_id)
+    if (filters.major_degree_level_id) params.append('major_degree_level_id', filters.major_degree_level_id)
+    if (filters.subject_id)       params.append('subject_id',       filters.subject_id)
+    if (filters.shift_id)         params.append('shift_id',         filters.shift_id)
+    if (filters.year_level)       params.append('year_level',       filters.year_level)
+    if (form.month)               params.append('month',            form.month)
+    return params.toString()
+}
+
+const exportPdfUrl = computed(() => `/educational/attendance/export/pdf?${getCleanQueryString()}`)
+const exportXlsUrl = computed(() => `/educational/attendance/export/excle?${getCleanQueryString()}`)
+const exportCsvUrl = computed(() => `/educational/attendance/export/csv?${getCleanQueryString()}`)
+
 const activeTab = ref('list')
 const attendanceData = ref([])
 const isSaving = ref(false)
@@ -242,7 +280,7 @@ const isSaving = ref(false)
 const filters = reactive({
     academic_year_id: props.filters.academic_year_id ? Number(props.filters.academic_year_id) : null,
     semester_id:      props.filters.semester_id      ? Number(props.filters.semester_id)      : null,
-    major_id:         props.filters.major_id         ? Number(props.filters.major_id)         : null,
+    major_degree_level_id: props.filters.major_degree_level_id ? Number(props.filters.major_degree_level_id) : null,
     subject_id:       props.filters.subject_id       ? Number(props.filters.subject_id)       : null,
     shift_id:         props.filters.shift_id         ? Number(props.filters.shift_id)         : null,
     year_level:       props.filters.year_level       ? Number(props.filters.year_level)       : null,
@@ -262,8 +300,9 @@ const initAttendanceData = () => {
         const daysObj = {}
         if (s.attendances && s.attendances.length > 0) {
             s.attendances.forEach(att => {
-                daysObj[att.attendance_date] = att.status
-            })
+                const fDate = dayjs(att.attendance_date).format('YYYY-MM-DD');
+                daysObj[fDate] = att.status;
+            });
         }
 
         return {
@@ -293,7 +332,7 @@ watch(
         Object.assign(filters, {
             academic_year_id: newFilters.academic_year_id ?? null,
             semester_id:      newFilters.semester_id      ?? null,
-            major_id:         newFilters.major_id         ?? null,
+            major_degree_level_id: newFilters.major_degree_level_id ?? null,
             subject_id:       newFilters.subject_id       ?? null,
             shift_id:         newFilters.shift_id         ?? null,
             year_level:       newFilters.year_level       ?? null,
@@ -361,7 +400,7 @@ const submitAttendance = () => {
     }, 800); // Wait 800ms before sending to server to prevent lag
 }
 
-import { computed } from 'vue'
+
 
 const columns = computed(() => {
     const cols = [

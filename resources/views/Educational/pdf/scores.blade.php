@@ -101,7 +101,7 @@
             </td>
             <td style="border: none; text-align: left; width: 50%;">
                 <span class="font-muol" style="font-size: 11px;">ឆ្នាំទី៖</span> {{ $yearLevel ?: 'ទាំងអស់' }}<br>
-                <span class="font-muol" style="font-size: 11px;">វេន៖</span> {{ $shift->name_kh ?? '—' }}<br>
+                <span class="font-muol" style="font-size: 11px;">វេន៖</span> {{ $shift->name ?? '—' }}<br>
                 <span class="font-muol" style="font-size: 11px;">មុខវិជ្ជា៖</span> {{ $subject->name ?? '—' }}
             </td>
         </tr>

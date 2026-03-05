@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Educational\Student;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\{Auth,DB,Schema};
+
 use App\Models\Educational\{StudentPayment, StudentRegister};
+use App\Models\Educational\Major;
+
 use Carbon\Carbon;
-use Illuminate\Support\Facades\{Auth,DB};
 use Inertia\Inertia; 
 
-use Illuminate\Support\Facades\Schema;
 
 //  this conteroller for page playment log
 
@@ -18,91 +20,345 @@ class StudentPaymentController extends Controller
    
     public function index(Request $request)
     {
-        $baseQuery = StudentPayment::query();
-        $latestPayments = $baseQuery->select(DB::raw('MAX(id) as id'))->groupBy('student_register_id');
-        $query = StudentPayment::with([
-            'student:id,code',
-            'major:id,name',
-            'academicYear:id,name',
-            'paymentMethod:id,name,icon',
-            'register'
-        ])->whereIn('id', $latestPayments);
+        $latestIds = StudentPayment::select(DB::raw('MAX(id)'))->groupBy('student_register_id');
 
-        if ($request->filled('search')) {
-            $query->whereHas('student', function ($q) use ($request) {
-                $q->where('code', 'like', '%' . $request->search . '%')
-                    ->orWhereHas('userInformation', function ($u) use ($request) {
-                        $u->where('first_name', 'like', '%' . $request->search . '%')
-                            ->orWhere('last_name', 'like', '%' . $request->search . '%');
-                    });
-            });
-        }
+        $payments = StudentPayment::filter($request->all())
+            ->with([
+                'student:id,code',
+                'student.userInformation',
+                'enrollment.curriculum.majorDegreeLevel.major:id,name',
+                'enrollment.curriculum.academicYear:id,name',
+                'paymentMethod:id,name,icon',
+                'register'
+            ])
+            ->whereIn('id', $latestIds)
+            ->latest()
+            ->paginate($request->input('per_page', 20))
+            ->withQueryString();
 
-        if ($request->filled('payment_status')) {
-            $query->where('payment_status', $request->payment_status);
-        }
+        $summary = $this->calculateSummary($request);
 
-        if ($request->filled('verify_status')) {
-            $query->where('verify_status', $request->verify_status);
-        }
-
-        if ($request->filled('due_status')) {
-            if ($request->due_status == 'overdue') {
-                $query->where('balance', '>', 0)->where('date_due', '<', now());
-            } elseif ($request->due_status == 'due_soon') {
-                $query->where('balance', '>', 0)->whereBetween('date_due', [now(), now()->addDays(7)]);
-            }
-        }
-
-        if ($request->filled('from_date') && $request->filled('to_date')) {
-            $query->whereBetween('payment_date', [
-                Carbon::parse($request->from_date)->startOfDay(),
-                Carbon::parse($request->to_date)->endOfDay()
-            ]);
-        }
-
-
-        $allowedSorts = [
-            'id' => 'student_payments.id',
-            'payment_date' => 'student_payments.payment_date',
-            'amount_due' => 'student_payments.amount_due',
-            'amount_paid' => 'student_payments.amount_paid',
-            'balance' => 'student_payments.balance',
-            'payment_status' => 'student_payments.payment_status',
-        ];
-
-        // --- Sorting ---
-        $sortField = $request->input('sort_field', 'payment_date');
-        $sortOrder = $request->input('sort_order', 'desc') === 'ascend' ? 'asc' : 'desc';
-
-        if (isset($allowedSorts[$sortField])) {
-            $query->orderBy($allowedSorts[$sortField], $sortOrder);
-        } else {
-            $query->orderBy('student_payments.payment_date', 'desc');
-        }
-
-        $query->orderBy($sortField, $sortOrder);
-
-        $perPage = $request->input('per_page', 20);
-        $payments = $query->paginate($perPage)->withQueryString();
-
-        $summaryQuery = clone $query;
-        $summaryQuery->getQuery()->orders = null;
-        $summaryQuery->getQuery()->limit = null;
-        $summaryQuery->getQuery()->offset = null;
-
-        $summary = [
-            'total_due' => $query->sum('amount_due'), // Or use $summaryQuery if you want total of ALL pages
-            'total_paid' => $query->sum('amount_paid'),
-            'total_balance' => $query->sum('balance'),
-        ];
-
-        // 🔴 CHANGE: Use Inertia::render instead of response()->json
         return Inertia::render('Educational/Student/Payment/Index', [
             'payments' => $payments,
             'summary' => $summary,
-            'filters' => $request->only(['search', 'payment_status', 'verify_status', 'due_status', 'from_date', 'to_date', 'sort_field', 'sort_order']),
+            'filters' => $request->all(),
         ]);
+    }
+
+    private function calculateSummary(Request $request)
+    {
+        $latestIds = StudentPayment::select(DB::raw('MAX(id)'))->groupBy('student_register_id');
+        $query = StudentPayment::filter($request->all())->whereIn('id', $latestIds);
+
+        // 1. Basic Totals
+        $totals = [
+            'total_due'     => (float) $query->sum('amount_due'),
+            'total_paid'    => (float) $query->sum('amount_paid'),
+            'total_balance' => (float) $query->sum('balance'),
+        ];
+
+        // 2. Status Breakdown
+        $statusBreakdown = (clone $query)
+            ->select('payment_status', DB::raw('count(*) as count'), DB::raw('sum(amount_paid) as total'))
+            ->groupBy('payment_status')
+            ->get();
+
+        // 3. Payment Method Breakdown
+        $methodBreakdown = (clone $query)
+            ->select('payment_method_id', DB::raw('count(*) as count'), DB::raw('sum(amount_paid) as total'))
+            ->with('paymentMethod')
+            ->groupBy('payment_method_id')
+            ->get();
+
+        // 4. Major Breakdown (Top 5)
+        $majorBreakdown = (clone $query)
+            ->join('student_enrollments', 'student_enrollments.id', '=', 'student_payments.student_enrollment_id')
+            ->join('curriculums', 'curriculums.id', '=', 'student_enrollments.curriculum_id')
+            ->join('major_degree_levels', 'major_degree_levels.id', '=', 'curriculums.major_degree_level_id')
+            ->select('major_degree_levels.major_id', DB::raw('count(student_payments.id) as count'), DB::raw('sum(student_payments.amount_paid) as total'))
+            ->with(['enrollment.curriculum.majorDegreeLevel.major:id,name'])
+            ->groupBy('major_degree_levels.major_id')
+            ->orderBy('total', 'desc')
+            ->limit(5)
+            ->get();
+
+        return array_merge($totals, [
+            'status_breakdown' => $statusBreakdown,
+            'method_breakdown' => $methodBreakdown,
+            'major_breakdown'  => $majorBreakdown,
+        ]);
+    }
+
+    public function pdf(Request $request)
+    {
+        $data = $this->prepareExportData($request);
+        $html = view('Educational.pdf.payments', $data)->render();
+
+        $mpdf = new \Mpdf\Mpdf([
+            'mode' => 'utf-8',
+            'format' => 'A4-L',
+            'margin_top' => 15,
+            'margin_bottom' => 15,
+            'autoScriptToLang' => true,
+            'autoLangToFont' => true,
+            'fontDir' => [public_path('fonts')],
+            'fontdata' => [
+                'battambang' => ['R' => 'KhmerOSbattambang.ttf', 'useOTL' => 0xFF],
+                'muol' => ['R' => 'KHMMOOL.TTF', 'useOTL' => 0xFF],
+            ],
+        ]);
+
+        $mpdf->WriteHTML($html);
+        return $mpdf->Output('payments_report.pdf', 'I');
+    }
+
+    public function excle(Request $request)
+    {
+        $data = $this->prepareExportData($request);
+        $html = view('Educational.pdf.payments', $data)->render();
+
+        $filename = 'payments_' . now()->format('Ymd_His') . '.xls';
+        return response("\xEF\xBB\xBF" . $html)
+            ->header('Content-Type', 'application/vnd.ms-excel')
+            ->header('Content-Disposition', "attachment; filename=\"$filename\"");
+    }
+
+    public function csv(Request $request)
+    {
+        $data = $this->prepareExportData($request);
+        $filename = 'payments_' . now()->format('Ymd_His') . '.csv';
+
+        return response()->stream(function () use ($data) {
+            $handle = fopen('php://output', 'w');
+            fputs($handle, "\xEF\xBB\xBF");
+            fputcsv($handle, ['ID', 'Date', 'Code', 'Student', 'Major', 'Due', 'Paid', 'Balance', 'Status']);
+
+            foreach ($data['payments'] as $p) {
+                fputcsv($handle, [
+                    $p->id,
+                    $p->payment_date->format('Y-m-d'),
+                    $p->student->code ?? '-',
+                    $p->student->userInformation->full_name ?? '-',
+                    $p->major->name ?? '-',
+                    $p->amount_due,
+                    $p->amount_paid,
+                    $p->balance,
+                    $p->payment_status
+                ]);
+            }
+            fclose($handle);
+        }, 200, [
+            'Content-Type' => 'text/csv',
+            'Content-Disposition' => "attachment; filename=\"$filename\"",
+        ]);
+    }
+
+    public function taxReport(Request $request)
+    {
+        $latestIds = StudentPayment::select(DB::raw('MAX(id)'))->groupBy('student_register_id');
+        $payments = StudentPayment::filter($request->all())
+            ->whereIn('id', $latestIds)
+            ->get();
+
+        $totalRevenue = (float) $payments->sum('amount_paid');
+        
+        // Cambodia Tax Rules (Example Rates)
+        $vatRate = 0.10; // 10%
+        $ptoiRate = 0.01; // 1% Prepayment of Tax on Income
+        $toiRate = 0.20; // 20% Tax on Income (Profit based, simplified here)
+        
+        $taxData = [
+            'revenue' => $totalRevenue,
+            'vat' => $totalRevenue * $vatRate,
+            'ptoi' => $totalRevenue * $ptoiRate,
+            'estimated_profit' => $totalRevenue * 0.3, // Example 30% profit margin
+            'toi' => ($totalRevenue * 0.3) * $toiRate,
+            'wht' => $totalRevenue * 0.15, // Example Withholding Tax
+            'monthly_tax' => ($totalRevenue * $vatRate) + ($totalRevenue * $ptoiRate),
+            'yearly_tax' => ($totalRevenue * 0.3) * $toiRate,
+        ];
+
+        $html = view('Educational.pdf.tax-declaration', [
+            'taxData'    => $taxData,
+            'payments'   => $payments,
+            'date'       => now()->format('d/m/Y'),
+            'exportedBy' => auth()->user()->name ?? auth()->user()->email,
+            'filters'    => $request->all(),
+        ])->render();
+
+        $mpdf = new \Mpdf\Mpdf([
+            'mode' => 'utf-8',
+            'format' => 'A4',
+            'margin_top' => 15,
+            'margin_bottom' => 15,
+            'autoScriptToLang' => true,
+            'autoLangToFont' => true,
+            'fontDir' => [public_path('fonts')],
+            'fontdata' => [
+                'battambang' => ['R' => 'KhmerOSbattambang.ttf', 'useOTL' => 0xFF],
+                'muol' => ['R' => 'KHMMOOL.TTF', 'useOTL' => 0xFF],
+            ],
+        ]);
+
+        $mpdf->WriteHTML($html);
+        return $mpdf->Output('tax_declaration_report.pdf', 'I');
+    }
+
+    public function collectionReport(Request $request)
+    {
+        $mode = $request->input('mode', 'daily'); // daily or monthly
+        $query = StudentPayment::filter($request->all());
+
+        if ($mode == 'monthly') {
+            $data = $query->select(
+                DB::raw('DATE_FORMAT(payment_date, "%Y-%m") as period'),
+                DB::raw('sum(amount_paid) as total_collected'),
+                DB::raw('count(*) as transaction_count')
+            )
+            ->groupBy('period')
+            ->orderBy('period', 'desc')
+            ->get();
+        } else {
+            $data = $query->select(
+                DB::raw('DATE(payment_date) as period'),
+                DB::raw('sum(amount_paid) as total_collected'),
+                DB::raw('count(*) as transaction_count')
+            )
+            ->groupBy('period')
+            ->orderBy('period', 'desc')
+            ->get();
+        }
+
+        $html = view('Educational.pdf.collection-report', [
+            'data'       => $data,
+            'mode'       => $mode,
+            'date'       => now()->format('d/m/Y'),
+            'exportedBy' => auth()->user()->name,
+        ])->render();
+
+        return $this->generateMpdf($html, 'collection_report.pdf', 'A4');
+    }
+
+    public function statusReport(Request $request) // ✅ សិស្សបង់ប្រាក់ vs មិនទាន់បង់
+    {
+        $status = $request->input('status', 'paid'); // paid, partial, unpaid
+        $latestIds = StudentPayment::select(DB::raw('MAX(id)'))->groupBy('student_register_id');
+        
+        $payments = StudentPayment::whereIn('id', $latestIds)
+            ->when($status == 'paid', fn($q) => $q->where('payment_status', 'paid'))
+            ->when($status == 'unpaid', fn($q) => $q->where('balance', '>', 0))
+            ->with(['student.userInformation', 'enrollment.curriculum.majorDegreeLevel.major'])
+            ->get();
+
+        $html = view('Educational.pdf.status-report', [
+            'payments'   => $payments,
+            'status'     => $status,
+            'date'       => now()->format('d/m/Y'),
+            'exportedBy' => auth()->user()->name,
+        ])->render();
+
+        return $this->generateMpdf($html, 'student_status_report.pdf', 'A4');
+    }
+
+    public function semesterReport(Request $request) // 📅 បង់តាមឆមាស
+    {
+        $latestIds = StudentPayment::select(DB::raw('MAX(id)'))->groupBy('student_register_id');
+        $payments = StudentPayment::whereIn('id', $latestIds)
+            ->with(['student.userInformation', 'enrollment.curriculum.semester'])
+            ->get()
+            ->groupBy(function($p) {
+                return $p->enrollment->curriculum->semester->name ?? 'Unknown Semester';
+            });
+
+        $html = view('Educational.pdf.semester-report', [
+            'groupedData' => $payments,
+            'date'        => now()->format('d/m/Y'),
+            'exportedBy'  => auth()->user()->name,
+        ])->render();
+
+        return $this->generateMpdf($html, 'semester_payment_report.pdf', 'A4');
+    }
+
+    private function generateMpdf($html, $filename, $format = 'A4-L')
+    {
+        $mpdf = new \Mpdf\Mpdf([
+            'mode' => 'utf-8',
+            'format' => $format,
+            'margin_top' => 15,
+            'margin_bottom' => 15,
+            'autoScriptToLang' => true,
+            'autoLangToFont' => true,
+            'fontDir' => [public_path('fonts')],
+            'fontdata' => [
+                'battambang' => ['R' => 'KhmerOSbattambang.ttf', 'useOTL' => 0xFF],
+                'muol' => ['R' => 'KHMMOOL.TTF', 'useOTL' => 0xFF],
+            ],
+        ]);
+
+        $mpdf->WriteHTML($html);
+        return $mpdf->Output($filename, 'I');
+    }
+
+    public function summaryMajorPdf(Request $request)
+    {
+        $latestIds = StudentPayment::select(DB::raw('MAX(id)'))->groupBy('student_register_id');
+        $groupedData = StudentPayment::filter($request->all())
+            ->whereIn('id', $latestIds)
+            ->join('student_enrollments', 'student_enrollments.id', '=', 'student_payments.student_enrollment_id')
+            ->join('curriculums', 'curriculums.id', '=', 'student_enrollments.curriculum_id')
+            ->join('major_degree_levels', 'major_degree_levels.id', '=', 'curriculums.major_degree_level_id')
+            ->select('student_payments.*', 'major_degree_levels.major_id')
+            ->with(['student.userInformation', 'enrollment.curriculum.majorDegreeLevel.major'])
+            ->get()
+            ->groupBy('major_id');
+
+        $majors = Major::whereIn('id', $groupedData->keys())->get();
+
+        $html = view('Educational.pdf.payments-summary-major', [
+            'groupedData' => $groupedData,
+            'majors'      => $majors,
+            'summary'     => $this->calculateSummary($request),
+            'date'        => now()->format('d/m/Y'),
+            'exportedBy'  => auth()->user()->name ?? auth()->user()->email,
+        ])->render();
+
+        return $this->generateMpdf($html, 'payments_summary_by_major.pdf', 'A4');
+    }
+
+    public function overdueReport(Request $request) // ⏰ ផុតកំណត់បង់
+    {
+        $latestIds = StudentPayment::select(DB::raw('MAX(id)'))->groupBy('student_register_id');
+        $payments = StudentPayment::whereIn('id', $latestIds)
+            ->where('balance', '>', 0)
+            ->where('date_due', '<', now())
+            ->with(['student.userInformation', 'enrollment.curriculum.majorDegreeLevel.major'])
+            ->get();
+
+        $html = view('Educational.pdf.overdue-report', [
+            'payments'   => $payments,
+            'date'       => now()->format('d/m/Y'),
+            'exportedBy' => auth()->user()->name,
+        ])->render();
+
+        return $this->generateMpdf($html, 'overdue_payment_report.pdf', 'A4');
+    }
+
+    private function prepareExportData(Request $request)
+    {
+        $latestIds = StudentPayment::select(DB::raw('MAX(id)'))->groupBy('student_register_id');
+        $payments = StudentPayment::filter($request->all())
+            ->with(['student.userInformation', 'enrollment.curriculum.majorDegreeLevel.major'])
+            ->whereIn('id', $latestIds)
+            ->latest()
+            ->get();
+
+        return [
+            'payments'   => $payments,
+            'summary'    => $this->calculateSummary($request),
+            'filters'    => $request->all(),
+            'exportedBy' => auth()->user()->name ?? auth()->user()->email,
+            'date'       => now()->format('d/m/Y'),
+        ];
     }
 
 
@@ -111,11 +367,7 @@ class StudentPaymentController extends Controller
     {
         $validated = $request->validate([
             'student_id' => 'required|exists:students,id',
-            'major_id' => 'required|exists:majors,id',
-            'academic_year_id' => 'required|exists:academic_years,id',
-            'major_pricing_id' => 'nullable|exists:major_pricings,id',
-            'student_enrollment_id' => 'nullable|exists:student_enrollments,id',
-            'student_register_id' => 'nullable|exists:student_registers,id',
+            'student_register_id' => 'required|exists:student_registers,id',
             'amount_due' => 'required|numeric|min:0',
             'amount_paid' => 'required|numeric|min:0',
             'payment_status' => 'required|string',
@@ -124,15 +376,20 @@ class StudentPaymentController extends Controller
             'payment_date' => 'nullable|date',
         ]);
 
+        $register = StudentRegister::findOrFail($validated['student_register_id']);
+        
+        $validated['student_enrollment_id'] = $register->student_enrollment_id;
         $validated['balance'] = $validated['amount_due'] - $validated['amount_paid'];
         $validated['created_by'] = Auth::id();
         $validated['payment_date'] = $validated['payment_date'] ?? now();
+        $validated['transaction_ref'] = $validated['transaction_ref'] ?? ('PAY-' . strtoupper(uniqid()));
+
         $payment = StudentPayment::create($validated);
 
         return response()->json([
             'success' => true,
             'message' => 'Student payment recorded successfully.',
-            'data' => $payment->load(['student', 'major', 'academicYear']),
+            'data' => $payment->load(['student', 'enrollment.curriculum.majorDegreeLevel.major']),
         ], 201);
     }
 
@@ -159,7 +416,7 @@ class StudentPaymentController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Payment updated successfully.',
-            'data' => $payment->load(['student', 'major', 'academicYear']),
+            'data' => $payment->load(['student', 'enrollment.curriculum.majorDegreeLevel.major']),
         ]);
     }
 
@@ -221,8 +478,11 @@ class StudentPaymentController extends Controller
 
             $payments = StudentPayment::with([
                 'student.userInformation',
-                'register.majorPricing.academicYear',
-                'register.majorPricing.majorDegreeLevel.major',
+                'enrollment.curriculum.academicYear',
+                'enrollment.curriculum.majorDegreeLevel.major',
+                'enrollment.curriculum.majorDegreeLevel.degreeLevel',
+                'enrollment.curriculum.generation',
+                'enrollment.curriculum.studyShift',
             ])
                 ->where('student_register_id', $request->student_register_id)
                 ->orderBy('payment_date', 'asc')->get();
@@ -237,10 +497,11 @@ class StudentPaymentController extends Controller
         elseif ($request->filled('student_payment_id')) {
             $payment = StudentPayment::with([
                 'student.userInformation',
-                'register.majorPricing.academicYear',
-                'register.majorPricing.majorDegreeLevel.major',
-                'enrollment.generation', // ទាញយកជំនាន់
-                'enrollment.shift',      // ទាញយកវេនសិក្សា
+                'enrollment.curriculum.academicYear',
+                'enrollment.curriculum.majorDegreeLevel.major',
+                'enrollment.curriculum.majorDegreeLevel.degreeLevel',
+                'enrollment.curriculum.generation', // ទាញយកជំនាន់
+                'enrollment.curriculum.studyShift',      // ទាញយកវេនសិក្សា
                 'paymentMethod'          // ទាញយកឈ្មោះវិធីសាស្ត្របង់ប្រាក់ (ABA, Cash...)
             ])->findOrFail($request->student_payment_id);
 
@@ -371,10 +632,11 @@ class StudentPaymentController extends Controller
         // ទាញយកទិន្នន័យបង់ប្រាក់ទាំងអស់របស់សិស្សម្នាក់ (គ្រប់ការចុះឈ្មោះ និងគ្រប់ឆ្នាំសិក្សា)
         $payments = StudentPayment::with([
             'student.userInformation',
-            'register.majorPricing.majorDegreeLevel.major',
-            'enrollment.academicYear',
-            'enrollment.generation',
-            'enrollment.shift',
+            'enrollment.curriculum.majorDegreeLevel.major',
+            'enrollment.curriculum.majorDegreeLevel.degreeLevel',
+            'enrollment.curriculum.academicYear',
+            'enrollment.curriculum.generation',
+            'enrollment.curriculum.studyShift',
             'paymentMethod'
         ])
             ->where('student_id', $request->student_id)

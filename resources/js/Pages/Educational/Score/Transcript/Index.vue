@@ -2,154 +2,84 @@
     <AuthenticatedLayout :header-title="$t('ចំណាត់ថ្នាក់និស្សិត (Student Ranking)')">
 
                 <!-- 1. HEADER -->
-                <div class="header-section mb-4 flex justify-between items-center bg-white p-4 rounded-lg shadow-sm">
-                    <div>
-                        <a-typography-title :level="3" class="m-0 font-moul" style="color: #1890ff;">
-                            ចំណាត់ថ្នាក់និស្សិត
-                        </a-typography-title>
-                        <p class="text-gray-500 m-0 mt-1">
-                            ពិនិត្យមើលចំណាត់ថ្នាក់ និងព្រឹត្តិបត្រពិន្ទុរបស់សិស្ស
-                        </p>
-                    </div>
-                    <div>
-                        <Link :href="route('educational.scores.dashboard')">
-                            <a-button type="primary">
-                                <template #icon><DashboardOutlined /></template>
-                                មឺនុយមេ (Score Dashboard)
-                            </a-button>
-                        </Link>
-                    </div>
-                </div>
+       <a-form layout="vertical">
+    <a-row :gutter="[16, 0]">
+        <a-col :xs="24" :sm="12" :md="6" :lg="4">
+            <a-form-item label="Search">
+                <a-input v-model:value="filters.search" placeholder="Name or ID..." allowClear @pressEnter="handleSearch">
+                    <template #prefix><search-outlined /></template>
+                </a-input>
+            </a-form-item>
+        </a-col>
 
+        <a-col :xs="24" :sm="12" :md="6" :lg="4">
+            <a-form-item label="Academic Year">
+                <a-select v-model:value="filters.academic_year_id" placeholder="Select Year" allowClear @change="handleSearch">
+                    <a-select-option v-for="y in dropdowns.academic_years" :key="y.id" :value="y.id">
+                        {{ y.name }}
+                    </a-select-option>
+                </a-select>
+            </a-form-item>
+        </a-col>
 
-                <!-- 2. FILTERS -->
-                <a-card >
-                    <a-form layout="vertical">
-                        <!-- Row 1: Academic Context -->
-                        <a-row :gutter="16">
+        <a-col :xs="24" :sm="12" :md="6" :lg="4">
+            <a-form-item label="Semester">
+                <a-select v-model:value="filters.semester_id" placeholder="All Semesters" allowClear @change="handleSearch">
+                    <a-select-option v-for="s in dropdowns.semesters" :key="s.id" :value="s.id">
+                        {{ s.name }}
+                    </a-select-option>
+                </a-select>
+            </a-form-item>
+        </a-col>
 
-                            <a-flex wrap="wrap" gap="small">
-                            <!-- Search -->
-                                <a-form-item label="Search">
-                                    <a-input v-model:value="filters.search" placeholder="Name or ID..." allowClear
-                                        @pressEnter="handleSearch">
-                                        <template #prefix><search-outlined /></template>
-                                    </a-input>
-                                </a-form-item>
+        <a-col :xs="24" :sm="12" :md="6" :lg="4">
+            <a-form-item label="Degree Level">
+                <a-select v-model:value="filters.major_degree_level_id" placeholder="Select Degree" allowClear @change="handleSearch">
+                    <a-select-option v-for="d in dropdowns.major_degree_levels" :key="d.id" :value="d.id">
+                        {{ d.name }}
+                    </a-select-option>
+                </a-select>
+            </a-form-item>
+        </a-col>
 
-                            <!-- Academic Year -->
-                                <a-form-item label="Academic Year">
-                                    <a-select v-model:value="filters.academic_year_id" placeholder="Select Year"
-                                        allowClear @change="handleSearch">
-                                        <a-select-option v-for="y in dropdowns.academic_years" :key="y.id"
-                                            :value="y.id">{{ y.name
-                                            }}</a-select-option>
-                                    </a-select>
-                                </a-form-item>
+        <a-col :xs="24" :sm="12" :md="4" :lg="3">
+            <a-form-item label="Gender">
+                <a-select v-model:value="filters.gender" placeholder="All" allowClear @change="handleSearch">
+                    <a-select-option value="Male">Male</a-select-option>
+                    <a-select-option value="Female">Female</a-select-option>
+                </a-select>
+            </a-form-item>
+        </a-col>
 
-                            <!-- Semester -->
-                                <a-form-item label="Semester">
-                                    <a-select v-model:value="filters.semester_id" placeholder="All Semesters" allowClear
-                                        @change="handleSearch">
-                                        <a-select-option v-for="s in dropdowns.semesters" :key="s.id" :value="s.id">{{
-                                            s.name }}</a-select-option>
-                                    </a-select>
-                                </a-form-item>
+        <a-col :xs="24" :lg="5" style="display: flex; align-items: flex-end;">
+            <a-form-item label=" ">
+                <a-space wrap>
+                    <a-button type="primary" @click="handleSearch">
+                        <template #icon><filter-outlined /></template> Filter
+                    </a-button>
 
-                        <a-form-item label="Major">
-                            <a-select v-model:value="filters.major_id" placeholder="Select Major" show-search
-                                :filter-option="filterOption" allowClear @change="handleSearch">
-                                <a-select-option v-for="m in dropdowns.majors" :key="m.id" :value="m.id">{{
-                                    m.name }}</a-select-option>
-                            </a-select>
-                        </a-form-item>
+                    <a-button @click="resetFilters">
+                        Reset
+                    </a-button>
 
-                            <!-- Term -->
-                                <a-form-item label="Term (Exam)">
-                                    <a-select v-model:value="filters.term_id" placeholder="All Terms" allowClear
-                                        @change="handleSearch">
-                                        <a-select-option v-for="t in dropdowns.terms" :key="t.id" :value="t.id">{{
-                                            t.name }}</a-select-option>
-                                    </a-select>
-                                </a-form-item>
-
-
-                                <!-- Degree Level -->
-                        <a-form-item label="Degree Level">
-                            <a-select v-model:value="filters.major_degree_level_id" placeholder="Select Degree"
-                                allowClear @change="handleSearch">
-                                <a-select-option v-for="d in dropdowns.major_degree_levels" :key="d.id" :value="d.id">{{
-                                    d.name
-                                    }}</a-select-option>
-                            </a-select>
-                        </a-form-item>
-
-                    <!-- Gender -->
-                        <a-form-item label="Gender">
-                            <a-select v-model:value="filters.gender" placeholder="All" allowClear
-                                @change="handleSearch">
-                                <a-select-option value="Male">Male</a-select-option>
-                                <a-select-option value="Female">Female</a-select-option>
-                            </a-select>
-                        </a-form-item>
-
- 
-
-                     
-
-
-
-
-                        </a-flex>
-
-
-                            <a-form-item label=" ">
-
-                                <a-flex wrap="wrap" gap="small">
-                                                        <a-button type="primary"  @click="handleSearch">
-                                                        <template #icon><filter-outlined /></template> Filter
-                                                    </a-button>
-
-                                                    <a-button  @click="resetFilters">
-                                                        Reset
-                                                    </a-button>
-
-                                                    <a-button type="primary" style="  background: linear-gradient(145deg, #1f6c39, #2fae55) !important;
-                                                                                                                                                        border-color: #1f6c39 !important;
-                                                                                                                                                        color: white !important;
-                                                                                                                                                        box-shadow: 0 4px 10px rgba(31, 108, 57, 0.4),
-                                                                                                                                                                    inset 0 1px 1px rgba(255,255,255,0.2);
-                                                                                                                                                        transform: translateY(0);
-                                                                                                                                                        transition: all 0.2s ease;
-                                                                                                                                                        font-weight: 600;
-                                                                                                                                                    
-                                                                                                                                                        " @click="downloadPdf">
-                                                        <template #icon><file-pdf-outlined /></template>
-                                                        Download PDF
-                                                    </a-button>
-                                    </a-flex>
-
-                        </a-form-item>
-
-
-
-
-
-                        </a-row>
-
-                    
-                    </a-form>
-
-
+                    <a-button type="primary" class="pdf-download-btn" @click="downloadPdf">
+                        <template #icon><file-pdf-outlined /></template>
+                        PDF
+                    </a-button>
+                </a-space>
+            </a-form-item>
+        </a-col>
+    </a-row>
+</a-form>
                     
 
 
 
-                </a-card>
 
 
                 <!-- 3. TABLE -->
-                    <a-table :dataSource="students" :columns="columns" rowKey="id"
+                    <a-table :dataSource="students" :columns="columns"
+                    size="small" rowKey="id"
                         :expandedRowRender="expandedRowRender"
 
                         :pagination="{ pageSize: 20, showSizeChanger: true }" :scroll="{ x: 'max-content' }">

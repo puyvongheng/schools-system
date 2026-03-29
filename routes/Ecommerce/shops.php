@@ -1,7 +1,8 @@
 <?php
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Ecommerce\{ShopController, InviteEmployeeController, EmployeeController};
+use App\Http\Controllers\Ecommerce\Admin\{EmployeeController, InviteEmployeeController};
+use App\Http\Controllers\Ecommerce\Seller\ShopController;
 // Public shop pages & API
 Route::get('/show_shops/{id}', [ShopController::class, 'show']);
 Route::get('/shops/{slug}',    [ShopController::class, 'showBySlug'])->name('shops.show');
@@ -61,8 +62,8 @@ Route::middleware('auth:sanctum')->prefix('shops')->group(function () {
 
 // Employee management
 Route::post('/employees/invite',    [InviteEmployeeController::class, 'invite']);
-Route::get('/employees',            [\App\Http\Controllers\Ecommerce\EmployeeController::class, 'index']);
-Route::delete('/employees/{id}',    [\App\Http\Controllers\Ecommerce\EmployeeController::class, 'destroy']);
+Route::get('/employees',            [EmployeeController::class, 'index']);
+Route::delete('/employees/{id}',    [EmployeeController::class, 'destroy']);
 
 Route::middleware(['auth'])->group(function () {
     Route::get('/shops/employees', function () {

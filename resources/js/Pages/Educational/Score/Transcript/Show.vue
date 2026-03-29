@@ -1,11 +1,10 @@
 <template>
     <AuthenticatedLayout :header-title="$t('ព្រឹត្តិបត្រពិន្ទុនិស្សិត (Student Transcript)')">
-        <a-layout style="min-height: 100vh; padding: 24px;">
-            <a-layout-content style="max-width: 1200px; margin: 0 auto; width: 100%;">
 
-                <a-card :bordered="false" style="margin-bottom: 24px; border-radius: 8px;">
-                    <a-page-header title="Academic Summary" sub-title="សង្ខេបប្រតិបត្តិការសិក្សា"
-                        :avatar="{ src: 'https://joeschmoe.io/api/v1/random' }">
+                <a-card :bordered="true" style="margin-bottom: 24px; border-radius: 8px;">
+                    <a-page-header title="សង្ខេបប្រតិបត្តិការសិក្សា" sub-title="សង្ខេបប្រតិបត្តិការសិក្សា"
+                    >
+
 
                         <template #tags>
                             <a-tag color="blue">Active Student</a-tag>
@@ -25,22 +24,37 @@
                         </template>
 
                         <a-descriptions size="small" :column="3">
-                            <a-descriptions-item label="Student Name">
+                            <a-descriptions-item label="ឈ្មោះនិស្សិត">
                                 <strong>{{ student.name }}</strong>
                             </a-descriptions-item>
-                            <a-descriptions-item label="Student Code">
+                            <a-descriptions-item label="លេខសម្គាល់និស្សិត">
                                 <a-typography-text copyable>{{ student.code }}</a-typography-text>
                             </a-descriptions-item>
-                            <a-descriptions-item label="Major">
+                            <a-descriptions-item label="ជំនាញ">
                                 <span style="color: #1890ff;">{{ student.major }}</span>
+                            </a-descriptions-item>
+
+                            <a-descriptions-item label="បរិញ្ញាបត្រ">
+                                <span style="color: #1890ff;">{{ student.degree }}</span>
+                            </a-descriptions-item>
+                            <a-descriptions-item label="មហាវិទ្យាល័យ">
+                                <span style="color: #1890ff;">{{ student.faculty }}</span>
+                            </a-descriptions-item>
+
+                            <a-descriptions-item label="ឆ្នាំចូលរៀន">
+                                <span style="color: #1890ff;">{{ student.year }}</span>
+                            </a-descriptions-item>
+                            <a-descriptions-item label="ជំនាន់">
+                                <span style="color: #1890ff;">{{ student.generation }}</span>
                             </a-descriptions-item>
                         </a-descriptions>
                     </a-page-header>
                 </a-card>
 
+
                 <a-row :gutter="24">
                     <a-col :xs="24" :lg="16">
-                        <a-card title="📅 ប្រវត្តិការសិក្សា (Academic Timeline)" :bordered="false"
+                        <a-card title="📅 ប្រវត្តិការសិក្សា " :bordered="false"
                             style="border-radius: 8px;">
                             <a-timeline mode="left" style="padding-top: 20px;">
                                 <template v-for="yearGroup in academic_history" :key="yearGroup.year">
@@ -129,7 +143,6 @@
                     </a-col>
                 </a-row>
 
-            </a-layout-content>
 
             <a-modal v-model:open="isModalVisible" :footer="null" width="600px" centered>
                 <template #title>
@@ -170,7 +183,6 @@
                 </div>
             </a-modal>
 
-        </a-layout>
     </AuthenticatedLayout>
 </template>
 

@@ -6,15 +6,14 @@
 
                 <!-- 1. Brand / About -->
                 <div class="col-lg-4 col-md-12 mb-4">
-                    <h5 class="footer-title">សាកលវិទ្យាល័យជាតិមានជ័យ</h5>
+                    <h5 class="footer-title">{{ $t('nmu') }}</h5>
                     <p class="footer-desc mt-3">
-                        National Meanchey University (NMU) is dedicated to excellence in education,
-                        research, and innovation for the development of Cambodia.
+                        {{ $t('nmu_desc') }}
                     </p>
                     <div class="contact-info mt-4">
                         <div class="d-flex align-items-center mb-2">
                             <EnvironmentOutlined class="icon-gold me-2" />
-                            <span>Serei Saophoan, Banteay Meanchey</span>
+                            <span>{{ $t('address') }}</span>
                         </div>
                         <div class="d-flex align-items-center mb-2">
                             <PhoneOutlined class="icon-gold me-2" />
@@ -29,31 +28,31 @@
 
                 <!-- 2. Quick Links -->
                 <div class="col-lg-2 col-md-4 col-6 mb-4">
-                    <h6 class="footer-heading">អំពីសាកលវិទ្យាល័យ</h6>
+                    <h6 class="footer-heading">{{ $t('about_university') }}</h6>
                     <ul class="list-unstyled footer-links">
-                        <li><a href="#">ប្រវត្តិសង្ខេប</a></li>
-                        <li><a href="#">ទស្សនវិស័យ & បេសកកម្ម</a></li>
-                        <li><a href="#">រចនាសម្ព័ន្ធ</a></li>
-                        <li><a href="#">ដៃគូសហប្រតិបត្តិការ</a></li>
+                        <li><a href="#">{{ $t('brief_history') }}</a></li>
+                        <li><a href="#">{{ $t('vision_mission') }}</a></li>
+                        <li><a href="#">{{ $t('structure') }}</a></li>
+                        <li><a href="#">{{ $t('partnerships') }}</a></li>
                     </ul>
                 </div>
 
                 <!-- 3. Student Services -->
                 <div class="col-lg-2 col-md-4 col-6 mb-4">
-                    <h6 class="footer-heading">សម្រាប់និស្សិត</h6>
+                    <h6 class="footer-heading">{{ $t('for_students') }}</h6>
                     <ul class="list-unstyled footer-links">
-                        <li><a href="#">ចុះឈ្មោះចូលរៀន</a></li>
-                        <li><a href="#">អាហារូបករណ៍</a></li>
-                        <li><a href="#">បណ្ណាល័យ</a></li>
-                        <li><a href="#">សេវាស្នាក់នៅ</a></li>
+                        <li><a href="#">{{ $t('enrollment') }}</a></li>
+                        <li><a href="#">{{ $t('scholarships') }}</a></li>
+                        <li><a href="#">{{ $t('library') }}</a></li>
+                        <li><a href="#">{{ $t('accommodation') }}</a></li>
                     </ul>
                 </div>
 
 
                 <!-- 4. App & Social -->
                 <div class="col-lg-3 col-md-4 mb-4">
-                    <h6 class="footer-heading">ទាញយកកម្មវិធី</h6>
-                    <p class=" small mb-3">Get access to NMU Portal anywhere</p>
+                    <h6 class="footer-heading">{{ $t('download_app_title') }}</h6>
+                    <p class=" small mb-3">{{ $t('download_app_desc') }}</p>
 
 
                     <div class="app-buttons d-flex flex-column gap-2 mb-4">
@@ -89,7 +88,7 @@
 
                     </div>
 
-                    <h6 class="footer-heading mb-3">បណ្តាញសង្គម</h6>
+                    <h6 class="footer-heading mb-3">{{ $t('social_networks') }}</h6>
                     <div class="social-links">
                         <a href="#" class="social-btn facebook">
                             <FacebookFilled />
@@ -112,14 +111,14 @@
                 <div class="row align-items-center">
                     <div class="col-md-6 text-center text-md-start">
                         <p class="mb-0  small">
-                            © 2025 National Meanchey University. All rights reserved.
+                            {{ $t('copyright') }}
                         </p>
                     </div>
                     <div class="col-md-6 text-center text-md-end mt-2 mt-md-0">
                         <ul class="list-inline mb-0 small">
-                            <li class="list-inline-item"><a href="#" >Privacy Policy</a></li>
+                            <li class="list-inline-item"><a href="#" >{{ $t('privacy_policy') }}</a></li>
                             <li class="list-inline-item"><span>|</span></li>
-                            <li class="list-inline-item"><a href="#">Terms of Use</a></li>
+                            <li class="list-inline-item"><a href="#">{{ $t('terms_of_use') }}</a></li>
                         </ul>
                     </div>
                 </div>

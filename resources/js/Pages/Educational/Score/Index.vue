@@ -14,18 +14,38 @@
                 </a-space>
             </template>
 
+            <PdfExporter :pdfUrl="`/educational/scores/pdf?academic_year_id=${filters.academic_year_id || ''}&semester_id=${filters.semester_id || ''}&major_degree_level_id=${filters.major_degree_level_id || ''}&subject_id=${filters.subject_id || ''}&year_level=${filters.year_level || ''}&shift_id=${filters.shift_id || ''}&search=${filters.search || ''}`" 
+                        :show-drawer="true">
+                            <template #button-label><span>{{ $t('ទាញ PDF') }}</span></template>
+                        </PdfExporter>
+
             <template #extra>
                 <a-space wrap>
                     <!-- Settings -->
-                    <Link href="/educational/scores/settings">
+                    <Link href="/educational/score/score-types">
                         <a-button size="small">
                             <template #icon><SettingOutlined /></template>
-                            ការកំណត់
+                            ប្រភេទពិន្ទុ
                         </a-button>
                     </Link>
 
+                    <Link href="/educational/scores/settings">
+                        <a-button size="small">
+                            <template #icon><SettingOutlined /></template>
+                            ការកំណត់ពិន្ទុ
+                        </a-button>
+                    </Link>
+
+                    <Link href="/educational/transcript">
+                        <a-button size="small">
+
+                            ប្រតិបត្តកាពិន្ទុក
+                        </a-button>
+                    </Link>
+
+
                     <!-- Download PDF -->
-                    <a-button
+                    <!-- <a-button
                         type="primary" danger size="small"
                         :href="`/educational/scores/pdf?academic_year_id=${filters.academic_year_id || ''}&semester_id=${filters.semester_id || ''}&major_degree_level_id=${filters.major_degree_level_id || ''}&subject_id=${filters.subject_id || ''}&year_level=${filters.year_level || ''}&shift_id=${filters.shift_id || ''}&search=${filters.search || ''}`"
                         target="_blank"
@@ -33,7 +53,11 @@
                     >
                         <template #icon><FilePdfOutlined /></template>
                         ទាញ PDF
-                    </a-button>
+                    </a-button> -->
+
+               
+                        
+
 
                     <!-- Total Score -->
                     <Link
@@ -53,16 +77,16 @@
                     </a-tooltip>
 
                     <!-- Major GPA -->
-                    <Link :href="route('educational.scores.major-gpa.index')">
+                    <!-- <Link :href="route('educational.scores.major-gpa.index')">
                         <a-button type="default" size="small">
                             <template #icon><LineChartOutlined /></template>
                             Major GPA
                         </a-button>
-                    </Link>
+                    </Link> -->
 
                     <!-- Dashboard -->
                     <Link :href="route('educational.scores.dashboard')">
-                        <a-button type="primary" size="small">
+                        <a-button type="default" size="small">
                             <template #icon><DashboardOutlined /></template>
                             Dashboard
                         </a-button>
@@ -71,75 +95,73 @@
             </template>
 
             <!-- ── Tabs ───────────────────────────────────── -->
-            <a-tabs v-model:activeKey="activeTab" size="large">
 
                 <!-- ══ GRADING TAB ══════════════════════════════════ -->
-                <a-tab-pane key="grading">
-                    <template #tab>
-                        <a-space><EditOutlined /> បញ្ចូលពិន្ទុ</a-space>
-                    </template>
+                   
 
-                    <!-- Filter Row -->
-                    <div class="filter-grid mb-4">
-                        <!-- Academic Year -->
-                        <div class="filter-item">
-                            <label class="filter-label">ឆ្នាំសិក្សា <span class="required">*</span></label>
-                            <a-select v-model:value="filters.academic_year_id" class="w-full" @change="handleYearChange">
+             <a-row :gutter="[16, 16]" class="mb-4">
+                        <a-col :xs="24" :sm="12" :md="6" :lg="3">
+                            <label class="filter-label">ឆ្នាំសិក្សា </label>
+                            <a-select v-model:value="filters.academic_year_id" allow-clear class="w-full" @change="handleYearChange">
                                 <a-select-option v-for="y in dropdowns.academicYears" :key="y.id" :value="y.id">
                                     {{ y.name }}
                                 </a-select-option>
                             </a-select>
-                        </div>
+                        </a-col>
 
-                        <!-- Semester -->
-                        <div class="filter-item">
-                            <label class="filter-label">ឆមាស <span class="required">*</span></label>
-                            <a-select v-model:value="filters.semester_id" class="w-full" placeholder="ជ្រើស..." @change="reload">
-                                <a-select-option v-for="s in dropdowns.semesters" :key="s.id" :value="s.id">
-                                    {{ s.name }}
-                                </a-select-option>
-                            </a-select>
-                        </div>
+                <a-col :xs="24" :sm="12" :md="6" :lg="3">
+                    <label class="filter-label">ឆមាស </label>
+                    <a-select v-model:value="filters.semester_id" allow-clear class="w-full" placeholder="ជ្រើស..." @change="reload">
+                        <a-select-option v-for="s in dropdowns.semesters" :key="s.id" :value="s.id">
+                            {{ s.name }}
+                        </a-select-option>
+                    </a-select>
+                </a-col>
 
-                        <!-- Major -->
-                        <div class="filter-item filter-item--wide">
-                            <label class="filter-label">ជំនាញ (Major) <span class="required">*</span></label>
-                            <a-select v-model:value="filters.major_degree_level_id" show-search class="w-full" placeholder="ជ្រើស..." @change="reload">
-                                <a-select-option v-for="m in dropdowns.majors" :key="m.id" :value="m.id">
-                                    {{ m.name }}
-                                </a-select-option>
-                            </a-select>
-                        </div>
+                <a-col :xs="24" :md="12" :lg="6">
+                    <label class="filter-label">ជំនាញ (Major)</label>
+                    <a-select v-model:value="filters.major_degree_level_id" show-search allow-clear class="w-full" placeholder="ជ្រើស..." @change="reload">
+                        <a-select-option v-for="m in dropdowns.majors" :key="m.id" :value="m.id">
+                            {{ m.name }}
+                        </a-select-option>
+                    </a-select>
+                </a-col>
 
-                        <!-- Subject -->
-                        <div class="filter-item filter-item--wide">
-                            <label class="filter-label">មុខវិជ្ជា (Subject) <span class="required">*</span></label>
-                            <a-select v-model:value="filters.subject_id" show-search class="w-full" placeholder="ជ្រើស..." @change="reload">
-                                <a-select-option v-for="s in dropdowns.subjects" :key="s.id" :value="s.id">
-                                    {{ s.name }}
-                                </a-select-option>
-                            </a-select>
-                        </div>
+                <a-col :xs="24" :md="12" :lg="6">
+                    <label class="filter-label">មុខវិជ្ជា (Subject)</label>
+                    <a-select v-model:value="filters.subject_id" show-search allow-clear class="w-full" placeholder="ជ្រើស..." @change="reload">
+                        <a-select-option v-for="s in dropdowns.subjects" :key="s.id" :value="s.id">
+                            {{ s.name }}
+                        </a-select-option>
+                    </a-select>
+                </a-col>
 
-                        <!-- Shift -->
-                        <div class="filter-item">
-                            <label class="filter-label">វេន (Shift)</label>
-                            <a-select v-model:value="filters.shift_id" class="w-full" allow-clear placeholder="ទាំងអស់" @change="reload">
-                                <a-select-option v-for="s in dropdowns.shifts" :key="s.id" :value="s.id">
-                                    {{ s.name }}
-                                </a-select-option>
-                            </a-select>
-                        </div>
+                <a-col :xs="24" :sm="12" :md="6" :lg="3">
+                    <label class="filter-label">វេន (Shift)</label>
+                    <a-select v-model:value="filters.shift_id" class="w-full" allow-clear placeholder="ទាំងអស់" @change="reload">
+                        <a-select-option v-for="s in dropdowns.shifts" :key="s.id" :value="s.id">
+                            {{ s.name }}
+                        </a-select-option>
+                    </a-select>
+                </a-col>
 
-                        <!-- Year Level -->
-                        <div class="filter-item">
-                            <label class="filter-label">ឆ្នាំទី</label>
-                            <a-radio-group v-model:value="filters.year_level" button-style="solid" class="w-full" @change="reload">
-                                <a-radio-button value="">ទាំង</a-radio-button>
-                                <a-radio-button v-for="n in 4" :key="n" :value="String(n)">{{ n }}</a-radio-button>
-                            </a-radio-group>
-                        </div>
-                    </div>
+                <a-col :xs="24" :sm="12" :md="6" :lg="3">
+                    <label class="filter-label">ឆ្នាំទី</label>
+                    <a-radio-group v-model:value="filters.year_level"  button-style="solid" class="w-full flex-nowrap" @change="reload">
+                        <a-radio-button value="" style="width: 20%; text-align: center">ទាំង</a-radio-button>
+                        <a-radio-button v-for="n in 4" :key="n" :value="String(n)" style="width: 20%; text-align: center">
+                            {{ n }}
+                        </a-radio-button>
+                    </a-radio-group>
+                </a-col>
+            </a-row>
+
+
+
+
+
+        </a-card>
+
 
                     <!-- Context bar -->
                     <div v-if="filters.academic_year_id && filters.semester_id && filters.major_degree_level_id && filters.subject_id"
@@ -166,6 +188,9 @@
                         <a-empty description="សូមជ្រើសរើស ឆ្នាំ, ឆមាស, ជំនាញ, មុខវិជ្ជា ដើម្បីបង្ហាញបញ្ជីសិស្ស" />
                     </div>
 
+
+
+
                     <!-- Score Table -->
                     <a-table
                         v-else
@@ -176,7 +201,7 @@
                         bordered
                         :pagination="false"
                         size="small"
-                        :scroll="{ x: 'max-content', y: 'calc(100vh - 460px)' }"
+                        :scroll="{ x: 'max-content', }"
                     >
                         <template #headerCell="{ column }">
                             <template v-if="column.dataIndex === 'name'">
@@ -292,64 +317,12 @@
                             </template>
                         </template>
                     </a-table>
-                </a-tab-pane>
 
-                <!-- ══ CONFIG TAB ════════════════════════════════════ -->
-                <a-tab-pane key="config">
-                    <template #tab>
-                        <a-space><SettingOutlined /> ប្រភេទពិន្ទុ</a-space>
-                    </template>
+         
 
-                    <a-row justify="center" class="mt-6">
-                        <a-col :xs="24" :lg="18" :xl="14">
-                            <a-card class="shadow-sm rounded-2xl">
-                                <template #title>
-                                    <a-typography-title :level="4" class="m-0 font-moul">
-                                        ប្រភេទពិន្ទុ (Score Types)
-                                    </a-typography-title>
-                                </template>
-                                <template #extra>
-                                    <a-button type="primary" @click="showScoreTypeModal()">
-                                        <template #icon><PlusOutlined /></template>
-                                        បង្កើតប្រភេទថ្មី
-                                    </a-button>
-                                </template>
 
-                                <a-table
-                                    :dataSource="score_types"
-                                    :columns="scoreTypeColumns"
-                                    rowKey="id"
-                                    :pagination="false"
-                                    size="small"
-                                >
-                                    <template #bodyCell="{ column, record }">
-                                        <template v-if="column.dataIndex === 'weight'">
-                                            <a-tag color="blue">{{ record.weight }}%</a-tag>
-                                        </template>
-                                        <template v-if="column.key === 'action'">
-                                            <a-space>
-                                                <a-button type="link" shape="circle" @click="showScoreTypeModal(record)">
-                                                    <template #icon><EditOutlined /></template>
-                                                </a-button>
-                                                <a-popconfirm
-                                                    title="តើអ្នកប្រាកដចង់លុបប្រភេទពិន្ទុនេះ?"
-                                                    ok-text="លុប" cancel-text="បោះបង់"
-                                                    @confirm="deleteScoreType(record.id)"
-                                                >
-                                                    <a-button type="link" danger shape="circle">
-                                                        <template #icon><DeleteOutlined /></template>
-                                                    </a-button>
-                                                </a-popconfirm>
-                                            </a-space>
-                                        </template>
-                                    </template>
-                                </a-table>
-                            </a-card>
-                        </a-col>
-                    </a-row>
-                </a-tab-pane>
-            </a-tabs>
-        </a-card>
+
+
 
         <!-- ── Score Type Modal ──────────────────────────── -->
         <a-modal
@@ -390,6 +363,8 @@ import {
     TableOutlined, LineChartOutlined,
 } from '@ant-design/icons-vue'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import PdfExporter from '@/Pages/components/PdfExporter.vue'
+
 import { theme } from 'ant-design-vue'
 
 const { useToken } = theme
@@ -473,7 +448,7 @@ const totalColor = (total) => {
 const columns = computed(() => {
     const cols = [
         { title: 'ល.រ',   dataIndex: 'rowNo', width: 46,  align: 'center', fixed: 'left' },
-        { title: 'អត្តលេខ / ឈ្មោះ', dataIndex: 'name', width: 260, fixed: 'left' },
+        { title: 'អត្តលេខ / ឈ្មោះ', dataIndex: 'name', width: 260 },
     ]
     props.dropdowns.scoreTypes.forEach((t, idx) => {
         cols.push({
@@ -491,7 +466,6 @@ const columns = computed(() => {
         title:     'សរុប / Rank',
         dataIndex: 'total',
         width:     130,
-        fixed:     'right',
         align:     'center',
     })
     return cols
@@ -583,7 +557,7 @@ const scoreTypeColumns = [
     { title: 'ឈ្មោះប្រភេទ', dataIndex: 'name',      key: 'name' },
     { title: 'ពិន្ទុអតិបរមា', dataIndex: 'max_score', key: 'max_score', align: 'center', width: 120 },
     { title: 'ទម្ងន់ %',       dataIndex: 'weight',    key: 'weight',   align: 'center', width: 100 },
-    { title: 'សកម្មភាព',       key: 'action',                           align: 'center', width: 100 },
+    { title: 'សកម្មភាព',       key: 'action',              align: 'center', width: 100 },
 ]
 
 const showScoreTypeModal = (record = null) => {

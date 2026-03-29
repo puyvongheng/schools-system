@@ -12,8 +12,8 @@
         </template>
       </a-page-header>
 
-      <a-card :bordered="false" style="border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
-        <a-table :columns="columns" :data-source="categories" row-key="id">
+        <a-table :columns="columns" :data-source="categories" row-key="id"    bordered size="small"
+        :row-selection="rowSelection" :scroll="{ x: 'max-content' }">
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'actions'">
               <a-space>
@@ -26,7 +26,6 @@
             </template>
           </template>
         </a-table>
-      </a-card>
 
       <!-- Modal for Create/Edit -->
       <a-modal

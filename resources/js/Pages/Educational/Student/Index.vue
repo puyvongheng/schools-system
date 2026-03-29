@@ -9,6 +9,7 @@
     import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
     import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
     import BtnView from '@/Pages/components/buttons/BtnView.vue';
+    import { MoreOutlined } from '@ant-design/icons-vue';
     const props = defineProps({
         students: {
             type: Array,
@@ -424,33 +425,32 @@ const selectedNames = computed(() => ({
                         </a-button>
 
                         <Link href="/students_explorer">
-                            <a-button type="primary"
+                            <a-button type="default"
                             size="small" >   explorer
                             </a-button>
                             </Link>
                             <Link href="/admin/applicants">
-                            <a-button type="primary"
+                            <a-button type="default"
                             size="small" >
                                 applicants
                             </a-button>
                             </Link>
                             <Link href="/studentpayments">
-                            <a-button type="primary" 
+                            <a-button type="default" 
                             size="small">
                                 payments
                             </a-button>
                             </Link>
+                            
                             <Link :href="`/timetables?academic_years_id=${filters.academic_year_id}&semester_id=${filters.semester_id}&major_degree_level_id=${filters.major_degree_level_id}&shift_id=${filters.shift_id}&year_level=${filters.year_level}`">
-                                    <a-button type="primary" size="small" block style="text-align: left;">ការវិភាគ</a-button>
+                                    <a-button  type="default" size="small" block style="text-align: left;">ការវិភាគ</a-button>
                                 </Link>
-                                <Link :href="`/students?academic_year_id=${filters.academic_year_id}&semesters_id=${filters.semester_id}&major_degree_level_id=${filters.major_degree_level_id}&shifts_id=${filters.shift_id}&year_level=${filters.year_level}`">
-                                    <a-button type="primary" size="small" block style="text-align: left;">សិស្ស</a-button>
-                                </Link>
+                        
                                 <Link :href="`/educational/attendance?academic_year_id=${filters.academic_year_id}`">
-                                    <a-button type="primary" size="small" block style="text-align: left;">អវត្តមាន</a-button>
+                                    <a-button type="default" size="small" block style="text-align: left;">អវត្តមាន</a-button>
                                 </Link>
                                 <Link :href="`/educational/scores?academic_year_id=${filters.academic_year_id}`">
-                                    <a-button type="primary" size="small" block style="text-align: left;">ពិន្ទុ</a-button>
+                                    <a-button  type="default" size="small" block style="text-align: left;">ពិន្ទុ</a-button>
                                 </Link>
                     </a-space>
                 </a-col>
@@ -993,17 +993,74 @@ row-key="id"
              align="right"
     fixed="right">
                 <template #default="{ record }">
-                    <a-space>
-                        <Link :href="`/students/${record.id}`" preserve-scroll>
-                        <BtnView />
-                        </Link>
-                        <BtnEdit @click="openEditModal(record)" />
-                       <!-- Delete (Popconfirm) -->
-                        <a-popconfirm title="តើអ្នកប្រាកដជាចង់លុបសិស្សនេះមែនទេ?" ok-text="លុប" cancel-text="បោះបង់"
-                            ok-type="danger" @confirm="deleteStudent(record.id)">
-                            <BtnDelete />
-                        </a-popconfirm>
-                    </a-space>
+
+
+
+                    <a-row>
+                    <a-col :xs="24" :md="0">
+
+
+                     <a-dropdown :trigger="['click']">
+                    <a-button type="text">
+                        <template #icon><MoreOutlined /></template> </a-button>
+                    <template #overlay>
+                        <a-menu>
+                        <a-menu-item key="view">
+                            <Link :href="`/students/${record.id}`">
+                                                                                    <BtnView />
+មើលព័ត៌មាន</Link>
+                        </a-menu-item>
+                        <a-menu-item key="edit" @click="openEditModal(record)">
+                          <BtnEdit/>  កែប្រែ
+                        </a-menu-item>
+                        <a-menu-divider />
+                        <a-menu-item key="delete" danger>
+                            <a-popconfirm 
+                                title="តើអ្នកប្រាកដជាចង់លុប?" 
+                                @confirm="deleteStudent(record.id)"
+                                ok-text="លុប"
+                                cancel-text="ទេ"
+                            >
+                                                                                      <BtnDelete />
+  លុបសិស្ស
+                            </a-popconfirm>
+                        </a-menu-item>
+                        </a-menu>
+                    </template>
+                    </a-dropdown>
+                        </a-col>
+
+                                            <a-col :xs="0" :md="24">
+
+                                                                 
+                                                 <a-space>
+                                                    <Link :href="`/students/${record.id}`" preserve-scroll>
+                                                    <BtnView />
+                                                    </Link>
+                                                    <BtnEdit @click="openEditModal(record)" />
+                                                <!-- Delete (Popconfirm) -->
+                                                    <a-popconfirm title="តើអ្នកប្រាកដជាចង់លុបសិស្សនេះមែនទេ?" ok-text="លុប" cancel-text="បោះបង់"
+                                                        ok-type="danger" @confirm="deleteStudent(record.id)">
+                                                        <BtnDelete />
+                                                    </a-popconfirm>
+                                                </a-space>
+
+                                            
+                                            </a-col>
+
+
+
+
+
+                 
+                    </a-row>
+
+
+               
+
+
+
+           
                 </template>
             </a-table-column>
 

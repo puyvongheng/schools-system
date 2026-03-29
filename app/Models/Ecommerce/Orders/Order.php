@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Models\Ecommerce;
+namespace App\Models\Ecommerce\Orders;
 
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
@@ -71,7 +71,7 @@ class Order extends Model
 
     public function payment()
     {
-        return $this->hasOne(\App\Models\Ecommerce\Payment::class);
+        return $this->hasOne(Payment::class);
     }
 
 

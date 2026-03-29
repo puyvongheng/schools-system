@@ -59,7 +59,6 @@
 
     
         <!-- Rooms Table -->
-        <a-card :bordered="false" style="border-radius: 16px;">
             <a-table
                 :data-source="rooms"
                 :columns="columns"
@@ -101,35 +100,46 @@
                         </a-tag>
                     </template>
 
-                    <!-- Actions -->
-                    <template v-else-if="column.key === 'actions'">
-                        <a-space wrap size="small">
-                            <a-tooltip title="ប្លង់បន្ទប់ (Canvas)">
-                                <a-button type="primary" ghost size="small" @click="openCanvas(record.id)">
-                                    <template #icon><FormatPainterOutlined /></template>
-                                </a-button>
-                            </a-tooltip>
+                <template v-else-if="column.key === 'actions'">
+    <a-space wrap size="small">
+        <a-tooltip title="គូររៀបចំប្លង់បន្ទប់ (Canvas)">
+            <a-button 
+                type="primary" 
+                size="small" 
+                @click="openCanvas(record.id)"
+                style="background-color: #722ed1; border-color: #722ed1;"
+                class="flex items-center justify-center"
+            >
+                <template #icon><FormatPainterOutlined /></template>
+                <span class="ml-1 text-[11px] hidden lg:inline">ប្លង់ Canvas</span>
+            </a-button>
+        </a-tooltip>
 
-                            <a-tooltip title="កែសម្រួល">
-                                <a-button size="small" @click="openEdit(record)">
-                                    <template #icon><EditOutlined /></template>
-                                </a-button>
-                            </a-tooltip>
+        <a-tooltip title="កែសម្រួលព័ត៌មាន">
+            <a-button 
+                size="small" 
+                @click="openEdit(record)"
+                class="flex items-center justify-center border-blue-400 text-blue-500 hover:text-blue-600 hover:border-blue-600"
+            >
+                <template #icon><EditOutlined /></template>
+            </a-button>
+        </a-tooltip>
 
-                            <a-popconfirm
-                                title="តើអ្នកចង់លុបបន្ទប់នេះទេ?"
-                                ok-text="លុបចេញ"
-                                ok-type="danger"
-                                cancel-text="បោះបង់"
-                                @confirm="destroy(record.id)"
-                            >
-                                <a-button type="primary" danger size="small">
-                                    <template #icon><DeleteOutlined /></template>
-                                </a-button>
-                            </a-popconfirm>
-                        </a-space>
-                    </template>
-
+        <a-popconfirm
+            title="តើអ្នកចង់លុបបន្ទប់នេះទេ?"
+            ok-text="លុបចេញ"
+            ok-type="danger"
+            cancel-text="បោះបង់"
+            @confirm="destroy(record.id)"
+        >
+            <a-tooltip title="លុបចោល">
+                <a-button type="primary" danger ghost size="small" class="flex items-center justify-center">
+                    <template #icon><DeleteOutlined /></template>
+                </a-button>
+            </a-tooltip>
+        </a-popconfirm>
+    </a-space>
+</template>
                 </template>
 
                 <!-- Empty State -->
@@ -145,7 +155,6 @@
                     </a-empty>
                 </template>
             </a-table>
-        </a-card>
 
         <!-- Create / Edit Modal -->
         <a-modal
@@ -249,26 +258,20 @@ const columns = [
         key: 'name',
         dataIndex: 'name',
         sorter: (a, b) => a.name.localeCompare(b.name),
-        width: 220,
     },
     {
         title: 'ទីតាំង (X, Y)',
         key: 'coords',
-        align: 'center',
-        width: 140,
     },
     {
         title: 'ទំហំ (W × H)',
         key: 'dimensions',
-        align: 'center',
-        width: 140,
     },
     {
         title: 'សកម្មភាព',
         key: 'actions',
         align: 'center',
-        width: 160,
-        fixed: 'right',
+        
     },
 ]
 
@@ -333,7 +336,3 @@ const openCanvas = (roomId) => {
     router.visit(`/educational/room-management/rooms/${roomId}/canvas`)
 }
 </script>
-
-<style scoped>
-.font-moul { font-family: 'Moul', 'Khmer OS Muol Light', serif; }
-</style>

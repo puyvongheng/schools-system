@@ -2,19 +2,21 @@
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Http\Request;
-use App\Http\Controllers\Ecommerce\OrderController;
-// Admin orders
-Route::get('/admin/orders',              [OrderController::class, 'index'])->name('admin.orders.index');
-Route::get('/admin/orders/{id}',         [OrderController::class, 'show']);
-Route::post('/admin/orders/{id}/status', [OrderController::class, 'updateStatus']);
+use App\Http\Controllers\Ecommerce\Seller\OrderController as SellerOrderController;
+use App\Http\Controllers\Ecommerce\Customer\OrderController as CustomerOrderController;
+
+// Admin/Seller orders
+Route::get('/admin/orders',              [SellerOrderController::class, 'index'])->name('admin.orders.index');
+Route::get('/admin/orders/{id}',         [SellerOrderController::class, 'show']);
+Route::post('/admin/orders/{id}/status', [SellerOrderController::class, 'updateStatus']);
 
 // Invoice PDF
-Route::get('/orders/{id}/invoice', [OrderController::class, 'invoicePdf'])->name('orders.invoice');
+Route::get('/orders/{id}/invoice', [SellerOrderController::class, 'invoicePdf'])->name('orders.invoice');
 
 // Customer orders
-Route::post('/createOrder',        [OrderController::class, 'createOrder']);
-Route::get('/api/user/orders',     [OrderController::class, 'userOrders']);
-Route::get('/orders/{id}',         [OrderController::class, 'userOrderDetail'])->middleware('auth');
+Route::post('/createOrder',        [CustomerOrderController::class, 'createOrder']);
+Route::get('/api/user/orders',     [CustomerOrderController::class, 'userOrders']);
+Route::get('/orders/{id}',         [CustomerOrderController::class, 'userOrderDetail'])->middleware('auth');
 
 // Checkout
 Route::post('/checkout', function (Request $request) {

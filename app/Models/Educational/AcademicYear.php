@@ -103,6 +103,7 @@ class AcademicYear extends Model
     public static function clearCache(int $id): void
     {
         Cache::forget("academic_year_{$id}");
+        Cache::forget("academic_years_list");
     }
 
     // ───────────────────────────────────────────────

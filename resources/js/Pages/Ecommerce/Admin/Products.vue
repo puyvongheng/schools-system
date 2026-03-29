@@ -58,9 +58,8 @@
     import { ref } from 'vue'
     import { router } from '@inertiajs/vue3'
     import { message } from 'ant-design-vue'
-
+import CreateProductForm from './CreateForm.vue';
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
-    import CreateProductForm from '@/Pages/Ecommerce/Product/CreateForm.vue'
 
     import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue'
     import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue'

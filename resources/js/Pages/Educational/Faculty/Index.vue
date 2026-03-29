@@ -1,21 +1,35 @@
+<style scoped>
+.activity-tag-created  { background: #f6ffed; color: #52c41a; border-color: #b7eb8f; }
+.activity-tag-updated  { background: #e6f4ff; color: #1677ff; border-color: #91caff; }
+.activity-tag-deleted  { background: #fff2f0; color: #ff4d4f; border-color: #ffccc7; }
+.activity-tag-restored { background: #fff7e6; color: #fa8c16; border-color: #ffd591; }
+.activity-tag-default  { background: #f5f5f5; color: #595959; border-color: #d9d9d9; }
+</style>
+
 <template>
     <AuthenticatedLayout header-title="Faculties">
         <Programs />
 
-       
-       
-                                             <a-page-header
-        title=" Faculties "
-  :sub-title="'Faculties'"
-        style="padding: 0 0 24px 0;"
-      >
-        <template #extra>
-          <a-space>
-        <BtnCreate @click="openModal" />
-
-          </a-space>
-        </template>
-        </a-page-header>
+  
+<a-page-header
+    title=" Faculties "
+    :sub-title="'Faculties'"
+    style="padding: 0 0 24px 0;"
+>
+    <template #extra>
+        <a-space>
+            <BtnCreate @click="openModal" />
+            
+            <!-- Activity Log button -->
+            <a-tooltip title="Activity Log">
+                <a-button type="default" @click="activityDrawer = true">
+                    <template #icon><HistoryOutlined /></template>
+                    Activity
+                </a-button>
+            </a-tooltip>
+        </a-space>
+    </template>
+</a-page-header>
 
 
 
@@ -49,6 +63,58 @@
                     </a-form-item>
                 </a-form>
             </a-modal>
+
+        <!-- ── DRAWER: Activity Log ── -->
+        <a-drawer
+            title="Activity Log — Faculties"
+            placement="right"
+            :width="480"
+            v-model:visible="activityDrawer"
+        >
+            <a-empty v-if="!activities || activities.length === 0" description="No activity recorded yet." />
+
+            <a-timeline v-else>
+                <a-timeline-item
+                    v-for="act in activities"
+                    :key="act.id"
+                    :color="timelineColor(act.event)"
+                >
+                    <template #dot>
+                        <component :is="eventIcon(act.event)" style="font-size: 14px;" />
+                    </template>
+
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                        <div>
+                            <!-- Event badge -->
+                            <a-tag :class="eventTagClass(act.event)" style="border-radius:4px; margin-bottom:4px; text-transform:capitalize;">
+                                {{ act.event || 'action' }}
+                            </a-tag>
+                            <p style="margin:0; font-size:13px;">{{ act.description }}</p>
+                            <p style="margin:2px 0 0; font-size:11px; color:#8c8c8c;">
+                                by <strong>{{ act.causer_name }}</strong>
+                            </p>
+
+                            <!-- Changed properties -->
+                            <div v-if="act.properties?.attributes || act.properties?.old" style="margin-top:6px;">
+                                <a-descriptions size="small" bordered :column="1" style="font-size:11px;">
+                                    <a-descriptions-item
+                                        v-for="(val, key) in act.properties?.attributes"
+                                        :key="key"
+                                        :label="key"
+                                    >
+                                        <span style="color:#ff4d4f; text-decoration:line-through; margin-right:4px;">
+                                            {{ act.properties?.old?.[key] ?? '—' }}
+                                        </span>
+                                        <span style="color:#52c41a;">{{ val }}</span>
+                                    </a-descriptions-item>
+                                </a-descriptions>
+                            </div>
+                        </div>
+                        <span style="font-size:11px; color:#8c8c8c; white-space:nowrap; margin-left:8px;">{{ act.created_at }}</span>
+                    </div>
+                </a-timeline-item>
+            </a-timeline>
+        </a-drawer>
     </AuthenticatedLayout>
 </template>
 
@@ -68,16 +134,26 @@
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
     import { router } from '@inertiajs/vue3'
     import { message, Modal } from 'ant-design-vue'
+    import {
+        HistoryOutlined,
+        PlusCircleOutlined,
+        EditOutlined,
+        DeleteOutlined,
+        RollbackOutlined,
+        SwapOutlined,
+    } from '@ant-design/icons-vue'
 
     const props = defineProps({
         faculties: Object,
-        filters: Object
+        filters: Object,
+        activities: { type: Array, default: () => [] }
 
     })
 
 
 
     const isModalVisible = ref(false)
+    const activityDrawer  = ref(false)
     const loading = ref(false)
     const errors = reactive({})
 
@@ -108,6 +184,32 @@
         Object.keys(errors).forEach(k => (errors[k] = ''))
     }
 
+    // ── Activity Log helpers ───────────────────────────────────
+    const timelineColor = (event) => {
+        const map = { created: 'green', updated: 'blue', deleted: 'red', restored: 'orange' }
+        return map[event] ?? 'gray'
+    }
+
+    const eventIcon = (event) => {
+        const map = {
+            created:  PlusCircleOutlined,
+            updated:  EditOutlined,
+            deleted:  DeleteOutlined,
+            restored: RollbackOutlined,
+        }
+        return map[event] ?? SwapOutlined
+    }
+
+    const eventTagClass = (event) => {
+        const map = {
+            created:  'activity-tag-created',
+            updated:  'activity-tag-updated',
+            deleted:  'activity-tag-deleted',
+            restored: 'activity-tag-restored',
+        }
+        return map[event] ?? 'activity-tag-default'
+    }
+
     const handleTableChange = (pagination, tableFilters, sorter) => {
         router.get(
             route('faculties.index'),
@@ -133,9 +235,6 @@
         if (form.id) {
             router.put(`/faculties/${form.id}`, payload, {
                 onSuccess: (page) => {
-                    const updated = page.props.faculties.find(f => f.id === form.id)
-                    const index = faculties.value.findIndex(f => f.id === form.id)
-                    if (index !== -1) faculties.value[index] = updated
                     message.success('Faculty updated successfully')
                     closeModal()
                 },
@@ -145,8 +244,6 @@
         } else {
             router.post('/faculties', payload, {
                 onSuccess: (page) => {
-                    const newFaculty = page.props.faculties.slice(-1)[0]
-                    faculties.value.push(newFaculty)
                     message.success('Faculty added successfully')
                     closeModal()
                 },
@@ -162,7 +259,6 @@
             onOk() {
                 router.delete(`/faculties/${id}`, {
                     onSuccess: (page) => {
-                        faculties.value = faculties.value.filter(f => f.id !== id)
                         message.success('Faculty deleted successfully')
                     }
                 })

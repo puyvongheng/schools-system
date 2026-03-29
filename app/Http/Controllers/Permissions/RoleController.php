@@ -4,7 +4,8 @@ namespace App\Http\Controllers\Permissions;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use Spatie\Permission\Models\{Role,Permission};
+use App\Models\Permission\Role;
+use Spatie\Permission\Models\Permission;
 use Inertia\Inertia;
 use Illuminate\Validation\Rule;
 
@@ -28,10 +29,27 @@ class RoleController extends Controller
                 ];
             });
 
+        // Load recent activity logs
+        $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'role')
+            ->with('causer')
+            ->latest()
+            ->take(20)
+            ->get()
+            ->map(fn($a) => [
+                'id'          => $a->id,
+                'description' => $a->description,
+                'event'       => $a->event,
+                'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
+                'subject_id'  => $a->subject_id,
+                'properties'  => $a->properties,
+                'created_at'  => $a->created_at?->format('d/m/Y H:i'),
+            ]);
+
         return Inertia::render('Permissions/Roles', [
             'roles' => $roles,
             // Send all permissions for the create/edit modal dropdown
-            'allPermissions' => Permission::select('id', 'name')->get()
+            'allPermissions' => Permission::select('id', 'name')->get(),
+            'activities'     => $activities,
         ]);
     }
 

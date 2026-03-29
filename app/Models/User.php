@@ -1,6 +1,7 @@
 <?php
 namespace App\Models;
-use App\Models\Ecommerce\{Shop, ShippingAddress, Employee};
+use App\Models\Ecommerce\{Shop, Employee};
+use App\Models\Ecommerce\Orders\ShippingAddress;
 use App\Models\Educational\{Student};
 use App\Models\Educational\Teacher\Teacher;
 
@@ -8,11 +9,28 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
+use Spatie\Activitylog\Traits\LogsActivity;
+use Spatie\Activitylog\LogOptions;
 use Laravel\Sanctum\HasApiTokens;
 class User extends Authenticatable
 {
 
-    use HasApiTokens, HasRoles, HasFactory, Notifiable;
+    use HasApiTokens, HasRoles, HasFactory, Notifiable, LogsActivity;
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly(['name', 'email'])
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs()
+            ->useLogName('user_management')
+            ->setDescriptionForEvent(fn(string $eventName) => match ($eventName) {
+                'created'  => "User \"{$this->name}\" was created.",
+                'updated'  => "User \"{$this->name}\" was updated.",
+                'deleted'  => "User \"{$this->name}\" was deleted.",
+                default    => "User \"{$this->name}\" triggered {$eventName}.",
+            });
+    }
 
     /**
      * The attributes that are mass assignable.

@@ -23,9 +23,11 @@ import RecentStudentsApplicant from './components/RecentStudentsApplicant.vue'
 
 import { theme } from 'ant-design-vue'
 import { isDarkMode } from '@/theme/store/theme'
+import { useI18n } from 'vue-i18n'
 
 const { useToken } = theme
 const { token } = useToken()
+const { t } = useI18n()
 
 const props = defineProps({
     recentPayments: { type: Array, default: () => [] },
@@ -53,25 +55,25 @@ const handleYearChange = (year) => {
 // KPI Stats
 const stats = computed(() => [
     {
-        title: 'អ្នកដាក់ពាក្យសរុប',
+        title: t('dashboard.total_applicants'),
         value: props.total.totalApplicants,
-        suffix: 'នាក់',
+        suffix: t('dashboard.people'),
         icon: UserAddOutlined,
         color: '#6366f1',
         trend: '+12%',
         bg: isDarkMode.value ? 'linear-gradient(135deg, #1e1b4b 0%, #111827 100%)' : 'linear-gradient(135deg, #e0e7ff 0%, #ffffff 100%)'
     },
     {
-        title: 'សិស្សចុះឈ្មោះសរុប',
+        title: t('dashboard.total_students'),
         value: props.total.totalStudents,
-        suffix: 'នាក់',
+        suffix: t('dashboard.people'),
         icon: TeamOutlined,
         color: '#10b981',
         trend: '+5%',
         bg: isDarkMode.value ? 'linear-gradient(135deg, #064e3b 0%, #111827 100%)' : 'linear-gradient(135deg, #d1fae5 0%, #ffffff 100%)'
     },
     {
-        title: 'ចំណូលសរុប ($)',
+        title: t('dashboard.total_revenue'),
         value: Number(props.total.totalRevenue).toLocaleString(),
         icon: DollarCircleOutlined,
         color: '#f59e0b',
@@ -79,9 +81,9 @@ const stats = computed(() => [
         bg: isDarkMode.value ? 'linear-gradient(135deg, #451a03 0%, #111827 100%)' : 'linear-gradient(135deg, #fef3c7 0%, #ffffff 100%)'
     },
     {
-        title: 'ពាក្យកំពុងរង់ចាំ',
+        title: t('dashboard.pending_applicants'),
         value: props.total.pendingApplicants,
-        suffix: 'ច្បាប់',
+        suffix: t('dashboard.apps_unit'),
         icon: ClockCircleOutlined,
         color: '#ef4444',
         trend: 'High',
@@ -112,12 +114,12 @@ const monthlyChartOptions = computed(() => ({
     grid: { borderColor: isDarkMode.value ? '#374151' : '#f1f5f9', strokeDashArray: 4 },
     yaxis: [
         { 
-            title: { text: 'អ្នកចុះឈ្មោះ (នាក់)', style: { color: '#6366f1' } },
+            title: { text: t('dashboard.chart_y1_applicants'), style: { color: '#6366f1' } },
             labels: { style: { colors: token.value.colorTextDescription } }
         },
         { 
             opposite: true, 
-            title: { text: 'ចំណូល ($)', style: { color: '#10b981' } },
+            title: { text: t('dashboard.chart_y2_revenue'), style: { color: '#10b981' } },
             labels: { style: { colors: token.value.colorTextDescription } }
         }
     ],
@@ -132,8 +134,8 @@ const monthlyChartOptions = computed(() => ({
 }))
 
 const monthlyChartSeries = computed(() => [
-    { name: 'អ្នកចុះឈ្មោះ', type: 'column', data: props.charts.monthly.registrations },
-    { name: 'ចំណូលដែលទទួលបាន', type: 'line', data: props.charts.monthly.revenue }
+    { name: t('dashboard.chart_leg_applicants'), type: 'column', data: props.charts.monthly.registrations },
+    { name: t('dashboard.chart_leg_revenue'), type: 'line', data: props.charts.monthly.revenue }
 ])
 
 // 2. Major Distribution
@@ -156,7 +158,7 @@ const majorChartOptions = computed(() => ({
                     value: { color: token.value.colorText },
                     total: { 
                         show: true, 
-                        label: 'សរុប', 
+                        label: t('dashboard.chart_total'), 
                         color: token.value.colorTextDescription,
                         formatter: (w) => w.globals.seriesTotals.reduce((a, b) => a + b, 0) 
                     } 
@@ -186,20 +188,21 @@ const statusChartSeries = computed(() => props.charts.applicantStatus.map(s => s
 
 <template>
     <AuthenticatedLayout :header-title="$t('Dashboard')">
-        <div class="dashboard-wrapper" >
+
+        
             <!-- HEADER SECTION -->
             <div class="glass-header"  :style="{ background: isDarkMode ? 'rgba(31, 41, 55, 0.8)' : 'rgba(255, 255, 255, 0.8)', borderColor: token.colorBorderSecondary }">
                 <div class="header-content">
                     <div class="welcome-text">
-                        <h1 class="font-moul" :style="{ color: token.colorPrimary }">ផ្ទាំងគ្រប់គ្រងទិន្នន័យ (Smart Dashboard)</h1>
+                        <h1 class="font-moul" :style="{ color: token.colorPrimary }">{{ t('dashboard.title') }}</h1>
                         <div class="breadcrumb-mini">
-                            <span :style="{ color: token.colorTextDescription }">ទិដ្ឋភាពទូទៅនៃដំណើរការសាលារបស់អ្នកសម្រាប់ឆ្នាំ {{ selectedYear }}</span>
+                            <span :style="{ color: token.colorTextDescription }">{{ t('dashboard.subtitle') }}{{ selectedYear }}</span>
                         </div>
                     </div>
                     <div class="header-actions">
                         <div class="year-filter-pill" :style="{ background: token.colorBgContainer, borderColor: token.colorBorder }">
                             <FilterOutlined :style="{ color: token.colorPrimary }" />
-                            <span class="label" :style="{ color: token.colorTextDescription }">ឆ្នាំសិក្សា:</span>
+                            <span class="label" :style="{ color: token.colorTextDescription }">{{ t('dashboard.academic_year') }}</span>
                             <a-select v-model:value="selectedYear" @change="handleYearChange" :loading="isRefreshing">
                                 <a-select-option v-for="y in [2024, 2025, 2026]" :key="y" :value="y">{{ y }}</a-select-option>
                             </a-select>
@@ -242,8 +245,8 @@ const statusChartSeries = computed(() => props.charts.applicantStatus.map(s => s
                 <div class="analytics-main" >
                     <div class="chart-container glass-card" :style="{ background: token.colorBgContainer, borderColor: token.colorBorderSecondary }">
                         <div class="container-header" :style="{ borderBottomColor: token.colorBorderSecondary }">
-                            <h3 class="container-title" :style="{ color: token.colorTextHeading }"><LineChartOutlined class="icon" /> និន្នាការចុះឈ្មោះ និងចំណូលប្រចាំខែ</h3>
-                            <a-tag color="blue">Live Analytics</a-tag>
+                            <h3 class="container-title" :style="{ color: token.colorTextHeading }"><LineChartOutlined class="icon" /> {{ t('dashboard.monthly_trends_title') }}</h3>
+                            <a-tag color="blue">{{ t('dashboard.live_analytics') }}</a-tag>
                         </div>
                         <div class="chart-wrapper">
 
@@ -257,7 +260,7 @@ const statusChartSeries = computed(() => props.charts.applicantStatus.map(s => s
                 <div class="analytics-side" >
                     <div class="chart-container glass-card mb-6" :style="{ background: token.colorBgContainer, borderColor: token.colorBorderSecondary }">
                         <div class="container-header" :style="{ borderBottomColor: token.colorBorderSecondary }">
-                            <h3 class="container-title" :style="{ color: token.colorTextHeading }"><PieChartOutlined class="icon" /> អត្រាសិស្សតាមជំនាញ</h3>
+                            <h3 class="container-title" :style="{ color: token.colorTextHeading }"><PieChartOutlined class="icon" /> {{ t('dashboard.major_distribution_title') }}</h3>
                         </div>
                         <div class="chart-wrapper flex justify-center py-4">
                             <VueApexCharts type="donut" width="100%" height="280" :options="majorChartOptions" :series="majorChartSeries" />
@@ -266,7 +269,7 @@ const statusChartSeries = computed(() => props.charts.applicantStatus.map(s => s
                     <br>
                     <div class="chart-container glass-card flex-1 m" :style="{ background: token.colorBgContainer, borderColor: token.colorBorderSecondary }">
                         <div class="container-header" :style="{ borderBottomColor: token.colorBorderSecondary }">
-                            <h3 class="container-title" :style="{ color: token.colorTextHeading }"><BarChartOutlined class="icon" /> ស្ថានភាពអ្នកដាក់ពាក្យ</h3>
+                            <h3 class="container-title" :style="{ color: token.colorTextHeading }"><BarChartOutlined class="icon" /> {{ t('dashboard.applicant_status_title') }}</h3>
                         </div>
                         <div class="chart-wrapper flex justify-center py-4">
                             <VueApexCharts type="pie" width="100%" height="280" :options="statusChartOptions" :series="statusChartSeries" />
@@ -281,10 +284,10 @@ const statusChartSeries = computed(() => props.charts.applicantStatus.map(s => s
                     <div class="card-head">
                         <div class="head-left">
                             <span class="indicator blue"></span>
-                            <h3 class="table-title" :style="{ color: token.colorTextHeading }">អ្នកដាក់ពាក្យថ្មីៗ</h3>
+                            <h3 class="table-title" :style="{ color: token.colorTextHeading }">{{ t('dashboard.recent_applicants_title') }}</h3>
                         </div>
                         <a-button type="link" @click="() => router.get('/educational/public-register/applicants')">
-                            មើលទាំងអស់ <RightOutlined />
+                            {{ t('dashboard.view_all') }} <RightOutlined />
                         </a-button>
                     </div>
                     <div class="card-body px-4 pb-4">
@@ -296,10 +299,10 @@ const statusChartSeries = computed(() => props.charts.applicantStatus.map(s => s
                     <div class="card-head">
                         <div class="head-left">
                             <span class="indicator green"></span>
-                            <h3 class="table-title" :style="{ color: token.colorTextHeading }">ចំណូលដែលបានផ្ទៀងផ្ទាត់</h3>
+                            <h3 class="table-title" :style="{ color: token.colorTextHeading }">{{ t('dashboard.verified_revenue_title') }}</h3>
                         </div>
                         <a-button type="link" @click="() => router.get('/educational/students/payment')">
-                            មើលទាំងអស់ <RightOutlined />
+                            {{ t('dashboard.view_all') }} <RightOutlined />
                         </a-button>
                     </div>
                     <div class="card-body px-4 pb-4">
@@ -307,12 +310,10 @@ const statusChartSeries = computed(() => props.charts.applicantStatus.map(s => s
                     </div>
                 </div>
             </div>
-        </div>
     </AuthenticatedLayout>
 </template>
 
 <style scoped>
-.dashboard-wrapper { padding: 30px; min-height: 100vh; position: relative; }
 
 /* Header Styling */
 .glass-header { 

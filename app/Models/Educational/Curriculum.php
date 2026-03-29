@@ -7,11 +7,44 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use App\Models\Educational\Timetable\StudyShift;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\Educational\Semester;
+use Spatie\Activitylog\Traits\LogsActivity;
+use Spatie\Activitylog\LogOptions;
+
 class Curriculum extends Model
 {
     use HasFactory;
+    use LogsActivity;
 
     protected $table = 'curriculums';
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly([
+                'name',
+                'major_degree_level_id',
+                'academic_year_id',
+                'semester_id',
+                'shift_id',
+                'year_level',
+                'price',
+                'max_students',
+                'group',
+                'is_active',
+                'discount_type',
+                'discount_value'
+            ])
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs()
+            ->useLogName('curriculum')
+            ->setDescriptionForEvent(fn(string $eventName) => match ($eventName) {
+                'created'  => "Curriculum \"{$this->name}\" was created.",
+                'updated'  => "Curriculum \"{$this->name}\" was updated.",
+                'deleted'  => "Curriculum \"{$this->name}\" was deleted.",
+                'restored' => "Curriculum \"{$this->name}\" was restored.",
+                default    => "Curriculum \"{$this->name}\" triggered {$eventName}.",
+            });
+    }
 
     // ១. ដាក់ឱ្យវា Eager Load ជាប្រចាំដើម្បីការពារ N+1 Query (បង្កើន Performance)
     protected $with = ['semester', 'academicYear'];

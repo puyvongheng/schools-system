@@ -1,9 +1,18 @@
 <?php
 use Illuminate\Support\Facades\Route;
-Route::post('/telegram/webhook', [App\Http\Controllers\TelegramWebhookController::class, 'handle']);
+Route::any('/telegram/webhook', [\App\Http\Controllers\Notifications\NotificationTestController::class, 'handleTelegramWebhook']);
+
+// New Telegram routes for NotificationTestController
+Route::prefix('test-telegram')->group(function () {
+    Route::any('/webhook', [\App\Http\Controllers\Notifications\NotificationTestController::class, 'handleTelegramWebhook']);
+    Route::get('/send', [\App\Http\Controllers\Notifications\NotificationTestController::class, 'sendExample']);
+    Route::get('/edit', [\App\Http\Controllers\Notifications\NotificationTestController::class, 'editExample']);
+    Route::get('/delete', [\App\Http\Controllers\Notifications\NotificationTestController::class, 'deleteExample']);
+});
 Route::get('/payment-methods', function () {
     return \App\Models\PaymentMethod::cachedActive();
 });
+
 
 use App\Http\Controllers\Notifications\NotificationController;
 Route::middleware('auth:sanctum')->group(function () {

@@ -49,7 +49,6 @@
 
    
         <!-- Floors Table -->
-        <a-card :bordered="false" style="border-radius: 16px;">
             <a-table
                 :data-source="sortedFloors"
                 :columns="columns"
@@ -110,34 +109,45 @@
                     </template>
 
                     <!-- Actions -->
-                    <template v-else-if="column.key === 'actions'">
-                        <a-space wrap size="small">
-                            <a-tooltip title="គ្រប់គ្រងបន្ទប់">
-                                <a-button type="primary" size="small" @click="viewRooms(record.id)">
-                                    <template #icon><AppstoreOutlined /></template>
-                                </a-button>
-                            </a-tooltip>
+              <template v-else-if="column.key === 'actions'">
+    <a-space wrap size="small">
+        <a-tooltip title="គ្រប់គ្រងបន្ទប់" color="blue">
+            <a-button 
+                type="primary" 
+                size="small" 
+                @click="viewRooms(record.id)"
+                class="flex items-center justify-center"
+            >
+                <template #icon><AppstoreOutlined /></template>
+                <span class="ml-1 text-[11px] hidden sm:inline">បន្ទប់</span>
+            </a-button>
+        </a-tooltip>
 
-                            <a-tooltip title="កែសម្រួល">
-                                <a-button size="small" @click="openEdit(record)">
-                                    <template #icon><EditOutlined /></template>
-                                </a-button>
-                            </a-tooltip>
+        <a-tooltip title="កែសម្រួល" color="orange">
+            <a-button 
+                size="small" 
+                @click="openEdit(record)"
+                class="flex items-center justify-center border-orange-400 text-orange-500 hover:text-orange-600 hover:border-orange-600"
+            >
+                <template #icon><EditOutlined /></template>
+            </a-button>
+        </a-tooltip>
 
-                            <a-popconfirm
-                                title="តើអ្នកពិតជាចង់លុបជាន់នេះមែនទេ?"
-                                ok-text="លុបចេញ"
-                                ok-type="danger"
-                                cancel-text="បោះបង់"
-                                @confirm="destroy(record.id)"
-                            >
-                                <a-button type="primary" danger size="small">
-                                    <template #icon><DeleteOutlined /></template>
-                                </a-button>
-                            </a-popconfirm>
-                        </a-space>
-                    </template>
-
+        <a-popconfirm
+            title="តើអ្នកពិតជាចង់លុបជាន់នេះមែនទេ?"
+            ok-text="លុបចេញ"
+            ok-type="danger"
+            cancel-text="បោះបង់"
+            @confirm="destroy(record.id)"
+        >
+            <a-tooltip title="លុបចោល" color="red">
+                <a-button type="primary" danger size="small" class="flex items-center justify-center">
+                    <template #icon><DeleteOutlined /></template>
+                </a-button>
+            </a-tooltip>
+        </a-popconfirm>
+    </a-space>
+</template>
                 </template>
 
                 <!-- Empty State -->
@@ -153,7 +163,6 @@
                     </a-empty>
                 </template>
             </a-table>
-        </a-card>
 
         <!-- Create / Edit Modal -->
         <a-modal
@@ -263,43 +272,34 @@ const columns = [
         key: 'name',
         dataIndex: 'name',
         sorter: (a, b) => a.name.localeCompare(b.name),
-        width: 220,
     },
     {
         title: 'លេខជាន់',
         key: 'floor_number',
         dataIndex: 'floor_number',
-        align: 'center',
-        width: 100,
         sorter: (a, b) => a.floor_number - b.floor_number,
         defaultSortOrder: 'descend',
     },
     {
         title: 'ទំហំក្រឡា (Grid)',
         key: 'grid',
-        align: 'center',
-        width: 140,
     },
     {
         title: 'ចំនួនបន្ទប់',
         key: 'rooms_count',
         dataIndex: 'rooms_count',
-        align: 'center',
-        width: 120,
         sorter: (a, b) => (a.rooms_count || 0) - (b.rooms_count || 0),
     },
     {
         title: 'ការពិពណ៌នា',
         key: 'description',
         dataIndex: 'description',
-        width: 260,
     },
     {
         title: 'សកម្មភាព',
         key: 'actions',
         align: 'center',
-        width: 150,
-        fixed: 'right',
+   
     },
 ]
 
@@ -364,7 +364,3 @@ const viewRooms = (floorId) => {
     router.visit(`/educational/room-management/floors/${floorId}/rooms`)
 }
 </script>
-
-<style scoped>
-.font-moul { font-family: 'Moul', 'Khmer OS Muol Light', serif; }
-</style>

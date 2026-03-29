@@ -60,12 +60,44 @@ students: { en: 'Students', km: 'សិស្ស' },
   courses: { en: 'Courses', km: 'មុខវិជ្ជា' },
     // 🆕 NEW — Score Module
   score: { en: 'Score', km: 'ពិន្ទុ' },
-
-  // 🆕 NEW — Room Management
+  score_dashboard: { en: 'Score Dashboard', km: 'ទំព័រដើមពិន្ទុ' },
+  score_types: { en: 'Score Types', km: 'ប្រភេទពិន្ទុ' },
+  score_settings: { en: 'Score Settings', km: 'ការកំណត់ពិន្ទុ' },
   room_management: { en: 'Room Management', km: 'ការគ្រប់គ្រងបន្ទប់' },
 
   // 🆕 NEW — Timetable Module
   timetable: { en: 'Timetable', km: 'កាលវិភាគ' },
   timetables: { en: 'Timetables', km: 'កាលវិភាគទាំងអស់' },
   timeslots: { en: 'Timeslots', km: 'ពេលវេលាសិក្សា' },
+  study_shifts: { en: 'Study Shifts', km: 'វេនសិក្សា' },
+
+  my_register: { en: 'My Register', km: 'ការចុះឈ្មោះរបស់ខ្ញុំ' },
+  top_up: { en: 'Top Up', km: 'បញ្ចូលប្រាក់' },
+  students_explorer: { en: 'Students Explorer', km: 'ស្វែងរកសិស្ស' },
+  attendance: { en: 'Attendance', km: 'វត្តមានសិស្ស' },
+  subjects: { en: 'Subjects', km: 'មុខវិជ្ជា' },
+  curriculum: { en: 'Curriculum', km: 'កម្មវិធីសិក្សា' },
+  pos: { en: 'POS', km: 'ពាណិជ្ជកម្ម (POS)' },
+  banner: { en: 'Banner', km: 'បដា' },
+  payment_methods: { en: 'Payment Methods', km: 'វិធីសាស្រ្តបង់ប្រាក់' },
+  announcements: { en: 'Announcements', km: 'ដំណឹងថ្មីៗ' },
+  cms_posts: { en: 'CMS Posts', km: 'ព័ត៌មាន (CMS)' },
+  dms: { en: 'Dormitory', km: 'អន្តេវាសិកដ្ឋាន (dms)' },
+  lms: { en: 'Library (LMS)', km: 'បណ្ណាល័យ (lms)' },
+  search_books: { en: 'Search Books', km: 'ស្វែងរកសៀវភៅ' },
+  manage_books: { en: 'Manage Books', km: 'គ្រប់គ្រងសៀវភៅ' },
+  book_categories: { en: 'Book Categories', km: 'ប្រភេទសៀវភៅ' },
+  book_locations: { en: 'Book Locations', km: 'ទីតាំងទុកដាក់' },
+  issue_books: { en: 'Issue Books', km: 'បញ្ចេញសៀវភៅ' },
+  borrow_history: { en: 'Borrow History', km: 'ប្រវត្តិខ្ចីសៀវភៅ' },
+  messages: { en: 'Messages', km: 'សារ' },
+
+  // Nav
+  academic_programs: { en: 'Academic Programs', km: 'កម្មវិធីសិក្សា' },
+  academic_majors: { en: 'Academic Majors', km: 'ជំនាញសិក្សា' },
+  faculty_leadership: { en: 'Faculty & Leadership', km: 'គណៈអភិបាល' },
+  news: { en: 'News', km: 'ព័ត៌មាន' },
+  services: { en: 'Services', km: 'សេវាកម្ម' },
+  about_us: { en: 'About Us', km: 'អំពីយើង' },
+  explore_programs: { en: 'Explore Programs', km: 'ស្វែងរកកម្មវិធី' },
 }

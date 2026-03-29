@@ -27,24 +27,36 @@
   const { t } = useI18n()
   const collapsed = ref(false) 
   const openKeys = ref(JSON.parse(localStorage.getItem("openKeys")) || [])
+  
+  // Watch openKeys to persist state
   watch(openKeys, (val) => {
     localStorage.setItem("openKeys", JSON.stringify(val))
   }, { deep: true })
 
-    function getCurrentKey() {
-        const path = window.location.pathname
-        return path
-    }
-    const selectedKeys = ref([getCurrentKey()])
-    const handleOpenChange = (keys) => {
-        const latestOpenKey = keys.find(key => !openKeys.value.includes(key));
-        const rootSubmenuKeys = ['sub1', 'sub-students','sub-shop'];
-        if (rootSubmenuKeys.includes(latestOpenKey)) {
-            openKeys.value = latestOpenKey ? [latestOpenKey] : [];
-        } else {
-            openKeys.value = keys;
-        }
-    }
+  // Use usePage to get reactive url for selectedKeys
+  import { usePage } from '@inertiajs/vue3'
+  const page = usePage()
+  
+  // Selected keys should match the current URL path
+  const selectedKeys = ref([])
+  
+  // Sync selected keys with URL
+  watch(
+    () => page.url,
+    (url) => {
+      // Get path without query params
+      const path = url.split('?')[0]
+      selectedKeys.value = [path]
+      
+      // Optional: Auto-expand submenus if they contain the active path
+      // rootSubmenuKeys should be defined or we can infer them
+    },
+    { immediate: true }
+  )
+
+  const handleOpenChange = (keys) => {
+    openKeys.value = keys;
+  }
 
 
 
@@ -61,9 +73,6 @@
   )
 
 
-  import { usePage } from '@inertiajs/vue3'
-
-const page = usePage()
 
 const user = computed(() => page.props.auth.user)
 const isStudent = computed(() => user.value?.student !== null)
@@ -85,7 +94,7 @@ const isStudent = computed(() => user.value?.student !== null)
           <i class="fa-solid fa-gauge-high"></i>
         </template>
       <Link href="/dashboard/students" :preserve-scroll="true">
-        home
+        {{ $t('dashboard') }}
       </Link>
     </a-menu-item>
 
@@ -100,7 +109,7 @@ const isStudent = computed(() => user.value?.student !== null)
       <template #icon>
         <i class="fa-solid fa-money-bill-transfer"></i>
       </template>
-      <Link href="/profile" :preserve-scroll="true">{{ $t('menu.Top Up') }}</Link>
+      <Link href="/profile" :preserve-scroll="true">{{ $t('menu.top_up') }}</Link>
     </a-menu-item>
 
     
@@ -130,10 +139,6 @@ const isStudent = computed(() => user.value?.student !== null)
         <template #icon>
           <BankOutlined />
         </template>
- 
-
- 
-        
           <a-menu-item key="/students">
             <template #icon>
               <i class="fa-solid fa-user-graduate"></i>
@@ -142,7 +147,6 @@ const isStudent = computed(() => user.value?.student !== null)
           </a-menu-item>
 
           
-
         <!-- <a-sub-menu key="students" :title="$t('menu.students')">
           
           
@@ -217,8 +221,50 @@ const isStudent = computed(() => user.value?.student !== null)
 
 
 
-        
-  
+          <a-sub-menu key="scores" :title="$t('menu.score')">
+            <template #icon>
+              <TrophyOutlined />
+            </template>
+
+            <a-menu-item key="/educational/scores/dashboard">
+              <template #icon>
+                <TrophyOutlined />
+              </template>
+              <Link href="/educational/scores/dashboard" :preserve-scroll="true" :preserve-state="true" replace>{{ $t('menu.score_dashboard') }}
+                      <a-badge 
+                count="Dev" 
+                color="cyan" 
+                :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }"  />
+              </Link>
+            </a-menu-item>
+
+
+            <a-menu-item key="/educational/score/score-types">
+              <template #icon>
+                <TrophyOutlined />
+              </template>
+              <Link href="/educational/score/score-types" :preserve-scroll="true" :preserve-state="true" replace>{{ $t('menu.score_types') }}
+                      <a-badge 
+                count="Dev" 
+                color="cyan" 
+                :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }"  />
+              </Link>
+            </a-menu-item>
+
+
+            <a-menu-item key="/educational/scores/settings">
+              <template #icon>
+                <TrophyOutlined />
+              </template>
+              <Link href="/educational/scores/settings" :preserve-scroll="true" :preserve-state="true" replace>{{ $t('menu.score_settings') }}
+                      <a-badge 
+                count="Dev" 
+                color="cyan" 
+                :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }"  />
+              </Link>
+            </a-menu-item>
+
+
 
 
 
@@ -226,30 +272,45 @@ const isStudent = computed(() => user.value?.student !== null)
             <template #icon>
               <TrophyOutlined />
             </template>
-            <Link href="/educational/scores" :preserve-scroll="true" :preserve-state="true" replace>{{ $t('menu.score') }}
-                    <a-badge 
-              count="Dev" 
-              color="cyan" 
-              :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }" 
-            />
 
-            </Link>
-          </a-menu-item>
 
-          <a-menu-item key="/educational/attendance">
+              <Link href="/educational/scores" :preserve-scroll="true" :preserve-state="true" replace>{{ $t('menu.score') }}
+                      <a-badge 
+                count="Dev" 
+                color="cyan" 
+                :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }"  />
+              </Link>
+            </a-menu-item>
+
+             <a-menu-item key="/educational/attendance">
             <template #icon>
               <TeamOutlined />
             </template>
-            <Link href="/educational/attendance" :preserve-scroll="true" :preserve-state="true" replace>វត្តមានសិស្ស (Attendance)
+            <Link href="/educational/attendance" :preserve-scroll="true" :preserve-state="true" replace>{{ $t('menu.attendance') }}
                   <a-badge 
               count="Dev" 
               color="cyan" 
               :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }" 
             /></Link>
           </a-menu-item>
+          
+
+
+          </a-sub-menu>
+
+
+
+
+
+       
 
    
 
+
+           <a-sub-menu key="timetables" :title="$t('menu.timetables')">
+            <template #icon>
+              <CalendarOutlined />
+            </template>
 
           <a-menu-item key="/timetables">
             <template #icon>
@@ -257,6 +318,21 @@ const isStudent = computed(() => user.value?.student !== null)
             </template>
             <Link href="/timetables" :preserve-scroll="true" :preserve-state="true" replace>{{ $t('menu.timetables') }}</Link>
           </a-menu-item>
+
+          <a-menu-item key="/timeslots">
+            <template #icon>
+              <CalendarOutlined />
+            </template>
+            <Link href="/timeslots" :preserve-scroll="true" :preserve-state="true" replace>{{ $t('menu.timeslots') }}</Link>
+          </a-menu-item>
+
+          <a-menu-item key="/study-shifts">
+            <template #icon>
+              <CalendarOutlined />
+            </template>
+            <Link href="/study-shifts" :preserve-scroll="true" :preserve-state="true" replace>{{ $t('menu.study_shifts') }}</Link>
+          </a-menu-item>
+          </a-sub-menu>
 
          
 
@@ -289,7 +365,7 @@ const isStudent = computed(() => user.value?.student !== null)
             <template #icon>
               <i class="fa-solid fa-tags"></i>
            </template>
-            <Link href="/major-pricings" :preserve-scroll="true" :preserve-state="true" replace>{{ $t('menu.major-pricings') }}</Link>
+            <Link href="/major-pricings" :preserve-scroll="true" :preserve-state="true" replace>{{ $t('menu.major_pricing_list') }}</Link>
           </a-menu-item>
 
 
@@ -336,7 +412,7 @@ const isStudent = computed(() => user.value?.student !== null)
             <i class="fa-solid fa-scroll"></i>
           </template>
           <Link href="/educational/curriculums" :preserve-scroll="true" :preserve-state="true" replace>
-            <span>កម្មវិធីសិក្សា (Curriculum)</span>
+            <span>{{ $t('menu.curriculum') }}</span>
             <a-badge 
               count="Dev" 
               color="cyan" 
@@ -532,7 +608,7 @@ const isStudent = computed(() => user.value?.student !== null)
               <template #icon>
                 <i class="fa-solid fa-bullhorn"></i>
               </template>
-              <Link href="/announcements" :preserve-scroll="true">{{ $t('ដំណឹងថ្មីៗ') }}</Link>
+              <Link href="/announcements" :preserve-scroll="true">{{ $t('menu.announcements') }}</Link>
           </a-menu-item>
 
 
@@ -541,7 +617,7 @@ const isStudent = computed(() => user.value?.student !== null)
                 <i class="fa-solid fa-newspaper"></i>
               </template>
 
-              <Link href="/cms/posts" :preserve-scroll="true">{{ $t('មិត្តកីឡាន់') }} cms </Link>
+              <Link href="/cms/posts" :preserve-scroll="true">{{ $t('menu.cms_posts') }}</Link>
           </a-menu-item>
 
 
@@ -549,7 +625,7 @@ const isStudent = computed(() => user.value?.student !== null)
           <template #icon>
             <i class="fa-solid fa-hotel"></i>
           </template>
-          <Link href="/educational/dms" :preserve-scroll="true">{{ $t('អន្តេវាសិកដ្ឋាន dms') }}
+          <Link href="/educational/dms" :preserve-scroll="true">{{ $t('menu.dms') }}
                 <a-badge 
               count="Dev" 
               color="cyan" 
@@ -565,8 +641,7 @@ const isStudent = computed(() => user.value?.student !== null)
   <template #icon>
     <i class="fa-solid fa-book-open-reader"></i>
   </template>
-  <template #title>{{ $t('បណ្ណាល័យ ') }}
-    lms
+  <template #title>{{ $t('menu.lms') }}
                             <a-badge 
               count="Dev" 
               color="cyan" 
@@ -579,7 +654,7 @@ const isStudent = computed(() => user.value?.student !== null)
     <template #icon>
       <i class="fa-solid fa-magnifying-glass"></i>
     </template>
-    <Link href="/lms/library" :preserve-scroll="true">{{ $t('ស្វែងរកសៀវភៅ') }}
+    <Link href="/lms/library" :preserve-scroll="true">{{ $t('menu.search_books') }}
                               <a-badge 
               count="Dev" 
               color="cyan" 
@@ -592,7 +667,7 @@ const isStudent = computed(() => user.value?.student !== null)
     <template #icon>
       <i class="fa-solid fa-book-bookmark"></i>
     </template>
-    <Link href="/lms/books" :preserve-scroll="true">{{ $t('គ្រប់គ្រងសៀវភៅ') }}
+    <Link href="/lms/books" :preserve-scroll="true">{{ $t('menu.manage_books') }}
                               <a-badge 
               count="Dev" 
               color="cyan" 
@@ -605,7 +680,7 @@ const isStudent = computed(() => user.value?.student !== null)
     <template #icon>
       <i class="fa-solid fa-layer-group"></i>
     </template>
-    <Link href="/lms/categories" :preserve-scroll="true">{{ $t('ប្រភេទសៀវភៅ') }}
+    <Link href="/lms/categories" :preserve-scroll="true">{{ $t('menu.book_categories') }}
                             <a-badge 
               count="Dev" 
               color="cyan" 
@@ -617,7 +692,7 @@ const isStudent = computed(() => user.value?.student !== null)
               <template #icon>
                 <i class="fa-solid fa-location-dot"></i>
               </template>
-              <Link href="/lms/locations" :preserve-scroll="true">{{ $t('ទីតាំងទុកដាក់') }}
+              <Link href="/lms/locations" :preserve-scroll="true">{{ $t('menu.book_locations') }}
                                       <a-badge 
                         count="Dev" 
                         color="cyan" 
@@ -629,7 +704,7 @@ const isStudent = computed(() => user.value?.student !== null)
           <template #icon>
             <i class="fa-solid fa-hand-holding-hand"></i>
           </template>
-          <Link href="/lms/borrows/create" :preserve-scroll="true">{{ $t('បញ្ចេញសៀវភៅ') }}
+          <Link href="/lms/borrows/create" :preserve-scroll="true">{{ $t('menu.issue_books') }}
                                   <a-badge 
                     count="Dev" 
                     color="cyan" 
@@ -641,7 +716,7 @@ const isStudent = computed(() => user.value?.student !== null)
             <template #icon>
               <i class="fa-solid fa-clock-rotate-left"></i>
             </template>
-            <Link href="/lms/borrows" :preserve-scroll="true">{{ $t('ប្រវត្តិខ្ចីសៀវភៅ') }}
+            <Link href="/lms/borrows" :preserve-scroll="true">{{ $t('menu.borrow_history') }}
                                     <a-badge 
                       count="Dev" 
                       color="cyan" 
@@ -654,7 +729,7 @@ const isStudent = computed(() => user.value?.student !== null)
               <template #icon>
                 <MessageOutlined />
               </template>
-              <Link href="/ms/chat" :preserve-scroll="true">{{ $t('សារ') }}
+              <Link href="/ms/chat" :preserve-scroll="true">{{ $t('menu.messages') }}
                                       <a-badge 
               count="Dev" 
               color="cyan" 

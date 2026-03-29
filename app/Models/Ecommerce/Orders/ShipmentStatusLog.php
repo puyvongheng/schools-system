@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Models\Ecommerce;
+namespace App\Models\Ecommerce\Orders;
 
 use Illuminate\Database\Eloquent\Model;
 

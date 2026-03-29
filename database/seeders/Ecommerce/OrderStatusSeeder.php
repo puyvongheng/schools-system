@@ -3,7 +3,7 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
-use App\Models\Ecommerce\OrderStatus;
+use App\Models\Ecommerce\Orders\OrderStatus;
 
 class OrderStatusSeeder extends Seeder
 {

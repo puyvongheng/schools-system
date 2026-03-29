@@ -27,9 +27,26 @@ class PaymentMethodController extends Controller
                 ];
             });
 
+        // Load recent activity logs
+        $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'payment_method')
+            ->with('causer')
+            ->latest()
+            ->take(20)
+            ->get()
+            ->map(fn($a) => [
+                'id'          => $a->id,
+                'description' => $a->description,
+                'event'       => $a->event,
+                'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
+                'subject_id'  => $a->subject_id,
+                'properties'  => $a->properties,
+                'created_at'  => $a->created_at?->format('d/m/Y H:i'),
+            ]);
+
         // You must return Inertia::render
         return Inertia::render('PaymentMethods/Index', [
-            'methods' => $methods
+            'methods'    => $methods,
+            'activities' => $activities,
         ]);
     }
 

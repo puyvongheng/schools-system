@@ -34,49 +34,51 @@ width: 100%;
 </head>
 <body>
 
-
-
 {{-- ============ HEADER ============ --}}
 <div class="header">
-    <div style="width: 20%; text-align:center; ">
-<img class="UniversityLogo" style="width: 60px" src="{{ public_path('img/logo/logo.png') }}" alt="UniversityLogo">
-        <p style="margin-top: 5px;" class="muol">សាកលវិទ្យាល័យជាតិមានជ័យ<br>ការិយាល័យសិក្សា</p>
-    </div>
+    <table style="border-collapse: collapse; width: 100%; border: none;">
+        <tbody>
+            <tr>
+                <td style="width: 25%; text-align: center; vertical-align: top; border: none;">
+                    <img class="UniversityLogo" style="width: 70px" src="{{ public_path('img/logo/logo.png') }}" alt="UniversityLogo">
+                    <p  style="margin-top: 8px; font-size: 11px; line-height: 1.6;"  class="muol">
+                        សាកលវិទ្យាល័យជាតិមានជ័យ<br>ការិយាល័យសិក្សា
+                    </p>
+                </td>
 
+                <td style="text-align: center; vertical-align: top; border: none;">
+                    <div class="title-block" style="font-size: 14px;">
+                        <p style="margin-bottom: 2px; " class="muol">ព្រះរាជាណាចក្រកម្ពុជា</p>
+                        <p style="margin-top: 0; "  class="muol">ជាតិ សាសនា ព្រះមហាក្សត្រ</p>
+                        
+                        <div style="margin: 10px 0;">
+                            <img width="120px" src="https://puyvongheng.github.io/img/Screenshot%202024-11-13%20105603.png" alt="Signature Line">
+                        </div>
 
-    <div class="title-block"  style="text-align:center;  font-size:14px;" class="muol">
-        <p style="   margin-bottom:2px;line-height: 1.5  " >ព្រះរាជាណាចក្រកម្ពុជា</p>
-        <p style="  margin-top:0;line-height: 1.5">ជាតិ សាសនា ព្រះមហាក្សត្រ</p>
-        <img width="100px" src="https://puyvongheng.github.io/img/Screenshot%202024-11-13%20105603.png" alt="">
-        <br><br>
+                        <p style=" margin-top: 15px;" >
+                            កាលវិភាគប្រចាំឆមាស {{ $filters['semester_name'] ?? '........' }} / Timetable Semester {{ $filters['semester_name'] ?? '........' }}
+                        </p>
+                        
+                        <p style="font-size: 12px; margin-top: 5px;">
+                            ជំនាន់ទី {{ $filters['generation_name'] ?? '........' }} ឆ្នាំទី {{ $filters['year_level'] ?? '........' }} {{ $filters['faculty_name'] ?? '........' }} ឆ្នាំសិក្សា {{ $filters['academic_year_name'] ?? '........' }}
+                        </p>
 
-        កាលវិភាគប្រចាំឆមាស{{ $filters['semester_name'] ?? '........'}}/Timetable Semester {{ $filters['semester_name'] ?? '........'}}
+                        <p style="font-size: 11px; margin-top: 5px;">
+                            ចាប់ផ្តើមពី វេនសិក្សា {{ $filters['shift_name'] ?? '........' }}
+                        </p>
+                        
+                    </div>
+                </td>
 
-        <br>
-        ជំនាន់ទី {{ $filters['generation_name'] ?? '........'}}ឆ្នាំទី​​​​​​     {{ $filters['year_level']  ?? '........'}}     {{ $filters['faculty_name'] ?? '........'}}       ឆ្នាំសិក្សា  {{ $filters['academic_year_name'] ?? '........'}}
-
-        <br>ចាប់ផ្តើមពីថ្ងៃសៅរ៍ ៥កើត ខែផល្គុន ឆ្នាំម្សាញ់ សប្តស័ក ព.ស២៥៦៩ ត្រូវនឹងថ្ងៃទី២១ ខែកុម្ភៈ ឆ្នាំ២០២៦ វេនសិក្សា {{ $filters['shift_name'] ?? '........'}}
-    </div>
+                <td style="width: 25%; border: none;">&nbsp;</td>
+            </tr>
+        </tbody>
+    </table>
 </div>
 
 
 
 
-@if ($filters)
-<div class="filters-info text-center">
-    <span><strong>ជំនាញ:</strong> {{ $filters['major_name'] ?? '........'}}  - {{ $filters['major_degree_level_name'] ?? '........'}}  </span>
-    <br>
-    <span><strong>ឆ្នាំ:</strong> {{ $filters['year_level']  ?? '........'}}</span>
-    <br>
-    <span><strong>ឆ្នាំសិក្សា:</strong> {{ $filters['academic_year_name'] ?? '........'}}</span>
-       <br>
-    <span><strong>ឆមាស:</strong> {{ $filters['semester_name'] ?? '........'}}</span>
-       <br>
-    <span><strong>វេនសិក្សា:</strong> {{ $filters['shift_name'] ?? '........'}}</span>
-       <br>
-    <span><strong>ជំនាន់:</strong> {{ $filters['generation_name'] ?? '........'}}</span>
-</div>
-@endif
 
 
 

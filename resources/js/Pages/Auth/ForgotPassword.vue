@@ -1,6 +1,9 @@
 <script setup>
+    import { useI18n } from 'vue-i18n'
     import { Head, useForm, Link } from '@inertiajs/vue3'
     import { Alert } from 'ant-design-vue'
+
+    const { t } = useI18n()
 
     defineProps({
         status: String, // Catches the session('status') from Laravel
@@ -13,12 +16,17 @@
     const submit = () => {
         form.post('/forgot-password')
     }
+
+    import { theme } from 'ant-design-vue'
+    const { useToken } = theme;
+    const { token } = useToken();
+
 </script>
 
 <template>
     <div class="forgot-container">
 
-        <Head title="ភ្លេចពាក្យសម្ងាត់ (Forgot Password)" />
+        <Head :title="t('forgot_password')" />
 
         <div class="forgot-card-wrapper">
             <div class="forgot-card">
@@ -34,9 +42,9 @@
                                 clip-rule="evenodd" />
                         </svg>
                     </div>
-                    <h1 class="forgot-title">ភ្លេចពាក្យសម្ងាត់?</h1>
+                    <h1 class="forgot-title">{{ t('forgot_password') }}</h1>
                     <p class="forgot-subtitle">
-                        បញ្ចូលអ៊ីមែលរបស់អ្នក ដើម្បីទទួលតំណប្តូរពាក្យសម្ងាត់ថ្មី
+                        {{ t('forgot_password_desc') }}
                     </p>
                 </div>
 
@@ -49,7 +57,7 @@
                     <!-- Email Input -->
                     <a-form-item :validate-status="form.errors.email ? 'error' : ''" :help="form.errors.email">
                         <template #label>
-                            <span class="input-label">អ៊ីមែល</span>
+                            <span class="input-label">{{ t('email') }}</span>
                         </template>
                         <a-input v-model:value="form.email" size="large" type="email" placeholder="example@email.com"
                             class="custom-input" autofocus>
@@ -63,16 +71,16 @@
                     <a-form-item class="mt-4">
                         <a-button type="primary" html-type="submit" block :loading="form.processing" size="large"
                             class="submit-btn">
-                            ផ្ញើសំណើ
+                            {{ t('send_request') }}
                         </a-button>
                     </a-form-item>
                 </a-form>
 
                 <!-- Footer / Back to Login -->
                 <div class="footer-section">
-                    <span class="text-muted">ចាំពាក្យសម្ងាត់វិញហើយ?</span>
+                    <span class="text-muted">{{ t('remembered_password') }}</span>
                     <Link :href="route('login')" class="login-link">
-                        ត្រឡប់ទៅចូលប្រព័ន្ធ
+                        {{ t('back_to_login') }}
                     </Link>
                 </div>
 
@@ -90,7 +98,10 @@
         align-items: center;
         min-height: 100vh;
         padding: 20px;
-        background: linear-gradient(-45deg, #1677ff, #00b96b, #722ed1, #faad14);
+                          background-color: v-bind("token.colorBgContainer") !important;
+   color: v-bind('token.colorText') !important;
+
+        /* background: linear-gradient(-45deg, #1677ff, #00b96b, #722ed1, #faad14); */
         background-size: 400% 400%;
         animation: gradientBG 15s ease infinite;
         font-family: 'Inter', system-ui, sans-serif;
@@ -118,12 +129,11 @@
     }
 
     .forgot-card {
-        background: rgba(255, 255, 255, 0.9);
         backdrop-filter: blur(20px);
         -webkit-backdrop-filter: blur(20px);
         border-radius: 24px;
         padding: 40px 32px;
-        box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+
         border: 1px solid rgba(255, 255, 255, 0.18);
         transition: transform 0.3s ease;
     }
@@ -185,9 +195,6 @@
         border-radius: 12px;
         padding-top: 8px;
         padding-bottom: 8px;
-        border-color: #f0f0f0;
-        background-color: #f7f9fc;
-        color: #000000FF !important;
 
         font-size: 15px;
         box-shadow: none !important;
@@ -195,7 +202,6 @@
 
     :deep(.ant-input-affix-wrapper:hover),
     :deep(.ant-input:hover) {
-        background-color: #fff;
         border-color: #faad14;
         /* Match logo color */
     }
@@ -203,13 +209,10 @@
     :deep(.ant-input-affix-wrapper:focus),
     :deep(.ant-input-affix-wrapper-focused),
     :deep(.ant-input:focus) {
-        background-color: #fff;
         border-color: #faad14;
-        box-shadow: 0 0 0 4px rgba(250, 173, 20, 0.1) !important;
     }
 
     .icon-muted {
-        color: #bfbfbf;
         font-weight: bold;
     }
 
@@ -260,7 +263,6 @@
     @media (max-width: 576px) {
         .forgot-container {
             padding: 0;
-            background: #fff;
         }
 
         .forgot-card {
@@ -269,7 +271,6 @@
             border-radius: 0;
             box-shadow: none;
             border: none;
-            background: #fff;
             display: flex;
             flex-direction: column;
             justify-content: center;

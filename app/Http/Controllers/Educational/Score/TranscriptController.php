@@ -341,6 +341,12 @@ class TranscriptController extends Controller
             ->findOrFail($student_id);
 
         $majorName = $student->enrollments->first()?->curriculum?->majorDegreeLevel?->major?->name ?? 'N/A';
+        $degreeName = $student->enrollments->first()?->curriculum?->majorDegreeLevel?->degreeLevel?->name ?? 'N/A';
+        $facultyName = $student->enrollments->first()?->curriculum?->majorDegreeLevel?->major?->faculty?->name ?? 'N/A';
+        $yearName = $student->academicYear?->name ?? 'N/A';
+        $generationName = $student->academicYear?->generations ?? 'N/A';
+
+
 
         // 2. Fetch Scores
         $enrollmentIds = $student->enrollments->pluck('id');
@@ -429,6 +435,12 @@ class TranscriptController extends Controller
                 'name' => ($student->userInformation->latin_last_name ?? '') . ' ' . ($student->userInformation->latin_first_name ?? ''),
                 'code' => $student->code,
                 'major' => $majorName,
+                'degree' => $degreeName,
+                'faculty' => $facultyName,
+                'year' => $yearName,
+                'generation' => $generationName,
+
+            
             ],
             'academic_history' => $grouped->values()
         ]);

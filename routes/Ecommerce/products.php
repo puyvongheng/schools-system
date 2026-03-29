@@ -1,8 +1,8 @@
 <?php
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Ecommerce\ProductController;
-use App\Http\Controllers\ProductDetailController;
+use App\Http\Controllers\Ecommerce\Customer\ProductController;
+use App\Http\Controllers\Ecommerce\Seller\ProductDetailController;
 // Public product resource & helpers
 Route::resource('products', ProductController::class);
 Route::get('/product/{slug}',    [ProductController::class, 'showBySlug']);

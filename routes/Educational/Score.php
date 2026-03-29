@@ -26,6 +26,8 @@ Route::prefix('educational')->name('educational.')->middleware(['auth'])->group(
 
     Route::get('/scores/certificate/pdf', [ScoreController::class, 'certificatePdf'])->name('scores.certificate.pdf');
 
+
+    
     // ── Transcript ────────────────────────────────────────────
     Route::get('/transcript', [TranscriptController::class, 'index'])->name('transcript.index');
     Route::get('/transcript/pdf', [TranscriptController::class, 'indexPdf'])->name('transcript.pdf');
@@ -33,13 +35,22 @@ Route::prefix('educational')->name('educational.')->middleware(['auth'])->group(
     Route::get('/transcript/{id}/pdf', [TranscriptController::class, 'showPdf'])->name('transcript.show.pdf');
     Route::get('/transcript/{id}/pdf/detail', [TranscriptController::class, 'showPdfDetail'])->name('transcript.show.pdf.detail');
 
+    
+
+
+    
+    
     // ── Score Settings (Academic Rules + Grade Settings) ──────────────
     Route::get('/scores/settings', [ScoreSettingController::class, 'index'])->name('scores.settings.index');
+
+
 
     // Academic Rules
     Route::post('/scores/settings/rules',           [ScoreSettingController::class, 'storeRule'])->name('scores.settings.rules.store');
     Route::put('/scores/settings/rules/{scoreAcademicRule}',   [ScoreSettingController::class, 'updateRule'])->name('scores.settings.rules.update');
     Route::delete('/scores/settings/rules/{scoreAcademicRule}',[ScoreSettingController::class, 'destroyRule'])->name('scores.settings.rules.destroy');
+
+
 
     // Grade Settings
     Route::post('/scores/settings/grades',              [ScoreSettingController::class, 'storeGrade'])->name('scores.settings.grades.store');

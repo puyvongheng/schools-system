@@ -1,211 +1,184 @@
 <script setup>
-    import { ref, computed } from "vue";
-    import { usePage ,router} from "@inertiajs/vue3";
-    import axios from "axios";
-    import { message } from "ant-design-vue";
-    import dayjs from "dayjs";
-    import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
+import { ref, computed } from "vue";
+import { useI18n } from "vue-i18n";
+import { router, usePage } from "@inertiajs/vue3";
+import dayjs from "dayjs";
+import { message } from "ant-design-vue";
 
+// Components
+import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
+import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
+import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue';
+import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
 
-    const props = usePage().props;
+const { t } = useI18n();
+const page = usePage();
 
-    // RAW data from Laravel
-    const rawSlots = computed(() => props.timeSlots);
-    const shifts = computed(() => props.shifts);
-    const schools = computed(() => props.schools);
-    const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+// DATA FROM LARAVEL
+const shifts = computed(() => page.props.shifts || []);
+const schools = computed(() => page.props.schools || []);
+const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-    // CLEAN DATA (trim space)
-    const timeSlots = computed(() =>
-        rawSlots.value.map((s) => ({
-            ...s,
-            label: s.label?.trim(),
-            session_day: s.session_day?.trim(),
-            session_time_start: s.session_time_start?.trim(),
-            session_time_end: s.session_time_end?.trim(),
-        }))
-    );
+// CLEAN DATA
+const timeSlots = computed(() => {
+    const slots = page.props.timeSlots || [];
+    return slots.map((s) => ({
+        ...s,
+        label: s.label?.trim() || '',
+        session_day: s.session_day?.trim() || '',
+        session_time_start: s.session_time_start?.trim() || '',
+        session_time_end: s.session_time_end?.trim() || '',
+    }));
+});
 
-    // GROUP BY TIME
-    const groupedSlots = computed(() => {
-        const map = {};
-
-        timeSlots.value.forEach((slot) => {
-            const timeKey = `${slot.session_time_start} - ${slot.session_time_end}`;
-
-            if (!map[timeKey]) {
-                map[timeKey] = { time: timeKey, days: {} };
-            }
-
-            map[timeKey].days[slot.session_day] = slot;
-        });
-
-        return Object.values(map);
+// GROUP BY TIME FOR GRID
+const groupedSlots = computed(() => {
+    const map = {};
+    timeSlots.value.forEach((slot) => {
+        const timeKey = `${slot.session_time_start} - ${slot.session_time_end}`;
+        if (!map[timeKey]) {
+            map[timeKey] = { time: timeKey, days: {} };
+        }
+        map[timeKey].days[slot.session_day] = slot;
     });
+    return Object.values(map).sort((a, b) => a.time.localeCompare(b.time));
+});
 
-    // TIME COLOR CHECKERS
-    const isMorning = (t) => /^0[5-9]:/.test(t);
-    const isAfternoon = (t) => /^1[2-5]:/.test(t);
-    const isEvening = (t) => /^1[7-9]:/.test(t);
-    const isNight = (t) => /^2[0-3]:/.test(t);
+// TIME COLOR CHECKERS
+const isMorning = (t) => /^0[5-9]:/.test(t);
+const isAfternoon = (t) => /^1[2-5]:/.test(t);
+const isEvening = (t) => /^1[7-9]:/.test(t);
+const isNight = (t) => /^2[0-3]:/.test(t);
 
-    // MODALS + FORM
-    const isCreateModal = ref(false);
-    const isEditModal = ref(false);
-    const errors = ref({});
+// MODALS + FORM
+const isCreateModal = ref(false);
+const isEditModal = ref(false);
+const errors = ref({});
 
-    const form = ref({
+const form = ref({
+    id: null,
+    shift_id: null,
+    school_id: null,
+    label: "",
+    session_day: "",
+    session_time_start: null,
+    session_time_end: null,
+    is_active: true,
+});
+
+// OPEN CREATE MODAL
+const openCreate = () => {
+    form.value = {
         id: null,
         shift_id: null,
         school_id: null,
         label: "",
-        session_day: "",
+        session_day: "Mon",
         session_time_start: null,
         session_time_end: null,
         is_active: true,
+    };
+    errors.value = {};
+    isCreateModal.value = true;
+};
+
+// OPEN CREATE FROM GRID (Autofill day and time)
+const openCreateFromGrid = (timeRange, day) => {
+    const [start, end] = timeRange.split(" - ");
+    form.value = {
+        id: null,
+        label: "",
+        shift_id: null,
+        school_id: null,
+        session_day: day,
+        session_time_start: dayjs(start, "HH:mm"),
+        session_time_end: dayjs(end, "HH:mm"),
+        is_active: true,
+    };
+    errors.value = {};
+    isCreateModal.value = true;
+};
+
+// OPEN EDIT MODAL
+const openEdit = (slot) => {
+    form.value = {
+        id: slot.id,
+        label: slot.label,
+        session_day: slot.session_day,
+        shift_id: slot.shift_id ?? slot.shift?.id ?? null,
+        school_id: slot.school_id ?? slot.school?.id ?? null,
+        session_time_start: slot.session_time_start ? dayjs(slot.session_time_start, "HH:mm") : null,
+        session_time_end: slot.session_time_end ? dayjs(slot.session_time_end, "HH:mm") : null,
+        is_active: !!slot.is_active,
+    };
+    errors.value = {};
+    isEditModal.value = true;
+};
+
+// CREATE
+const submitCreate = () => {
+    const payload = {
+        ...form.value,
+        session_time_start: form.value.session_time_start ? dayjs(form.value.session_time_start).format("HH:mm") : null,
+        session_time_end: form.value.session_time_end ? dayjs(form.value.session_time_end).format("HH:mm") : null,
+    };
+
+    router.post("/timeslots", payload, {
+        onSuccess: () => {
+            message.success(t("msg_ts_created"));
+            isCreateModal.value = false;
+        },
+        onError: (err) => {
+            errors.value = err;
+            message.error(t("msg_ts_create_failed"));
+        }
     });
+};
 
-    // OPEN CREATE MODAL
-    const openCreate = () => {
-        form.value = {
-            id: null,
-            shift_id: null,
-            school_id: null,
-            label: "",
-            session_day: "",
-            session_time_start: null,
-            session_time_end: null,
-            is_active: true,
-        };
-        errors.value = {};
-        isCreateModal.value = true;
+// UPDATE
+const submitUpdate = () => {
+    const payload = {
+        ...form.value,
+        session_time_start: form.value.session_time_start ? dayjs(form.value.session_time_start).format("HH:mm") : null,
+        session_time_end: form.value.session_time_end ? dayjs(form.value.session_time_end).format("HH:mm") : null,
     };
 
-    // OPEN EDIT MODAL
-    const openEdit = (slot) => {
-        form.value = {
-            id: slot.id,
-            label: slot.label,
-            session_day: slot.session_day,
-            // IMPORTANT FIX
-            shift_id: slot.shift_id ?? slot.shift?.id ?? null,
-            school_id: slot.school_id ?? slot.school?.id ?? null,
+    router.put(`/timeslots/${form.value.id}`, payload, {
+        onSuccess: () => {
+            message.success(t("msg_ts_updated"));
+            isEditModal.value = false;
+        },
+        onError: (err) => {
+            errors.value = err;
+            message.error(t("msg_ts_update_failed"));
+        }
+    });
+};
 
-            session_time_start: dayjs(slot.session_time_start, "HH:mm"),
-            session_time_end: dayjs(slot.session_time_end, "HH:mm"),
-            is_active: slot.is_active,
-        };
-
-        errors.value = {};
-        isEditModal.value = true;
-    };
-
-
-
-    // CREATE
-    const submitCreate = () => {
-        const payload = {
-            ...form.value,
-            session_time_start: dayjs(form.value.session_time_start).format("HH:mm"),
-            session_time_end: dayjs(form.value.session_time_end).format("HH:mm"),
-        };
-
-        axios
-            .post("/timeslots", payload)
-            .then(() => {
-
-                message.success("Time Slot Created");
-                
-                isCreateModal.value = false;
-
-                router.get('/timeslots')
-
-            })
-            .catch((err) => {
-                errors.value = err.response?.data?.errors || {};
-                message.error("Create Failed");
-            });
-    };
-
-    // UPDATE
-    const submitUpdate = () => {
-        const payload = {
-            ...form.value,
-            session_time_start: dayjs(form.value.session_time_start).format("HH:mm"),
-            session_time_end: dayjs(form.value.session_time_end).format("HH:mm"),
-        };
-
-        axios
-            .put(`/timeslots/${form.value.id}`, payload)
-            .then(() => {
-                message.success("Time Slot Updated");
-                isEditModal.value = false;
-                router.reload();  // ⬅ reload only table data
-
-                router.get('/timeslots')
-            })
-            .catch((err) => {
-                errors.value = err.response?.data?.errors || {};
-                message.error("Update Failed");
-            });
-    };
-
-    // DELETE
-    const deleteSlot = (id) => {
-        axios
-            .delete(`/timeslots/${id}`)
-            .then(() => message.success("Deleted"))
-            .catch(() => message.error("Delete Failed"));
-    };
-
-
-    const openCreateFromGrid = (timeRange, day) => {
-        const [start, end] = timeRange.split(" - ");
-
-        form.value = {
-            id: null,
-            label: "",
-            shift_id: null,
-            school_id: null,
-            session_day: day,
-            session_time_start: dayjs(start, "HH:mm"),
-            session_time_end: dayjs(end, "HH:mm"),
-            is_active: true,
-        };
-
-        errors.value = {};
-        isCreateModal.value = true;
-    };
-
-    import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
-    import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue';
-
-    import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
-    import BtnView from '@/Pages/components/buttons/BtnView.vue';
-
-
+// DELETE
+const deleteSlot = (id) => {
+    router.delete(`/timeslots/${id}`, {
+        onSuccess: () => message.success(t("msg_deleted")),
+        onError: () => message.error(t("msg_op_failed"))
+    });
+};
 </script>
 
-<!-- ===================================================================================== -->
-
 <template>
-    <AuthenticatedLayout header-title="📅 Weekly Timetable">
-
-
-            <!-- WEEK TABLE -->
-            <table class="w-full border  text-sm" style="width: 100%;">
+    <AuthenticatedLayout :header-title="t('timetable')">
+        <div class="table-responsive">
+            <table class="w-full border text-sm">
                 <thead>
-                    <tr class=" text-center">
-                        <th class="px-2 py-2 border">Session Time</th>
-                        <th v-for="d in days" :key="d" class="px-2 py-2 border">{{ d }}</th>
+                    <tr class="bg-gray-50 text-center">
+                        <th class="px-4 py-2 border sticky-column">{{ t('session_time') }}</th>
+                        <th v-for="d in days" :key="d" class="px-2 py-2 border">{{ t(d.toLowerCase()) }}</th>
                     </tr>
                 </thead>
 
                 <tbody>
                     <tr v-for="row in groupedSlots" :key="row.time">
-
                         <!-- TIME CELL -->
-                        <td class="time-cell border" :class="{
+                        <td class="time-cell border sticky-column" :class="{
                             'morning-time': isMorning(row.time),
                             'afternoon-time': isAfternoon(row.time),
                             'evening-time': isEvening(row.time),
@@ -215,197 +188,163 @@
                         </td>
 
                         <!-- COLUMN PER DAY -->
-                        <template v-for="d in days">
-
-                            <!-- EXIST -->
-                            <td v-if="row.days[d]" :key="d" class="border text-center">
-                                <div class=" flex justify-between items-center">
-
-                                    <div>
-                                        <div class="font-semibold">{{ row.days[d].label }}</div>
-                                        <div class="text-xs">
-                                            {{ row.days[d].shift?.name_kh ?? "" }}
+                        <template v-for="d in days" :key="d">
+                            <!-- IF SLOT EXISTS -->
+                            <td v-if="row.days[d]" class="border p-2 min-w-[150px]">
+                                <div class="flex justify-between items-center -white p-2 rounded shadow-sm">
+                                    <div class="text-left">
+                                        <div class="font-bold text-blue-700">{{ row.days[d].label }}</div>
+                                        <div class="text-xs text-gray-500">
+                                            {{ row.days[d].shift?.name || "" }}
                                         </div>
                                     </div>
-
-                                    <div class="flex p-3">
-                                   <a-space>
-                                       <BtnEdit @click="openEdit(row.days[d])" />
-
-                                        <a-popconfirm title="Delete?" @confirm="deleteSlot(row.days[d].id)">
-                                           <BtnDelete />
+                                    <div class="flex flex-col gap-1">
+                                        <BtnEdit size="small" @click="openEdit(row.days[d])" />
+                                        <a-popconfirm :title="t('delete_ts_msg')" @confirm="deleteSlot(row.days[d].id)">
+                                            <BtnDelete size="small" />
                                         </a-popconfirm>
-</a-space>
                                     </div>
-
                                 </div>
                             </td>
 
                             <!-- EMPTY CELL WITH ADD -->
-                            <td v-else :key="d + '_empty'" class="border  text-center">
-                           <BtnCreate @click="openCreateFromGrid(row.time, d)" size="small" />
+                            <td v-else class="border text-center empty-cell">
+                                <div class="flex justify-center items-center h-full opacity-0 hover:opacity-100 transition-opacity">
+                                    <BtnCreate @click="openCreateFromGrid(row.time, d)" size="small" />
+                                </div>
                             </td>
-
                         </template>
-
                     </tr>
                 </tbody>
-
             </table>
+        </div>
 
-            <!-- ADD BUTTON -->
-            <div class="mt-4">
+        <div class="mt-4">
             <BtnCreate @click="openCreate" />
-            </div>
-       <!-- <a-float-button @click="handleClick" /> -->
+        </div>
 
         <!-- ==================== CREATE MODAL ==================== -->
-        <a-modal v-model:open="isCreateModal" title="Create Time Slot" ok-text="Create" @ok="submitCreate">
-            <a-form layout="vertical">
-               <a-flex wrap="wrap" gap="small">
+        <a-modal v-model:open="isCreateModal" :title="t('create_time_slot')" :ok-text="t('create')" @ok="submitCreate">
+            <a-form layout="vertical" class="mt-4">
+                <a-flex wrap="wrap" gap="middle">
+                    <a-form-item :label="t('label')" :help="errors.label" :validate-status="errors.label ? 'error' : ''">
+                        <a-input v-model:value="form.label" placeholder="e.g. M1" style="width: 120px;" />
+                    </a-form-item>
 
-  
-                <a-form-item label="Label" :help="errors.label?.[0]" :validate-status="errors.label ? 'error' : ''">
-                    <a-input v-model:value="form.label" style="width: 100px;" />
-                </a-form-item>
+                    <a-form-item :label="t('day')" :help="errors.session_day" :validate-status="errors.session_day ? 'error' : ''">
+                        <a-select v-model:value="form.session_day" style="width: 120px;">
+                            <a-select-option v-for="d in days" :key="d" :value="d">{{ t(d.toLowerCase()) }}</a-select-option>
+                        </a-select>
+                    </a-form-item>
 
-                <a-form-item label="Day" :help="errors.session_day?.[0]"
-                    :validate-status="errors.session_day ? 'error' : ''">
-                    <a-select v-model:value="form.session_day" style="width: 100px;">
-                        <a-select-option v-for="d in days" :key="d" :value="d">{{ d }}</a-select-option>
-                    </a-select>
-                </a-form-item>
+                    <a-form-item :label="t('start_time')" :help="errors.session_time_start" :validate-status="errors.session_time_start ? 'error' : ''">
+                        <a-time-picker v-model:value="form.session_time_start" format="HH:mm" style="width: 120px;" />
+                    </a-form-item>
 
-                <a-form-item label="Start Time" :help="errors.session_time_start?.[0]"
-                    :validate-status="errors.session_time_start ? 'error' : ''">
-                    <a-time-picker v-model:value="form.session_time_start" format="HH:mm"  style="width: 100px;" />
-                </a-form-item>
+                    <a-form-item :label="t('end_time')" :help="errors.session_time_end" :validate-status="errors.session_time_end ? 'error' : ''">
+                        <a-time-picker v-model:value="form.session_time_end" format="HH:mm" style="width: 120px;" />
+                    </a-form-item>
 
-                <a-form-item label="End Time" :help="errors.session_time_end?.[0]"
-                    :validate-status="errors.session_time_end ? 'error' : ''">
-                    <a-time-picker v-model:value="form.session_time_end" format="HH:mm"  style="width: 100px;" />
-                </a-form-item>
+                    <a-form-item :label="t('shift')" :help="errors.shift_id" :validate-status="errors.shift_id ? 'error' : ''">
+                        <a-select v-model:value="form.shift_id" style="width: 150px;">
+                            <a-select-option v-for="sh in shifts" :key="sh.id" :value="sh.id">
+                                {{ sh.name }}
+                            </a-select-option>
+                        </a-select>
+                    </a-form-item>
 
-                <a-form-item label="Shift" :help="errors.shift_id?.[0]"
-                    :validate-status="errors.shift_id ? 'error' : ''">
-                    <a-select v-model:value="form.shift_id" style="width: 100px;">
-                        <a-select-option v-for="sh in shifts" :key="sh.id" :value="sh.id">
-                            {{ sh.name_kh }}
-                        </a-select-option>
-                    </a-select>
-                </a-form-item>
-
-                <a-form-item label="School" :help="errors.school_id?.[0]"
-                    :validate-status="errors.school_id ? 'error' : ''">
-                    <a-select v-model:value="form.school_id" style="width: 100px;">
-                        <a-select-option v-for="sc in schools" :key="sc.id" :value="sc.id">
-                            {{ sc.name }}
-                        </a-select-option>
-                    </a-select>
-                </a-form-item>
-
-                <a-form-item label="Active">
-                    <a-switch v-model:checked="form.is_active" size="large" />
-                </a-form-item> 
+                    <a-form-item :label="t('active')">
+                        <a-switch v-model:checked="form.is_active" />
+                    </a-form-item>
                 </a-flex>
-
             </a-form>
         </a-modal>
 
         <!-- ==================== EDIT MODAL ==================== -->
-        <a-modal v-model:open="isEditModal" title="Edit Time Slot" ok-text="Update" @ok="submitUpdate">
-            <a-form layout="vertical">
+        <a-modal v-model:open="isEditModal" :title="t('edit_time_slot')" :ok-text="t('update')" @ok="submitUpdate">
+            <a-form layout="vertical" class="mt-4">
+                <a-flex wrap="wrap" gap="middle">
+                    <a-form-item :label="t('label')" :help="errors.label" :validate-status="errors.label ? 'error' : ''">
+                        <a-input v-model:value="form.label" style="width: 120px;" />
+                    </a-form-item>
 
-                <a-flex wrap="wrap" gap="small">
+                    <a-form-item :label="t('day')" :help="errors.session_day" :validate-status="errors.session_day ? 'error' : ''">
+                        <a-select v-model:value="form.session_day" style="width: 120px;">
+                            <a-select-option v-for="d in days" :key="d" :value="d">{{ t(d.toLowerCase()) }}</a-select-option>
+                        </a-select>
+                    </a-form-item>
 
-  
-                <a-form-item label="Label" :help="errors.label?.[0]" :validate-status="errors.label ? 'error' : ''">
-                    <a-input v-model:value="form.label"  style="width: 100px;" />
-                </a-form-item>
+                    <a-form-item :label="t('start_time')" :help="errors.session_time_start" :validate-status="errors.session_time_start ? 'error' : ''">
+                        <a-time-picker v-model:value="form.session_time_start" format="HH:mm" style="width: 120px;" />
+                    </a-form-item>
 
-                <a-form-item label="Day" :help="errors.session_day?.[0]"
-                    :validate-status="errors.session_day ? 'error' : ''">
-                    <a-select v-model:value="form.session_day" style="width: 100px;">
-                        <a-select-option v-for="d in days" :key="d" :value="d">{{ d }}</a-select-option>
-                    </a-select>
-                </a-form-item>
+                    <a-form-item :label="t('end_time')" :help="errors.session_time_end" :validate-status="errors.session_time_end ? 'error' : ''">
+                        <a-time-picker v-model:value="form.session_time_end" format="HH:mm" style="width: 120px;" />
+                    </a-form-item>
 
-                <a-form-item label="Start Time" :help="errors.session_time_start?.[0]"
-                    :validate-status="errors.session_time_start ? 'error' : ''">
-                    <a-time-picker v-model:value="form.session_time_start" format="HH:mm" style="width: 100px;" />
-                </a-form-item>
+                    <a-form-item :label="t('shift')" :help="errors.shift_id" :validate-status="errors.shift_id ? 'error' : ''">
+                        <a-select v-model:value="form.shift_id" style="width: 150px;">
+                            <a-select-option v-for="sh in shifts" :key="sh.id" :value="sh.id">
+                                {{ sh.name }}
+                            </a-select-option>
+                        </a-select>
+                    </a-form-item>
 
-                <a-form-item label="End Time" :help="errors.session_time_end?.[0]"
-                    :validate-status="errors.session_time_end ? 'error' : ''">
-                    <a-time-picker v-model:value="form.session_time_end" format="HH:mm" style="width: 100px;" />
-                </a-form-item>
-
-                <a-form-item label="Shift" :help="errors.shift_id?.[0]"
-                    :validate-status="errors.shift_id ? 'error' : ''">
-                    <a-select v-model:value="form.shift_id" style="width: 100px;">
-                        <a-select-option v-for="sh in shifts" :key="sh.id" :value="sh.id">
-                            {{ sh.name_kh }}
-                        </a-select-option>
-                    </a-select>
-                </a-form-item>
-
-                <a-form-item label="School" :help="errors.school_id?.[0]"
-                    :validate-status="errors.school_id ? 'error' : ''">
-                    <a-select v-model:value="form.school_id" style="width: 100px;">
-                        <a-select-option v-for="sc in schools" :key="sc.id" :value="sc.id">
-                            {{ sc.name }}
-                        </a-select-option>
-                    </a-select>
-                </a-form-item>
-
-                <a-form-item label="Active">
-                    <a-switch v-model:checked="form.is_active" />
-                </a-form-item>
+                    <a-form-item :label="t('active')">
+                        <a-switch v-model:checked="form.is_active" />
+                    </a-form-item>
                 </a-flex>
-
             </a-form>
         </a-modal>
-
     </AuthenticatedLayout>
 </template>
 
-<!-- ===================================================================================== -->
-
 <style scoped>
+.table-responsive {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    margin-bottom: 16px;
+    border-radius: 8px;
+    border: 1px solid #f0f0f0;
+}
+
+table {
+    border-collapse: collapse;
+    min-width: 1000px;
+}
+
+.sticky-column {
+    position: sticky;
+    left: 0;
+    z-index: 10;
+    box-shadow: 2px 0 5px rgba(0, 0, 0, 0.05);
+}
+
+.time-cell {
+    font-weight: bold;
+    padding: 12px;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.morning-time { color: #2e7d32; }
+.afternoon-time { color: #bfa600; }
+.evening-time { color: #b21750; }
+.night-time { color: #1f3c88; }
+
+.empty-cell {
+    height: 60px;
+    transition: background 0.3s;
+}
+
+.empty-cell:hover {
+}
+
+@media (max-width: 768px) {
     .time-cell {
-        font-weight: bold;
-        padding: 10px;
-        text-align: center;
+        font-size: 11px;
+        min-width: 80px;
     }
-
-    .morning-time {
-        background: #d1f5d3;
-        color: #2e7d32;
-    }
-
-    .afternoon-time {
-        background: #fff8c5;
-        color: #bfa600;
-    }
-
-    .evening-time {
-        background: #ffd5e566;
-        color: #b21750;
-    }
-
-    .night-time {
-        background: #d6e4ff;
-        color: #1f3c88;
-    }
-
-    .session-wrapper {
-        padding: 6px;
-        background: #f7f7f727;
-        border-radius: 6px;
-    }
-
-    .empty-cell {
-        background: #f2f2f24c;
-        height: 55px;
-    }
+}
 </style>

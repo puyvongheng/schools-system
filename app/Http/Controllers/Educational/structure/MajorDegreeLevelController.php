@@ -44,6 +44,22 @@ class MajorDegreeLevelController extends Controller
             $query->orderBy('created_at', 'desc');
         }
 
+        // Load recent activity logs
+        $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'majordegreelevel')
+            ->with('causer')
+            ->latest()
+            ->take(20)
+            ->get()
+            ->map(fn($a) => [
+                'id'          => $a->id,
+                'description' => $a->description,
+                'event'       => $a->event,
+                'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
+                'subject_id'  => $a->subject_id,
+                'properties'  => $a->properties,
+                'created_at'  => $a->created_at?->format('d/m/Y H:i'),
+            ]);
+
         return Inertia::render('Educational/Major/MajorDegreeLevel', [
             'data'         => $query->paginate(10)->withQueryString(),
             'majors'       => Major::get(),
@@ -51,6 +67,7 @@ class MajorDegreeLevelController extends Controller
             'faculties'    => Faculty::get(),
             'degreeLevels' => DegreeLevel::get(),
             'filters'      => $request->only(['faculty_id', 'department_id', 'major_id', 'degree_level_id', 'sort_field', 'sort_order']),
+            'activities'   => $activities,
         ]);
     }
 
@@ -61,29 +78,19 @@ class MajorDegreeLevelController extends Controller
             'degree_level_id' => 'required|exists:degree_levels,id',
         ]);
 
-
         // ✅ ពិនិត្យថាមាន data នេះរួចហើយឬអត់
         $exists = MajorDegreeLevel::where('major_id', $validated['major_id'])
             ->where('degree_level_id', $validated['degree_level_id'])
             ->exists();
 
         if ($exists) {
-            return response()->json([
-                'success' => false,
-                'message' => 'This Major-Degree Level already exists.',
-            ], 409); // 409 = Conflict
+            return redirect()->back()->with('error', 'This Major-Degree Level already exists.');
         }
 
+        MajorDegreeLevel::create($validated);
 
-        $mdl = MajorDegreeLevel::create($validated);
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Major-Degree Level created successfully.',
-            'data' => $mdl->load(['major', 'degreeLevel'])
-        ], 201);
+        return redirect()->back()->with('success', 'Major-Degree Level created successfully.');
     }
-
 
     public function update(Request $request, $id)
     {
@@ -96,11 +103,7 @@ class MajorDegreeLevelController extends Controller
 
         $mdl->update($validated);
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Major-Degree Level updated successfully.',
-            'data' => $mdl->load(['major', 'degreeLevel'])
-        ], 200);
+        return redirect()->back()->with('success', 'Major-Degree Level updated successfully.');
     }
 
     /**
@@ -111,9 +114,6 @@ class MajorDegreeLevelController extends Controller
         $mdl = MajorDegreeLevel::findOrFail($id);
         $mdl->delete();
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Major-Degree Level deleted successfully.'
-        ], 200);
+        return redirect()->back()->with('success', 'Major-Degree Level deleted successfully.');
     }
 }

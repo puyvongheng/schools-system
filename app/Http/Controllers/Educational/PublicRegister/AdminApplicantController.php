@@ -14,11 +14,11 @@ use App\Models\Educational\{
     StudentDocument,
     Major,
     DegreeLevel,
-    StudyShift,
     StudentEnrollment,
     StudentPayment,
 };
 use App\Models\Educational\PublicRegister\Applicant;
+use App\Models\Educational\Timetable\StudyShift;
 use App\Models\{Address, UserInformation};
 use Illuminate\Support\Facades\{Storage,DB};
 use Illuminate\Database\Eloquent\Builder;

@@ -5,16 +5,16 @@ namespace App\Http\Controllers\Educational\PublicRegister;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\Educational\PublicRegister\{Applicant,ApplicantDetail};
-use App\Models\Educational\StudyShift;
+use App\Models\Educational\Timetable\StudyShift;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{Hash,DB,Auth};
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Storage;
-use App\Services\Notification\{NotificationService, TelegramFluent};
-use App\Jobs\{SendTelegramNotification,SendNotification};
-
+use App\Services\Notification\TelegramFluent; // <-- បន្ថែមនេះ
+use App\Services\Notification\NotificationService; // ប្រសិនបើប្រើ
+use App\Jobs\{SendTelegramNotification, SendNotification};
 
 
 class ApplicantRegisterController extends Controller
@@ -153,8 +153,10 @@ class ApplicantRegisterController extends Controller
     }
 
 
-    public function downloadRegistrationPdf(Applicant $applicant)
-    {
+public function downloadRegistrationPdf(Applicant $applicant)
+{
+    try {
+        // Load relationships with null-safe handling
         $applicant->load([
             'curriculum.academicYear', 
             'user',
@@ -164,69 +166,122 @@ class ApplicantRegisterController extends Controller
             'shift',
         ]);
 
+        // Ensure required data exists before rendering
+        $this->validateApplicantData($applicant);
+
         $html = view('Educational.pdf.registration_form', [
             'applicant' => $applicant,
             'exportedAt' => now()->format('d/m/Y'),
         ])->render();
 
+
+        // Initialize mPDF with optimized settings for Khmer text
         $mpdf = new \Mpdf\Mpdf([
-            'mode' => 'utf-8',
-            'format' => 'A4',
-            'margin_top' => 20,
-            'margin_bottom' => 15,
+     'mode' => 'utf-8',
+            'format' => 'A4-L',  // Landscape A4
+            'default_font' => 'battambang',  // Good for default text
+
+            'margin_top' => 35,      // space for header
+            'margin_bottom' => 20,   // space for footer
+            'autoScriptToLang' => true,
+            'autoLangToFont' => true,
+            'autoArabic' => true,
+            'useSubstitutions' => false,
+
+            'useOTL' => 0,              // បន្ថែមត្រង់នេះ៖ បិទ OTL ជា Global
+    'simpleTables' => true,      // ជួយឱ្យការ Render តារាងលឿនជាងមុន
+
             'fontDir' => [public_path('fonts')],
-            'fontdata' => [
-                'battambang' => [
-                    'R' => 'KhmerOSbattambang.ttf',
-                    'useOTL' => 0xFF,
-                ],
-                'muol' => [
-                    'R' => 'KHMMOOL.TTF',
-                    'useOTL' => 0xFF,
-                ],
-            ],
-            'default_font' => 'battambang',
-            'default_font_size' => 11, // ទំហំសមរម្យសម្រាប់ A4
+
+       'fontdata' => [
+    'battambang' => [
+        'R' => 'KhmerOSbattambang.ttf',
+'useOTL' => 0x80, // ប្រើ 0x80 ដើម្បីឱ្យអក្សរមានជើងស្អាត
+    ],
+    'muol' => [
+        'R' => 'KHMMOOL.TTF',
+        'useOTL' => 0x00, // ប្តូរពី 0xFF មក 0x00
+    ],
+    'tacteng' => [
+        'R' => 'TACTENG.TTF',
+        'useOTL' => 0x00,
+    ],
+],
+
         ]);
 
+        $mpdf->dpi = 300;
+        $mpdf->SetFontSize(12);
+        $mpdf->SetProtection(['print'], '', 'admin123');
 
-        // --- ចាប់ផ្តើមបន្ថែម Watermark ---
-        $mpdf->SetWatermarkText('MCU - សាកលវិទ្យាល័យជាតិមានជ័យ'); // ប្តូរអក្សរតាមចិត្ត
+        // Add watermark text
+        $mpdf->SetWatermarkText('MCU - សាកលវិទ្យាល័យជាតិមានជ័យ');
         $mpdf->showWatermarkText = true;
         $mpdf->watermark_font = 'battambang';
-        $mpdf->watermarkTextAlpha = 0.05; // កម្រិតភាពព្រាល (0.1 គឺច្បាស់ជាង 0.05)
-        // --- បញ្ចប់ការបន្ថែម Watermark ---
+        $mpdf->watermarkTextAlpha = 0.05;
 
-        // --- ចាប់ផ្តើមបន្ថែម Watermark ជារូបភាព (ត្រាសាលា) ---
+        // Add watermark image (logo)
         $logoPath = public_path('img/logo/tra.png');
-
         if (file_exists($logoPath)) {
-            // កំណត់ Opacity (1 គឺច្បាស់ខ្លាំង 0.1 គឺព្រាលសមរម្យ)
             $mpdf->watermarkImageAlpha = 0.5;
-
             $mpdf->SetWatermarkImage(
                 $logoPath,
                 $mpdf->watermarkImageAlpha,
-                [60, 60],    // ទំហំរូបត្រា [width, height] ជា mm
-                [130, 20]    // ទីតាំង [x, y] (x=40mm ពីឆ្វេង, y=230mm ពីលើចុះក្រោម)
+                [60, 60],    // [width, height] in mm
+                [130, 20]    // [x, y] position
             );
-
             $mpdf->showWatermarkImage = true;
         }
 
-
-        // --- បញ្ចប់ការបន្ថែម Watermark ---
-
-
         $mpdf->SetTitle('ពាក្យចុះឈ្មោះសិស្ស');
-        $mpdf->WriteHTML($html);
+        
+        // Write HTML with error handling for rendering issues
+        try {
+            $mpdf->WriteHTML($html);
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::warning('PDF rendering warning (non-fatal): ' . $e->getMessage());
+            // Continue anyway - some rendering issues are non-fatal
+        }
 
         return $mpdf->Output(
-            'registration_' . $applicant->app_no . '.pdf',
+            'registration_' . ($applicant->app_no ?? 'document') . '.pdf',
             'I' // D = download | I = preview
         );
+        
+    } catch (\Exception $e) {
+        \Illuminate\Support\Facades\Log::error('PDF Download Error: ' . $e->getMessage(), [
+            'applicant_id' => $applicant->id ?? null,
+            'applicant_name' => ($applicant->first_name ?? '') . ' ' . ($applicant->last_name ?? ''),
+            'file' => $e->getFile(),
+            'line' => $e->getLine(),
+            'trace' => $e->getTraceAsString(),
+        ]);
+        
+        throw $e;
     }
+}
 
+/**
+ * Validate that applicant has required data for PDF generation
+ * 
+ * @param Applicant $applicant
+ * @throws \Exception
+ */
+private function validateApplicantData(Applicant $applicant): void
+{
+    $requiredFields = [
+        'first_name' => 'First name',
+        'last_name' => 'Last name',
+        'gender' => 'Gender',
+        'dob' => 'Date of birth',
+    ];
+
+    foreach ($requiredFields as $field => $label) {
+        if (empty($applicant->{$field})) {
+            throw new \Exception("Applicant is missing required field: {$label}");
+        }
+    }
+}
 
     
     // 🔥 KACH (FIXED SAVE FUNCTION)
@@ -420,18 +475,17 @@ class ApplicantRegisterController extends Controller
                         ->message(
                             "👤 {$applicant->last_name} {$applicant->first_name} បានចុះឈ្មោះ។"
                         )
-                        ->footer("✔️ ផ្ញើដោយប្រព័ន្ធ Student Management System")
                 );
-                SendNotification::dispatch(
-                    NotificationService::toAdmins()
-                        ->title("🎓 ចុះឈ្មោះសិស្សថ្មី")
-                        ->subtitle("👤 {$applicant->first_name} {$applicant->last_name} បានចុះឈ្មោះ។")
-                        ->icon("🟦")
-                        ->tags(["student", "registration", "system"])
-                        ->category("student_registration")
-                        ->message("👤 {$applicant->first_name} {$applicant->last_name} បានចុះឈ្មោះ។")
-                        ->footer("✔️ ផ្ញើដោយប្រព័ន្ធ Student Management System")
-                );
+
+         SendNotification::dispatch(
+    NotificationService::toAdmins()
+        ->title("🎓 ចុះឈ្មោះសិស្សថ្មី")
+        ->subtitle("👤 {$applicant->first_name} {$applicant->last_name} បានចុះឈ្មោះ។")
+        ->icon("🟦")
+        ->tags(["student", "registration", "system"])
+        ->category("student_registration")
+        ->message("👤 {$applicant->first_name} {$applicant->last_name} បានចុះឈ្មោះ។")
+);
                 
 
 

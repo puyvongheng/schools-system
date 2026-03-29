@@ -6,19 +6,39 @@ use App\Models\Educational\AcademicYear;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
-use Illuminate\Database\Eloquent\SoftDeletes; // បន្ថែមជួរនេះ
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Spatie\Activitylog\Traits\LogsActivity;
+use Spatie\Activitylog\LogOptions;
+
 class Semester extends Model
 {
     use HasFactory;
     use SoftDeletes;
+    use LogsActivity;
+
     protected $fillable = [
         'name', 
         'academic_year_id', 
         'start_date', 
         'end_date',
         'status',
-
     ];
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly(['name', 'academic_year_id', 'start_date', 'end_date', 'status'])
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs()
+            ->useLogName('semester')
+            ->setDescriptionForEvent(fn(string $eventName) => match ($eventName) {
+                'created'  => "Semester \"{$this->name}\" was created.",
+                'updated'  => "Semester \"{$this->name}\" was updated.",
+                'deleted'  => "Semester \"{$this->name}\" was deleted.",
+                'restored' => "Semester \"{$this->name}\" was restored.",
+                default    => "Semester \"{$this->name}\" triggered {$eventName}.",
+            });
+    }
 
     protected $casts = [
         'name' => 'string',

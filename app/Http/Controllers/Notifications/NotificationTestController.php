@@ -8,34 +8,63 @@ use Spatie\Permission\Models\Role;
 use App\Services\Notification\{NotificationService,TelegramService,EmailService,TelegramFluent};
 use App\Jobs\{SendEmail,SendTelegramNotification,SendNotification};
 
+
 class NotificationTestController extends Controller
 {
 
-    public function send(Request $request)
-    {
- 
 
+public function send(Request $request)
+{
+    try {
+        // ១. Notification ធម្មតា (រត់ភ្លាមៗ - Synchronous)
+        NotificationService::toAdmins()
+            ->title("🎓 ចុះឈ្មោះសិស្សថ្មី")
+            ->subtitle("👤 ចុះឈ្មោះសិស្សថ្មី")
+            ->tags(["student", "registration", "system"])
+            ->category("student_registration")
+            ->message("test")
+            ->send();
+            
 
+        // ២. Dispatch Telegram (ប្រើ Queue)
+        // ត្រូវប្រាកដថា TelegramFluent អាច Serialize បាន (implements Serializable)
         SendTelegramNotification::dispatch(
-             TelegramFluent::make()
-             ->chat("7797068349")
-            ->title("Test Telegram")
-            ->message("This is a test telegram.")
+            TelegramFluent::make()
+                ->chat("7797068349")
+                ->title("Test Telegram")
+                ->message("This is a test telegram.")
         );
 
-        // ២. ផ្ញើ Email (ត្រូវប្រើ Mailable Class)
-         SendEmail::dispatch(
-            new \App\Mail\InvoiceMail(
-                [
-                    'title' => 'Test Invoice',
-                    'body' => 'This is a test invoice.'
-                ]
-            ),
-           "soksaot@example.com"
+        // ៣. Dispatch Notification (ប្រើ Queue)
+        SendNotification::dispatch(
+            NotificationService::toAdmins()
+                ->title("🎓 ចុះឈ្មោះសិស្សថ្មី")
+                ->message("test")
         );
 
-    return response()->json(['status' => 'success', 'message' => 'Jobs dispatched!']);
+        // ៤. Dispatch Email (ប្រើ Queue)
+        SendEmail::dispatch(
+            new \App\Mail\InvoiceMail([
+                'title' => 'Test Invoice',
+                'body' => 'This is a test invoice.'
+            ]),
+            "vongheng2019@gmail.com" // ប្ដូរមក Email ពិតដើម្បីតេស្ត
+        );
+
+        return response()->json([
+            'status' => 'success', 
+            'message' => 'គ្រប់ Jobs ត្រូវបានរុញទៅកាន់ Queue រួចរាល់!'
+        ]);
+
+    } catch (\Exception $e) {
+        // បើមាន Error វានឹងបង្ហាញនៅទីនេះ
+        return response()->json([
+            'status' => 'error',
+            'message' => 'មានបញ្ហាក្នុងការផ្ញើ៖ ' . $e->getMessage(),
+            'trace' => $e->getTraceAsString() // សម្រាប់ debug មើលថាខុសនៅបន្ទាត់ណា
+        ], 500);
     }
+}
 
     public function send00(Request $request)
     {
@@ -494,5 +523,145 @@ HTML;
             'send_to' => $userId,
             'payload' => $payload
         ]);
+    }
+
+    /**
+     * Handle Telegram Webhook
+     */
+    public function handleTelegramWebhook(Request $request)
+    {
+        $update = $request->all();
+        \Log::info('Telegram Webhook Received:', $update);
+
+        if (isset($update['message'])) {
+            $chatId = $update['message']['chat']['id'];
+            $text = $update['message']['text'] ?? '';
+
+            if ($text == '/start') {
+                TelegramService::sendMessage("Welcome! Click a button to test:", $chatId, [
+                    'reply_markup' => json_encode([
+                        'inline_keyboard' => [
+                            [
+                                ['text' => '📤 Send New', 'callback_data' => 'test_send'],
+                                ['text' => '✏️ Edit Me', 'callback_data' => 'test_edit']
+                            ],
+                            [
+                                ['text' => '❌ Delete Me', 'callback_data' => 'test_delete']
+                            ]
+                        ]
+                    ])
+                ]);
+            }
+        }
+
+        if (isset($update['callback_query'])) {
+            $callbackQuery = $update['callback_query'];
+            $chatId = $callbackQuery['message']['chat']['id'];
+            $messageId = $callbackQuery['message']['message_id'];
+            $data = $callbackQuery['data'];
+
+            if ($data == 'test_send') {
+                TelegramService::sendMessage("This is a NEW message sent at " . now()->toDateTimeString(), $chatId);
+                TelegramService::answerCallbackQuery($callbackQuery['id'], "Message Sent!");
+            }
+
+            if ($data == 'test_edit') {
+                TelegramService::editMessageText($chatId, $messageId, "✅ <b>Message Edited!</b>\nUpdated at: " . now()->toDateTimeString(), [
+                    'reply_markup' => json_encode([
+                        'inline_keyboard' => [
+                            [
+                                ['text' => '🔙 Back', 'callback_data' => 'test_reset'],
+                                ['text' => '❌ Delete Now', 'callback_data' => 'test_delete']
+                            ]
+                        ]
+                    ])
+                ]);
+                TelegramService::answerCallbackQuery($callbackQuery['id'], "Message Edited!");
+            }
+
+            if ($data == 'test_reset') {
+                 TelegramService::editMessageText($chatId, $messageId, "Welcome! Click a button to test:", [
+                    'reply_markup' => json_encode([
+                        'inline_keyboard' => [
+                            [
+                                ['text' => '📤 Send New', 'callback_data' => 'test_send'],
+                                ['text' => '✏️ Edit Me', 'callback_data' => 'test_edit']
+                            ],
+                            [
+                                ['text' => '❌ Delete Me', 'callback_data' => 'test_delete']
+                            ]
+                        ]
+                    ])
+                ]);
+            }
+
+            if ($data == 'test_delete') {
+                TelegramService::deleteMessage($chatId, $messageId);
+                TelegramService::answerCallbackQuery($callbackQuery['id'], "Message Deleted!");
+            }
+        }
+
+        return response()->json(['status' => 'ok']);
+    }
+
+    /**
+     * Send Example with specific Chat ID
+     * Test URL: /api/test-telegram/send?chat_id=YOUR_ID
+     */
+    public function sendExample(Request $request)
+    {
+        // Get chat ID from request, or use default
+        $chatId = $request->input('chat_id', "7797068349"); 
+        
+        $response = TelegramService::sendMessage("🚀 <b>Test Message</b>\nSent at: " . now()->format('H:i:s'), $chatId, [
+            'reply_markup' => json_encode([
+                'inline_keyboard' => [
+                    [
+                        ['text' => '✏️ Edit this message', 'callback_data' => 'test_edit'],
+                        ['text' => '❌ Delete this message', 'callback_data' => 'test_delete']
+                    ]
+                ]
+            ])
+        ]);
+
+        if (isset($response['ok']) && $response['ok']) {
+            $messageId = $response['result']['message_id'];
+            return response()->json([
+                'success' => true,
+                'chat_id' => $chatId,
+                'message_id' => $messageId,
+                'full_response' => $response
+            ]);
+        }
+
+        return response()->json([
+            'success' => false,
+            'message' => 'Failed to send message',
+            'error' => $response
+        ], 500);
+    }
+
+    /**
+     * Edit Example
+     */
+    public function editExample(Request $request)
+    {
+        $chatId = $request->input('chat_id');
+        $messageId = $request->input('message_id');
+        
+        $response = TelegramService::editMessageText($chatId, $messageId, "Message updated at " . now());
+        return response()->json($response);
+    }
+
+    /**
+     * Delete Example
+     */
+    public function deleteExample(Request $request)
+    {
+        $chatId = $request->input('chat_id');
+        $messageId = $request->input('message_id');
+
+        $response = TelegramService::deleteMessage($chatId, $messageId);
+        return response()->json($response);
     }
 }

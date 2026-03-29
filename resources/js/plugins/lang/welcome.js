@@ -1,0 +1,21 @@
+export default {
+    discover_potential: { en: 'Discover Potential', km: 'ស្វែងយល់ពីសក្តានុពល' },
+    why_choose_nmu: { en: 'Why Choose NMU?', km: 'ហេតុអ្វីជ្រើសរើស NMU?' },
+    programs_title: { en: 'Academic Programs', km: 'កម្មវិធីសិក្សា' },
+    programs_desc: { en: 'Explore a rich and modern curriculum designed for your future.', km: 'ស្វែងយល់ពីកម្មវិធីសិក្សាដ៏សម្បូរបែប និងទំនើបកម្មសម្រាប់អនាគតរបស់អ្នក។' },
+    research_title: { en: 'Research', km: 'ការស្រាវជ្រាវ' },
+    research_desc: { en: 'Promoting innovation and scientific research for societal development.', km: 'ជំរុញការបង្កើតថ្មី និងការស្រាវជ្រាវវិទ្យាសាស្ត្រ ដើម្បីការអភិវឌ្ឍន៍សង្គម។' },
+    student_life_title: { en: 'Student Life', km: 'ជីវិតនិស្សិត' },
+    student_life_desc: { en: 'Engage in diverse activities and enhance your learning experience in a lively environment.', km: 'ចូលរួមក្នុងសកម្មភាពចម្រុះ និងបង្កើនបទពិសោធន៍សិក្សាក្នុងបរិស្ថានដ៏រស់រវើក។' },
+    digital_tech_title: { en: 'Digital Technology', km: 'បច្ចេកវិទ្យាឌីជីថល' },
+    digital_tech_desc: { en: 'Modern technological systems for academic and administrative services.', km: 'សេវាកម្មសិក្សា និងរដ្ឋបាលតាមប្រព័ន្ធបច្ចេកវិទ្យាទំនើប។' },
+    scholarships_title: { en: 'Scholarships', km: 'អាហារូបករណ៍' },
+    scholarships_desc: { en: 'Providing educational opportunities for outstanding students and those in need.', km: 'ផ្តល់ឱកាសសិក្សាសម្រាប់សិស្សឆ្នើម និងសិស្សដែលមានតម្រូវការចាំបាច់។' },
+    career_title: { en: 'Career Opportunities', km: 'ឱកាសការងារ' },
+    career_desc: { en: 'Training geared towards the domestic and international job markets.', km: 'ការបណ្តុះបណ្តាលឆ្ពោះទៅរកទីផ្សារការងារក្នុង និងក្រៅប្រទេស។' },
+    news_events: { en: 'News and Events', km: 'ព័ត៌មាន និងព្រឹត្តិការណ៍' },
+    latest_news: { en: 'Latest', km: 'បច្ចុប្បន្នភាព' },
+    updates_news: { en: 'Updates', km: 'ចុងក្រោយ' },
+    news_desc: { en: 'Explore the latest events, announcements, and activities<br />at National Meanchey University', km: 'ស្វែងយល់ពីព្រឹត្តិការណ៍ ការប្រកាស និងសកម្មភាពចុងក្រោយ<br />នៅសាកលវិទ្យាល័យជាតិមានជ័យ' },
+    no_news_yet: { en: 'No latest news yet', km: 'មិនទាន់មានព័ត៌មានថ្មីៗនៅឡើយទេ' }
+};

@@ -4,6 +4,11 @@
     import { Alert, } from 'ant-design-vue'
     const { t } = useI18n()
 
+    
+  import { theme } from 'ant-design-vue'
+  const { useToken } = theme
+  const { token } = useToken()
+
     defineProps({
         canResetPassword: Boolean,
         status: String,
@@ -20,18 +25,43 @@
             onFinish: () => form.reset('password'),
         })
     }
+        import Theme from '@/Layouts/Theme.vue'
+  
+
 </script>
 
 <template>
+    
     <div class="login-container">
         <Head :title="t('login')" />
         <div class="login-card-wrapper">
             <a-card class="login-card">
+                
+                <a-row>
+                    <a-col :xs="0" :md="24">
+                                          <Theme />
+
+
+                    </a-col>
+
+       
+
+             
+                 
+                </a-row>
+
+
+                
+
+
                   <a-row :gutter="32" align="middle">
 
+                       
 
 
                   <a-col :xs="0" :md="12">
+
+
 
 
                         <div class="header-section">
@@ -40,11 +70,12 @@
                                 :src="'/img/logo/logo.png'"
                                     alt="User Avatar"  />
                             </div>
-                            <a-typography-title :level="2">{{ t('welcome_back') || 'Welcome Back' }}</a-typography-title>
+                            <a-typography-title :level="2">{{ t('welcome_back') }}</a-typography-title>
                         </div>
                     </a-col>
 
                         <a-col :xs="24" :md="12">
+
 
                 <a-form layout="vertical" @submit.prevent="submit" class="custom-form">
                     
@@ -99,10 +130,17 @@
 
 
                             <Link :href="route('register')" class="register-link">
-                                {{ t('create_account') || 'Create Account' }}
+                                {{ t('create_account') }}
                             </Link>
                         </div>
 
+                        <br>
+                        <span class="justify-content-center text-center text-align-center">
+                              <Link :href="'/'">
+                      {{ t('back') }}
+                         </Link>
+                        </span>
+                  
 
                 </a-form>
                     </a-col>
@@ -115,8 +153,21 @@
 
 <style scoped>
 
+
+
+/* បន្ថែម CSS នេះដើម្បីបិទការ Auto Zoom */
+:deep(.custom-input), 
+:deep(.ant-input), 
+:deep(.ant-input-password input) {
+    font-size: 16px !important;
+}
+
+
     /* 1. Animated Background */
     .login-container {
+           background-color: v-bind("token.colorBgContainer") !important;
+   color: v-bind('token.colorText') !important;
+
         display: flex;
         justify-content: center;
         align-items: center;
@@ -164,7 +215,6 @@
     .login-card {
         backdrop-filter: blur(3px);
         -webkit-backdrop-filter: blur(5px);
-        padding: 40px 32px;
         
     }
     .header-section {

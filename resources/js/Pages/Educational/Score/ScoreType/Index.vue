@@ -1,11 +1,10 @@
 <template>
     <AuthenticatedLayout :header-title="$t('កំណត់ប្រភេទពិន្ទុ (Score Types)')">
-        <a-layout style="background: transparent; padding: 24px;">
-            <a-card :bordered="false" class="glass-card shadow-sm">
+            <a-card :bordered="false" >
                 <!-- Header Section -->
                 <template #title>
                     <a-space direction="vertical" size="small">
-                        <a-typography-title :level="2" class="font-moul m-0" :style="{ color: token.colorPrimary }">
+                        <a-typography-title :level="2">
                             កំណត់ប្រភេទពិន្ទុ
                         </a-typography-title>
                         <a-typography-text type="secondary">
@@ -15,10 +14,7 @@
                 </template>
 
                 <template #extra>
-                    <a-button type="primary" shape="round" size="large" @click="openCreate">
-                        <template #icon><PlusOutlined /></template>
-                        បង្កើតថ្មី
-                    </a-button>
+                    <BtnCreate @click="openCreate"   style="background:linear-gradient(135deg,#6366f1,#8b5cf6);border:none" />
                 </template>
 
                 <!-- Data Table -->
@@ -26,8 +22,8 @@
                     :dataSource="score_types" 
                     :columns="columns" 
                     bordered 
+                    size="small"
                     rowKey="id"
-                    class="premium-table mt-4"
                     :pagination="{ pageSize: 10 }"
                 >
                     <template #headerCell="{ title }">
@@ -47,15 +43,13 @@
                         <!-- Action Buttons -->
                         <template v-if="column.dataIndex === 'actions'">
                            <a-space>
-                                <a-button type="text" @click="openEdit(record)">
-                                    <template #icon><EditOutlined :style="{ color: token.colorPrimary }" /></template>
-                                </a-button>
+                                <BtnEdit @click="openEdit(record)" />
 
                                 <a-popconfirm title="តើអ្នកប្រាកដថាចង់លុបប្រភេទពិន្ទុនេះ?" ok-text="យល់ព្រម" cancel-text="បោះបង់"
                                     @confirm="destroy(record.id)">
-                                    <a-button type="text" danger>
-                                        <template #icon><DeleteOutlined /></template>
-                                    </a-button>
+                                 
+                                     <BtnDelete />
+
                                 </a-popconfirm>
                             </a-space>
                         </template>
@@ -85,7 +79,6 @@
                     </a-row>
                 </a-form>
             </a-modal>
-        </a-layout>
     </AuthenticatedLayout>
 </template>
 
@@ -95,6 +88,11 @@ import { useForm, router } from "@inertiajs/vue3";
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons-vue'
 import { theme } from 'ant-design-vue'
+
+   import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
+    import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
+    import BtnView from '@/Pages/components/buttons/BtnView.vue';
+    import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue';
 
 
 const { useToken } = theme
@@ -112,9 +110,9 @@ onMounted(() => {
 const columns = [
     { title: "ឈ្មោះ (Name)", dataIndex: "name" },
     { title: "ពិន្ទុអតិបរមា", dataIndex: "max_score", align: 'center' },
-    { title: "ទម្ងន់ (%)", dataIndex: "weight", width: 180 },
-    { title: "សាលា", dataIndex: "school" },
-    { title: "សកម្មភាព", dataIndex: "actions", align: 'right' },
+    { title: "ទម្ងន់ (%)", dataIndex: "weight",align: 'center' },
+    { title: "សាលា", dataIndex: "school", align: 'center' },
+    { title: "សកម្មភាព", dataIndex: "actions", align: 'center' },
 ];
 
 // Modal states
@@ -168,17 +166,3 @@ function destroy(id) {
 }
 </script>
 
-<style scoped>
-.font-moul { font-family: 'Moul', serif; }
-.w-full { width: 100%; }
-
-.glass-card {
-    background: rgba(255, 255, 255, 0.8) !important;
-    backdrop-filter: blur(20px);
-    border-radius: 20px;
-}
-
-.premium-table :deep(.ant-table-thead > tr > th) {
-    background: v-bind('token.colorFillAlter') !important;
-}
-</style>

@@ -455,7 +455,7 @@ class StudentController extends Controller
     public function createParentUser(Request $request, $user_information_id)
     {
         $request->validate([
-            'email' => 'required|email|unique:users,email',
+            'email' => 'required|email',
             'password' => 'required|min:6'
         ]);
 
@@ -467,22 +467,78 @@ class StudentController extends Controller
                 return redirect()->back()->with('error', 'គណនីនេះមាន User រួចហើយ');
             }
 
-            $user = \App\Models\User::create([
-                'name' => $userInfo->full_name ?? 'Parent User',
-                'email' => $request->email,
-                'password' => \Illuminate\Support\Facades\Hash::make($request->password),
-            ]);
+            $user = \App\Models\User::where('email', $request->email)->first();
+
+            if ($user) {
+                // If user exists, check password
+                if (!\Illuminate\Support\Facades\Hash::check($request->password, $user->password)) {
+                    return redirect()->back()->withErrors(['email' => 'The email has already been taken.']);
+                }
+                // Password matches, link the user
+            } else {
+                // Create new user
+                $user = \App\Models\User::create([
+                    'name' => $userInfo->full_name ?? 'Parent User',
+                    'email' => $request->email,
+                    'password' => \Illuminate\Support\Facades\Hash::make($request->password),
+                ]);
+            }
 
             $user->assignRole('Parent');
-
             $userInfo->update(['user_id' => $user->id]);
 
             DB::commit();
 
-            return redirect()->back()->with('success', 'បានបង្កើតគណនីជោគជ័យ។ Email: ' . $request->email);
+            return redirect()->back()->with('success', 'បានភ្ជាប់គណនីជោគជ័យ។ Email: ' . $request->email);
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error('❌ Create Parent User Error', ['message' => $e->getMessage()]);
+            return redirect()->back()->with('error', 'មានបញ្ហាក្នុងការបង្កើតគណនី: ' . $e->getMessage());
+        }
+    }
+    
+
+    public function createStudentUser(Request $request, $user_information_id)
+    {
+        $request->validate([
+            'email' => 'required|email',
+            'password' => 'required|min:6'
+        ]);
+
+        try {
+            DB::beginTransaction();
+            $userInfo = UserInformation::findOrFail($user_information_id);
+
+            if ($userInfo->user_id) {
+                return redirect()->back()->with('error', 'គណនីនេះមាន User រួចហើយ');
+            }
+
+            $user = \App\Models\User::where('email', $request->email)->first();
+
+            if ($user) {
+                // If user exists, check password
+                if (!\Illuminate\Support\Facades\Hash::check($request->password, $user->password)) {
+                    return redirect()->back()->withErrors(['email' => 'The email has already been taken.']);
+                }
+                // Password matches, link the user
+            } else {
+                // Create new user
+                $user = \App\Models\User::create([
+                    'name' => $userInfo->full_name ?? 'Student User',
+                    'email' => $request->email,
+                    'password' => \Illuminate\Support\Facades\Hash::make($request->password),
+                ]);
+            }
+
+            $user->assignRole('Student');
+            $userInfo->update(['user_id' => $user->id]);
+
+            DB::commit();
+
+            return redirect()->back()->with('success', 'បានភ្ជាប់គណនីសម្រាប់សិស្សជោគជ័យ។ Email: ' . $request->email);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Log::error('❌ Create Student User Error', ['message' => $e->getMessage()]);
             return redirect()->back()->with('error', 'មានបញ្ហាក្នុងការបង្កើតគណនី: ' . $e->getMessage());
         }
     }

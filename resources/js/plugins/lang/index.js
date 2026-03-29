@@ -3,6 +3,11 @@ import actions from './actions';
 import buttons from './buttons';
 import forms from './forms';
 import menus from './menus'   // ⬅️ New import
+import welcome from './welcome'
+import about from './about'
+import contact from './contact'
+import news from './news'
+import dashboard from './dashboard'
 
 
 const mergeKeys = (keys, lang) => {
@@ -20,7 +25,12 @@ export const translations  = {
 
         buttons: { ...mergeKeys(buttons, 'en') }, // nested under "button"
         form: { ...mergeKeys(forms, 'en') },
-            menu: { ...mergeKeys(menus, 'en') } // ✅ Add menu translations
+        menu: { ...mergeKeys(menus, 'en') }, // ✅ Add menu translations
+        welcome: { ...mergeKeys(welcome, 'en') },
+        about: { ...mergeKeys(about, 'en') },
+        contact: { ...mergeKeys(contact, 'en') },
+        news: { ...mergeKeys(news, 'en') },
+        dashboard: { ...mergeKeys(dashboard, 'en') }
 
     },
     km: {
@@ -30,7 +40,12 @@ export const translations  = {
 
         buttons: { ...mergeKeys(buttons, 'km') }, // nested under "button"
         form: { ...mergeKeys(forms, 'km') },
-            menu: { ...mergeKeys(menus, 'km') } // ✅ Khmer version
+        menu: { ...mergeKeys(menus, 'km') }, // ✅ Khmer version
+        welcome: { ...mergeKeys(welcome, 'km') },
+        about: { ...mergeKeys(about, 'km') },
+        contact: { ...mergeKeys(contact, 'km') },
+        news: { ...mergeKeys(news, 'km') },
+        dashboard: { ...mergeKeys(dashboard, 'km') }
 
 
     },

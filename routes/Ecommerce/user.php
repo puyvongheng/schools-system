@@ -1,7 +1,7 @@
 <?php
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Ecommerce\{UserPreferenceController, ShippingAddressController,ReviewController};
+use App\Http\Controllers\Ecommerce\Customer\{UserPreferenceController, ReviewController, ShippingAddressController};
 Route::get('/ShippingAddress', function () {
     return Inertia::render('Ecommerce/User/ShippingAddress/Index');
 });

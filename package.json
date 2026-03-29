@@ -6,9 +6,7 @@
         "build": "vite build",
         "devo": "concurrently \"vite\" \"php artisan serve\"",
         "dev": "concurrently \"vite\" \"php artisan serve\" \"php artisan reverb:start\" \"php artisan queue:work\"",
-        "dev1": "concurrently -k -n VITE,LARAVEL,REVERB,QUEUE -c blue,green,yellow,magenta \"vite\" \"php artisan serve --host=127.0.0.1 --port=8000\" \"php artisan reverb:start\" \"php artisan queue:work\"",
-        "dev2": "concurrently -k -n VITE,LARAVEL,REVERB,QUEUE -c blue,green,yellow,magenta \"vite --host=localhost\" \"php artisan serve --host=127.0.0.1 --port=8000\" \"php artisan reverb:start\" \"php artisan queue:work\"\"ngrok http 8000\"",
-        "dev:ngrok": "concurrently -k -n WATCH,LARAVEL,REVERB,QUEUE,NGROK -c blue,green,yellow,magenta,red \"vite build --watch\" \"php artisan serve\" \"php artisan reverb:start\" \"php artisan queue:work\" \"ngrok http 8000\""
+        "dev:tunnel": "concurrently -n VITE,LARAVEL,REVERB -c blue,green,yellow \"vite\" \"php artisan serve --port=8000\" \"php artisan reverb:start\""
     },
     "devDependencies": {
         "@inertiajs/vue3": "^2.0.0",

@@ -14,7 +14,6 @@
         </template>
       </a-page-header>
 
-      <a-card :bordered="false" style="border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
         <!-- Filters -->
         <a-flex gap="16" style="margin-bottom: 24px">
            <a-input v-model:value="filters.search" placeholder="Search by title, author, or ISBN..." style="width: 300px" allow-clear @change="handleSearch" />
@@ -29,7 +28,8 @@
           :data-source="books.data" 
           :pagination="false"
           :loading="loading"
-        >
+    bordered size="small"
+        :row-selection="rowSelection" :scroll="{ x: 'max-content' }">
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'cover'">
                <a-image :width="60" :src="record.cover_image ? '/storage/' + record.cover_image : 'https://via.placeholder.com/60x80?text=Book'" style="border-radius: 4px" />
@@ -69,7 +69,6 @@
             @change="handlePageChange"
           />
         </a-flex>
-      </a-card>
   </AuthenticatedLayout>
 </template>
 

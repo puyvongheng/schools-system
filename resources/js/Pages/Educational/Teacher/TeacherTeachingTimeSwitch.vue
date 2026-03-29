@@ -1,6 +1,8 @@
 <template>
     <a-card title="កំណត់ពេលវេលាបង្រៀន">
-        <a-table :data-source="timeSlots" row-key="id" size="small" :loading="loading" pagination="false">
+        <a-table :data-source="timeSlots" row-key="id" size="small" :loading="loading" pagination="false"   
+            bordered
+            :scroll="{ x: 'max-content' }">
             <a-table-column title="ថ្ងៃ" dataIndex="session_day" />
 
             <a-table-column title="ម៉ោង">

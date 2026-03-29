@@ -8,6 +8,7 @@
     const { useToken } = theme;
     const { token } = useToken();
 
+
     const { t } = useI18n();
 
     const form = useForm({
@@ -123,6 +124,8 @@
 
     /* 1. Animated Gradient Background */
     .register-container {
+                  background-color: v-bind("token.colorBgContainer") !important;
+   color: v-bind('token.colorText') !important;
        display: flex;
         justify-content: center;
         align-items: center;
@@ -139,6 +142,7 @@
             url("https://nmu.edu.kh/wp-content/uploads/2023/07/photo_2023-07-19_14-05-10.jpg");
 
      */
+
   background-size: 400% 400%, cover;
         animation: gradientBG 15s ease infinite;
 
@@ -228,7 +232,6 @@
         text-align: center;
         margin-top: 16px;
         font-size: 14px;
-        color: #666;
     }
 
 
@@ -240,7 +243,6 @@
     @media (max-width: 576px) {
         .register-container {
             padding: 0;
-            background: #fff;
             align-items: flex-start;
             /* Allow scrolling from top */
         }
@@ -255,7 +257,6 @@
             border-radius: 0;
             box-shadow: none;
             border: none;
-            background: #fff;
             display: flex;
             flex-direction: column;
             padding: 24px 24px 40px 24px;

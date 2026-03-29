@@ -1,0 +1,23 @@
+export default {
+    total_applicants: { en: 'Total Applicants', km: 'អ្នកដាក់ពាក្យសរុប' },
+    people: { en: 'People', km: 'នាក់' },
+    total_students: { en: 'Total Enrolled Students', km: 'សិស្សចុះឈ្មោះសរុប' },
+    total_revenue: { en: 'Total Revenue ($)', km: 'ចំណូលសរុប ($)' },
+    pending_applicants: { en: 'Pending Applications', km: 'ពាក្យកំពុងរង់ចាំ' },
+    apps_unit: { en: 'Apps', km: 'ច្បាប់' },
+    chart_y1_applicants: { en: 'Registrations (People)', km: 'អ្នកចុះឈ្មោះ (នាក់)' },
+    chart_y2_revenue: { en: 'Revenue ($)', km: 'ចំណូល ($)' },
+    chart_leg_applicants: { en: 'Registrations', km: 'អ្នកចុះឈ្មោះ' },
+    chart_leg_revenue: { en: 'Generated Revenue', km: 'ចំណូលដែលទទួលបាន' },
+    chart_total: { en: 'Total', km: 'សរុប' },
+    title: { en: 'Smart Dashboard', km: 'ផ្ទាំងគ្រប់គ្រងទិន្នន័យ (Smart Dashboard)' },
+    subtitle: { en: 'Overview of your school performance for the year ', km: 'ទិដ្ឋភាពទូទៅនៃដំណើរការសាលារបស់អ្នកសម្រាប់ឆ្នាំ ' },
+    academic_year: { en: 'Academic Year:', km: 'ឆ្នាំសិក្សា:' },
+    monthly_trends_title: { en: 'Monthly Registration and Revenue Trends', km: 'និន្នាការចុះឈ្មោះ និងចំណូលប្រចាំខែ' },
+    live_analytics: { en: 'Live Analytics', km: 'Live Analytics' },
+    major_distribution_title: { en: 'Major Distribution Rate', km: 'អត្រាសិស្សតាមជំនាញ' },
+    applicant_status_title: { en: 'Applicant Status', km: 'ស្ថានភាពអ្នកដាក់ពាក្យ' },
+    recent_applicants_title: { en: 'Recent Applicants', km: 'អ្នកដាក់ពាក្យថ្មីៗ' },
+    view_all: { en: 'View All', km: 'មើលទាំងអស់' },
+    verified_revenue_title: { en: 'Verified Revenue', km: 'ចំណូលដែលបានផ្ទៀងផ្ទាត់' }
+}

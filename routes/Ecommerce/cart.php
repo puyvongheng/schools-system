@@ -1,7 +1,7 @@
 <?php
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Ecommerce\CartController;
+use App\Http\Controllers\Ecommerce\Customer\CartController;
 Route::get('/myCart', function () {
     return Inertia::render('Ecommerce/Cart/Index');
 });

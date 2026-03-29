@@ -6,6 +6,14 @@ import {
     PlusOutlined, EditOutlined, DeleteOutlined,
     SafetyOutlined, TrophyOutlined, ThunderboltOutlined
 } from '@ant-design/icons-vue'
+
+   import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
+    import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
+    import BtnView from '@/Pages/components/buttons/BtnView.vue';
+    import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue';
+
+
+
 import { theme } from 'ant-design-vue'
 
 const { useToken } = theme
@@ -131,7 +139,6 @@ const gradeCols = [
 
 <template>
     <AuthenticatedLayout header-title="ការកំណត់ពិន្ទុ (Score Settings)">
-        <a-layout style="background: transparent; padding: 24px;">
 
             <!-- ══════════════════════ SECTION 1 — Academic Rules ══════════════════════ -->
             <a-card :bordered="false" class="glass-card mb-6">
@@ -143,10 +150,7 @@ const gradeCols = [
                     <div class="text-xs text-gray-400 mt-1">ពិន្ទុអប្បបរមាជាប់ · ភាគរយអវត្តមានអតិបរមា</div>
                 </template>
                 <template #extra>
-                    <a-button type="primary" shape="round" @click="openCreateRule"
-                        style="background:linear-gradient(135deg,#6366f1,#8b5cf6);border:none">
-                        <PlusOutlined /> បង្កើតថ្មី
-                    </a-button>
+                    <BtnCreate @click="openCreateRule"  />
                 </template>
 
                 <a-table :data-source="rules" :columns="ruleCols" row-key="id"
@@ -160,12 +164,11 @@ const gradeCols = [
                         </template>
                         <template v-else-if="column.dataIndex === 'actions'">
                             <a-space>
-                                <a-button type="text" @click="openEditRule(record)">
-                                    <EditOutlined :style="{ color: token.colorPrimary }" />
-                                </a-button>
+                                <BtnEdit @click="openEditRule(record)" />
+
                                 <a-popconfirm title="លុប​ច្បាប់នេះ?" ok-text="លុប" cancel-text="មិន" ok-type="danger"
                                     @confirm="destroyRule(record.id)">
-                                    <a-button type="text" danger><DeleteOutlined /></a-button>
+                                    <BtnDelete />
                                 </a-popconfirm>
                             </a-space>
                         </template>
@@ -189,13 +192,12 @@ const gradeCols = [
                                 {{ y.name }}
                             </a-select-option>
                         </a-select>
-                        <a-button :loading="seeding" @click="seedDefaults" ghost type="warning">
+                        <a-button :loading="seeding" @click="seedDefaults" ghost type="warning"  shape="round" style="background:linear-gradient(135deg,#f59e0b,#d97706);border:none">
                             <ThunderboltOutlined /> ស្វ័យប្រវត្តិ A–F
                         </a-button>
-                        <a-button type="primary" shape="round" @click="openCreateGrade"
-                            style="background:linear-gradient(135deg,#f59e0b,#d97706);border:none">
-                            <PlusOutlined /> បង្កើតថ្នាក់
-                        </a-button>
+                
+
+                        <BtnCreate @click="openCreateGrade"  />
                     </a-space>
                 </template>
 
@@ -226,20 +228,20 @@ const gradeCols = [
                         </template>
                         <template v-else-if="column.dataIndex === 'actions'">
                             <a-space>
-                                <a-button type="text" @click="openEditGrade(record)">
-                                    <EditOutlined :style="{ color: token.colorPrimary }" />
-                                </a-button>
+                         
+
+                                <BtnEdit @click="openEditGrade(record)" />
                                 <a-popconfirm title="លុបថ្នាក់នេះ?" ok-text="លុប" cancel-text="មិន" ok-type="danger"
                                     @confirm="destroyGrade(record.id)">
-                                    <a-button type="text" danger><DeleteOutlined /></a-button>
+                                    <BtnDelete />
                                 </a-popconfirm>
+
                             </a-space>
                         </template>
                     </template>
                 </a-table>
             </a-card>
 
-        </a-layout>
 
         <!-- ══════════════ MODAL — Academic Rule ══════════════ -->
         <a-modal v-model:open="ruleModal"

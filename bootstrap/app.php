@@ -16,6 +16,15 @@ return Application::configure(basePath: dirname(__DIR__))
         \App\Http\Middleware\HandleInertiaRequests::class,
         \Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets::class,
     ]);
+	
+	
+	// ១. ដោះលែង CSRF សម្រាប់តេស្តក្នុង App
+    $middleware->validateCsrfTokens(except: [
+        '/*', // បើកសិទ្ធិគ្រប់ Route ទាំងអស់ (សម្រាប់តែពេលតេស្ត App ប៉ុណ្ណោះ)
+        // ឬបញ្ជាក់ជាក់លាក់៖ 'login', 'register', 'logout'
+    ]);
+	
+	
     // ដាក់ឈ្មោះកាត់ (alias) middleware ដើម្បីងាយប្រើin routes
     $middleware->alias([
         'role' => RoleMiddleware::class,

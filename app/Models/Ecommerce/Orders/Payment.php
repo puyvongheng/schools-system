@@ -1,9 +1,10 @@
 <?php
 
-namespace App\Models\Ecommerce;
+namespace App\Models\Ecommerce\Orders;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Models\PaymentMethod;
 
 class Payment extends Model
 {

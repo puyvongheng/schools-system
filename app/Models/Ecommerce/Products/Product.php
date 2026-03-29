@@ -6,8 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use App\Models\Ecommerce\Reviews\Review;
 use App\Models\Ecommerce\Shop;
-use App\Models\Ecommerce\Wishlist;
-use App\Models\Ecommerce\Favorite;
+use App\Models\Ecommerce\Wishlists\Wishlist;
+use App\Models\Ecommerce\Wishlists\Favorite;
 
 class Product extends Model
 {
@@ -15,15 +15,16 @@ class Product extends Model
 
     protected $fillable = [
         'name',
-         'image', 
-         'gallery',
-         'slug', 
-         'description',
-          'price',
-           'category_id',
-            'shop_id', 
-            'sku'
-            ];
+        'image',
+        'gallery',
+        'slug',
+        'description',
+        'price',
+        'category_id',
+        'product_type',
+        'shop_id',
+        'sku'
+    ];
 
     protected $casts = [
         'name' => 'string',
@@ -33,6 +34,7 @@ class Product extends Model
         'description' => 'string',
         'price' => 'decimal:2',
         'category_id' => 'integer',
+        'product_type' => 'string',
         'shop_id' => 'integer',
         'sku' => 'string',
     ];

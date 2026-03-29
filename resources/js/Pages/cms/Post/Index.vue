@@ -18,7 +18,6 @@
       </a-page-header>
 
       <!-- FILTERS -->
-      <a-card :bordered="false" style="margin-bottom: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
         <a-flex gap="16" wrap="wrap">
           <a-input v-model:value="filters.search" placeholder="Search title..." style="width: 300px" allow-clear @change="handleFilter">
             <template #prefix><SearchOutlined style="color: rgba(0,0,0,.25)" /></template>
@@ -31,16 +30,17 @@
 
           <a-button @click="resetFilters">Reset</a-button>
         </a-flex>
-      </a-card>
 
+        <br>
       <!-- TABLE -->
-      <a-card :bordered="false" style="box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
         <a-table 
           :columns="columns" 
           :data-source="items.data" 
           :pagination="false"
           :loading="loading"
-        >
+   
+         bordered size="small"
+        :row-selection="rowSelection" :scroll="{ x: 'max-content' }">
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'title'">
               <a-typography-text strong>{{ record.title }}</a-typography-text>
@@ -71,16 +71,67 @@
               </a-space>
             </template>
 
-            <template v-if="column.key === 'actions'">
-              <a-space>
-           
-                <BtnEdit  @click="editPost(record.id)"/>
-                <a-popconfirm title="Are you sure to delete this post?" @confirm="deletePost(record.id)">
-               
-                  <BtnDelete/>
-                </a-popconfirm>
-              </a-space>
-            </template>
+
+  <template v-if="column.key === 'created_at'">
+    {{ record.created_at ? dayjs(record.created_at).format('DD/MM/YYYY') : '-' }}
+  </template>
+
+
+
+<template v-if="column.key === 'actions'">
+  <a-row justify="center">
+    <a-col :xs="24" :md="0">
+      <a-dropdown :trigger="['click']">
+        <a-button type="text">
+          <template #icon><MoreOutlined /></template>
+        </a-button>
+        <template #overlay>
+          <a-menu>
+            <a-menu-item key="edit" @click="editPost(record.id)">
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <BtnEdit size="small" /> កែប្រែអត្ថបទ
+              </div>
+            </a-menu-item>
+            <a-menu-divider />
+            <a-menu-item key="delete" danger>
+              <a-popconfirm 
+                title="Are you sure to delete this post?" 
+                @confirm="deletePost(record.id)"
+                ok-text="Yes"
+                cancel-text="No"
+              >
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <BtnDelete size="small" /> លុបអត្ថបទ
+                </div>
+              </a-popconfirm>
+            </a-menu-item>
+          </a-menu>
+        </template>
+      </a-dropdown>
+    </a-col>
+
+    <a-col :xs="0" :md="24">
+      <a-space>
+        <BtnEdit @click="editPost(record.id)" />
+        
+        <a-popconfirm 
+          title="Are you sure to delete this post?" 
+          @confirm="deletePost(record.id)"
+          ok-text="Yes"
+          cancel-text="No"
+        >
+          <BtnDelete />
+        </a-popconfirm>
+      </a-space>
+    </a-col>
+  </a-row>
+</template>
+
+
+
+
+
+
           </template>
         </a-table>
 
@@ -92,7 +143,6 @@
             @change="handlePageChange"
           />
         </a-flex>
-      </a-card>
 
   </AuthenticatedLayout>
 </template>
@@ -102,6 +152,9 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { ref, reactive } from 'vue';
 import { router } from '@inertiajs/vue3';
 import { message } from 'ant-design-vue';
+import dayjs from 'dayjs';
+
+
 
     import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
     import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
@@ -114,7 +167,9 @@ import { message } from 'ant-design-vue';
 import axios from 'axios';
 import { 
   PlusOutlined, SearchOutlined, EditOutlined, 
-  DeleteOutlined 
+  DeleteOutlined ,
+  MoreOutlined
+
 } from '@ant-design/icons-vue';
 
 const props = defineProps({
@@ -135,8 +190,8 @@ const columns = [
   { title: 'Categories', key: 'categories' },
   { title: 'Tags', key: 'tags' },
   { title: 'Author', dataIndex: ['user', 'name'] },
-  { title: 'Date', dataIndex: 'created_at' },
-  { title: 'Actions', key: 'actions', align: 'right' },
+{ title: 'Date', key: 'created_at', width: 100 },
+  { title: 'Actions', key: 'actions', align: 'center' ,fixed: 'right' },
 ];
 
 const handleFilter = () => {

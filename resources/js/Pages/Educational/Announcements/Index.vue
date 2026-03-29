@@ -16,8 +16,9 @@
         </a-page-header>
 
 
-            <a-table :dataSource="announcements.data" rowKey="id" :pagination="false" @change="handleTableChange">
-                <a-table-column title="#" key="index" :width="70">
+            <a-table :dataSource="announcements.data" rowKey="id" :pagination="false" @change="handleTableChange"   :scroll="{ x: 'max-content' }">
+
+                <a-table-column title="#" key="index" :width="70" align="center">
                     <template #default="{ index }">
                         <span class="text-gray-500">{{ index + 1 }}</span>
                     </template>
@@ -30,7 +31,9 @@
                     </template>
                 </a-table-column>
 
+
                 <a-table-column title="ចំណងជើង" dataIndex="title" key="title" :sorter="true"
+                :width="300"
                     :sortOrder="filters?.sort_field === 'title' ? filters.sort_order : null">
                     <template #default="{ record }">
                         <div class="font-medium text-blue-600">{{ record.title }}</div>
@@ -38,7 +41,8 @@
                     </template>
                 </a-table-column>
 
-                <a-table-column title="ប្រភេទ" dataIndex="type" key="type" :width="120">
+
+                <a-table-column title="ប្រភេទ" dataIndex="type" key="type">
                     <template #default="{ record }">
                         <a-tag :color="record.type === 'global' ? 'blue' : 'orange'" class="rounded-full px-3">
                             {{ record.type.toUpperCase() }}
@@ -46,7 +50,7 @@
                     </template>
                 </a-table-column>
 
-                <a-table-column title="ថ្ងៃចេញផ្សាយ" dataIndex="publish_date" key="publish_date" :width="150">
+                <a-table-column title="ថ្ងៃចេញផ្សាយ" dataIndex="publish_date" key="publish_date">
                     <template #default="{ record }">
                         <span class="text-gray-600">
                         
@@ -55,7 +59,7 @@
                     </template>
                 </a-table-column>
 
-                <a-table-column title="សកម្មភាព" key="actions" :width="150" align="right">
+                <a-table-column title="សកម្មភាព" key="actions" align="right">
                     <template #default="{ record }">
                         <a-space>
                             <BtnEdit @click="editAnnouncement(record)" />

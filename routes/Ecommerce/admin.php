@@ -1,6 +1,7 @@
 <?php
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Ecommerce\Admin\{ProductController, StockLogController, PosController, IngredientController};
+use App\Http\Controllers\Ecommerce\Admin\{PosController, IngredientController};
+use App\Http\Controllers\Ecommerce\Seller\{ProductController, StockLogController};
 Route::middleware(['auth', 'role:Admin'])->prefix('admin')->group(function () {
     // Products
     Route::get('/products',              [ProductController::class, 'index'])->name('admin.products.index');

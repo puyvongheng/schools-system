@@ -19,20 +19,20 @@
                 <!-- Animated Badge -->
                 <div data-aos="fade-down" data-aos-duration="1000">
                     <span class="admission-badge">
-                        Admission 2025
+                        {{ t('admission_2025') }}
                     </span>
                 </div>
 
                 <!-- Main Title -->
                 <h1 class="main-title my-4" data-aos="fade-up" data-aos-delay="200">
-                    សូមស្វាគមន៍មកកាន់ <br />
-                    <span class="gold-gradient">សាកលវិទ្យាល័យជាតិមានជ័យ</span>
+                    {{ t('welcome_to') }} <br />
+                    <span class="gold-gradient">{{ t('nmu') }}</span>
                 </h1>
 
                 <!-- Subtitle -->
                 <p class="sub-title mb-5" data-aos="fade-up" data-aos-delay="400">
                     National Meanchey University (NMU) <br class="d-md-none" />
-                    <span class="opacity-75">Building the future of Cambodia since 2008</span>
+                    <span class="opacity-75">{{ t('building_future') }}</span>
                 </p>
 
                 <!-- Date Info -->
@@ -43,11 +43,11 @@
                 <!-- Buttons -->
                 <div class="d-flex justify-content-center gap-3" data-aos="zoom-in" data-aos-delay="600">
                     <button class="btn-primary-custom" @click="goRegister">
-                        ចុះឈ្មោះឥឡូវនេះ
+                        {{ t('register_now') }}
                         <span class="arrow">→</span>
                     </button>
                     <button class="btn-outline-custom">
-                        ព័ត៌មានបន្ថែម
+                        {{ t('learn_more') }}
                     </button>
                 </div>
             </div>
@@ -61,6 +61,9 @@
     import { Carousel as ACarousel } from "ant-design-vue";
     import AOS from "aos";
     import "aos/dist/aos.css";
+    import { useI18n } from 'vue-i18n';
+
+    const { t } = useI18n();
 
     const images = [
         "https://images.unsplash.com/photo-1562774053-701939374585?q=80&w=1986&auto=format&fit=crop",
@@ -153,6 +156,7 @@
         background: linear-gradient(90deg, #fff 0%, #ffc107 50%, #fff 100%);
         background-size: 200% auto;
         -webkit-background-clip: text;
+        background-clip: text;
         -webkit-text-fill-color: transparent;
         animation: shine 5s linear infinite;
     }

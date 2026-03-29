@@ -88,6 +88,33 @@
                     </a-row>
                 </div>
 
+                <!-- Product Types Grid (POD, Digital, etc.) -->
+                <div v-if="productTypes?.length" class="px-4 mb-8" data-aos="fade-up">
+                    <div class="section-title-row mb-4">
+                        <h2 class="fw-bold m-0" :style="{ color: token.colorTextHeading }">Specialized Collections</h2>
+                        <p class="text-secondary mb-0" style="font-size: 13px;">Explore unique product formats and services</p>
+                    </div>
+                    <a-row :gutter="[16, 16]">
+                        <a-col v-for="type in productTypes" :key="type.key" :xs="12" :sm="8" :md="4">
+                            <a-card
+                                :bordered="false"
+                                class="type-card glass-effect text-center"
+                                hoverable
+                                @click="router.visit(type.path)"
+                            >
+                                <div class="type-image-wrapper mb-3">
+                                    <img :src="type.image" :alt="type.name" class="category-main-img" />
+                                    <div class="overlay-gradient"></div>
+                                </div>
+                                <div class="type-info">
+                                    <div class="type-name fw-bold" :style="{ color: token.colorTextHeading, fontSize: '13px' }">{{ type.name }}</div>
+                                    <div class="type-desc opacity-70" style="font-size: 10px; line-height: 1.2;">{{ type.description }}</div>
+                                </div>
+                            </a-card>
+                        </a-col>
+                    </a-row>
+                </div>
+
                 <!-- Top Shops Section -->
                 <div class="px-4 mb-8" data-aos="fade-up">
                     <div class="section-title-row mb-4 d-flex justify-content-between align-items-center">
@@ -232,7 +259,8 @@
         initialCategories: Array,
         initialActiveCategory: Object,
         breadcrumbs: Array,
-        topShops: Array
+        topShops: Array,
+        productTypes: Array
     });
 
     // 🌟 States
@@ -524,7 +552,59 @@
         align-self: center;
     }
 
+    .type-card {
+        border-radius: 20px !important;
+        transition: all 0.3s ease;
+        padding: 12px 6px;
+        height: 100%;
+    }
 
+    .type-card:hover {
+        transform: translateY(-5px);
+        background: rgba(255, 255, 255, 0.1) !important;
+        box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+    }
 
-  
+    .type-image-wrapper {
+        width: 100%;
+        height: 120px;
+        position: relative;
+        border-radius: 16px;
+        overflow: hidden;
+        background: #f1f5f9;
+        transition: transform 0.3s ease;
+    }
+
+    .category-main-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.5s ease;
+    }
+
+    .type-card:hover .category-main-img {
+        transform: scale(1.1);
+    }
+
+    .overlay-gradient {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 50%;
+        background: linear-gradient(to top, rgba(0,0,0,0.1), transparent);
+        z-index: 1;
+    }
+
+    .type-card:hover .type-icon-wrapper {
+        transform: scale(1.1) rotate(5deg);
+    }
+
+    .type-desc {
+        overflow: hidden;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        -webkit-box-orient: vertical;
+    }
 </style>

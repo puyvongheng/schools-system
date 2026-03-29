@@ -1,6 +1,6 @@
 <?php
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Ecommerce\AttributeController;
+use App\Http\Controllers\Ecommerce\Admin\AttributeController;
 Route::middleware(['auth', 'role:Admin'])->group(function () {
     Route::get('/attributes',                         [AttributeController::class, 'index'])->name('attributes.index');
     Route::get('/attributes/list',                    [AttributeController::class, 'listJson'])->name('attributes.list');

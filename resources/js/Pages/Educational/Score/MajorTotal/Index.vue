@@ -1,10 +1,10 @@
 <template>
     <AuthenticatedLayout :header-title="$t('បូកពិន្ទុសរុបតាមជំនាញ (Major Summary)')">
-            <a-card :bordered="false" class="glass-card shadow-sm">
+            <a-card :bordered="false" >
                 <!-- Header Section -->
                 <template #title>
                     <a-space direction="vertical" size="small">
-                        <a-typography-title :level="2" class="font-moul m-0" :style="{ color: token.colorPrimary }">
+                        <a-typography-title :level="2" >
                             បូកពិន្ទុសរុបតាមជំនាញ
                         </a-typography-title>
                         <a-typography-text type="secondary">
@@ -15,26 +15,30 @@
 
                 <template #extra>
                     <a-space>
+
                         <a-button 
                             type="primary" 
-                            danger 
+                            size="small"
+                            
                             :href="`/educational/scores/major-total/pdf?academic_year_id=${filters.academic_year_id || ''}&semester_id=${filters.semester_id || ''}&major_degree_level_id=${filters.major_degree_level_id || ''}&year_level=${filters.year_level || ''}&shift_id=${filters.shift_id || ''}&search=${filters.search || ''}`"
                         >
                             <template #icon><FilePdfOutlined /></template>
                             ទាញយក PDF
                         </a-button>
+
+                        
                         <Link :href="route('educational.scores.major-total.yearly', {
                             academic_year_id: filters.academic_year_id || '',
                             major_degree_level_id: filters.major_degree_level_id || '',
                             year_level: filters.year_level || '',
                         })">
-                            <a-button type="default" size="small" style="border-color: #7c3aed; color: #7c3aed;">
+                            <a-button type="default" size="small" >
                                 <template #icon><CalendarOutlined /></template>
                                 ពិន្ទុច្រៀងឆ្នាំ
                             </a-button>
                         </Link>
                         <Link :href="route('educational.scores.dashboard')">
-                            <a-button type="primary" size="small">
+                            <a-button type="default" size="small">
                                 <template #icon><DashboardOutlined /></template>
                                 មឺនុយមេ
                             </a-button>
@@ -46,14 +50,14 @@
                 <!-- Filter Card -->
                     <a-form layout="vertical">
                         <a-row :gutter="[16, 16]" align="bottom">
-                            <a-col :xs="24" :sm="8" :md="5">
+                            <a-col :xs="24" :sm="8" :md="5" :lg="4">
                                 <a-form-item label="ឆ្នាំសិក្សា (Year)" class="mb-0">
                                     <a-select v-model:value="filters.academic_year_id" class="w-full" @change="handleYearChange">
                                         <a-select-option v-for="y in dropdowns.academicYears" :key="y.id" :value="y.id">{{ y.name }}</a-select-option>
                                     </a-select>
                                 </a-form-item>
                             </a-col>
-                            <a-col :xs="24" :sm="8" :md="5">
+                            <a-col :xs="24" :sm="8" :md="5" :lg="4">
                                 <a-form-item label="ឆមាស (Semester)" class="mb-0">
                                     <a-select v-model:value="filters.semester_id" class="w-full" placeholder="ជ្រើសឆមាស" @change="reload">
                                         <a-select-option v-for="s in dropdowns.semesters" :key="s.id" :value="s.id">{{ s.name }}</a-select-option>

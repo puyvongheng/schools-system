@@ -262,8 +262,8 @@ class AcademicYearController extends Controller
                 'status'      => true,
             ]);
 
-            // Auto-create 2 Semesters
-            foreach (['Semester 1', 'Semester 2'] as $semesterName) {
+            // Auto-create 3 Semesters (Semester 1, Semester 2, and Summer)
+            foreach (['Semester 1', 'Semester 2', 'Summer'] as $semesterName) {
                 Semester::create([
                     'name'             => $semesterName,
                     'academic_year_id' => $academicYear->id,
@@ -280,10 +280,10 @@ class AcademicYearController extends Controller
                     'name'        => $academicYear->name,
                     'generations' => $academicYear->generations,
                 ])
-                ->log("Created Academic Year \"{$academicYear->name}\" with 2 semesters.");
+                ->log("Created Academic Year \"{$academicYear->name}\" with 3 semesters (including Summer).");
 
             DB::commit();
-            return redirect()->back()->with('success', 'Academic Year and 2 Semesters created successfully.');
+            return redirect()->back()->with('success', 'Academic Year and 3 Semesters (including Summer) created successfully.');
 
         } catch (\Exception $e) {
             DB::rollBack();

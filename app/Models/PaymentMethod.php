@@ -1,12 +1,30 @@
 <?php
 namespace App\Models;
-use App\Models\Ecommerce\Payment;
+use App\Models\Ecommerce\Orders\Payment;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Spatie\Activitylog\Traits\LogsActivity;
+use Spatie\Activitylog\LogOptions;
 use Illuminate\Support\Facades\Cache;
+
 class PaymentMethod extends Model
 {
-    use HasFactory;
+    use HasFactory, LogsActivity;
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly(['name', 'icon', 'slug', 'description', 'status'])
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs()
+            ->useLogName('payment_method')
+            ->setDescriptionForEvent(fn(string $eventName) => match ($eventName) {
+                'created'  => "Payment method \"{$this->name}\" was created.",
+                'updated'  => "Payment method \"{$this->name}\" was updated.",
+                'deleted'  => "Payment method \"{$this->name}\" was deleted.",
+                default    => "Payment method \"{$this->name}\" triggered {$eventName}.",
+            });
+    }
     protected $fillable = [
         'name',
         'icon',

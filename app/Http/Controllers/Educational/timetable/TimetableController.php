@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use App\Models\Educational\RoomManagement\Room;
 use Inertia\Inertia;
+use Illuminate\Support\Facades\DB;
 
 class TimetableController extends Controller
 {
@@ -47,34 +48,157 @@ class TimetableController extends Controller
     {
         $user = auth()->user();
         $teachers = [];
+        $cheack=[];
 
-        if ($user->can('create_timetables')) {
-            $teachers = Teacher::with('userInformation:id,first_name,last_name')
-                ->get()
-                ->map(fn ($t) => [
+
+
+
+
+          # ឆែក គ្រូមិនមាន មុខវិជ្ជានេះ
+
+        $teacherCanTeach = \DB::table('subject_teacher')
+            ->where('teacher_id',  $request->teacher_id)
+            ->where('subject_id',  $request->subject_id)
+            ->exists();
+
+        if (! $teacherCanTeach) {
+               $cheack=[
+                'subject_id' => 'គ្រូនេះមិនត្រូវបានកំណត់ឲ្យបង្រៀនមុខវិជ្ជានេះទេ'
+               ];
+
+        }
+
+
+
+        # ឆែក បន្ទប់មាន គេរៀន
+        $roomBusy = Timetable::where('time_slots_id',  $request->time_slots_id)
+            ->where('academic_year_id', $request->academic_year_id)
+            ->where('semester_id',$request->semester_id)
+            ->where('shift_id',   $request->shift_id)
+            ->where('room_id',$request->room_id)
+            ->exists();
+        if ($roomBusy) {
+
+          $cheack=[
+'room_id' => 'បន្ទប់នេះមានគេរៀនហើយ!'            ];
+
+        }
+
+
+        # ឆែក គ្រូមិនមាន ម៉ោងបង្រៀន
+        $teacherBusy = Timetable::where('time_slots_id',$request->time_slots_id)
+            ->where('teacher_id', $request->teacher_id)
+            ->where('academic_year_id', $request->academic_year_id)
+            ->where('semester_id', $request->semester_id)
+            ->where('shift_id',   $request->shift_id)
+            ->exists();
+        if ($teacherBusy) {
+            
+          $cheack=[
+                'teacher_id' => 'លោកគ្រូ/អ្នកគ្រូនេះ ជាប់ម៉ោងបង្រៀនហើយ!'
+          ];
+       
+        }
+
+
+        
+
+        # ឆែក ក្រុមសិស្សមិនមាន ម៉ោងបង្រៀន
+        $classBusy = Timetable::where('time_slots_id',$request->time_slots_id)
+            ->where('academic_year_id',     $request->academic_year_id)
+            ->where('semester_id',     $request->semester_id)
+            ->where('year_level',     $request->year_level)
+            ->where('generation_id',    $request->generation_id)
+            ->where('shift_id',    $request->shift_id)
+            ->where('major_degree_level_id',     $request->major_degree_level_id) // ថែម major បើចង់ឱ្យកាន់តែច្បាស់
+            // ->where('major_id',         $data['major_id']) // ថែម major បើចង់ឱ្យកាន់តែច្បាស់
+            ->exists();
+
+        if ($classBusy) {
+                    $cheack=[
+'major_degree_level_id' => 'សិស្សក្រុមនេះ (ឆ្នាំទី/ជំនាន់/ឆមាស) មានម៉ោងរៀនរួចហើយ!'       ];
+        }
+
+        // and add chaeck with CurriculumSubject
+
+
+
+
+
+
+
+
+        // 1. Base Query For Teachers Options
+        $subjectId = $request->input('subject_id', 'all');
+        $teachers = \Illuminate\Support\Facades\Cache::remember(
+            "timetable_teachers_{$subjectId}",
+            \Carbon\Carbon::now()->addDay(),
+            function () use ($request) {
+                $teachersQuery = Teacher::with('userInformation:id,first_name,last_name');
+                if ($request->filled('subject_id')) {
+                    $teacherIds = DB::table('subject_teacher')
+                        ->where('subject_id', $request->subject_id)
+                        ->pluck('teacher_id');
+                    $teachersQuery->whereIn('id', $teacherIds);
+                }
+                return $teachersQuery->get()->map(fn ($t) => [
                     'id' => $t->id,
                     'name' => $t->userInformation->first_name . ' ' . $t->userInformation->last_name,
                 ]);
-        } else {
-            $teacher_id = $user->teacher->id ?? null;
-            if ($teacher_id) {
-                $teachers = Teacher::with('userInformation:id,first_name,last_name')
-                    ->where('id', $teacher_id)
-                    ->get()
-                    ->map(fn ($t) => [
-                        'id' => $t->id,
-                        'name' => $t->userInformation->first_name . ' ' . $t->userInformation->last_name,
-                    ]);
             }
-        }
+        );
+        
+        $teacherId = $request->input('teacher_id', 'all');
+        $subjects = \Illuminate\Support\Facades\Cache::remember(
+            "timetable_subjects_{$teacherId}",
+            \Carbon\Carbon::now()->addDay(),
+            function () use ($request) {
+                $subjectsQuery = Subject::select('id', 'name');
+                if ($request->filled('teacher_id')) {
+                    $subjectIds = DB::table('subject_teacher')
+                        ->where('teacher_id', $request->teacher_id)
+                        ->pluck('subject_id');
+                    $subjectsQuery->whereIn('id', $subjectIds);
+                }
+                return $subjectsQuery->get();
+            }
+        );
+
+
+
+        // if ($user->can('create_timetables') ) {
+        //     $teachers = Teacher::with('userInformation:id,first_name,last_name')
+        //         ->get()
+        //         ->map(fn ($t) => [
+        //             'id' => $t->id,
+        //             'name' => $t->userInformation->first_name . ' ' . $t->userInformation->last_name,
+        //         ]);
+        // } else {
+        //     $teacher_id = $user->teacher->id ?? null;
+        //     if ($teacher_id) {
+        //         $teachers = Teacher::with('userInformation:id,first_name,last_name')
+        //             ->where('id', $teacher_id)
+        //             ->get()
+        //             ->map(fn ($t) => [
+        //                 'id' => $t->id,
+        //                 'name' => $t->userInformation->first_name . ' ' . $t->userInformation->last_name,
+        //             ]);
+        //     }
+        // }
+     
+        
 
         $options = [
-            'major_degree_levels' => MajorDegreeLevel::with(['major:id,name', 'degreeLevel:id,name'])->get(['id', 'major_id', 'degree_level_id']),
+            'major_degree_levels' => \Illuminate\Support\Facades\Cache::rememberForever(
+                'major_degree_levels_list',
+                fn() => MajorDegreeLevel::with(['major:id,name', 'degreeLevel:id,name'])->get(['id', 'major_id', 'degree_level_id'])
+            ),
             'teachers' => $teachers,
-            'rooms' => Room::select('id', 'name')->get(),
-            'academic_years' => AcademicYear::latest('id')->get(['id', 'name', 'generations']),
-            'shifts' => StudyShift::select('id', 'name')->get(),
-            'subjects' => Subject::select('id', 'name')->get(),
+            'subjects' => $subjects,
+
+            'rooms' => \Illuminate\Support\Facades\Cache::rememberForever('rooms_list', fn() => Room::select('id', 'name')->get()),
+            'academic_years' => \Illuminate\Support\Facades\Cache::rememberForever('academic_years_list', fn() => AcademicYear::latest('id')->get(['id', 'name', 'generations'])),
+            'shifts' => \Illuminate\Support\Facades\Cache::rememberForever('shifts_list', fn() => StudyShift::select('id', 'name')->get()),
         ];
 
         $selectedAcademicYearId = $request->input('academic_years_id') ?? $request->input('academic_year_id');
@@ -116,6 +240,13 @@ class TimetableController extends Controller
                     'teacher_id' => $matched->teacher_id,
                     'room_id' => $matched->room_id,
                     'semester_id' => $matched->semester_id,
+                    'subject_id' => $matched->subject_id,
+                    'academic_year_id' => $matched->academic_year_id,
+                    'generation_id' => $matched->generation_id,
+                    'shift_id' => $matched->shift_id,
+                    'year_level' => $matched->year_level,
+                    'major_degree_level_id' => $matched->major_degree_level_id,
+
                 ] : null;
             }
         }
@@ -124,6 +255,7 @@ class TimetableController extends Controller
             'grouped' => $grouped,
             'timeSlots' => $timeSlots,
             'options' => $options,
+            'cheack' =>$cheack,
             'filters' => array_merge($request->all(), [
                 'academic_year_name' => $selectedAcademicYearId ? AcademicYear::find($selectedAcademicYearId)?->name : '-',
                 'semester_name' => $request->input('semester_id') ? Semester::find($request->semester_id)?->name : '-',
@@ -133,6 +265,7 @@ class TimetableController extends Controller
             ]),
         ]);
     }
+
 
     public function pdf(Request $request)
     {

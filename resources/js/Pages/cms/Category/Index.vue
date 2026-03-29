@@ -1,27 +1,24 @@
 <template>
   <AuthenticatedLayout title="CMS - Categories">
-    <div style="padding: 24px; max-width: 1000px; margin: 0 auto;">
       
       <a-page-header title="Categories" sub-title="Manage content categories">
         <template #extra>
-          <a-button type="primary" @click="showModal()">New Category</a-button>
+          <BtnCreate @click="showModal()" />
         </template>
       </a-page-header>
 
-      <a-card :bordered="false">
         <a-table :columns="columns" :data-source="items" :pagination="false">
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'actions'">
               <a-space>
-                <a-button type="link" @click="showModal(record)">Edit</a-button>
+                <BtnEdit   @click="showModal(record)"/>
                 <a-popconfirm title="Delete this category?" @confirm="deleteItem(record.id)">
-                  <a-button type="link" danger>Delete</a-button>
+                  <BtnDelete/>
                 </a-popconfirm>
               </a-space>
             </template>
           </template>
         </a-table>
-      </a-card>
 
       <a-modal 
         v-model:open="modal.visible" 
@@ -38,7 +35,6 @@
           </a-form-item>
         </a-form>
       </a-modal>
-    </div>
   </AuthenticatedLayout>
 </template>
 
@@ -48,6 +44,15 @@ import { reactive } from 'vue';
 import { useForm, router } from '@inertiajs/vue3';
 import { message } from 'ant-design-vue';
 import axios from 'axios';
+
+    import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
+    import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
+    import BtnView from '@/Pages/components/buttons/BtnView.vue';
+    import BtnSave from '@/Pages/components/buttons/BtnSave.vue';
+    import BtnCancel from '@/Pages/components/buttons/BtnCancel.vue';
+    import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue';
+
+    
 
 const props = defineProps({
   items: Array

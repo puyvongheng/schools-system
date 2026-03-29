@@ -400,7 +400,7 @@
 .row-link { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; }
 
 /* 📥 UPLOAD */
-.banner-manager-container { max-width: 1200px; margin: 0 auto; padding: 24px; }
+
 .upload-area { border: 2px dashed #d9d9d9; background: #fafafa; border-radius: 12px; height: 180px; display: flex; flex-direction: column; justify-content: center; align-items: center; cursor: pointer; position: relative; overflow: hidden; }
 .upload-area:hover { border-color: #1890ff; background: #f0f7ff; }
 .preview-box { width: 100%; height: 100%; position: relative; }

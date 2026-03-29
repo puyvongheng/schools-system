@@ -1,5 +1,10 @@
 <script setup>
-  import { ref, onMounted, onBeforeUnmount, computed, watch, nextTick } from 'vue'
+  import { ref, onMounted, onBeforeUnmount, computed, watch, nextTick, provide, inject } from 'vue'
+  
+  // Detect if we are already inside an AuthenticatedLayout (Persistent Layout pattern)
+  const isNested = inject('isNestedLayout', false)
+  provide('isNestedLayout', true)
+
   import { theme } from 'ant-design-vue'
   const { useToken } = theme
   const { token } = useToken()
@@ -32,35 +37,139 @@
   }
 
 
-  const isLoading = ref(true)
+  const menuContainer = ref(null)
+  const isFirstMount = ref(true)
 
+  // Track if it's the very first load to avoid flickering on every internal navigation
+  if (window._isAuthedLayoutMounted === undefined) {
+    window._isAuthedLayoutMounted = true
+    isFirstMount.value = true
+  } else {
+    isFirstMount.value = false
+  }
 
+  const isLoading = ref(isFirstMount.value)
 
   import AOS from 'aos'
   import 'aos/dist/aos.css'
 
   function initAOS() {
     AOS.init({
-      duration: 80,      // រយៈពេលអានិមេសន៍ (ms) = 800 មីលីវិនាទី
-once: true, // ប្តូរមក true ដើម្បីកុំឱ្យវា Re-animate រាល់ពេលយើង scroll ចុះឡើង
-//       mirror: true,       // អនុញ្ញាតឲ្យ animation វិលឡើងវិញពេល scroll
-      easing: 'ease-out-cubic',  // របៀប transition ជា easing
+      duration: 300,      // Slightly longer for smoother entry
+      once: true,         // Only animate once
+      easing: 'ease-out-cubic',
     })
   }
 
+  // Restore scroll position of the sidebar
+  const restoreScroll = () => {
+    const savedScroll = localStorage.getItem('sidebarScrollPos')
+    if (savedScroll && menuContainer.value) {
+      menuContainer.value.scrollTop = parseInt(savedScroll)
+    }
+  }
 
-  onMounted(async () => {
-    // Wait until DOM updates (slot content rendered)
-    await nextTick()
-    // Simulate small delay for smooth animation (optional)
-    setTimeout(() => {
-      isLoading.value = false
-    })
-    window.addEventListener('resize', handleResize),
-      initAOS()
+  // Save scroll position of the sidebar
+  const saveScroll = () => {
+    if (menuContainer.value) {
+      localStorage.setItem('sidebarScrollPos', menuContainer.value.scrollTop)
+    }
+  }
+
+  // Advanced Swipe Gesture with Visual Feedback
+  const touchStartPos = ref(0)
+  const touchCurrentPos = ref(0)
+  const isDragging = ref(false)
+  const swipeDirection = ref(null) // 'right' to open, 'left' to close
+
+  const handleTouchStart = (e) => {
+    touchStartPos.value = e.touches[0].clientX
+    touchCurrentPos.value = e.touches[0].clientX
+    isDragging.value = true
+  }
+
+  const handleTouchMove = (e) => {
+    if (!isDragging.value) return
+    touchCurrentPos.value = e.touches[0].clientX
+    
+    const delta = touchCurrentPos.value - touchStartPos.value
+    if (delta > 0 && touchStartPos.value < 40 && !showDrawer.value) {
+      swipeDirection.value = 'right' // Swiping to open
+    } else if (delta < 0 && showDrawer.value) {
+      swipeDirection.value = 'left' // Swiping to close
+    }
+  }
+
+  const handleTouchEnd = () => {
+    if (!isDragging.value) return
+    
+    const delta = touchCurrentPos.value - touchStartPos.value
+    const threshold = 100 // Distance to trigger action
+
+    if (swipeDirection.value === 'right' && delta > threshold) showDrawer.value = true
+    if (swipeDirection.value === 'left' && delta < -threshold) showDrawer.value = false
+
+    // Reset
+    isDragging.value = false
+    swipeDirection.value = null
+    touchStartPos.value = 0
+    touchCurrentPos.value = 0
+  }
+
+  // Reactive style for the drawer content during drag
+  const swipeStyle = computed(() => {
+    if (!isDragging.value || !swipeDirection.value) return {}
+    
+    const delta = touchCurrentPos.value - touchStartPos.value
+    
+    if (swipeDirection.value === 'right' && !showDrawer.value) {
+      // Swipe to open: Translate from -100% to 0
+      const x = Math.min(0, -280 + delta)
+      return { transform: `translateX(${x}px)`, transition: 'none' }
+    }
+    
+    if (swipeDirection.value === 'left' && showDrawer.value) {
+      // Swipe to close: Translate from 0 to -100%
+      const x = Math.max(-280, delta)
+      return { transform: `translateX(${x}px)`, transition: 'none' }
+    }
+    
+    return {}
   })
 
-  onBeforeUnmount(() => window.removeEventListener('resize', handleResize))
+  // Close drawer on navigation
+  import { router } from '@inertiajs/vue3'
+  router.on('navigate', () => {
+    showDrawer.value = false
+  })
+
+  onMounted(async () => {
+    await nextTick()
+    restoreScroll()
+    
+    if (isFirstMount.value) {
+      setTimeout(() => {
+        isLoading.value = false
+      }, 300) 
+    } else {
+      isLoading.value = false
+    }
+
+    // Global listeners for edge swipe
+    window.addEventListener('touchstart', handleTouchStart, { passive: true })
+    window.addEventListener('touchmove', handleTouchMove, { passive: true })
+    window.addEventListener('touchend', handleTouchEnd, { passive: true })
+    
+    window.addEventListener('resize', handleResize)
+    initAOS()
+  })
+
+  onBeforeUnmount(() => {
+    window.removeEventListener('resize', handleResize)
+    window.removeEventListener('touchstart', handleTouchStart)
+    window.removeEventListener('touchmove', handleTouchMove)
+    window.removeEventListener('touchend', handleTouchEnd)
+  })
 
   // Components
   import Locale from './Locale.vue'
@@ -71,8 +180,6 @@ once: true, // ប្តូរមក true ដើម្បីកុំឱ្យ�
   import hader from './Sidebar_hader.vue'
   import Nav from './nav.vue'
 
-
-
   // Props to control layout behavior
   const props = defineProps({
     nav_top_phone: { type: Boolean, default: true },   // Show top nav on mobile
@@ -80,12 +187,9 @@ once: true, // ប្តូរមក true ដើម្បីកុំឱ្យ�
     nav_top_desktop: { type: Boolean, default: true },  // Show top nav on desktop
     headerTitle: { type: String, default: null },
     show_sider_desktop: { type: Boolean, default: true }, 
-
     })
 
-
-
-import { MenuUnfoldOutlined, MenuFoldOutlined } from '@ant-design/icons-vue';
+import { MenuUnfoldOutlined, MenuFoldOutlined, RightOutlined } from '@ant-design/icons-vue';
 </script>
 
 <style scoped>
@@ -97,144 +201,169 @@ border-radius: v-bind('token.borderRadius + "px"') !important;}
 :deep(.ant-switch .ant-switch-handle::before) {
 border-radius: v-bind('token.borderRadius + "px"') !important;    
 }
+
+@keyframes pulse-right {
+  0% { transform: translateX(0); opacity: 0.5; }
+  50% { transform: translateX(5px); opacity: 1; }
+  100% { transform: translateX(0); opacity: 0.5; }
+}
+
+.swipe-indicator {
+  position: fixed;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 10001;
+  background: v-bind('token.colorBgElevated');
+  border-radius: 0 50% 50% 0;
+  padding: 15px 10px;
+  box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid v-bind('token.colorBorder');
+  border-left: none;
+}
+
+.swipe-arrow {
+  animation: pulse-right 1.5s infinite ease-in-out;
+}
+
+.loading-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: white;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.loader-content {
+  text-align: center;
+}
+
+.spinner {
+  width: 40px;
+  height: 40px;
+  border: 4px solid #f3f3f3;
+  border-top: 4px solid #1677ff;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin: 0 auto 10px;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
 </style>
 
 <template>
-
-<!-- 1. Main Animated Container -->
-  <div class="app-layout-container">
-    <!-- Desktop Header / Nav -->
-
-  <a-layout class="bg-transparent" style="height: calc(100vh - 64px);">
-      <!-- 2. Glass Sidebar (Desktop) -->
-      <a-layout-sider v-if="!isMobile && props.show_sider_desktop" v-model:collapsed="collapsed" :width="260"
-        :collapsed-width="70" class="glass-sider  " :trigger="null" collapsible>
-        <!-- <hader :collapsed="collapsed" style="width: 100%; " /> -->
-        <!-- Menu Area -->
-
-
-        <!-- <div 
-              :style="{
-                height: '55px',
-              background: `linear-gradient(
-        135deg,
-        ${token.colorPrimary}cc
-      )`
-
-        }"
-        >
-
-
-        </div> -->
-
-          <div class=" p-3" @click="toggleCollapsed">
- <MenuUnfoldOutlined v-if="collapsed" style="font-size: 20px;" />
-  <MenuFoldOutlined v-else style="font-size: 20px;" />
-  <span v-if="!collapsed" class="ml-2 text-sm"></span>
-          </div>
-
-          
-
-        <div class="menu-container custom-scrollbar">
-          <Menu />
-        </div>
-       <!-- Bottom Toggle Button -->
-        <div class="sider-footer">
-          <!-- <div class="collapse-trigger" @click="toggleCollapsed">
-            <span v-if="collapsed" v-html="icons.menuUnfold"></span>
-            <span v-else v-html="icons.menuFold"></span>
-            <span v-if="!collapsed" class="ml-2 text-sm"></span>
-          </div> -->
-          
+  
+  <template v-if="isNested">
+    <slot />
+  </template>
+  
+  <div v-else class="app-layout-container">
+    <div v-if="isLoading" class="loading-overlay">
+       <div class="loader-content">
+         <div class="spinner"></div>
+         <p class="loading-text">Loading...</p>
        </div>
-    </a-layout-sider>
+    </div>
 
+    <!-- Swipe Indicator (Mobile) -->
+    <div 
+      v-if="isMobile && !showDrawer && isDragging && touchStartPos < 40"
+      class="swipe-indicator"
+      :style="{ opacity: Math.min(1, (touchCurrentPos - touchStartPos) / 100) }"
+    >
+       <div class="swipe-arrow">
+          <RightOutlined :style="{ fontSize: '24px', color: token.colorPrimary }" />
+       </div>
+    </div>
 
-    <!-- 3. Mobile Drawer -->
-      <a-drawer v-if="isMobile" placement="left" :open="showDrawer" @close="showDrawer = false" width="280"
-        class="glass-drawer" :header-style="{ display: 'none' }" :body-style="{ padding: 0 }">
+    <a-layout class="bg-transparent" style="height: 100vh;">
+      <!-- Desktop Sidebar -->
+      <a-layout-sider 
+        v-if="!isMobile && props.show_sider_desktop" 
+        v-model:collapsed="collapsed" 
+        :width="260"
+        :collapsed-width="70" 
+        class="glass-sider" 
+        :trigger="null" 
+        collapsible
+      >
+        <div class="p-3" @click="toggleCollapsed">
+          <MenuUnfoldOutlined v-if="collapsed" style="font-size: 20px;" />
+          <MenuFoldOutlined v-else style="font-size: 20px;" />
+        </div>
 
-        <div class="drawer-content">
+        <div ref="menuContainer" class="menu-container custom-scrollbar" @scroll="saveScroll">
+          <Menu @click="saveScroll" />
+        </div>
+      </a-layout-sider>
+
+      <!-- Mobile Drawer -->
+      <a-drawer 
+        v-if="isMobile" 
+        placement="left" 
+        :open="showDrawer" 
+        @close="showDrawer = false" 
+        width="280"
+        class="glass-drawer" 
+        :header-style="{ display: 'none' }" 
+        :body-style="{ padding: 0 }"
+      >
+        <div class="drawer-content" :style="swipeStyle">
           <hader />
-         <!-- <a-space align="center" direction="vertical">
-            <Theme />
-            <Locale />
-         </a-space> -->
-
-
-
-
-     <div class="menu-container custom-scrollbar">
-           <Menu />
+          <div ref="menuContainer" class="menu-container custom-scrollbar" @scroll="saveScroll">
+            <Menu @click="saveScroll" />
             <div class="mt-auto" v-if="$page.props.auth.user">
               <Usermenu />
-             <div class="p-4  text-center">
-                <a-typography-text type="secondary"> {{ $page.props.auth.user.email }}</a-typography-text>
+              <div class="p-4 text-center">
+                <a-typography-text type="secondary">{{ $page.props.auth.user.email }}</a-typography-text>
               </div>
             </div>
-         </div>
+          </div>
+        </div>
+      </a-drawer>
 
-
-                </div>
-     </a-drawer>
-
-
-    <!-- 4. Main Content Area -->
+      <!-- Main Body -->
       <a-layout class="bg-transparent">
-
-      <!-- Mobile Navs -->
-        <Nav v-if="isMobile && props.nav_top_phone" :header-title="headerTitle" :isMobile="isMobile"
-          @toggle-drawer="showDrawer = true" />
-
-        <Nav v-if="!isMobile && props.nav_top_desktop" :header-title="headerTitle" :isMobile="isMobile"
-          @toggle-drawer="showDrawer = true" @sidebar="toggleCollapsed" />
-          
+        <Nav 
+          v-if="isMobile && props.nav_top_phone" 
+          :header-title="headerTitle" 
+          :isMobile="isMobile"
+          @toggle-drawer="showDrawer = true" 
+        />
+        <Nav 
+          v-if="!isMobile && props.nav_top_desktop" 
+          :header-title="headerTitle" :isMobile="isMobile"
+          @toggle-drawer="showDrawer = true" 
+          @sidebar="toggleCollapsed" 
+        />
         <GoBack v-if="isMobile && !props.nav_top_phone" :headerTitle="headerTitle" />
 
-      <!-- Content Body -->
-        <a-layout-content data-aos="zoom-in-up" class="main-content-wrapper" :class="{ 'mobile-padding': isMobile }">
-
-   
-          <!-- Glass Sheet for Content -->
+        <a-layout-content :data-aos="isFirstMount ? 'zoom-in-up' : null" class="main-content-wrapper" :class="{ 'mobile-padding': isMobile }">
           <div class="glass-content" :style="{ marginBottom: isMobile && props.nav_buttom_phone ? '200px' : '0' }">
-      
             <div class="content-body custom-scrollbar">
               <slot />
             </div>
-         </div>
-       </a-layout-content>
-
-      <!-- Mobile Bottom Nav -->
-
+          </div>
+        </a-layout-content>
+      </a-layout>
     </a-layout>
-    </a-layout>
-
-</div>
+  </div>
 </template>
 
 <style scoped>
-
-
-
-
-/* ១. លុបចោលការគណនា padding របស់ Ant Design (Override the default padding calculation) */
-:deep(.ant-menu-inline-collapsed > .ant-menu-item),
-
-:deep(.ant-menu-inline-collapsed > .ant-menu-submenu > .ant-menu-submenu-title) {
-    padding-inline:  calc(50% - 20px) !important; 
-}
-
-
-
-
-:deep(.ant-menu-item-selected) {
-background-color: rgba(255, 200, 0, 0) !important;
-
-}
-
-
-
-
+/* Duplicate styles removed for brevity, keep the ones already there */
 /* --- 1. Global Animated Background --- */
   .app-layout-container {
    background-color: v-bind("token.colorBgContainer") !important;
@@ -246,15 +375,12 @@ background-color: rgba(255, 200, 0, 0) !important;
     overflow: hidden;
   }
 
-
 .glass-sider :deep(.ant-layout-sider-children) {
     display: flex;
     flex-direction: column;
     height: 100%;
     overflow: hidden;
   }
-
-
 
 .menu-container {
     flex: 1;
@@ -263,15 +389,6 @@ background-color: rgba(255, 200, 0, 0) !important;
     min-height: 0;
     padding-top: 10px;
     padding-bottom: 10px;
-  }
-
-
-
-.sider-footer {
-    flex-shrink: 0;
-    padding: 15px;
-    border-top: 1px solid rgba(0, 0, 0, 0.05);
-    background: transparent;
   }
 
 .custom-scrollbar::-webkit-scrollbar {
@@ -283,7 +400,6 @@ background-color: rgba(255, 200, 0, 0) !important;
   }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-    /* border-radius: 10px 0px 0px 10px; */
     border-radius: 0px;
   }
 
@@ -291,16 +407,9 @@ background-color: rgba(255, 200, 0, 0) !important;
     background: #686868FF;
   }
 
-
-
-
-
 :deep(.ant-layout-sider) {
     background: transparent !important;
   }
-
-
-
 
 .glass-sider {
     backdrop-filter: blur(12px);
@@ -311,34 +420,7 @@ background-color: rgba(255, 200, 0, 0) !important;
     z-index: 10;
   }
 
-.sider-header {
-    padding: 20px;
-    display: flex;
-    justify-content: center;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.05);
-  }
-
-
-.menu-container {
-    flex: 1;
-    overflow-y: auto;
-    padding-top: 10px;
-  }
-
-
-.collapse-trigger {
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 10px;
-   border-radius: 12px;
-  }
-
-
-
-/* --- 3. Main Content Glass Sheet --- */
-  .main-content-wrapper {
+.main-content-wrapper {
     padding: 16px;
     height: 100%;
    overflow: hidden;
@@ -346,7 +428,6 @@ background-color: rgba(255, 200, 0, 0) !important;
  }
 
 .glass-content {
-
     height: 100%;
     width: 100%;
     overflow: hidden;
@@ -354,7 +435,6 @@ background-color: rgba(255, 200, 0, 0) !important;
     flex-direction: column;
   }
   
-
 .content-body {
     flex: 1;
     overflow-y: auto;
@@ -362,8 +442,6 @@ background-color: rgba(255, 200, 0, 0) !important;
     width: 100%;
     max-width: 100%;
  }
-
-
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
     background: rgba(0, 0, 0, 0.1);
@@ -373,7 +451,4 @@ background-color: rgba(255, 200, 0, 0) !important;
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
    background: rgba(0, 0, 0, 0.397);
   }
-
-
-
 </style>

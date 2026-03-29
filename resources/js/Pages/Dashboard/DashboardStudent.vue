@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, onMounted } from 'vue'
+import { computed, ref } from 'vue'
 import { Link } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import { theme } from 'ant-design-vue'
@@ -13,91 +13,74 @@ import {
     EnvironmentOutlined,
     DownOutlined,
     UpOutlined,
-    CheckCircleOutlined
+    CheckCircleOutlined,
+    TrophyOutlined,
+    BankOutlined,
+    SolutionOutlined
 } from '@ant-design/icons-vue'
 import dayjs from 'dayjs'
-import AOS from 'aos'
-import 'aos/dist/aos.css'
 
 const { useToken } = theme
 const { token } = useToken()
 
 const props = defineProps({
-    data: Object
+    data: {
+        type: Object,
+        default: () => ({})
+    }
 })
 
-const student = computed(() => props.data.student)
-const timetables = computed(() => props.data.timetables || [])
-const announcements = computed(() => props.data.announcements || [])
-const latestEnrollment = computed(() => props.data.latestEnrollment)
-const semesters = computed(() => props.data.semesters)
+// Computed State
+const student = computed(() => props.data?.student)
+const announcements = computed(() => props.data?.announcements || [])
+const latestEnrollment = computed(() => props.data?.latestEnrollment)
+const ranking = computed(() => props.data?.ranking)
+const subjects = computed(() => props.data?.all_subjects || [])
 
 const detailVisible = ref(false)
 const selectedAnnouncement = ref(null)
+const showAllTimetable = ref(false)
 
+// Formatting Helpers
 const showDetail = (item) => {
     selectedAnnouncement.value = item
     detailVisible.value = true
 }
 
 const formatDate = (date) => {
-    if (!date) return { text: 'មិនទាន់កំណត់', color: 'default' };
+    if (!date) return { text: 'N/A', color: 'default' };
     const now = dayjs();
-    const publishDate = dayjs(date);
-    const diffDays = publishDate.diff(now, 'day');
-
-    if (diffDays >= 0 && diffDays <= 7) {
-        return { text: `ឆាប់ៗនេះ (${publishDate.format('DD/MM')})`, color: 'warning' };
-    }
-    return { text: publishDate.format('DD MMM YYYY'), color: 'default' };
+    const pubDate = dayjs(date);
+    if (pubDate.isSame(now, 'day')) return { text: 'ថ្ងៃនេះ', color: 'error' };
+    return { text: pubDate.format('DD MMM YYYY'), color: 'default' };
 }
 
-const now = new Date();
+// Timetable Logic
 const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const todayStr = days[now.getDay()];
-const tomorrowStr = days[(now.getDay() + 1) % 7];
-
-const getCardStyle = (sessionDay) => {
-    if (sessionDay === todayStr) {
-        return { borderLeft: `4px solid ${token.value.colorPrimary}`, background: token.value.colorFillTertiary };
-    }
-    if (sessionDay === tomorrowStr) {
-        return { borderLeft: `4px solid ${token.value.colorWarning}`, background: token.value.colorWarningBg };
-    }
-    return { background: token.value.colorBgContainer };
-};
-
-const showAll = ref(false);
+const todayStr = days[new Date().getDay()];
+const tomorrowStr = days[(new Date().getDay() + 1) % 7];
 
 const sortedTimetables = computed(() => {
-    const list = props.data.timetables ? [...props.data.timetables] : [];
+    const list = props.data?.timetables ? [...props.data.timetables] : [];
     const sorted = list.sort((a, b) => {
         const getPriority = (day) => {
             if (day === todayStr) return 0;
             if (day === tomorrowStr) return 1;
             return 2;
         };
-        const pA = getPriority(a.time_slot.session_day);
-        const pB = getPriority(b.time_slot.session_day);
+        const pA = getPriority(a.time_slot?.session_day);
+        const pB = getPriority(b.time_slot?.session_day);
         if (pA !== pB) return pA - pB;
-        return a.time_slot.session_time_start.localeCompare(b.time_slot.session_time_start);
+        return (a.time_slot?.session_time_start || '').localeCompare(b.time_slot?.session_time_start || '');
     });
 
-    if (!showAll.value) {
+    if (!showAllTimetable.value) {
         return sorted.filter(item => {
-            const d = item.time_slot.session_day;
+            const d = item.time_slot?.session_day;
             return d === todayStr || d === tomorrowStr;
         });
     }
     return sorted;
-});
-
-const hasMore = computed(() => {
-    if (!props.data.timetables) return false;
-    return props.data.timetables.some(item => {
-        const d = item.time_slot.session_day;
-        return d !== todayStr && d !== tomorrowStr;
-    });
 });
 
 const translateDay = (dayEn) => {
@@ -106,184 +89,172 @@ const translateDay = (dayEn) => {
     };
     return dayMap[dayEn] || dayEn;
 };
-
-onMounted(() => {
-    AOS.init({ duration: 800, once: true })
-})
 </script>
 
 <template>
     <AuthenticatedLayout>
-        <div class="premium-student-dashboard" >
-            <!-- Decorative Orbs -->
-            <div class="glow-orb orb-primary"></div>
-            <div class="glow-orb orb-secondary"></div>
-
-            <a-flex vertical gap="large" class="relative-content">
-                <!-- Alert Section -->
-                <transition name="fade">
-                    <a-alert v-if="latestEnrollment?.payments?.length === 0" type="warning" show-icon class="glass-alert" data-aos="zoom-in">
-                        <template #message><span class="font-bold">ការចុះឈ្មោះមិនទាន់រួចរាល់</span></template>
-                        <template #description>សូមបង់ប្រាក់ថ្លៃសិក្សាដើម្បីបញ្ចប់ការចុះឈ្មោះសម្រាប់ឆមាសថ្មី។</template>
-                        <template #icon><ExclamationCircleOutlined /></template>
-                        <template #action>
-                            <Link href="/my_register">
-                                <a-button type="primary" shape="round">ទៅកាន់ការបង់ប្រាក់</a-button>
-                            </Link>
-                        </template>
-                    </a-alert>
-                </transition>
-
-                <!-- Welcome/Profile Hero -->
-                <a-card :bordered="false" class="profile-hero-card" data-aos="fade-down">
-                    <div class="hero-overlay"></div>
-                    <a-row :gutter="[24, 24]" align="middle" class="hero-content">
-                        <a-col :xs="24" :md="6" class="text-center">
-                            <a-avatar :size="120" :src="student?.user_information?.avatar ? `/storage/${student.user_information.avatar}` : null" class="hero-avatar">
-                                <template #icon><UserOutlined /></template>
-                            </a-avatar>
-                        </a-col>
-                        <a-col :xs="24" :md="18">
-                            <div class="student-intro">
-                                <h1 class="student-name">{{ student?.user_information?.full_name }}</h1>
-                                <div class="student-meta">
-                                    <span class="meta-item"><UserOutlined /> ID: {{ student?.code }}</span>
-                                    <span class="meta-item"><BookOutlined /> {{ latestEnrollment?.major?.name }}</span>
-                                </div>
-                                <div class="academic-strip mt-4">
-                                    <div class="strip-item">
-                                        <span class="label">ឆ្នាំសិក្សា</span>
-                                        <span class="value">{{ latestEnrollment?.academic_year?.name }}</span>
-                                    </div>
-                                    <div class="strip-item">
-                                        <span class="label">ឆ្នាំទី / ឆមាស</span>
-                                        <span class="value">{{ latestEnrollment?.year_level }} / {{ semesters?.name }}</span>
-                                    </div>
-                                    <div class="strip-item">
-                                        <span class="label">វេនសិក្សា</span>
-                                        <span class="value">{{ latestEnrollment?.shift?.name }}</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </a-col>
-                    </a-row>
-                </a-card>
-
-                <!-- Subject Results -->
-                <a-card :bordered="false" class="glass-card" data-aos="fade-up">
-                    <template #title>
-                        <span class="card-title" :style="{ color: token.colorTextHeading }">
-                            <CheckCircleOutlined class="mr-2" /> លទ្ធផលសិក្សាតាមមុខវិជ្ជា
-                        </span>
+        <div class="dashboard-wrapper">
+            
+            <!-- Payment Alert (Only shows if no payments found) -->
+            <transition name="fade">
+                <a-alert 
+                    v-if="latestEnrollment && (!latestEnrollment.payments || latestEnrollment.payments.length === 0)" 
+                    type="warning" 
+                    show-icon 
+                    class="alert-premium"
+                >
+                    <template #message><span class="font-bold">ការបង់ប្រាក់មិនទាន់រួចរាល់</span></template>
+                    <template #description>សូមបន្តទៅកាន់ការបង់ប្រាក់ដើម្បីរក្សាសិទ្ធិសិក្សាសម្រាប់ឆមាសនេះ។</template>
+                    <template #action>
+                        <Link href="/my_register">
+                            <a-button type="primary" size="small" shape="round">បង់ប្រាក់ឥឡូវនេះ</a-button>
+                        </Link>
                     </template>
-                    <a-row :gutter="[16, 16]">
-                        <a-col v-for="subject in data.all_subjects" :key="subject.id" :xs="24" :sm="12" :md="8" :lg="6">
-                            <div class="compact-subject-card" :style="{ background: token.colorBgContainer }">
-                                <div class="subject-info">
-                                    <span class="sub-label">មុខវិជ្ជា</span>
-                                    <span class="sub-name" :style="{ color: token.colorTextSecondary }">{{ subject.name }}</span>
-                                </div>
-                                <div class="subject-score">
-                                    <div class="score-badge" :class="parseFloat(subject.score) >= 50 ? 'pass' : 'fail'">
-                                        {{ subject.score ? parseFloat(subject.score).toFixed(1) : '-' }}
-                                    </div>
-                                </div>
-                            </div>
-                        </a-col>
-                    </a-row>
-                </a-card>
+                </a-alert>
+            </transition>
 
-                <a-row :gutter="[24, 24]">
-                    <!-- Schedule -->
-                    <a-col :xs="24" :lg="14" data-aos="fade-right">
-                        <a-card :bordered="false" class="glass-card full-height">
-                            <template #title>
-                                <span class="card-title" :style="{ color: token.colorTextHeading }">
-                                    <ClockCircleOutlined class="mr-2" /> កាលវិភាគបង្រៀន
-                                </span>
-                            </template>
-                            <template #extra>
-                                <a v-if="latestEnrollment && latestEnrollment.major_degree_level_id" target="_blank"
-                                   :href="`/timetables/pdf?major_degree_level_id=${latestEnrollment.major_degree_level_id}&academic_years_id=${latestEnrollment.academic_year_id}&generation_id=${latestEnrollment.generation_id}&shift_id=${latestEnrollment.shift_id}&semester_id=${semesters?.id}&year_level=${latestEnrollment.year_level}`">
-                                    <a-button type="primary" size="small" ghost>មើលកាលវិភាគពេញ</a-button>
-                                </a>
-                            </template>
-
-                            <div class="modern-schedule">
-                                <a-empty v-if="!sortedTimetables.length" description="មិនមានកាលវិភាគទេ" />
-                                <div v-for="(item, idx) in sortedTimetables" :key="idx" class="schedule-card" 
-                                     :style="getCardStyle(item.time_slot.session_day)" data-aos="fade-up" :data-aos-delay="idx*50">
-                                    <div class="sched-time">
-                                        <ClockCircleOutlined /> {{ item.time_slot.session_time_start }} - {{ item.time_slot.session_time_end }}
-                                    </div>
-                                    <div class="sched-main">
-                                        <div class="sched-subject">{{ item.subject.name }}</div>
-                                        <div class="sched-sub">ដោយលោកគ្រូ/អ្នកគ្រូ: {{ item.teacher.full_name }}</div>
-                                    </div>
-                                    <div class="sched-meta">
-                                        <a-tag :color="item.time_slot.session_day === todayStr ? 'success' : 'processing'">
-                                            {{ translateDay(item.time_slot.session_day) }}
-                                        </a-tag>
-                                        <div class="room-pill"><EnvironmentOutlined /> {{ item.room.name }}</div>
-                                    </div>
-                                </div>
-
-                                <div v-if="hasMore" class="text-center mt-4">
-                                    <a-button type="link" @click="showAll = !showAll" class="see-more-btn">
-                                        <template v-if="!showAll">បង្ហាញទាំងអស់ <DownOutlined /></template>
-                                        <template v-else>លាក់វិញ <UpOutlined /></template>
-                                    </a-button>
-                                </div>
-                            </div>
-                        </a-card>
+            <!-- Profile Hero Section -->
+            <a-card :bordered="false" class="hero-card">
+                <div class="hero-gradient"></div>
+                <a-row :gutter="[24, 24]" align="middle">
+                    <a-col :xs="24" :md="6" class="flex-center">
+                        <a-avatar 
+                            :size="{ xs: 100, sm: 120, md: 140, lg: 150 }" 
+                            :src="student?.user_information?.avatar ? `/storage/${student.user_information.avatar}` : null" 
+                            class="profile-avatar"
+                        >
+                            <template #icon><UserOutlined /></template>
+                        </a-avatar>
                     </a-col>
-
-                    <!-- Announcements -->
-                    <a-col :xs="24" :lg="10" data-aos="fade-left">
-                        <a-card :bordered="false" class="glass-card full-height">
-                            <template #title>
-                                <span class="card-title" :style="{ color: token.colorTextHeading }">
-                                    <FileTextOutlined class="mr-2" /> ដំណឹងថ្មីៗ
-                                </span>
-                            </template>
-                            <div class="modern-ann-list">
-                                <div v-for="ann in announcements" :key="ann.id" class="ann-card hover-effect" @click="showDetail(ann)">
-                                    <div class="ann-accent" :class="ann.type"></div>
-                                    <div class="ann-content">
-                                        <div class="ann-top">
-                                            <span class="ann-title">{{ ann.title }}</span>
-                                            <a-tag :color="formatDate(ann.publish_date).color" size="small">
-                                                {{ formatDate(ann.publish_date).text }}
-                                            </a-tag>
-                                        </div>
-                                    </div>
-                                    <RightOutlined class="ann-arrow" />
+                    <a-col :xs="24" :md="18">
+                        <div class="student-info-container">
+                            <h1 class="student-name">{{ student?.user_information?.full_name || 'Student Name' }}</h1>
+                            <div class="info-badges">
+                                <span class="info-tag"><SolutionOutlined /> ID: {{ student?.code }}</span>
+                                <span class="info-tag"><BankOutlined /> {{ latestEnrollment?.curriculum?.major_degree_level?.major?.name }}</span>
+                            </div>
+                            
+                            <!-- Academic Grid Info -->
+                            <div class="academic-stats-grid">
+                                <div class="stat-box">
+                                    <span class="stat-label">ឆ្នាំសិក្សា</span>
+                                    <span class="stat-value">{{ latestEnrollment?.curriculum?.academic_year?.name || 'N/A' }}</span>
+                                </div>
+                                <div class="stat-box">
+                                    <span class="stat-label">ឆ្នាំទី / ឆមាស</span>
+                                    <span class="stat-value">{{ latestEnrollment?.curriculum?.year_level }} / {{ latestEnrollment?.curriculum?.semester?.name }}</span>
+                                </div>
+                                <div class="stat-box ranking" v-if="ranking">
+                                    <span class="stat-label">ចំណាត់ថ្នាក់</span>
+                                    <span class="stat-value"><TrophyOutlined class="gold" /> {{ ranking.rank }}/{{ ranking.total }}</span>
+                                </div>
+                                <div class="stat-box grade" v-if="ranking">
+                                    <span class="stat-label">មធ្យមភាគ / និទ្ទេស</span>
+                                    <span class="stat-value">{{ ranking.average_score }} ({{ ranking.grade }})</span>
                                 </div>
                             </div>
-                        </a-card>
+                        </div>
                     </a-col>
                 </a-row>
-            </a-flex>
+            </a-card>
 
-            <!-- Premium Modal -->
-            <a-modal v-model:visible="detailVisible" :title="null" :footer="null" centered width="600px" class="premium-modal">
-                <div v-if="selectedAnnouncement" class="modal-wrap">
-                    <div v-if="selectedAnnouncement.image" class="modal-banner">
-                        <img :src="`/storage/${selectedAnnouncement.image}`" alt="announcement">
-                        <div class="banner-blur"></div>
-                    </div>
+            <a-row :gutter="[20, 20]" class="mt-6">
+                <!-- Left Column: Subjects and Schedule -->
+                <a-col :xs="24" :lg="16">
+                    <a-flex vertical gap="large">
+                        
+                        <!-- Subjects Results -->
+                        <a-card :bordered="false" class="glass-card section-card">
+                            <template #title>
+                                <div class="card-header-title"><CheckCircleOutlined /> លទ្ធផលសិក្សាតាមមុខវិជ្ជា</div>
+                            </template>
+                            <a-empty v-if="subjects.length === 0" />
+                            <a-row :gutter="[12, 12]">
+                                <a-col v-for="sub in subjects" :key="sub.id" :xs="12" :sm="8" :md="6">
+                                    <div class="subject-mini-card">
+                                        <div class="sub-title">{{ sub.name }}</div>
+                                        <div class="sub-score-wrap">
+                                            <span class="sub-score" :class="sub.color">{{ sub.score ? parseFloat(sub.score) : '-' }}</span>
+                                            <span v-if="sub.grade" class="sub-grade" :class="sub.color">{{ sub.grade }}</span>
+                                        </div>
+                                    </div>
+                                </a-col>
+                            </a-row>
+                        </a-card>
+
+                        <!-- Timetable -->
+                        <a-card :bordered="false" class="glass-card section-card">
+                            <template #title>
+                                <div class="card-header-title"><ClockCircleOutlined /> កាលវិភាគបង្រៀន</div>
+                            </template>
+                            <template #extra>
+                                <a-button type="link" size="small" @click="showAllTimetable = !showAllTimetable">
+                                    {{ showAllTimetable ? 'បង្ហាញតិច' : 'បង្ហាញទាំងអស់' }}
+                                </a-button>
+                            </template>
+
+                            <div class="schedule-timeline">
+                                <a-empty v-if="sortedTimetables.length === 0" description="មិនទាន់មានកាលវិភាគ" />
+                                <div 
+                                    v-for="(item, idx) in sortedTimetables" 
+                                    :key="idx" 
+                                    class="schedule-item"
+                                    :class="{ 'today-item': item.time_slot.session_day === todayStr }"
+                                >
+                                    <div class="time-col">
+                                        <div class="day-kh">{{ translateDay(item.time_slot.session_day) }}</div>
+                                        <div class="time-range">{{ item.time_slot.session_time_start }} - {{ item.time_slot.session_time_end }}</div>
+                                    </div>
+                                    <div class="info-col">
+                                        <div class="subject-name">{{ item.subject?.name }}</div>
+                                        <div class="teacher-name">សាស្ត្រាចារ្យ៖ {{ item.teacher?.full_name }}</div>
+                                    </div>
+                                    <div class="room-col">
+                                        <a-tag color="blue"><EnvironmentOutlined /> {{ item.room?.name }}</a-tag>
+                                    </div>
+                                </div>
+                            </div>
+                        </a-card>
+                    </a-flex>
+                </a-col>
+
+                <!-- Right Column: Announcements -->
+                <a-col :xs="24" :lg="8">
+                    <a-card :bordered="false" class="glass-card section-card full-height">
+                        <template #title>
+                            <div class="card-header-title"><FileTextOutlined /> ដំណឹងថ្មីៗ</div>
+                        </template>
+                        <div class="announcement-list">
+                            <a-empty v-if="announcements.length === 0" />
+                            <div 
+                                v-for="ann in announcements" 
+                                :key="ann.id" 
+                                class="ann-item-premium"
+                                @click="showDetail(ann)"
+                            >
+                                <div class="ann-dot" :class="ann.type"></div>
+                                <div class="ann-info">
+                                    <div class="ann-title">{{ ann.title }}</div>
+                                    <div class="ann-date">{{ formatDate(ann.publish_date).text }}</div>
+                                </div>
+                                <RightOutlined class="ann-arrow" />
+                            </div>
+                        </div>
+                    </a-card>
+                </a-col>
+            </a-row>
+
+            <!-- Announcement Modal -->
+            <a-modal v-model:visible="detailVisible" :footer="null" :closable="true" centered width="600px">
+                <div v-if="selectedAnnouncement" class="modal-content-styled">
+                    <img v-if="selectedAnnouncement.image" :src="`/storage/${selectedAnnouncement.image}`" class="modal-img" />
                     <div class="modal-body">
-                        <div class="modal-meta">
-                            <a-tag :color="selectedAnnouncement.type === 'global' ? 'blue' : 'orange'">
-                                {{ selectedAnnouncement.type === 'global' ? 'ដំណឹងទូទៅ' : 'ដំណឹងក្រុម' }}
-                            </a-tag>
-                            <span class="modal-time">{{ formatDate(selectedAnnouncement.publish_date).text }}</span>
-                        </div>
-                        <h2 class="modal-title" :style="{ color: token.colorTextHeading }">{{ selectedAnnouncement.title }}</h2>
+                        <a-tag :color="formatDate(selectedAnnouncement.publish_date).color">
+                            {{ formatDate(selectedAnnouncement.publish_date).text }}
+                        </a-tag>
+                        <h2 class="mt-4">{{ selectedAnnouncement.title }}</h2>
                         <a-divider />
-                        <div class="modal-desc" :style="{ color: token.colorTextSecondary }">
-                            {{ selectedAnnouncement.content }}
-                        </div>
+                        <p class="modal-text">{{ selectedAnnouncement.content }}</p>
                     </div>
                 </div>
             </a-modal>
@@ -292,148 +263,153 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.premium-student-dashboard {
-    min-height: calc(100vh - 64px);
-  
+.dashboard-wrapper {
+    padding: 20px;
+    max-width: 1440px;
+    margin: 0 auto;
 }
 
-/* Background Orbs */
-.glow-orb {
-    position: absolute;
-    width: 500px;
-    height: 500px;
-    border-radius: 50%;
-    filter: blur(120px);
-    opacity: 0.12;
-    z-index: 0;
-    pointer-events: none;
-}
-
-.relative-content { position: relative; z-index: 1; }
-
-/* Hero Card */
-.profile-hero-card {
-    background: linear-gradient(135deg, v-bind('token.colorPrimary') 0%, #001529 100%);
+/* Hero Card Styling */
+.hero-card {
+    background: #001529;
     border-radius: 24px;
     overflow: hidden;
     position: relative;
+    padding: 20px;
 }
-.hero-overlay {
-    position: absolute;
-    inset: 0;
-    background: url('https://www.transparenttextures.com/patterns/carbon-fibre.png');
-    opacity: 0.1;
-}
-.hero-content { position: relative; z-index: 1; padding: 10px 0; }
-.hero-avatar { border: 4px solid rgba(255,255,255,0.2); box-shadow: 0 8px 32px rgba(0,0,0,0.2); }
-.student-name { color: #fff; font-size: 2.2rem; font-weight: 800; margin-bottom: 8px; }
-.student-meta { display: flex; gap: 20px; color: rgba(255,255,255,0.8); font-size: 1.1rem; }
-.meta-item { display: flex; align-items: center; gap: 8px; }
 
-.academic-strip {
+.hero-gradient {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: linear-gradient(135deg, rgba(24, 144, 255, 0.2) 0%, rgba(0, 0, 0, 0) 100%);
+    pointer-events: none;
+}
+
+.profile-avatar {
+    border: 5px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+}
+
+.student-name {
+    color: #fff;
+    font-size: clamp(1.5rem, 4vw, 2.2rem);
+    font-weight: 800;
+    margin: 0;
+}
+
+.info-badges {
     display: flex;
     flex-wrap: wrap;
-    gap: 15px;
-    background: rgba(255,255,255,0.1);
-    backdrop-filter: blur(10px);
-    padding: 15px 25px;
-    border-radius: 20px;
-    border: 1px solid rgba(255,255,255,0.1);
+    gap: 12px;
+    margin-top: 10px;
 }
-.strip-item { display: flex; flex-direction: column; }
-.strip-item .label { color: rgba(255,255,255,0.6); font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
-.strip-item .value { color: #fff; font-weight: 600; font-size: 15px; }
 
-/* Glass Cards */
-.glass-card {
-    background: rgba(255, 255, 255, 0.75);
-    backdrop-filter: blur(20px);
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    border-radius: 24px;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.04);
+.info-tag {
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 0.9rem;
+    background: rgba(255, 255, 255, 0.08);
+    padding: 4px 12px;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
 }
-:deep(.dark-theme) .glass-card {
-    background: rgba(30, 41, 59, 0.7);
+
+/* Academic Stats Grid */
+.academic-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 15px;
+    margin-top: 25px;
+}
+
+.stat-box {
+    background: rgba(255, 255, 255, 0.05);
+    padding: 12px 16px;
+    border-radius: 16px;
     border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-.card-title { font-size: 1.1rem; font-weight: 700; }
+.stat-box.ranking { background: rgba(255, 215, 0, 0.1); border-color: rgba(255, 215, 0, 0.2); }
+.stat-label { font-size: 0.75rem; color: rgba(255, 255, 255, 0.5); text-transform: uppercase; letter-spacing: 0.5px; }
+.stat-value { display: block; color: #fff; font-size: 1.1rem; font-weight: 700; margin-top: 4px; }
+.gold { color: #ffd700; }
 
 /* Subject Cards */
-.compact-subject-card {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 16px;
-    border-radius: 16px;
+.subject-mini-card {
+    background: v-bind('token.colorBgContainer');
     border: 1px solid v-bind('token.colorBorderSecondary');
-    transition: transform 0.3s;
-}
-.compact-subject-card:hover { transform: translateY(-5px); }
-.sub-label { display: block; font-size: 10px; color: v-bind('token.colorTextDescription'); text-transform: uppercase; }
-.sub-name { font-weight: 700; font-size: 14px; }
-.score-badge {
-    width: 45px;
-    height: 45px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    padding: 12px;
     border-radius: 12px;
-    font-weight: 800;
+    height: 100%;
+    transition: 0.3s;
 }
-.score-badge.pass { background: #e6f7ff; color: #1890ff; }
-.score-badge.fail { background: #fff1f0; color: #f5222d; }
+.subject-mini-card:hover { transform: translateY(-3px); border-color: v-bind('token.colorPrimary'); }
+.sub-title { font-size: 0.8rem; font-weight: 600; color: v-bind('token.colorTextSecondary'); margin-bottom: 8px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; height: 38px; }
+.sub-score-wrap { display: flex; justify-content: space-between; align-items: baseline; }
+.sub-score { font-size: 1.2rem; font-weight: 800; }
+.sub-grade { font-size: 0.9rem; font-weight: 700; opacity: 0.8; }
+.sub-score.success { color: #52c41a; }
+.sub-score.error { color: #f5222d; }
 
-/* Schedule Styling */
-.schedule-card {
-    display: grid;
-    grid-template-columns: 140px 1fr auto;
+/* Timetable timeline */
+.schedule-item {
+    display: flex;
+    padding: 15px;
+    border-radius: 16px;
+    margin-bottom: 10px;
+    background: v-bind('token.colorFillTertiary');
+    border: 1px solid transparent;
+    gap: 15px;
     align-items: center;
-    padding: 20px;
-    margin-bottom: 12px;
-    border-radius: 18px;
-    transition: all 0.3s;
+    transition: 0.3s;
 }
-.schedule-card:hover { transform: scale(1.02); }
-.sched-time { font-weight: 700; color: v-bind('token.colorTextSecondary'); }
-.sched-subject { font-size: 1.1rem; font-weight: 800; }
-.sched-sub { font-size: 13px; color: v-bind('token.colorTextDescription'); }
-.sched-meta { text-align: right; }
-.room-pill { font-size: 12px; margin-top: 4px; color: v-bind('token.colorPrimary'); font-weight: 600; }
+.schedule-item.today-item { 
+    background: v-bind('token.colorPrimaryBg'); 
+    border-color: v-bind('token.colorPrimary'); 
+}
+.time-col { min-width: 100px; }
+.day-kh { font-weight: 800; color: v-bind('token.colorPrimary'); font-size: 1rem; }
+.time-range { font-size: 0.8rem; color: v-bind('token.colorTextDescription'); }
+.info-col { flex: 1; }
+.subject-name { font-weight: 700; font-size: 1rem; color: v-bind('token.colorTextHeading'); }
+.teacher-name { font-size: 0.85rem; color: v-bind('token.colorTextSecondary'); }
 
-/* Announcement Styling */
-.ann-card {
+/* Announcements */
+.ann-item-premium {
     display: flex;
     align-items: center;
     gap: 15px;
-    padding: 15px;
-    background: v-bind('token.colorFillTertiary');
-    border-radius: 16px;
-    margin-bottom: 12px;
+    padding: 12px;
+    border-radius: 12px;
     cursor: pointer;
-    transition: 0.3s;
+    margin-bottom: 8px;
+    transition: 0.2s;
 }
-.ann-card:hover { background: v-bind('token.colorFillSecondary'); }
-.ann-accent { width: 4px; height: 35px; border-radius: 2px; }
-.ann-accent.global { background: #1890ff; }
-.ann-accent.internal { background: #faad14; }
-.ann-top { display: flex; justify-content: space-between; align-items: center; width: 100%; gap: 10px; }
-.ann-title { font-weight: 700; flex: 1; }
-.ann-content { flex: 1; }
-.ann-arrow { color: #bfbfbf; }
+.ann-item-premium:hover { background: v-bind('token.colorFillTertiary'); }
+.ann-dot { width: 8px; height: 8px; border-radius: 50%; background: #d9d9d9; flex-shrink: 0; }
+.ann-dot.global { background: #1890ff; box-shadow: 0 0 8px #1890ff; }
+.ann-dot.internal { background: #faad14; }
+.ann-info { flex: 1; }
+.ann-title { font-weight: 600; font-size: 0.95rem; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.ann-date { font-size: 0.75rem; color: v-bind('token.colorTextDescription'); }
 
-/* Modal Premium */
-.modal-banner { height: 200px; overflow: hidden; position: relative; border-radius: 20px 20px 0 0; }
-.modal-banner img { width: 100%; height: 100%; object-fit: cover; }
-.banner-blur { position: absolute; inset: 0; background: linear-gradient(to bottom, transparent, rgba(0,0,0,0.4)); }
-.modal-body { padding: 30px; }
-.modal-meta { display: flex; justify-content: space-between; margin-bottom: 15px; }
-.modal-title { font-size: 1.5rem; font-weight: 800; }
-.modal-desc { line-height: 1.8; white-space: pre-wrap; }
-
+/* Responsive adjustments */
 @media (max-width: 768px) {
-    .schedule-card { grid-template-columns: 1fr; gap: 10px; }
-    .student-name { font-size: 1.6rem; }
-    .academic-strip { padding: 10px; }
+    .dashboard-wrapper { padding: 10px; }
+    .hero-card { padding: 15px; border-radius: 16px; }
+    .flex-center { display: flex; justify-content: center; }
+    .student-info-container { text-align: center; }
+    .info-badges { justify-content: center; }
+    .schedule-item { flex-direction: column; text-align: center; gap: 5px; }
+    .time-col { min-width: auto; }
+    .room-col { margin-top: 5px; }
 }
+
+.glass-card { border-radius: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+.card-header-title { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.1rem; }
+.alert-premium { border-radius: 15px; border: none; margin-bottom: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+.modal-img { width: 100%; height: 250px; object-fit: cover; border-radius: 10px; }
+.modal-body { padding: 20px 0; }
+.modal-text { white-space: pre-wrap; line-height: 1.8; color: v-bind('token.colorTextSecondary'); }
 </style>

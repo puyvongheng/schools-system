@@ -25,16 +25,32 @@ class SemesterController extends Controller
             $request->merge(['academic_year_id' => $selectedYearId]);
         }
     }
-        // 3. Pagination
         $semesters = Semester::filter($request->all())
             ->with(['academicYear:id,name'])
             ->paginate($request->input('per_page', 10))
             ->withQueryString();
 
+        // Load recent activity logs
+        $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'semester')
+            ->with('causer')
+            ->latest()
+            ->take(20)
+            ->get()
+            ->map(fn($a) => [
+                'id'          => $a->id,
+                'description' => $a->description,
+                'event'       => $a->event,
+                'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
+                'subject_id'  => $a->subject_id,
+                'properties'  => $a->properties,
+                'created_at'  => $a->created_at?->format('d/m/Y H:i'),
+            ]);
+
         return Inertia::render('Educational/Semester/Index', [
             'semesters' => $semesters,
             'academicYears' => $academicYears,
             'filters' => $request->all(),
+            'activities' => $activities,
         ]);
     }
 

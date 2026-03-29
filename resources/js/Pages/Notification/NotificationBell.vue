@@ -81,8 +81,13 @@ import axios from "axios";
 import { BellOutlined, NotificationOutlined, CheckOutlined } from "@ant-design/icons-vue";
 import { message, notification, Empty } from "ant-design-vue";
 import { usePage } from "@inertiajs/vue3";
-// import { updateTitle } from "@/utils/browser/title";
 import { setFaviconBadge } from "@/utils/browser/favicon";
+
+// Update browser tab title with unread count
+const updateTitle = (count) => {
+    const base = document.title.replace(/^\(\d+\)\s*/, '');
+    document.title = count > 0 ? `(${count}) ${base}` : base;
+};
 
 const notifications = ref([]);
 const unreadCount = ref(0);
@@ -91,7 +96,6 @@ const page = usePage();
 const userId = page.props.auth?.user?.id ?? 1;
 
 const timeAgo = (dateString) => dateString; 
-
 const loadNotifications = async () => {
     try {
         const { data } = await axios.get("/api/notifications");
@@ -109,7 +113,8 @@ const markAllRead = async () => {
         notifications.value = notifications.value.map(n => ({ ...n, read_at: new Date() }));
         unreadCount.value = 0;
         message.success("Marked all as read");
-        updateTitle(0); setFaviconBadge(0);
+        updateTitle(0);
+        setFaviconBadge(0);
     } catch (err) { console.error(err); }
 };
 
@@ -127,7 +132,8 @@ const markOneRead = async (item) => {
         await axios.post(`/api/notifications/${item.id}/read`);
         item.read_at = new Date();
         unreadCount.value = Math.max(0, unreadCount.value - 1);
-        updateTitle(unreadCount.value); setFaviconBadge(unreadCount.value);
+        updateTitle(unreadCount.value);
+        setFaviconBadge(unreadCount.value);
     } catch (err) {}
 };
 
@@ -137,7 +143,8 @@ const deleteNotification = async (id) => {
         notifications.value = notifications.value.filter(x => x.id !== id);
         unreadCount.value = notifications.value.filter(n => !n.read_at).length;
         message.success("Deleted");
-        updateTitle(unreadCount.value); setFaviconBadge(unreadCount.value);
+        updateTitle(unreadCount.value);
+        setFaviconBadge(unreadCount.value);
     } catch (err) { message.error("Failed"); }
 };
 
@@ -150,17 +157,32 @@ const showToast = (payload) => {
     notification.success({ message: payload.title, description: payload.message, placement: "bottomRight" });
 };
 
+// Subscribe to Echo private channel, with retry in case Echo loads slightly late
+const subscribeEcho = () => {
+    if (!window.Echo) {
+        setTimeout(subscribeEcho, 500);
+        return;
+    }
+    window.Echo.private(`notification.user.${userId}`)
+        .listen('.system.notification', (e) => {
+            const newItem = {
+                id: crypto.randomUUID(),
+                payload: e.payload,
+                created_at: new Date().toISOString(),
+                time: new Date().toLocaleString(),
+                read_at: null,
+            };
+            notifications.value.unshift(newItem);
+            unreadCount.value++;
+            updateTitle(unreadCount.value);
+            setFaviconBadge(unreadCount.value);
+            showToast(e.payload);
+        });
+};
+
 onMounted(() => {
     loadNotifications();
-    if(window.Echo) {
-        window.Echo.private(`notification.user.${userId}`)
-            .listen(".system.notification", (e) => {
-                notifications.value.unshift({ id: crypto.randomUUID(), payload: e.payload, created_at: new Date(), time: new Date().toLocaleString(), read_at: null });
-                unreadCount.value++;
-                showToast(e.payload);
-                // updateTitle(unreadCount.value); setFaviconBadge(unreadCount.value);
-            });
-    }
+    subscribeEcho();
 });
 </script>
 

@@ -1,3 +1,11 @@
+<style scoped>
+.activity-tag-created  { background: #f6ffed; color: #52c41a; border-color: #b7eb8f; }
+.activity-tag-updated  { background: #e6f4ff; color: #1677ff; border-color: #91caff; }
+.activity-tag-deleted  { background: #fff2f0; color: #ff4d4f; border-color: #ffccc7; }
+.activity-tag-restored { background: #fff7e6; color: #fa8c16; border-color: #ffd591; }
+.activity-tag-default  { background: #f5f5f5; color: #595959; border-color: #d9d9d9; }
+</style>
+
 <template>
     <AuthenticatedLayout :header-title="headerTitle">
         <Programs />
@@ -84,7 +92,7 @@
                 </a-flex>
             </a-col>
 
-            <!-- ─── Main Content ─────────────────────────────────────── -->
+            <!-- ── Main Content ─────────────────────────────────────── -->
             <a-col :xs="24" :lg="17" :xl="18">
                 <a-card>
                     <!-- Page Header -->
@@ -136,6 +144,14 @@
                                 <a-button type="primary" @click="showCurriculumModal()" :disabled="!selectedMajorId">
                                     <template #icon><PlusOutlined /></template> បន្ថែមប្លុក
                                 </a-button>
+
+                                <!-- Activity Log button -->
+                                <a-tooltip title="Activity Log">
+                                    <a-button type="default" @click="activityDrawer = true">
+                                        <template #icon><HistoryOutlined /></template>
+                                        Activity
+                                    </a-button>
+                                </a-tooltip>
                             </a-space>
                         </template>
                     </a-page-header>
@@ -410,6 +426,58 @@
             :major-degree-levels="majorDegreeLevels"
             :selected-major-id="selectedMajorId"
         />
+
+        <!-- ── DRAWER: Activity Log ── -->
+        <a-drawer
+            title="Activity Log — Curriculums"
+            placement="right"
+            :width="480"
+            v-model:open="activityDrawer"
+        >
+            <a-empty v-if="!activities || activities.length === 0" description="No activity recorded yet." />
+
+            <a-timeline v-else>
+                <a-timeline-item
+                    v-for="act in activities"
+                    :key="act.id"
+                    :color="timelineColor(act.event)"
+                >
+                    <template #dot>
+                        <component :is="eventIcon(act.event)" style="font-size: 14px;" />
+                    </template>
+
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                        <div>
+                            <!-- Event badge -->
+                            <a-tag :class="eventTagClass(act.event)" style="border-radius:4px; margin-bottom:4px; text-transform:capitalize;">
+                                {{ act.event || 'action' }}
+                            </a-tag>
+                            <p style="margin:0; font-size:13px;">{{ act.description }}</p>
+                            <p style="margin:2px 0 0; font-size:11px; color:#8c8c8c;">
+                                by <strong>{{ act.causer_name }}</strong>
+                            </p>
+
+                            <!-- Changed properties -->
+                            <div v-if="act.properties?.attributes || act.properties?.old" style="margin-top:6px;">
+                                <a-descriptions size="small" bordered :column="1" style="font-size:11px;">
+                                    <a-descriptions-item
+                                        v-for="(val, key) in act.properties?.attributes"
+                                        :key="key"
+                                        :label="key"
+                                    >
+                                        <span style="color:#ff4d4f; text-decoration:line-through; margin-right:4px;">
+                                            {{ act.properties?.old?.[key] ?? '—' }}
+                                        </span>
+                                        <span style="color:#52c41a;">{{ val }}</span>
+                                    </a-descriptions-item>
+                                </a-descriptions>
+                            </div>
+                        </div>
+                        <span style="font-size:11px; color:#8c8c8c; white-space:nowrap; margin-left:8px;">{{ act.created_at }}</span>
+                    </div>
+                </a-timeline-item>
+            </a-timeline>
+        </a-drawer>
     </AuthenticatedLayout>
 </template>
 
@@ -437,6 +505,7 @@ import {
     CopyOutlined, AppstoreAddOutlined, DownOutlined,
     FilePdfOutlined, FileExcelOutlined, EyeOutlined, PrinterOutlined,
     PieChartOutlined, FileZipOutlined,
+    HistoryOutlined, EditOutlined, DeleteOutlined, RollbackOutlined, SwapOutlined,
 } from '@ant-design/icons-vue'
 
 const exportToZIP = () => {
@@ -494,6 +563,7 @@ const props = defineProps({
     selectedMajorId:   { type: Number, default: null },
     filters:           { type: Object, default: () => ({}) },
     headerTitle:       { type: String, default: 'Curriculum Management' },
+    activities:        { type: Array,  default: () => [] },
 })
 
 // Share props with composable (needed for route calls inside composable)
@@ -509,6 +579,34 @@ const filteredMajors = computed(() => {
 })
 
 const selectedMajor = computed(() => props.majors.find(m => m.id === props.selectedMajorId))
+
+const activityDrawer  = ref(false)
+
+// ── Activity Log helpers ───────────────────────────────────
+const timelineColor = (event) => {
+    const map = { created: 'green', updated: 'blue', deleted: 'red', restored: 'orange' }
+    return map[event] ?? 'gray'
+}
+
+const eventIcon = (event) => {
+    const map = {
+        created:  PlusCircleOutlined,
+        updated:  EditOutlined,
+        deleted:  DeleteOutlined,
+        restored: RollbackOutlined,
+    }
+    return map[event] ?? SwapOutlined
+}
+
+const eventTagClass = (event) => {
+    const map = {
+        created:  'activity-tag-created',
+        updated:  'activity-tag-updated',
+        deleted:  'activity-tag-deleted',
+        restored: 'activity-tag-restored',
+    }
+    return map[event] ?? 'activity-tag-default'
+}
 
 // ─── Grouped table: sort + rowSpan ────────────────────────────
 // The 5 nesting keys in order: outer → inner

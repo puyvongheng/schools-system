@@ -1,28 +1,32 @@
 <?php
 namespace App\Http\Controllers\Educational\timetable;
 use App\Http\Controllers\Controller;
-use App\Models\Educational\StudyShift;
+use App\Models\Educational\Timetable\StudyShift;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 
 class StudyShiftController extends Controller
 {
     public function index()
     {
-        return StudyShift::all();
+        $studyShifts = StudyShift::all();
+        return Inertia::render('Educational/timetables/StudyShiftIndex', [
+            'studyShifts' => $studyShifts
+        ]);
     }
 
     
     public function store(Request $request)
     {
         $data = $request->validate([
-            'name_kh' => 'required|string',
-            'name_en' => 'nullable|string',
+            'name' => 'required|string',
             'start_time' => 'nullable',
             'end_time' => 'nullable',
             'is_weekend' => 'boolean'
         ]);
 
-        return StudyShift::create($data);
+        $shift = StudyShift::create($data);
+        return redirect()->back()->with('success', 'Study Shift created successfully.');
     }
 
     public function show($id)
@@ -33,13 +37,20 @@ class StudyShiftController extends Controller
     public function update(Request $request, $id)
     {
         $shift = StudyShift::findOrFail($id);
-        $shift->update($request->all());
-        return $shift;
+        $data = $request->validate([
+            'name' => 'required|string',
+            'start_time' => 'nullable',
+            'end_time' => 'nullable',
+            'is_weekend' => 'boolean'
+        ]);
+
+        $shift->update($data);
+        return redirect()->back()->with('success', 'Study Shift updated successfully.');
     }
 
     public function destroy($id)
     {
         StudyShift::findOrFail($id)->delete();
-        return response()->json(['message' => 'deleted']);
+        return redirect()->back()->with('success', 'Study Shift deleted successfully.');
     }
 }

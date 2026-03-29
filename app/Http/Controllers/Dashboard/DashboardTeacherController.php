@@ -3,7 +3,8 @@
 namespace App\Http\Controllers\Dashboard;
 
 use App\Http\Controllers\Controller;
-use App\Models\Educational\Timetable;
+use App\Models\Educational\Timetable\Timetable;
+use App\Models\Educational\AcademicYear;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 
@@ -27,7 +28,7 @@ class DashboardTeacherController extends Controller
             'room:id,name',
             'timeSlot' => function($q) {
                 $q->select('id', 'session_day', 'session_time_start', 'session_time_end', 'shift_id')
-                  ->with('shift:id,name_kh');
+                  ->with('shift:id,name');
             },
             'majorDegreeLevel.major:id,name',
             'majorDegreeLevel.degreeLevel:id,name',
@@ -35,7 +36,27 @@ class DashboardTeacherController extends Controller
             'semester:id,name',
         ])
         ->where('teacher_id', $teacher->id)
-        ->get();
+        ->get()
+        ->map(function ($item) {
+            // Backfill shift_id from timeSlot if not stored directly on timetable row
+            if (!$item->shift_id && $item->timeSlot) {
+                $item->shift_id = $item->timeSlot->shift_id;
+            }
+            return $item;
+        });
+
+        // Current Academic Year & Semester
+        $currentAcademicYear = AcademicYear::with('lastSemester')
+            ->where('start_date', '<=', now())
+            ->where('end_date', '>=', now())
+            ->first();
+
+        // Fallback: latest academic year if no current match
+        if (!$currentAcademicYear) {
+            $currentAcademicYear = AcademicYear::with('lastSemester')
+                ->orderByDesc('id')
+                ->first();
+        }
 
         // Get active announcements
         $announcements = \App\Models\Educational\Announcement::where('is_active', true)
@@ -46,9 +67,17 @@ class DashboardTeacherController extends Controller
 
         return Inertia::render('Dashboard/DashboardTeacher', [
             'data' => [
-                'teacher'       => $teacher,
-                'schedules'     => $schedules,
-                'announcements' => $announcements,
+                'teacher'              => $teacher,
+                'schedules'            => $schedules,
+                'announcements'        => $announcements,
+                'currentAcademicYear'  => $currentAcademicYear ? [
+                    'id'       => $currentAcademicYear->id,
+                    'name'     => $currentAcademicYear->name,
+                    'semester' => $currentAcademicYear->lastSemester ? [
+                        'id'   => $currentAcademicYear->lastSemester->id,
+                        'name' => $currentAcademicYear->lastSemester->name,
+                    ] : null,
+                ] : null,
             ]
         ]);
     }

@@ -25,11 +25,29 @@ NProgress.configure({
 import { setupLocale } from './utils/i18nSetup';
 const { antdLocale } = setupLocale();
 
+import AuthenticatedLayout from './Layouts/AuthenticatedLayout.vue';
+
 const appName = import.meta.env.VITE_APP_NAME;
 createInertiaApp({
     title: (title) => `${title} - ${appName}`,
 
-    resolve: (name) => resolvePageComponent(`./Pages/${name}.vue`, import.meta.glob('./Pages/**/*.vue')),
+    resolve: (name) => {
+        const page = resolvePageComponent(`./Pages/${name}.vue`, import.meta.glob('./Pages/**/*.vue'));
+
+        page.then((module) => {
+            // Only apply AuthenticatedLayout to private/app pages
+            // Exclude Auth, Public, Errors, and Welcome screen
+            const publicFolders = ['Auth/', 'Public/', 'Errors/', 'Ecommerce/Public/', 'cms/Public'];
+
+            const isPublic = publicFolders.some(path => name.startsWith(path)) || name === 'Welcome';
+
+            if (!isPublic) {
+                module.default.layout = module.default.layout || AuthenticatedLayout;
+            }
+
+        });
+        return page;
+    },
 
     setup({ el, App, props, plugin }) {
 

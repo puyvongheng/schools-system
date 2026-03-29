@@ -4,8 +4,15 @@ namespace App\Models\Educational\Timetable;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
+
 class StudyShift extends Model
 {
+    protected static function booted()
+    {
+        static::saved(fn() => Cache::forget('shifts_list'));
+        static::deleted(fn() => Cache::forget('shifts_list'));
+    }
     use HasFactory;
 
     protected $fillable = [

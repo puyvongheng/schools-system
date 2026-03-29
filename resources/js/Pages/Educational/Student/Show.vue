@@ -112,7 +112,7 @@
     import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
     import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
     import BtnView from '@/Pages/components/buttons/BtnView.vue';
-import { Popup } from 'leaflet'
+    import { Popup } from 'leaflet'
 
 
 
@@ -134,14 +134,16 @@ import { Popup } from 'leaflet'
 
     const createUserModalVisible = ref(false)
     const creatingUserFor = ref(null)
+    const userType = ref('parent')
 
     const userForm = useForm({
         email: '',
         password: ''
     })
 
-    const openCreateUserModal = (user_information_id) => {
+    const openCreateUserModal = (user_information_id, type = 'parent') => {
         creatingUserFor.value = user_information_id
+        userType.value = type
         userForm.reset()
         userForm.clearErrors()
         createUserModalVisible.value = true
@@ -152,10 +154,14 @@ import { Popup } from 'leaflet'
         creatingUserFor.value = null
     }
 
-    const createParentUserSubmit = () => {
+    const createUserSubmit = () => {
         if (!creatingUserFor.value) return;
 
-        userForm.post(`/students/parents/${creatingUserFor.value}/create-user`, {
+        const url = userType.value === 'student'
+            ? `/students/${creatingUserFor.value}/create-user`
+            : `/students/parents/${creatingUserFor.value}/create-user`;
+
+        userForm.post(url, {
             preserveScroll: true,
             onSuccess: (page) => {
                 if(page.props.flash?.success) {
@@ -181,7 +187,7 @@ import { Popup } from 'leaflet'
                 </a-drawer>
 
         <!-- Create Parent User Modal -->
-        <a-modal v-model:open="createUserModalVisible" title="បង្កើតគណនីឪពុកម្តាយ (Create User Login)" @ok="createParentUserSubmit" @cancel="cancelCreateUserModal" :confirmLoading="userForm.processing">
+        <a-modal v-model:open="createUserModalVisible" :title="userType === 'student' ? 'បង្កើតគណនីសិស្ស (Create Student Login)' : 'បង្កើតគណនីឪពុកម្តាយ (Create User Login)'" @ok="createUserSubmit" @cancel="cancelCreateUserModal" :confirmLoading="userForm.processing">
             <a-form layout="vertical">
                 <a-form-item label="អ៊ីមែល (Email)" :validateStatus="userForm.errors.email ? 'error' : ''" :help="userForm.errors.email">
                     <a-input v-model:value="userForm.email" placeholder="បញ្ចូលអ៊ីមែល" />
@@ -226,6 +232,15 @@ import { Popup } from 'leaflet'
        <Card title="ព័ត៌មានផ្ទាល់ខ្លួន" :bordered="false">
             <template #extra>
                 <a-space>
+
+
+                    <Link :href="route('educational.transcript.show', student.id)">
+                        <a-button type="primary" size="small">
+                            Transcript
+                        </a-button>
+                    </Link>
+
+
                    <BtnEdit @click="openEditModal" />
                     <a-button type="primary" size="small" @click="printProfile">
                        PDF
@@ -270,7 +285,12 @@ import { Popup } from 'leaflet'
 
                                             <a-col :xs="24" :sm="12">
                                                 <a-typography-text strong>អ៊ីមែល </a-typography-text>
-                                                <a-typography-text :copyable="{ tooltip: true }">{{ student?.user_information?.email || '................' }}</a-typography-text>
+                                                <span v-if="student?.user_information?.email">
+                                                    <a-typography-text :copyable="{ tooltip: true }">{{ student.user_information.email }}</a-typography-text>
+                                                </span>
+                                                <a-button v-else size="small" type="primary" @click="openCreateUserModal(student.user_information_id, 'student')">
+                                                    បង្កើតគណនីចូលប្រើ (Create Login)
+                                                </a-button>
                                             </a-col>
 
 

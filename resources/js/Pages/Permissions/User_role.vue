@@ -1,83 +1,91 @@
+<style scoped>
+.activity-tag-created  { background: #f6ffed; color: #52c41a; border-color: #b7eb8f; }
+.activity-tag-updated  { background: #e6f4ff; color: #1677ff; border-color: #91caff; }
+.activity-tag-deleted  { background: #fff2f0; color: #ff4d4f; border-color: #ffccc7; }
+.activity-tag-restored { background: #fff7e6; color: #fa8c16; border-color: #ffd591; }
+.activity-tag-default  { background: #f5f5f5; color: #595959; border-color: #d9d9d9; }
+</style>
+
 <template>
     <AuthenticatedLayout :header-title="'User Management'">
 
-
-
-
-        
-                <a-page-header
-        title=" អ្នកប្រើប្រាស់ប្រព័ន្ធ"
-        sub-title="គ្រប់គ្រងគណនី និងកម្រិតសិទ្ធិប្រើប្រាស់"
-        style="padding: 0 0 24px 0;"
-      >
-        <template #extra>
-          <a-space>
-                <a-input-search v-model:value="search" placeholder="ស្វែងរកឈ្មោះ ឬអ៊ីមែល..." allow-clear
-                        @search="handleSearch" style="width: 300px" size="large" />
-            <BtnCreate @click="openModal" />
-
-          </a-space>
-        </template>
+        <a-page-header
+            title=" អ្នកប្រើប្រាស់ប្រព័ន្ធ"
+            sub-title="គ្រប់គ្រងគណនី និងកម្រិតសិទ្ធិប្រើប្រាស់"
+            style="padding: 0 0 24px 0;"
+        >
+            <template #extra>
+                <a-space>
+                    <BtnCreate @click="openCreateModal" />
+                    <!-- Activity Log button -->
+                    <a-tooltip title="Activity Log">
+                        <a-button type="default" @click="activityDrawer = true">
+                            <template #icon><HistoryOutlined /></template>
+                            Activity
+                        </a-button>
+                    </a-tooltip>
+                </a-space>
+            </template>
         </a-page-header>
 
+        <a-input-search v-model:value="search" placeholder="ស្វែងរកឈ្មោះ ឬអ៊ីមែល..." allow-clear
+            @search="handleSearch" size="large" class="mb-4" />
 
+        <a-table :data-source="users.data" :pagination="paginationConfig" :loading="loading"
+            @change="handleTableChange" row-key="id" bordered size="small"
+            :scroll="{ x: 'max-content' }">
 
-        <a-card :bordered="false" class="shadow-sm overflow-hidden" :body-style="{ padding: '0' }">
-            <a-table :data-source="users.data" :pagination="paginationConfig" :loading="loading"
-                @change="handleTableChange" row-key="id" size="middle">
-
-                <a-table-column title="អ្នកប្រើប្រាស់" key="name" data-index="name" :sorter="true">
-                    <template #default="{ record }">
-                        <div class="d-flex align-items-center gap-3 py-1">
-                            <a-avatar :size="40"
-                                :style="{ backgroundColor: record.roles?.length ? '#1890ff' : '#d9d9d9' }">
-                                {{ record.name?.charAt(0).toUpperCase() }}
-                            </a-avatar>
-                            <div>
-                                <div class="fw-bold ">{{ record.name }}</div>
-                                <a-typography-text type="secondary" class="small">{{ record.email }}</a-typography-text>
-                            </div>
+            <a-table-column title="អ្នកប្រើប្រាស់" key="name" data-index="name" :sorter="true">
+                <template #default="{ record }">
+                    <div class="d-flex align-items-center gap-3 py-1">
+                        <a-avatar :size="40"
+                            :style="{ backgroundColor: record.roles?.length ? '#1890ff' : '#d9d9d9' }">
+                            {{ record.name?.charAt(0).toUpperCase() }}
+                        </a-avatar>
+                        <div>
+                            <div class="fw-bold ">{{ record.name }}</div>
+                            <a-typography-text type="secondary" class="small">{{ record.email }}</a-typography-text>
                         </div>
-                    </template>
-                </a-table-column>
+                    </div>
+                </template>
+            </a-table-column>
 
-                <a-table-column title="តួនាទី" key="roles" :filters="roleFilters">
-                    <template #default="{ record }">
-                        <div class="d-flex flex-wrap gap-1">
-                            <a-tag v-for="role in record.roles" :key="role.id" :color="getRoleColor(role.name)"
-                                class="rounded-pill">
-                                {{ role.name }}
-                            </a-tag>
-                            <span v-if="!record.roles?.length"
-                                class=" small fst-italic">មិនទាន់មានតួនាទី</span>
-                        </div>
-                    </template>
-                </a-table-column>
-
-
-                <a-table-column title="ថ្ងៃបង្កើត" dataIndex="created_at" key="created_at" :sorter="true">
-                    <template #default="{ text }">
-                        <span class="">{{ dayjs(text).format('DD MMM YYYY') }}</span>
-                    </template>
-                </a-table-column>
+            <a-table-column title="តួនាទី" key="roles" :filters="roleFilters">
+                <template #default="{ record }">
+                    <div class="d-flex flex-wrap gap-1">
+                        <a-tag v-for="role in record.roles" :key="role.id" :color="getRoleColor(role.name)"
+                            class="rounded-pill">
+                            {{ role.name }}
+                        </a-tag>
+                        <span v-if="!record.roles?.length"
+                            class=" small fst-italic">មិនទាន់មានតួនាទី</span>
+                    </div>
+                </template>
+            </a-table-column>
 
 
-                <a-table-column title="សកម្មភាព" key="action" align="center">
-                    <template #default="{ record }">
-                        <a-space>
-                            <a-tooltip title="កែប្រែតួនាទី">
-                                <BtnEdit @click="openRoleModal(record)" />
-                            </a-tooltip>
-                            <a-popconfirm title="លុបអ្នកប្រើប្រាស់នេះ?" @confirm="deleteUser(record.id)" ok-text="លុប"
-                                cancel-text="បោះបង់">
-                                <BtnDelete />
-                            </a-popconfirm>
-                        </a-space>
-                    </template>
-                </a-table-column>
+            <a-table-column title="ថ្ងៃបង្កើត" dataIndex="created_at" key="created_at" :sorter="true">
+                <template #default="{ text }">
+                    <span class="">{{ dayjs(text).format('DD MMM YYYY') }}</span>
+                </template>
+            </a-table-column>
 
-            </a-table>
-        </a-card>
+
+            <a-table-column title="សកម្មភាព" key="action" align="center">
+                <template #default="{ record }">
+                    <a-space>
+                        <a-tooltip title="កែប្រែតួនាទី">
+                            <BtnEdit @click="openRoleModal(record)" />
+                        </a-tooltip>
+                        <a-popconfirm title="លុបអ្នកប្រើប្រាស់នេះ?" @confirm="deleteUser(record.id)" ok-text="លុប"
+                            cancel-text="បោះបង់">
+                            <BtnDelete />
+                        </a-popconfirm>
+                    </a-space>
+                </template>
+            </a-table-column>
+
+        </a-table>
 
         <a-modal v-model:open="createModalVisible" title="បង្កើតអ្នកប្រើប្រាស់ថ្មី" @ok="submitCreate"
             :confirmLoading="createForm.processing" width="600px" centered>
@@ -154,6 +162,58 @@
             </div>
         </a-modal>
 
+        <!-- ── DRAWER: Activity Log ── -->
+        <a-drawer
+            title="Activity Log — User Management"
+            placement="right"
+            :width="480"
+            v-model:open="activityDrawer"
+        >
+            <a-empty v-if="!activities || activities.length === 0" description="No activity recorded yet." />
+
+            <a-timeline v-else>
+                <a-timeline-item
+                    v-for="act in activities"
+                    :key="act.id"
+                    :color="timelineColor(act.event)"
+                >
+                    <template #dot>
+                        <component :is="eventIcon(act.event)" style="font-size: 14px;" />
+                    </template>
+
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                        <div>
+                            <!-- Event badge -->
+                            <a-tag :class="eventTagClass(act.event)" style="border-radius:4px; margin-bottom:4px; text-transform:capitalize;">
+                                {{ act.event || 'action' }}
+                            </a-tag>
+                            <p style="margin:0; font-size:13px;">{{ act.description }}</p>
+                            <p style="margin:2px 0 0; font-size:11px; color:#8c8c8c;">
+                                by <strong>{{ act.causer_name }}</strong>
+                            </p>
+
+                            <!-- Changed properties -->
+                            <div v-if="act.properties?.attributes || act.properties?.old" style="margin-top:6px;">
+                                <a-descriptions size="small" bordered :column="1" style="font-size:11px;">
+                                    <a-descriptions-item
+                                        v-for="(val, key) in act.properties?.attributes"
+                                        :key="key"
+                                        :label="key"
+                                    >
+                                        <span style="color:#ff4d4f; text-decoration:line-through; margin-right:4px;">
+                                            {{ act.properties?.old?.[key] ?? '—' }}
+                                        </span>
+                                        <span style="color:#52c41a;">{{ val }}</span>
+                                    </a-descriptions-item>
+                                </a-descriptions>
+                            </div>
+                        </div>
+                        <span style="font-size:11px; color:#8c8c8c; white-space:nowrap; margin-left:8px;">{{ act.created_at }}</span>
+                    </div>
+                </a-timeline-item>
+            </a-timeline>
+        </a-drawer>
+
     </AuthenticatedLayout>
 </template>
 
@@ -164,6 +224,14 @@
     import { message } from 'ant-design-vue';
     import dayjs from 'dayjs';
     import { debounce } from 'lodash';
+    import { 
+        HistoryOutlined, 
+        PlusCircleOutlined, 
+        EditOutlined, 
+        DeleteOutlined, 
+        RollbackOutlined, 
+        SwapOutlined 
+    } from '@ant-design/icons-vue';
 
     // Components
     import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
@@ -173,13 +241,15 @@
     const props = defineProps({
         users: Object,
         allRoles: Array,
-        filters: Object
+        filters: Object,
+        activities: Array
     });
 
     const search = ref(props.filters.search || '');
     const loading = ref(false);
     const createModalVisible = ref(false);
     const roleModalVisible = ref(false);
+    const activityDrawer = ref(false);
     const selectedUser = ref(null);
 
     const createForm = useForm({
@@ -277,5 +347,31 @@
         const colors = { 'Admin': 'blue', 'Super-Admin': 'red', 'Manager': 'purple' };
         return colors[name] || 'orange';
     };
+
+    // ── Activity Log helpers ───────────────────────────────────
+    const timelineColor = (event) => {
+        const map = { created: 'green', updated: 'blue', deleted: 'red', restored: 'orange' }
+        return map[event] ?? 'gray'
+    }
+
+    const eventIcon = (event) => {
+        const map = {
+            created:  PlusCircleOutlined,
+            updated:  EditOutlined,
+            deleted:  DeleteOutlined,
+            restored: RollbackOutlined,
+        }
+        return map[event] ?? SwapOutlined
+    }
+
+    const eventTagClass = (event) => {
+        const map = {
+            created:  'activity-tag-created',
+            updated:  'activity-tag-updated',
+            deleted:  'activity-tag-deleted',
+            restored: 'activity-tag-restored',
+        }
+        return map[event] ?? 'activity-tag-default'
+    }
 </script>
 

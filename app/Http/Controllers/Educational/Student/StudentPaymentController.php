@@ -48,7 +48,7 @@ class StudentPaymentController extends Controller
     private function calculateSummary(Request $request)
     {
         $latestIds = StudentPayment::select(DB::raw('MAX(id)'))->groupBy('student_register_id');
-        $query = StudentPayment::filter($request->all())->whereIn('id', $latestIds);
+$query = StudentPayment::filter($request->all())->whereIn('student_payments.id', $latestIds);
 
         // 1. Basic Totals
         $totals = [
@@ -302,9 +302,11 @@ class StudentPaymentController extends Controller
     public function summaryMajorPdf(Request $request)
     {
         $latestIds = StudentPayment::select(DB::raw('MAX(id)'))->groupBy('student_register_id');
-        $groupedData = StudentPayment::filter($request->all())
-            ->whereIn('id', $latestIds)
-            ->join('student_enrollments', 'student_enrollments.id', '=', 'student_payments.student_enrollment_id')
+// After:
+$groupedData = StudentPayment::filter($request->all())
+    ->whereIn('student_payments.id', $latestIds)
+    ->join('student_enrollments', 'student_enrollments.id', '=', 'student_payments.student_enrollment_id')
+    
             ->join('curriculums', 'curriculums.id', '=', 'student_enrollments.curriculum_id')
             ->join('major_degree_levels', 'major_degree_levels.id', '=', 'curriculums.major_degree_level_id')
             ->select('student_payments.*', 'major_degree_levels.major_id')

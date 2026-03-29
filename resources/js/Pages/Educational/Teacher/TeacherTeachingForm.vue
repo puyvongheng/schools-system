@@ -1,7 +1,8 @@
 <template>
     <a-card title="កំណត់ពេលវេលាបង្រៀន">
         <!-- WEEK TABLE -->
-        <table class="w-full border text-sm w-100" >
+        <div class="overflow-x-auto">
+            <table class="w-full border text-sm w-100    table-auto"  >
             <thead>
                 <tr class="text-center">
                     <th class="px-2 py-2 border">Session Time</th>
@@ -49,6 +50,7 @@
                 </tr>
             </tbody>
         </table>
+        </div>
     </a-card>
 </template>
 
@@ -164,6 +166,14 @@ const timeClass = (time) => {
     return ''
 }
 </script>
+
+<style>
+/* Optional: Make sure the scroll works nicely */
+.overflow-x-auto {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch; /* smooth scrolling on mobile */
+}
+</style>
 
 <style scoped>
 .time-cell {

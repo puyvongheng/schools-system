@@ -28,7 +28,6 @@ class Applicant extends Model
         'gender',
         'dob',
         'major_degree_level_id',
-        'major_pricing_id',
         'phone',
         'shift_id',
         'photo',
@@ -63,10 +62,11 @@ class Applicant extends Model
         );
     }
 
-
+   // Relation ទៅ AcademicYear តាម Curriculum
     public function academicYear()
     {
-        return $this->curriculum?->academicYear;
+        // ✅ ត្រូវ return relation instance, not a value
+        return $this->curriculum()->with('academicYear');
     }
 
     // Relationships
@@ -82,7 +82,7 @@ class Applicant extends Model
 
     public function shift()
     {
-        return $this->belongsTo(\App\Models\Educational\StudyShift::class, 'shift_id');
+        return $this->belongsTo(\App\Models\Educational\Timetable\StudyShift::class, 'shift_id');
     }
 
 

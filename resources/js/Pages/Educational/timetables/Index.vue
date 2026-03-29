@@ -4,6 +4,8 @@
     import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
     import axios from "axios";
     import { message } from "ant-design-vue";
+    import { MoreOutlined } from '@ant-design/icons-vue';
+
 
   import CanPermission from '@/Pages/Permissions/CanPermission.vue'
 
@@ -13,6 +15,7 @@
         timeSlots: Object,
         options: Object,
         filters: Object,
+        cheack:Object,
    
     })
 
@@ -192,7 +195,7 @@
         // major_id: props.filters?.major_id != null ? Number(props.filters.major_id) : null,
         major_degree_level_id: props.filters?.major_degree_level_id != null ? Number(props.filters.major_degree_level_id) : null,
 
-        academic_years_id: props.filters?.academic_year_id != null ? Number(props.filters.academic_year_id) : null, // match template
+        academic_years_id: props.filters?.academic_years_id != null ? Number(props.filters.academic_years_id) : null, // match template
         generation_id: props.filters?.generation_id != null ? Number(props.filters.generation_id) : null,
         shift_id: props.filters?.shift_id != null ? Number(props.filters.shift_id) : null,
         teacher_id: props.filters?.teacher_id != null ? Number(props.filters.teacher_id) : null,
@@ -246,6 +249,30 @@
 
 
         }
+    });
+
+   // Auto update Teacher dropdown options when Subject is selected in the Modal Form
+    watch(() => form.subject_id, (val) => {
+        form.clearErrors('subject_id'); // Clear the error when user selects/clears
+        
+        router.reload({ 
+            data: { ...filter, subject_id: val ?? '' }, 
+            preserveState: true, 
+            preserveScroll: true, 
+            only: ['options'] 
+        });
+    });
+
+    // Auto update Subject dropdown options when Teacher is selected in the Modal Form
+    watch(() => form.teacher_id, (val) => {
+        form.clearErrors('teacher_id'); // Clear the error when user selects/clears
+        
+        router.reload({ 
+            data: { ...filter, teacher_id: val ?? '' }, 
+            preserveState: true, 
+            preserveScroll: true, 
+            only: ['options'] 
+        });
     });
 
 
@@ -506,11 +533,7 @@ const selectedNames = computed(() => ({
                         </PdfExporter>
                     </a-space>
 
-                         <Link href="/timeslots">
-                    <a-button type="primary" >
-                        Timeslots
-                    </a-button>
-                    </Link>
+                   
 
                     </a-flex>
 
@@ -588,6 +611,9 @@ const selectedNames = computed(() => ({
 
 
 
+<div class="table-responsive">
+  <!-- <table class="border text-sm w-full min-w-[900px]"> -->
+
             <table class="border text-sm" style="width: 100%;">
                 <thead>
                     <tr>
@@ -595,6 +621,8 @@ const selectedNames = computed(() => ({
                         <th v-for="d in days" :key="d" class="border p-2 text-center">{{ d }}</th>
                     </tr>
                 </thead>
+
+
 
 
 
@@ -631,10 +659,41 @@ const selectedNames = computed(() => ({
                                               {{ r[d].room || 'N/A' }}
                                         </span> </td>
                                     </tr>   
-                                </table>    
+                                </table>  
+
                                 </div>
+
+                                                      <a-space >
+
+
+                            <a-popover trigger="hover" placement="bottomRight">
+                            <template #content>
+                                <div style="display:flex; flex-direction:column; gap:4px; min-width: 160px;">
+                                            <Link :href="`/timetables?academic_years_id=${r[d].academic_year_id}&generation_id=${r[d].generation_id}&semester_id=${r[d].semester_id}&major_degree_level_id=${r[d].major_degree_level_id}&shift_id=${r[d].shift_id}&year_level=${r[d].year_level}`">
+                                                <a-button type="text" size="small" block style="text-align: left;">ការវិភាគ</a-button>
+                                            </Link>
+                                            <Link :href="`/students?academic_year_id=${r[d].academic_year_id}&generation_id=${r[d].generation_id}&semesters_id=${r[d].semester_id}&major_degree_level_id=${r[d].major_degree_level_id}&shifts_id=${r[d].shift_id}&year_level=${r[d].year_level}`">
+                                                <a-button type="text" size="small" block style="text-align: left;">សិស្ស</a-button>
+                                            </Link>
+                                            <Link :href="`/educational/attendance?academic_year_id=${r[d].academic_year_id}&generation_id=${r[d].generation_id}&semester_id=${r[d].semester_id}&shift_id=${r[d].shift_id}&major_degree_level_id=${r[d].major_degree_level_id}&year_level=${r[d].year_level}`">
+                                                <a-button type="text" size="small" block style="text-align: left;">អវត្តមាន</a-button>
+                                            </Link>
+                                            <Link :href="`/educational/scores?subject_id=${r[d].subject_id}&academic_year_id=${r[d].academic_year_id}&generation_id=${r[d].generation_id}&semester_id=${r[d].semester_id}&shift_id=${r[d].shift_id}&major_degree_level_id=${r[d].major_degree_level_id}&year_level=${r[d].year_level}`">
+                                                <a-button type="text" size="small" block style="text-align: left;">ពិន្ទុ</a-button>
+                                            </Link>
+
+                                            <a-divider style="margin: 4px 0;" />
+
+                        </div>
+                    </template>
+
+                    <a-button  size="small">
+                        <MoreOutlined /> 
+                    </a-button>
+                </a-popover>
+
+
                                     
-                                    <a-space >
                                     <CanPermission :can="['edit_timetables']">     
                                     <a-button size="small" @click="openEdit(r[d])">Edit</a-button>
                                     </CanPermission>
@@ -666,6 +725,7 @@ const selectedNames = computed(() => ({
                     </tr>
                 </tbody>
             </table>
+            </div>
 
     
         <!-- CREATE MODAL -->
@@ -749,7 +809,7 @@ const selectedNames = computed(() => ({
                         <a-form-item label="Shift" required name="shift_id">
                             <a-select placeholder="Shift" v-model:value="form.shift_id" allow-clear>
                                 <a-select-option v-for="s in shifts" :key="s.id" :value="s.id">
-                                    {{ s.name_kh }}
+                                    {{ s.name }}
                                 </a-select-option>
                             </a-select>
                         </a-form-item>
@@ -757,9 +817,11 @@ const selectedNames = computed(() => ({
 
                         <a-col :xs="24" :md="12" :lg="6">                  
 
-                        <a-form-item label="Subject"  :validate-status="form.errors.subject_id ? 'error' : ''"
-                            :help="form.errors.subject_id" required name="subject_id">
-                            <a-select v-model:value="form.subject_id"       >
+                        <a-form-item label="Subject" 
+                         :validate-status="form.errors.subject_id ? 'error' : ''"
+                            :help="form.errors.subject_id" required name="subject_id"
+                             >
+                            <a-select v-model:value="form.subject_id"    allow-clear   >
                                 <a-select-option v-for="sub in subjects" :key="sub.id" :value="sub.id">
                                     {{ sub.name }}
                                 </a-select-option>
@@ -770,8 +832,8 @@ const selectedNames = computed(() => ({
                         <a-col :span="12">                  
 
                         <a-form-item label="Teacher" :validate-status="form.errors.teacher_id ? 'error' : ''"
-                            :help="form.errors.teacher_id" required name="teacher_id">
-                            <a-select v-model:value="form.teacher_id"   >
+                            :help="form.errors.teacher_id" required name="teacher_id" >
+                            <a-select v-model:value="form.teacher_id" allow-clear   >
                                 <a-select-option v-for="t in teachers" :key="t.id" :value="t.id">
                                     {{ t.name }}
                                 </a-select-option>
@@ -783,7 +845,7 @@ const selectedNames = computed(() => ({
 
                         <a-form-item label="Room" :validate-status="form.errors.room_id ? 'error' : ''"
                             :help="form.errors.room_id" required name="room_id">
-                            <a-select v-model:value="form.room_id"   >
+                            <a-select v-model:value="form.room_id"    allow-clear>
                                 <a-select-option v-for="r in rooms" :key="r.id" :value="r.id">
                                     {{ r.name }}
                                 </a-select-option>
@@ -795,6 +857,9 @@ const selectedNames = computed(() => ({
                 </a-row>
 
             </a-form>
+                <pre>
+            {{ cheack }}
+        </pre>
         </a-modal>
 
         <!-- EDIT MODAL -->
@@ -822,7 +887,7 @@ const selectedNames = computed(() => ({
 
 
                 <a-form-item label="Semester">
-                    <a-select v-model:value="form.semester_id"      >
+                    <a-select v-model:value="form.semester_id"       >
                         <a-select-option v-for="s in semesters" :key="s.id" :value="s.id">
                             {{ s.name }}
                         </a-select-option>
@@ -878,11 +943,11 @@ const selectedNames = computed(() => ({
 
 
 
-                                  <a-col :xs="24" :md="12" :lg="6">  
+                     <a-col :xs="24" :md="12" :lg="6">  
                         <a-form-item label="Shift" required name="shift_id">
                             <a-select placeholder="Shift" v-model:value="form.shift_id" allow-clear>
                                 <a-select-option v-for="s in shifts" :key="s.id" :value="s.id">
-                                    {{ s.name_kh }}
+                                    {{ s.name}}
                                 </a-select-option>
                             </a-select>
                         </a-form-item>
@@ -891,7 +956,7 @@ const selectedNames = computed(() => ({
                     <a-col :xs="24" :md="12" :lg="6">   
                     <a-form-item label="Subject" required :validate-status="form.errors.subject_id ? 'error' : ''"
                         :help="form.errors.subject_id">
-                        <a-select v-model:value="form.subject_id"   >
+                        <a-select v-model:value="form.subject_id"   allow-clear >
                             <a-select-option v-for="sub in subjects" :key="sub.id" :value="sub.id">
                                 {{ sub.name }}
                             </a-select-option>
@@ -903,7 +968,7 @@ const selectedNames = computed(() => ({
                    <a-col :xs="24" :md="12" :lg="12">   
   
                 <a-form-item label="Teacher">
-                    <a-select v-model:value="form.teacher_id"   >
+                    <a-select v-model:value="form.teacher_id"  allow-clear  >
                         <a-select-option v-for="t in teachers" :key="t.id" :value="t.id">
                             {{ t.name }}
                         </a-select-option>
@@ -923,10 +988,52 @@ const selectedNames = computed(() => ({
                 </a-col>
 
 
-         
+        <pre>
+            {{ cheack }}
+        </pre>
                 </a-row>
             </a-form>
         </a-modal>
 
     </AuthenticatedLayout>
 </template>
+
+
+<style scoped>
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: 8px;
+  border: 1px solid #f0f0f0;
+}
+
+.sticky-column {
+  position: sticky;
+  left: 0;
+  z-index: 5;
+  box-shadow: 2px 0 5px rgba(0,0,0,0.02);
+}
+
+.timetable-card {
+  background: #fff;
+  border-radius: 6px;
+  padding: 4px;
+  transition: all 0.3s;
+}
+
+.timetable-card:hover {
+  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+
+.popover-menu {
+  display: flex; 
+  flex-direction: column; 
+  gap: 2px; 
+  min-width: 120px;
+}
+
+.popover-menu .ant-btn {
+  text-align: left;
+  font-size: 12px;
+}
+</style>

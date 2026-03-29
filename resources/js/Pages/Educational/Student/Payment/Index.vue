@@ -121,57 +121,7 @@ const updateVerifyStatus = async (id, status) => {
 
 <template>
     <AuthenticatedLayout header-title="Student Payments Management">
-        <a-row :gutter="[16, 16]" class="mb-6">
-            <!-- Total Due -->
-            <a-col :xs="24" :sm="8">
-                <a-card class="rich-card h-full">
-                    <a-statistic title="សរុបតម្លៃសិក្សា (Total Due)" :value="summary.total_due" :precision="2" :value-style="{ color: '#2563eb', fontWeight: '800' }">
-                        <template #prefix><file-text-outlined class="p-2 bg-blue-50 rounded-lg text-blue-600 mr-2 text-xl" /></template>
-                    </a-statistic>
-                    <div class="mt-4 border-t pt-2 h-40 overflow-y-auto">
-                        <div v-for="item in summary.major_breakdown" :key="item.major_id" class="flex justify-between items-center mb-1 text-xs">
-                            <span class="text-gray-500 truncate w-32">{{ item.major?.name }}</span>
-                            <span class="font-bold text-blue-600">{{ formatNumber(item.total) }}</span>
-                        </div>
-                    </div>
-                </a-card>
-            </a-col>
-
-            <!-- Total Paid -->
-            <a-col :xs="24" :sm="8">
-                <a-card class="rich-card h-full">
-                    <a-statistic title="សរុបបានបង់ (Total Paid)" :value="summary.total_paid" :precision="2" :value-style="{ color: '#16a34a', fontWeight: '800' }">
-                        <template #prefix><check-circle-outlined class="p-2 bg-green-50 rounded-lg text-green-600 mr-2 text-xl" /></template>
-                    </a-statistic>
-                    <div class="mt-4 border-t pt-2 h-40 overflow-y-auto">
-                        <div v-for="item in summary.method_breakdown" :key="item.payment_method_id" class="flex justify-between items-center mb-1 text-xs">
-                            <div class="flex items-center gap-1">
-                                <a-avatar :src="item.payment_method?.icon" size="small" />
-                                <span class="text-gray-500">{{ item.payment_method?.name || 'Cash' }}</span>
-                            </div>
-                            <span class="font-bold text-green-600">{{ formatNumber(item.total) }}</span>
-                        </div>
-                    </div>
-                </a-card>
-            </a-col>
-
-            <!-- Total Balance -->
-            <a-col :xs="24" :sm="8">
-                <a-card class="rich-card h-full">
-                    <a-statistic title="សរុបនៅខ្វះ (Total Balance)" :value="summary.total_balance" :precision="2" :value-style="{ color: '#dc2626', fontWeight: '800' }">
-                        <template #prefix><wallet-outlined class="p-2 bg-red-50 rounded-lg text-red-600 mr-2 text-xl" /></template>
-                    </a-statistic>
-                    <div class="mt-4 border-t pt-2 h-40 overflow-y-auto">
-                        <div v-for="item in summary.status_breakdown" :key="item.payment_status" class="flex justify-between items-center mb-1 text-xs">
-                            <a-tag :color="getStatusColor(item.payment_status)" size="small">{{ item.payment_status.toUpperCase() }}</a-tag>
-                            <span class="text-gray-400">({{ item.count }} នាក់)</span>
-                            <span class="font-bold text-red-600">{{ formatNumber(item.total) }}</span>
-                        </div>
-                    </div>
-                </a-card>
-            </a-col>
-        </a-row>
-
+      
         <a-form layout="inline" class="mb-3 mt-3">
             <a-row :gutter="[16, 16]" class="w-full">
                 <a-col :xs="24" :sm="8" :lg="6">    
@@ -181,16 +131,16 @@ const updateVerifyStatus = async (id, status) => {
                 </a-col>
                 <a-col :xs="24" :sm="8" :lg="3">
                     <a-select v-model:value="state.filters.payment_status" placeholder="Payment Status" class="w-full" allow-clear @change="handleSearch">
-                        <a-select-option value="paid">Paid</a-select-option>
-                        <a-select-option value="partial">Partial</a-select-option>
-                        <a-select-option value="pending">Pending</a-select-option>
+                        <a-select-option value="paid">បានបង់</a-select-option>
+                        <a-select-option value="partial">បង់ខ្លះ</a-select-option>
+                        <a-select-option value="pending">មិនទាន់បង់</a-select-option>
                     </a-select>
                 </a-col>
                 <a-col :xs="24" :sm="8" :lg="3">
                     <a-select v-model:value="state.filters.verify_status" placeholder="Verify Status" class="w-full" allow-clear @change="handleSearch">
-                        <a-select-option value="pending">Pending</a-select-option>
-                        <a-select-option value="verified">Verified</a-select-option>
-                        <a-select-option value="rejected">Rejected</a-select-option>
+                        <a-select-option value="pending">មិនទាន់ផ្ទៀង</a-select-option>
+                        <a-select-option value="verified">ផ្ទៀងហើយ</a-select-option>
+                        <a-select-option value="rejected">បដិសេធ</a-select-option>
                     </a-select>
                 </a-col>
                 <a-col :xs="24" :sm="12" :lg="5">
@@ -205,42 +155,59 @@ const updateVerifyStatus = async (id, status) => {
                             <template #button-label><span>XLS</span></template>
                         </PdfExporter>
                         
-                        <a-dropdown>
-                            <a-button type="primary" ghost>
-                                របាយការណ៍ហិរញ្ញវត្ថុ (Fin. Reports) <DownOutlined />
-                            </a-button>
-                            <template #overlay>
-                                <a-menu>
-                                    <a-menu-item key="sm">
-                                        <Link :href="exportSummaryMajorUrl" target="_blank">តាមជំនាញ (Major Summary)</Link>
-                                    </a-menu-item>
-                                    <a-menu-item key="tr">
-                                        <Link :href="exportTaxReportUrl" target="_blank">ប្រកាសពន្ធ (Tax Declaration)</Link>
-                                    </a-menu-item>
-                                    <a-menu-divider />
-                                    <a-menu-item key="cd">
-                                        <Link :href="exportCollectionDailyUrl" target="_blank">ការប្រមូលប្រាក់ប្រចាំថ្ងៃ (Daily Collection)</Link>
-                                    </a-menu-item>
-                                    <a-menu-item key="cm">
-                                        <Link :href="exportCollectionDailyUrl" target="_blank">ការប្រមូលប្រាក់ប្រចាំខែ (Monthly Collection)</Link>
-                                    </a-menu-item>
-                                    <a-menu-divider />
-                                    <a-menu-item key="sp">
-                                        <Link :href="exportStatusPaidUrl" target="_blank">សិស្សបង់រួច (Paid Students)</Link>
-                                    </a-menu-item>
-                                    <a-menu-item key="su">
-                                        <Link :href="exportStatusUnpaidUrl" target="_blank">សិស្សជំពាក់ (Unpaid/Partial)</Link>
-                                    </a-menu-item>
-                                    <a-menu-item key="ov">
-                                        <Link :href="exportOverdueUrl" target="_blank" style="color: red;">សិស្សហួសកាលកំណត់ (Overdue)</Link>
-                                    </a-menu-item>
-                                    <a-menu-divider />
-                                    <a-menu-item key="sem">
-                                        <Link :href="exportSemesterUrl" target="_blank">តាមឆមាស (By Semester)</Link>
-                                    </a-menu-item>
-                                </a-menu>
-                            </template>
-                        </a-dropdown>
+ 
+
+                        <a-popover  trigger="hover">
+    <!-- Trigger Button -->
+    <a-button type="primary" ghost>
+        របាយការណ៍ហិរញ្ញវត្ថុ (Fin. Reports) <DownOutlined />
+    </a-button>
+
+    <!-- Popover Content -->
+    <template #content>
+        <div style="display: flex; flex-direction: column; gap: 8px; min-width: 200px;">
+            
+            <PdfExporter :pdfUrl="exportSummaryMajorUrl">
+                <template #button-label>Major</template>
+            </PdfExporter>
+            
+            <PdfExporter :pdfUrl="exportTaxReportUrl">
+                <template #button-label>ប្រកាសពន្ធ</template>
+            </PdfExporter>
+
+            <a-divider style="margin: 4px 0;" />
+            
+            <PdfExporter :pdfUrl="exportCollectionDailyUrl">
+                <template #button-label>ការប្រមូលប្រាក់ប្រចាំថ្ងៃ</template>
+            </PdfExporter>
+
+            <PdfExporter :pdfUrl="exportCollectionMonthlyUrl">
+                <template #button-label>ការប្រមូលប្រាក់ប្រចាំខែ</template>
+            </PdfExporter>
+
+            <a-divider style="margin: 4px 0;" />
+
+            <PdfExporter :pdfUrl="exportStatusPaidUrl">
+                <template #button-label>សិស្សបង់រួច</template>
+            </PdfExporter>
+
+            <PdfExporter :pdfUrl="exportStatusUnpaidUrl">
+                <template #button-label>សិស្សជំពាក់</template>
+            </PdfExporter>
+
+            <PdfExporter :pdfUrl="exportOverdueUrl">
+                <template #button-label>សិស្សហួសកាលកំណត់</template>
+            </PdfExporter>
+
+            <PdfExporter :pdfUrl="exportSemesterUrl">
+                <template #button-label>តាមឆមាស</template>
+            </PdfExporter>
+
+        </div>
+    </template>
+</a-popover>
+
+
                     </a-space>
                 </a-col>
             </a-row>
@@ -284,15 +251,22 @@ const updateVerifyStatus = async (id, status) => {
             <a-table-column title="Major" key="major">
                 <template #default="{ record }">{{ record.major?.name }}</template>
             </a-table-column>
+
+            
+              <a-table-column title="payment_method">
+                <template #default="{ record }">
+                    {{ record.payment_method?.name }}
+                        <a-avatar v-if="record.payment_method?.icon" :src="record.payment_method?.icon" :size="34" />
+                                     </template>
+              </a-table-column>
+
+
             <a-table-column title="Receipt" key="receipt_image" width="160">
                 <template #default="{ record }">
-                    <a-space direction="horizontal" size="small">
-                        <a-tag v-if="record.payment_method?.name" color="blue">{{ record.payment_method.name }}</a-tag>
-                        <a-avatar v-if="record.payment_method?.icon" :src="record.payment_method.icon" :size="34" />
-                        <a-image v-if="record.receipt_image" :src="`/storage/${record.receipt_image}`" :preview="{ src: `/storage/${record.receipt_image}` }" width="48" height="48" style="object-fit: cover; border-radius: 8px;" />
-                    </a-space>
+                      <a-image v-if="record.receipt_image" :src="`/storage/${record.receipt_image}`" :preview="{ src: `/storage/${record.receipt_image}` }" style=" width: 48px; height: 48px; object-fit: cover; border-radius: 8px;" />
                 </template>
             </a-table-column>
+
             <a-table-column title="Paid" key="amount_paid" :sorter="true">
                 <template #default="{ record }">
                     <span class="font-bold text-green-600">{{ formatNumber(record.amount_paid) }}</span>
@@ -300,7 +274,24 @@ const updateVerifyStatus = async (id, status) => {
             </a-table-column>
             <a-table-column title="Status" key="status">
                 <template #default="{ record }">
-                    <a-tag :color="getStatusColor(record.payment_status)">{{ record.payment_status?.toUpperCase() }}</a-tag>
+                    
+                  <a-tag v-if="record.payment_status === 'paid'" color="green">
+        បង់ហើយ
+    </a-tag>
+
+    <a-tag v-else-if="record.payment_status === 'unpaid'" color="red">
+        មិនទាន់បង់
+    </a-tag>
+
+    <a-tag v-else-if="record.payment_status === 'partial'" color="orange">
+        បង់ខ្លះហើយ
+    </a-tag>
+    
+    <!-- Optional: Add a fallback for any unexpected status -->
+    <a-tag v-else color="default">
+        {{ record.payment_status }}
+    </a-tag>
+
                 </template>
             </a-table-column>
             <a-table-column title="Action" key="action" align="center">
@@ -308,9 +299,12 @@ const updateVerifyStatus = async (id, status) => {
                     <a-space>
                         <CanPermission :can="['edit_studentpayments']">
                             <a-select v-if="can('edit_studentpayments')" v-model:value="record.verify_status" size="small" style="width: 100%" :class="getStatusColor(record.verify_status)" @change="updateVerifyStatus(record.id, record.verify_status)">
-                                <a-select-option value="pending">⏳ Pending</a-select-option>
-                                <a-select-option value="verified">✅ Verified</a-select-option>
-                                <a-select-option value="rejected">❌ Rejected</a-select-option>
+                                <a-select-option value="pending">
+                                    <a-tag color="blue"> មិនទាន់ផ្ទៀង</a-tag></a-select-option>
+                                <a-select-option value="verified">
+                                    <a-tag color="green">ផ្ទៀងហើយ</a-tag></a-select-option>
+                                <a-select-option value="rejected">
+                                    <a-tag color="red"> បដិសេធ</a-tag></a-select-option>
                             </a-select>
                         </CanPermission>
                         <a-tooltip title="Print Invoice">

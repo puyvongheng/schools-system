@@ -11,7 +11,8 @@ import {
     EnvironmentOutlined,
     BookOutlined,
     FileTextOutlined,
-    BellOutlined
+    BellOutlined,
+    FilePdfOutlined
 } from '@ant-design/icons-vue'
 import dayjs from 'dayjs'
 
@@ -25,6 +26,7 @@ const props = defineProps({
 const teacher = computed(() => props.data.teacher)
 const schedules = computed(() => props.data.schedules || [])
 const announcements = computed(() => props.data.announcements || [])
+const currentAcademicYear = computed(() => props.data.currentAcademicYear)
 
 const detailVisible = ref(false)
 const selectedAnnouncement = ref(null)
@@ -59,13 +61,63 @@ const getCardStyle = (sessionDay) => {
     return { background: token.value.colorBgContainer }
 }
 
+const getTimetablePdfUrl = (item) => {
+    const params = new URLSearchParams({
+        major_degree_level_id: item.major_degree_level_id,
+        academic_years_id: item.academic_year_id,
+        generation_id: item.generation_id,
+        shift_id: item.shift_id,
+        year_level: item.year_level,
+        semester_id: item.semester_id
+    })
+    return `/timetables/pdf?${params.toString()}`
+}
 
+const getScoresUrl = (item) => {
+    const params = new URLSearchParams({
+        academic_year_id: item.academic_year_id,
+        major_degree_level_id: item.major_degree_level_id,
+        semester_id: item.semester_id,
+        shift_id: item.shift_id,
+        subject_id: item.subject_id,
+        year_level: item.year_level,
+        search: ''
+    })
+    return `/educational/scores?${params.toString()}`
+}
+
+const getAttendanceUrl = (item) => {
+    const params = new URLSearchParams({
+        academic_year_id: item.academic_year_id,
+        generation_id: item.generation_id,
+        semester_id: item.semester_id,
+        shift_id: item.shift_id,
+        major_degree_level_id: item.major_degree_level_id,
+        year_level: item.year_level
+    })
+    return `/educational/attendance?${params.toString()}`
+}
+
+const getStudentsUrl = (item) => {
+    const params = new URLSearchParams({
+        academic_year_id: item.academic_year_id,
+        generation_id: item.generation_id,
+        semesters_id: item.semester_id,
+        major_degree_level_id: item.major_degree_level_id,
+        shifts_id: item.shift_id,
+        year_level: item.year_level
+    })
+    return `/students?${params.toString()}`
+}
+
+const hoveredIndex = ref(null)
 </script>
 
 <template>
     <AuthenticatedLayout>
         <div class="premium-dashboard" >
      
+
 
             <a-row :gutter="[24, 24]" class="relative-content">
                 <!-- Welcome Section -->
@@ -91,11 +143,18 @@ const getCardStyle = (sessionDay) => {
                                     <div class="glass-badge">
                                         <UserOutlined /> ID: {{ teacher?.code }}
                                     </div>
+                                    <div v-if="currentAcademicYear" class="glass-badge badge-year">
+                                        <CalendarOutlined /> {{ currentAcademicYear.name }}
+                                    </div>
+                                    <div v-if="currentAcademicYear?.semester" class="glass-badge badge-semester">
+                                        <FileTextOutlined /> {{ currentAcademicYear.semester.name }}
+                                    </div>
                                 </div>
                             </div>
                         </a-flex>
                     </a-card>
                 </a-col>
+
 
                 <!-- Left Column: Schedule -->
                 <a-col :xs="24" :lg="16" >
@@ -114,8 +173,12 @@ const getCardStyle = (sessionDay) => {
                         <div class="schedule-container">
                             <a-empty v-if="schedules.length === 0" description="មិនមានកាលវិភាគបង្រៀនទេ" />
                             <div v-else class="schedule-list">
-                                <div v-for="(item, index) in schedules" :key="index" class="schedule-item-card" 
-                                     :style="getCardStyle(item.time_slot?.session_day)" >
+                                <div v-for="(item, index) in schedules" :key="index" 
+                                     class="schedule-item-card"
+                                     :class="{ 'is-hovered': hoveredIndex === index }"
+                                     :style="getCardStyle(item.time_slot?.session_day)"
+                                     @mouseenter="hoveredIndex = index"
+                                     @mouseleave="hoveredIndex = null">
                                     <div class="item-header">
                                         <h3 class="subject-name" :style="{ color: token.colorTextHeading }">{{ item.subject?.name }}</h3>
                                         <a-tag :color="item.time_slot?.session_day === todayStr ? 'green' : 'blue'" class="day-tag">
@@ -135,6 +198,25 @@ const getCardStyle = (sessionDay) => {
                                             <a-tag v-if="item.semester" class="semester-tag">{{ item.semester.name }}</a-tag>
                                         </div>
                                     </div>
+
+                                    <!-- Hover Quick-Link Overlay -->
+                                    <transition name="fade-slide">
+                                        <div v-if="hoveredIndex === index" class="hover-overlay">
+                                            <a :href="getScoresUrl(item)" class="quick-link-btn btn-scores">
+                                                <FileTextOutlined /> បឹញចូលភិន្ត
+ុ
+                                            </a>
+                                            <a :href="getAttendanceUrl(item)" class="quick-link-btn btn-attendance">
+                                                <CalendarOutlined /> អវត្តមាន
+                                            </a>
+                                            <a :href="getStudentsUrl(item)" class="quick-link-btn btn-students">
+                                                <UserOutlined /> ក្មើនសិស្សោ
+                                            </a>
+                                            <a :href="getTimetablePdfUrl(item)" target="_blank" class="quick-link-btn btn-pdf">
+                                                <FilePdfOutlined /> កាលវិភាគ PDF
+                                            </a>
+                                        </div>
+                                    </transition>
                                 </div>
                             </div>
                         </div>
@@ -257,7 +339,6 @@ const getCardStyle = (sessionDay) => {
 
 /* Glass Cards */
 .glass-card {
-    background: rgba(255, 255, 255, 0.7);
     backdrop-filter: blur(20px);
     border: 1px solid rgba(255, 255, 255, 0.3);
     border-radius: 20px;
@@ -282,7 +363,7 @@ const getCardStyle = (sessionDay) => {
     position: absolute;
     inset: 0;
     background: url('https://www.transparenttextures.com/patterns/cubes.png');
-    opacity: 0.1;
+    opacity: 0.5;
 }
 
 .welcome-content {
@@ -336,6 +417,10 @@ const getCardStyle = (sessionDay) => {
     margin-right: 10px;
 }
 
+.badge-year     { background: rgba(24, 144, 255, 0.35); border-color: rgba(24, 144, 255, 0.6); }
+.badge-semester { background: rgba(82, 196, 26, 0.30);  border-color: rgba(82, 196, 26, 0.5);  }
+
+
 /* Schedule Items */
 .schedule-item-card {
     padding: 20px;
@@ -343,7 +428,50 @@ const getCardStyle = (sessionDay) => {
     border-radius: 16px;
     border: 1px solid v-bind('token.colorBorderSecondary');
     transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    overflow: hidden;
 }
+
+/* Hover Overlay */
+.hover-overlay {
+    position: absolute;
+    inset: 0;
+    border-radius: 16px;
+    background: rgba(0, 21, 41, 0.222);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 16px;
+    z-index: 10;
+}
+
+.quick-link-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: transform 0.2s, box-shadow 0.2s;
+    white-space: nowrap;
+}
+
+.quick-link-btn:hover { transform: translateY(-3px); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.105); }
+
+.btn-scores     { background: #1890ff; color: #fff; }
+.btn-attendance { background: #52c41a; color: #fff; }
+.btn-students   { background: #faad14; color: #fff; }
+.btn-pdf        { background: #ff4d4f; color: #fff; }
+
+/* Fade-slide transition */
+.fade-slide-enter-active, .fade-slide-leave-active { transition: opacity 0.2s, transform 0.2s; }
+.fade-slide-enter-from, .fade-slide-leave-to { opacity: 0; transform: scale(0.97); }
+
+
 
 .schedule-item-card:hover {
     transform: translateX(10px);

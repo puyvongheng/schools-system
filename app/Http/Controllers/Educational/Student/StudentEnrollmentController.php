@@ -26,7 +26,6 @@ class StudentEnrollmentController extends Controller
         $request->validate([
             'student_id' => 'required|exists:students,id',
             'curriculum_id' => 'required|exists:curriculums,id',
-            'shift_id' => 'nullable|exists:study_shifts,id',
         ]);
 
         try {
@@ -51,7 +50,7 @@ class StudentEnrollmentController extends Controller
             'student_id' => 'required|exists:students,id',
             'curriculum_id' => 'required|exists:curriculums,id',
             'shift_id' => 'nullable|exists:study_shifts,id',
-            // 💵 Payment Info
+            
             'amount_due' => 'required|numeric|min:0',
             'amount_paid' => 'required|numeric|min:0',
             'payment_method_id' => 'nullable|exists:payment_methods,id',

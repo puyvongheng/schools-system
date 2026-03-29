@@ -35,7 +35,6 @@
 
 
         <!-- Buildings Table -->
-        <a-card :bordered="false" style="border-radius: 16px;">
             <a-table
                 :data-source="buildings"
                 :columns="columns"
@@ -90,40 +89,79 @@
                     </template>
 
                     <!-- Actions -->
-                    <template v-else-if="column.key === 'actions'">
-                        <a-space wrap size="small">
-                            <a-tooltip title="មើលទិដ្ឋភាពទូទៅ">
-                                <a-button type="primary" ghost size="small" @click="viewOverview(record.id)">
-                                    <template #icon><EyeOutlined /></template>
-                                </a-button>
-                            </a-tooltip>
+                <template v-else-if="column.key === 'actions'">
+  <a-row justify="center">
+    <a-col :xs="24" :md="0">
+      <a-dropdown :trigger="['click']">
+        <a-button type="text">
+          <template #icon><MoreOutlined /></template>
+        </a-button>
+        <template #overlay>
+          <a-menu>
+            <a-menu-item key="view" @click="viewOverview(record.id)">
+              <EyeOutlined /> មើលទិដ្ឋភាពទូទៅ
+            </a-menu-item>
+            <a-menu-item key="floors" @click="viewFloors(record.id)">
+              <ApartmentOutlined /> គ្រប់គ្រងជាន់
+            </a-menu-item>
+            <a-menu-item key="edit" @click="openEdit(record)">
+              <EditOutlined /> កែសម្រួល
+            </a-menu-item>
+            <a-menu-divider />
+            <a-menu-item key="delete" danger>
+              <a-popconfirm
+                title="តើអ្នកពិតជាចង់លុបអគារនេះមែនទេ?"
+                ok-text="លុបចេញ"
+                cancel-text="បោះបង់"
+                @confirm="deleteBuilding(record.id)"
+              >
+                <div style="color: #ff4d4f;">
+                  <DeleteOutlined /> លុបអគារ
+                </div>
+              </a-popconfirm>
+            </a-menu-item>
+          </a-menu>
+        </template>
+      </a-dropdown>
+    </a-col>
 
-                            <a-tooltip title="គ្រប់គ្រងជាន់">
-                                <a-button size="small" @click="viewFloors(record.id)">
-                                    <template #icon><ApartmentOutlined /></template>
-                                </a-button>
-                            </a-tooltip>
+    <a-col :xs="0" :md="24">
+      <a-space wrap size="small">
+        <a-tooltip title="មើលទិដ្ឋភាពទូទៅ">
+          <a-button type="primary" ghost size="small" @click="viewOverview(record.id)">
+            <template #icon><EyeOutlined /></template>
+          </a-button>
+        </a-tooltip>
 
-                            <a-tooltip title="កែសម្រួល">
-                                <a-button type="default" size="small" @click="openEdit(record)">
-                                    <template #icon><EditOutlined /></template>
-                                </a-button>
-                            </a-tooltip>
+        <a-tooltip title="គ្រប់គ្រងជាន់">
+          <a-button size="small" @click="viewFloors(record.id)">
+            <template #icon><ApartmentOutlined /></template>
+          </a-button>
+        </a-tooltip>
 
-                            <a-popconfirm
-                                title="តើអ្នកពិតជាចង់លុបអគារនេះមែនទេ?"
-                                content="រាល់ទិន្នន័យជាន់ និងបន្ទប់នឹងត្រូវបានប៉ះពាល់។"
-                                ok-text="លុបចេញ"
-                                ok-type="danger"
-                                cancel-text="បោះបង់"
-                                @confirm="deleteBuilding(record.id)"
-                            >
-                                <a-button type="primary" danger size="small">
-                                    <template #icon><DeleteOutlined /></template>
-                                </a-button>
-                            </a-popconfirm>
-                        </a-space>
-                    </template>
+        <a-tooltip title="កែសម្រួល">
+          <a-button size="small" @click="openEdit(record)">
+            <template #icon><EditOutlined /></template>
+          </a-button>
+        </a-tooltip>
+
+        <a-popconfirm
+          title="តើអ្នកពិតជាចង់លុបអគារនេះមែនទេ?"
+          ok-text="លុបចេញ"
+          ok-type="danger"
+          cancel-text="បោះបង់"
+          @confirm="deleteBuilding(record.id)"
+        >
+          <a-button type="primary" danger size="small">
+            <template #icon><DeleteOutlined /></template>
+          </a-button>
+        </a-popconfirm>
+      </a-space>
+    </a-col>
+  </a-row>
+</template>
+
+
                 </template>
 
                 <!-- Empty State -->
@@ -139,7 +177,6 @@
                     </a-empty>
                 </template>
             </a-table>
-        </a-card>
 
         <!-- Create / Edit Modal -->
         <a-modal
@@ -221,14 +258,11 @@ const columns = [
         key: 'name',
         dataIndex: 'name',
         sorter: (a, b) => a.name.localeCompare(b.name),
-        width: 260,
     },
     {
         title: 'ចំនួនជាន់',
         key: 'floors_count',
         dataIndex: 'floors_count',
-        align: 'center',
-        width: 120,
         sorter: (a, b) => (a.floors_count || 0) - (b.floors_count || 0),
     },
     {
@@ -236,21 +270,17 @@ const columns = [
         key: 'rooms_count',
         dataIndex: 'rooms_count',
         align: 'center',
-        width: 120,
         sorter: (a, b) => (a.rooms_count || 0) - (b.rooms_count || 0),
     },
     {
         title: 'ការពិពណ៌នា',
         key: 'description',
         dataIndex: 'description',
-        width: 300,
     },
     {
         title: 'សកម្មភាព',
         key: 'actions',
         align: 'center',
-        width: 180,
-        fixed: 'right',
     },
 ]
 
@@ -320,7 +350,3 @@ const route = (name, params) => {
     return '#'
 }
 </script>
-
-<style scoped>
-.font-moul { font-family: 'Moul', 'Khmer OS Muol Light', serif; }
-</style>

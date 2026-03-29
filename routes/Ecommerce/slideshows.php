@@ -1,7 +1,7 @@
 <?php
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Ecommerce\ShopSlideshowController;
+use App\Http\Controllers\Ecommerce\Admin\ShopSlideshowController;
 Route::get('/Banner', function () {
     return Inertia::render('Ecommerce/Banner/Index');
 });

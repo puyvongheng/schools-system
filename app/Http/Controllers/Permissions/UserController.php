@@ -67,6 +67,21 @@ class UserController extends Controller
         return Inertia::render('Permissions/User_role', [
             'users' => $users,
             'allRoles' => Role::select('id', 'name')->get(),
+            // Load recent activity logs
+            'activities' => \Spatie\Activitylog\Models\Activity::where('log_name', 'user_management')
+                ->with('causer')
+                ->latest()
+                ->take(20)
+                ->get()
+                ->map(fn($a) => [
+                    'id'          => $a->id,
+                    'description' => $a->description,
+                    'event'       => $a->event,
+                    'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
+                    'subject_id'  => $a->subject_id,
+                    'properties'  => $a->properties,
+                    'created_at'  => $a->created_at?->format('d/m/Y H:i'),
+                ]),
             // បញ្ជូន State ត្រឡប់ទៅ Vue វិញ ដើម្បីកុំឱ្យបាត់ពេល Refresh
             'filters' => $request->only(['search', 'role_filter', 'sort_field', 'sort_order']),
         ]);
@@ -107,7 +122,19 @@ class UserController extends Controller
             'roles' => 'array'
         ]);
 
+        $oldRoles = $user->getRoleNames();
         $user->syncRoles($request->roles);
+        $newRoles = $user->fresh()->getRoleNames();
+
+        // Manually log role changes since syncRoles doesn't trigger model events
+        activity('user_management')
+            ->performedOn($user)
+            ->event('updated')
+            ->withProperties([
+                'attributes' => ['roles' => $newRoles],
+                'old'        => ['roles' => $oldRoles],
+            ])
+            ->log("Roles for user \"{$user->name}\" were updated.");
 
         return redirect()->back()->with('success', 'Roles updated successfully.');
     }

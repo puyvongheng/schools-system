@@ -11,7 +11,10 @@ class HandleInertiaRequests extends Middleware
 
     public function version(Request $request): ?string
     {
-        return parent::version($request);
+         return parent::version($request);
+
+ 
+
     }
 
     public function share(Request $request): array

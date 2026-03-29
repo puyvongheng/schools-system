@@ -2,7 +2,6 @@
    <div class="master-layout app-layout-container">
         <Nav :user="user" />
 
-        <!-- Added padding-top to prevent content from hiding behind fixed nav -->
         <main class="main-content">
             <slot />
         </main>

@@ -72,20 +72,7 @@
                             </a-space>
                         </a-form-item>
                     </a-col>
-<!-- 
-                              <a-col :xs="24" :sm="24" :md="12" :lg="3">
-                   
-                    <a-form-item :label="' ' ">
-                            <a-popconfirm 
-                                v-if="selectedRowKeys.length > 0"
-                                :title="`Delete ${selectedRowKeys.length} selected teachers?`" 
-                                @confirm="handleBulkDelete"
-                            >
-                                <BtnDelete title="Delete Selected" />
-                            </a-popconfirm>
-                        </a-form-item>
-                    </a-col>
- -->
+
 
 
                 </a-row>
@@ -181,30 +168,83 @@
                     </div>
                 </template>
 
-                <!-- Actions Column -->
-                <template v-if="column.key === 'actions'" align="right"fixed="right">
-                    <a-space>
-                        <a-tooltip title="Edit User Information">
-                            <BtnEdit @click="openEditUserInformation(record.user_information?.id)" title="Edit Info" />
-                        </a-tooltip>
-                        <a-tooltip title="Edit Teacher">
-                            <BtnEdit @click="openEditModal(record)" title="Edit Teacher" />
-                        </a-tooltip>
-                        <a-tooltip title="View Teacher">
-                            <Link :href="`/teachers/${record.id}`">
-                                <BtnView />
-                            </Link>
-                        </a-tooltip>
-                        <a-popconfirm 
-                            title="Delete this teacher?" 
-                            ok-text="Yes" 
-                            cancel-text="No" 
-                            @confirm="deleteTeacher(record.id)">
-                            <BtnDelete />   
-                        </a-popconfirm>
-                    </a-space>
-                </template>
+
+
+
+
+
+    <template v-if="column.key === 'actions'">
+  <a-row justify="end">
+    <a-col :xs="24" :md="0">
+      <a-dropdown :trigger="['click']">
+        <a-button type="text">
+          <template #icon><MoreOutlined /></template>
+        </a-button>
+        <template #overlay>
+          <a-menu>
+            <a-menu-item key="edit-info" @click="openEditUserInformation(record.user_information?.id)">
+              <BtnEdit size="small" /> កែព័ត៌មានអ្នកប្រើប្រាស់
+            </a-menu-item>
+            <a-menu-item key="edit-teacher" @click="openEditModal(record)">
+              <BtnEdit size="small" /> កែប្រែគ្រូបង្រៀន
+            </a-menu-item>
+            <a-menu-item key="view">
+              <Link :href="`/teachers/${record.id}`">
+                <BtnView size="small" /> មើលលម្អិត
+              </Link>
+            </a-menu-item>
+            <a-menu-divider />
+            <a-menu-item key="delete" danger>
+              <a-popconfirm 
+                title="Delete this teacher?" 
+                ok-text="Yes" 
+                cancel-text="No" 
+                @confirm="deleteTeacher(record.id)"
+              >
+                <div style="display: flex; align-items: center; gap: 8px;">
+                   <BtnDelete size="small" /> លុបគ្រូបង្រៀន
+                </div>
+              </a-popconfirm>
+            </a-menu-item>
+          </a-menu>
+        </template>
+      </a-dropdown>
+    </a-col>
+
+    <a-col :xs="0" :md="24">
+      <a-space>
+        <a-tooltip title="Edit User Information">
+          <BtnEdit @click="openEditUserInformation(record.user_information?.id)" />
+        </a-tooltip>
+        
+        <a-tooltip title="Edit Teacher">
+          <BtnEdit @click="openEditModal(record)" />
+        </a-tooltip>
+
+        <a-tooltip title="View Teacher">
+          <Link :href="`/teachers/${record.id}`">
+            <BtnView />
+          </Link>
+        </a-tooltip>
+
+        <a-popconfirm 
+          title="Delete this teacher?" 
+          ok-text="Yes" 
+          cancel-text="No" 
+          @confirm="deleteTeacher(record.id)"
+        >
+          <BtnDelete />   
+        </a-popconfirm>
+      </a-space>
+    </a-col>
+  </a-row>
+</template>
+
+
+
             </template>
+
+
         </a-table>
         <!-- Modals -->
         <TeacherFormModal 
@@ -254,7 +294,8 @@ import { debounce } from 'lodash';
 // Icons
 import {
     SearchOutlined, PlusOutlined, PhoneOutlined, BookOutlined,
-    UserAddOutlined, DeleteOutlined, EnvironmentOutlined
+    UserAddOutlined, DeleteOutlined, EnvironmentOutlined,
+    MoreOutlined
 } from '@ant-design/icons-vue';
 
 // Components
@@ -300,15 +341,15 @@ const filters = reactive({
 
 // --- Table Columns ---
 const columns = [
-    { title: '', key: 'avatar', width: 60, align: 'center' },
-    { title: 'ID', dataIndex: 'id', key: 'id', sorter: true, width: 80 },
+    { title: '', key: 'avatar', align: 'center' },
+    { title: 'ID', dataIndex: 'id', key: 'id', sorter: true},
     { title: 'Code', dataIndex: 'code', key: 'code', sorter: true },
     { title: 'Name', key: 'name', sorter: true },
-    { title: 'Gender', key: 'gender', width: 100, sorter: true },
+    { title: 'Gender', key: 'gender', sorter: true },
     { title: 'Position', key: 'position', sorter: true },
     { title: 'Account / Role', key: 'role' },
     { title: 'Contact', key: 'contact' },
-    { title: 'Actions', key: 'actions', width: 200, fixed: 'right' },
+    { title: 'Actions', key: 'actions',fixed: 'right',align: 'center' },
 ];
 
 // --- Pagination Configuration ---

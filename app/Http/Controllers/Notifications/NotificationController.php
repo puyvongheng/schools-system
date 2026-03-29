@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Notifications;
 
 use App\Http\Controllers\Controller;
-use App\Models\{Notification,UserNotification};
+use App\Models\Notification\{Notification, UserNotification};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{Auth,Cache,Log};
 class NotificationController extends Controller

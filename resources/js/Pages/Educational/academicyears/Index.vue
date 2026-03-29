@@ -10,13 +10,13 @@
 <template>
     <AuthenticatedLayout>
         <AcademicYears />
-        <Head title="Academic Years" />
+        <Head :title="t('academic_years')" />
 
         <!-- ── TOOLBAR ── -->
         <a-row :gutter="[16, 16]" align="middle" class="mb-4">
 
             <a-col :xs="24" :sm="12" :md="6">
-                <a-input v-model:value="searchForm.search" placeholder="Search..." allow-clear>
+                <a-input v-model:value="searchForm.search" :placeholder="t('search')" allow-clear>
                     <template #prefix><SearchOutlined /></template>
                 </a-input>
             </a-col>
@@ -32,14 +32,14 @@
                 >
                     <a-button type="dashed">
                         <template #icon><UploadOutlined /></template>
-                        Import CSV
+                        {{ t('import_csv') }}
                     </a-button>
                 </a-upload>
 
                 <a-switch
                     v-model:checked="trashedFilter"
-                    checked-children="Trash"
-                    un-checked-children="No Trash"
+                    :checked-children="t('trash')"
+                    :un-checked-children="t('no_trash')"
                     @change="handleTrashToggle"
                 />
             </a-col>
@@ -59,10 +59,10 @@
                     </PdfExporter>
 
                     <!-- Activity Log button -->
-                    <a-tooltip title="Activity Log">
+                    <a-tooltip :title="t('activity_log')">
                         <a-button type="default" @click="activityDrawer = true">
                             <template #icon><HistoryOutlined /></template>
-                            Activity
+                            {{ t('activity') }}
                         </a-button>
                     </a-tooltip>
                 </a-space>
@@ -78,39 +78,40 @@
             :loading="isLoading"
             size="small"
             @change="handleTableChange"
-        >
+         :scroll="{ x: 'max-content' }">
+
             <a-table-column title="#" key="index">
                 <template #default="{ index }">
                     {{ (academicYears.current_page - 1) * academicYears.per_page + index + 1 }}
                 </template>
             </a-table-column>
 
-            <a-table-column title="Name"       dataIndex="name"        key="name"        :sorter="true" />
-            <a-table-column title="Generation" dataIndex="generations"  key="generations" :sorter="true" />
+            <a-table-column :title="t('name')"       dataIndex="name"        key="name"        :sorter="true" />
+            <a-table-column :title="t('generation')" dataIndex="generations"  key="generations" :sorter="true" />
 
-            <a-table-column title="Start Date" key="start_date" :sorter="true">
+            <a-table-column :title="t('start_date')" key="start_date" :sorter="true">
                 <template #default="{ record }">
                     {{ record.start_date ? dayjs(record.start_date).format('DD/MM/YYYY') : '-' }}
                 </template>
             </a-table-column>
 
-            <a-table-column title="End Date" key="end_date" :sorter="true">
+            <a-table-column :title="t('end_date')" key="end_date" :sorter="true">
                 <template #default="{ record }">
                     {{ record.end_date ? dayjs(record.end_date).format('DD/MM/YYYY') : '-' }}
                 </template>
             </a-table-column>
 
             <!-- Days Remaining (Trash view) -->
-            <a-table-column v-if="trashedFilter" title="Expires In" key="expiry">
+            <a-table-column v-if="trashedFilter" :title="t('expires_in')" key="expiry">
                 <template #default="{ record }">
                     <a-tag color="orange">
-                        {{ 30 - dayjs().diff(dayjs(record.deleted_at), 'day') }} days left
+                        {{ 30 - dayjs().diff(dayjs(record.deleted_at), 'day') }} {{ t('days_left') }}
                     </a-tag>
                 </template>
             </a-table-column>
 
             <!-- STATUS -->
-            <a-table-column title="Status" align="center" key="status">
+            <a-table-column :title="t('status')" align="center" key="status">
                 <template #default="{ record }">
                     <a-switch
                         :checked="record.status === true"
@@ -122,19 +123,19 @@
             </a-table-column>
 
             <!-- ACTIONS -->
-            <a-table-column title="Actions" align="right">
+            <a-table-column :title="t('actions')" align="right">
                 <template #default="{ record }">
                     <a-space>
                         <template v-if="record.deleted_at">
-                            <a-tooltip title="Restore">
+                            <a-tooltip :title="t('restore')">
                                 <a-button type="primary" size="small" @click="restore(record.id)" :loading="restoreLoadingId === record.id">
                                     <template #icon><UndoOutlined /></template>
                                 </a-button>
                             </a-tooltip>
                             <a-popconfirm
-                                title="Permanently delete this item? This cannot be undone."
-                                ok-text="Delete Permanently"
-                                cancel-text="No"
+                                :title="t('delete_permanent_msg')"
+                                :ok-text="t('delete_permanent')"
+                                :cancel-text="t('no')"
                                 @confirm="destroy(record.id)"
                             >
                                 <BtnDelete />
@@ -143,9 +144,9 @@
                         <template v-else>
                             <BtnEdit @click="editAcademicYear(record)" />
                             <a-popconfirm
-                                title="Move this academic year to trash? It can be recovered within 30 days."
-                                ok-text="Move to Trash"
-                                cancel-text="No"
+                                :title="t('move_trash_msg')"
+                                :ok-text="t('move_trash')"
+                                :cancel-text="t('no')"
                                 @confirm="destroy(record.id)"
                             >
                                 <BtnDelete />
@@ -169,34 +170,34 @@
 
         <!-- ── MODAL: Create / Edit ── -->
         <a-modal
-            :title="isEditing ? 'Edit Academic Year' : 'Add Academic Year'"
+            :title="isEditing ? t('edit_academic_year') : t('add_academic_year')"
             v-model:open="isModalVisible"
             @ok="submitForm"
             @cancel="closeModal"
             :confirmLoading="form.processing"
-            okText="Save"
+            :okText="t('save')"
         >
             <a-form layout="vertical">
                 <a-row :gutter="16">
                     <a-col :span="12">
-                        <a-form-item label="Name" required v-bind="validate('name')">
-                            <a-input v-model:value="form.name" placeholder="e.g. 2023-2024" />
+                        <a-form-item :label="t('name')" required v-bind="validate('name')">
+                            <a-input v-model:value="form.name" :placeholder="t('ph_name')" />
                         </a-form-item>
                     </a-col>
                     <a-col :span="12">
-                        <a-form-item label="Generation" required v-bind="validate('generations')">
-                            <a-input v-model:value="form.generations" placeholder="e.g. 16" />
+                        <a-form-item :label="t('generation')" required v-bind="validate('generations')">
+                            <a-input v-model:value="form.generations" :placeholder="t('ph_gen')" />
                         </a-form-item>
                     </a-col>
                     <a-col :span="24">
                         <a-row :gutter="16">
                             <a-col :span="12">
-                                <a-form-item label="Start Date" required v-bind="validate('start_date')">
+                                <a-form-item :label="t('start_date')" required v-bind="validate('start_date')">
                                     <a-date-picker v-model:value="form.start_date" style="width: 100%" value-format="YYYY-MM-DD" />
                                 </a-form-item>
                             </a-col>
                             <a-col :span="12">
-                                <a-form-item label="End Date" required v-bind="validate('end_date')">
+                                <a-form-item :label="t('end_date')" required v-bind="validate('end_date')">
                                     <a-date-picker v-model:value="form.end_date" style="width: 100%" value-format="YYYY-MM-DD" />
                                 </a-form-item>
                             </a-col>
@@ -208,12 +209,12 @@
 
         <!-- ── DRAWER: Activity Log ── -->
         <a-drawer
-            title="Activity Log — Academic Years"
+            :title="t('ay_activity_log_title')"
             placement="right"
             :width="480"
             v-model:open="activityDrawer"
         >
-            <a-empty v-if="!activities || activities.length === 0" description="No activity recorded yet." />
+            <a-empty v-if="!activities || activities.length === 0" :description="t('no_activity')" />
 
             <a-timeline v-else>
                 <a-timeline-item
@@ -233,7 +234,7 @@
                             </a-tag>
                             <p style="margin:0; font-size:13px;">{{ act.description }}</p>
                             <p style="margin:2px 0 0; font-size:11px; color:#8c8c8c;">
-                                by <strong>{{ act.causer_name }}</strong>
+                                {{ t('by') }} <strong>{{ act.causer_name }}</strong>
                             </p>
 
                             <!-- Changed properties -->
@@ -261,12 +262,16 @@
     </AuthenticatedLayout>
 </template>
 
+
+
+
 <script setup>
     import AcademicYears from '@/Pages/Educational/components/academicyears.vue'
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
     import { Head, useForm, router } from '@inertiajs/vue3'
     import { ref, watch, computed } from 'vue'
     import { message } from 'ant-design-vue'
+    import { useI18n } from 'vue-i18n'
     import {
         SearchOutlined,
         UploadOutlined,
@@ -286,6 +291,8 @@
     import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue'
     import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue'
     import PdfExporter from '@/Pages/components/PdfExporter.vue'
+
+    const { t } = useI18n()
 
     // ── Props ──────────────────────────────────────────────────
     const props = defineProps({
@@ -420,8 +427,8 @@
         isLoading.value = true
         router.post(route('academic-years.import'), formData, {
             forceFormData: true,
-            onSuccess: () => message.success('Import process completed'),
-            onError: (err) => message.error(Object.values(err)[0] || 'Import failed'),
+            onSuccess: () => message.success(t('msg_import_success')),
+            onError: (err) => message.error(Object.values(err)[0] || t('msg_import_failed')),
             onFinish: () => isLoading.value = false
         })
     }
@@ -454,10 +461,10 @@
     const submitForm = () => {
         const options = {
             onSuccess: () => {
-                message.success(isEditing.value ? 'Updated successfully' : 'Created successfully')
+                message.success(isEditing.value ? t('msg_update_success') : t('msg_create_success'))
                 closeModal()
             },
-            onError: () => message.error('Please fix validation errors')
+            onError: () => message.error(t('msg_val_error'))
         }
 
         if (isEditing.value) {
@@ -470,16 +477,16 @@
     // ── CRUD ───────────────────────────────────────────────────
     const destroy = (id) => {
         router.delete(route('academic-years.destroy', id), {
-            onSuccess: (page) => message.success(page.props.flash.success || 'Action completed successfully'),
-            onError: (err) => message.error(Object.values(err)[0] || 'Operation failed')
+            onSuccess: (page) => message.success(page.props.flash.success || t('msg_action_success')),
+            onError: (err) => message.error(Object.values(err)[0] || t('msg_op_failed'))
         })
     }
 
     const restore = (id) => {
         restoreLoadingId.value = id
         router.post(route('academic-years.restore', id), {}, {
-            onSuccess: () => message.success('Restored successfully'),
-            onError:   () => message.error('Failed to restore'),
+            onSuccess: () => message.success(t('msg_restore_success')),
+            onError:   () => message.error(t('msg_restore_failed')),
             onFinish:  () => restoreLoadingId.value = null
         })
     }
@@ -491,8 +498,8 @@
             { status: checked },
             {
                 preserveScroll: true,
-                onSuccess: () => message.success('Status updated'),
-                onError:   () => message.error('Failed to update status'),
+                onSuccess: () => message.success(t('msg_status_updated')),
+                onError:   () => message.error(t('msg_status_failed')),
                 onFinish:  () => statusLoadingId.value = null
             }
         )

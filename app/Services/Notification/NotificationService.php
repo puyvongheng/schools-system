@@ -29,8 +29,14 @@ class NotificationService
     protected bool $urgent = false;
     protected bool $silent = false;
     protected ?int $delaySeconds = null;
+protected ?string $footer = null;
 
 
+    public function footer(string $text): self
+{
+    $this->footer = $text;
+    return $this;
+}
 
 
     /* ============================================================
@@ -252,7 +258,7 @@ class NotificationService
             sleep($this->delaySeconds);
         }
         // 1️⃣ Create Notification record in database
-        $notification = \App\Models\Notification::create([
+        $notification = \App\Models\Notification\Notification::create([
             'title'      => $this->title,
             'message'    => ($this->icon ? $this->icon . " " : "") . $this->message,
             'icon'       => $this->icon,
@@ -276,7 +282,7 @@ class NotificationService
 
 
             // Create pivot record
-            \App\Models\UserNotification::create([
+            \App\Models\Notification\UserNotification::create([
                 'user_id'         => $user->id,
                 'notification_id' => $notification->id,
                 'is_read'         => false,

@@ -78,15 +78,16 @@ class TimetableController extends Controller
             ->where('semester_id', $request->semester_id)
             ->where('shift_id', $request->shift_id)
             ->where('room_id', $request->room_id)
+            ->where(function ($q) use ($request) {
+                $q->where('teacher_id', '!=', $request->teacher_id)
+                    ->orWhere('subject_id', '!=', $request->subject_id)
+                    ->orWhere('year_level', '!=', $request->year_level);
+            })
             ->exists();
+
         if ($roomBusy) {
-
-            $cheack = [
-                'room_id' => 'បន្ទប់នេះមានគេរៀនហើយ!'
-            ];
-
+            $cheack = ['room_id' => 'បន្ទប់នេះមានគេរៀនហើយ!'];
         }
-
 
         # ឆែក គ្រូមិនមាន ម៉ោងបង្រៀន
         $teacherBusy = Timetable::where('time_slots_id', $request->time_slots_id)
@@ -94,13 +95,15 @@ class TimetableController extends Controller
             ->where('academic_year_id', $request->academic_year_id)
             ->where('semester_id', $request->semester_id)
             ->where('shift_id', $request->shift_id)
+            ->where(function ($q) use ($request) {
+                $q->where('room_id', '!=', $request->room_id)
+                    ->orWhere('subject_id', '!=', $request->subject_id)
+                    ->orWhere('year_level', '!=', $request->year_level);
+            })
             ->exists();
+
         if ($teacherBusy) {
-
-            $cheack = [
-                'teacher_id' => 'លោកគ្រូ/អ្នកគ្រូនេះ ជាប់ម៉ោងបង្រៀនហើយ!'
-            ];
-
+            $cheack = ['teacher_id' => 'លោកគ្រូ/អ្នកគ្រូនេះ ជាប់ម៉ោងបង្រៀនហើយ!'];
         }
 
 
@@ -225,33 +228,63 @@ class TimetableController extends Controller
             ]);
 
         if ($this->hasSufficientFilters($request)) {
-            $timetables = Timetable::filter($request->all())
-                ->with(['majorDegreeLevel', 'teacher.userInformation', 'room:id,name', 'subject:id,name', 'timeSlot'])
-                ->get();
+            $baseQuery = Timetable::filter($request->all())
+                ->with(['majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel', 'teacher.userInformation', 'room:id,name', 'subject:id,name', 'timeSlot', 'generation']);
+
+            if ($request->filled('major_degree_level_id') && $request->boolean('show_shared')) {
+                $mySlots = Timetable::filter($request->all())
+                    ->select('time_slots_id', 'teacher_id', 'room_id', 'subject_id', 'year_level')
+                    ->get();
+
+                if ($mySlots->isNotEmpty()) {
+                    $timetables = Timetable::with(['majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel', 'teacher.userInformation', 'room:id,name', 'subject:id,name', 'timeSlot', 'generation'])
+                        ->where(function ($q) use ($mySlots) {
+                            foreach ($mySlots as $slot) {
+                                $q->orWhere(function ($sq) use ($slot) {
+                                    $sq->where('time_slots_id', $slot->time_slots_id)
+                                        ->where('teacher_id', $slot->teacher_id)
+                                        ->where('room_id', $slot->room_id)
+                                        ->where('subject_id', $slot->subject_id)
+                                        ->where('year_level', $slot->year_level);
+                                });
+                            }
+                        })
+                        ->filter($request->only(['academic_years_id', 'academic_year_id', 'semester_id', 'shift_id']))
+                        ->get();
+                } else {
+                    $timetables = collect();
+                }
+            } else {
+                $timetables = $baseQuery->get();
+            }
 
             foreach ($timeSlots as $ts) {
                 $timeKey = $ts['session_time_start'] . ' - ' . $ts['session_time_end'];
                 if (!isset($grouped[$timeKey])) {
                     $grouped[$timeKey] = ['time' => $timeKey, 'days' => []];
                 }
-                $matched = $timetables->first(fn($t) => $t->time_slots_id == $ts['id']);
-                $grouped[$timeKey]['days'][$ts['session_day']] = $matched ? [
-                    'id' => $matched->id,
-                    'subject' => $matched->subject->name ?? '-',
-                    'teacher' => $matched->teacher->userInformation->last_name ?? '-',
-                    'room' => $matched->room->name ?? '-',
-                    'time_slots_id' => $matched->time_slots_id,
-                    'teacher_id' => $matched->teacher_id,
-                    'room_id' => $matched->room_id,
-                    'semester_id' => $matched->semester_id,
-                    'subject_id' => $matched->subject_id,
-                    'academic_year_id' => $matched->academic_year_id,
-                    'generation_id' => $matched->generation_id,
-                    'shift_id' => $matched->shift_id,
-                    'year_level' => $matched->year_level,
-                    'major_degree_level_id' => $matched->major_degree_level_id,
 
-                ] : null;
+                $matches = $timetables->filter(fn($t) => $t->time_slots_id == $ts['id'])->values();
+
+                $grouped[$timeKey]['days'][$ts['session_day']] = $matches->isNotEmpty() ? $matches->map(fn($m) => [
+                    'id' => $m->id,
+                    'subject' => $m->subject->name ?? '-',
+                    'teacher' => $m->teacher->userInformation->last_name ?? '-',
+                    'room' => $m->room->name ?? '-',
+                    'time_slots_id' => $m->time_slots_id,
+                    'teacher_id' => $m->teacher_id,
+                    'room_id' => $m->room_id,
+                    'semester_id' => $m->semester_id,
+                    'subject_id' => $m->subject_id,
+                    'academic_year_id' => $m->academic_year_id,
+                    'generation_id' => $m->generation_id,
+                    'shift_id' => $m->shift_id,
+                    'year_level' => $m->year_level,
+                    'major_degree_level_id' => $m->major_degree_level_id,
+                    'major_name' => $m->majorDegreeLevel->major->name ?? '-',
+                    'degree_level_name' => $m->majorDegreeLevel->degreeLevel->name ?? '-',
+                    'generation_name' => $m->generation->generations ?? '-',
+                ])->toArray() : null;
             }
         }
 
@@ -372,9 +405,34 @@ class TimetableController extends Controller
                 'session_time_end' => substr($ts->session_time_end, 0, 5),
             ]);
 
-        $timetables = Timetable::filter($request->all())
-            ->with(['teacher.userInformation', 'room', 'subject', 'timeSlot'])
-            ->get();
+        if ($request->filled('major_degree_level_id') && $request->boolean('show_shared')) {
+            $mySlots = Timetable::filter($request->all())
+                ->select('time_slots_id', 'teacher_id', 'room_id', 'subject_id', 'year_level')
+                ->get();
+
+            if ($mySlots->isNotEmpty()) {
+                $timetables = Timetable::with(['majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel', 'teacher.userInformation', 'room', 'subject', 'timeSlot', 'generation'])
+                    ->where(function ($q) use ($mySlots) {
+                        foreach ($mySlots as $slot) {
+                            $q->orWhere(function ($sq) use ($slot) {
+                                $sq->where('time_slots_id', $slot->time_slots_id)
+                                    ->where('teacher_id', $slot->teacher_id)
+                                    ->where('room_id', $slot->room_id)
+                                    ->where('subject_id', $slot->subject_id)
+                                    ->where('year_level', $slot->year_level);
+                            });
+                        }
+                    })
+                    ->filter($request->only(['academic_years_id', 'academic_year_id', 'semester_id', 'shift_id']))
+                    ->get();
+            } else {
+                $timetables = collect();
+            }
+        } else {
+            $timetables = Timetable::filter($request->all())
+                ->with(['majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel', 'teacher.userInformation', 'room', 'subject', 'timeSlot', 'generation'])
+                ->get();
+        }
 
 
 
@@ -383,12 +441,18 @@ class TimetableController extends Controller
             if (!isset($grouped[$timeKey])) {
                 $grouped[$timeKey] = ['time' => $timeKey, 'days' => []];
             }
-            $matched = $timetables->first(fn($t) => $t->time_slots_id == $ts['id']);
-            $grouped[$timeKey]['days'][$ts['session_day']] = $matched ? [
-                'subject' => $matched->subject->name ?? '-',
-                'teacher' => $matched->teacher->userInformation->last_name ?? '-',
-                'room' => $matched->room->name ?? '-',
-            ] : null;
+
+            $matches = $timetables->filter(fn($t) => $t->time_slots_id == $ts['id'])->values();
+
+            $grouped[$timeKey]['days'][$ts['session_day']] = $matches->isNotEmpty() ? $matches->map(fn($m) => [
+                'id' => $m->id,
+                'subject' => $m->subject->name ?? '-',
+                'teacher' => $m->teacher->userInformation->last_name ?? '-',
+                'room' => $m->room->name ?? '-',
+                'major_name' => $m->majorDegreeLevel->major->name ?? '-',
+                'degree_level_name' => $m->majorDegreeLevel->degreeLevel->name ?? '-',
+                'generation_name' => $m->generation->generations ?? '-',
+            ])->toArray() : null;
         }
 
         // ១. ទាញយក MajorDegreeLevel មកទុកសិន ដើម្បីកុំឱ្យ Query ច្រើនដង
@@ -477,6 +541,11 @@ class TimetableController extends Controller
             ->where('semester_id', $data['semester_id'])
             ->where('shift_id', $data['shift_id'])
             ->where('room_id', $data['room_id'])
+            ->where(function ($q) use ($data) {
+                $q->where('teacher_id', '!=', $data['teacher_id'])
+                    ->orWhere('subject_id', '!=', $data['subject_id'])
+                    ->orWhere('year_level', '!=', $data['year_level']);
+            })
             ->exists();
         if ($roomBusy) {
             return back()->withErrors(['room_id' => 'បន្ទប់នេះមានគេរៀនហើយ!']);
@@ -489,7 +558,11 @@ class TimetableController extends Controller
             ->where('academic_year_id', $data['academic_year_id'])
             ->where('semester_id', $data['semester_id'])
             ->where('shift_id', $data['shift_id'])
-
+            ->where(function ($q) use ($data) {
+                $q->where('room_id', '!=', $data['room_id'])
+                    ->orWhere('subject_id', '!=', $data['subject_id'])
+                    ->orWhere('year_level', '!=', $data['year_level']);
+            })
             ->exists();
         if ($teacherBusy) {
             return back()->withErrors([
@@ -536,4 +609,89 @@ class TimetableController extends Controller
         Timetable::findOrFail($id)->delete();
         return response()->json(['message' => 'deleted']);
     }
+
+
+
+
+
+
+
+
+    public function bulkUpdate(Request $request)
+    {
+        $data = $request->validate([
+            'ids' => 'required|array',
+            'ids.*' => 'exists:timetables,id',
+            'field' => 'required|in:subject_id,teacher_id,room_id',
+            'value' => 'required|integer'
+        ]);
+
+        $ids = $data['ids'];
+        $field = $data['field'];
+        $value = $data['value'];
+
+        $timetables = Timetable::whereIn('id', $ids)->get();
+        $errors = [];
+
+        foreach ($timetables as $t) {
+            // Pre-validation for each record to avoid conflicts
+            $checkData = [
+                'time_slots_id' => $t->time_slots_id,
+                'academic_year_id' => $t->academic_year_id,
+                'semester_id' => $t->semester_id,
+                'shift_id' => $t->shift_id,
+                'room_id' => $field === 'room_id' ? $value : $t->room_id,
+                'teacher_id' => $field === 'teacher_id' ? $value : $t->teacher_id,
+                'subject_id' => $field === 'subject_id' ? $value : $t->subject_id,
+                'year_level' => $t->year_level,
+            ];
+
+            // ឆែក បន្ទប់មាន គេរៀន (Optimized logic)
+            $roomBusy = Timetable::where('id', '!=', $t->id)
+                ->where('time_slots_id', $checkData['time_slots_id'])
+                ->where('academic_year_id', $checkData['academic_year_id'])
+                ->where('semester_id', $checkData['semester_id'])
+                ->where('shift_id', $checkData['shift_id'])
+                ->where('room_id', $checkData['room_id'])
+                ->where(function ($q) use ($checkData) {
+                    $q->where('teacher_id', '!=', $checkData['teacher_id'])
+                        ->orWhere('subject_id', '!=', $checkData['subject_id'])
+                        ->orWhere('year_level', '!=', $checkData['year_level']);
+                })
+                ->exists();
+
+            if ($roomBusy) {
+                $errors[] = "បន្ទប់កាលវិភាគ ID #{$t->id} មានបញ្ហាជាន់គ្នាជាមួយបន្ទប់។";
+                continue;
+            }
+
+            // ឆែក គ្រូជាប់ម៉ោង
+            $teacherBusy = Timetable::where('id', '!=', $t->id)
+                ->where('time_slots_id', $checkData['time_slots_id'])
+                ->where('teacher_id', $checkData['teacher_id'])
+                ->where('academic_year_id', $checkData['academic_year_id'])
+                ->where('semester_id', $checkData['semester_id'])
+                ->where('shift_id', $checkData['shift_id'])
+                ->where(function ($q) use ($checkData) {
+                    $q->where('room_id', '!=', $checkData['room_id'])
+                        ->orWhere('subject_id', '!=', $checkData['subject_id'])
+                        ->orWhere('year_level', '!=', $checkData['year_level']);
+                })
+                ->exists();
+
+            if ($teacherBusy) {
+                $errors[] = "កាលវិភាគ ID #{$t->id} មានបញ្ហាជាន់ម៉ោងលោកគ្រូ/អ្នកគ្រូ។";
+                continue;
+            }
+
+            $t->update([$field => $value]);
+        }
+
+        if (count($errors) > 0) {
+            return back()->with('error', implode(' ', $errors));
+        }
+
+        return back()->with('success', 'ធ្វើបច្ចុប្បន្នភាពរួចរាល់!');
+    }
+
 }

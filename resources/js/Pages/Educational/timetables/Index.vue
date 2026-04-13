@@ -207,9 +207,8 @@
         year_level: props.filters?.year_level || null,
         subject_id: props.filters?.subject_id != null ? Number(props.filters.subject_id) : null,
         time_slots_id: props.filters?.time_slots_id != null ? Number(props.filters.time_slots_id) : null,
-
-
-
+        show_shared: props.filters?.show_shared === 'true' || props.filters?.show_shared === true,
+        show_details: props.filters?.show_details === 'true' || props.filters?.show_details === true,
     });
 
 
@@ -251,6 +250,8 @@
     watch(() => filter.shift_id, () => applyFilter());
     watch(() => filter.room_id, () => applyFilter());
     watch(() => filter.teacher_id, () => applyFilter());
+    watch(() => filter.show_shared, () => applyFilter());
+    watch(() => filter.show_details, () => applyFilter());
 
 
 
@@ -523,6 +524,18 @@ const selectedNames = computed(() => ({
                             </a-select>
                         </a-form-item>
                         </a-col>
+
+                        <a-col :xs="12" :sm="12" :md="12" :lg="3">
+                            <a-form-item :label="t('show_shared_majors')">
+                                <a-switch v-model:checked="filter.show_shared" />
+                            </a-form-item>
+                        </a-col>
+
+                        <a-col :xs="12" :sm="12" :md="12" :lg="3">
+                            <a-form-item :label="t('show_details')">
+                                <a-switch v-model:checked="filter.show_details" />
+                            </a-form-item>
+                        </a-col>
                         </a-row>
 
                 <!-- BUTTONS -->
@@ -653,86 +666,76 @@ const selectedNames = computed(() => ({
 
 
                         <!-- Existing timetable -->
-                            <td v-if="r[d]" :key="d" class="border p-2 text-center">
+                            <td v-if="r[d]" :key="d" class="border p-1 text-center" style="min-width: 200px;">
+                                <div v-for="item in r[d]" :key="item.id" class="p-2 mb-2 rounded shadow-sm bg-white border" style="position: relative; text-align: left;">
+                                    
+                                    <!-- Detailed Academic Info (Optional) -->
+                                    <div v-if="filter.show_details" style="margin-bottom: 8px; border-bottom: 2px solid #1890ff; padding-bottom: 4px;">
+                                        <div style="font-size: 11px; font-weight: bold; color: #1890ff; display: flex; justify-content: space-between;">
+                                            <span>{{ t('generation') }}: {{ item.generation_name }}</span>
+                                            <span>{{ t('year') }}: {{ item.year_level }}</span>
+                                        </div>
+                                        <div style="font-size: 10px; color: #555; font-weight: bold; margin-top: 2px;">
+                                            {{ item.major_name }} ({{ item.degree_level_name }})
+                                        </div>
+                                    </div>
+                                    <div v-else style="font-size: 10px; color: #888; margin-bottom: 4px; border-bottom: 1px solid #eee;">
+                                        {{ item.major_name }}
+                                    </div>
 
+                                    <table style="width: 100%; font-size: 11px; border-collapse: separate; border-spacing: 0 2px;"> 
+                                        <tr>
+                                            <td style="width: 70px; color: #888;">{{ t('subject') }} : </td>
+                                            <td style="font-weight: 600; color: #333;">{{ item.subject }}</td>
+                                        </tr>   
+                                        <tr>
+                                            <td style="color: #888;">{{ t('teacher') }} : </td>
+                                            <td style="color: #2c7ef2; font-weight: 500;">{{ item.teacher }}</td>
+                                        </tr>   
+                                        <tr>
+                                            <td style="color: #888;">{{ t('room') }} : </td>
+                                            <td style="color: #ff4d4f; font-weight: 500;">{{ item.room }}</td>
+                                        </tr>   
+                                    </table>  
 
-
-                                <div style="display: flex; justify-content: center; align-items: center;" class=" p-2 rounded shadow-sm">  
-
-                                <table> 
-                                    <tr>
-                                        <td style="text-align: left;">{{ t('subject') }} : </td>
-                                        <td style="text-align: left;"> <span style="font-size: 12px; color: blue;"> 
-                                              {{ r[d].subject || 'N/A' }}
-                                        </span> </td>
-                                    </tr>   
-                                    <tr>
-                                        <td style="text-align: left;">{{ t('teacher') }} : </td>
-                                        <td style="text-align: left;" > <span style="font-size: 12px; color: green;" > 
-                                              {{ r[d].teacher || 'N/A' }}
-                                        </span> </td>
-                                    </tr>   
-                                    <tr>
-                                        <td style="text-align: left;">{{ t('room') }} : </td>
-                                        <td style="text-align: left;"   > <span style="font-size: 12px; color: red;"> 
-                                              {{ r[d].room || 'N/A' }}
-                                        </span> </td>
-                                    </tr>   
-                                </table>  
-
-
-
-
-
-                                
-                                            <a-popover trigger="hover" placement="bottomRight">
+                                    <div style="position: absolute; top: 2px; right: 0;">
+                                        <a-popover trigger="hover" placement="bottomRight">
                                             <template #content>
                                                 <div style="display:flex; flex-direction:column; gap:4px; min-width: 160px;">
-                                                            <Link :href="`/timetables?academic_years_id=${r[d].academic_year_id}&generation_id=${r[d].generation_id}&semester_id=${r[d].semester_id}&major_degree_level_id=${r[d].major_degree_level_id}&shift_id=${r[d].shift_id}&year_level=${r[d].year_level}`">
-                                                                <a-button type="text" size="small" block style="text-align: left;">{{ t('analysis') }}</a-button>
-                                                            </Link>
-                                                            <Link :href="`/students?academic_year_id=${r[d].academic_year_id}&generation_id=${r[d].generation_id}&semesters_id=${r[d].semester_id}&major_degree_level_id=${r[d].major_degree_level_id}&shifts_id=${r[d].shift_id}&year_level=${r[d].year_level}`">
-                                                                <a-button type="text" size="small" block style="text-align: left;">{{ t('students') }}</a-button>
-                                                            </Link>
-                                                            <Link :href="`/educational/attendance?academic_year_id=${r[d].academic_year_id}&generation_id=${r[d].generation_id}&semester_id=${r[d].semester_id}&shift_id=${r[d].shift_id}&major_degree_level_id=${r[d].major_degree_level_id}&year_level=${r[d].year_level}`">
-                                                                <a-button type="text" size="small" block style="text-align: left;">{{ t('attendance') }}</a-button>
-                                                            </Link>
-                                                            <Link :href="`/educational/scores?subject_id=${r[d].subject_id}&academic_year_id=${r[d].academic_year_id}&generation_id=${r[d].generation_id}&semester_id=${r[d].semester_id}&shift_id=${r[d].shift_id}&major_degree_level_id=${r[d].major_degree_level_id}&year_level=${r[d].year_level}`">
-                                                                <a-button type="text" size="small" block style="text-align: left;">{{ t('scores') }}</a-button>
-                                                            </Link>
+                                                    <Link :href="`/timetables?academic_years_id=${item.academic_year_id}&generation_id=${item.generation_id}&semester_id=${item.semester_id}&major_degree_level_id=${item.major_degree_level_id}&shift_id=${item.shift_id}&year_level=${item.year_level}`">
+                                                        <a-button type="text" size="small" block style="text-align: left;">{{ t('analysis') }}</a-button>
+                                                    </Link>
+                                                    <Link :href="`/students?academic_year_id=${item.academic_year_id}&generation_id=${item.generation_id}&semesters_id=${item.semester_id}&major_degree_level_id=${item.major_degree_level_id}&shifts_id=${item.shift_id}&year_level=${item.year_level}`">
+                                                        <a-button type="text" size="small" block style="text-align: left;">{{ t('students') }}</a-button>
+                                                    </Link>
+                                                    <Link :href="`/educational/attendance?academic_year_id=${item.academic_year_id}&generation_id=${item.generation_id}&semester_id=${item.semester_id}&shift_id=${item.shift_id}&major_degree_level_id=${item.major_degree_level_id}&year_level=${item.year_level}`">
+                                                        <a-button type="text" size="small" block style="text-align: left;">{{ t('attendance') }}</a-button>
+                                                    </Link>
+                                                    <Link :href="`/educational/scores?subject_id=${item.subject_id}&academic_year_id=${item.academic_year_id}&generation_id=${item.generation_id}&semester_id=${item.semester_id}&shift_id=${item.shift_id}&major_degree_level_id=${item.major_degree_level_id}&year_level=${item.year_level}`">
+                                                        <a-button type="text" size="small" block style="text-align: left;">{{ t('scores') }}</a-button>
+                                                    </Link>
 
-                                                            <a-divider style="margin: 4px 0;" />
-
-                                                                    
+                                                    <a-divider style="margin: 4px 0;" />
+                                                            
+                                                    <CanPermission :can="['create_timetables']">     
+                                                        <a-button size="small" type="primary" ghost @click="openCreateFromGrid(r.time, d)">{{ t('add') }}</a-button>
+                                                    </CanPermission>
+                                                    
                                                     <CanPermission :can="['edit_timetables']">     
-                                                    <a-button size="small" @click="openEdit(r[d])">{{ t('edit') }}</a-button>
+                                                        <a-button size="small" @click="openEdit(item)">{{ t('edit') }}</a-button>
                                                     </CanPermission>
                                                     
                                                     <CanPermission :can="['delete_timetables']">     
-                                                    <a-button size="small" danger @click="deleteSlot(r[d].id)">{{ t('delete') }}</a-button>
+                                                        <a-button size="small" danger @click="deleteSlot(item.id)">{{ t('delete') }}</a-button>
                                                     </CanPermission>
-
-
-
-                                        </div>
-                                    </template>
-
-                                    <a-button  size="small" type="text" >
-                                        <MoreOutlined /> 
-                                    </a-button>
-                                    
-                                </a-popover>
-
-
-
-
+                                                </div>
+                                            </template>
+                                            <a-button  size="small" type="text" >
+                                                <MoreOutlined /> 
+                                            </a-button>
+                                        </a-popover>
+                                    </div>
                                 </div>
-
-
-
-
-                           
-
                             </td>
 
                             <!-- Empty cell (Add button) -->

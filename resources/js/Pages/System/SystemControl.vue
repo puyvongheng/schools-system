@@ -1,267 +1,304 @@
-
 <script setup>
-    import { ref, onMounted } from 'vue'
-    import axios from 'axios'
-    import { message } from 'ant-design-vue'
-    import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import { Head, router } from '@inertiajs/vue3';
+import { 
+    DashboardOutlined, 
+    FileTextOutlined, 
+    WarningOutlined, 
+    CheckCircleOutlined,
+    SyncOutlined,
+    DeleteOutlined,
+    InfoCircleOutlined,
+    CloudServerOutlined,
+    DatabaseOutlined,
+    UserOutlined,
+    TeamOutlined,
+    LineChartOutlined,
+    PieChartOutlined,
+    BarChartOutlined,
+    HistoryOutlined,
+    RocketOutlined,
+    ProjectOutlined,
+    BugOutlined,
+    SettingOutlined,
+    ApiOutlined,
+    BookOutlined,
+    FileMarkdownOutlined
+} from '@ant-design/icons-vue';
+import { ref, computed } from 'vue';
+import { message, Modal } from 'ant-design-vue';
+import VueApexCharts from 'vue3-apexcharts';
 
-    import {
-        SettingOutlined,
-        SyncOutlined,
-        DashboardOutlined,
-        ThunderboltOutlined,
-        SafetyOutlined,
-        UsergroupAddOutlined
-    } from '@ant-design/icons-vue'
+const props = defineProps({
+    stats: Object,
+    logs: Array,
+    charts: Object,
+    recent_users: Array,
+    activity_logs: Array,
+    queue_stats: Object
+});
 
-    const loading = ref(true)
-    const saving = ref(false)
-    const activeSessions = ref(0)
+const refreshing = ref(false);
+const runningCommand = ref(null);
 
-    const settings = ref({
-        max_active_users: 200,
-        max_requests_per_minute: 60,
-        max_requests_per_ip: 50,
-        session_timeout_minutes: 120,
-        block_after_attempts: 5,
-        block_duration_minutes: 30
-    })
+const refresh = () => {
+    refreshing.value = true;
+    router.reload({ onFinish: () => refreshing.value = false });
+};
 
-    // Load settings + active session count
-    const loadData = async () => {
-        loading.value = true
+const clearLogs = () => {
+    Modal.confirm({
+        title: 'Delete all system logs?',
+        content: 'This will clear the laravel.log file.',
+        okText: 'Yes, clear logs',
+        okType: 'danger',
+        onOk() {
+            router.delete(route('system.logs.clear'), {
+                onSuccess: () => message.success('Logs cleared')
+            });
+        }
+    });
+};
 
-        const res = await axios.get('/system/settings')
-        const ses = await axios.get('/system/active-sessions')
+const executeCommand = (cmd) => {
+    runningCommand.value = cmd;
+    router.post(route('system.command.run'), { command: cmd }, {
+        onSuccess: () => {
+            message.success(`Command ${cmd} successful`);
+            runningCommand.value = null;
+        },
+        onError: (err) => {
+            message.error(`Failed: ${Object.values(err)[0]}`);
+            runningCommand.value = null;
+        }
+    });
+};
 
-        settings.value = res.data
-        activeSessions.value = ses.data.active_sessions
+// --- Charts Logic ---
+const activityOptions = computed(() => ({
+    chart: { id: 'activity-chart', toolbar: { show: false } },
+    xaxis: { categories: props.charts.activity.map(i => i.date) },
+    stroke: { curve: 'smooth', width: 3 },
+    colors: ['#1890ff'],
+    fill: { type: 'gradient', gradient: { opacityFrom: 0.6, opacityTo: 0.1 } }
+}));
+const activitySeries = computed(() => [{ name: 'Growth', data: props.charts.activity.map(i => i.users) }]);
 
-        loading.value = false
+const errorOptions = computed(() => ({
+    labels: props.charts.errors.map(i => i.type),
+    colors: ['#ff4d4f', '#faad14', '#1890ff', '#8c8c8c'],
+    legend: { position: 'bottom' }
+}));
+const errorSeries = computed(() => props.charts.errors.map(i => i.value));
+
+const dbOptions = computed(() => ({
+    chart: { toolbar: { show: false } },
+    xaxis: { categories: props.charts.db_stats.map(i => i.table) },
+    colors: ['#52c41a'],
+    plotOptions: { bar: { borderRadius: 4, horizontal: true } }
+}));
+const dbSeries = computed(() => [{ name: 'Rows', data: props.charts.db_stats.map(i => i.count) }]);
+
+const getLevelColor = (level) => {
+    switch (level) {
+        case 'ERROR': return 'error';
+        case 'WARNING': return 'warning';
+        case 'CRITICAL': return 'magenta';
+        default: return 'default';
     }
-
-    // Update one setting
-    const update = async (key) => {
-        saving.value = true
-        await axios.post('/system/settings/update', {
-            key,
-            value: settings.value[key]
-        })
-        message.success("Updated!")
-        saving.value = false
-    }
-
-    // Clean idle sessions
-    const cleanIdle = async () => {
-        const res = await axios.post('/system/clean-idle')
-        message.success(`Deleted ${res.data.deleted_sessions} idle sessions`)
-    }
-
-    // Clean guest sessions (no user_id)
-    const cleanGuest = async () => {
-        const res = await axios.post('/system/clean-guest')
-        message.success(`Deleted ${res.data.deleted_guest_sessions} guest sessions`)
-    }
-    // Auto refresh active sessions every 10s
-    setInterval(async () => {
-        const ses = await axios.get('/system/active-sessions')
-        activeSessions.value = ses.data.active_sessions
-    }, 10000)
-
-    onMounted(loadData)
-
-    import SystemHealth from './SystemHealth.vue'
-
+};
 </script>
 
-
 <template>
-    <AuthenticatedLayout>
+    <a-config-provider>
+        <Head title="System Command Center" />
 
-        <!-- Page Title -->
-        <div class="page-title">
-            <SettingOutlined class="icon" />
-            <h1>ការគ្រប់គ្រងប្រព័ន្ធ • System Performance</h1>
+        <a-page-header
+            title="System Command Center"
+            sub-title="Intelligent infrastructure & activity monitoring"
+            :ghost="false"
+        >
+            <template #extra>
+                <a-space>
+                    <a-button @click="refresh" :loading="refreshing" type="primary" shape="round">
+                        <template #icon><SyncOutlined /></template>
+                        Refresh Intelligence
+                    </a-button>
+                    <a-button danger @click="clearLogs" shape="round">
+                        <template #icon><DeleteOutlined /></template>
+                        Flush Logs
+                    </a-button>
+                </a-space>
+            </template>
+        </a-page-header>
+
+        <div style="padding: 24px">
+            <!-- Row 1: System Stats & Queue -->
+            <a-row :gutter="[24, 24]" style="margin-bottom: 24px">
+                <a-col :xs="24" :md="6">
+                    <a-card hoverable>
+                        <a-statistic title="Total Users" :value="stats.total_users">
+                            <template #prefix><TeamOutlined style="color: #1890ff" /></template>
+                        </a-statistic>
+                    </a-card>
+                </a-col>
+                <a-col :xs="24" :md="6">
+                    <a-card hoverable>
+                        <a-statistic title="Queue Pending" :value="queue_stats.pending">
+                            <template #prefix><RocketOutlined style="color: #faad14" /></template>
+                        </a-statistic>
+                    </a-card>
+                </a-col>
+                <a-col :xs="24" :md="6">
+                    <a-card hoverable>
+                        <a-statistic title="Failed Jobs" :value="queue_stats.failed">
+                            <template #prefix><BugOutlined style="color: #f5222d;" /></template>
+                        </a-statistic>
+                    </a-card>
+                </a-col>
+                 <a-col :xs="24" :md="6">
+                    <a-card hoverable>
+                        <a-typography-text type="secondary">Storage Usage</a-typography-text>
+                        <a-progress :percent="stats.disk_used_percent" status="active" />
+                        <div style="font-size: 11px; color: #8c8c8c">{{ stats.disk_free }} Available</div>
+                    </a-card>
+                </a-col>
+            </a-row>
+
+            <a-row :gutter="[24, 24]">
+                <!-- Left Column: Activity & Command -->
+                <a-col :xs="24" :lg="16">
+                    <a-space direction="vertical" style="width: 100%" size="large">
+                        
+                        <a-card title="Logs Activity (Who did what)">
+                            <template #extra>
+                                <a-space>
+                                    <HistoryOutlined />
+                                    <a-button type="link" size="small" @click="$inertia.visit(route('system.activity'))">View All</a-button>
+                                </a-space>
+                            </template>
+                            <a-list size="small" :data-source="activity_logs">
+                                <template #renderItem="{ item }">
+                                    <a-list-item>
+                                        <a-list-item-meta>
+                                            <template #title>
+                                                <a-typography-text strong>{{ item.causer }}</a-typography-text>
+                                                <a-typography-text type="secondary"> {{ item.description }} </a-typography-text>
+                                                <a-tag color="blue" style="margin-left: 8px">{{ item.subject_type }}</a-tag>
+                                            </template>
+                                            <template #description>
+                                                {{ item.created_at }}
+                                            </template>
+                                        </a-list-item-meta>
+                                    </a-list-item>
+                                </template>
+                            </a-list>
+                        </a-card>
+
+                        <!-- System Charts -->
+                        <a-row :gutter="[24, 24]">
+                            <a-col :span="12">
+                                <a-card title="Error Intelligence">
+                                    <template #extra>
+                                        <a-space>
+                                            <WarningOutlined />
+                                            <a-button type="link" size="small" @click="$inertia.visit(route('system.errors'))">View Details</a-button>
+                                        </a-space>
+                                    </template>
+                                    <VueApexCharts height="200" type="donut" :options="errorOptions" :series="errorSeries" />
+                                </a-card>
+                            </a-col>
+                            <a-col :span="12">
+                                <a-card title="Database Health">
+                                    <template #extra><DatabaseOutlined /></template>
+                                    <VueApexCharts height="200" type="bar" :options="dbOptions" :series="dbSeries" />
+                                </a-card>
+                            </a-col>
+                        </a-row>
+
+                        <!-- Event Logs -->
+                        <a-card title="Recent System Events">
+                            <a-list size="small" :data-source="logs" :pagination="{ pageSize: 5 }">
+                                <template #renderItem="{ item }">
+                                    <a-list-item>
+                                        <a-list-item-meta>
+                                            <template #title>
+                                                <a-tag :color="getLevelColor(item.level)">{{ item.level }}</a-tag>
+                                                <a-typography-text type="secondary">{{ item.date }}</a-typography-text>
+                                            </template>
+                                            <template #description>
+                                                <a-typography-paragraph ellipsis="{ rows: 1, expandable: true, symbol: 'more' }">
+                                                    {{ item.message }}
+                                                </a-typography-paragraph>
+                                            </template>
+                                        </a-list-item-meta>
+                                    </a-list-item>
+                                </template>
+                            </a-list>
+                        </a-card>
+
+                    </a-space>
+                </a-col>
+
+                <!-- Right Column: Commands & Stats -->
+                <a-col :xs="24" :lg="8">
+                    <a-space direction="vertical" style="width: 100%" size="large">
+                        
+                        <!-- NEW Quick Links Section -->
+                        <a-card title="Resource Discovery">
+                            <a-list size="small">
+                                <a-list-item>
+                                    <a-button block @click="$inertia.visit(route('system.routes'))" type="dashed">
+                                        <template #icon><ApiOutlined /></template>
+                                        Browse App Routes
+                                    </a-button>
+                                </a-list-item>
+                                <a-list-item>
+                                    <a-button block @click="$inertia.visit(route('system.readme'))" type="dashed">
+                                        <template #icon><FileMarkdownOutlined /></template>
+                                        Project README
+                                    </a-button>
+                                </a-list-item>
+                                <a-list-item>
+                                    <a-button block @click="$inertia.visit(route('system.docs'))" type="dashed">
+                                        <template #icon><BookOutlined /></template>
+                                        Full Documentation
+                                    </a-button>
+                                </a-list-item>
+                            </a-list>
+                        </a-card>
+
+                        <!-- Artisan Commands -->
+                        <a-card title="Maintenance Commands">
+                            <template #extra><RocketOutlined /></template>
+                            <a-space direction="vertical" style="width: 100%">
+                                <a-button block @click="executeCommand('cache:clear')" :loading="runningCommand === 'cache:clear'">Clear All Cache</a-button>
+                                <a-button block @click="executeCommand('optimize')" :loading="runningCommand === 'optimize'">Optimize System</a-button>
+                                <a-button block @click="executeCommand('route:clear')" :loading="runningCommand === 'route:clear'">Clear Routes</a-button>
+                                <a-button block @click="executeCommand('view:clear')" :loading="runningCommand === 'view:clear'">Clear View Cache</a-button>
+                            </a-space>
+                        </a-card>
+
+                        <!-- System Snapshot -->
+                        <a-card title="Application Environment">
+                            <template #extra>
+                                <a-space>
+                                    <SettingOutlined />
+                                    <a-button type="link" size="small" @click="$inertia.visit(route('system.env'))">View Overview</a-button>
+                                </a-space>
+                            </template>
+                            <a-descriptions :column="1" size="small" bordered>
+                                <a-descriptions-item label="Environment"><a-tag color="blue">{{ stats.environment }}</a-tag></a-descriptions-item>
+                                <a-descriptions-item label="Debug Mode">
+                                    <a-tag :color="stats.debug_mode ? 'orange' : 'green'">{{ stats.debug_mode ? 'Enabled' : 'Disabled' }}</a-tag>
+                                </a-descriptions-item>
+                                <a-descriptions-item label="PHP">{{ stats.php_version }}</a-descriptions-item>
+                                <a-descriptions-item label="Laravel">{{ stats.laravel_version }}</a-descriptions-item>
+                            </a-descriptions>
+                        </a-card>
+
+                    </a-space>
+                </a-col>
+            </a-row>
         </div>
-
-        <SystemHealth/>
-
-        <a-row :gutter="[24, 24]">
-
-            <!-- Active Sessions -->
-            <a-col :xs="24" :lg="12">
-                <a-card class="summary-card">
-                    <div class="summary-content">
-                        <DashboardOutlined class="summary-icon" />
-                        <div>
-                            <h2>{{ activeSessions }}</h2>
-                            <p>Session សកម្ម • Active Sessions</p>
-                        </div>
-                    </div>
-                </a-card>
-            </a-col>
-
-            <!-- Global Rate Limit -->
-            <a-col :xs="24" :lg="12">
-                <a-card class="summary-card">
-                    <div class="summary-content">
-                        <ThunderboltOutlined class="summary-icon yellow" />
-                        <div>
-                            <h2>{{ settings.max_requests_per_minute }}</h2>
-                            <p>កម្រិតសំណើ/នាទី • Requests / Minute</p>
-                        </div>
-                    </div>
-                </a-card>
-            </a-col>
-
-        </a-row>
-
-
-        <!-- MAIN FORM SETTINGS -->
-        <a-row :gutter="[24, 24]" class="mt-4">
-
-            <!-- SYSTEM CAPACITY -->
-            <a-col :xs="24" :lg="12">
-                <a-card title="🔥 សមត្ថភាពប្រព័ន្ធ • System Capacity" class="block-card">
-
-                    <div class="form-row">
-                        <label>អ្នកប្រើសកម្មអតិបរមា • Max Active Users</label>
-                        <a-input-number v-model:value="settings.max_active_users" :min="0" />
-                        <a-button type="primary" @click="update('max_active_users')">រក្សាទុក • Save</a-button>
-                    </div>
-
-                    <div class="form-row">
-                        <label>Session អស់សុពលភាព • Session Timeout (min)</label>
-                        <a-input-number v-model:value="settings.session_timeout_minutes" :min="5" />
-                        <a-button type="primary" @click="update('session_timeout_minutes')">រក្សាទុក • Save</a-button>
-                    </div>
-
-                </a-card>
-            </a-col>
-
-
-            <!-- RATE LIMITING -->
-            <a-col :xs="24" :lg="12">
-                <a-card title="⚡ ការកំណត់សំណើ • Rate Limiting" class="block-card">
-
-                    <div class="form-row">
-                        <label>សំណើ/នាទី • Requests / Minute</label>
-                        <a-input-number v-model:value="settings.max_requests_per_minute" :min="10" />
-                        <a-button type="primary" @click="update('max_requests_per_minute')">រក្សាទុក</a-button>
-                    </div>
-
-                    <div class="form-row">
-                        <label>សំណើតាម IP • Requests per IP</label>
-                        <a-input-number v-model:value="settings.max_requests_per_ip" :min="5" />
-                        <a-button type="primary" @click="update('max_requests_per_ip')">រក្សាទុក</a-button>
-                    </div>
-
-                </a-card>
-            </a-col>
-
-
-            <!-- ABUSE PROTECTION -->
-            <a-col :xs="24" :lg="12">
-                <a-card title="🛡️ ការការពារបំពាន • Abuse Protection" class="block-card">
-
-                    <div class="form-row">
-                        <label>រាំងខ្ទប់ក្រោយ X ព្យាយាមខុស • Block After X Attempts</label>
-                        <a-input-number v-model:value="settings.block_after_attempts" :min="1" />
-                        <a-button type="primary" @click="update('block_after_attempts')">រក្សាទុក</a-button>
-                    </div>
-
-                    <div class="form-row">
-                        <label>រយៈពេលរាំងខ្ទប់ • Block Duration (min)</label>
-                        <a-input-number v-model:value="settings.block_duration_minutes" :min="1" />
-                        <a-button type="primary" @click="update('block_duration_minutes')">រក្សាទុក</a-button>
-                    </div>
-
-                </a-card>
-            </a-col>
-
-
-            <!-- MAINTENANCE -->
-      
-
-            <a-col :xs="24" :lg="12">
-                <a-card title="🧹 សម្អាតប្រព័ន្ធ • Maintenance Tools" class="block-card center">
-
-                    <!-- Clean Idle Sessions -->
-                    <a-button danger size="large" @click="cleanIdle">
-                        <SyncOutlined /> សម្អាត Session អសកម្ម • Clean Idle Sessions
-                    </a-button>
-
-                    <br><br>
-
-                    <!-- Clean Guest Sessions -->
-                    <a-button type="primary" size="large" @click="cleanGuest">
-                        <UsergroupAddOutlined /> សម្អាត Guest Sessions • Clean Guest Sessions
-                    </a-button>
-
-                </a-card>
-            </a-col>
-
-
-        </a-row>
-
-        <a-row :gutter="[24, 24]" class="mt-4">
-
-            <a-col :xs="24">
-                <a-card title="🧪 សាកល្បង & ពន្យល់ • Test & Explanation" class="block-card">
-
-                    <p>
-                        <strong>🔰 1. វាការពារអ្វី?</strong><br>
-                        • ការពារសមត្ថភាពប្រព័ន្ធ មិនឲ្យពេញពេក<br>
-                        • ការពារការចូលប្រព័ន្ធច្រើនពេលមាន bot / attack<br>
-                        • រក្សា Server CPU/RAM មិនឲ្យឡើងខ្លាំង<br>
-                        • ការពារកុំឲ្យ Login/Payment/Error ជំរុញលឿនពេក<br>
-                        <em>Protects system stability when too many users connect at once.</em>
-                    </p>
-
-                    <p>
-                        <strong>🔍 2. សាកល្បង System Capacity (Test)</strong><br>
-                        ✔ Step 1: ដាក់ <b>Max Active Users = 1</b> នៅខាងលើ<br>
-                        ✔ Step 2: Login ជា User A (tab 1)<br>
-                        ✔ Step 3: ព្យាយាម Login ជា User B (tab 2 / ឬ browser ផ្សេង)<br>
-                        👉 ผล៖ User B នឹងឃើញ popup <b>“System Full”</b><br>
-                        <em>This proves the protection is working.</em>
-                    </p>
-
-                    <p>
-                        <strong>⚡ 3. Test Global Request Limit</strong><br>
-                        ✔ Step 1: Set <b>Requests / Minute = 10</b><br>
-                        ✔ Step 2: Refresh page quickly (press F5 repeatedly)<br>
-                        👉 UI នឹងបង្ហាញ <b>Too many requests</b><br>
-                        <em>Prevents overload from rapid API calls.</em>
-                    </p>
-
-                    <p>
-                        <strong>🛡️ 4. Test Abuse Protection</strong><br>
-                        ✔ Step 1: Set <b>Block After Attempts = 3</b><br>
-                        ✔ Step 2: ព្យាយាម Login ខុស 3 ដង<br>
-                        👉 System នឹងបង្ហាញ <b>Blocked</b> 30 minutes<br>
-                        <em>Stops brute-force attacks.</em>
-                    </p>
-
-                    <p>
-                        <strong>🧹 5. Test Idle Session Cleaner</strong><br>
-                        ✔ Step 1: Set <b>Timeout = 1 minute</b><br>
-                        ✔ Step 2: បោះឲ្យ Session នៅ idle 1 minute<br>
-                        ✔ Step 3: Click <b>Clean Idle Sessions</b><br>
-                        👉 Session ចាស់ៗ នឹងលុបចោល<br>
-                        <em>Frees memory and improves performance.</em>
-                    </p>
-
-                    <p style="margin-top: 14px; color:#888;">
-                        ✔ Features នេះធ្វើអោយប្រព័ន្ធមានស្ថេរភាព • stable • secure • professional.<br>
-                        ✔ Recommended for systems with many users.
-                    </p>
-
-                </a-card>
-            </a-col>
-
-        </a-row>
-
-
-    </AuthenticatedLayout>
+    </a-config-provider>
 </template>

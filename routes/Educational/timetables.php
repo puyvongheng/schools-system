@@ -1,7 +1,7 @@
 <?php
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Educational\timetable\{StudyShiftController,TimeSlotController,TimetableController};
+use App\Http\Controllers\Educational\timetable\{StudyShiftController, TimeSlotController, TimetableController};
 Route::resource('study-shifts', StudyShiftController::class)->middleware('permission:view_timetables');
 Route::resource('timeslots', TimeSlotController::class)->only(['index', 'store', 'update', 'destroy'])->middleware('permission:view_timetables');
 Route::get('/timetables/export/pdf', [TimetableController::class, 'pdf'])->name('timetables.pdf')->middleware('permission:view_timetables');

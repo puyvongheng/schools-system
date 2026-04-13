@@ -1,7 +1,7 @@
 <?php
 namespace App\Http\Controllers\Educational;
 use App\Http\Controllers\Controller;
-use App\Models\PaymentMethod;
+use App\Models\Payment\PaymentMethod;
 use Illuminate\Http\Request;
 class PaymentMethodController extends Controller
 {

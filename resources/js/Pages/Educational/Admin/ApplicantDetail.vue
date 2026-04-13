@@ -1,5 +1,7 @@
-    <script setup>
+<script setup>
         import { ref, computed, h } from 'vue'; // 'h' is used to render the Input inside Modal
+        import { useI18n } from 'vue-i18n';
+        const { t } = useI18n();
         import { router, Link } from '@inertiajs/vue3';
         import { Modal, message, Input } from 'ant-design-vue'; // Import Input for the text area
         import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
@@ -33,20 +35,20 @@
         // 3. Handle Status Update with Reason Input
         const handleUpdateStatus = (newStatus) => {
             let noteValue = ''; // Variable to hold the input text
-            let title = 'Confirm Action';
+            let title = t('confirm_action');
             let okType = 'primary';
             const requiresNote = ['rejected', 'pending'].includes(newStatus);
 
             // Configure Modal Text & Color
             if (newStatus === 'rejected') {
-                title = 'Reject Application';
+                title = t('reject_application');
                 okType = 'danger';
 
             } else if (newStatus === 'pending') {
-                title = 'Request Changes';
+                title = t('request_changes');
                 okType = 'default'; // Orange-ish usually handled by class, default is fine
             } else {
-                title = 'Verify Application';
+                title = t('verify_approve');
                 okType = 'primary';
             }
 
@@ -55,15 +57,15 @@
                 ? h('div', {}, [
                     h('p', { class: 'mb-3 text-gray-600' },
                         newStatus === 'rejected'
-                            ? 'Please provide a reason for rejecting this application:'
-                            : 'Please specify what information needs to be corrected:'),
+                            ? t('msg_reject_reason')
+                            : t('msg_pending_reason')),
                     h(Input.TextArea, {
                         rows: 3,
-                        placeholder: 'Enter reason or instructions here...',
+                        placeholder: t('ph_reason_placeholder'),
                         onChange: (e) => { noteValue = e.target.value; } // Capture input
                     })
                 ])
-                : `Are you sure you want to mark this applicant as ${newStatus}?`;
+                : t('confirm_delete'); // Or a generic confirm message
 
 
             // Show Modal
@@ -71,13 +73,13 @@
                 title: title,
                 icon: h(ExclamationCircleOutlined),
                 content: modalContent,
-                okText: 'Confirm',
+                okText: t('ok'),
                 okType: okType,
-                cancelText: 'Cancel',
+                cancelText: t('cancel'),
                 onOk() {
                     // Validation: Must have note if rejected/action_required
                     if (requiresNote && !noteValue.trim()) {
-                        message.error('Please provide a reason/note!');
+                        message.error(t('msg_provide_reason'));
                         return Promise.reject(); // Keep modal open
                     }
 
@@ -86,13 +88,11 @@
                         status: newStatus,
                         note: noteValue // Send the note
                     }, {
-                        onSuccess: () => message.success(`Status updated to ${newStatus}`),
-                        onError: () => message.error('Failed to update status')
+                        onSuccess: () => message.success(t('msg_status_updated')),
+                        onError: () => message.error(t('msg_status_failed'))
                     });
                 }
             });
-
-
         };
         const getImageUrl = (path) => {
             // ប្រសិនបើ path already starts with http / https, return directly
@@ -112,22 +112,22 @@
         const handleDeleteApplicant = () => {
 
             Modal.confirm({
-                title: 'Delete Rejected Applicant',
+                title: t('delete_applicant'),
                 icon: h(ExclamationCircleOutlined),
-                content: 'This action will permanently delete this applicant and all related data. This cannot be undone.',
-                okText: 'Delete',
+                content: t('delete_permanent_msg'),
+                okText: t('delete_permanent'),
                 okType: 'danger',
-                cancelText: 'Cancel',
+                cancelText: t('cancel'),
                 onOk() {
                     router.delete(
                         route('admin.applicants.destroy', props.applicant.id),
                         {
                             onSuccess: () => {
-                                message.success('Applicant deleted successfully');
+                                message.success(t('msg_delete_success'));
                                 router.visit(route('admin.applicants.index'));
                             },
                             onError: () => {
-                                message.error('Failed to delete applicant');
+                                message.error(t('msg_op_failed'));
                             }
                         }
                     );
@@ -157,7 +157,7 @@
                     <a-space direction="vertical" :size="4">
                         <a-space align="center" :size="12">
                             <a-typography-title :level="2" style="margin: 0">
-                                ពាក្យសុំចូលរៀនលម្អិត
+                                {{ $t('applicant_detail_title') }}
                             </a-typography-title>
 
                             <a-tag :color="statusColor">
@@ -166,7 +166,7 @@
                         </a-space>
 
                         <a-typography-text type="secondary">
-                            ព័ត៌មានលម្អិតអំពីការដាក់ពាក្យរបស់សិស្ស
+                            {{ $t('applicant_detail_subtitle') }}
                         </a-typography-text>
                     </a-space>
                 </a-space>
@@ -193,7 +193,7 @@
 
                         <a-alert v-if="applicant.note" type="warning"  class="mb-4">
                                 <template #message>
-                                    កំណត់ចំណាំពីអ្នកគ្រប់គ្រង
+                                    {{ $t('admin_note') }}
                                 </template>
 
                                 <template #description>
@@ -212,7 +212,7 @@
                                     <template #icon>
                                         <CheckCircleOutlined />
                                     </template>
-                                    Verify / Approve
+                                    {{ $t('verify_approve') }}
                                 </a-button>
 
                                 <a-button size="small"
@@ -221,21 +221,21 @@
                                     <template #icon>
                                         <ExclamationCircleOutlined />
                                     </template>
-                                    Request Changes
+                                    {{ $t('request_changes') }}
                                 </a-button>
 
                                 <a-button type="primary" danger ghost size="small" @click="handleUpdateStatus('rejected')">
                                     <template #icon>
                                         <CloseCircleOutlined />
                                     </template>
-                                    Reject Application
+                                    {{ $t('reject_application') }}
                                 </a-button>
                             <a-button v-if="applicant.status === 'rejected'" danger size="small"
                                 @click="handleDeleteApplicant">
                                 <template #icon>
                                     <CloseCircleOutlined />
                                 </template>
-                                Delete Applicant
+                                {{ $t('delete_applicant') }}
                             </a-button>
                                 </a-flex>
 
@@ -248,10 +248,10 @@
 
                     <a-col :xs="24" :lg="17">
                         <a-card :bordered="false" class="shadow-sm rounded-xl" :tab-list="[
-                            { key: 'personal', tab: 'ព័ត៌មានផ្ទាល់ខ្លួន' },
-                            { key: 'documents', tab: 'ឯកសារ' },
-                            { key: 'program', tab: 'កម្រិតការអប់រំ' },
-                            { key: 'payment', tab: 'កាបង់ប្រាក់' }
+                            { key: 'personal', tab: $t('personal_info') },
+                            { key: 'documents', tab: $t('student_documents') },
+                            { key: 'program', tab: $t('education_info') },
+                            { key: 'payment', tab: $t('payments') }
                         ]" :active-tab-key="activeTab" @tabChange="key => activeTab = key">
 
                     <div v-if="activeTab === 'personal'">
@@ -261,57 +261,57 @@
 
                                         <a-typography>
 
-                                            <p><b>លេខពាក្យសុំ :</b> <a-typography-text :copyable="{ tooltip: true }">                                                    {{ applicant.app_no || '................' }}
+                                            <p><b>{{ $t('app_no') }} :</b> <a-typography-text :copyable="{ tooltip: true }">                                                    {{ applicant.app_no || '................' }}
                                         </a-typography-text></p>
 
-                                        <p><b>ឈ្មោះជាខ្មែរ :</b> <a-typography-text >                                                 
+                                        <p><b>{{ $t('name_kh') }} :</b> <a-typography-text >                                                 
                                             {{ applicant.first_name || '................' }} {{ applicant.last_name || '................' }}
                                         </a-typography-text></p>
 
-                                        <p><b>ឈ្មោះជាអង់គ្លេស :</b> <a-typography-text >        
+                                        <p><b>{{ $t('name_en') }} :</b> <a-typography-text >        
                                             {{ applicant.first_name_en || '................' }} {{ applicant.last_name_en || '................' }}
                                         </a-typography-text></p>
 
-                                        <p><b>ភេទ :</b> <a-typography-text >       
+                                        <p><b>{{ $t('gender') }} :</b> <a-typography-text >       
                                             {{ applicant.gender || '................' }}
                                         </a-typography-text></p>
 
-                                        <p><b>ថ្ងៃខែឆ្នាំកំណើត :</b> <a-typography-text >       
+                                        <p><b>{{ $t('dob') }} :</b> <a-typography-text >       
                                             
                                             {{ applicant.dob || '................' }}
                                         </a-typography-text></p>
 
-                                        <p><b>មុខរបរ :</b> <a-typography-text >         {{ applicant.occupation || '................' }}
+                                        <p><b>{{ $t('occupation') }} :</b> <a-typography-text >         {{ applicant.occupation || '................' }}
                                         </a-typography-text></p>
-                                        <p><b>ទូរសព្ទ :</b> <a-typography-text :copyable="{ tooltip: true }">         {{ applicant.phone || '................' }}
+                                        <p><b>{{ $t('phone') }} :</b> <a-typography-text :copyable="{ tooltip: true }">         {{ applicant.phone || '................' }}
                                         </a-typography-text></p>
-                                        <p><b>អ៊ីមែល :</b> <a-typography-text >                                       {{ applicant.user?.email || applicant.email || '................' }}
+                                        <p><b>{{ $t('email') }} :</b> <a-typography-text >                                       {{ applicant.user?.email || applicant.email || '................' }}
 
                                         </a-typography-text></p>
 
-                                        <p><b>វិទ្យាល័យដែលបានបញ្ចប់ :</b> <a-typography-text >                                               {{ applicant.details?.high_school_name || '................' }}
+                                        <p><b>{{ $t('high_school_finished') }} :</b> <a-typography-text >                                               {{ applicant.details?.high_school_name || '................' }}
 
                                         </a-typography-text></p>
 
-                                        <p><b>ឆ្នាំប្រឡងបាក់ឌុប :</b> <a-typography-text >        
+                                        <p><b>{{ $t('high_school_year') }} :</b> <a-typography-text >        
                                             {{ applicant.details?.high_school_year || '................' }}
                                         </a-typography-text></p>
 
-                                        <p><b>និទ្ទេសបាក់ឌុប :</b> <a-typography-text >         
+                                        <p><b>{{ $t('high_school_grade') }} :</b> <a-typography-text >         
                                             {{ applicant.details?.diploma_grade || '................' }}
                                         </a-typography-text></p>
 
 
 
                                         <a-typography>  
-                                            <p><b>ទីលំនៅបច្ចុប្បន្ន :</b> <a-typography-text >                              
+                                            <p><b>{{ $t('current_address') }} :</b> <a-typography-text >                              
                         {{ applicant.details?.current_address_detail || '................' }}
                                             </a-typography-text></p>
                                         </a-typography>
 
 
                                         <a-typography>  
-                                            <p><b>ទីកន្លែងកំណើត :</b> <a-typography-text >                              
+                                            <p><b>{{ $t('place_of_birth') }} :</b> <a-typography-text >                              
                 {{ applicant.details?.pob_address_detail || '................' }}
                                             </a-typography-text></p>
                                         </a-typography>
@@ -332,26 +332,26 @@
                                         <a-row>
                                             <a-col :xs="24" :lg="12">
                                                      
-      <a-card bordered size="small" title="ឪពុក">
+      <a-card bordered size="small" :title="$t('father')">
                                         
 
                                                                                     
                                     <a-typography>  
-                                        <p><b>ឈ្មោះឪពុក :</b> <a-typography-text >                              
+                                        <p><b>{{ $t('father_name') }} :</b> <a-typography-text >                              
                                         {{ applicant.details?.father_first_name || '................' }}
                                         {{ applicant.details?.father_last_name || '................' }}
-                                        <p><b>អាសយដ្ឋាន :</b> <a-typography-text >                              
+                                        <p><b>{{ $t('address') }} :</b> <a-typography-text >                              
                                         {{ applicant.details?.address || '................' }}
                                         </a-typography-text></p>
-                                        <p><b>ទូរសព្ទ :</b> <a-typography-text >                              
+                                        <p><b>{{ $t('phone') }} :</b> <a-typography-text >                              
                                         {{ applicant.details?.phone || '................' }}
                                         </a-typography-text></p>
-                                        <p><b>អ៊ីមែល :</b> <a-typography-text >                              
+                                        <p><b>{{ $t('email') }} :</b> <a-typography-text >                              
                                         {{ applicant.details?.email || '................' }}
                                         </a-typography-text></p>
                                             
                                         </a-typography-text></p>
-                                        <p><b>ឪពុកធ្វើការនៅ :</b> <a-typography-text >                              
+                                        <p><b>{{ $t('father_workplace') }} :</b> <a-typography-text >                              
                                         {{ applicant.details?.father_workplace || '................' }}
                                         </a-typography-text></p>
 
@@ -367,26 +367,26 @@
                                             <a-col :xs="24" :lg="12">
 
                                                 
-      <a-card bordered size="small" title="ម្តាយ">
+      <a-card bordered size="small" :title="$t('mother')">
 
 
                                         <a-typography>  
                                 
 
-                                        <p><b>ឈ្មោះម្ដាយ :</b> <a-typography-text >                              
+                                        <p><b>{{ $t('mother_name') }} :</b> <a-typography-text >                              
                                         {{ applicant.details?.mother_name || '................' }}
                                         {{ applicant.details?.mother_last_name || '................' }}
                                         </a-typography-text></p>
-                                        <p><b>ម្ដាយធ្វើការនៅ :</b> <a-typography-text >                              
+                                        <p><b>{{ $t('mother_workplace') }} :</b> <a-typography-text >                              
                                         {{ applicant.details?.mother_workplace || '................' }}
                                         </a-typography-text></p>
-                                        <p><b>អាសយដ្ឋាន :</b> <a-typography-text >                              
+                                        <p><b>{{ $t('address') }} :</b> <a-typography-text >                              
                                         {{ applicant.details?.address || '................' }}
                                         </a-typography-text></p>
-                                        <p><b>ទូរសព្ទ :</b> <a-typography-text >                              
+                                        <p><b>{{ $t('phone') }} :</b> <a-typography-text >                              
                                         {{ applicant.details?.phone || '................' }}
                                         </a-typography-text></p>
-                                        <p><b>អ៊ីមែល :</b> <a-typography-text >                              
+                                        <p><b>{{ $t('email') }} :</b> <a-typography-text >                              
                                         {{ applicant.details?.email || '................' }}
                                         </a-typography-text></p>
                                 
@@ -425,25 +425,25 @@
                             <a-row :gutter="[16, 16]">
                                 <!-- High School Diploma -->
                                 <a-col :xs="24" :md="12">
-                                    <a-card size="small" title="សញ្ញាបត្របាក់ឌុប" class="text-center">
+                                    <a-card size="small" :title="$t('high_school_diploma')" class="text-center">
                                         <template v-if="applicant.details?.high_school_diploma_image">
                                             <a-image :src="getImageUrl(applicant.details.high_school_diploma_image)"
                                                 style="max-height: 200px; object-fit: contain;" />
                                         </template>
 
-                                        <a-empty v-else description="មិនមានឯកសារ" />
+                                        <a-empty v-else :description="$t('no_document')" />
                                     </a-card>
                                 </a-col>
 
                                 <!-- Identity Card -->
                                 <a-col :xs="24" :md="12">
-                                    <a-card size="small" title="អត្តសញ្ញាណប័ណ្ណ" class="text-center">
+                                    <a-card size="small" :title="$t('id_card')" class="text-center">
                                         <template v-if="applicant.details?.identity_card_photo">
                                             <a-image :src="getImageUrl(applicant.details.identity_card_photo)"
                                                 style="max-height: 200px; object-fit: contain;" />
                                         </template>
 
-                                        <a-empty v-else description="មិនមានឯកសារ" />
+                                        <a-empty v-else :description="$t('no_document')" />
                                     </a-card>
                                 </a-col>
                             </a-row>
@@ -456,7 +456,7 @@
                                     <!-- Shift -->
                                     <a-col :xs="24">
                                         <a-typography-text type="secondary">
-                                            វេនសិក្សា
+                                            {{ $t('shift') }}
                                         </a-typography-text>
                                         <br />
                                         <a-typography-text strong>
@@ -467,11 +467,11 @@
                                     <!-- Major & Degree -->
                                     <a-col :xs="24">
                                         <a-typography-text type="secondary">
-                                            ជំនាញ និងកម្រិតសិក្សា
+                                            {{ $t('major_and_degree') }}
                                         </a-typography-text>
                                         <br />
                                         <a-typography-text>
-                                            {{ applicant?.major_degree_level?.major?.name || 'មិនមានព័ត៌មាន' }}
+                                            {{ applicant?.major_degree_level?.major?.name || $t('no_information') }}
                                             <span v-if="applicant?.major_degree_level?.degree_level?.name">
                                                 —
                                                 {{ applicant.major_degree_level.degree_level.name }}

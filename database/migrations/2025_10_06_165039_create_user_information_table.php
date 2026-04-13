@@ -3,7 +3,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\DB;
-return new class extends Migration{
+return new class extends Migration {
     public function up(): void
     {
 
@@ -15,15 +15,17 @@ return new class extends Migration{
             $table->string('latin_last_name')->nullable()->comment('នាម ឡាតាំង');
             $table->enum('gender', ['male', 'female', 'other'])->nullable()->comment('ភេទ');
             $table->date('dob')->nullable()->comment('ថ្ងៃ ខែ ឆ្នាំកំណើត');
-            $table->string('profession')->nullable()->comment('មុខរបរ'); 
-            $table->string('phone')->nullable()->comment('ទូរស័ព្ទ');      
-            $table->string('avatar')->nullable()->comment('ប្រវត្តិរូប'); 
-            $table->string('cover')->nullable()->comment('រូបភាពគម្រប'); 
+            $table->string('profession')->nullable()->comment('មុខរបរ');
+            $table->string('phone')->nullable()->comment('ទូរស័ព្ទ');
+            $table->string('avatar')->nullable()->comment('ប្រវត្តិរូប');
+            $table->string('cover')->nullable()->comment('រូបភាពគម្រប');
             $table->foreignId('mom_user_information_id')->nullable()->constrained('user_information')->nullOnDelete();
-            $table->foreignId('dad_user_information_id') ->nullable()->constrained('user_information')->nullOnDelete();
+            $table->foreignId('dad_user_information_id')->nullable()->constrained('user_information')->nullOnDelete();
             $table->foreignId('birth_address_id')->nullable()->constrained('addresses')->nullOnDelete()->comment('អាសយដ្ឋានកំណើត');
             $table->foreignId('current_address_id')->nullable()->constrained('addresses')->nullOnDelete()->comment('អាសយដ្ឋានបច្ចុប្បន្ន');
             $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete()->after('id')->comment('អត្តសញ្ញាណអ្នកប្រើប្រាស់');
+            $table->unique('user_id');
+
             $table->timestamps();
         });
         Schema::create('academic_years', function (Blueprint $table) {
@@ -75,8 +77,8 @@ return new class extends Migration{
         });
         Schema::create('major_degree_levels', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('major_id')->constrained('majors')->onDelete('cascade')->comment('ជំនាញសិក្សា')    ;
-            $table->foreignId('degree_level_id')->constrained('degree_levels')->onDelete('cascade') ->comment('សញ្ញាបត្រ');
+            $table->foreignId('major_id')->constrained('majors')->onDelete('cascade')->comment('ជំនាញសិក្សា');
+            $table->foreignId('degree_level_id')->constrained('degree_levels')->onDelete('cascade')->comment('សញ្ញាបត្រ');
             $table->decimal('tuition_fee', 12, 2)->default(0)->comment('តម្លៃសិក្សា សម្រាប់សញ្ញាបត្រនេះ');
             $table->integer('duration_years')->nullable()->comment('រយៈពេលសិក្សា (ប្តូរបានតាមសញ្ញាបត្រ)');
             $table->boolean('is_active')->default(true)->comment('សកម្ម ឬមិនប្រើទៀត');
@@ -84,19 +86,19 @@ return new class extends Migration{
         });
         Schema::create('subjects', function (Blueprint $table) {
             $table->id();
-            $table->string('code')->nullable(); 
+            $table->string('code')->nullable();
             $table->string('name')->comment('"Math", "Physics"');
             $table->foreignId('major_id')->nullable()->constrained('majors')->nullOnDelete();
             $table->integer('credit')->default(3)->comment('ចំនួនគ្រឿងវិស្ស័យ (credits)');
             $table->decimal('tuition_per_credit', 8, 2)->default(0)->comment('តម្លៃសិក្សា ក្នុងមួយគ្រឿងវិស្ស័យ');
             $table->timestamps();
         });
-     
+
     }
 
     public function down(): void
     {
-        Schema::disableForeignKeyConstraints(); 
+        Schema::disableForeignKeyConstraints();
         Schema::dropIfExists('subjects');
         Schema::dropIfExists('major_pricings');
         Schema::dropIfExists('major_degree_levels');
@@ -107,7 +109,7 @@ return new class extends Migration{
         Schema::dropIfExists('semesters');
         Schema::dropIfExists('academic_years');
         Schema::dropIfExists('user_information');
-        Schema::enableForeignKeyConstraints(); 
+        Schema::enableForeignKeyConstraints();
 
     }
 };

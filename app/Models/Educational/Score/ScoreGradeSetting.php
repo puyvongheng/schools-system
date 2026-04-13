@@ -4,10 +4,24 @@ namespace App\Models\Educational\Score;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use App\Models\Educational\AcademicYear;
+use App\Models\Educational\Calendar\AcademicYear;
+
+use Spatie\Activitylog\Traits\LogsActivity;
+use Spatie\Activitylog\LogOptions;
 
 class ScoreGradeSetting extends Model
 {
+    use LogsActivity;
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly(['grade', 'min_score', 'max_score', 'grade_point', 'is_passing', 'academic_year_id'])
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs()
+            ->useLogName('grade_setting')
+            ->setDescriptionForEvent(fn(string $eventName) => "Grade Setting \"{$this->grade}\" was {$eventName}.");
+    }
     use HasFactory;
 
     protected $table = 'score_grade_settings';

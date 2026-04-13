@@ -1,5 +1,5 @@
 <template>
-    <AuthenticatedLayout :header-title="`គ្រប់គ្រងជាន់នៃអគារ៖ ${building.name}`">
+    <AuthenticatedLayout :header-title="t('manage_floors_of', { name: building.name })">
 
         <!-- Breadcrumb -->
         <a-breadcrumb class="mb-3">
@@ -11,37 +11,37 @@
             <a-breadcrumb-item>Educational</a-breadcrumb-item>
             <a-breadcrumb-item>
                 <a @click="router.visit('/educational/room-management/buildings')" style="cursor: pointer;">
-                    Room Management
+                    {{ t('room_management') }}
                 </a>
             </a-breadcrumb-item>
             <a-breadcrumb-item>
                 <a @click="router.visit('/educational/room-management/buildings')" style="cursor: pointer;">
-                    Buildings
+                    {{ t('buildings') }}
                 </a>
             </a-breadcrumb-item>
             <a-breadcrumb-item>{{ building.name }}</a-breadcrumb-item>
-            <a-breadcrumb-item>Floors</a-breadcrumb-item>
+            <a-breadcrumb-item>{{ t('floors') }}</a-breadcrumb-item>
         </a-breadcrumb>
 
         <!-- Page Header -->
         <a-page-header style="padding: 0 0 16px 0; border-bottom: 1px solid #f0f0f0;" class="mb-4">
             <template #title>
-                <span class="font-moul" style="font-size: 20px; color: #1e3a8a;">បញ្ជីជាន់ (Floor List)</span>
+                <span class="font-moul" style="font-size: 20px; color: #1e3a8a;">{{ t('floor_list') }}</span>
             </template>
             <template #subTitle>
                 <span style="color: #64748b;">
-                    អគារ៖ <strong>{{ building.name }}</strong> | លេខសម្គាល់៖ #{{ building.id }}
+                    {{ t('building') }}៖ <strong>{{ building.name }}</strong> | {{ t('id') }}៖ #{{ building.id }}
                 </span>
             </template>
             <template #extra>
                 <a-space>
                     <a-button @click="() => router.visit('/educational/room-management/buildings')">
                         <template #icon><ArrowLeftOutlined /></template>
-                        ត្រឡប់ក្រោយ
+                        {{ t('back') }}
                     </a-button>
                     <a-button type="primary" @click="openCreate">
                         <template #icon><PlusOutlined /></template>
-                        បន្ថែមជាន់ថ្មី
+                        {{ t('add_floor') }}
                     </a-button>
                 </a-space>
             </template>
@@ -111,7 +111,7 @@
                     <!-- Actions -->
               <template v-else-if="column.key === 'actions'">
     <a-space wrap size="small">
-        <a-tooltip title="គ្រប់គ្រងបន្ទប់" color="blue">
+        <a-tooltip :title="t('manage_rooms')" color="blue">
             <a-button 
                 type="primary" 
                 size="small" 
@@ -119,11 +119,11 @@
                 class="flex items-center justify-center"
             >
                 <template #icon><AppstoreOutlined /></template>
-                <span class="ml-1 text-[11px] hidden sm:inline">បន្ទប់</span>
+                <span class="ml-1 text-[11px] hidden sm:inline">{{ t('manage_rooms_btn') }}</span>
             </a-button>
         </a-tooltip>
 
-        <a-tooltip title="កែសម្រួល" color="orange">
+        <a-tooltip :title="t('edit')" color="orange">
             <a-button 
                 size="small" 
                 @click="openEdit(record)"
@@ -134,13 +134,13 @@
         </a-tooltip>
 
         <a-popconfirm
-            title="តើអ្នកពិតជាចង់លុបជាន់នេះមែនទេ?"
-            ok-text="លុបចេញ"
+            :title="t('msg_confirm_delete_floor')"
+            :ok-text="t('delete')"
             ok-type="danger"
-            cancel-text="បោះបង់"
+            :cancel-text="t('cancel')"
             @confirm="destroy(record.id)"
         >
-            <a-tooltip title="លុបចោល" color="red">
+            <a-tooltip :title="t('delete')" color="red">
                 <a-button type="primary" danger size="small" class="flex items-center justify-center">
                     <template #icon><DeleteOutlined /></template>
                 </a-button>
@@ -150,15 +150,14 @@
 </template>
                 </template>
 
-                <!-- Empty State -->
                 <template #emptyText>
-                    <a-empty description="មិនទាន់មានជាន់នៅឡើយទេ">
+                    <a-empty :description="t('no_floors_yet')">
                         <template #image>
                             <BuildOutlined style="font-size: 64px; color: #cbd5e1;" />
                         </template>
                         <a-button type="primary" @click="openCreate">
                             <template #icon><PlusOutlined /></template>
-                            បង្កើតជាន់ដំបូង
+                            {{ t('create_first_floor') }}
                         </a-button>
                     </a-empty>
                 </template>
@@ -167,25 +166,25 @@
         <!-- Create / Edit Modal -->
         <a-modal
             v-model:open="modalOpen"
-            :title="isEdit ? 'កែសម្រួលជាន់' : 'បន្ថែមជាន់ថ្មី'"
-            ok-text="រក្សាទុក"
-            cancel-text="បោះបង់"
+            :title="isEdit ? t('edit_floor') : t('add_floor')"
+            :ok-text="t('save')"
+            :cancel-text="t('cancel')"
             :confirm-loading="form.processing"
             @ok="submit"
         >
             <a-form layout="vertical" class="mt-3">
                 <a-row :gutter="16">
                     <a-col :span="16">
-                        <a-form-item label="ឈ្មោះជាន់ (Floor Name)" required>
+                        <a-form-item :label="t('floor_name_label')" required>
                             <a-input
                                 v-model:value="form.name"
-                                placeholder="ឧទាហរណ៍៖ ជាន់ទី ១"
+                                :placeholder="t('ph_floor_name')"
                                 allow-clear
                             />
                         </a-form-item>
                     </a-col>
                     <a-col :span="8">
-                        <a-form-item label="លេខជាន់ (Floor #)" required>
+                        <a-form-item :label="t('floor_number_label')" required>
                             <a-input-number
                                 v-model:value="form.floor_number"
                                 style="width: 100%;"
@@ -198,7 +197,7 @@
 
                 <a-row :gutter="16">
                     <a-col :span="12">
-                        <a-form-item label="ទទឹងក្រឡា (Grid Width)" required>
+                        <a-form-item :label="t('grid_width_label')" required>
                             <a-input-number
                                 v-model:value="form.width"
                                 :min="2"
@@ -208,7 +207,7 @@
                         </a-form-item>
                     </a-col>
                     <a-col :span="12">
-                        <a-form-item label="កម្ពស់ក្រឡា (Grid Height)" required>
+                        <a-form-item :label="t('grid_height_label')" required>
                             <a-input-number
                                 v-model:value="form.height"
                                 :min="2"
@@ -219,11 +218,11 @@
                     </a-col>
                 </a-row>
 
-                <a-form-item label="ការពិពណ៌នា (Description)">
+                <a-form-item :label="t('description')">
                     <a-textarea
                         v-model:value="form.description"
                         :rows="3"
-                        placeholder="ព័ត៌មានបន្ថែម..."
+                        :placeholder="t('ph_floor_desc')"
                         show-count
                         :maxlength="500"
                     />
@@ -239,6 +238,7 @@ import { ref, computed } from 'vue'
 import { useForm, router } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import { message } from 'ant-design-vue'
+import { useI18n } from 'vue-i18n'
 import {
     PlusOutlined,
     HomeOutlined,
@@ -255,6 +255,8 @@ const props = defineProps({
     floors: Array
 })
 
+const { t } = useI18n()
+
 // Sorted: highest floor number first
 const sortedFloors = computed(() => [...props.floors].sort((a, b) => b.floor_number - a.floor_number))
 
@@ -266,42 +268,41 @@ const maxGrid    = computed(() => {
 })
 
 // Table columns
-const columns = [
+const columns = computed(() => [
     {
-        title: 'ឈ្មោះជាន់',
+        title: t('floor_name_label'),
         key: 'name',
         dataIndex: 'name',
         sorter: (a, b) => a.name.localeCompare(b.name),
     },
     {
-        title: 'លេខជាន់',
+        title: t('floor_number_label'),
         key: 'floor_number',
         dataIndex: 'floor_number',
         sorter: (a, b) => a.floor_number - b.floor_number,
         defaultSortOrder: 'descend',
     },
     {
-        title: 'ទំហំក្រឡា (Grid)',
+        title: t('grid') + ' (Grid)',
         key: 'grid',
     },
     {
-        title: 'ចំនួនបន្ទប់',
+        title: t('rooms_desc'),
         key: 'rooms_count',
         dataIndex: 'rooms_count',
         sorter: (a, b) => (a.rooms_count || 0) - (b.rooms_count || 0),
     },
     {
-        title: 'ការពិពណ៌នា',
+        title: t('description'),
         key: 'description',
         dataIndex: 'description',
     },
     {
-        title: 'សកម្មភាព',
+        title: t('actions'),
         key: 'actions',
         align: 'center',
-   
     },
-]
+])
 
 // Modal state
 const modalOpen = ref(false)
@@ -341,14 +342,14 @@ const submit = () => {
         form.put(`/educational/room-management/floors/${editingId.value}`, {
             onSuccess: () => {
                 modalOpen.value = false
-                message.success('បានកែសម្រួលដោយជោគជ័យ')
+                message.success(t('msg_floor_updated'))
             }
         })
     } else {
         form.post(`/educational/room-management/floors`, {
             onSuccess: () => {
                 modalOpen.value = false
-                message.success('បានបន្ថែមជាន់ថ្មីដោយជោគជ័យ')
+                message.success(t('msg_floor_added'))
             }
         })
     }
@@ -356,7 +357,7 @@ const submit = () => {
 
 const destroy = (id) => {
     router.delete(`/educational/room-management/floors/${id}`, {
-        onSuccess: () => message.success('បានលុបជាន់រួចរាល់')
+        onSuccess: () => message.success(t('msg_floor_deleted'))
     })
 }
 

@@ -7,10 +7,18 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue';
 import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
 import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
+import {
+    HistoryOutlined,
+    PlusCircleOutlined,
+    EditOutlined,
+    DeleteOutlined,
+    SwapOutlined,
+} from '@ant-design/icons-vue';
 import dayjs from 'dayjs';
 
 const props = defineProps({
-    studyShifts: Array
+    studyShifts: Array,
+    activities: { type: Array, default: () => [] },
 });
 
 const { t } = useI18n();
@@ -18,6 +26,7 @@ const { t } = useI18n();
 // Modals state
 const isCreateModal = ref(false);
 const isEditModal = ref(false);
+const activityDrawer = ref(false);
 
 const form = useForm({
     id: null,
@@ -34,7 +43,7 @@ const columns = computed(() => [
     { title: t('start_time'), dataIndex: 'start_time', key: 'start_time' },
     { title: t('end_time'), dataIndex: 'end_time', key: 'end_time' },
     { title: t('weekend'), dataIndex: 'is_weekend', key: 'is_weekend' },
-    { title: t('actions'), key: 'actions', width: 150, align: 'center' }
+    { title: t('actions'), key: 'actions', align: 'center' }
 ]);
 
 const openCreate = () => {
@@ -91,13 +100,51 @@ const deleteShift = (id) => {
         onError: () => message.error(t('msg_shift_delete_failed'))
     });
 };
+
+// ── Activity Log helpers ───────────────────────────────────
+const timelineColor = (event) => {
+    const map = { created: 'green', updated: 'blue', deleted: 'red' }
+    return map[event] ?? 'gray'
+}
+
+const eventIcon = (event) => {
+    const map = {
+        created: PlusCircleOutlined,
+        updated: EditOutlined,
+        deleted: DeleteOutlined,
+    }
+    return map[event] ?? SwapOutlined
+}
+
+const eventTagClass = (event) => {
+    const map = {
+        created: 'activity-tag-created',
+        updated: 'activity-tag-updated',
+        deleted: 'activity-tag-deleted',
+    }
+    return map[event] ?? 'activity-tag-default'
+}
 </script>
+
+<style scoped>
+.activity-tag-created  { background: #f6ffed; color: #52c41a; border-color: #b7eb8f; }
+.activity-tag-updated  { background: #e6f4ff; color: #1677ff; border-color: #91caff; }
+.activity-tag-deleted  { background: #fff2f0; color: #ff4d4f; border-color: #ffccc7; }
+.activity-tag-default  { background: #f5f5f5; color: #595959; border-color: #d9d9d9; }
+</style>
 
 <template>
     <AuthenticatedLayout :header-title="t('study_shifts')">
-                         <BtnCreate @click="openCreate" />
-
-            <br>
+        <a-space class="mb-4">
+            <BtnCreate @click="openCreate" />
+            
+            <a-tooltip :title="t('activity_log')">
+                <a-button type="default" @click="activityDrawer = true">
+                    <template #icon><HistoryOutlined /></template>
+                    {{ t('activity') }}
+                </a-button>
+            </a-tooltip>
+        </a-space>
 
           <a-table :dataSource="studyShifts" :columns="columns" rowKey="id" :pagination="false" bordered
             :scroll="{ x: 'max-content' }">
@@ -170,5 +217,56 @@ const deleteShift = (id) => {
                 </a-form-item>
             </a-form>
         </a-modal>
+
+        <!-- ACTIVITY LOG DRAWER -->
+        <a-drawer
+            :title="t('activity_log')"
+            placement="right"
+            width="min(100vw, 600px)"
+            v-model:open="activityDrawer"
+        >
+            <a-empty v-if="!activities || activities.length === 0" :description="t('no_activity')" />
+
+            <a-timeline v-else>
+                <a-timeline-item
+                    v-for="act in activities"
+                    :key="act.id"
+                    :color="timelineColor(act.event)"
+                >
+                    <template #dot>
+                        <component :is="eventIcon(act.event)" style="font-size: 14px;" />
+                    </template>
+
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                        <div>
+                            <a-tag :class="eventTagClass(act.event)" style="border-radius:4px; margin-bottom:4px; text-transform:capitalize;">
+                                {{ act.event || 'action' }}
+                            </a-tag>
+                            <p style="margin:0; font-size:13px;">{{ act.description }}</p>
+                            <p style="margin:2px 0 0; font-size:11px; color:#8c8c8c;">
+                                {{ t('by') }} <strong>{{ act.causer_name }}</strong>
+                            </p>
+
+                            <!-- Changed properties -->
+                            <div v-if="act.properties?.attributes || act.properties?.old" style="margin-top:6px;">
+                                <a-descriptions size="small" bordered :column="1" style="font-size:11px;">
+                                    <a-descriptions-item
+                                        v-for="(val, key) in act.properties?.attributes"
+                                        :key="key"
+                                        :label="key"
+                                    >
+                                        <span style="color:#ff4d4f; text-decoration:line-through; margin-right:4px;">
+                                            {{ act.properties?.old?.[key] ?? '—' }}
+                                        </span>
+                                        <span style="color:#52c41a;">{{ val }}</span>
+                                    </a-descriptions-item>
+                                </a-descriptions>
+                            </div>
+                        </div>
+                        <span style="font-size:11px; color:#8c8c8c; white-space:nowrap; margin-left:8px;">{{ act.created_at }}</span>
+                    </div>
+                </a-timeline-item>
+            </a-timeline>
+        </a-drawer>
     </AuthenticatedLayout>
 </template>

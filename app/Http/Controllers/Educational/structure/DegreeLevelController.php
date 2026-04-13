@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Educational\Structure;
 
 use App\Http\Controllers\Controller;
-use App\Models\Educational\DegreeLevel;
+use App\Models\Educational\Structure\DegreeLevel;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -16,7 +16,7 @@ class DegreeLevelController extends Controller
     {
         $levels = DegreeLevel::orderBy('id', 'asc')->get();
         return Inertia::render(
-            'Educational/DegreeLevel/Index',
+            'Educational/Structure/DegreeLevel/Index',
             [
                 'levels' => $levels,
             ]

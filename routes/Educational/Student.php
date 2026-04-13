@@ -3,8 +3,22 @@ use Inertia\Inertia;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Educational\Student\{StudentRegistrationController,StudentController,StudentEnrollmentController,StudentEducationController,StudentDocumentController,StudentExplorerController};
 Route::get('/students/register/{id}', [StudentRegistrationController::class, 'show']);
+Route::post('/educational/student-registration', [StudentRegistrationController::class, 'createFinancialRegistration']);
+Route::post('/educational/student-payment', [StudentRegistrationController::class, 'createFinancialPayment']);
+Route::get('/educational/tuition-fees/lookup', [StudentRegistrationController::class, 'lookupTuitionFee']);
+Route::get('/educational/registrations', [StudentRegistrationController::class, 'viewRegistrations'])->name('educational.registrations.index');
+Route::get('/educational/api/registrations', [StudentRegistrationController::class, 'getRegistrationsJson']);
+Route::put('/educational/api/registrations/{id}', [StudentRegistrationController::class, 'updateRegistration']);
+Route::delete('/educational/api/registrations/{id}', [StudentRegistrationController::class, 'deleteRegistration']);
+Route::post('/educational/api/payments/{id}', [StudentRegistrationController::class, 'updatePayment']);
+Route::post('/educational/api/enroll-student', [StudentRegistrationController::class, 'enrollStudent']);
+Route::post('/educational/api/bulk-enroll', [StudentRegistrationController::class, 'bulkEnrollStudents']);
+Route::post('/educational/api/bulk-register', [StudentRegistrationController::class, 'bulkRegisterStudents']);
+Route::delete('/educational/api/enrollments/{id}', [StudentRegistrationController::class, 'removeEnrollment']);
+Route::get('/educational/api/classes/available', [StudentRegistrationController::class, 'getAvailableClasses']);
+
 Route::middleware(['auth'])->group(function () {
-    Route::get('/my_register', fn() => Inertia::render('Educational/Home_studen'))->name('student.home');
+    Route::get('/my_register', [StudentController::class, 'studentHome'])->name('student.home');
 });
 
 Route::get('/img/avatar/{filename}', [StudentController::class, 'avatar'])->name('image.avatar');
@@ -13,6 +27,7 @@ Route::get('/students/{id}/profile-pdf',  [StudentController::class, 'studentPro
 Route::get('/students/export/pdf', [StudentController::class, 'pdf'])->middleware('permission:view_student');
 Route::get('/students/export/xls', [StudentController::class, 'xls'])->middleware('permission:view_student');
 Route::get('/students/export/cards_pdf', [StudentController::class, 'cards_pdf'])->middleware('permission:view_student');
+Route::get('/students/search-by-code', [StudentController::class, 'searchByCode'])->middleware('permission:view_student');
 Route::get('/students/create', [StudentController::class, 'create'])->name('students.create')->middleware('permission:create_student');
 Route::get('/students/{student}/edit', [StudentController::class, 'edit'])->name('students.edit')->middleware('permission:edit_student');
 Route::resource('students', StudentController::class)->middleware('permission:view_student');

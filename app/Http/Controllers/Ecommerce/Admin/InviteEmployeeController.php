@@ -34,9 +34,9 @@ class InviteEmployeeController extends Controller
         $hasAccess =
             $user->shops()->where('id', $shopId)->exists() ||
             Employee::where('user_id', $user->id)
-            ->where('shop_id', $shopId)
-            ->whereIn('role', ['owner', 'manager'])
-            ->exists();
+                ->where('shop_id', $shopId)
+                ->whereIn('role', ['owner', 'manager'])
+                ->exists();
 
         if (!$hasAccess) {
             return response()->json(['error' => 'អ្នកមិនមានសិទ្ធិអញ្ជើញបុគ្គលិកទេ'], 403);

@@ -1,827 +1,512 @@
 <script setup>
-  import { ref, watch, computed } from 'vue'
-  import CanPermission from '@/Pages/Permissions/CanPermission.vue'
-  import { Link } from "@inertiajs/vue3";
-  import { 
-    UserOutlined, 
-    LockOutlined, 
-    TeamOutlined, 
-    DashboardOutlined,
-    ShopOutlined,
-    BookOutlined,
-    BankOutlined,
-    CalendarOutlined,
-    TrophyOutlined,
-    HomeOutlined,
-    AppstoreOutlined,
-    BoxPlotOutlined,
-    SoundOutlined,
-    CreditCardOutlined,
-    MessageOutlined,
-    PictureOutlined,
-    SettingOutlined,
-    BgColorsOutlined
-  } from '@ant-design/icons-vue'
+import { ref, watch, computed } from 'vue'
+import { Link, usePage } from "@inertiajs/vue3";
+import * as Icons from '@ant-design/icons-vue'
+import { useI18n } from 'vue-i18n'
+import { usePermission } from '@/Pages/Permissions/usePermission'
 
-  import { useI18n } from 'vue-i18n'
-  const { t } = useI18n()
-  const collapsed = ref(false) 
-  const openKeys = ref(JSON.parse(localStorage.getItem("openKeys")) || [])
-  
-  // Watch openKeys to persist state
-  watch(openKeys, (val) => {
-    localStorage.setItem("openKeys", JSON.stringify(val))
-  }, { deep: true })
+const { t } = useI18n()
+const page = usePage()
+const { hasPermission, hasRole } = usePermission()
 
-  // Use usePage to get reactive url for selectedKeys
-  import { usePage } from '@inertiajs/vue3'
-  const page = usePage()
-  
-  // Selected keys should match the current URL path
-  const selectedKeys = ref([])
-  
-  // Sync selected keys with URL
-  watch(
-    () => page.url,
-    (url) => {
-      // Get path without query params
-      const path = url.split('?')[0]
-      selectedKeys.value = [path]
-      
-      // Optional: Auto-expand submenus if they contain the active path
-      // rootSubmenuKeys should be defined or we can infer them
-    },
-    { immediate: true }
-  )
+const props = defineProps({
+  collapsed: { type: Boolean, default: false }
+})
 
-  const handleOpenChange = (keys) => {
-    openKeys.value = keys;
+const openKeys = ref(JSON.parse(localStorage.getItem("openKeys")) || [])
+const selectedKeys = ref([])
+const pinnedKeys = ref(JSON.parse(localStorage.getItem("pinnedKeys")) || [])
+
+// Sync selected keys with URL
+watch(() => page.url, (url) => {
+  selectedKeys.value = [url.split('?')[0]]
+}, { immediate: true })
+
+// Persist open submenus
+watch(openKeys, (val) => {
+  localStorage.setItem("openKeys", JSON.stringify(val))
+}, { deep: true })
+
+// Persist pinned items
+watch(pinnedKeys, (val) => {
+  localStorage.setItem("pinnedKeys", JSON.stringify(val))
+}, { deep: true })
+
+const handleOpenChange = (keys) => {
+  openKeys.value = keys
+}
+
+const togglePin = (e, key) => {
+  e.preventDefault()
+  e.stopPropagation()
+  
+  const current = [...pinnedKeys.value]
+  const index = current.indexOf(key)
+  
+  if (index > -1) {
+    current.splice(index, 1)
+    message.info(t('menu.unpinned') || 'Unpinned')
+  } else {
+    current.push(key)
+    message.success(t('menu.pinned') || 'Pinned')
   }
+  
+  pinnedKeys.value = current
+}
 
+import { message } from 'ant-design-vue'
 
-
-  const props = defineProps({
-    menuMode: {
-      type: String,
-      default: 'column',
-      validator: (val) => ['row', 'column'].includes(val)
-    }
-  })
-
-  const antMode = computed(() =>
-    props.menuMode === 'row' ? 'horizontal' : 'inline'
-  )
-
-
-
+// User state
 const user = computed(() => page.props.auth.user)
-const isStudent = computed(() => user.value?.student !== null)
+const isStudent = computed(() => !!user.value?.student)
+const isTeacher = computed(() => !!user.value?.teacher)
+
+/**
+ * RAW Menu Configuration
+ */
+const rawMenuData = computed(() => [
+  // --- Student Section ---
+  {
+    key: '/dashboard/students',
+    href: '/dashboard/students',
+    label: t('menu_dashboard'),
+    icon: 'gauge-high',
+    visible: isStudent.value,
+  },
+  {
+    key: '/my_register',
+    href: '/my_register',
+    label: t('menu.my_register'),
+    icon: 'graduation-cap',
+    visible: isStudent.value,
+  },
+  {
+    key: '/profile',
+    href: '/profile',
+    label: t('menu.top_up'),
+    icon: 'money-bill-transfer',
+    visible: isStudent.value,
+  },
+  {
+    key: '/educational/student/leave',
+    href: '/educational/student/leave',
+    label: t('menu.student_leave'),
+    icon: 'FormOutlined',
+    badge: { count: 'New', color: 'pink' },
+    visible: isStudent.value,
+  },
+  {
+      key: '/myTranscript',
+      href: '/myTranscript',
+      label: t('menu.my_transcript'),
+      icon: 'TrophyOutlined',
+      badge: { count: 'Pro', color: 'gold' },
+      visible: isStudent.value,
+  },
+  {
+      key: '/myAttendance',
+      href: '/myAttendance',
+      label: t('menu.my_attendance'),
+      icon: 'CalendarOutlined',
+      badge: { count: 'New', color: 'blue' },
+      visible: isStudent.value,
+  },
+  {
+      key: '/myTimetables',
+      href: '/myTimetables',
+      label: t('menu.my_timetable'),
+      icon: 'CalendarOutlined',
+      badge: { count: 'New', color: 'blue' },
+      visible: isStudent.value,
+  },
+  { type: 'divider', visible: isStudent.value },
+
+  // --- Teacher Section ---
+  {
+    key: '/dashboard/teachers',
+    href: '/dashboard/teachers',
+    label: t('menu_dashboard'),
+    icon: 'gauge-high',
+    visible: isTeacher.value,
+  },
+  {
+    key: '/myTimetables_teachers',
+    href: '/myTimetables_teachers',
+    label: t('menu.my_timetable'),
+    icon: 'CalendarOutlined',
+    badge: { count: 'New', color: 'blue' },
+    visible: isTeacher.value,
+  },
+  { type: 'divider', visible: isTeacher.value },
+
+  // --- Admin Section ---
+  {
+    key: '/dashboard',
+    href: '/dashboard',
+    label: t('menu_dashboard'),
+    icon: 'DashboardOutlined',
+    roles: ['Admin', 'Super-Admin'],
+  },
+  {
+    key: 'sub-school',
+    label: t('menu.manage_school'),
+    icon: 'BankOutlined',
+    roles: ['Admin', 'Super-Admin'],
+    children: [
+      {
+        key: 'students',
+        label: t('menu.students'),
+        icon: 'TeamOutlined',
+        children: [
+          { key: '/students', href: '/students', label: t('menu.students'), icon: 'user-graduate' },
+          { key: '/studentpayments', href: '/studentpayments', label: t('menu.studentpayments'), icon: 'user-graduate' },
+          { key: '/educational/billing', href: '/educational/billing', label: 'ការចុះឈ្មោះ និងបង់ប្រាក់', icon: 'file-invoice-dollar' },
+          { key: '/applicants', href: '/admin/applicants', label: t('menu.applicants'), icon: 'user-graduate' },
+        ],
+      },
+      { key: '/teachers', href: '/teachers', label: t('menu.teacher_list'), icon: 'chalkboard-user' },
+      {
+        key: 'scores',
+        label: t('menu.score'),
+        icon: 'TrophyOutlined',
+        children: [
+          { key: '/educational/scores/dashboard', href: '/educational/scores/dashboard', label: t('menu.score_dashboard'), icon: 'TrophyOutlined', badge: { count: 'Dev', color: 'cyan' } },
+          { key: '/educational/score/score-types', href: '/educational/score/score-types', label: t('menu.score_types'), icon: 'TrophyOutlined', badge: { count: 'Dev', color: 'cyan' } },
+          { key: '/educational/scores/settings/Academic Rules', href: '/educational/scores/settings/Academic Rules', label: t('academic_rules'), icon: 'SafetyOutlined', badge: { count: 'Dev', color: 'cyan' } },
+          { key: '/educational/scores/settings/Grade Settings', href: '/educational/scores/settings/Grade Settings', label: t('grade_settings'), icon: 'TrophyOutlined', badge: { count: 'Dev', color: 'cyan' } },
+          { key: '/educational/scores', href: '/educational/scores', label: t('menu.score'), icon: 'TrophyOutlined', badge: { count: 'Dev', color: 'cyan' } },
+        ],
+      },
+      {
+        key: 'attendance',
+        label: t('menu.attendance'),
+        icon: 'TeamOutlined',
+        children: [
+          { key: '/educational/attendance', href: '/educational/attendance', label: t('menu.attendance'), icon: 'TeamOutlined', badge: { count: 'Dev', color: 'cyan' } },
+          { key: '/educational/teacher/attendance', href: '/educational/teacher/attendance', label: t('menu.teacher_attendance'), icon: 'TeamOutlined', badge: { count: 'Dev', color: 'cyan' } },
+          { key: '/educational/student/leave/approval', href: '/educational/student/leave/approval', label: t('menu.leave_approval'), icon: 'CheckSquareOutlined', badge: { count: 'Pro', color: 'orange' } },
+        ],
+      },
+      {
+        key: 'timetables',
+        label: t('menu.timetables'),
+        icon: 'CalendarOutlined',
+        children: [
+          { key: '/timetables', href: '/timetables', label: t('menu.timetables'), icon: 'CalendarOutlined' },
+          { key: '/timeslots', href: '/timeslots', label: t('menu.timeslots'), icon: 'CalendarOutlined' },
+          { key: '/study-shifts', href: '/study-shifts', label: t('menu.study_shifts'), icon: 'CalendarOutlined' },
+        ],
+      },
+      { key: '/academic-years', href: '/academic-years', label: t('menu.academic_years'), icon: 'calendar-check' },
+      { key: '/educational/room-management/buildings', href: '/educational/room-management/buildings', label: t('menu.room_management'), icon: 'HomeOutlined' },
+      {
+        key: 'programs',
+        label: t('menu.programs'),
+        icon: 'AppstoreOutlined',
+        children: [
+          { key: '/major-pricings', href: '/major-pricings', label: t('menu.major_pricing_list'), icon: 'tags' },
+          { key: '/educational/structure/tuition-fees', href: '/educational/structure/tuition-fees', label: 'តម្លៃសិក្សាគោល (Tuition Fees)', icon: 'dollar-sign' },
+          { key: '/educational/scholarships/settings', href: '/educational/scholarships/settings', label: 'ប្រភេទអាហារូបករណ៍', icon: 'award' },
+          { key: '/educational/scholarships/claims', href: '/educational/scholarships/claims', label: 'ការស្នើសុំ និងបញ្ជាក់ (Claims)', icon: 'user-check' },
+          { key: '/faculties', href: '/faculties', label: t('menu.faculties'), icon: 'book-open' },
+          { key: '/departments', href: '/departments', label: t('menu.departments'), icon: 'book-open' },
+          { key: '/majors', href: '/majors', label: t('menu.majors'), icon: 'book-open' },
+          { key: '/major-degree-levels', href: '/major-degree-levels', label: t('menu.major_degree_level'), icon: 'medal' },
+          { key: '/educational/subjects', href: '/educational/subjects', label: t('menu.subjects'), icon: 'book-open' },
+          { key: '/educational/curriculums', href: '/educational/curriculums', label: t('menu.curriculum'), icon: 'scroll', badge: { count: 'Dev', color: 'cyan' } },
+        ],
+      },
+    ],
+  },
+
+  // --- Shop Section ---
+  {
+    key: 'sub-shop',
+    label: t('menu.shop'),
+    icon: 'ShopOutlined',
+    can: ['manage_shop'],
+    badge: { count: 'Dev', color: 'cyan' },
+    children: [
+      { key: '/categoriespage', href: '/categoriespage', label: t('menu.categories'), icon: 'layer-group', badge: { count: 'Dev', color: 'cyan' } },
+      { key: '/admin/pos', href: '/admin/pos', label: t('menu.pos'), icon: 'layer-group', badge: { count: 'Dev', color: 'cyan' } },
+      { key: '/product', href: '/product', label: t('public'), icon: 'earth-americas', badge: { count: 'Dev', color: 'cyan' } },
+      { key: '/admin/products', href: '/admin/products', label: t('product'), icon: 'BoxPlotOutlined', badge: { count: 'Dev', color: 'cyan' } },
+      { key: '/admin/orders', href: '/admin/orders', label: t('menu.admin_orders'), icon: 'receipt', badge: { count: 'Dev', color: 'cyan' } },
+    ],
+  },
+
+  // --- System/CMS Section ---
+  { key: '/announcements', href: '/announcements', label: t('menu.announcements'), icon: 'bullhorn', can: ['view_announcements'] },
+  { key: '/cms/posts', href: '/cms/posts', label: t('menu.cms_posts'), icon: 'newspaper', can: ['view_announcements'] },
+  { key: '/educational/dms', href: '/educational/dms', label: t('menu.dms'), icon: 'hotel', can: ['view_announcements'], badge: { count: 'Dev', color: 'cyan' } },
+  {
+    key: 'lms_menu',
+    label: t('menu.lms'),
+    icon: 'book-open-reader',
+    can: ['view_announcements'],
+    badge: { count: 'Dev', color: 'cyan' },
+    children: [
+      { key: '/lms/library', href: '/lms/library', label: t('menu.search_books'), icon: 'magnifying-glass', badge: { count: 'Dev', color: 'cyan' } },
+      { key: '/lms/books', href: '/lms/books', label: t('menu.manage_books'), icon: 'book-bookmark', badge: { count: 'Dev', color: 'cyan' } },
+      { key: '/lms/categories', href: '/lms/categories', label: t('menu.book_categories'), icon: 'layer-group', badge: { count: 'Dev', color: 'cyan' } },
+      { key: '/lms/locations', href: '/lms/locations', label: t('menu.book_locations'), icon: 'location-dot', badge: { count: 'Dev', color: 'cyan' } },
+      { key: '/lms/borrows/create', href: '/lms/borrows/create', label: t('menu.issue_books'), icon: 'hand-holding-hand', badge: { count: 'Dev', color: 'cyan' } },
+      { key: '/lms/borrows', href: '/lms/borrows', label: t('menu.borrow_history'), icon: 'clock-rotate-left', badge: { count: 'Dev', color: 'cyan' } },
+    ],
+  },
+  { key: '/ms/chat', href: '/ms/chat', label: t('menu.messages'), icon: 'MessageOutlined', can: ['view_announcements'], badge: { count: 'Dev', color: 'cyan' } },
+
+  // --- Admin Settings ---
+  { key: '/Banner', href: '/Banner', label: t('menu.Banner'), icon: 'PictureOutlined', roles: ['Admin', 'Super-Admin'] },
+  { key: '/payment-methods', href: '/payment-methods', label: t('payment_methods'), icon: 'CreditCardOutlined', roles: ['Admin', 'Super-Admin'] },
+  {
+    key: 'sub1',
+    label: t('menu.management_permissions'),
+    icon: 'SoundOutlined',
+    can: ['view_permissions'],
+    children: [
+      { key: '/permissions', href: '/permissions', label: t('menu.permissions'), icon: 'LockOutlined', can: ['view_permissions'] },
+      { key: '/roles', href: '/roles', label: t('menu.roles'), icon: 'UserOutlined', can: ['view_roles'] },
+      { key: '/users', href: '/users', label: t('menu.users'), icon: 'TeamOutlined', can: ['view_user'] },
+      { key: '/sessionspage', href: '/sessionspage', label: t('menu.sessionspage'), icon: 'clock-rotate-left', can: ['view_user'] },
+      { key: '/my-sessionspage', href: '/my-sessionspage', label: t('menu.my_sessionspage'), icon: 'user-clock' },
+    ],
+  },
+  { key: '/theme/custom', href: '/theme/custom', label: t('menu.custom_theme'), icon: 'BgColorsOutlined' },
+])
+
+/**
+ * Filtered Menu Data based on Permissions
+ */
+const filterMenu = (items) => {
+  return items.filter(item => {
+    if (item.visible === false) return false;
+    if (item.roles && !hasRole(item.roles)) return false;
+    if (item.can && !hasPermission(item.can)) return false;
+    return true;
+  }).map(item => {
+    if (item.children) {
+      return { ...item, children: filterMenu(item.children) };
+    }
+    return item;
+  });
+}
+
+const menuData = computed(() => filterMenu(rawMenuData.value))
+
+// Flatten the menu for pinned items
+const flattenedMenuItems = computed(() => {
+  const flat = []
+  const recursiveFlatten = (items) => {
+    items.forEach(item => {
+      if (item.href) flat.push(item)
+      if (item.children) recursiveFlatten(item.children)
+    })
+  }
+  recursiveFlatten(menuData.value)
+  return flat
+})
+
+const pinnedMenuItems = computed(() => {
+  return flattenedMenuItems.value.filter(item => pinnedKeys.value.includes(item.key))
+})
+
+// Helper to determine icon type
+const isAntIcon = (iconName) => !!Icons[iconName]
 </script>
 
-
 <template>
-
-  <a-menu  
-
-:mode="antMode" :multiple="false" :overflowed-indicator="'⋯'" :theme="'light'"
-    :inline-collapsed="collapsed" :selected-keys="selectedKeys" :open-keys="openKeys" @openChange="handleOpenChange">
-
-
-<!--  for student  -->
-
-  <a-menu-item v-if="isStudent" key="/dashboard/students">
-        <template #icon>
-          <i class="fa-solid fa-gauge-high"></i>
-        </template>
-      <Link href="/dashboard/students" :preserve-scroll="true">
-        {{ $t('dashboard') }}
-      </Link>
-    </a-menu-item>
-
-    <a-menu-item v-if="isStudent" key="/my_register">
-      <template #icon>
-        <i class="fa-solid fa-graduation-cap"></i>
-      </template>
-      <Link href="/my_register" :preserve-scroll="true">{{ $t('menu.my_register') }}</Link>
-    </a-menu-item>
-
-    <a-menu-item v-if="isStudent" key="/profile">
-      <template #icon>
-        <i class="fa-solid fa-money-bill-transfer"></i>
-      </template>
-      <Link href="/profile" :preserve-scroll="true">{{ $t('menu.top_up') }}</Link>
-    </a-menu-item>
-
-    
-
-
-
-
-    <!-- for admin  -->
-
- <CanPermission :role="['Admin', 'Super-Admin']" > 
-      <a-menu-item key="/dashboard">
-        <template #icon>
-          <DashboardOutlined />
-        </template>
-        <Link href="/dashboard" :preserve-scroll="true" :preserve-state="true" replace>{{ t('dashboard') }}</Link>
-      </a-menu-item>
- </CanPermission> 
-
-
-
- 
- <CanPermission :role="['Admin', 'Super-Admin']" > 
-
-
-
-      <a-sub-menu :title="$t('menu.manage_school')" key="sub-school">
-        <template #icon>
-          <BankOutlined />
-        </template>
-          <a-menu-item key="/students">
-            <template #icon>
-              <i class="fa-solid fa-user-graduate"></i>
-            </template>
-            <Link href="/students" :preserve-scroll="true" :preserve-state="true" replace>{{ $t('menu.students') }}</Link>
-          </a-menu-item>
-
-          
-        <!-- <a-sub-menu key="students" :title="$t('menu.students')">
-          
-          
-          <template #icon>
-            <span class="menu-icon">
-              <span v-html="icons.students" style="width:18px;height:18px;display:inline-block"></span>
-            </span>
-          </template>
-
-
-          <a-menu-item key="/students">
-            <template #icon>
-              <span class="menu-icon">
-                <span v-html="icons.students" style="width:18px;height:18px;display:inline-block"></span>
-              </span>
-            </template>
-            <Link href="/students">{{ $t('menu.students') }}</Link>
-          </a-menu-item>
-
-          
-          <a-menu-item key="/students_explorer">
-            <template #icon>
-              <span class="menu-icon">
-              <span style="display: inline-flex; align-items: center; gap: 4px;">
-                <span v-html="icons.students" style="width:18px;height:18px;display:inline-block"></span>
-              </span>
-              </span>
-            </template>
-            <Link href="/students_explorer">{{ $t('menu.students_explorer') }}</Link>
-          </a-menu-item>
-          <a-menu-item key="/admin/applicants">
-            <template #icon>
-              <span class="menu-icon">
-              <span style="display: inline-flex; align-items: center; gap: 4px;">
-                <span v-html="icons.students" style="width:18px;height:18px;display:inline-block"></span>
-              </span>
-              </span>
-            </template>
-            <Link href="/admin/applicants">{{ $t('សិស្សដាក់ពាក្យ') }}</Link>
-          </a-menu-item>
-          <a-menu-item key="/studentpayments">
-            <template #icon>
-              <span class="menu-icon">
-              <span style="display: inline-flex; align-items: center; gap: 4px;">
-                <span v-html="icons.payment" style="width:18px;height:18px;display:inline-block"></span>
-              </span>
-              </span>
-            </template>
-            <Link href="/studentpayments">{{ $t('សិស្សបង់ប្រាក់') }}</Link>
-          </a-menu-item>
-        </a-sub-menu> -->
-
-
-
-
-        <a-menu-item key="/teachers">
-          <template #icon>
-            <i class="fa-solid fa-chalkboard-user"></i>
-          </template>
-          <Link href="/teachers" :preserve-scroll="true" :preserve-state="true" replace>{{ $t('menu.teacher_list') }}</Link>
-        </a-menu-item>
-        
-
-
-
-        <a-menu-item key="/educational/room-management/buildings">
-          <template #icon>
-            <HomeOutlined />
-          </template>
-          <Link href="/educational/room-management/buildings" :preserve-scroll="true" :preserve-state="true" replace>{{ $t('menu.room_management') }}</Link>
-        </a-menu-item>
-
-
-
-          <a-sub-menu key="scores" :title="$t('menu.score')">
-            <template #icon>
-              <TrophyOutlined />
-            </template>
-
-            <a-menu-item key="/educational/scores/dashboard">
-              <template #icon>
-                <TrophyOutlined />
-              </template>
-              <Link href="/educational/scores/dashboard" :preserve-scroll="true" :preserve-state="true" replace>{{ $t('menu.score_dashboard') }}
-                      <a-badge 
-                count="Dev" 
-                color="cyan" 
-                :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }"  />
-              </Link>
-            </a-menu-item>
-
-
-            <a-menu-item key="/educational/score/score-types">
-              <template #icon>
-                <TrophyOutlined />
-              </template>
-              <Link href="/educational/score/score-types" :preserve-scroll="true" :preserve-state="true" replace>{{ $t('menu.score_types') }}
-                      <a-badge 
-                count="Dev" 
-                color="cyan" 
-                :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }"  />
-              </Link>
-            </a-menu-item>
-
-
-            <a-menu-item key="/educational/scores/settings">
-              <template #icon>
-                <TrophyOutlined />
-              </template>
-              <Link href="/educational/scores/settings" :preserve-scroll="true" :preserve-state="true" replace>{{ $t('menu.score_settings') }}
-                      <a-badge 
-                count="Dev" 
-                color="cyan" 
-                :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }"  />
-              </Link>
-            </a-menu-item>
-
-
-
-
-
-          <a-menu-item key="/educational/scores">
-            <template #icon>
-              <TrophyOutlined />
-            </template>
-
-
-              <Link href="/educational/scores" :preserve-scroll="true" :preserve-state="true" replace>{{ $t('menu.score') }}
-                      <a-badge 
-                count="Dev" 
-                color="cyan" 
-                :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }"  />
-              </Link>
-            </a-menu-item>
-
-             <a-menu-item key="/educational/attendance">
-            <template #icon>
-              <TeamOutlined />
-            </template>
-            <Link href="/educational/attendance" :preserve-scroll="true" :preserve-state="true" replace>{{ $t('menu.attendance') }}
-                  <a-badge 
-              count="Dev" 
-              color="cyan" 
-              :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }" 
-            /></Link>
-          </a-menu-item>
-          
-
-
-          </a-sub-menu>
-
-
-
-
-
-       
-
-   
-
-
-           <a-sub-menu key="timetables" :title="$t('menu.timetables')">
-            <template #icon>
-              <CalendarOutlined />
-            </template>
-
-          <a-menu-item key="/timetables">
-            <template #icon>
-              <CalendarOutlined />
-            </template>
-            <Link href="/timetables" :preserve-scroll="true" :preserve-state="true" replace>{{ $t('menu.timetables') }}</Link>
-          </a-menu-item>
-
-          <a-menu-item key="/timeslots">
-            <template #icon>
-              <CalendarOutlined />
-            </template>
-            <Link href="/timeslots" :preserve-scroll="true" :preserve-state="true" replace>{{ $t('menu.timeslots') }}</Link>
-          </a-menu-item>
-
-          <a-menu-item key="/study-shifts">
-            <template #icon>
-              <CalendarOutlined />
-            </template>
-            <Link href="/study-shifts" :preserve-scroll="true" :preserve-state="true" replace>{{ $t('menu.study_shifts') }}</Link>
-          </a-menu-item>
-          </a-sub-menu>
-
-         
-
-
-
-
-
-
-
-
-
-
-
-          <a-menu-item key="/academic-years">
-            <template #icon>
-              <i class="fa-solid fa-calendar-check"></i>
-           </template>
-            <Link href="/academic-years" :preserve-scroll="true" :preserve-state="true" replace>{{ $t('menu.academic_years') }}</Link>
-          </a-menu-item>
-
-
-    
-
-        <a-sub-menu key="programs" :title="$t('menu.programs')">
-          <template #icon>
-            <AppstoreOutlined />
-          </template>
-
-        <a-menu-item key="/major-pricings">
-            <template #icon>
-              <i class="fa-solid fa-tags"></i>
-           </template>
-            <Link href="/major-pricings" :preserve-scroll="true" :preserve-state="true" replace>{{ $t('menu.major_pricing_list') }}</Link>
-          </a-menu-item>
-
-
-
-          <a-menu-item key="/faculties">
-            <template #icon>
-                            <i class="fa-solid fa-book-open"></i>
-
-            </template>
-            <Link href="/faculties" :preserve-scroll="true" :preserve-state="true" replace>{{ $t('menu.faculties') }}</Link>
-          </a-menu-item>
-
-          <a-menu-item key="/departments">
-            <template #icon>
-                         <i class="fa-solid fa-book-open"></i>
-
-            </template>
-            <Link href="/departments" :preserve-scroll="true" :preserve-state="true" replace>{{ $t('menu.departments') }}</Link>
-          </a-menu-item>
-
-          <a-menu-item key="/majors">
-              <template #icon>
-              <i class="fa-solid fa-book-open"></i>
-            </template>
-            <Link href="/majors" :preserve-scroll="true" :preserve-state="true" replace>{{ $t('menu.majors') }}</Link>
-          </a-menu-item>
-          
-         <a-menu-item key="/major-degree-levels">
-            <template #icon>
-              <i class="fa-solid fa-medal"></i>
-            </template>
-            <Link href="/major-degree-levels" :preserve-scroll="true" :preserve-state="true" replace>{{ $t('menu.major_degree_level') }}</Link>
-          </a-menu-item>
-
-          <a-menu-item key="/educational/subjects">
-            <template #icon>
-              <i class="fa-solid fa-book-open"></i>
-            </template>
-           <Link href="/educational/subjects" :preserve-scroll="true" :preserve-state="true" replace>{{ $t('menu.subjects') }}</Link>
-          </a-menu-item>
-
-        <a-menu-item key="/educational/curriculums">
-          <template #icon>
-            <i class="fa-solid fa-scroll"></i>
-          </template>
-          <Link href="/educational/curriculums" :preserve-scroll="true" :preserve-state="true" replace>
-            <span>{{ $t('menu.curriculum') }}</span>
-            <a-badge 
-              count="Dev" 
-              color="cyan" 
-              :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }" 
-            />
-          </Link>
-        </a-menu-item>
-        </a-sub-menu>
-      </a-sub-menu>
- </CanPermission> 
-
-
-
-    <CanPermission :can="['manage_shop']">
-
-
-
-      <a-sub-menu  key="sub-shop">
-
+  <div class="menu-wrapper">
+    <a-menu
+      mode="inline"
+      :theme="'light'"
+      :inline-collapsed="collapsed"
+      :selected-keys="selectedKeys"
+      :open-keys="openKeys"
+      @openChange="handleOpenChange"
+      @click="$emit('click')"
+    >
+      <!-- ── Pinned Items Section ── -->
+      <a-menu-item-group v-if="pinnedMenuItems.length > 0" key="pinned-group">
         <template #title>
-          <span>
-            <ShopOutlined />
-            <span style="margin-right: 8px;">{{ $t('menu.shop') }}</span>
-            <a-badge count="Dev" color="cyan" :number-style="{ fontSize: '8px' }" />
-          </span>
+           <span class="pinned-title">
+             <Icons.PushpinOutlined /> {{ t('Pinned') || 'Pinned' }}
+           </span>
         </template>
+        <a-menu-item v-for="item in pinnedMenuItems" :key="'pinned-' + item.key">
+           <template #icon>
+              <component :is="isAntIcon(item.icon) ? Icons[item.icon] : 'i'" :class="!isAntIcon(item.icon) ? 'fa-solid fa-' + item.icon : ''" />
+           </template>
+           <div class="flex-item">
+             <Link :href="item.href" preserve-scroll preserve-state replace prefetch class="menu-link">
+               {{ item.label }}
+             </Link>
+             <Icons.PushpinFilled class="pin-icon active" @click="(e) => togglePin(e, item.key)" />
+           </div>
+        </a-menu-item>
+        <a-divider style="margin: 8px 0;" />
+      </a-menu-item-group>
 
+      <!-- ── Main Menu ── -->
+      <template v-for="item in menuData" :key="item.key">
+        <!-- Handle Dividers -->
+        <a-divider v-if="item.type === 'divider'" />
 
-    
-
-            <a-menu-item key="/categoriespage">
+        <!-- Sub-menu -->
+        <a-sub-menu v-else-if="item.children" :key="item.key">
           <template #icon>
-            <i class="fa-solid fa-layer-group"></i>
-            
+            <component :is="isAntIcon(item.icon) ? Icons[item.icon] : 'i'" :class="!isAntIcon(item.icon) ? 'fa-solid fa-' + item.icon : ''" />
+          </template>
+          <template #title>
+            <span>{{ item.label }}</span>
+            <a-badge v-if="item.badge" :count="item.badge.count" :color="item.badge.color" class="ml-2 badge-sm" />
           </template>
 
-         <Link href="/categoriespage" :preserve-scroll="true">{{ $t('menu.categories') }}
-                       <a-badge 
-              count="Dev" 
-              color="cyan" 
-              :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }" 
-            />
-        </Link>
-        </a-menu-item>
+          <template v-for="child in item.children" :key="child.key">
+             <!-- Sub-sub-menu -->
+             <a-sub-menu v-if="child.children" :key="child.key" :title="child.label">
+                <template #icon>
+                   <component :is="isAntIcon(child.icon) ? Icons[child.icon] : 'i'" :class="!isAntIcon(child.icon) ? 'fa-solid fa-' + child.icon : ''" />
+                </template>
+                <a-menu-item v-for="grandchild in child.children" :key="grandchild.key">
+                  <template #icon>
+                     <component :is="isAntIcon(grandchild.icon) ? Icons[grandchild.icon] : 'i'" :class="!isAntIcon(grandchild.icon) ? 'fa-solid fa-' + grandchild.icon : ''" />
+                  </template>
+                  <div class="flex-item">
+                    <Link :href="grandchild.href" prefetch preserve-scroll preserve-state replace class="menu-link">
+                      {{ grandchild.label }}
+                      <a-badge v-if="grandchild.badge" :count="grandchild.badge.count" :color="grandchild.badge.color" class="ml-2 badge-sm" />
+                    </Link>
+                    <component 
+                      :is="pinnedKeys.includes(grandchild.key) ? Icons.PushpinFilled : Icons.PushpinOutlined" 
+                      class="pin-icon" 
+                      :class="{ active: pinnedKeys.includes(grandchild.key) }"
+                      @click="(e) => togglePin(e, grandchild.key)" 
+                    />
+                  </div>
+                </a-menu-item>
+             </a-sub-menu>
 
-        <a-menu-item key="/admin/pos">
-          <template #icon>
-            <i class="fa-solid fa-layer-group"></i>
-            
+             <!-- Nested Item -->
+             <a-menu-item v-else :key="child.key">
+                <template #icon>
+                  <component :is="isAntIcon(child.icon) ? Icons[child.icon] : 'i'" :class="!isAntIcon(child.icon) ? 'fa-solid fa-' + child.icon : ''" />
+                </template>
+                <div class="flex-item">
+                  <Link :href="child.href" prefetch preserve-scroll preserve-state replace class="menu-link">
+                    {{ child.label }}
+                    <a-badge v-if="child.badge" :count="child.badge.count" :color="child.badge.color" class="ml-2 badge-sm" />
+                  </Link>
+                  <component 
+                    :is="pinnedKeys.includes(child.key) ? Icons.PushpinFilled : Icons.PushpinOutlined" 
+                    class="pin-icon" 
+                    :class="{ active: pinnedKeys.includes(child.key) }"
+                    @click="(e) => togglePin(e, child.key)" 
+                  />
+                </div>
+             </a-menu-item>
           </template>
-
-         <Link href="/admin/pos" :preserve-scroll="true">{{ $t('menu.pos') }}
-                       <a-badge 
-              count="Dev" 
-              color="cyan" 
-              :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }" 
-            />
-        </Link>
-        </a-menu-item>
-
-
-
-        <a-menu-item key="/product">
-          <template #icon>
-            <i class="fa-solid fa-earth-americas"></i>
-          </template>
-          <Link href="/product" :preserve-scroll="true">{{ $t('public') }}
-                         <a-badge 
-              count="Dev" 
-              color="cyan" 
-              :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }" 
-            />
-          </Link>
-
-
-
-        </a-menu-item>
-
-
-
-   
-
-   
-
-        <a-menu-item key="/admin/products">
-          <template #icon>
-            <BoxPlotOutlined />
-          </template>
-          <Link href="/admin/products" :preserve-scroll="true">{{ $t('product') }}
-                         <a-badge 
-              count="Dev" 
-              color="cyan" 
-              :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }" 
-            />
-          </Link>
-        </a-menu-item>
-
- 
-
-
-
-        <a-menu-item key="/admin/orders">
-          <template #icon>
-            <i class="fa-solid fa-receipt"></i>
-          </template>
-          <Link href="/admin/orders" :preserve-scroll="true">{{ $t('menu.admin_orders') }}
-                         <a-badge 
-              count="Dev" 
-              color="cyan" 
-              
-              :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }" 
-            />
-          </Link>
-        </a-menu-item>
-
-
-
-
-
-
-      </a-sub-menu>
-    </CanPermission>
-
-    <CanPermission :can="['view_permissions']">
-
-
-    <a-sub-menu :title="$t('menu.management_permissions')" key="sub1">
-      <template #icon>
-        <SoundOutlined />
-      </template>
-
-      <CanPermission :can="['view_permissions']">
-        <a-menu-item key="/permissions">
-          <template #icon>
-              <!-- <span class="menu-icon">
-
-            <LockOutlined />
-            </span> -->
-
-             <LockOutlined />
-
-
-          </template>
-          <Link href="/permissions" :preserve-scroll="true">{{ $t('menu.permissions') }}</Link>
-        </a-menu-item>
-      </CanPermission>
-
-      <CanPermission :can="['view_roles']">
-        <a-menu-item key="/roles">
-          <template #icon>  
-            <UserOutlined />
-          </template>
-          <Link href="/roles" :preserve-scroll="true">{{ $t('menu.roles') }}</Link>
-        </a-menu-item>
-      </CanPermission>
-
-      <CanPermission :can="['view_user']">
-        <a-menu-item key="/users">
-          <template #icon>
-            <TeamOutlined />
-          </template>
-          <Link href="/users" :preserve-scroll="true">{{ $t('menu.users') }}</Link>
-        </a-menu-item>
-
-        <a-menu-item key="/sessionspage">
-          <template #icon>
-            <i class="fa-solid fa-clock-rotate-left"></i>
-          </template>
-          <Link href="/sessionspage" :preserve-scroll="true">{{ $t('menu.sessionspage') }}</Link>
-        </a-menu-item>
-
-      </CanPermission>
-
-
-      <a-menu-item key="/my-sessionspage">
-        <template #icon>
-          <i class="fa-solid fa-user-clock"></i>
-        </template>
-        <Link href="/my-sessionspage" :preserve-scroll="true">{{ $t('menu.my_sessionspage') }}</Link>
-      </a-menu-item>
-    </a-sub-menu>
-    </CanPermission>
-
-
-
-
-    <!-- <CanPermission :can="['manage_systemsettings']"> -->
-
-
-
-      <CanPermission :can="['view_announcements']">
-          <a-menu-item key="/announcements">
-              <template #icon>
-                <i class="fa-solid fa-bullhorn"></i>
-              </template>
-              <Link href="/announcements" :preserve-scroll="true">{{ $t('menu.announcements') }}</Link>
-          </a-menu-item>
-
-
-          <a-menu-item key="/cms/posts">
-              <template #icon>
-                <i class="fa-solid fa-newspaper"></i>
-              </template>
-
-              <Link href="/cms/posts" :preserve-scroll="true">{{ $t('menu.cms_posts') }}</Link>
-          </a-menu-item>
-
-
-        <a-menu-item key="/educational/dms">
-          <template #icon>
-            <i class="fa-solid fa-hotel"></i>
-          </template>
-          <Link href="/educational/dms" :preserve-scroll="true">{{ $t('menu.dms') }}
-                <a-badge 
-              count="Dev" 
-              color="cyan" 
-              :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }" 
-            /></Link>
-        </a-menu-item>
-
-
-
-
-
-          <a-sub-menu key="lms_menu">
-  <template #icon>
-    <i class="fa-solid fa-book-open-reader"></i>
-  </template>
-  <template #title>{{ $t('menu.lms') }}
-                            <a-badge 
-              count="Dev" 
-              color="cyan" 
-              :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }" 
-            />
-    
-  </template>
-
-  <a-menu-item key="/lms/library">
-    <template #icon>
-      <i class="fa-solid fa-magnifying-glass"></i>
-    </template>
-    <Link href="/lms/library" :preserve-scroll="true">{{ $t('menu.search_books') }}
-                              <a-badge 
-              count="Dev" 
-              color="cyan" 
-              :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }" 
-            />
-    </Link>
-  </a-menu-item>
-
-  <a-menu-item key="/lms/books">
-    <template #icon>
-      <i class="fa-solid fa-book-bookmark"></i>
-    </template>
-    <Link href="/lms/books" :preserve-scroll="true">{{ $t('menu.manage_books') }}
-                              <a-badge 
-              count="Dev" 
-              color="cyan" 
-              :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }" 
-            />
-    </Link>
-  </a-menu-item>
-
-  <a-menu-item key="/lms/categories">
-    <template #icon>
-      <i class="fa-solid fa-layer-group"></i>
-    </template>
-    <Link href="/lms/categories" :preserve-scroll="true">{{ $t('menu.book_categories') }}
-                            <a-badge 
-              count="Dev" 
-              color="cyan" 
-              :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }" 
-            /></Link>
-  </a-menu-item>
-
-            <a-menu-item key="/lms/locations">
-              <template #icon>
-                <i class="fa-solid fa-location-dot"></i>
-              </template>
-              <Link href="/lms/locations" :preserve-scroll="true">{{ $t('menu.book_locations') }}
-                                      <a-badge 
-                        count="Dev" 
-                        color="cyan" 
-                        :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }" 
-                      /></Link>
-            </a-menu-item>
-
-        <a-menu-item key="/lms/borrows/create">
-          <template #icon>
-            <i class="fa-solid fa-hand-holding-hand"></i>
-          </template>
-          <Link href="/lms/borrows/create" :preserve-scroll="true">{{ $t('menu.issue_books') }}
-                                  <a-badge 
-                    count="Dev" 
-                    color="cyan" 
-                    :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }" 
-                  /></Link>
-        </a-menu-item>
-
-          <a-menu-item key="/lms/borrows">
-            <template #icon>
-              <i class="fa-solid fa-clock-rotate-left"></i>
-            </template>
-            <Link href="/lms/borrows" :preserve-scroll="true">{{ $t('menu.borrow_history') }}
-                                    <a-badge 
-                      count="Dev" 
-                      color="cyan" 
-                      :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }" 
-                    /></Link>
-          </a-menu-item>
         </a-sub-menu>
 
-          <a-menu-item key="/ms/chat">
-              <template #icon>
-                <MessageOutlined />
-              </template>
-              <Link href="/ms/chat" :preserve-scroll="true">{{ $t('menu.messages') }}
-                                      <a-badge 
-              count="Dev" 
-              color="cyan" 
-              :number-style="{ fontSize: '8px', marginLeft: '8px', verticalAlign: 'middle' }" 
-            /></Link>
-          </a-menu-item>
-
-
-
-
-          
-      </CanPermission>
-      
- <CanPermission :role="['Admin', 'Super-Admin']" > 
- 
-        <a-menu-item key="/Banner">
+        <!-- Standard Item -->
+        <a-menu-item v-else :key="item.key">
           <template #icon>
-            <PictureOutlined />
+             <component :is="isAntIcon(item.icon) ? Icons[item.icon] : 'i'" :class="!isAntIcon(item.icon) ? 'fa-solid fa-' + item.icon : ''" />
           </template>
-          <Link href="/Banner" :preserve-scroll="true">{{ $t('menu.Banner') }}</Link>
+          <div class="flex-item">
+            <Link :href="item.href" preserve-scroll preserve-state replace prefetch class="menu-link">
+              {{ item.label }}
+              <a-badge v-if="item.badge" :count="item.badge.count" :color="item.badge.color" class="ml-2 badge-sm" />
+            </Link>
+            <component 
+              :is="pinnedKeys.includes(item.key) ? Icons.PushpinFilled : Icons.PushpinOutlined" 
+              class="pin-icon" 
+              :class="{ active: pinnedKeys.includes(item.key) }"
+              @click="(e) => togglePin(e, item.key)" 
+            />
+          </div>
         </a-menu-item>
-
-      <a-menu-item key="/payment-methods">
-        <template #icon>
-          <CreditCardOutlined />
-        </template>
-        <Link href="/payment-methods" :preserve-scroll="true">{{ t('payment_methods') }}</Link>
-      </a-menu-item>
-
-
-
-<!-- 
-      <a-menu-item key="/admin/system-settings">
-
-        <template #icon>
-          <span class="menu-icon">
-            <span v-html="icons.settings" style="width:18px;height:18px;display:inline-block"></span>
-          </span>
-        </template>
-
-        <Link href="/admin/system-settings" :preserve-scroll="true">{{ t('site_settings') }}</Link>
-      </a-menu-item>
-       -->
-    </CanPermission>
-
-
-
-
-
-
-        <a-menu-item key="/theme/custom">
-      <template #icon>
-        <BgColorsOutlined />
       </template>
-      <Link href="/theme/custom" :preserve-scroll="true">{{ $t('menu.custom_theme') }}</Link>
-    </a-menu-item>
-
-    
-
-  </a-menu>
+    </a-menu>
+  </div>
 </template>
 
 <style scoped>
-  .ant-menu a {
-    text-decoration: none !important;
-  }
-
-.ant-menu-item-selected .menu-icon,
-.ant-menu-submenu-selected .menu-icon {
-
-
+.menu-wrapper {
+  transition: all 0.3s;
 }
 
-.icon-box {
-    width: 28px;
-    height: 28px;
-    border-radius: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: white;
-    font-size: 14px;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+.ant-menu a {
+  text-decoration: none !important;
 }
 
-.gradient-blue { background: linear-gradient(135deg, #3b82f6, #2563eb); }
-.gradient-purple { background: linear-gradient(135deg, #a855f7, #7c3aed); }
-.gradient-orange { background: linear-gradient(135deg, #f97316, #ea580c); }
-.gradient-green { background: linear-gradient(135deg, #22c55e, #16a34a); }
+.ml-2 {
+  margin-left: 8px;
+}
 
+:deep(.badge-sm .ant-badge-count) {
+  font-size: 8px;
+  height: 14px;
+  line-height: 14px;
+  min-width: 14px;
+  padding: 0 4px;
+}
 
+.flex-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.menu-link {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pin-icon {
+  font-size: 12px;
+  opacity: 0;
+  transition: all 0.2s;
+  margin-left: 8px;
+  color: #8c8c8c;
+  cursor: pointer;
+  z-index: 10;
+  position: relative;
+}
+
+.pin-icon.active {
+  opacity: 1 !important;
+  color: #1677ff;
+}
+
+.ant-menu-item:hover .pin-icon {
+  opacity: 0.5;
+}
+
+.pin-icon:hover {
+  opacity: 1 !important;
+  transform: scale(1.2);
+}
+
+.pinned-title {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #8c8c8c;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+:deep(.ant-menu-item-group-title) {
+  padding: 8px 16px 4px;
+}
+
+/* Ant fixes for custom layouts */
+:deep(.ant-menu-inline-collapsed) .pin-icon {
+  display: none !important;
+}
 </style>
-
-
-

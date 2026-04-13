@@ -21,7 +21,7 @@
                 <div class="breadcrumb-bar px-4 mb-4" v-if="breadcrumbs.length">
                     <a-breadcrumb separator=">">
                         <a-breadcrumb-item @click="router.visit(route('shop.index'))" class="cursor-pointer hover-link">
-                            <home-outlined /> Home
+                            <home-outlined /> {{ t('home') }}
                         </a-breadcrumb-item>
                         <a-breadcrumb-item 
                             v-for="(crumb, index) in breadcrumbs" 
@@ -38,8 +38,8 @@
                 <!-- Sub-Category Grid -->
                 <div v-if="activeCategory?.children?.length" class="sub-category-grid px-4 mb-8" data-aos="fade-up">
                     <div class="grid-header mb-4">
-                        <h2 class="fw-bold m-0" :style="{ color: token.colorTextHeading }">Browse {{ activeCategory.name }}</h2>
-                        <p class="text-secondary" style="font-size: 13px;">Find exactly what you're looking for</p>
+                        <h2 class="fw-bold m-0" :style="{ color: token.colorTextHeading }">{{ t('browse_category', { category: activeCategory.name }) }}</h2>
+                        <p class="text-secondary" style="font-size: 13px;">{{ t('find_exactly_what_you_need') }}</p>
                     </div>
                     <a-row :gutter="[16, 16]">
                         <a-col
@@ -91,8 +91,8 @@
                 <!-- Product Types Grid (POD, Digital, etc.) -->
                 <div v-if="productTypes?.length" class="px-4 mb-8" data-aos="fade-up">
                     <div class="section-title-row mb-4">
-                        <h2 class="fw-bold m-0" :style="{ color: token.colorTextHeading }">Specialized Collections</h2>
-                        <p class="text-secondary mb-0" style="font-size: 13px;">Explore unique product formats and services</p>
+                        <h2 class="fw-bold m-0" :style="{ color: token.colorTextHeading }">{{ t('specialized_collections') }}</h2>
+                        <p class="text-secondary mb-0" style="font-size: 13px;">{{ t('explore_unique_products') }}</p>
                     </div>
                     <a-row :gutter="[16, 16]">
                         <a-col v-for="type in productTypes" :key="type.key" :xs="12" :sm="8" :md="4">
@@ -120,11 +120,11 @@
                     <div class="section-title-row mb-4 d-flex justify-content-between align-items-center">
                         <div>
                             <h2 class="fw-bold m-0" :style="{ color: token.colorTextHeading }">
-                                Top Shops <span class="fw-normal opacity-50" style="font-size: 14px;">Near You</span>
+                                {{ t('top_shops') }} <span class="fw-normal opacity-50" style="font-size: 14px;">{{ t('near_you') }}</span>
                             </h2>
-                            <p class="small text-secondary mb-0">Discover trusted sellers with great products</p>
+                            <p class="small text-secondary mb-0">{{ t('discover_trusted_sellers') }}</p>
                         </div>
-                        <a-button type="link" class="p-0" @click="$inertia.visit('/shops')">View All</a-button>
+                        <a-button type="link" class="p-0" @click="$inertia.visit('/shops')">{{ t('view_all') }}</a-button>
                     </div>
                     
                     <div class="shops-scroll-container">
@@ -162,12 +162,12 @@
                                             <a-flex justify="space-between" gap="small">
                                                 <div class="stat-item">
                                                     <div class="stat-value" :style="{ color: token.colorPrimary }">{{ shop.products }}</div>
-                                                    <div class="stat-label" :style="{ color: token.colorTextSecondary }">Products</div>
+                                                    <div class="stat-label" :style="{ color: token.colorTextSecondary }">{{ t('products') }}</div>
                                                 </div>
                                                 <div class="stat-divider" :style="{ background: token.colorBorder }"></div>
                                                 <div class="stat-item">
                                                     <div class="stat-value" :style="{ color: token.colorPrimary }">{{ formatFollowers(shop.followers) }}</div>
-                                                    <div class="stat-label" :style="{ color: token.colorTextSecondary }">Followers</div>
+                                                    <div class="stat-label" :style="{ color: token.colorTextSecondary }">{{ t('followers') }}</div>
                                                 </div>
                                             </a-flex>
                                         </div>
@@ -180,7 +180,7 @@
                                         class="mt-3 visit-btn"
                                         :style="{ borderColor: shop.color, color: shop.color }"
                                     >
-                                        <ShopOutlined /> Visit Shop
+                                        <ShopOutlined /> {{ t('visit_shop') }}
                                     </a-button>
                                 </a-card>
                             </a-col>
@@ -192,9 +192,9 @@
                 <div class="product-section px-4 pb-12">
                     <div class="section-title-row mb-4 d-flex justify-content-between align-items-center">
                         <h2 class="fw-bold m-0" :style="{ color: token.colorTextHeading }">
-                            Recommended <span class="fw-normal opacity-50" style="font-size: 14px;">Products</span>
+                            {{ t('recommended') }} <span class="fw-normal opacity-50" style="font-size: 14px;">{{ t('products') }}</span>
                         </h2>
-                        <a-button type="link" class="p-0">View All</a-button>
+                        <a-button type="link" class="p-0">{{ t('view_all') }}</a-button>
                     </div>
                     
                     <ProductGrid :products="products" />
@@ -204,7 +204,7 @@
                         <a-spin size="large">
                             <template #indicator><LoadingOutlined style="font-size: 32px" spin /></template>
                         </a-spin>
-                        <div class="mt-3 text-secondary">Discovering best products...</div>
+                        <div class="mt-3 text-secondary">{{ t('discovering_best_products') }}</div>
                     </div>
 
                     <!-- Infinite Scroll Trigger -->
@@ -212,20 +212,20 @@
 
                     <!-- End of List -->
                     <a-divider v-if="!hasMore && products.length > 0">
-                        <span class="text-secondary italic" style="font-size: 12px;">You've reached the end</span>
+                        <span class="text-secondary italic" style="font-size: 12px;">{{ t('reached_end') }}</span>
                     </a-divider>
 
                     <!-- Error State -->
                     <div v-if="error" class="error-container py-12 text-center">
-                        <a-result status="warning" title="Connection Problem" sub-title="We couldn't load the products.">
+                        <a-result status="warning" :title="t('connection_problem')" :sub-title="t('couldnt_load_products')">
                             <template #extra>
-                                <a-button type="primary" shape="round" @click="fetchProductsCorrected">Try Again</a-button>
+                                <a-button type="primary" shape="round" @click="fetchProductsCorrected">{{ t('try_again') }}</a-button>
                             </template>
                         </a-result>
                     </div>
 
                     <!-- Empty State -->
-                    <a-empty v-if="!loading && products.length === 0 && !error" description="No products match your criteria" class="mt-12" />
+                    <a-empty v-if="!loading && products.length === 0 && !error" :description="t('no_products_match')" class="mt-12" />
                 </div>
             </div>
         </div>
@@ -242,6 +242,7 @@
         ShopOutlined, CheckCircleFilled
     } from '@ant-design/icons-vue'
     import { theme } from 'ant-design-vue'
+    import { useI18n } from 'vue-i18n'
     import Layout from '@/Pages/Ecommerce/layout/Index.vue'
     import Banner from '@/Pages/Ecommerce/Public/Banner.vue'
 
@@ -254,6 +255,7 @@
 
     const { useToken } = theme;
     const { token } = useToken();
+    const { t } = useI18n();
 
     const props = defineProps({
         initialCategories: Array,
@@ -284,10 +286,10 @@
     });
 
     const promos = [
-        { title: 'Best Sellers', desc: 'Top of the week', icon: FireOutlined, color: '#ff4d4f', lightBg: '#FFF1F1', darkBg: 'rgba(255, 77, 79, 0.1)', filter: 'bestseller' },
-        { title: 'Trending', desc: 'Popular choice', icon: LineChartOutlined, color: '#faad14', lightBg: '#FFFBE6', darkBg: 'rgba(250, 173, 20, 0.1)', filter: 'trending' },
-        { title: 'New Arrival', desc: 'Fresh collection', icon: RocketOutlined, color: '#52c41a', lightBg: '#F6FFED', darkBg: 'rgba(82, 196, 26, 0.1)', filter: 'new' },
-        { title: 'Flash Pick', desc: 'Limited time', icon: ThunderboltOutlined, color: '#1890ff', lightBg: '#E6F7FF', darkBg: 'rgba(24, 144, 255, 0.1)', filter: 'flash' }
+        { title: t('best_sellers'), desc: t('top_of_week'), icon: FireOutlined, color: '#ff4d4f', lightBg: '#FFF1F1', darkBg: 'rgba(255, 77, 79, 0.1)', filter: 'bestseller' },
+        { title: t('trending'), desc: t('popular_choice'), icon: LineChartOutlined, color: '#faad14', lightBg: '#FFFBE6', darkBg: 'rgba(250, 173, 20, 0.1)', filter: 'trending' },
+        { title: t('new_arrival'), desc: t('fresh_collection'), icon: RocketOutlined, color: '#52c41a', lightBg: '#F6FFED', darkBg: 'rgba(82, 196, 26, 0.1)', filter: 'new' },
+        { title: t('flash_pick'), desc: t('limited_time'), icon: ThunderboltOutlined, color: '#1890ff', lightBg: '#E6F7FF', darkBg: 'rgba(24, 144, 255, 0.1)', filter: 'flash' }
     ];
 
     // Use shops from props (fetched from database)

@@ -10,6 +10,7 @@ import {
 } from '@ant-design/icons-vue';
 import { router } from '@inertiajs/vue3';
 import { message, Modal } from 'ant-design-vue';
+import { useI18n } from 'vue-i18n';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import axios from 'axios';
 
@@ -18,6 +19,8 @@ const props = defineProps({
     categories: Array,
     shop_id: [Number, String]
 });
+
+const { t } = useI18n();
 
 // --- State ---
 const searchQuery = ref('');
@@ -85,7 +88,7 @@ const changeAmount = computed(() => Math.max(0, receivedAmount.value - cartTotal
 // --- Methods ---
 const addToCart = (product) => {
     if (!product.variants || product.variants.length === 0) {
-        message.warning('This product has no variants available.');
+        message.warning(t('msg_product_no_variants'));
         return;
     }
 
@@ -101,7 +104,7 @@ const addToCart = (product) => {
 
 const addVariantToCart = (product, variant) => {
     if (!variant || variant.stock <= 0) {
-        message.warning('Chosen option is out of stock!');
+        message.warning(t('msg_out_of_stock'));
         return;
     }
 
@@ -123,7 +126,7 @@ const addVariantToCart = (product, variant) => {
 };
 
 const getVariantName = (v) => {
-    if (!v.attribute_values || v.attribute_values.length === 0) return 'Standard';
+    if (!v.attribute_values || v.attribute_values.length === 0) return t('standard');
     return v.attribute_values.map(av => av.value).join(' / ');
 };
 
@@ -136,9 +139,9 @@ const removeFromCart = (index) => cart.value.splice(index, 1);
 
 const clearCart = () => {
     Modal.confirm({
-        title: 'Empty Cart?',
-        content: 'Clear all items from your current order?',
-        okText: 'Confirm Clear',
+        title: t('clear_confirm_title'),
+        content: t('clear_confirm_content'),
+        okText: t('confirm_clear'),
         okButtonProps: { danger: true, type: 'primary', shape: 'round' },
         cancelButtonProps: { shape: 'round' },
         onOk() { cart.value = []; }
@@ -155,7 +158,7 @@ const openPayment = () => {
 
 const submitOrder = async () => {
     if (statusType.value === 'now' && paymentMethod.value === 'Cash' && receivedAmount.value < cartTotal.value) {
-        message.error('Received amount must be at least the total price.');
+        message.error(t('msg_received_amt_low'));
         return;
     }
     
@@ -216,7 +219,7 @@ const fetchOrders = async (page = 1) => {
         ordersList.value = response.data;
         showOrdersModal.value = true;
     } catch (err) {
-        message.error('Failed to fetch orders');
+        message.error(t('msg_failed_to_load_orders'));
     } finally {
         isFetchingOrders.value = false;
     }
@@ -254,52 +257,52 @@ const getDynamicStatusLabel = (record) => {
     const status = record.order_status_id;
     
     if (type === 'restaurant') {
-        if (status === 1) return 'មិនទាន់បង់លុយ';
-        if (status === 2) return 'កំពុងចម្អិន';
-        if (status === 3) return 'អាហាររួចរាល់';
-        if (status === 5) return 'បានជូនភ្ញៀវ';
+        if (status === 1) return t('unpaid');
+        if (status === 2) return t('kitchen_label');
+        if (status === 3) return t('ready_label');
+        if (status === 5) return t('serve_label');
     } else if (type === 'online') {
-        if (status === 1) return 'មិនទាន់បង់លុយ';
-        if (status === 2) return 'កំពុងរៀបចំ/វេចខ្ចប់';
-        if (status === 4) return 'កំពុងដឹកជញ្ជូន';
-        if (status === 5) return 'បានដល់ដៃភ្ញៀវ';
+        if (status === 1) return t('unpaid');
+        if (status === 2) return t('packing_label');
+        if (status === 4) return t('shipping_label');
+        if (status === 5) return t('received_label');
     } else { // retail
-        if (status === 1) return 'មិនទាន់បង់លុយ';
-        if (status === 2) return 'បានបង់ប្រាក់';
-        if (status === 5) return 'ចប់សព្វគ្រប់';
+        if (status === 1) return t('unpaid');
+        if (status === 2) return t('paid_label');
+        if (status === 5) return t('finish_label');
     }
-    return record.order_status?.label || 'Unknown';
+    return record.order_status?.label || t('unknown');
 };
 
 const getDynamicButton = (record) => {
     const type = record.service_type || 'retail';
     const status = record.order_status_id;
 
-    if (status === 1) return { label: 'បង់លុយ (Pay)', next: 2, type: 'primary', danger: false };
+    if (status === 1) return { label: `${t('pay_label')} (Pay)`, next: 2, type: 'primary', danger: false };
     
     if (type === 'restaurant') {
-        if (status === 2) return { label: 'ធ្វើរួច (Done)', next: 3, type: 'primary' };
-        if (status === 3) return { label: 'ជូនភ្ញៀវ (Serve)', next: 5, type: 'primary' };
+        if (status === 2) return { label: `${t('done_label')} (Done)`, next: 3, type: 'primary' };
+        if (status === 3) return { label: `${t('serve_label')} (Serve)`, next: 5, type: 'primary' };
     } else if (type === 'online') {
-        if (status === 2) return { label: 'ផ្ញើចេញ (Ship)', next: 4, type: 'primary' };
-        if (status === 4) return { label: 'ដល់ដៃ (Received)', next: 5, type: 'primary' };
+        if (status === 2) return { label: `${t('ship_label')} (Ship)`, next: 4, type: 'primary' };
+        if (status === 4) return { label: `${t('received_label')} (Received)`, next: 5, type: 'primary' };
     } else { // retail
-        if (status === 2) return { label: 'បញ្ចប់ (Finish)', next: 5, type: 'primary' };
+        if (status === 2) return { label: `${t('finish_label')} (Finish)`, next: 5, type: 'primary' };
     }
     return null;
 };
 
 const getFilterLabel = (statusId) => {
-    if (statusId === 1) return businessMode.value === 'restaurant' ? 'មិនទាន់បង់ (QUEUE)' : 'មិនទាន់បង់ (UNPAID)';
+    if (statusId === 1) return businessMode.value === 'restaurant' ? `${t('unpaid')} (QUEUE)` : `${t('unpaid')} (UNPAID)`;
     if (statusId === 2) {
-        if (businessMode.value === 'restaurant') return 'ក្នុងផ្ទះបាយ (KITCHEN)';
-        if (businessMode.value === 'online') return 'កំពុងវេចខ្ចប់ (PACKING)';
-        return 'កំពុងរៀបចំ (PROCESSING)';
+        if (businessMode.value === 'restaurant') return `${t('kitchen_label')} (KITCHEN)`;
+        if (businessMode.value === 'online') return `${t('packing_label')} (PACKING)`;
+        return `${t('processing_label')} (PROCESSING)`;
     }
-    if (statusId === 3) return businessMode.value === 'restaurant' ? 'រួចរាល់ (READY)' : 'រួចរាល់ (READY)';
-    if (statusId === 4) return 'កំពុងដឹក (SHIPPING)';
-    if (statusId === 5) return businessMode.value === 'restaurant' ? 'បានជូនភ្ញៀវ (SERVED)' : 'បានបញ្ចប់ (DONE)';
-    return 'ទាំងអស់ (ALL)';
+    if (statusId === 3) return businessMode.value === 'restaurant' ? `${t('ready_label')} (READY)` : `${t('ready_label')} (READY)`;
+    if (statusId === 4) return `${t('shipping_label')} (SHIPPING)`;
+    if (statusId === 5) return businessMode.value === 'restaurant' ? `${t('serve_label')} (SERVED)` : `${t('done_label')} (DONE)`;
+    return `${t('all')} (ALL)`;
 };
 
 const selectOrderForPayment = (order) => {
@@ -314,18 +317,18 @@ const updateStatus = async (orderId, nextStatus) => {
             status_id: nextStatus
         });
         if (response.data.success) {
-            message.success(response.data.message);
+            message.success(t('msg_update_success'));
             fetchOrders(orderFilters.page);
             fetchStats();
         }
     } catch (err) {
-        message.error('Failed to update status');
+        message.error(t('msg_update_failed'));
     }
 };
 </script>
 
 <template>
-    <AuthenticatedLayout header-title="POS Experience" :nav_top_phone="false" :nav_top_desktop="false" :show_sider_desktop="false" :show_sider_phone="false" >
+    <AuthenticatedLayout :header-title="t('pos_experience')" :nav_top_phone="false" :nav_top_desktop="false" :show_sider_desktop="false" :show_sider_phone="false" >
         <a-layout 
             style="height: calc(100vh - 64px); padding: 16px; gap: 16px; background: transparent;" 
 
@@ -340,7 +343,7 @@ const updateStatus = async (orderId, nextStatus) => {
                                 <a-col :xs="24" :md="12">
                                     <a-input 
                                         v-model:value="searchQuery" 
-                                        placeholder="Search products..." 
+                                        :placeholder="t('search_products')" 
                                         size="large"
                                         style="border-radius: 8px;"
                                         allow-clear
@@ -361,22 +364,22 @@ const updateStatus = async (orderId, nextStatus) => {
                                             </a-button>
                                             <template #overlay>
                                                 <a-menu @click="({key}) => { businessMode = key; serviceType = key; }">
-                                                    <a-menu-item key="retail"><ShopOutlined /> Retail Store</a-menu-item>
-                                                    <a-menu-item key="restaurant"><CoffeeOutlined /> Food/Cafe</a-menu-item>
-                                                    <a-menu-item key="online"><GlobalOutlined /> Online Shop</a-menu-item>
+                                                    <a-menu-item key="retail"><ShopOutlined /> {{ t('retail_store') }}</a-menu-item>
+                                                    <a-menu-item key="restaurant"><CoffeeOutlined /> {{ t('food_cafe') }}</a-menu-item>
+                                                    <a-menu-item key="online"><GlobalOutlined /> {{ t('online_shop_label') }}</a-menu-item>
                                                 </a-menu>
                                             </template>
                                         </a-dropdown>
                                         <a-button type="primary" size="large" @click="fetchOrders" :loading="isFetchingOrders" style="border-radius: 8px;">
                                             <template #icon><HistoryOutlined /></template>
-                                            Orders
+                                            {{ t('orders') }}
                                         </a-button>
                                     </a-space>
                                 </a-col>
                             </a-row>
                             <div style="display: flex; overflow-x: auto; gap: 8px; padding-bottom: 4px;">
                                 <a-radio-group v-model:value="selectedCategory" button-style="solid">
-                                    <a-radio-button :value="null">All Items</a-radio-button>
+                                    <a-radio-button :value="null">{{ t('all_items') }}</a-radio-button>
                                     <a-radio-button v-for="cat in categories" :key="cat.id" :value="cat.id">
                                         {{ cat.name }}
                                     </a-radio-button>
@@ -389,7 +392,7 @@ const updateStatus = async (orderId, nextStatus) => {
                         <a-col :xs="24" :sm="8">
                             <a-card style="border-radius: 12px;" shadow="none">
                                 <a-statistic 
-                                    :title="businessMode === 'restaurant' ? 'លក់បានសរុប (Total Sales)' : 'ការលក់សរុប (Total Sales)'" 
+                                    :title="businessMode === 'restaurant' ? t('total_sales') : t('total_sales')" 
                                     :value="stats.total_sales" 
                                     prefix="$" 
                                     :value-style="{ color: 'var(--ant-primary-color)', fontWeight: 'bold' }" 
@@ -401,7 +404,7 @@ const updateStatus = async (orderId, nextStatus) => {
                         <a-col :xs="24" :sm="8">
                             <a-card style="border-radius: 12px;">
                                 <a-statistic 
-                                    :title="businessMode === 'restaurant' ? 'តុមិនទាន់បង់ (Unpaid Tables)' : 'វិក្កយបត្រមិនទាន់បង់ (Unpaid)'" 
+                                    :title="businessMode === 'restaurant' ? t('unpaid_tables_label') : t('unpaid')" 
                                     :value="stats.pending_count" 
                                     :value-style="{ color: '#faad14', fontWeight: 'bold' }" 
                                 >
@@ -412,7 +415,7 @@ const updateStatus = async (orderId, nextStatus) => {
                         <a-col :xs="24" :sm="8">
                             <a-card style="border-radius: 12px;">
                                 <a-statistic 
-                                    :title="businessMode === 'restaurant' ? 'ការកុម្ម៉ង់សរុប (Total Orders)' : 'វិក្កយបត្រសរុប (Total Orders)'" 
+                                    :title="businessMode === 'restaurant' ? t('total_orders_label') : t('total_orders_label')" 
                                     :value="stats.total_orders" 
                                     :value-style="{ color: '#1890ff', fontWeight: 'bold' }" 
                                 >
@@ -459,7 +462,7 @@ const updateStatus = async (orderId, nextStatus) => {
                                         </a-typography-text>
                                         <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid rgba(0,0,0,0.05); padding-top: 8px; margin-top: 4px;">
                                             <a-typography-text style="font-size: 11px;" :type="p.variants[0]?.stock <= 10 ? 'warning' : 'secondary'">
-                                                {{ p.variants[0]?.stock }} in stock
+                                                {{ t('in_stock_count', { n: p.variants[0]?.stock }) }}
                                             </a-typography-text>
                                             <PlusOutlined style="font-size: 12px; color: var(--ant-primary-color);" />
                                         </div>
@@ -477,7 +480,7 @@ const updateStatus = async (orderId, nextStatus) => {
                 <div class="cart-container-inner">
                     <a-card style="height: 100%; border-radius: 12px; overflow: hidden;" :bodyStyle="{ height: '100%', display: 'flex', flexDirection: 'column', padding: '0' }">
                         <div style="padding: 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(0,0,0,0.05);">
-                            <a-typography-title :level="4" style="margin: 0;"><ShoppingCartOutlined /> CART</a-typography-title>
+                            <a-typography-title :level="4" style="margin: 0;"><ShoppingCartOutlined /> {{ t('cart_label') }}</a-typography-title>
                             <a-button type="text" shape="circle" danger @click="clearCart" :disabled="cart.length === 0">
                                 <template #icon><DeleteOutlined /></template>
                             </a-button>
@@ -514,20 +517,20 @@ const updateStatus = async (orderId, nextStatus) => {
                         <div style="padding: 16px; border-top: 1px solid rgba(0,0,0,0.05);">
                             <a-space direction="vertical" size="small" style="display: flex">
                                 <div style="display: flex; justify-content: space-between;">
-                                    <a-typography-text type="secondary">Subtotal</a-typography-text>
+                                    <a-typography-text type="secondary">{{ t('subtotal_label') }}</a-typography-text>
                                     <a-typography-text>${{ subtotal.toFixed(2) }}</a-typography-text>
                                 </div>
                                 <div style="display: flex; justify-content: space-between; align-items: center;">
-                                    <a-typography-text type="secondary">Discount</a-typography-text>
+                                    <a-typography-text type="secondary">{{ t('discount_label') }}</a-typography-text>
                                     <a-input-number v-model:value="discount" :min="0" size="small" prefix="$" style="width: 100px;" />
                                 </div>
                                 <a-divider style="margin: 8px 0;" />
                                 <div style="display: flex; justify-content: space-between; align-items: center;">
-                                    <a-typography-title :level="3" style="margin: 0;">Total</a-typography-title>
+                                    <a-typography-title :level="3" style="margin: 0;">{{ t('total') }}</a-typography-title>
                                     <a-typography-title :level="3" style="margin: 0; color: var(--ant-primary-color);">${{ cartTotal.toFixed(2) }}</a-typography-title>
                                 </div>
                                 <a-button type="primary" block size="large" style="height: 50px; border-radius: 8px; margin-top: 8px;" @click="openPayment" :disabled="cart.length === 0">
-                                    <template #icon><CreditCardOutlined /></template> CHECKOUT
+                                    <template #icon><CreditCardOutlined /></template> {{ t('checkout_label') }}
                                 </a-button>
                             </a-space>
                         </div>
@@ -536,7 +539,7 @@ const updateStatus = async (orderId, nextStatus) => {
             </a-layout-sider>
 
             <!-- Mobile Drawer -->
-            <a-drawer v-else v-model:visible="showCartDrawer" placement="right" :width="280" :closable="true" title="ORDER DETAILS">
+            <a-drawer v-else v-model:visible="showCartDrawer" placement="right" :width="280" :closable="true" :title="t('order_details_label')">
                 <div style="height: 100%; display: flex; flex-direction: column;">
                     <div style="flex: 1; overflow-y: auto; padding-bottom: 20px;">
                         <a-list v-if="cart.length > 0" :data-source="cart" :split="false">
@@ -562,11 +565,11 @@ const updateStatus = async (orderId, nextStatus) => {
                     </div>
                     <div style="padding-top: 16px; border-top: 1px solid rgba(0,0,0,0.05);">
                         <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
-                            <a-typography-text type="secondary">Total</a-typography-text>
+                            <a-typography-text type="secondary">{{ t('total') }}</a-typography-text>
                             <a-typography-text strong style="font-size: 18px; color: var(--ant-primary-color);">${{ cartTotal.toFixed(2) }}</a-typography-text>
                         </div>
                         <a-button type="primary" block size="large" @click="openPayment" :disabled="cart.length === 0">
-                            CHECKOUT
+                            {{ t('checkout_label') }}
                         </a-button>
                     </div>
                 </div>
@@ -592,7 +595,7 @@ const updateStatus = async (orderId, nextStatus) => {
         >
             <div style="padding: 24px;">
                 <a-row justify="space-between" align="middle" style="margin-bottom: 24px;">
-                    <a-typography-title :level="3" style="margin: 0;">CHECKOUT</a-typography-title>
+                    <a-typography-title :level="3" style="margin: 0;">{{ t('checkout_label') }}</a-typography-title>
                     <a-button type="text" shape="circle" @click="showPaymentModal = false">
                         <template #icon><CloseOutlined /></template>
                     </a-button>
@@ -602,9 +605,9 @@ const updateStatus = async (orderId, nextStatus) => {
                 <div style="display: flex; gap: 8px; margin-bottom: 24px;">
                     <a-button 
                         v-for="s in [
-                            {id:'retail', label:'RETAIL', icon: ShopOutlined},
-                            {id:'restaurant', label:'DINE-IN', icon: CoffeeOutlined},
-                            {id:'online', label:'SHIPPING', icon: CarOutlined}
+                            {id:'retail', label: t('retail_store'), icon: ShopOutlined},
+                            {id:'restaurant', label: t('food_cafe'), icon: CoffeeOutlined},
+                            {id:'online', label: t('online_shop_label'), icon: CarOutlined}
                         ]"
                         :key="s.id"
                         block
@@ -621,12 +624,12 @@ const updateStatus = async (orderId, nextStatus) => {
 
                 <!-- Contextual Inputs -->
                 <div v-if="serviceType === 'restaurant'" style="margin-bottom: 24px;">
-                    <a-input v-model:value="tableNumber" placeholder="បញ្ចូលលេខតុ (Table Number)..." size="large" style="border-radius: 12px;">
+                    <a-input v-model:value="tableNumber" :placeholder="t('enter_table_num')" size="large" style="border-radius: 12px;">
                         <template #prefix><CoffeeOutlined /></template>
                     </a-input>
                 </div>
                 <div v-if="serviceType === 'online'" style="margin-bottom: 24px;">
-                    <a-input v-model:value="trackingNumber" placeholder="លេខកូដដឹកជញ្ជូន (Tracking # or Phone)..." size="large" style="border-radius: 12px;">
+                    <a-input v-model:value="trackingNumber" :placeholder="t('enter_tracking_num')" size="large" style="border-radius: 12px;">
                         <template #prefix><CarOutlined /></template>
                     </a-input>
                 </div>
@@ -634,7 +637,7 @@ const updateStatus = async (orderId, nextStatus) => {
                 <!-- Pay Now / Later Toggle -->
                 <div style="display: flex; gap: 8px; margin-bottom: 24px;">
                     <a-button 
-                        v-for="mode in [{id:'now', label:'PAY NOW', kh:'គិតលុយភ្លាម', icon: DollarOutlined}, {id:'later', label:'PAY LATER', kh:'គិតលុយតាមក្រោយ', icon: CalculatorOutlined}]" 
+                        v-for="mode in [{id:'now', label: t('pay_now_btn'), icon: DollarOutlined}, {id:'later', label: t('pay_later_btn'), icon: CalculatorOutlined}]" 
                         :key="mode.id"
                         block
                         style="height: auto; padding: 16px; border-radius: 12px;"
@@ -644,19 +647,18 @@ const updateStatus = async (orderId, nextStatus) => {
                         <a-space direction="vertical" align="center" size="small">
                             <component :is="mode.icon" style="font-size: 20px;" />
                             <a-typography-text strong style="font-size: 11px;">{{ mode.label }}</a-typography-text>
-                            <a-typography-text type="secondary" style="font-size: 10px;">{{ mode.kh }}</a-typography-text>
                         </a-space>
                     </a-button>
                 </div>
 
                 <a-card :bodyStyle="{ textAlign: 'center', padding: '24px' }" style="margin-bottom: 24px; border-radius: 12px;">
-                    <a-typography-text type="secondary" strong style="font-size: 10px; letter-spacing: 1px;">AMOUNT DUE</a-typography-text>
+                    <a-typography-text type="secondary" strong style="font-size: 10px; letter-spacing: 1px;">{{ t('amount_due_label') }}</a-typography-text>
                     <a-typography-title :level="1" style="margin: 0; font-size: 42px; color: var(--ant-primary-color);">${{ cartTotal.toFixed(2) }}</a-typography-title>
                 </a-card>
 
                 <div v-if="statusType === 'now'">
                     <div style="margin-bottom: 16px;">
-                        <a-typography-text strong style="font-size: 10px; color: #8c8c8c; letter-spacing: 1px;">CASH RECEIVED</a-typography-text>
+                        <a-typography-text strong style="font-size: 10px; color: #8c8c8c; letter-spacing: 1px;">{{ t('cash_received_label') }}</a-typography-text>
                         <a-input-number 
                             v-model:value="receivedAmount" 
                             style="width: 100%; border-radius: 12px; margin-top: 8px;" 
@@ -679,7 +681,7 @@ const updateStatus = async (orderId, nextStatus) => {
                     >
                         <template #message>
                             <div style="display: flex; justify-content: space-between; width: 100%; align-items: center;">
-                                <a-typography-text strong>CHANGE DUE</a-typography-text>
+                                <a-typography-text strong>{{ t('change_due_label') }}</a-typography-text>
                                 <a-typography-title :level="3" style="margin: 0;">${{ changeAmount.toFixed(2) }}</a-typography-title>
                             </div>
                         </template>
@@ -701,8 +703,8 @@ const updateStatus = async (orderId, nextStatus) => {
                     v-else 
                     type="warning" 
                     show-icon 
-                    message="Deferred Payment"
-                    description="Order will be created as Unpaid for later settlement."
+                    :message="t('deferred_payment')"
+                    :description="t('deferred_payment_desc')"
                     style="margin-bottom: 24px; padding: 20px; border-radius: 8px;"
                 />
 
@@ -716,7 +718,7 @@ const updateStatus = async (orderId, nextStatus) => {
                     :loading="isSubmitting"
                     @click="submitOrder"
                 >
-                    {{ statusType === 'now' ? 'COMPLETED & PRINT' : 'SAVE FOR LATER' }}
+                    {{ statusType === 'now' ? t('completed_and_print') : t('save_for_later') }}
                 </a-button>
             </div>
         </a-modal>
@@ -725,14 +727,14 @@ const updateStatus = async (orderId, nextStatus) => {
         <a-modal v-model:visible="showInvoiceModal" width="500px" :footer="null" centered class="invoice-modal-antd">
              <a-result
                 status="success"
-                title="Grand Success!"
-                sub-title="Order has been processed successfully."
+                :title="t('grand_success_label')"
+                :sub-title="t('msg_order_processed')"
              >
                 <template #extra>
                     <div id="receipt-print" class="hidden-print">
                         <div class="receipt-style">
-                            <a-typography-title :level="2" class="receipt-header">RECEIPT</a-typography-title>
-                            <a-typography-text type="secondary" class="receipt-id">ID: {{ lastOrder?.orderNumber }}</a-typography-text>
+                            <a-typography-title :level="2" class="receipt-header">{{ t('receipt_label') }}</a-typography-title>
+                            <a-typography-text type="secondary" class="receipt-id">{{ t('id') }}: {{ lastOrder?.orderNumber }}</a-typography-text>
                             <a-divider dashed class="receipt-divider" />
                             <table class="receipt-table">
                                 <tr v-for="item in lastOrder?.items" :key="item.id">
@@ -746,16 +748,16 @@ const updateStatus = async (orderId, nextStatus) => {
                             </table>
                             <a-divider dashed class="receipt-divider" />
                             <div class="receipt-footer-total">
-                                <a-typography-title :level="4">Total: ${{ lastOrder?.total }}</a-typography-title>
+                                <a-typography-title :level="4">{{ t('total') }}: ${{ lastOrder?.total }}</a-typography-title>
                             </div>
                         </div>
                     </div>
                     <a-space direction="vertical" block size="middle">
                         <a-button type="primary" size="large" block shape="round" @click="printInvoice">
                             <template #icon><PrinterOutlined /></template>
-                            Print Receipt
+                            {{ t('print_receipt') }}
                         </a-button>
-                        <a-button size="large" block shape="round" @click="showInvoiceModal = false">Continue Selling</a-button>
+                        <a-button size="large" block shape="round" @click="showInvoiceModal = false">{{ t('continue_selling') }}</a-button>
                     </a-space>
                 </template>
              </a-result>
@@ -764,7 +766,7 @@ const updateStatus = async (orderId, nextStatus) => {
         <!-- Orders List Modal -->
         <a-modal 
             v-model:visible="showOrdersModal" 
-            title="ប្រវត្តិការលក់ និងការបញ្ជាទិញ (Order History)" 
+            :title="t('order_history_label')" 
             width="1000px" 
             :footer="null"
             centered
@@ -774,7 +776,7 @@ const updateStatus = async (orderId, nextStatus) => {
                     <a-col :span="12">
                         <a-input 
                             v-model:value="orderFilters.search" 
-                            placeholder="ស្វែងរកតាមលេខវិក្កយបត្រ (Search by Order #)..." 
+                            :placeholder="t('search_by_order_num')" 
                             allow-clear
                             @change="fetchOrders(1)"
                         >
@@ -797,11 +799,11 @@ const updateStatus = async (orderId, nextStatus) => {
             <a-table 
                 :data-source="ordersList.data" 
                 :columns="[
-                    { title: 'លេខកូដ (Order #)', key: 'orderNumber', width: 200 },
-                    { title: 'សរុប (Total)', key: 'total', customRender: ({record}) => `$${record.total}` },
-                    { title: 'ស្ថានភាព (Status)', key: 'status', width: 140 },
-                    { title: 'កាលបរិច្ឆេទ (Date)', key: 'date', customRender: ({record}) => new Date(record.created_at).toLocaleTimeString() },
-                    { title: 'សកម្មភាព (Actions)', key: 'action', width: 220 }
+                    { title: t('order_id_label'), key: 'orderNumber', width: 200 },
+                    { title: `${t('total')} (Total)`, key: 'total', customRender: ({record}) => `$${record.total}` },
+                    { title: `${t('status')} (Status)`, key: 'status', width: 140 },
+                    { title: `${t('date')} (Date)`, key: 'date', customRender: ({record}) => new Date(record.created_at).toLocaleTimeString() },
+                    { title: `${t('actions')} (Actions)`, key: 'action', width: 220 }
                 ]"
                 :pagination="{ 
                     current: ordersList.current_page, 

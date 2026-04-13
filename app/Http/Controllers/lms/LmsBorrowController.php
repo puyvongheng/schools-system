@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\lms;
 
 use App\Http\Controllers\Controller;
-use App\Models\lms\{LmsBorrow,LmsBookCopy,LmsFine};
+use App\Models\lms\{LmsBorrow, LmsBookCopy, LmsFine};
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Auth;
@@ -47,10 +47,10 @@ class LmsBorrowController extends Controller
         ]);
 
         $copy = LmsBookCopy::where('barcode', $request->barcode)->first();
-        
+
         // Use provided user_id if admin, otherwise use current session user
-        $targetUserId = (Auth::user()->hasRole('Admin') && $request->user_id) 
-            ? $request->user_id 
+        $targetUserId = (Auth::user()->hasRole('Admin') && $request->user_id)
+            ? $request->user_id
             : Auth::id();
 
         // Check if book is available
@@ -87,7 +87,7 @@ class LmsBorrowController extends Controller
     public function returnBook($id)
     {
         $borrow = LmsBorrow::findOrFail($id);
-        
+
         if ($borrow->status !== 'borrowed') {
             return back()->with('error', 'Invalid operation.');
         }

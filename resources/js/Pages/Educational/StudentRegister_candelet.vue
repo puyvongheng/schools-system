@@ -500,7 +500,7 @@
 <script setup>
     import InputField from '@/Pages/components/form/InputField.vue'
     import ImageUploader from '@/Pages/ImageUploader.vue'
-    import LocationSelector from '@/Pages/LocationSelector.vue'
+    import LocationSelector from '@/Pages/components/LocationSelector.vue'
     import { ref, nextTick } from 'vue'
     import axios from 'axios'
     import { message } from 'ant-design-vue'

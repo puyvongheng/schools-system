@@ -10,7 +10,6 @@ export default defineConfig({
                 'resources/js/app.js',
                 'resources/css/app.css'
             ],
-            // ផ្ទុកទំព័រឡើងវិញដោយស្វ័យប្រវត្តិ (Auto Refresh)
             refresh: true,
         }),
         vue({
@@ -21,8 +20,34 @@ export default defineConfig({
                 },
             },
         }),
-
     ],
+    build: {
+        chunkSizeWarningLimit: 1000,
+        rollupOptions: {
+            output: {
+                manualChunks(id) {
+                    if (id.includes('node_modules')) {
+                        if (id.includes('ant-design-vue') || id.includes('@ant-design')) {
+                            return 'vendor-ui';
+                        }
+                        if (id.includes('three') || id.includes('three-globe')) {
+                            return 'vendor-graphics'; // Separating 3D graphics
+                        }
+                        if (id.includes('leaflet')) {
+                            return 'vendor-maps'; // Separating maps
+                        }
+                        if (id.includes('apexcharts') || id.includes('chart.js')) {
+                            return 'vendor-charts'; // Separating charts
+                        }
+                        if (id.includes('vue') || id.includes('@vue')) {
+                            return 'vendor-core';
+                        }
+                        return 'vendor-utils';
+                    }
+                },
+            },
+        },
+    },
 
 
     // 
@@ -39,7 +64,6 @@ export default defineConfig({
     //         clientPort: 443,           // បង្ខំឱ្យ Browser ហៅតាម Port 443
     //     },
     // },
-
 
 
 });

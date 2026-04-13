@@ -8,7 +8,7 @@
                         <template #icon><LeftOutlined style="font-size: 20px;" /></template>
                     </a-button>
                     <div class="header-title flex-1 text-center fw-bold" style="font-size: 18px;">
-                        Checkout
+                        {{ t('checkout_label') }}
                     </div>
                     <a-button type="text" shape="circle">
                         <template #icon><EllipsisOutlined style="font-size: 20px;" /></template>
@@ -21,9 +21,9 @@
                 <section class="mb-6">
                     <div class="section-title d-flex justify-content-between align-items-center mb-3">
                         <span class="fw-bold d-flex align-items-center gap-2">
-                            <EnvironmentOutlined class="text-danger" /> Delivery Address
+                            <EnvironmentOutlined class="text-danger" /> {{ t('delivery_address') }}
                         </span>
-                        <a-button type="link" danger size="small" @click="$inertia.visit('/ShippingAddress')">Change</a-button>
+                        <a-button type="link" danger size="small" @click="$inertia.visit('/ShippingAddress')">{{ t('change_label') }}</a-button>
                     </div>
                     <div 
                         v-if="addresses.length" 
@@ -31,13 +31,13 @@
                     >
                         <div class="d-flex align-items-center gap-2 mb-1">
                             <span class="fw-bold">{{ addresses[0].title }}</span>
-                            <a-tag v-if="addresses[0].is_default" color="error" class="rounded-pill" style="font-size: 10px;">Default</a-tag>
+                            <a-tag v-if="addresses[0].is_default" color="error" class="rounded-pill" style="font-size: 10px;">{{ t('default_label') }}</a-tag>
                         </div>
                         <div class="text-secondary" style="font-size: 13px;">{{ addresses[0].phone }}</div>
                         <div class="text-secondary mt-1" style="font-size: 13px;">{{ addresses[0].detail }}</div>
                     </div>
                     <div v-else class="text-center py-4 border rounded-3 dashed">
-                        <a-button type="link" danger @click="$inertia.visit('/ShippingAddress')">+ Add Shipping Address</a-button>
+                        <a-button type="link" danger @click="$inertia.visit('/ShippingAddress')">+ {{ t('add_shipping_address') }}</a-button>
                     </div>
                 </section>
 
@@ -46,7 +46,7 @@
                 <!-- 🛒 ITEMS SUMMARY -->
                 <section class="mb-6">
                     <div class="section-title mb-3 fw-bold d-flex align-items-center gap-2">
-                        <ShopOutlined /> Order Items
+                        <ShopOutlined /> {{ t('order_items') }}
                     </div>
                     <div class="item-list">
                         <div 
@@ -78,7 +78,7 @@
                 <!-- 💳 PAYMENT METHOD -->
                 <section class="mb-6">
                     <div class="section-title mb-3 fw-bold d-flex align-items-center gap-2">
-                        <CreditCardOutlined class="text-primary" /> Payment Method
+                        <CreditCardOutlined class="text-primary" /> {{ t('payment_method') }}
                     </div>
                     <a-radio-group v-model:value="payment_method_id" class="w-100">
                         <a-flex vertical gap="small">
@@ -103,7 +103,7 @@
                     <!-- Bank Details UI -->
                     <div v-if="[2, 3].includes(payment_method_id)" class="bank-card mt-4 p-4 rounded-3 text-white shadow-lg text-center"
                          :style="{ background: bankDetails[payment_method_id].color }">
-                        <div class="fw-bold mb-3" style="font-size: 16px;">Scan to Pay</div>
+                        <div class="fw-bold mb-3" style="font-size: 16px;">{{ t('scan_to_pay') }}</div>
                         <div class="qr-container bg-white p-3 rounded-4 d-inline-block position-relative mb-3">
                             <img :src="bankDetails[payment_method_id].qr" style="width: 140px;" />
                             <div class="logo-overlay position-absolute top-50 start-50 translate-middle p-1 bg-white rounded shadow-sm">
@@ -122,7 +122,7 @@
                     <!-- Receipt Upload -->
                     <div v-if="[2, 3, 5].includes(payment_method_id)" class="mt-4">
                         <div class="mb-2 fw-medium d-flex align-items-center gap-2">
-                            <FileImageOutlined /> Payment Receipt
+                            <FileImageOutlined /> {{ t('payment_receipt') }}
                         </div>
                         <a-upload
                             :file-list="fileList"
@@ -133,11 +133,11 @@
                         >
                             <div v-if="fileList.length < 1">
                                 <PlusOutlined />
-                                <div style="margin-top: 8px; font-size: 12px;">Upload Receipt</div>
+                                <div style="margin-top: 8px; font-size: 12px;">{{ t('upload_receipt') }}</div>
                             </div>
                         </a-upload>
                         <div class="text-muted mt-2" style="font-size: 11px;">
-                            {{ payment_method_id === 5 ? 'Optional for shop pickup' : 'Required for bank verification' }}
+                            {{ payment_method_id === 5 ? t('optional_pickup') : t('required_bank') }}
                         </div>
                     </div>
                 </section>
@@ -146,16 +146,16 @@
                 <section class="mt-10 p-4 rounded-3 border bg-light-subtle">
                     <a-flex vertical gap="middle">
                         <a-flex justify="space-between" class="text-secondary">
-                            <span>Subtotal</span>
+                            <span>{{ t('subtotal_label') }}</span>
                             <span>${{ total.toFixed(2) }}</span>
                         </a-flex>
                         <a-flex justify="space-between" class="text-secondary">
-                            <span>Shipping Fee</span>
+                            <span>{{ t('shipping_fee') }}</span>
                             <span>$0.00</span>
                         </a-flex>
                         <a-divider style="margin: 0;" />
                         <a-flex justify="space-between">
-                            <span class="fw-bold">Total Payment</span>
+                            <span class="fw-bold">{{ t('total_payment') }}</span>
                             <span class="fw-bold text-danger fs-5">${{ total.toFixed(2) }}</span>
                         </a-flex>
                     </a-flex>
@@ -166,7 +166,7 @@
             <div class="fixed-bottom-checkout border-top bg-white px-3 py-2 shadow-lg">
                 <a-flex align="center" justify="space-between" class="h-full">
                     <div class="total-info">
-                        <div class="text-secondary" style="font-size: 12px;">Total Payment</div>
+                        <div class="text-secondary" style="font-size: 12px;">{{ t('total_payment') }}</div>
                         <div class="fw-bold text-danger" style="font-size: 18px;">${{ total.toFixed(2) }}</div>
                     </div>
                     <a-button 
@@ -179,7 +179,7 @@
                         :disabled="payment_method_id === 4 && wallet.balance < total"
                         @click="submitOrder"
                     >
-                        Place Order
+                        {{ t('place_order') }}
                     </a-button>
                 </a-flex>
             </div>
@@ -190,6 +190,7 @@
 <script setup>
     import AuthenticatedLayout from '@/Pages/Ecommerce/layout/Index.vue'
     import { ref, computed, onMounted, reactive } from "vue";
+    import { useI18n } from 'vue-i18n';
     import { notification, theme } from "ant-design-vue";
     import axios from "axios";
     import { router } from "@inertiajs/vue3";
@@ -203,6 +204,8 @@
     const props = defineProps({
         items: { type: Array, default: () => [] }
     });
+
+    const { t } = useI18n();
 
     const cartItems = ref(
         (props.items || []).map(item => ({
@@ -238,13 +241,13 @@
 
     const payment_method_id = ref(1);
 
-    const paymentMethods = [
-        { id: 1, label: 'Cash On Delivery', icon: DollarOutlined, color: '#52c41a' },
-        { id: 2, label: 'ABA Bank Transfer', icon: CheckOutlined, color: '#00579c' },
-        { id: 3, label: 'Wing Bank Transfer', icon: CheckOutlined, color: '#9bc33b' },
-        { id: 4, label: 'KoyKoy Wallet', icon: WalletOutlined, color: '#ff4d4f' },
-        { id: 5, label: 'Pay at Shop / Pickup', icon: ShopOutlined, color: '#faad14' },
-    ];
+    const paymentMethods = computed(() => [
+        { id: 1, label: t('cod_label'), icon: DollarOutlined, color: '#52c41a' },
+        { id: 2, label: t('aba_label'), icon: CheckOutlined, color: '#00579c' },
+        { id: 3, label: t('wing_label'), icon: CheckOutlined, color: '#9bc33b' },
+        { id: 4, label: t('wallet_label'), icon: WalletOutlined, color: '#ff4d4f' },
+        { id: 5, label: t('pickup_label'), icon: ShopOutlined, color: '#faad14' },
+    ]);
 
     const bankDetails = {
         2: { name: 'ABA Bank', acc_name: 'KOYKOY ONLINE', acc_num: '001 002 003', qr: 'https://upload.wikimedia.org/wikipedia/commons/d/d0/QR_code_for_mobile_English_Wikipedia.svg', color: '#00579c' },
@@ -255,7 +258,7 @@
     const beforeUpload = (file) => {
         const isImage = file.type.startsWith('image/');
         if (!isImage) {
-            notification.error({ message: 'Select an image file' });
+            notification.error({ message: t('msg_upload_screenshot') });
             return false;
         }
         fileList.value = [file];
@@ -265,12 +268,12 @@
 
     const loading = ref(false);
     const submitOrder = () => {
-        if (!selectedAddressId.value) return notification.error({ message: "Shipping address is missing" });
+        if (!selectedAddressId.value) return notification.error({ message: t('msg_address_missing') });
         if ([2, 3].includes(payment_method_id.value) && fileList.value.length === 0) {
-            return notification.warning({ message: "Receipt Required", description: "Please upload your payment screenshot." });
+            return notification.warning({ message: t('msg_receipt_required'), description: t('msg_upload_screenshot') });
         }
         if (payment_method_id.value === 4 && wallet.value.balance < total.value) {
-            return notification.error({ message: "Insufficient wallet balance" });
+            return notification.error({ message: t('msg_insufficient_balance') });
         }
 
         loading.value = true;
@@ -282,16 +285,16 @@
 
         axios.post("/createOrder", formData, { headers: { 'Content-Type': 'multipart/form-data' } })
             .then(res => {
-                notification.success({ message: "Order Success" });
+                notification.success({ message: t('msg_order_success') });
                 router.visit(`/user/Myorders`);
             })
-            .catch(err => notification.error({ message: "Failed", description: err.response?.data?.message }))
+            .catch(err => notification.error({ message: t('msg_failed'), description: err.response?.data?.message }))
             .finally(() => loading.value = false);
     };
 
     const copyToClipboard = (text) => {
         navigator.clipboard.writeText(text);
-        notification.info({ message: 'Account number copied' });
+        notification.info({ message: t('msg_acc_copied') });
     };
 </script>
 
@@ -320,6 +323,7 @@
     .text-truncate-2 {
         display: -webkit-box;
         -webkit-line-clamp: 2;
+        line-clamp: 2;
         -webkit-box-orient: vertical;
         overflow: hidden;
     }

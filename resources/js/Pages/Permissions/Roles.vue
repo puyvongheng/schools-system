@@ -16,40 +16,98 @@
 </style>
 
 <template>
-    <AuthenticatedLayout :header-title="'Role Management'">
+    <AuthenticatedLayout :header-title="t('role_management')">
 
         <a-page-header
-            title=" Role"
-            sub-title="Manage system access levels and functional permissions"
+            :title="t('role')"
+            :sub-title="t('manage_roles_permissions')"
             style="padding: 0 0 24px 0;"
         >
             <template #extra>
                 <a-space>
                     <BtnCreate @click="openModal" />
                     <!-- Activity Log button -->
-                    <a-tooltip title="Activity Log">
+                    <a-tooltip :title="t('activity_log')">
                         <a-button type="default" @click="activityDrawer = true">
                             <template #icon><HistoryOutlined /></template>
-                            Activity
+                            {{ t('activity') }}
                         </a-button>
                     </a-tooltip>
                 </a-space>
             </template>
         </a-page-header>
 
-        <a-card :bordered="false" :body-style="{ padding: '0' }" class="shadow-sm">
-            <a-table :dataSource="roles" rowKey="id" :pagination="{ pageSize: 10 }" size="middle">
-                <!-- ... existing table columns ... -->
-                <a-table-column title="#" dataIndex="id" width="70" align="center" />
+        <a-card :bordered="false" :body-style="{ padding: '16px' }" class="shadow-sm">
+            <a-table 
+                :dataSource="roles.data" 
+                :columns="columns" 
+                rowKey="id" 
+                :pagination="paginationConfig" 
+                @change="handleTableChange" 
+                size="middle"
+                :scroll="{ x: 'max-content' }"
+            >
+                <template #headerCell="{ column }">
+                    <span v-if="column.key === 'name' && filters.search" style="color: #1890ff">
+                        {{ column.title }}
+                    </span>
+                </template>
 
-                <a-table-column title="Role Name" dataIndex="name" width="250">
-                    <template #default="{ text }">
-                        <span class="fw-bold text-primary">{{ text }}</span>
+                <template #customFilterDropdown="{ setSelectedKeys, selectedKeys, confirm, clearFilters, column }">
+                    <div style="padding: 8px">
+                        <a-input
+                            ref="searchInput"
+                            :placeholder="`Search ${column.title}`"
+                            :value="selectedKeys[0]"
+                            style="width: 188px; margin-bottom: 8px; display: block"
+                            @change="e => setSelectedKeys(e.target.value ? [e.target.value] : [])"
+                            @pressEnter="handleSearchCustom(selectedKeys, confirm, column.dataIndex)"
+                        />
+                        <a-button
+                            type="primary"
+                            size="small"
+                            style="width: 90px; margin-right: 8px"
+                            @click="handleSearchCustom(selectedKeys, confirm, column.dataIndex)"
+                        >
+                            <template #icon><SearchOutlined /></template>
+                                {{ t('search') }}
+                        </a-button>
+                        <a-button size="small" style="width: 90px" @click="handleReset(clearFilters, confirm)">
+                                {{ t('reset') }}
+                        </a-button>
+                    </div>
+                </template>
+
+                <template #customFilterIcon="{ filtered, column }">
+                    <search-outlined v-if="column.key === 'name'" :style="{ color: filtered ? '#108ee9' : undefined }" />
+                </template>
+
+                <template #bodyCell="{ text, record, column, index }">
+                    <template v-if="column.key === 'index'">
+                        {{ (roles.current_page - 1) * roles.per_page + index + 1 }}
                     </template>
-                </a-table-column>
 
-                <a-table-column title="Permissions" key="permissions">
-                    <template #default="{ record }">
+                    <template v-if="column.key === 'name'">
+                        <span v-if="filters.search">
+                            <template
+                                v-for="(fragment, i) in text
+                                    .toString()
+                                    .split(new RegExp(`(?<=${filters.search})|(?=${filters.search})`, 'i'))"
+                            >
+                                <mark
+                                    v-if="fragment.toLowerCase() === filters.search.toLowerCase()"
+                                    :key="i"
+                                    style="background-color: #ffc069; padding: 0px"
+                                >
+                                    {{ fragment }}
+                                </mark>
+                                <template v-else>{{ fragment }}</template>
+                            </template>
+                        </span>
+                        <span v-else class="fw-bold text-primary">{{ text }}</span>
+                    </template>
+
+                    <template v-if="column.key === 'permissions'">
                         <div class="d-flex flex-wrap gap-1">
                             <template v-if="record.permissions && record.permissions.length">
                                 <a-tag v-for="perm in record.permissions.slice(0, 6)" :key="perm" color="blue"
@@ -57,35 +115,33 @@
                                     {{ perm }}
                                 </a-tag>
                                 <a-tag v-if="record.permissions.length > 6" class="rounded-pill">
-                                    +{{ record.permissions.length - 6 }} more
+                                    {{ t('plus_more', { count: record.permissions.length - 6 }) }}
                                 </a-tag>
                             </template>
-                            <span v-else class="text-muted small fst-italic">No permissions assigned</span>
+                            <span v-else class="text-muted small fst-italic">{{ t('no_permissions_assigned') }}</span>
                         </div>
                     </template>
-                </a-table-column>
 
-                <a-table-column title="Actions" key="action" align="center" >
-                    <template #default="{ record }">
+                    <template v-if="column.key === 'action'">
                         <a-space>
                             <BtnEdit @click="openModal(record)" />
-                            <a-popconfirm title="Are you sure to delete this role?" @confirm="deleteRole(record.id)"
-                                ok-text="Yes" cancel-text="No">
+                            <a-popconfirm :title="t('msg_delete_role_confirm')" @confirm="deleteRole(record.id)"
+                                :ok-text="t('yes')" :cancel-text="t('no')">
                                 <BtnDelete />
                             </a-popconfirm>
                         </a-space>
                     </template>
-                </a-table-column>
+                </template>
             </a-table>
         </a-card>
 
-        <a-modal v-model:open="modalVisible" :title="form.id ? 'Update Role' : 'Create New Role'" @ok="submitForm"
+        <a-modal v-model:open="modalVisible" :title="form.id ? t('update_role') : t('create_new_role')" @ok="submitForm"
             :confirmLoading="form.processing" width="900px" centered>
 
             <a-form layout="vertical" class="mt-2">
 
-                <a-form-item label="Role Name" required>
-                    <a-input v-model:value="form.name" :disabled="form.id && form.name === 'Administrator'" placeholder="E.g. Administrator, Editor" size="large">
+                <a-form-item :label="t('role_name')" required>
+                    <a-input v-model:value="form.name" :disabled="form.id && form.name === 'Administrator'" :placeholder="t('ph_role_example')" size="large">
                         <template #prefix>
                             <SafetyCertificateOutlined class="text-muted" />
                         </template>
@@ -95,7 +151,7 @@
 
 
                 <div class="d-flex align-items-center mb-2">
-                    <a-divider orientation="left" style="font-size: 14px; margin: 0;">Permissions Assignment</a-divider>
+                    <a-divider orientation="left" style="font-size: 14px; margin: 0;">{{ t('permissions_assignment') }}</a-divider>
                 </div>
 
                 <div class="permission-selector p-2">
@@ -129,12 +185,12 @@
 
         <!-- ── DRAWER: Activity Log ── -->
         <a-drawer
-            title="Activity Log — Roles"
+            :title="t('activity_log_roles')"
             placement="right"
-            :width="480"
-            v-model:open="activityDrawer"
+ width="min(100vw, 900px)"
+             v-model:open="activityDrawer"
         >
-            <a-empty v-if="!activities || activities.length === 0" description="No activity recorded yet." />
+            <a-empty v-if="!activities || activities.length === 0" :description="t('msg_no_activity_recorded')" />
 
             <a-timeline v-else>
                 <a-timeline-item
@@ -187,6 +243,7 @@
     import { useForm, router } from '@inertiajs/vue3';
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
     import { message } from 'ant-design-vue';
+    import { useI18n } from 'vue-i18n';
     import { 
         SafetyCertificateOutlined, 
         HistoryOutlined, 
@@ -194,20 +251,72 @@
         EditOutlined, 
         DeleteOutlined, 
         RollbackOutlined, 
-        SwapOutlined 
+        SwapOutlined,
+        SearchOutlined,
     } from '@ant-design/icons-vue';
     import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
     import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
     import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue';
 
     const props = defineProps({
-        roles: Array,
+        roles: Object,
+        filters: Object,
         allPermissions: Array,
         activities: Array
     });
 
+    const { t } = useI18n();
     const modalVisible = ref(false);
     const activityDrawer = ref(false);
+    const searchInput = ref(null);
+
+    const columns = computed(() => [
+        {
+            title: '#',
+            key: 'index',
+            width: '70px',
+            align: 'center',
+        },
+        {
+            title: t('role_name'),
+            dataIndex: 'name',
+            key: 'name',
+            width: '250px',
+            customFilterDropdown: true,
+        },
+        {
+            title: t('permissions'),
+            key: 'permissions',
+        },
+        {
+            title: t('actions'),
+            key: 'action',
+            align: 'center',
+            width: '120px',
+        },
+    ]);
+
+    const paginationConfig = computed(() => ({
+        total: props.roles.total,
+        current: props.roles.current_page,
+        pageSize: props.roles.per_page,
+        showTotal: (total) => `Total ${total} items`,
+    }));
+
+    const handleSearchCustom = (selectedKeys, confirm, dataIndex) => {
+        confirm();
+        router.get(route('roles.index'), { search: selectedKeys[0] }, { preserveState: true, replace: true });
+    };
+
+    const handleReset = (clearFilters, confirm) => {
+        clearFilters();
+        confirm();
+        router.get(route('roles.index'), { search: null }, { preserveState: true, replace: true });
+    };
+
+    const handleTableChange = (pagination) => {
+        router.get(route('roles.index'), { page: pagination.current, search: props.filters?.search }, { preserveState: true });
+    };
     
     const form = useForm({
         id: null,
@@ -274,14 +383,14 @@
         form[method](action, {
             onSuccess: () => {
                 modalVisible.value = false;
-                message.success(`Role ${form.id ? 'updated' : 'created'} successfully`);
+                message.success(t(form.id ? 'msg_role_updated_successfully' : 'msg_role_created_successfully'));
             }
         });
     };
 
     const deleteRole = (id) => {
         router.delete(route('roles.destroy', id), {
-            onSuccess: () => message.success('Role deleted successfully')
+            onSuccess: () => message.success(t('msg_role_deleted_successfully'))
         });
     };
 

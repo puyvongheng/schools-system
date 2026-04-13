@@ -15,7 +15,7 @@ class DatabaseSeeder extends Seeder
             EducationalStructureSeeder::class,
             TeacherSeeder::class,
             CategorySeeder::class,
-            
+            TuitionFeeSeeder::class,
         ]);
     }
 }

@@ -16,7 +16,9 @@ import {
   FileTextOutlined,
   CreditCardOutlined,
   PlusOutlined,
-  UploadOutlined
+  UploadOutlined,
+  BankOutlined,
+  EyeOutlined
 } from '@ant-design/icons-vue'
 import dayjs from 'dayjs'
 
@@ -157,10 +159,12 @@ const printInvoice = (id) => {
               </a-descriptions-item>
 
               <a-descriptions-item label="Remaining Balance" :span="2">
-                <span style="font-family: 'Moul', sans-serif; font-size: 12px; color: #1890ff; display: block;">ប្រាក់នៅសល់:</span>
-                <span :class="payment.balance > 0 ? 'text-red-500 font-bold' : 'text-green-500'">
-                  {{ formatNumber(payment.balance) }}
-                </span>
+                <div class="flex justify-between items-center w-full">
+                    <span style="font-family: 'Moul', sans-serif; font-size: 12px; color: #1890ff;">ប្រាក់នៅសល់:</span>
+                    <span :class="(payment.registration?.balance || payment.balance) > 0 ? 'text-red-500 font-bold text-lg' : 'text-green-500 font-bold text-lg'">
+                      {{ formatNumber(payment.registration?.balance || payment.balance) }}
+                    </span>
+                </div>
               </a-descriptions-item>
 
               <a-descriptions-item label="Created By">
@@ -198,10 +202,10 @@ const printInvoice = (id) => {
             </template>
             <a-descriptions :column="1">
               <a-descriptions-item label="Major">
-                {{ payment.major?.name }}
+                {{ payment.enrollment?.curriculum?.major_degree_level?.major?.name || payment.registration?.major_degree_level?.major?.name || 'N/A' }}
               </a-descriptions-item>
               <a-descriptions-item label="Academic Year">
-                {{ payment.academic_year?.name }}
+                {{ payment.enrollment?.curriculum?.academic_year?.name || payment.registration?.academic_year?.name || 'N/A' }}
               </a-descriptions-item>
               <a-descriptions-item label="Generation / Shift" v-if="payment.enrollment">
                 {{ payment.enrollment.generation?.name }} - {{ payment.enrollment.shift?.name_kh }}
@@ -213,38 +217,129 @@ const printInvoice = (id) => {
         <!-- Sidebar -->
         <a-col :span="8">
           <!-- Student Summary -->
-          <a-card class="shadow-sm">
+          <a-card class="shadow-sm border-0 overflow-hidden">
              <template #title>
-              <span style="font-family: 'Moul', sans-serif; color: #1890ff;">ព័ត៌មានសិស្ស</span>
+              <div class="flex items-center gap-2">
+                <UserOutlined class="text-indigo-500" />
+                <span style="font-family: 'Moul', sans-serif; color: #1890ff;">ព័ត៌មានសិស្ស</span>
+              </div>
             </template>
-            <div class="text-center py-4">
-              <a-avatar :size="80" icon="user" class="mb-4" :src="payment.student?.user_information?.profile_photo" />
-              <div class="text-lg font-bold">{{ payment.student?.user_information?.first_name }} {{ payment.student?.user_information?.last_name }}</div>
-              <div class="text-indigo-600 font-mono">{{ payment.student?.code }}</div>
+            <div class="text-center py-6 bg-gradient-to-b from-indigo-50 to-white -mt-4 mx-[-24px] mb-4">
+              <a-avatar :size="100" class="shadow-lg border-4 border-white mb-4" :src="payment.student?.user_information?.avatar ? '/storage/' + payment.student?.user_information?.avatar : null">
+                <template #icon><UserOutlined /></template>
+              </a-avatar>
+              <div class="text-xl font-bold text-gray-800">{{ payment.student?.user_information?.full_name }}</div>
+              <div class="text-indigo-600 font-mono tracking-wider font-bold">{{ payment.student?.code }}</div>
             </div>
-            <a-divider />
+            
+            <div class="space-y-4 px-1">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-full bg-blue-50 flex items-center justify-center text-blue-500">
+                        <CalendarOutlined />
+                    </div>
+                    <div>
+                        <div class="text-[10px] text-gray-400 leading-tight">ថ្ងៃខែឆ្នាំកំណើត (DOB)</div>
+                        <div class="text-sm font-medium">{{ payment.student?.user_information?.dob ? dayjs(payment.student?.user_information?.dob).format('DD MMM YYYY') : '-' }}</div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-full bg-pink-50 flex items-center justify-center text-pink-500">
+                        <UserOutlined />
+                    </div>
+                    <div>
+                        <div class="text-[10px] text-gray-400 leading-tight">ភេទ (Gender)</div>
+                        <div class="text-sm font-medium">{{ payment.student?.user_information?.gender || '-' }}</div>
+                    </div>
+                </div>
+
+                <a-divider style="margin: 12px 0" />
+
+                <div v-if="payment.student?.latest_enrollment" class="bg-indigo-50/50 p-3 rounded-xl border border-indigo-100">
+                    <div class="text-[10px] text-indigo-400 font-bold uppercase mb-2">ការចូលរៀនចុងក្រោយ (Latest Enrollment)</div>
+                    <div class="flex items-start gap-3">
+                        <div class="w-8 h-8 rounded-lg bg-white flex items-center justify-center text-indigo-500 shadow-sm">
+                            <BankOutlined />
+                        </div>
+                        <div class="flex-1">
+                            <div class="text-sm font-bold text-indigo-900 leading-tight">
+                                {{ payment.student.latest_enrollment?.curriculum?.major_degree_level?.major?.name }}
+                            </div>
+                            <div class="text-[11px] text-indigo-600 mt-1 flex flex-wrap gap-x-2 gap-y-1">
+                                <span>{{ payment.student.latest_enrollment?.curriculum?.academic_year?.name }}</span>
+                                <span class="text-indigo-300">|</span>
+                                <span>ឆ្នាំទី {{ payment.student.latest_enrollment?.curriculum?.year_level }}</span>
+                                <span class="text-indigo-300">|</span>
+                                <span>សាមាសទី {{ payment.student.latest_enrollment?.curriculum?.semester?.name }}</span>
+                            </div>
+                            <div class="mt-2 flex gap-2">
+                                <a-tag color="blue" size="small" v-if="payment.student.latest_enrollment?.curriculum?.study_shift">
+                                    វេន: {{ payment.student.latest_enrollment?.curriculum?.study_shift?.name }}
+                                </a-tag>
+                                <a-tag color="orange" size="small" v-if="payment.student.latest_enrollment?.curriculum?.group">
+                                    ក្រុម: {{ payment.student.latest_enrollment?.curriculum?.group }}
+                                </a-tag>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <a-divider style="margin: 20px 0" />
             <Link :href="`/students/${payment.student_id}`">
-              <a-button block>View Full Profile</a-button>
+              <a-button block type="primary" ghost class="rounded-lg h-10">
+                <EyeOutlined /> មើល Profile ពេញលេញ
+              </a-button>
             </Link>
           </a-card>
 
-          <!-- Recent History -->
-          <a-card class="mt-6 shadow-sm">
+          <!-- Recent History Timeline -->
+          <a-card class="mt-6 shadow-sm border-0 bg-gray-50/50">
             <template #title>
-              <span style="font-family: 'Moul', sans-serif; color: #1890ff;">ប្រវត្តិនៃការបង់ប្រាក់</span>
+              <div class="flex items-center gap-2">
+                <ClockCircleOutlined class="text-blue-500" />
+                <span style="font-family: 'Moul', sans-serif; color: #1890ff;">ប្រវត្តិនៃការបង់ប្រាក់</span>
+              </div>
             </template>
             <a-timeline>
+              <!-- Current Payment (Highest Highlight) -->
               <a-timeline-item color="blue">
-                <p class="font-bold">Current: {{ formatNumber(payment.amount_paid) }}</p>
-                <p class="text-xs text-gray-400">{{ dayjs(payment.payment_date).format('DD MMM YYYY') }}</p>
+                <template #dot><CheckCircleOutlined style="font-size: 16px" /></template>
+                <div class="p-3  rounded-lg shadow-sm border-l-4 border-blue-500">
+                  <div class="flex justify-between items-start mb-1">
+                    <span class="font-bold text-blue-700">{{ formatNumber(payment.amount_paid) }}</span>
+                    <a-tag color="blue" size="small">បច្ចុប្បន្ន</a-tag>
+                  </div>
+                  <p class="text-xs text-gray-500 mb-0">{{ dayjs(payment.payment_date).format('DD MMM YYYY') }} • {{ payment.payment_method?.name }}</p>
+                </div>
               </a-timeline-item>
+
+              <!-- Previous Payments -->
               <a-timeline-item v-for="h in history" :key="h.id" color="gray">
-                <Link :href="`/studentpayments/${h.id}`">
-                  <p class="text-gray-600 hover:text-indigo-600 cursor-pointer">{{ formatNumber(h.amount_paid) }}</p>
+                <Link :href="`/studentpayments/${h.id}`" class="block group">
+                  <div class="p-3 rounded-lg border border-gray-100 group-hover:border-blue-300 transition-all cursor-pointer">
+                    <div class="flex justify-between items-start mb-1">
+                      <span class="font-bold text-gray-700 group-hover:text-blue-600">{{ formatNumber(h.amount_paid) }}</span>
+                      <span class="text-[10px] text-gray-400 font-mono">{{ h.transaction_ref || 'No Ref' }}</span>
+                    </div>
+                    <p class="text-xs text-gray-400 mb-0">{{ dayjs(h.payment_date).format('DD MMM YYYY') }} • {{ h.payment_method?.name }}</p>
+                  </div>
                 </Link>
-                <p class="text-xs text-gray-400">{{ dayjs(h.payment_date).format('DD MMM YYYY') }}</p>
+              </a-timeline-item>
+
+              <!-- Starting Point -->
+              <a-timeline-item color="green">
+                <template #dot><PlusOutlined style="font-size: 12px" /></template>
+                <p class="text-xs text-gray-400">ចាប់ផ្ដើមការចុះឈ្មោះ</p>
               </a-timeline-item>
             </a-timeline>
+
+            <div class="mt-4 p-3 bg-blue-100/50 rounded-lg text-center">
+                <div class="text-xs text-blue-600 mb-1">បង់សរុបទាំងអស់</div>
+                <div class="text-lg font-bold text-blue-800">
+                    {{ formatNumber(payment.registration?.final_fee - payment.registration?.balance) }}
+                </div>
+            </div>
           </a-card>
         </a-col>
       </a-row>
@@ -289,9 +384,3 @@ const printInvoice = (id) => {
   </AuthenticatedLayout>
 </template>
 
-<style scoped>
-:deep(.ant-descriptions-label) {
-  width: 150px;
-  background-color: #f9fafb;
-}
-</style>

@@ -2,8 +2,9 @@
 namespace App\Models;
 use App\Models\Ecommerce\{Shop, Employee};
 use App\Models\Ecommerce\Orders\ShippingAddress;
-use App\Models\Educational\{Student};
+use App\Models\Educational\Student\Student;
 use App\Models\Educational\Teacher\Teacher;
+use App\Models\UserInformation\{UserInformation, TelegramUser};
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -25,10 +26,10 @@ class User extends Authenticatable
             ->dontSubmitEmptyLogs()
             ->useLogName('user_management')
             ->setDescriptionForEvent(fn(string $eventName) => match ($eventName) {
-                'created'  => "User \"{$this->name}\" was created.",
-                'updated'  => "User \"{$this->name}\" was updated.",
-                'deleted'  => "User \"{$this->name}\" was deleted.",
-                default    => "User \"{$this->name}\" triggered {$eventName}.",
+                'created' => "User \"{$this->name}\" was created.",
+                'updated' => "User \"{$this->name}\" was updated.",
+                'deleted' => "User \"{$this->name}\" was deleted.",
+                default => "User \"{$this->name}\" triggered {$eventName}.",
             });
     }
 
@@ -76,6 +77,11 @@ class User extends Authenticatable
 
 
 
+
+    public function telegramUser()
+    {
+        return $this->hasOne(TelegramUser::class);
+    }
 
     // 👨‍🏫 User → Teacher (តាមរយៈតារាង UserInformation)
     public function teacher()
@@ -155,7 +161,7 @@ class User extends Authenticatable
     public function conversations()
     {
         return $this->belongsToMany(\App\Models\ms\MsConversation::class, 'ms_conversation_users', 'user_id', 'conversation_id')
-                    ->withPivot('joined_at');
+            ->withPivot('joined_at');
     }
 
     public function sentMessages()

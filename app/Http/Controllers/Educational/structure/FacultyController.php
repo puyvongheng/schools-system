@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Educational\structure;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use App\Models\Educational\Faculty;
+use App\Models\Educational\Structure\Faculty;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Auth;
 
@@ -13,9 +13,11 @@ class FacultyController extends Controller
 {
     public function index(Request $request)
     {
-
         $query = Faculty::with('departments');
 
+        if ($request->filled('search')) {
+            $query->where('name', 'like', '%' . $request->search . '%');
+        }
 
         // 🔃 Sorting
         if ($request->filled('sort_field') && $request->filled('sort_order')) {
@@ -51,9 +53,9 @@ class FacultyController extends Controller
                 'created_at'  => $a->created_at?->format('d/m/Y H:i'),
             ]);
 
-        return Inertia::render('Educational/Faculty/Index', [
+        return Inertia::render('Educational/Structure/Faculty/Index', [
             'faculties' => $faculties,
-            'filters' => $request->only(['sort_field', 'sort_order']),
+            'filters' => $request->only(['search', 'sort_field', 'sort_order']),
             'activities' => $activities,
         ]);
     }
@@ -63,7 +65,7 @@ class FacultyController extends Controller
     // Show create form
     public function create()
     {
-        return Inertia::render('Educational/Faculty/Create', [ ]);
+        return Inertia::render('Educational/Structure/Faculty/Create', [ ]);
     }
     // Store new faculty
     public function store(Request $request)
@@ -81,7 +83,7 @@ class FacultyController extends Controller
     // Show edit form
     public function edit(Faculty $faculty)
     {
-        return Inertia::render('Educational/Faculty/Edit', [
+        return Inertia::render('Educational/Structure/Faculty/Edit', [
             'faculty' => $faculty,
         ]);
     }

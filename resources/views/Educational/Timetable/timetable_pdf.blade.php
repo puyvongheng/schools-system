@@ -139,9 +139,30 @@ foreach ($grouped as $time => $row) {
                 @foreach($visibleDays as $day)
                     <td>
                         @if(!empty($days['days'][$day]))
-                            <strong>{{ $days['days'][$day]['subject'] }}</strong><br>
-                            {{ $days['days'][$day]['teacher'] }}<br>
-                            {{ $days['days'][$day]['room'] }}
+                                        @foreach($days['days'][$day] as $item)
+                                            <div style="margin-bottom: 8px; @if(!$loop->last) border-bottom: 0.5pt dashed #ccc; padding-bottom: 5px; @endif">
+                                                <div style="font-size: 8pt; font-weight: bold; color: #1890ff;">
+                                                    Gen: {{ $item['generation_name'] ?? '-' }} | Year: {{ $item['year_level'] ?? '-' }}
+                                                </div>
+                                                <div style="font-size: 8pt; font-weight: bold; margin-bottom: 3px;">
+                                                    {{ $item['major_name'] ?? '-' }} ({{ $item['degree_level_name'] ?? '-' }})
+                                                </div>
+                                                <table style="width: 100%; font-size: 8pt; border: none !important;">
+                                                    <tr style="border: none !important;">
+                                                        <td style="width: 45px; color: #666; border: none !important; padding: 0;">Sub:</td>
+                                                        <td style="border: none !important; padding: 0; font-weight: bold;">{{ $item['subject'] }}</td>
+                                                    </tr>
+                                                    <tr style="border: none !important;">
+                                                        <td style="color: #666; border: none !important; padding: 0;">Tea:</td>
+                                                        <td style="border: none !important; padding: 0;">{{ $item['teacher'] }}</td>
+                                                    </tr>
+                                                    <tr style="border: none !important;">
+                                                        <td style="color: #666; border: none !important; padding: 0;">Room:</td>
+                                                        <td style="border: none !important; padding: 0; color: #d32f2f;">{{ $item['room'] }}</td>
+                                                    </tr>
+                                                </table>
+                                            </div>
+                                        @endforeach
                         @endif
                     </td>
                 @endforeach

@@ -1,20 +1,20 @@
 <template>
-    <AuthenticatedLayout :header-title="$t('ចំណាត់ថ្នាក់និស្សិត (Student Ranking)')">
+    <AuthenticatedLayout :header-title="t('student_ranking')">
 
                 <!-- 1. HEADER -->
        <a-form layout="vertical">
     <a-row :gutter="[16, 0]">
         <a-col :xs="24" :sm="12" :md="6" :lg="4">
-            <a-form-item label="Search">
-                <a-input v-model:value="filters.search" placeholder="Name or ID..." allowClear @pressEnter="handleSearch">
+            <a-form-item :label="t('search')">
+                <a-input v-model:value="filters.search" :placeholder="t('ph_search_student')" allowClear @pressEnter="handleSearch">
                     <template #prefix><search-outlined /></template>
                 </a-input>
             </a-form-item>
         </a-col>
 
-        <a-col :xs="24" :sm="12" :md="6" :lg="4">
-            <a-form-item label="Academic Year">
-                <a-select v-model:value="filters.academic_year_id" placeholder="Select Year" allowClear @change="handleSearch">
+        <a-col :xs="12" :sm="12" :md="6" :lg="4">
+            <a-form-item :label="t('academic_year')">
+                <a-select v-model:value="filters.academic_year_id" :placeholder="t('select_year')" allowClear @change="handleSearch">
                     <a-select-option v-for="y in dropdowns.academic_years" :key="y.id" :value="y.id">
                         {{ y.name }}
                     </a-select-option>
@@ -22,9 +22,9 @@
             </a-form-item>
         </a-col>
 
-        <a-col :xs="24" :sm="12" :md="6" :lg="4">
-            <a-form-item label="Semester">
-                <a-select v-model:value="filters.semester_id" placeholder="All Semesters" allowClear @change="handleSearch">
+        <a-col :xs="12" :sm="12" :md="6" :lg="4">
+            <a-form-item :label="t('semester')">
+                <a-select v-model:value="filters.semester_id" :placeholder="t('all_semesters')" allowClear @change="handleSearch">
                     <a-select-option v-for="s in dropdowns.semesters" :key="s.id" :value="s.id">
                         {{ s.name }}
                     </a-select-option>
@@ -32,9 +32,9 @@
             </a-form-item>
         </a-col>
 
-        <a-col :xs="24" :sm="12" :md="6" :lg="4">
-            <a-form-item label="Degree Level">
-                <a-select v-model:value="filters.major_degree_level_id" placeholder="Select Degree" allowClear @change="handleSearch">
+        <a-col :xs="12" :sm="12" :md="6" :lg="4">
+            <a-form-item :label="t('degree_level')">
+                <a-select v-model:value="filters.major_degree_level_id" :placeholder="t('select_degree_level')" allowClear @change="handleSearch">
                     <a-select-option v-for="d in dropdowns.major_degree_levels" :key="d.id" :value="d.id">
                         {{ d.name }}
                     </a-select-option>
@@ -42,11 +42,11 @@
             </a-form-item>
         </a-col>
 
-        <a-col :xs="24" :sm="12" :md="4" :lg="3">
-            <a-form-item label="Gender">
-                <a-select v-model:value="filters.gender" placeholder="All" allowClear @change="handleSearch">
-                    <a-select-option value="Male">Male</a-select-option>
-                    <a-select-option value="Female">Female</a-select-option>
+        <a-col :xs="12" :sm="12" :md="4" :lg="3">
+            <a-form-item :label="t('gender')">
+                <a-select v-model:value="filters.gender" :placeholder="t('all')" allowClear @change="handleSearch">
+                    <a-select-option value="Male">{{ t('male') }}</a-select-option>
+                    <a-select-option value="Female">{{ t('female') }}</a-select-option>
                 </a-select>
             </a-form-item>
         </a-col>
@@ -55,16 +55,16 @@
             <a-form-item label=" ">
                 <a-space wrap>
                     <a-button type="primary" @click="handleSearch">
-                        <template #icon><filter-outlined /></template> Filter
+                        <template #icon><filter-outlined /></template> {{ t('filter') }}
                     </a-button>
 
                     <a-button @click="resetFilters">
-                        Reset
+                        {{ t('reset') }}
                     </a-button>
 
                     <a-button type="primary" class="pdf-download-btn" @click="downloadPdf">
                         <template #icon><file-pdf-outlined /></template>
-                        PDF
+                        {{ t('pdf') }}
                     </a-button>
                 </a-space>
             </a-form-item>
@@ -92,10 +92,10 @@
                                 <table class="mini-table">
                                     <thead>
                                         <tr>
-                                            <th>Subject</th>
-                                            <th>Type</th>
-                                            <th>Score</th>
-                                            <th>Max</th>
+                                            <th>{{ t('subject') }}</th>
+                                            <th>{{ t('type') }}</th>
+                                            <th>{{ t('score') }}</th>
+                                            <th>{{ t('max') }}</th>
                                         </tr>
                                     </thead>
 
@@ -144,7 +144,7 @@
                                 <span :class="record.gender === 'Female' ? 'text-pink-500' : 'text-blue-500'">
                                     <man-outlined v-if="record.gender === 'Male'" />
                                     <woman-outlined v-else />
-                                    {{ record.gender }}
+                                    {{ record.gender === 'Male' ?  t('male') : t('female') }}
                                 </span>
                             </template>
 
@@ -157,7 +157,7 @@
 
                             <!-- ACTION -->
                             <template v-else-if="column.key === 'action'">
-                                <a-tooltip title="View Detailed Transcript">
+                                <a-tooltip :title="t('view_detailed_transcript')">
                                     <a-button type="primary" ghost shape="circle" @click="viewTranscript(record.id)">
                                         <template #icon><file-search-outlined /></template>
                                     </a-button>
@@ -196,7 +196,9 @@
     import { FilePdfOutlined } from '@ant-design/icons-vue';
 
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-    import { ref , h} from 'vue';
+    import { ref , h, computed} from 'vue';
+    import { useI18n } from 'vue-i18n'
+    const { t } = useI18n()
     import { router } from '@inertiajs/vue3';
     import {
         SearchOutlined,
@@ -225,17 +227,17 @@
         window.open(`/educational/transcript/pdf?${params}`, "_blank");
     };
 
-    const columns = [
+    const columns = computed(() => [
 
-        { title: 'Rank', dataIndex: 'rank', key: 'rank', width: 80, align: 'center', fixed: 'left' },
-        { title: 'Student', dataIndex: 'name', key: 'name', width: 250, fixed: 'left' },
-        { title: 'Gender', dataIndex: 'gender', key: 'gender', width: 100 },
-        { title: 'Major', dataIndex: 'major', key: 'major' },
-        { title: 'Year', dataIndex: 'academic_year', key: 'academic_year', width: 120 },
-        { title: 'Credits', dataIndex: 'total_credits', key: 'total_credits', align: 'center', width: 100 },
-        { title: 'Cum. GPA', dataIndex: 'gpa', key: 'gpa', align: 'center', width: 120, sorter: (a, b) => a.gpa - b.gpa },
-        { title: 'Action', key: 'action', align: 'center', width: 80, fixed: 'right' },
-    ];
+        { title: t('rank'), dataIndex: 'rank', key: 'rank', width: 80, align: 'center', fixed: 'left' },
+        { title: t('student'), dataIndex: 'name', key: 'name', width: 250, fixed: 'left' },
+        { title: t('gender'), dataIndex: 'gender', key: 'gender', width: 100 },
+        { title: t('major'), dataIndex: 'major', key: 'major' },
+        { title: t('year'), dataIndex: 'academic_year', key: 'academic_year', width: 120 },
+        { title: t('credits'), dataIndex: 'total_credits', key: 'total_credits', align: 'center', width: 100 },
+        { title: t('cum_gpa'), dataIndex: 'gpa', key: 'gpa', align: 'center', width: 120, sorter: (a, b) => a.gpa - b.gpa },
+        { title: t('action'), key: 'action', align: 'center', width: 80, fixed: 'right' },
+    ]);
 
  
     // --- Actions ---

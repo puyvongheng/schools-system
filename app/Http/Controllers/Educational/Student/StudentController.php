@@ -3,23 +3,22 @@
 namespace App\Http\Controllers\Educational\Student;
 
 use App\Http\Controllers\Controller;
-use App\Models\Educational\{
+use App\Models\Educational\Structure\{DegreeLevel, Major};
+use App\Models\Educational\Calendar\{AcademicYear, Semester};
+use App\Models\Educational\Student\{
     Student,
-    DegreeLevel,
-    Major,
-    AcademicYear,
-    Semester,
     StudentDocument,
     StudentEducation,
-    StudentRegister,
+    StudentEnrollment,
 };
 use App\Models\Educational\Timetable\StudyShift;
 use Illuminate\Http\Request;
-use App\Models\{UserInformation,};
+use App\Models\UserInformation\UserInformation;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\{Log, DB, Auth, Storage};
 
-
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
 use Mpdf\Mpdf;
 
 
@@ -33,7 +32,7 @@ class StudentController extends Controller
     public function create()
     {
         return Inertia::render('Educational/Student/Page/Create', [
-            'mode'          => 'create',
+            'mode' => 'create',
             'academicYears' => AcademicYear::orderBy('name')->get(['id', 'name']),
         ]);
     }
@@ -50,8 +49,8 @@ class StudentController extends Controller
         ]);
 
         return Inertia::render('Educational/Student/Page/Create', [
-            'mode'          => 'edit',
-            'student'       => $student,
+            'mode' => 'edit',
+            'student' => $student,
             'academicYears' => AcademicYear::orderBy('name')->get(['id', 'name']),
         ]);
     }
@@ -79,7 +78,7 @@ class StudentController extends Controller
     public function index(Request $request)
     {
         $stats = $this->getSummaryStats();
-        
+
         $studentsQuery = $this->filterStudents($request)
             ->with([
                 'userInformation:id,first_name,last_name,avatar,phone,dob,gender,user_id'
@@ -97,31 +96,26 @@ class StudentController extends Controller
                 $query->with(['userInformation.dad:id,first_name,last_name,phone']);
             })
 
-            ->when($request->boolean('has_register'), function ($query) {
-                $query->has('latestEnrollment');
-            })
-            ->when($request->boolean('has_no_register'), function ($query) {
-                $query->doesntHave('latestEnrollment');
-            })
-
 
             ->when($request->filled('academic_year_id') || $request->filled('generation_id') || $request->boolean('major_show_details'), function ($query) {
-              
+
                 $query->with(['academicYear:id,name,generations']);
-                $query->with(['latestEnrollment' => function ($q) {
-                    $q->select([
-                        'student_enrollments.id', 
-                        'student_enrollments.student_id', 
-                        'student_enrollments.curriculum_id',
-                        'student_enrollments.status',
-                    ])->with([
-                        'curriculum:id,academic_year_id,generation_id,shift_id,year_level,major_degree_level_id',
-                        'curriculum.academicYear:id,name',
-                        'curriculum.generation:id,generations',
-                        'curriculum.studyShift:id,name',
-                        'curriculum.majorDegreeLevel.major:id,name'
-                    ]);
-                }]);
+                $query->with([
+                    'latestEnrollment' => function ($q) {
+                        $q->select([
+                            'student_enrollments.id',
+                            'student_enrollments.student_id',
+                            'student_enrollments.curriculum_id',
+                            'student_enrollments.status',
+                        ])->with([
+                                    'curriculum:id,academic_year_id,generation_id,shift_id,year_level,major_degree_level_id',
+                                    'curriculum.academicYear:id,name',
+                                    'curriculum.generation:id,generations',
+                                    'curriculum.studyShift:id,name',
+                                    'curriculum.majorDegreeLevel.major:id,name'
+                                ]);
+                    }
+                ]);
             });
 
         // Use pagination for best performance
@@ -129,32 +123,32 @@ class StudentController extends Controller
         $paginatedStudents = $studentsQuery->paginate($perPage)->withQueryString();
 
         $dropdowns = [
-            'genders'               => ['male', 'female', 'other'],
+            'genders' => ['male', 'female', 'other'],
             'verification_statuses' => ['unverified', 'pending', 'verified', 'rejected'],
-            'degree_levels'         => DegreeLevel::select('id', 'name')->get(),
-            'majors'                => Major::select('id', 'name')->get(),
-            'generations'           => AcademicYear::whereNotNull('generations')->select('id', 'generations')->get(),
-            'academic_years'        => AcademicYear::select('id', 'name')->get(),
-            'shifts'                => StudyShift::select('id', 'name')->get(),
+            'degree_levels' => DegreeLevel::select('id', 'name')->get(),
+            'majors' => Major::select('id', 'name')->get(),
+            'generations' => AcademicYear::whereNotNull('generations')->select('id', 'generations')->get(),
+            'academic_years' => AcademicYear::select('id', 'name')->get(),
+            'shifts' => StudyShift::select('id', 'name')->get(),
         ];
 
         $dropdowns['semesters'] = Semester::when($request->filled('academic_year_id'), function ($q) use ($request) {
-                $q->where('academic_year_id', $request->academic_year_id);
-            })
+            $q->where('academic_year_id', $request->academic_year_id);
+        })
             ->orderBy('id', 'desc')
             ->limit($request->filled('academic_year_id') ? 10 : 2)
             ->get();
 
         return Inertia::render('Educational/Student/Index', [
-            'students'  => $paginatedStudents->items(), // Keep Array for now to avoid breaking UI, or send full paginator
+            'students' => $paginatedStudents->items(), // Keep Array for now to avoid breaking UI, or send full paginator
             'pagination' => [
                 'current_page' => $paginatedStudents->currentPage(),
-                'total'        => $paginatedStudents->total(),
-                'per_page'     => $paginatedStudents->perPage(),
+                'total' => $paginatedStudents->total(),
+                'per_page' => $paginatedStudents->perPage(),
             ],
             'dropdowns' => $dropdowns,
-            'stats'     => $stats,
-            'filters'   => $request->all(),
+            'stats' => $stats,
+            'filters' => $request->all(),
         ]);
     }
 
@@ -180,7 +174,7 @@ class StudentController extends Controller
             'schoolName' => 'សាលារៀនខ្មែរ',
             'exportedBy' => auth()->user()->email ?? 'Unknown',
             'date' => now()->format('d/m/Y'),
-            'typefile'    => 'xls', // ⬅️ Add this
+            'typefile' => 'xls', // ⬅️ Add this
 
         ])->render();
 
@@ -243,7 +237,7 @@ class StudentController extends Controller
                 ],
             ],
 
-            
+
         ]);
 
         $mpdf->dpi = 300;
@@ -364,47 +358,47 @@ class StudentController extends Controller
                 'userInformation.dad.user',
             ]);
 
-        $userInfo = $student->userInformation;
+            $userInfo = $student->userInformation;
 
 
 
-        if (!$userInfo) {
-            // Create empty UserInformation if missing
-            $userInfo = UserInformation::create([
-                'first_name' => null,
-                'last_name' => null,
-                'gender' => null,
-                'dob' => null,
-            ]);
-            $student->user_information_id = $userInfo->id;
-            $student->save();
-        }
+            if (!$userInfo) {
+                // Create empty UserInformation if missing
+                $userInfo = UserInformation::create([
+                    'first_name' => null,
+                    'last_name' => null,
+                    'gender' => null,
+                    'dob' => null,
+                ]);
+                $student->user_information_id = $userInfo->id;
+                $student->save();
+            }
 
-        // Auto-create mom if missing
-        if (!$userInfo->mom) {
-            $mom = UserInformation::create([
-                'first_name' => null,
-                'last_name' => null,
-                'gender' => 'female',
-                'dob' => null,
-            ]);
-            $userInfo->mom_user_information_id = $mom->id;
-            $userInfo->save();
-            $userInfo->setRelation('mom', $mom);
-        }
+            // Auto-create mom if missing
+            if (!$userInfo->mom) {
+                $mom = UserInformation::create([
+                    'first_name' => null,
+                    'last_name' => null,
+                    'gender' => 'female',
+                    'dob' => null,
+                ]);
+                $userInfo->mom_user_information_id = $mom->id;
+                $userInfo->save();
+                $userInfo->setRelation('mom', $mom);
+            }
 
-        // Auto-create dad if missing
-        if (!$userInfo->dad) {
-            $dad = UserInformation::create([
-                'first_name' => null,
-                'last_name' => null,
-                'gender' => 'male',
-                'dob' => null,
-            ]);
-            $userInfo->dad_user_information_id = $dad->id;
-            $userInfo->save();
-            $userInfo->setRelation('dad', $dad);
-        }
+            // Auto-create dad if missing
+            if (!$userInfo->dad) {
+                $dad = UserInformation::create([
+                    'first_name' => null,
+                    'last_name' => null,
+                    'gender' => 'male',
+                    'dob' => null,
+                ]);
+                $userInfo->dad_user_information_id = $dad->id;
+                $userInfo->save();
+                $userInfo->setRelation('dad', $dad);
+            }
 
 
 
@@ -420,7 +414,7 @@ class StudentController extends Controller
                     'status' => $student->status,
                     'student_type' => $student->student_type,
                     'created_at' => $student->created_at?->format('Y-m-d H:i'),
-                    'academic_year' => $student->academicYear?? null,
+                    'academic_year' => $student->academicYear ?? null,
 
                     'education' => $student->education,
                     'document' => $student->document,
@@ -434,7 +428,7 @@ class StudentController extends Controller
                 'mom' => $userInfo?->mom,
                 'dad' => $userInfo?->dad,
 
-                 'can_edit_parents' => auth()->user()->role === 'admin', // ✅ Only admin
+                'can_edit_parents' => auth()->user()->role === 'admin', // ✅ Only admin
 
                 // 'parents' => $parents,
 
@@ -464,12 +458,22 @@ class StudentController extends Controller
             $userInfo = UserInformation::findOrFail($user_information_id);
 
             if ($userInfo->user_id) {
-                return redirect()->back()->with('error', 'គណនីនេះមាន User រួចហើយ');
+                return redirect()->back()->with('error', 'គណនីបានប្រើពីមុនមកហើយ');
             }
+
+
+
 
             $user = \App\Models\User::where('email', $request->email)->first();
 
             if ($user) {
+
+                if (!Hash::check($request->password, $user->password)) {
+                    throw ValidationException::withMessages([
+                        'email' => 'Email ឬ password មិនត្រឹមត្រូវ email has already been taken'
+                    ]);
+                }
+
                 // If user exists, check password
                 if (!\Illuminate\Support\Facades\Hash::check($request->password, $user->password)) {
                     return redirect()->back()->withErrors(['email' => 'The email has already been taken.']);
@@ -484,6 +488,11 @@ class StudentController extends Controller
                 ]);
             }
 
+            // Check if user is already linked to ANOTHER UserInformation record
+            if ($user->userInformation && $user->userInformation->id !== $userInfo->id) {
+                return redirect()->back()->with('error', 'គណនីនេះត្រូវបានភ្ជាប់ទៅកាន់ព័ត៌មានផ្សេងរួចហើយ (This email is already linked to another profile)');
+            }
+
             $user->assignRole('Parent');
             $userInfo->update(['user_id' => $user->id]);
 
@@ -493,10 +502,13 @@ class StudentController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error('❌ Create Parent User Error', ['message' => $e->getMessage()]);
+            if (str_contains($e->getMessage(), '1062 Duplicate entry')) {
+                return redirect()->back()->with('error', 'គណនីនេះត្រូវបានភ្ជាប់ទៅកាន់ព័ត៌មានផ្សេងរួចហើយ (This email is already linked to another profile)');
+            }
             return redirect()->back()->with('error', 'មានបញ្ហាក្នុងការបង្កើតគណនី: ' . $e->getMessage());
         }
     }
-    
+
 
     public function createStudentUser(Request $request, $user_information_id)
     {
@@ -510,7 +522,7 @@ class StudentController extends Controller
             $userInfo = UserInformation::findOrFail($user_information_id);
 
             if ($userInfo->user_id) {
-                return redirect()->back()->with('error', 'គណនីនេះមាន User រួចហើយ');
+                return redirect()->back()->with('error', 'គណនីបានប្រើពីមុនមកហើយ');
             }
 
             $user = \App\Models\User::where('email', $request->email)->first();
@@ -530,6 +542,11 @@ class StudentController extends Controller
                 ]);
             }
 
+            // Check if user is already linked to ANOTHER UserInformation record
+            if ($user->userInformation && $user->userInformation->id !== $userInfo->id) {
+                return redirect()->back()->with('error', 'គណនីនេះត្រូវបានភ្ជាប់ទៅកាន់ព័ត៌មានផ្សេងរួចហើយ (This email is already linked to another profile)');
+            }
+
             $user->assignRole('Student');
             $userInfo->update(['user_id' => $user->id]);
 
@@ -539,6 +556,9 @@ class StudentController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error('❌ Create Student User Error', ['message' => $e->getMessage()]);
+            if (str_contains($e->getMessage(), '1062 Duplicate entry')) {
+                return redirect()->back()->with('error', 'គណនីនេះត្រូវបានភ្ជាប់ទៅកាន់ព័ត៌មានផ្សេងរួចហើយ (This email is already linked to another profile)');
+            }
             return redirect()->back()->with('error', 'មានបញ្ហាក្នុងការបង្កើតគណនី: ' . $e->getMessage());
         }
     }
@@ -546,34 +566,34 @@ class StudentController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'code'             => 'nullable|string|max:255|unique:students,code',
-            'first_name'       => 'required|string|max:255',
-            'last_name'        => 'required|string|max:255',
+            'code' => 'nullable|string|max:255|unique:students,code',
+            'first_name' => 'required|string|max:255',
+            'last_name' => 'required|string|max:255',
             'latin_first_name' => 'nullable|string|max:255',
-            'latin_last_name'  => 'nullable|string|max:255',
-            'gender'           => 'required|in:male,female,other',
-            'dob'              => 'nullable|date',
-            'phone'            => 'nullable|string|max:30',
-            'avatar'           => 'nullable|image|max:2048',
-            'cover'            => 'nullable|image|max:4096',
+            'latin_last_name' => 'nullable|string|max:255',
+            'gender' => 'required|in:male,female,other',
+            'dob' => 'nullable|date',
+            'phone' => 'nullable|string|max:30',
+            'avatar' => 'nullable|image|max:2048',
+            'cover' => 'nullable|image|max:4096',
 
-            'birth_address'    => 'nullable|string|max:255',
-            'current_address'  => 'nullable|string|max:255',
-            'birth_province'   => 'nullable|string',
-            'birth_district'   => 'nullable|string',
-            'birth_commune'    => 'nullable|string',
-            'birth_village'    => 'nullable|string',
+            'birth_address' => 'nullable|string|max:255',
+            'current_address' => 'nullable|string|max:255',
+            'birth_province' => 'nullable|string',
+            'birth_district' => 'nullable|string',
+            'birth_commune' => 'nullable|string',
+            'birth_village' => 'nullable|string',
             'current_province' => 'nullable|string',
             'current_district' => 'nullable|string',
-            'current_commune'  => 'nullable|string',
-            'current_village'  => 'nullable|string',
+            'current_commune' => 'nullable|string',
+            'current_village' => 'nullable|string',
 
             'parents.mom.first_name' => 'nullable|string|max:255',
-            'parents.mom.last_name'  => 'nullable|string|max:255',
-            'parents.mom.phone'      => 'nullable|string|max:30',
+            'parents.mom.last_name' => 'nullable|string|max:255',
+            'parents.mom.phone' => 'nullable|string|max:30',
             'parents.dad.first_name' => 'nullable|string|max:255',
-            'parents.dad.last_name'  => 'nullable|string|max:255',
-            'parents.dad.phone'      => 'nullable|string|max:30',
+            'parents.dad.last_name' => 'nullable|string|max:255',
+            'parents.dad.phone' => 'nullable|string|max:30',
         ]);
 
         try {
@@ -584,11 +604,11 @@ class StudentController extends Controller
             $latestAcademicYearId = AcademicYear::latest('id')->value('id');
 
             $student = Student::create([
-                'code'                => $validated['code'] ?? ('STU-' . strtoupper(substr(uniqid(), -6))),
+                'code' => $validated['code'] ?? ('STU-' . strtoupper(substr(uniqid(), -6))),
                 'user_information_id' => $userInfo->id,
-                'academic_year_id'    => $latestAcademicYearId ?? null,
+                'academic_year_id' => $latestAcademicYearId ?? null,
                 'verification_status' => 'pending',
-                'status'              => 'active',
+                'status' => 'active',
             ]);
 
             // Optional: Create placeholders for Education/Document if needed
@@ -598,7 +618,7 @@ class StudentController extends Controller
             // Parents logic
             $parentsInput = $request->input('parents', []);
             $updateUserInfo = [];
-            
+
             // Mom
             if (!empty($parentsInput['mom']['first_name'])) {
                 $momData = $parentsInput['mom'];
@@ -607,7 +627,7 @@ class StudentController extends Controller
                     $query->where('phone', $momData['phone']);
                 } else {
                     $query->where('first_name', $momData['first_name'])
-                          ->where('last_name', $momData['last_name']);
+                        ->where('last_name', $momData['last_name']);
                 }
                 $mom = $query->first();
                 if (!$mom) {
@@ -624,7 +644,7 @@ class StudentController extends Controller
                     $query->where('phone', $dadData['phone']);
                 } else {
                     $query->where('first_name', $dadData['first_name'])
-                          ->where('last_name', $dadData['last_name']);
+                        ->where('last_name', $dadData['last_name']);
                 }
                 $dad = $query->first();
                 if (!$dad) {
@@ -659,39 +679,59 @@ class StudentController extends Controller
 
         return response()->json([
             'success' => true,
-            'data'    => $student,
+            'data' => $student,
         ]);
+    }
+
+    public function searchByCode(Request $request)
+    {
+        $q = $request->query('q');
+        if (!$q)
+            return response()->json(['success' => false, 'message' => 'No query provided']);
+
+        $student = Student::where('code', $q)
+            ->orWhereHas('userInformation', function ($query) use ($q) {
+                $query->where('first_name', 'like', "%{$q}%")
+                    ->orWhere('last_name', 'like', "%{$q}%");
+            })
+            ->first();
+
+        if ($student) {
+            return response()->json(['success' => true, 'data' => ['id' => $student->id]]);
+        }
+
+        return response()->json(['success' => false, 'message' => 'រកមិនឃើញសិស្សនេះទេ (Student not found)']);
     }
 
     public function update(Request $request, Student $student)
     {
         $validated = $request->validate([
-            'code'             => 'required|string|max:255|unique:students,code,' . $student->id,
-            'first_name'       => 'required|string|max:255',
-            'last_name'        => 'required|string|max:255',
+            'code' => 'required|string|max:255|unique:students,code,' . $student->id,
+            'first_name' => 'required|string|max:255',
+            'last_name' => 'required|string|max:255',
             'latin_first_name' => 'nullable|string|max:255',
-            'latin_last_name'  => 'nullable|string|max:255',
-            'gender'           => 'required|in:male,female,other',
-            'dob'              => 'nullable|date',
-            'phone'            => 'nullable|string|max:30',
+            'latin_last_name' => 'nullable|string|max:255',
+            'gender' => 'required|in:male,female,other',
+            'dob' => 'nullable|date',
+            'phone' => 'nullable|string|max:30',
 
-            'birth_address'    => 'nullable|string|max:255',
-            'current_address'  => 'nullable|string|max:255',
-            'birth_province'   => 'nullable|string',
-            'birth_district'   => 'nullable|string',
-            'birth_commune'    => 'nullable|string',
-            'birth_village'    => 'nullable|string',
+            'birth_address' => 'nullable|string|max:255',
+            'current_address' => 'nullable|string|max:255',
+            'birth_province' => 'nullable|string',
+            'birth_district' => 'nullable|string',
+            'birth_commune' => 'nullable|string',
+            'birth_village' => 'nullable|string',
             'current_province' => 'nullable|string',
             'current_district' => 'nullable|string',
-            'current_commune'  => 'nullable|string',
-            'current_village'  => 'nullable|string',
+            'current_commune' => 'nullable|string',
+            'current_village' => 'nullable|string',
 
             'parents.mom.first_name' => 'nullable|string|max:255',
-            'parents.mom.last_name'  => 'nullable|string|max:255',
-            'parents.mom.phone'      => 'nullable|string|max:30',
+            'parents.mom.last_name' => 'nullable|string|max:255',
+            'parents.mom.phone' => 'nullable|string|max:30',
             'parents.dad.first_name' => 'nullable|string|max:255',
-            'parents.dad.last_name'  => 'nullable|string|max:255',
-            'parents.dad.phone'      => 'nullable|string|max:30',
+            'parents.dad.last_name' => 'nullable|string|max:255',
+            'parents.dad.phone' => 'nullable|string|max:30',
         ]);
 
         try {
@@ -707,7 +747,7 @@ class StudentController extends Controller
             // Mom
             if (!empty($parentsInput['mom']['first_name'])) {
                 $momData = $parentsInput['mom'];
-                
+
                 if ($info->mom) {
                     $info->mom->update($momData);
                 } else {
@@ -716,7 +756,7 @@ class StudentController extends Controller
                         $query->where('phone', $momData['phone']);
                     } else {
                         $query->where('first_name', $momData['first_name'])
-                              ->where('last_name', $momData['last_name']);
+                            ->where('last_name', $momData['last_name']);
                     }
                     $mom = $query->first();
                     if (!$mom) {
@@ -738,7 +778,7 @@ class StudentController extends Controller
                         $query->where('phone', $dadData['phone']);
                     } else {
                         $query->where('first_name', $dadData['first_name'])
-                              ->where('last_name', $dadData['last_name']);
+                            ->where('last_name', $dadData['last_name']);
                     }
                     $dad = $query->first();
                     if (!$dad) {
@@ -777,31 +817,33 @@ class StudentController extends Controller
 
         $query = $this->filterStudents($request)
             ->with([
-            'userInformation:id,first_name,last_name,avatar,phone,dob,gender,user_id',
+                'userInformation:id,first_name,last_name,avatar,phone,dob,gender,user_id',
             ])->when(
-            fn($query) =>
-            $query->with(['latestEnrollment' => function ($q) {
-                $q->select([
-                    'student_enrollments.id',
-                    'student_enrollments.student_id',
-                    'student_enrollments.curriculum_id',
-                ])->with([
-                    'curriculum.majorDegreeLevel.major:id,name',
-                    'curriculum.generation:id,name',
-                    'curriculum.studyShift:id,name'
-                ]);
-            }])
-        );
+                fn($query) =>
+                $query->with([
+                    'latestEnrollment' => function ($q) {
+                        $q->select([
+                            'student_enrollments.id',
+                            'student_enrollments.student_id',
+                            'student_enrollments.curriculum_id',
+                        ])->with([
+                                    'curriculum.majorDegreeLevel.major:id,name',
+                                    'curriculum.generation:id,name',
+                                    'curriculum.studyShift:id,name'
+                                ]);
+                    }
+                ])
+            );
 
         // 2️⃣ Determine if single student export or all
-        if ($request->filled('student_register_id')) {
-            $students = $query->where('id', $request->student_register_id)->get();
+        if ($request->filled('student_id')) {
+            $students = $query->where('id', $request->student_id)->get();
             $viewFile = 'Educational.Idcard.id-card-pdf';
-            $chunkSize = 1; 
+            $chunkSize = 1;
         } else {
             $students = $query->get();
             $viewFile = 'Educational.Idcard.id-card-pdf-all';
-            $chunkSize = 2; 
+            $chunkSize = 2;
         }
         $chunks = $students->chunk($chunkSize);
 
@@ -825,8 +867,8 @@ class StudentController extends Controller
             'fontDir' => [public_path('fonts')],
             'fontdata' => [
                 'battambang' => ['R' => 'KhmerOSbattambang.ttf', 'useOTL' => 0xFF],
-                'muol'       => ['R' => 'KHMMOOL.TTF', 'useOTL' => 0xFF],
-                'tacteng'    => ['R' => 'TACTENG.TTF'],
+                'muol' => ['R' => 'KHMMOOL.TTF', 'useOTL' => 0xFF],
+                'tacteng' => ['R' => 'TACTENG.TTF'],
             ]
         ]);
 
@@ -860,8 +902,8 @@ class StudentController extends Controller
             'fontDir' => [public_path('fonts')],
             'fontdata' => [
                 'battambang' => ['R' => 'KhmerOSbattambang.ttf', 'useOTL' => 0xFF],
-                'muol'       => ['R' => 'KHMMOOL.TTF', 'useOTL' => 0xFF],
-                'tacteng'    => ['R' => 'TACTENG.TTF'],
+                'muol' => ['R' => 'KHMMOOL.TTF', 'useOTL' => 0xFF],
+                'tacteng' => ['R' => 'TACTENG.TTF'],
             ],
         ]);
 
@@ -872,17 +914,49 @@ class StudentController extends Controller
 
     public function idCard(Request $request)
     {
-        if ($request->filled('student_register_id')) {
-            $register = StudentRegister::with([
+        if ($request->filled('student_enrollment_id')) {
+            $enrollment = StudentEnrollment::with([
                 'student.userInformation',
-                'majorPricing.majorDegreeLevel.major.department.faculty',
-                'majorPricing.academicYear',
-            ])->findOrFail($request->student_register_id);
+                'curriculum.majorDegreeLevel.major.department.faculty',
+                'curriculum.academicYear',
+            ])->findOrFail($request->student_enrollment_id);
 
-            $student = $register->student;
-            return view('id-card', compact('student', 'register'));
+            $student = $enrollment->student;
+            return view('id-card', compact('student', 'enrollment'));
         }
 
-        abort(400, 'Please provide a student_register_id.');
+        abort(400, 'Please provide a student_enrollment_id.');
+    }
+    public function studentHome()
+    {
+        $user = Auth::user();
+        if (!$user || !$user->student) {
+            abort(403, 'Student access required.');
+        }
+
+        $student = $user->student;
+        
+        // Financial Stats
+        $registrations = \App\Models\Educational\Student\StudentRegistration::where('student_id', $student->id)->get();
+        $totalPaid = \App\Models\Educational\Student\StudentPayment::where('student_id', $student->id)
+            ->where('verify_status', 'verified')
+            ->sum('amount_paid');
+        
+        $totalFinalFee = $registrations->sum('final_fee');
+        $totalDebt = max(0, $totalFinalFee - $totalPaid);
+
+        // Wallet
+        $wallet = \App\Models\UserInformation\Wallet::where('user_id', $user->id)->first();
+
+        return Inertia::render('Educational/Student/studentsee', [
+            'financials' => [
+                'wallet_balance' => (float) ($wallet->balance ?? 0),
+                'total_paid' => (float) $totalPaid,
+                'total_debt' => (float) $totalDebt,
+                'total_fee' => (float) $totalFinalFee,
+                'paid_percentage' => $totalFinalFee > 0 ? round(($totalPaid / $totalFinalFee) * 100, 2) : 0
+            ],
+            'student' => $student->load('userInformation')
+        ]);
     }
 }

@@ -11,11 +11,11 @@ class LmsBorrow extends Model
 {
     protected $table = 'lms_borrows';
     protected $fillable = [
-        'book_copy_id', 
-        'user_id', 
-        'borrow_date', 
-        'due_date', 
-        'return_date', 
+        'book_copy_id',
+        'user_id',
+        'borrow_date',
+        'due_date',
+        'return_date',
         'status'
     ];
 

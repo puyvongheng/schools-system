@@ -1,54 +1,30 @@
 <template>
     <a-col :span="24">
         <a-card :bordered="false" class="shadow-sm">
-            <a-divider style="border-color: #7cb305" dashed>ជ្រើសរើសវេន (Select Shift)</a-divider>
-            <a-form-item name="shift_id" :rules="[{ required: true, message: 'សូមជ្រើសរើសវេនសិក្សា' }]">
-                <div class="shift-grid">
-                    <a-radio-group v-model:value="form.shift_id" class="w-full">
-                        <a-row :gutter="[16, 16]">
-                            <a-col v-for="item in dropdowns.shifts" :key="item.id" :xs="12" :sm="8" :md="6">
-                                <a-radio :value="item.id" class="shift-card-wrapper">
-                                    <div class="shift-card" :class="{ 'active': form.shift_id === item.id }">
-                                        <div class="shift-name">{{ item.name }}</div>
-                                        <div class="shift-time text-xs opacity-60">{{ item.name_kh || '' }}</div>
-                                    </div>
-                                </a-radio>
-                            </a-col>
-                        </a-row>
-                    </a-radio-group>
-                </div>
-            </a-form-item>
-
             <a-divider style="border-color: #7cb305" dashed>ជំនាញ និងកម្រិតសិក្សា (Major & Degree)</a-divider>
 
             <div class="degree-tabs-container">
                 <a-tabs v-model:activeKey="localSelectedDegreeId" type="card">
                     <a-tab-pane v-for="group in groupedCurriculums" :key="group.id" :tab="group.name">
                         <div class="major-grid mt-4">
-                            <a-radio-group v-model:value="form.curriculum_id" class="w-full">
+                            <a-radio-group v-model:value="selectedMajorId" class="w-full">
                                 <a-row :gutter="[16, 16]">
-                                    <a-col v-for="item in group.items" :key="item.id" :xs="24" :md="12">
-                                        <a-radio :value="item.id" class="major-card-wrapper" :disabled="item.max_students <= 0">
-                                            <div class="major-card" :class="{ 'active': form.curriculum_id === item.id, 'disabled': item.max_students <= 0 }">
+                                    <a-col v-for="major in getUniqueMajors(group.items)" :key="major.yearLevelKey" :xs="24" :md="12">
+                                        <a-radio :value="major.yearLevelKey" class="major-card-wrapper">
+                                            <div class="major-card" :class="{ 'active': selectedMajorId === major.yearLevelKey }">
                                                 <div class="major-info">
                                                     <div class="major-label">ជំនាញ៖</div>
-                                                    <div class="major-name">{{ item.major_degree_level?.major?.name }}</div>
-                                                    <div class="academic-year-text">ឆ្នាំសិក្សា៖ {{ item.academic_year?.name }}</div>
+                                                    <div class="major-name">{{ major.name }}</div>
+                                                    <div class="flex gap-2 items-center">
+                                                        <a-tag color="blue">ឆ្នាំទី {{ major.year_level }}</a-tag>
+                                                        <div class="academic-year-text text-[10px]">ឆ្នាំសិក្សា៖ {{ major.academic_year_name }}</div>
+                                                    </div>
                                                 </div>
                                                 <div class="price-section">
-                                                    <div class="price-label">តម្លៃសិក្សា៖</div>
-                                                    <div v-if="parseFloat(item.discount_value) > 0" class="original-price">
-                                                        ${{ parseFloat(item.tuition_fee).toFixed(2) }}
-                                                    </div>
+                                                    <div class="price-label">ចាប់ពី៖</div>
                                                     <div class="final-price text-green-600 font-bold text-xl">
-                                                        ${{ (item.discount_type === 'percent' 
-                                                            ? (item.tuition_fee - (item.tuition_fee * item.discount_value / 100))
-                                                            : (item.tuition_fee - item.discount_value)
-                                                        ).toFixed(2) }}
+                                                        ${{ major.min_price.toFixed(2) }}
                                                     </div>
-                                                    <a-tag v-if="parseFloat(item.discount_value) > 0" color="red" class="discount-tag">
-                                                        -{{ item.discount_value }}{{ item.discount_type === 'percent' ? '%' : '$' }}
-                                                    </a-tag>
                                                 </div>
                                             </div>
                                         </a-radio>
@@ -59,13 +35,43 @@
                     </a-tab-pane>
                 </a-tabs>
             </div>
+
+            <template v-if="selectedMajorId">
+                <a-divider style="border-color: #7cb305" dashed>ជ្រើសរើសវេនសិក្សា (Select Shift)</a-divider>
+                <div class="shift-grid mt-4">
+                    <a-radio-group v-model:value="form.curriculum_id" class="w-full">
+                        <a-row :gutter="[16, 16]">
+                            <a-col v-for="curr in getShiftsForMajor(selectedMajorId)" :key="curr.id" :xs="12" :sm="8" :md="6">
+                                <a-radio :value="curr.id" class="shift-card-wrapper">
+                                    <div class="shift-card" :class="{ 'active': form.curriculum_id === curr.id }">
+                                        <div class="shift-name text-blue-700">{{ curr.study_shift?.name || curr.studyShift?.name || 'វេនសិក្សាទូទៅ' }}</div>
+                                        <div class="shift-time text-[10px] opacity-60 mb-2">{{ curr.study_shift?.name }}</div>
+                                        
+                                        <div class="flex flex-col gap-1 mt-auto">
+                                            <div v-if="curr.semester" class="text-[10px] text-gray-500">
+                                                <span class="font-bold">សាមាស៖</span> {{ curr.semester.name }}
+                                            </div>
+                                            <div v-if="curr.group" class="text-[10px] text-gray-500">
+                                                <span class="font-bold">ក្រុម៖</span> {{ curr.group }}
+                                            </div>
+                                                <div class="mt-1 text-xs font-bold text-green-600 border-t pt-1">
+                                                ${{ getPriceForCurriculum(curr).toFixed(2) }}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </a-radio>
+                            </a-col>
+                        </a-row>
+                    </a-radio-group>
+                </div>
+            </template>
             
         </a-card>
     </a-col>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 
 const props = defineProps({
     form: {
@@ -90,7 +96,83 @@ const emit = defineEmits(['update:selectedDegreeId'])
 
 const localSelectedDegreeId = computed({
     get: () => props.selectedDegreeId,
-    set: (val) => emit('update:selectedDegreeId', val)
+    set: (val) => {
+        emit('update:selectedDegreeId', val)
+        selectedMajorId.value = null // Reset major when degree changes
+        props.form.curriculum_id = null
+    }
+})
+
+const selectedMajorId = ref(null)
+
+const getPriceForCurriculum = (curr) => {
+    const mdl = curr.major_degree_level || curr.majorDegreeLevel
+    const tuitionFees = props.dropdowns?.tuitionFees || []
+    
+    // Look for matching fee in tuition_fees table
+    const matchedFee = tuitionFees.find(tf => 
+        tf.major_id === mdl?.major_id && 
+        (tf.degree_level_id === (mdl?.degree_level_id || mdl?.degreeLevelId)) &&
+        tf.academic_year_id === curr.academic_year_id &&
+        tf.year_level === curr.year_level
+    )
+
+    const baseFee = Number(matchedFee ? matchedFee.fee_amount : (curr.price || mdl?.tuition_fee || 0))
+    const discValue = Number(curr.discount_value || 0)
+    
+    if (curr.discount_type === 'percent') {
+        return baseFee - (baseFee * discValue / 100)
+    }
+    return baseFee - discValue
+}
+
+const getUniqueMajors = (curriculums) => {
+    const majors = {}
+    curriculums.forEach(curr => {
+        const mdl = curr.major_degree_level || curr.majorDegreeLevel
+        const major = mdl?.major
+        const yearLevel = curr.year_level || 1
+        const key = `${major?.id}_${yearLevel}`
+        
+        if (major && !majors[key]) {
+            // Calculate final price using our new helper
+            const price = getPriceForCurriculum(curr)
+                
+            majors[key] = {
+                id: major.id,
+                yearLevelKey: key, // Internal key
+                name: major.name,
+                year_level: yearLevel,
+                academic_year_name: curr.academic_year?.name || curr.academicYear?.name,
+                min_price: price
+            }
+        }
+    })
+    return Object.values(majors)
+}
+
+const getShiftsForMajor = (majorKey) => {
+    if (!props.dropdowns.curriculums || !majorKey) return []
+    // majorKey is formatted as "majorId_yearLevel"
+    const [mId, yLvl] = majorKey.split('_').map(Number)
+    
+    return props.dropdowns.curriculums.filter(curr => {
+        const mdl = curr.major_degree_level || curr.majorDegreeLevel
+        return mdl?.major_id === mId && 
+               curr.year_level === yLvl &&
+               (mdl?.degree_level_id === props.selectedDegreeId || mdl?.degreeLevelId === props.selectedDegreeId)
+    })
+}
+
+// Watch for curriculum_id change to sync shift_id
+watch(() => props.form.curriculum_id, (newId) => {
+    if (newId) {
+        const curr = props.dropdowns.curriculums.find(c => c.id === newId)
+        if (curr) {
+            props.form.shift_id = curr.shift_id || curr.shiftId
+            props.form.major_degree_level_id = curr.major_degree_level_id || curr.majorDegreeLevelId
+        }
+    }
 })
 
 </script>

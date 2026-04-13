@@ -13,17 +13,17 @@ class Employee extends Model
 
     protected $fillable = [
         'user_information_id',
-        'user_id', 
+        'user_id',
         'position',
         'shop_id',
-           'branch_id', 
-           'status',
+        'branch_id',
+        'status',
         'invite_status',
         'invite_token',
 
 
-        ];
-    
+    ];
+
     protected $casts = [
         'user_information_id' => 'integer',
         'user_id' => 'integer',
@@ -81,7 +81,7 @@ class Employee extends Model
         };
     }
 
- 
+
     public function getStatusLabelAttribute()
     {
         return $this->status === 'active' ? 'សកម្ម' : 'អសកម្ម';

@@ -49,7 +49,12 @@ class HandleInertiaRequests extends Middleware
                 'roles' => $user ? $user->roles()->pluck('name')->toArray() : [],
                 
             ],
-
+            'flash' => [
+                'success' => session('success'),
+                'error' => session('error'),
+                'warning' => session('warning'),
+                'info' => session('info'),
+            ],
         ];
     }
 }

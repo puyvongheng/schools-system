@@ -2,7 +2,7 @@
 
 namespace App\Models\Educational\PublicRegister;
 
-use App\Models\PaymentMethod;
+use App\Models\Payment\PaymentMethod;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 

@@ -3,8 +3,9 @@
 namespace App\Http\Controllers\Dashboard;
 use App\Http\Controllers\Controller;
 use App\Models\Ecommerce\Orders\{Order, OrderStatus};
-use App\Models\Educational\{Student, AcademicYear};
-use App\Models\Transaction;
+use App\Models\Educational\Calendar\{AcademicYear};
+use App\Models\Educational\Student\Student;
+use App\Models\Payment\Transaction;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
 use App\Services\SystemHealthService;

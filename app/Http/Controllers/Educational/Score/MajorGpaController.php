@@ -3,7 +3,8 @@
 namespace App\Http\Controllers\Educational\Score;
 
 use App\Http\Controllers\Controller;
-use App\Models\Educational\{AcademicYear,Major};
+use App\Models\Educational\Structure\Major;
+use App\Models\Educational\Calendar\AcademicYear;
 use App\Models\Educational\Score\{Score,ScoreType};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;

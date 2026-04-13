@@ -1,12 +1,14 @@
 <?php
 namespace App\Models\Educational\Teacher;
-use App\Models\UserInformation;
+use App\Models\UserInformation\UserInformation;
 use App\Models\Educational\Timetable\{TimeSlot};
 
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use App\Models\Educational\Subject;
+use App\Models\Educational\Structure\Subject;
+use App\Models\Educational\Teacher\TeacherLeaveRequest;
+use App\Models\Educational\Teacher\TeacherAttendance;
 use App\Models\User;
 class Teacher extends Model
 {
@@ -36,7 +38,7 @@ class Teacher extends Model
     {
         return $this->belongsTo(User::class);
     }
-    
+
 
 
 
@@ -45,7 +47,7 @@ class Teacher extends Model
     {
         $userId = $user?->id ?? null;
 
-        $userInfo = \App\Models\UserInformation::createForUser($userId, $userInfoData);
+        $userInfo = \App\Models\UserInformation\UserInformation::createForUser($userId, $userInfoData);
         return self::create(array_merge($teacherData, [
             'user_information_id' => $userInfo->id,
             // 'user_id' => $userId,
@@ -62,11 +64,21 @@ class Teacher extends Model
 
 
 
-   
 
 
 
-    // ✅ New: Relationship to Subjects
+
+    public function leaveRequests()
+    {
+        return $this->hasMany(TeacherLeaveRequest::class);
+    }
+
+    public function attendances()
+    {
+        return $this->hasMany(TeacherAttendance::class);
+    }
+
+    // New: Relationship to Subjects
     public function subjects()
     {
         return $this->belongsToMany(Subject::class, 'subject_teacher');
@@ -80,7 +92,7 @@ class Teacher extends Model
             ->withTimestamps();
     }
 
-    
+
 
 
 
@@ -95,10 +107,10 @@ class Teacher extends Model
                 $q->where('code', 'like', "%{$search}%")
                     ->orWhereHas('userInformation', function ($sq) use ($search) {
                         $sq->where('first_name', 'like', "%{$search}%")
-                          ->orWhere('last_name', 'like', "%{$search}%")
-                          ->orWhere('latin_first_name', 'like', "%{$search}%")
-                          ->orWhere('latin_last_name', 'like', "%{$search}%")
-                          ->orWhere('phone', 'like', "%{$search}%");
+                            ->orWhere('last_name', 'like', "%{$search}%")
+                            ->orWhere('latin_first_name', 'like', "%{$search}%")
+                            ->orWhere('latin_last_name', 'like', "%{$search}%")
+                            ->orWhere('phone', 'like', "%{$search}%");
                     });
             }
 
@@ -126,11 +138,11 @@ class Teacher extends Model
 
             if (in_array($field, ['name', 'gender'])) {
                 $query->leftJoin('user_information', 'user_information.id', '=', 'teachers.user_information_id')
-                      ->select('teachers.*');
-                
+                    ->select('teachers.*');
+
                 if ($field === 'name') {
                     $query->orderBy('user_information.first_name', $order)
-                          ->orderBy('user_information.last_name', $order);
+                        ->orderBy('user_information.last_name', $order);
                 } elseif ($field === 'gender') {
                     $query->orderBy('user_information.gender', $order);
                 }

@@ -1,0 +1,268 @@
+<script setup>
+import { Head } from '@inertiajs/vue3';
+import { 
+    DesktopOutlined, 
+    MobileOutlined,
+    DeleteOutlined,
+    SyncOutlined,
+    SafetyCertificateOutlined,
+    GlobalOutlined,
+    ClockCircleOutlined,
+    EnvironmentOutlined,
+    CompassOutlined,
+    LaptopOutlined
+} from '@ant-design/icons-vue';
+import { ref, onMounted } from 'vue';
+import { message, Modal } from 'ant-design-vue';
+import axios from 'axios';
+
+const props = defineProps({
+    sessions: Array
+});
+
+const sessions = ref(props.sessions || []);
+const loading = ref(false);
+
+const fetchSessions = async () => {
+    loading.value = true;
+    try {
+        const response = await axios.get(route('my-sessions'));
+        sessions.value = response.data;
+    } catch (error) {
+        console.error('Error fetching sessions:', error);
+        message.error('Error refreshing sessions');
+    } finally {
+        loading.value = false;
+    }
+};
+
+const deleteSession = async (id) => {
+    try {
+        await axios.delete(route('sessions.destroy', id));
+        message.success('Session terminated successfully');
+        fetchSessions();
+    } catch (error) {
+        message.error('Failed to terminate session');
+    }
+};
+
+const logoutOtherSessions = () => {
+    Modal.confirm({
+        title: 'Terminate other active sessions?',
+        icon: '⚠️',
+        content: 'This will log you out of all other devices except this one.',
+        okText: 'Yes, log out others',
+        okType: 'danger',
+        async onOk() {
+            try {
+                await axios.delete(route('sessions.clear-all'));
+                message.success('All other sessions terminated');
+                fetchSessions();
+            } catch (error) {
+                message.error('Failed to clear sessions');
+            }
+        }
+    });
+};
+
+onMounted(() => {
+    if (!sessions.value.length) {
+        fetchSessions();
+    }
+});
+</script>
+
+<template>
+    <a-config-provider>
+        <Head title="Login Session Management" />
+        
+        <a-page-header
+            title="Login Activity & Security"
+            sub-title="Protect your account by managing active sessions."
+            :ghost="false"
+        >
+            <template #extra>
+                <a-space>
+                    <a-button @click="fetchSessions" :loading="loading">
+                        <template #icon><SyncOutlined /></template>
+                        Refresh
+                    </a-button>
+                    <a-button danger @click="logoutOtherSessions" type="primary">
+                        <template #icon><DeleteOutlined /></template>
+                        Sign out other devices
+                    </a-button>
+                </a-space>
+            </template>
+        </a-page-header>
+
+        <div style="padding: 24px">
+            <a-list
+                :grid="{ gutter: 24, xs: 1, sm: 1, md: 2, lg: 3, xl: 3, xxl: 4 }"
+                :data-source="sessions"
+                :loading="loading"
+            >
+                <template #renderItem="{ item }">
+                    <a-list-item>
+                        <a-badge-ribbon 
+                            v-if="item.is_current_device" 
+                            text="Active Now" 
+                            color="green"
+                        >
+                            <a-card hoverable>
+                                <template #title>
+                                    <a-space size="middle">
+                                        <a-avatar 
+                                            :size="48" 
+                                            :style="{ 
+                                                backgroundColor: item.agent_info?.is_desktop ? '#e6f7ff' : '#f6ffed',
+                                                color: item.agent_info?.is_desktop ? '#1890ff' : '#52c41a'
+                                            }"
+                                        >
+                                            <template #icon>
+                                                <DesktopOutlined v-if="item.agent_info?.is_desktop" />
+                                                <MobileOutlined v-else />
+                                            </template>
+                                        </a-avatar>
+                                        <a-typography-title :level="5" style="margin: 0">
+                                            {{ item.agent_info?.platform }}
+                                        </a-typography-title>
+                                    </a-space>
+                                </template>
+
+                                <a-space direction="vertical" size="middle" style="display: flex">
+                                    <a-typography-text type="secondary">
+                                        <a-space>
+                                            <LaptopOutlined v-if="item.agent_info?.is_desktop" />
+                                            <MobileOutlined v-else />
+                                            {{ item.agent_info?.browser }}
+                                        </a-space>
+                                    </a-typography-text>
+
+                                    <a-space direction="vertical" size="small">
+                                        <a-typography-text>
+                                            <a-space>
+                                                <EnvironmentOutlined style="color: #bfbfbf" />
+                                                <span style="color: #8c8c8c">Location:</span> 
+                                                {{ item.location?.city || 'Unknown' }}, {{ item.location?.country || 'Unknown' }}
+                                            </a-space>
+                                        </a-typography-text>
+                                        
+                                        <a-typography-text>
+                                            <a-space>
+                                                <CompassOutlined style="color: #bfbfbf" />
+                                                <span style="color: #8c8c8c">IP:</span> 
+                                                <a-typography-text code>{{ item.ip_address }}</a-typography-text>
+                                            </a-space>
+                                        </a-typography-text>
+
+                                        <a-typography-text>
+                                            <a-space>
+                                                <ClockCircleOutlined style="color: #bfbfbf" />
+                                                <span style="color: #8c8c8c">Seen:</span> 
+                                                {{ item.last_active_human || 'Just now' }}
+                                            </a-space>
+                                        </a-typography-text>
+                                    </a-space>
+
+                                    <a-divider style="margin: 12px 0" />
+
+                                    <div v-if="!item.is_current_device">
+                                        <a-popconfirm
+                                            title="Sign out of this device?"
+                                            @confirm="deleteSession(item.id)"
+                                        >
+                                            <a-button danger type="link" block>
+                                                <template #icon><DeleteOutlined /></template>
+                                                Terminate Session
+                                            </a-button>
+                                        </a-popconfirm>
+                                    </div>
+                                    <a-typography-text v-else type="success" style="display: block; text-align: center; font-weight: 500">
+                                        <SafetyCertificateOutlined /> Current Connection
+                                    </a-typography-text>
+                                </a-space>
+                            </a-card>
+                        </a-badge-ribbon>
+
+                        <a-card v-else hoverable>
+                            <template #title>
+                                <a-space size="middle">
+                                    <a-avatar 
+                                        :size="48" 
+                                        :style="{ 
+                                            backgroundColor: item.agent_info?.is_desktop ? '#e6f7ff' : '#f6ffed',
+                                            color: item.agent_info?.is_desktop ? '#1890ff' : '#52c41a'
+                                        }"
+                                    >
+                                        <template #icon>
+                                            <DesktopOutlined v-if="item.agent_info?.is_desktop" />
+                                            <MobileOutlined v-else />
+                                        </template>
+                                    </a-avatar>
+                                    <a-typography-title :level="5" style="margin: 0">
+                                        {{ item.agent_info?.platform }}
+                                    </a-typography-title>
+                                </a-space>
+                            </template>
+
+                            <a-space direction="vertical" size="middle" style="display: flex">
+                                <a-typography-text type="secondary">
+                                    <a-space>
+                                        <LaptopOutlined v-if="item.agent_info?.is_desktop" />
+                                        <MobileOutlined v-else />
+                                        {{ item.agent_info?.browser }}
+                                    </a-space>
+                                </a-typography-text>
+
+                                <a-space direction="vertical" size="small">
+                                    <a-typography-text>
+                                        <a-space>
+                                            <EnvironmentOutlined style="color: #bfbfbf" />
+                                            <span style="color: #8c8c8c">Location:</span> 
+                                            {{ item.location?.city || 'Unknown' }}, {{ item.location?.country || 'Unknown' }}
+                                        </a-space>
+                                    </a-typography-text>
+                                    
+                                    <a-typography-text>
+                                        <a-space>
+                                            <CompassOutlined style="color: #bfbfbf" />
+                                            <span style="color: #8c8c8c">IP:</span> 
+                                            <a-typography-text code>{{ item.ip_address }}</a-typography-text>
+                                        </a-space>
+                                    </a-typography-text>
+
+                                    <a-typography-text>
+                                        <a-space>
+                                            <ClockCircleOutlined style="color: #bfbfbf" />
+                                            <span style="color: #8c8c8c">Seen:</span> 
+                                            {{ item.last_active_human || 'Just now' }}
+                                        </a-space>
+                                    </a-typography-text>
+                                </a-space>
+
+                                <a-divider style="margin: 12px 0" />
+
+                                <div v-if="!item.is_current_device">
+                                    <a-popconfirm
+                                        title="Sign out of this device?"
+                                        @confirm="deleteSession(item.id)"
+                                    >
+                                        <a-button danger type="link" block>
+                                            <template #icon><DeleteOutlined /></template>
+                                            Terminate Session
+                                        </a-button>
+                                    </a-popconfirm>
+                                </div>
+                                <a-typography-text v-else type="success" style="display: block; text-align: center; font-weight: 500">
+                                    <SafetyCertificateOutlined /> Current Connection
+                                </a-typography-text>
+                            </a-space>
+                        </a-card>
+                    </a-list-item>
+                </template>
+            </a-list>
+            
+            <a-empty v-if="!sessions.length && !loading" />
+        </div>
+    </a-config-provider>
+</template>

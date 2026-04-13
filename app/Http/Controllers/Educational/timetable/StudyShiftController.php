@@ -10,8 +10,26 @@ class StudyShiftController extends Controller
     public function index()
     {
         $studyShifts = StudyShift::all();
+
+        // Load recent activity logs for this model
+        $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'study_shift')
+            ->with('causer')
+            ->latest()
+            ->take(20)
+            ->get()
+            ->map(fn($a) => [
+                'id'          => $a->id,
+                'description' => $a->description,
+                'event'       => $a->event,
+                'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
+                'subject_id'  => $a->subject_id,
+                'properties'  => $a->properties,
+                'created_at'  => $a->created_at?->format('d/m/Y H:i'),
+            ]);
+
         return Inertia::render('Educational/timetables/StudyShiftIndex', [
-            'studyShifts' => $studyShifts
+            'studyShifts' => $studyShifts,
+            'activities'  => $activities,
         ]);
     }
 

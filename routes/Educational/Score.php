@@ -15,6 +15,7 @@ Route::prefix('educational')->name('educational.')->middleware(['auth'])->group(
     Route::get('/scores/major-total', [MajorTotalScoreController::class, 'index'])->name('scores.major-total.index');
 
     Route::get('/scores/major-total/yearly', [MajorTotalScoreController::class, 'yearlyIndex'])->name('scores.major-total.yearly');
+    Route::get('/scores/major-total/yearly/pdf', [MajorTotalScoreController::class, 'yearlyPdf'])->name('scores.major-total.yearly.pdf');
 
     Route::get('/scores/major-total/pdf', [MajorTotalScoreController::class, 'pdf'])->name('scores.major-total.pdf');
 
@@ -34,6 +35,7 @@ Route::prefix('educational')->name('educational.')->middleware(['auth'])->group(
     Route::get('/transcript/{id}', [TranscriptController::class, 'show'])->name('transcript.show');
     Route::get('/transcript/{id}/pdf', [TranscriptController::class, 'showPdf'])->name('transcript.show.pdf');
     Route::get('/transcript/{id}/pdf/detail', [TranscriptController::class, 'showPdfDetail'])->name('transcript.show.pdf.detail');
+    Route::get('/myTranscript', [TranscriptController::class, 'myTranscript'])->name('transcript.myTranscript');
 
     
 
@@ -41,7 +43,8 @@ Route::prefix('educational')->name('educational.')->middleware(['auth'])->group(
     
     
     // ── Score Settings (Academic Rules + Grade Settings) ──────────────
-    Route::get('/scores/settings', [ScoreSettingController::class, 'index'])->name('scores.settings.index');
+    Route::get('/scores/settings/Academic Rules', [ScoreSettingController::class, 'academicRuleIndex'])->name('scores.settings.academic-rules');
+    Route::get('/scores/settings/Grade Settings', [ScoreSettingController::class, 'gradeSettingIndex'])->name('scores.settings.grade-settings');
 
 
 

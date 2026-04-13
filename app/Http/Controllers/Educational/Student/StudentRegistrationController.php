@@ -3,8 +3,13 @@ namespace App\Http\Controllers\Educational\Student;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{DB, Hash, Auth, Log};
-use App\Models\{User, UserInformation};
-use App\Models\Educational\{ Student, Major, AcademicYear, StudyShift, StudentPayment,  StudentRegister};
+use Inertia\Inertia;
+use App\Models\User;
+use App\Models\UserInformation\UserInformation;
+use App\Models\Educational\Structure\Major;
+use App\Models\Educational\Calendar\AcademicYear;
+use App\Models\Educational\Student\{Student, StudentPayment, StudentEnrollment};
+use App\Models\Educational\Timetable\StudyShift;
 use App\Services\Notification\{NotificationService, TelegramFluent};
 use Carbon\Carbon; 
 class StudentRegistrationController extends Controller
@@ -13,40 +18,48 @@ class StudentRegistrationController extends Controller
     public function index(Request $request)
     {
         try {
-            $query = StudentRegister::select([
+            $query = StudentEnrollment::select([
                 'id',
                 'student_id',
-                'student_enrollment_id',
+                'curriculum_id',
+                'semester_id',
+                'academic_year_id',
+                'total_fee_to_pay',
+                'discount',
+                'final_fee',
                 'status',
+                'remarks',
             ])
             ->with([
-                'student:id,code',
-                'studentEnrollment.curriculum.majorDegreeLevel.major:id,name',
-                'studentEnrollment.curriculum.academicYear:id,name',
-                'studentEnrollment.curriculum.studyShift:id,name',
-                'studentEnrollment.curriculum.generation:id,generations',
+                'student:id,code,user_information_id',
+                'student.userInformation:id,first_name,last_name,latin_first_name,latin_last_name,avatar',
+                'curriculum.majorDegreeLevel.major:id,name',
+                'semester:id,name',
+                'academicYear:id,name',
+                'curriculum.studyShift:id,name',
+                'curriculum.generation:id,generations as name',
             ]);
 
             if ($request->filled('academic_year_id')) {
-                $query->whereHas('studentEnrollment.curriculum', function ($q) use ($request) {
+                $query->whereHas('curriculum', function ($q) use ($request) {
                     $q->where('academic_year_id', $request->academic_year_id);
                 });
             }
 
-            if ($request->filled('major_id')) {
-                $query->whereHas('studentEnrollment.curriculum.majorDegreeLevel', function ($q) use ($request) {
-                    $q->where('major_id', $request->major_id);
+            if ($request->filled('major_degree_level_id')) {
+                $query->whereHas('curriculum', function ($q) use ($request) {
+                    $q->where('major_degree_level_id', $request->major_degree_level_id);
                 });
             }
 
             if ($request->filled('shift_id')) {
-                $query->whereHas('studentEnrollment.curriculum', function ($q) use ($request) {
+                $query->whereHas('curriculum', function ($q) use ($request) {
                     $q->where('shift_id', $request->shift_id);
                 });
             }
 
             if ($request->filled('generation_id')) {
-                $query->whereHas('studentEnrollment.curriculum', function ($q) use ($request) {
+                $query->whereHas('curriculum', function ($q) use ($request) {
                     $q->where('generation_id', $request->generation_id);
                 });
             }
@@ -59,13 +72,13 @@ class StudentRegistrationController extends Controller
 
             $filters = [
                 'academic_years' => AcademicYear::select('id', 'name')->orderBy('id', 'desc')->get(),
-                'majors' => Major::select('id', 'name')->orderBy('name')->get(),
+                'major_degree_levels' => \App\Models\Educational\MajorDegreeLevel::with(['major', 'degreeLevel'])->get(),
                 'shifts' => StudyShift::select('id', 'name')->get(),
-                'statuses' => ['registered', 'ongoing', 'completed', 'dropped', 'failed'],
+                'statuses' => ['pending', 'registered', 'active', 'graduated', 'dropped', 'transferred', 'suspended'],
             ];
 
             if ($request->get('group_by') === 'major') {
-                $grouped = $data->groupBy(fn($item) => $item->studentEnrollment->curriculum->majorDegreeLevel->major->name ?? 'មិនមានជំនាញ');
+                $grouped = $data->groupBy(fn($item) => $item->curriculum->majorDegreeLevel->major->name ?? 'មិនមានជំនាញ');
                 $summary = $grouped->map(fn($group) => [
                     'total_students' => $group->count(),
                     'students' => $group,
@@ -227,13 +240,19 @@ class StudentRegistrationController extends Controller
                 ]);
             }
 
-            // 7. Transfer
-            if (!empty($validated['transfer']['old_school_name_kh']) || !empty($validated['transfer']['new_school_name_kh'])) {
-                $student->transfers()->create([
-                    'old_school_name_kh' => $validated['transfer']['old_school_name_kh'],
-                    'new_school_name_kh' => $validated['transfer']['new_school_name_kh'],
-                    'status'             => 'transferred',
-                    'transferred_at'     => now(),
+            // 7. Enrollment (Register student into a curriculum if provided)
+            if ($request->filled('curriculum_id')) {
+                StudentEnrollment::enrollWithPayment([
+                    'student_id'       => $student->id,
+                    'curriculum_id'    => $request->curriculum_id,
+                    'shift_id'         => $request->shift_id,
+                    'amount_due'       => $request->final_fee ?? $request->amount_due ?? 0,
+                    'amount_paid'      => $request->amount_paid ?? 0,
+                    'semester_id'      => $request->semester_id,
+                    'academic_year_id' => $request->academic_year_id,
+                    'total_fee_to_pay' => $request->total_fee_to_pay ?? $request->amount_due ?? 0,
+                    'discount'         => $request->discount ?? 0,
+                    'final_fee'        => $request->final_fee ?? $request->amount_due ?? 0,
                 ]);
             }
 
@@ -269,18 +288,43 @@ class StudentRegistrationController extends Controller
 
 
 
-    public function show($id)
+    public function show(string $id)
+    {
+        $reg = \App\Models\Educational\Student\StudentRegistration::with([
+            'student.userInformation',
+            'majorDegreeLevel.major',
+            'academicYear',
+            'payments'
+        ])->findOrFail($id);
+
+        $totalPaid = (float) $reg->payments()->sum('amount_paid');
+        
+        $data = [
+            'id' => $reg->id,
+            'total_due' => (float) $reg->total_fee,
+            'total_paid' => $totalPaid,
+            'remaining_balance' => (float) ($reg->final_fee - $totalPaid),
+            'student_name' => $reg->student->userInformation->full_name ?? '-',
+            'major_name' => $reg->majorDegreeLevel->major->name ?? '-',
+            'academic_year' => $reg->academicYear->name ?? '-',
+        ];
+
+        return response()->json(['success' => true, 'data' => $data]);
+    }
+
+
+    public function showEnrollment($id)
     {
 
         try {
-            $register = StudentRegister::with([
-                'studentEnrollment.curriculum.semester',
-                'studentEnrollment.curriculum.majorDegreeLevel.major',
+            $enrollment = StudentEnrollment::with([
+                'curriculum.semester',
+                'curriculum.majorDegreeLevel.major',
             ])->findOrFail($id);
 
       
             // 🔹 ទាញប្រវត្តិបង់ប្រាក់ទាំងអស់សម្រាប់វគ្គនេះ
-            $payments = StudentPayment::where('student_register_id', $register->id)
+            $payments = StudentPayment::where('student_enrollment_id', $enrollment->id)
                 ->orderBy('payment_date', 'desc')
                 ->get([
                     'id',
@@ -294,23 +338,23 @@ class StudentRegistrationController extends Controller
 
             $lastPayment = $payments->first();
             $totalPaid = $payments->sum('amount_paid');
-            $totalDue = $payments->max('amount_due') ?: ($register->studentEnrollment->curriculum->price ?? $register->tuition_fee);
+            $totalDue = $enrollment->final_fee ?? $enrollment->curriculum->price ?? 0;
             $remainingBalance = $totalDue - $totalPaid;
 
             // 📅 ទាញយកថ្ងៃខែពី Semester
-            $semester = $register->studentEnrollment->curriculum->semester;
+            $semester = $enrollment->curriculum->semester;
 
             return response()->json([
                 'success' => true,
                 'data' => [
-                    'id' => $register->id,
-                    'student_id' => $register->student_id,
-                    'tuition_fee' => $register->tuition_fee,
-                    'final_fee' => $register->studentEnrollment->curriculum->price ?? $register->tuition_fee,
+                    'id' => $enrollment->id,
+                    'student_id' => $enrollment->student_id,
+                    'tuition_fee' => $totalDue,
+                    'final_fee' => $totalDue,
                     'total_due' => $totalDue,
                     'total_paid' => $totalPaid,
                     'remaining_balance' => max($remainingBalance, 0),
-                    'status' => $register->status,
+                    'status' => $enrollment->status,
 
                         // 🔹 បន្ថែមថ្ងៃខែសិក្សាសម្រាប់ឱ្យដឹងថ្ងៃត្រូវបង់ (Start/End Date)
                     'semester' => $semester,
@@ -356,7 +400,7 @@ class StudentRegistrationController extends Controller
     public function reportFiltered(Request $request)
     {
         try {
-            $query = StudentRegister::query();
+            $query = StudentEnrollment::query();
             if ($request->filled('from') && $request->filled('to')) {
                 $query->whereBetween('created_at', [$request->from, $request->to]);
             }
@@ -436,5 +480,414 @@ class StudentRegistrationController extends Controller
         }
     }
 
-    
+    public function createFinancialRegistration(Request $request)
+    {
+        $validated = $request->validate([
+            'student_id' => 'required|exists:students,id',
+            'academic_year_id' => 'required',
+            'major_degree_level_id' => 'required',
+            'base_fee' => 'required|numeric',
+            'final_fee' => 'required|numeric',
+            'discount_amount' => 'nullable|numeric'
+        ]);
+
+        try {
+            $reg = \App\Models\Educational\Student\StudentRegistration::create([
+                'student_id' => $validated['student_id'],
+                'academic_year_id' => $validated['academic_year_id'],
+                'major_degree_level_id' => $validated['major_degree_level_id'],
+                'total_fee' => $validated['base_fee'],
+                'discount_amount' => $validated['discount_amount'] ?? 0,
+                'final_fee' => $validated['final_fee'],
+                'status' => 'pending',
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'data' => [
+                    'id' => $reg->id,
+                    'status' => 'pending',
+                    'balance' => $reg->final_fee,
+                    'final_fee' => $reg->final_fee
+                ]
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Financial Registration Error', ['error' => $e->getMessage()]);
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+        }
+    }
+
+    public function createFinancialPayment(Request $request)
+    {
+        $validated = $request->validate([
+            'registration_id' => 'required|exists:student_registrations,id',
+            'amount_paid' => 'required|numeric|min:1',
+            'payment_method' => 'required|string',
+            'transaction_ref' => 'nullable|string',
+            'remarks' => 'nullable|string',
+            'receipt_image' => 'nullable|image|max:2048'
+        ]);
+
+        try {
+            DB::beginTransaction();
+
+            $reg = \App\Models\Educational\Student\StudentRegistration::findOrFail($validated['registration_id']);
+
+            $receiptPath = null;
+            if ($request->hasFile('receipt_image')) {
+                $receiptPath = $request->file('receipt_image')->store('payments/receipts', 'public');
+            }
+
+            $payment = \App\Models\Educational\Student\StudentPayment::create([
+                'student_id' => $reg->student_id,
+                'student_registration_id' => $reg->id,
+                'amount_due' => $reg->final_fee,
+                'amount_paid' => $validated['amount_paid'],
+                'payment_method' => $validated['payment_method'],
+                'transaction_ref' => $validated['transaction_ref'] ?? null,
+                'remarks' => $validated['remarks'] ?? null,
+                'receipt_image' => $receiptPath,
+                'payment_status' => 'paid',
+                'verify_status' => 'verified',
+                'payment_date' => now(),
+                'balance' => max(0, $reg->balance - $validated['amount_paid']), 
+                'created_by' => auth()->id(),
+            ]);
+
+            // Recalculate everything for status update
+            $totalPaid = $reg->payments()->sum('amount_paid');
+            $currentBalance = $reg->final_fee - $totalPaid;
+
+            $reg->update([
+                'status' => $currentBalance <= 0 ? 'paid' : 'partially_paid'
+            ]);
+
+            DB::commit();
+            return response()->json(['success' => true, 'message' => 'ការបង់ប្រាក់បានជោគជ័យ']);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Log::error('Financial Payment Error', ['error' => $e->getMessage()]);
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+        }
+    }
+
+    public function lookupTuitionFee(Request $request)
+    {
+        $validated = $request->validate([
+            'academic_year_id' => 'required',
+            'major_degree_level_id' => 'required',
+            'year_level' => 'nullable|integer',
+        ]);
+
+        $fee = \App\Models\Educational\TuitionFee::where('academic_year_id', $validated['academic_year_id'])
+            ->where('major_degree_level_id', $validated['major_degree_level_id'])
+            ->when($request->year_level, function($q) use ($request) {
+                return $q->where('year_level', $request->year_level);
+            })
+            ->where('is_active', true)
+            ->first();
+
+        return response()->json([
+            'success' => true,
+            'fee' => $fee ? $fee->fee_amount : 0
+        ]);
+    }
+
+    public function viewRegistrations()
+    {
+        return Inertia::render('Educational/Student/RegistrationList');
+    }
+
+    public function getRegistrationsJson(Request $request)
+    {
+        $query = \App\Models\Educational\Student\StudentRegistration::with([
+            'student.userInformation',
+            'majorDegreeLevel.major',
+            'majorDegreeLevel.degreeLevel',
+            'academicYear',
+            'payments',
+            'enrollments.curriculum'
+        ]);
+
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->whereHas('student', function($q) use ($search) {
+                $q->where('code', 'like', "%$search%")
+                  ->orWhereHas('userInformation', function($u) use ($search) {
+                      $u->where('first_name', 'like', "%$search%")
+                        ->orWhere('last_name', 'like', "%$search%");
+                  });
+            });
+        }
+
+        if ($request->filled('academic_year_id')) {
+            $query->where('academic_year_id', $request->academic_year_id);
+        }
+
+        if ($request->filled('major_degree_level_id')) {
+            $query->where('major_degree_level_id', $request->major_degree_level_id);
+        }
+
+        if ($request->filled('student_id')) {
+            $query->where('student_id', $request->student_id);
+        }
+
+        $paginated = $query->latest()->paginate($request->input('per_page', 10));
+
+        $paginated->getCollection()->transform(function($reg) {
+            $reg->balance = $reg->balance;
+            $reg->major_name = $reg->majorDegreeLevel?->major?->name;
+            return $reg;
+        });
+
+        return response()->json([
+            'data' => $paginated->items(),
+            'total' => $paginated->total(),
+            'filters' => [
+                'academic_years' => \App\Models\Educational\Calendar\AcademicYear::all(['id', 'name']),
+                'major_degree_levels' => \App\Models\Educational\MajorDegreeLevel::with(['major', 'degreeLevel'])->get(),
+            ]
+        ]);
+    }
+
+    public function updateRegistration(Request $request, $id)
+    {
+        $validated = $request->validate([
+            'status' => 'nullable|string',
+            'remarks' => 'nullable|string',
+        ]);
+
+        try {
+            $reg = \App\Models\Educational\Student\StudentRegistration::findOrFail($id);
+            $reg->update($validated);
+            return response()->json(['success' => true, 'message' => 'បានធ្វើបច្ចុប្បន្នភាពជោគជ័យ']);
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+        }
+    }
+
+    public function deleteRegistration($id)
+    {
+        try {
+            $reg = \App\Models\Educational\Student\StudentRegistration::findOrFail($id);
+            // Check if has payments? Maybe soft delete is enough.
+            $reg->delete();
+            return response()->json(['success' => true, 'message' => 'បានលុបទិន្នន័យជោគជ័យ']);
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+        }
+    }
+
+    public function updatePayment(Request $request, $id)
+    {
+        $validated = $request->validate([
+            'payment_method' => 'nullable|string',
+            'transaction_ref' => 'nullable|string',
+            'remarks' => 'nullable|string',
+            'verify_status' => 'nullable|string|in:pending,verified,rejected',
+            'receipt_image' => 'nullable|image|max:2048'
+        ]);
+
+        try {
+            $payment = \App\Models\Educational\Student\StudentPayment::findOrFail($id);
+            
+            $data = array_filter($validated, fn($v) => !is_null($v));
+            
+            if ($request->hasFile('receipt_image')) {
+                $data['receipt_image'] = $request->file('receipt_image')->store('payments/receipts', 'public');
+            }
+
+            if (isset($data['verify_status'])) {
+                $data['verified_by'] = auth()->id();
+                $data['verified_at'] = now();
+            }
+
+            $payment->update($data);
+
+            return response()->json(['success' => true, 'message' => 'បានធ្វើបច្ចុប្បន្នភាពជោគជ័យ']);
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+        }
+    }
+
+    public function enrollStudent(Request $request)
+    {
+        $validated = $request->validate([
+            'registration_id' => 'required|exists:student_registrations,id',
+            'curriculum_id' => 'required|exists:curriculums,id',
+        ]);
+
+        try {
+            $reg = \App\Models\Educational\Student\StudentRegistration::findOrFail($validated['registration_id']);
+            $cur = \App\Models\Educational\Curriculum::findOrFail($validated['curriculum_id']);
+
+            $enrollment = \App\Models\Educational\Student\StudentEnrollment::create([
+                'student_id' => $reg->student_id,
+                'student_registration_id' => $reg->id,
+                'academic_year_id' => $reg->academic_year_id,
+                // 'major_id' is not in fillable of StudentEnrollment, it uses curriculum_id
+                'curriculum_id' => $cur->id,
+                'semester_id' => $cur->semester_id,
+                'enrollment_date' => now(), // Add if exists in db or just status
+                'status' => 'active',
+            ]);
+
+            return response()->json(['success' => true, 'message' => 'បានបញ្ចូលសិស្សទៅក្នុងថ្នាក់ជោគជ័យ']);
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+        }
+    }
+
+    public function getAvailableClasses(Request $request)
+    {
+        $query = \App\Models\Educational\Curriculum::with(['studyShift', 'semester']);
+        
+        if ($request->filled('academic_year_id')) {
+            $query->where('academic_year_id', $request->academic_year_id);
+        }
+        
+        if ($request->filled('major_degree_level_id')) {
+            $query->where('major_degree_level_id', $request->major_degree_level_id);
+        }
+
+        if ($request->filled('student_id')) {
+            $studentId = $request->student_id;
+            $query->whereDoesntHave('enrollments', function($q) use ($studentId) {
+                $q->where('student_id', $studentId);
+            });
+        }
+
+        return response()->json($query->get());
+    }
+
+    public function removeEnrollment($id)
+    {
+        try {
+            $enrollment = \App\Models\Educational\Student\StudentEnrollment::findOrFail($id);
+            $enrollment->delete();
+            return response()->json(['success' => true, 'message' => 'បានដកសិស្សចេញពីថ្នាក់ជោគជ័យ']);
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+        }
+    }
+
+    public function bulkEnrollStudents(Request $request)
+    {
+        $validated = $request->validate([
+            'student_ids' => 'required|array|min:1',
+            'student_ids.*' => 'exists:students,id',
+            'curriculum_id' => 'required|exists:curriculums,id',
+        ]);
+
+        try {
+            DB::beginTransaction();
+            $cur = \App\Models\Educational\Curriculum::findOrFail($validated['curriculum_id']);
+            $count = 0;
+            $errors = [];
+
+            foreach ($validated['student_ids'] as $studentId) {
+                // Find most recent registration for this student that matches the curriculum's context
+                // Or just the latest registration
+                $reg = \App\Models\Educational\Student\StudentRegistration::where('student_id', $studentId)
+                    ->latest()
+                    ->first();
+
+                if (!$reg) {
+                    $errors[] = "Student ID $studentId has no financial registration.";
+                    continue;
+                }
+
+                // Check if already enrolled in this curriculum
+                $exists = \App\Models\Educational\Student\StudentEnrollment::where('student_id', $studentId)
+                    ->where('curriculum_id', $cur->id)
+                    ->exists();
+                
+                if ($exists) {
+                    continue; 
+                }
+
+                \App\Models\Educational\Student\StudentEnrollment::create([
+                    'student_id' => $studentId,
+                    'student_registration_id' => $reg->id,
+                    'academic_year_id' => $reg->academic_year_id,
+                    'curriculum_id' => $cur->id,
+                    'semester_id' => $cur->semester_id,
+                    'enrollment_date' => now(),
+                    'status' => 'active',
+                    'created_by' => auth()->id(),
+                ]);
+                $count++;
+            }
+
+            DB::commit();
+            return response()->json([
+                'success' => true, 
+                'message' => "បានបញ្ចូលសិស្ស $count នាក់ទៅក្នុងថ្នាក់ជោគជ័យ ✅",
+                'errors' => $errors
+            ]);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+        }
+    }
+
+    public function bulkRegisterStudents(Request $request)
+    {
+        $validated = $request->validate([
+            'student_ids' => 'required|array|min:1',
+            'student_ids.*' => 'exists:students,id',
+            'academic_year_id' => 'required|exists:academic_years,id',
+            'major_degree_level_id' => 'required|exists:major_degree_levels,id',
+            'year_level' => 'nullable|integer',
+        ]);
+
+        try {
+            DB::beginTransaction();
+
+            // 1. Lookup the fee
+            $feeAmount = \App\Models\Educational\TuitionFee::where('academic_year_id', $validated['academic_year_id'])
+                ->where('major_degree_level_id', $validated['major_degree_level_id'])
+                ->when($request->year_level, function($q) use ($request) {
+                    return $q->where('year_level', $request->year_level);
+                })
+                ->where('is_active', true)
+                ->value('fee_amount') ?? 0;
+
+            if ($feeAmount == 0) {
+                return response()->json(['success' => false, 'message' => 'រកមិនឃើញតម្លៃសិក្សាសម្រាប់ជំនាញ និងឆ្នាំសិក្សានេះទេ ❌'], 400);
+            }
+
+            $count = 0;
+            foreach ($validated['student_ids'] as $studentId) {
+                // Check if already registered for this year/major
+                $exists = \App\Models\Educational\Student\StudentRegistration::where('student_id', $studentId)
+                    ->where('academic_year_id', $validated['academic_year_id'])
+                    ->where('major_degree_level_id', $validated['major_degree_level_id'])
+                    ->exists();
+
+                if ($exists) continue;
+
+                \App\Models\Educational\Student\StudentRegistration::create([
+                    'student_id' => $studentId,
+                    'academic_year_id' => $validated['academic_year_id'],
+                    'major_degree_level_id' => $validated['major_degree_level_id'],
+                    'total_fee' => $feeAmount,
+                    'discount_amount' => 0,
+                    'final_fee' => $feeAmount,
+                    'status' => 'pending',
+                    'created_by' => auth()->id(),
+                ]);
+                $count++;
+            }
+
+            DB::commit();
+            return response()->json([
+                'success' => true,
+                'message' => "បានចុះឈ្មោះ (Financial) សិស្ស $count នាក់ជោគជ័យ ✅"
+            ]);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+        }
+    }
 }

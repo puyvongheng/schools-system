@@ -8,6 +8,7 @@ import {
 import { router } from '@inertiajs/vue3';
 import { message, Modal, notification } from 'ant-design-vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import { useI18n } from 'vue-i18n';
 import axios from 'axios';
 
 // --- Props ---
@@ -24,21 +25,22 @@ const props = defineProps({
 });
 
 const switchingShop = ref(false);
+const { t } = useI18n();
 
 const switchShop = async (shopId) => {
     switchingShop.value = true;
     try {
         const res = await axios.post('/shops/switch', { shop_id: shopId });
         notification.success({
-            message: 'Shop Switched! 🛒',
-            description: res.data?.message || 'Active shop has been changed. Reloading...',
+            message: t('msg_shop_switched'),
+            description: res.data?.message || t('msg_profile_updated'),
             duration: 2
         });
         setTimeout(() => window.location.reload(), 900);
     } catch (err) {
         notification.error({
-            message: 'Switch Failed',
-            description: err.response?.data?.message || 'Could not switch shop. Please try again.',
+            message: t('msg_switch_failed'),
+            description: err.response?.data?.message || t('msg_failed'),
         });
         switchingShop.value = false;
     }
@@ -277,7 +279,7 @@ const updateVariantField = (index, field, value) => {
 };
 
 const autoGenerateSKUs = () => {
-    if (!form.name) return message.warning('Please enter product name first');
+    if (!form.name) return message.warning(t('msg_product_name_req'));
     variantMatrix.value.forEach((v, index) => {
         const optionNames = v.options.map(o => o.name).join('-').replace(/\s+/g, '');
         const prefix = form.name.substring(0, 3).toUpperCase();
@@ -381,8 +383,8 @@ const treeCategories = computed(() => {
 });
 
 const handleSubmit = () => {
-  if (!form.name) return message.error('Product Name is required');
-  if (!form.category_id) return message.error('Category is required');
+  if (!form.name) return message.error(t('msg_product_name_req'));
+  if (!form.category_id) return message.error(t('msg_category_req'));
   
   loading.value = true;
   
@@ -425,13 +427,13 @@ const handleSubmit = () => {
   router.post(url, data, {
     forceFormData: true,
     onSuccess: () => {
-      message.success(isEdit.value ? 'Updated Successfully' : 'Created Successfully');
+      message.success(isEdit.value ? t('msg_update_success') : t('msg_product_created'));
       visible.value = false;
       resetVariantBuilder();
     },
     onError: (err) => {
         console.error(err);
-        message.error('Please check the form fields: ' + Object.values(err).join(', '));
+        message.error(t('msg_val_error') + ': ' + Object.values(err).join(', '));
     },
     onFinish: () => loading.value = false,
   });
@@ -441,13 +443,13 @@ const handleSubmit = () => {
 
 const destroy = (id) => {
   Modal.confirm({
-    title: 'Are you sure?',
-    content: 'This action cannot be undone.',
-    okText: 'Yes, Delete',
+    title: t('msg_confirm_delete_action'),
+    content: t('msg_action_undone'),
+    okText: t('yes_delete'),
     okType: 'danger',
     onOk() {
       router.delete(`/admin/products/${id}`, {
-        onSuccess: () => message.success('Deleted'),
+        onSuccess: () => message.success(t('msg_deleted')),
       });
     },
   });
@@ -489,14 +491,13 @@ const destroy = (id) => {
 
 
 <template>
-  <AuthenticatedLayout header-title="Products Management">
+  <AuthenticatedLayout :header-title="t('products_management')">
     <div class="page-container p-6">
       
-      <!-- 🏪 SHOP SELECTION VIEW -->
       <div v-if="error === 'No active shop selected.' && myShops?.length" class="shop-selection-view">
           <div class="text-center mb-8">
-              <h2 class="fs-4 fw-bold">Select a Shop to Manage Products</h2>
-              <p class="text-secondary">Choose the store whose inventory you want to manage.</p>
+              <h2 class="fs-4 fw-bold">{{ t('select_shop_to_manage') }}</h2>
+              <p class="text-secondary">{{ t('choose_store_inventory') }}</p>
           </div>
 
           <div class="row g-4 justify-content-center">
@@ -524,15 +525,15 @@ const destroy = (id) => {
 
             
                 <a-page-header
-        title=" Products"
-        sub-title="Manage your store's inventory and variants."
+        :title="t('products')"
+        :sub-title="t('manage_product_details')"
         style="padding: 0 0 24px 0;"
       >
         <template #extra>
           <a-space>
                    <a-input-search
                           v-model:value="search"
-                          placeholder="Search product name..."
+                          :placeholder="t('search_products')"
                           @search="handleSearch"
                           allow-clear
                       />
@@ -540,7 +541,7 @@ const destroy = (id) => {
                 <Link :href="route('admin.stock-logs.index')">
                       <a-button >
                           <template #icon><HistoryOutlined /></template>
-                          Stock History
+                          {{ t('stock_history') }}
                       </a-button>
                   </Link>
                   <BtnCreate @click="openCreate" />
@@ -559,7 +560,7 @@ const destroy = (id) => {
                   </a-col>
                   <a-col :xs="24" :md="12" class="text-md-end mt-2 mt-md-0">
                       <a-space>
-                          <span class="text-secondary small">Total: {{ products.total }} items</span>
+                          <span class="text-secondary small">{{ t('total_items_count', { n: products.total }) }}</span>
                       </a-space>
                   </a-col>
               </a-row>
@@ -581,7 +582,7 @@ const destroy = (id) => {
                 </template>
             </a-table-column>
       
-              <a-table-column title="Image" key="image" width="80px">
+              <a-table-column :title="t('image_label')" key="image" width="80px">
                     <template #default="{ record }">
                         <div class="product-img-container shadow-sm border rounded">
                              <img 
@@ -593,7 +594,7 @@ const destroy = (id) => {
                     </template>
                 </a-table-column>
                 <a-table-column 
-                    title="Name" 
+                    :title="t('name_label')" 
                     dataIndex="name" 
                     key="name" 
                     :sorter="true"
@@ -601,7 +602,7 @@ const destroy = (id) => {
                 />
 
                 <a-table-column 
-                    title="Category" 
+                    :title="t('category_label')" 
                     key="category"
                     :filters="categories.map(c => ({ text: c.name, value: c.id }))"
                     :filtered-value="filters.category_id ? [filters.category_id] : null"
@@ -618,14 +619,14 @@ const destroy = (id) => {
 
 
 
-                <a-table-column title="Store" dataIndex="shop.name" key="shop" >
+                <a-table-column :title="t('store_label')" dataIndex="shop.name" key="shop" >
                   <template #default="{ record }">
                     {{ record.shop.name }}
                   </template>
                 </a-table-column> 
 
                 <a-table-column 
-                    title="Price" 
+                    :title="t('price_label')" 
                     dataIndex="price" 
                     key="price" 
                     :sorter="true"
@@ -633,22 +634,22 @@ const destroy = (id) => {
                 />
 
                 <a-table-column 
-                    title="Stock" 
+                    :title="t('stock_label')" 
                     dataIndex="total_stock" 
                     key="stock" 
                     :sorter="true"
                     :sort-order="filters.sortField === 'stock' ? filters.sortOrder : null"
                 >
                   <template #default="{ record }">
-                    <a-tag v-if="!record.total_stock || record.total_stock <= 0" color="red" class="rounded-pill">អស់ស្តុក</a-tag>
-                    <a-tag v-else color="blue" class="rounded-pill">{{ record.total_stock }} ក្នុងស្តុក</a-tag>
+                    <a-tag v-if="!record.total_stock || record.total_stock <= 0" color="red" class="rounded-pill">{{ t('out_of_stock') }}</a-tag>
+                    <a-tag v-else color="blue" class="rounded-pill">{{ t('in_stock_count', { n: record.total_stock }) }}</a-tag>
                   </template>
                 </a-table-column>
 
 
 
 
-                <a-table-column title="Actions" key="actions">
+                <a-table-column :title="t('actions_label')" key="actions">
                     <template #default="{ record }">
 
                  
@@ -691,7 +692,7 @@ const destroy = (id) => {
       <!-- Modal -->
       <a-modal
         v-model:open="visible"
-        :title="isEdit ? 'Edit Product' : 'Add New Product'"
+        :title="isEdit ? t('edit_product') : t('add_new_product')"
         width="800px"
       >
         <a-form layout="vertical" @submit.prevent="handleSubmit">
@@ -700,10 +701,10 @@ const destroy = (id) => {
         
           <!-- Product Info Grid -->
            <a-col :xs="24" :md="12" :lg="6">
-              <a-form-item label="Product Name" >
+              <a-form-item :label="t('product_name')" >
                 <a-input 
                   v-model:value="form.name" 
-                  placeholder="e.g. Premium T-Shirt"
+                  :placeholder="t('name_label')"
                   size="large"
                 />
               </a-form-item>
@@ -711,12 +712,12 @@ const destroy = (id) => {
 
            <a-col :xs="24" :md="12" :lg="5">
 
-              <a-form-item label="Category">
+              <a-form-item :label="t('category_label')">
                 <a-tree-select
                   v-model:value="form.category_id"
                   style="width: 100%"
                   :tree-data="treeCategories"
-                  placeholder="Select Category"
+                  :placeholder="t('select_category')"
                   tree-default-expand-all
                   allow-clear
                   show-search
@@ -735,10 +736,10 @@ const destroy = (id) => {
 
            <a-col :xs="24" :md="12" :lg="4">
 
-              <a-form-item label="Store (Vendor)">
+              <a-form-item :label="t('store_vendor_label')">
                 <a-select 
                   v-model:value="form.store_id" 
-                  placeholder="Select Store"
+                  :placeholder="t('select_option')"
                   size="large"
                 >
                   <a-select-option v-for="s in shops" :key="s.id" :value="s.id">
@@ -749,7 +750,7 @@ const destroy = (id) => {
            </a-col>
 
            <a-col :xs="24" :md="12" :lg="4">
-              <a-form-item label="Main Image">
+              <a-form-item :label="t('main_image_label')">
                 <a-upload
                   list-type="picture-card"
                   :file-list="form.image ? [{ uid: '-1', name: 'thumb.png', status: 'done', url: getPreviewUrl(form.image) }] : []"
@@ -760,14 +761,14 @@ const destroy = (id) => {
                 >
                   <div v-if="!form.image">
                     <plus-outlined />
-                    <div style="margin-top: 8px">Upload</div>
+                    <div style="margin-top: 8px">{{ t('upload_file') }}</div>
                   </div>
                 </a-upload>
               </a-form-item>
            </a-col>
 
            <a-col :xs="24" :md="24" :lg="10">
-              <a-form-item label="Product Gallery (Multiple Images)">
+              <a-form-item :label="t('product_gallery_label') + ' (' + t('multiple_images_hint') + ')'">
                 <a-upload
                   list-type="picture-card"
                   multiple
@@ -778,7 +779,7 @@ const destroy = (id) => {
                 >
                   <div v-if="form.gallery.length < 8">
                     <plus-outlined />
-                    <div style="margin-top: 8px">Add More</div>
+                    <div style="margin-top: 8px">{{ t('upload_file') }}</div>
                   </div>
                 </a-upload>
               </a-form-item>
@@ -787,7 +788,7 @@ const destroy = (id) => {
 
            <a-col :xs="24" :md="12" :lg="4">
 
-                   <a-form-item label="Base Price ($)" >
+                   <a-form-item :label="t('base_price')" >
               <a-input-number 
                 v-model:value="form.price" 
                 :min="0"
@@ -800,7 +801,7 @@ const destroy = (id) => {
 
 
            <a-col :xs="24" :md="12" :lg="4">
-            <a-form-item label="Initial Stock"  v-if="!form.has_variants">
+            <a-form-item :label="t('initial_stock')" v-if="!form.has_variants">
               <a-input-number 
                 v-model:value="form.qty" 
                 :min="0"
@@ -871,8 +872,8 @@ const destroy = (id) => {
               <a-space>
                 <a-switch v-model:checked="form.has_variants"
 
-          checked-children="Variants"
-                un-checked-children="Variants"
+          :checked-children="t('product_variants')"
+                :un-checked-children="t('product_variants')"
                  size="large" @change="resetVariantBuilder" />
               </a-space>
 
@@ -881,8 +882,8 @@ const destroy = (id) => {
 <a-row v-if="!form.has_variants">
   <a-col :span="24">
     <a-alert
-      message="Simple Product Mode"
-      description="This product has no options (size/color). Stock is managed directly."
+      :message="t('simple_product_mode')"
+      :description="t('simple_product_desc')"
       type="info"
       show-icon
     />
@@ -894,7 +895,7 @@ const destroy = (id) => {
 
   <!-- STEP 1: ATTRIBUTES -->
   <a-col :span="24">
-    <p class="variant-step-title">1. Select Attributes</p>
+    <p class="variant-step-title">{{ t('select_attributes') }}</p>
 
     <a-space wrap :size="8">
       <a-checkable-tag
@@ -915,7 +916,7 @@ const destroy = (id) => {
     :span="24"
   >
     <p class="variant-option-title">
-      {{ attr.name }} Options
+      {{ t('attribute_options_label', { name: attr.name }) }}
     </p>
 
     <a-space wrap :size="16">
@@ -944,20 +945,20 @@ const destroy = (id) => {
               <!-- Step 3: Variant Matrix -->
               <div v-if="variantMatrix.length > 0" class="mt-6">
                   <div class="flex justify-between items-center mb-3">
-                      <p class="variant-step-title m-0">3. Set Variant Details</p>
+                      <p class="variant-step-title m-0">{{ t('set_variant_details') }}</p>
                       <a-button size="small" type="dashed" @click="autoGenerateSKUs">
                           <template #icon><thunderbolt-outlined /></template>
-                          Auto-generate SKUs
+                          {{ t('auto_generate_skus') }}
                       </a-button>
                   </div>
                   <table class="premium-variant-table">
                     <thead>
                       <tr>
-                        <th style="width: 60px">Img</th>
-                        <th>Variant</th>
-                        <th style="width: 180px">SKU (Unique)</th>
-                        <th style="width: 120px">Price ($)</th>
-                        <th style="width: 100px">Stock</th>
+                        <th style="width: 60px">{{ t('variant_table_img') }}</th>
+                        <th>{{ t('variant_table_variant') }}</th>
+                        <th style="width: 180px">{{ t('variant_table_sku') }}</th>
+                        <th style="width: 120px">{{ t('price_label') }}</th>
+                        <th style="width: 100px">{{ t('stock_label') }}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1033,7 +1034,7 @@ const destroy = (id) => {
           <!-- Custom Footer -->
   <template #footer>
     <a-button size="large" @click="visible = false">
-      Cancel
+      {{ t('cancel') }}
     </a-button>
 
     <a-button
@@ -1042,7 +1043,7 @@ const destroy = (id) => {
       :loading="loading"
       @click="handleSubmit"
     >
-      {{ isEdit ? 'Update Product' : 'Save Product' }}
+      {{ isEdit ? t('msg_updated_basic') : t('save') }}
     </a-button>
   </template>
 

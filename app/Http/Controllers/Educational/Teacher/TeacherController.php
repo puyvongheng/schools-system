@@ -7,7 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\{User};
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use App\Models\Educational\{Subject};
+use App\Models\Educational\Structure\Subject;
 use App\Models\Educational\Timetable\{TimeSlot};
 use App\Models\Educational\Teacher\Teacher;
 use Illuminate\Support\Facades\{DB, Log, Hash};
@@ -17,17 +17,58 @@ class TeacherController extends Controller
 {
     public function index(Request $request)
     {
-        $teachers = Teacher::filter($request->all())
-            ->with(['userInformation', 'subjects'])
-            ->paginate($request->input('per_page', 10))
-            ->withQueryString();
+        $query = Teacher::filter($request->all())
+            ->with([
+                'userInformation:id,user_id,first_name,last_name,latin_first_name,latin_last_name,gender,phone,avatar,profession,birth_address_id,current_address_id,cover',
+                'userInformation.user:id,email',
+                'userInformation.user.roles:id,name',
+                'userInformation.birthAddress',
+                'userInformation.currentAddress',
+            ]);
 
-        $subjects = Subject::select('id', 'name')->get();
+        $teachers = $query->paginate($request->input('per_page', 10))->withQueryString();
+
+        // Optimize stats: Use database aggregation instead of loading all models
+        $statsQuery = Teacher::filter($request->only(['search', 'position', 'subject_id']));
+
+        $stats = [
+            'total' => (clone $statsQuery)->count(),
+            'male' => (clone $statsQuery)->whereHas('userInformation', fn($q) => $q->where('gender', 'male'))->count(),
+            'female' => (clone $statsQuery)->whereHas('userInformation', fn($q) => $q->where('gender', 'female'))->count(),
+        ];
 
         return Inertia::render('Educational/Teacher/Index', [
-            'teachers'    => $teachers,
-            'allSubjects' => $subjects,
-            'filters'     => $request->all(),
+            'teachers' => $teachers,
+            'stats' => $stats,
+            'filters' => $request->only(['search', 'position', 'subject_id', 'gender', 'sort_field', 'sort_order']),
+        ]);
+    }
+
+    public function subjectIndex(Request $request)
+    {
+        $teachers = Teacher::filter($request->all())
+            ->with(['userInformation', 'subjects'])
+            ->paginate($request->input('per_page', 15))
+            ->withQueryString();
+
+        return Inertia::render('Educational/Teacher/SubjectIndex', [
+            'teachers' => $teachers,
+            'allSubjects' => Subject::select('id', 'name', 'code')->get(),
+            'filters' => $request->only(['search', 'subject_id']),
+        ]);
+    }
+
+    public function teachingTimeIndex(Request $request)
+    {
+        $teachers = Teacher::filter($request->all())
+            ->with(['userInformation', 'timeSlots.shift'])
+            ->paginate($request->input('per_page', 15))
+            ->withQueryString();
+
+        return Inertia::render('Educational/Teacher/TeachingTimeIndex', [
+            'teachers' => $teachers,
+            'timeSlots' => TimeSlot::with('shift')->get(),
+            'filters' => $request->only(['search']),
         ]);
     }
 
@@ -38,10 +79,10 @@ class TeacherController extends Controller
             ->get();
 
         $html = view('Educational.pdf.teachers', [
-            'teachers'   => $teachers,
+            'teachers' => $teachers,
             'exportedBy' => auth()->user()->name ?? auth()->user()->email,
-            'date'       => now()->format('d/m/Y'),
-            'typefile'   => 'pdf'
+            'date' => now()->format('d/m/Y'),
+            'typefile' => 'pdf'
         ])->render();
 
         $mpdf = new \Mpdf\Mpdf([
@@ -64,15 +105,15 @@ class TeacherController extends Controller
             ->get();
 
         $html = view('Educational.pdf.teachers', [
-            'teachers'   => $teachers,
+            'teachers' => $teachers,
             'exportedBy' => auth()->user()->name ?? auth()->user()->email,
-            'date'       => now()->format('d/m/Y'),
-            'typefile'   => 'xls'
+            'date' => now()->format('d/m/Y'),
+            'typefile' => 'xls'
         ])->render();
 
         $filename = 'teachers_' . now()->format('Ymd_His') . '.xls';
         $bom = "\xEF\xBB\xBF";
-        
+
         return response($bom . $html)
             ->header('Content-Type', 'application/vnd.ms-excel; charset=UTF-8')
             ->header('Content-Disposition', "attachment; filename=\"$filename\"")
@@ -86,7 +127,7 @@ class TeacherController extends Controller
             ->get();
 
         $filename = 'teachers_' . now()->format('Ymd_His') . '.csv';
-        
+
         $headers = [
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => "attachment; filename=\"$filename\"",
@@ -95,7 +136,7 @@ class TeacherController extends Controller
 
         return response()->stream(function () use ($teachers) {
             $handle = fopen('php://output', 'w');
-            
+
             // Add BOM for UTF-8 Excel support
             fputs($handle, "\xEF\xBB\xBF");
 
@@ -105,7 +146,7 @@ class TeacherController extends Controller
             foreach ($teachers as $teacher) {
                 $fullName = ($teacher->userInformation->last_name ?? '') . ' ' . ($teacher->userInformation->first_name ?? '');
                 $subjects = $teacher->subjects->pluck('name')->implode(', ');
-                
+
                 fputcsv($handle, [
                     $teacher->code,
                     $fullName,
@@ -125,17 +166,17 @@ class TeacherController extends Controller
 
         $allSubjects = Subject::get()->map(function ($subject) use ($teacher) {
             return [
-                'id'       => $subject->id,
-                'name'     => $subject->name,
-                'code'     => $subject->code,
+                'id' => $subject->id,
+                'name' => $subject->name,
+                'code' => $subject->code,
                 'assigned' => $teacher->subjects->contains($subject->id),
             ];
         });
 
         return response()->json([
             'teacher' => [
-                'id'        => $teacher->id,
-                'name'      => $teacher->userInformation?->first_name,
+                'id' => $teacher->id,
+                'name' => $teacher->userInformation?->first_name,
                 'last_name' => $teacher->userInformation?->last_name,
             ],
             'subjects' => $allSubjects,
@@ -146,32 +187,42 @@ class TeacherController extends Controller
     {
         $validated = $request->validate([
             'first_name' => 'required|string|max:255',
-            'last_name'  => 'required|string|max:255',
-            'gender'     => 'required|in:male,female',
-            'dob'        => 'nullable|date',
-            'phone'      => 'nullable|string|max:20',
-            'position'   => 'required|in:teacher,principal,head_of_department,vice_principal',
-            'code'       => ['required', 'string', 'max:50', Rule::unique('teachers')],
-            'avatar'     => 'nullable|image|max:2048',
+            'last_name' => 'required|string|max:255',
+            'latin_first_name' => 'nullable|string|max:255',
+            'latin_last_name' => 'nullable|string|max:255',
+            'gender' => 'required|in:male,female',
+            'dob' => 'nullable|date',
+            'phone' => 'nullable|string|max:50',
+            'profession' => 'nullable|string|max:255',
+            'position' => 'required|in:teacher,principal,head_of_department,vice_principal',
+            'code' => ['required', 'string', 'max:50', Rule::unique('teachers')],
+            'avatar' => 'nullable|image|max:2048',
+            'cover' => 'nullable|image|max:2048',
+
+            // Addresses
+            'current_address' => 'nullable|string',
+            'current_province' => 'nullable|string',
+            'current_district' => 'nullable|string',
+            'current_commune' => 'nullable|string',
+            'current_village' => 'nullable|string',
+            'birth_address' => 'nullable|string',
+            'birth_province' => 'nullable|string',
+            'birth_district' => 'nullable|string',
+            'birth_commune' => 'nullable|string',
+            'birth_village' => 'nullable|string',
         ]);
 
         try {
             DB::transaction(function () use ($validated) {
                 $teacherData = [
-                    'code'     => $validated['code'],
+                    'code' => $validated['code'],
                     'position' => $validated['position'],
                 ];
 
-                $userInfoData = [
-                    'first_name' => $validated['first_name'],
-                    'last_name'  => $validated['last_name'],
-                    'gender'     => $validated['gender'],
-                    'dob'        => $validated['dob'],
-                    'phone'      => $validated['phone'] ?? null,
-                    'avatar'     => request()->file('avatar')
-                        ? request()->file('avatar')->store('avatars', 'public')
-                        : null,
-                ];
+                $userInfoData = array_merge($validated, [
+                    'avatar' => request()->file('avatar'),
+                    'cover' => request()->file('cover'),
+                ]);
 
                 Teacher::createWithUserInformation(null, $teacherData, $userInfoData);
             });
@@ -195,7 +246,7 @@ class TeacherController extends Controller
         ])->findOrFail($id);
 
         return Inertia::render('Educational/Teacher/Show', [
-            'teacher'   => $teacher,
+            'teacher' => $teacher,
             'timeSlots' => TimeSlot::with('shift')->get(),
         ]);
     }
@@ -206,28 +257,44 @@ class TeacherController extends Controller
 
         $validated = $request->validate([
             'first_name' => 'required|string|max:255',
-            'last_name'  => 'required|string|max:255',
-            'gender'     => 'required|in:male,female',
-            'dob'        => 'nullable|date',
-            'phone'      => 'nullable|string|max:20',
-            'position'   => 'required',
-            'code'       => ['required', Rule::unique('teachers')->ignore($teacher->id)],
+            'last_name' => 'required|string|max:255',
+            'latin_first_name' => 'nullable|string|max:255',
+            'latin_last_name' => 'nullable|string|max:255',
+            'gender' => 'required|in:male,female',
+            'dob' => 'nullable|date',
+            'phone' => 'nullable|string|max:50',
+            'profession' => 'nullable|string|max:255',
+            'position' => 'required',
+            'code' => ['required', Rule::unique('teachers')->ignore($teacher->id)],
+            'avatar' => 'nullable|image|max:2048',
+            'cover' => 'nullable|image|max:2048',
+
+            // Addresses
+            'current_address' => 'nullable|string',
+            'current_province' => 'nullable|string',
+            'current_district' => 'nullable|string',
+            'current_commune' => 'nullable|string',
+            'current_village' => 'nullable|string',
+            'birth_address' => 'nullable|string',
+            'birth_province' => 'nullable|string',
+            'birth_district' => 'nullable|string',
+            'birth_commune' => 'nullable|string',
+            'birth_village' => 'nullable|string',
         ]);
 
         try {
             DB::transaction(function () use ($teacher, $validated) {
                 $teacher->update([
-                    'code'     => $validated['code'],
+                    'code' => $validated['code'],
                     'position' => $validated['position'],
                 ]);
 
-                $teacher->userInformation()->update([
-                    'first_name' => $validated['first_name'],
-                    'last_name'  => $validated['last_name'],
-                    'gender'     => $validated['gender'],
-                    'dob'        => $validated['dob'],
-                    'phone'      => $validated['phone'],
+                $userInfoData = array_merge($validated, [
+                    'avatar' => request()->file('avatar'),
+                    'cover' => request()->file('cover'),
                 ]);
+
+                $teacher->userInformation->updateForUser($userInfoData);
             });
 
             return redirect()->back()->with('success', 'Teacher updated successfully.');
@@ -261,26 +328,23 @@ class TeacherController extends Controller
         }
 
         $validated = $request->validate([
-            'email'    => 'required|email|unique:users,email',
+            'email' => 'required|email|unique:users,email',
             'password' => 'required|min:6',
-            'name'     => 'required|string',
-            'role_id'  => 'required|exists:roles,id',
+            'name' => 'required|string',
+            'role_id' => 'required|exists:roles,id',
         ]);
-
         DB::transaction(function () use ($teacher, $validated) {
             $user = User::create([
-                'name'     => $validated['name'],
-                'email'    => $validated['email'],
+                'name' => $validated['name'],
+                'email' => $validated['email'],
                 'password' => Hash::make($validated['password']),
             ]);
-
             $user->roles()->attach($validated['role_id']);
             $teacher->update(['user_id' => $user->id]);
-
             if ($teacher->userInformation) {
                 $teacher->userInformation->update([
                     'user_id' => $user->id,
-                    'email'   => $validated['email'],
+                    'email' => $validated['email'],
                 ]);
             }
         });
@@ -293,10 +357,10 @@ class TeacherController extends Controller
         $teacher = Teacher::findOrFail($id);
 
         $request->validate([
-            'subject_ids'    => 'array',
-            'subject_ids.*'  => 'exists:subjects,id',
-            'time_slot_ids'  => 'array',
-            'time_slot_ids.*'=> 'exists:time_slots,id',
+            'subject_ids' => 'array',
+            'subject_ids.*' => 'exists:subjects,id',
+            'time_slot_ids' => 'array',
+            'time_slot_ids.*' => 'exists:time_slots,id',
         ]);
 
         try {
@@ -316,7 +380,7 @@ class TeacherController extends Controller
         $teacher = Teacher::findOrFail($id);
 
         $validated = $request->validate([
-            'subject_ids'   => 'nullable|array',
+            'subject_ids' => 'nullable|array',
             'subject_ids.*' => 'exists:subjects,id',
         ]);
 

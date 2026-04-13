@@ -1,5 +1,7 @@
 <script setup>
     import { ref } from 'vue';
+    import { useI18n } from 'vue-i18n';
+    const { t } = useI18n();
     import { useForm } from '@inertiajs/vue3';
     import { message } from 'ant-design-vue';
 
@@ -17,7 +19,7 @@
             preserveScroll: true,
             onSuccess: () => {
                 form.reset();
-                message.success('Password updated successfully');
+                message.success(t('password_update_success'));
             },
             onError: () => {
                 if (form.errors.password) {
@@ -36,11 +38,11 @@
 <template>
         <div class="card-header">
        <a-typography-title :level="3">
-            Update Password
+            {{ $t('update_password') }}
         </a-typography-title>
 
         <a-typography-text type="secondary">
-            Ensure your account is using a long, random password to stay secure.
+            {{ $t('password_info_desc') }}
         </a-typography-text>
         </div>
 
@@ -48,7 +50,7 @@
         <a-form layout="vertical" @submit.prevent="updatePassword" class="mt-4">
 
             <!-- Current Password -->
-            <a-form-item label="Current Password" :validate-status="form.errors.current_password ? 'error' : ''"
+            <a-form-item :label="$t('current_password')" :validate-status="form.errors.current_password ? 'error' : ''"
                 :help="form.errors.current_password">
                 <a-input-password ref="currentPasswordInput" v-model:value="form.current_password"
 placeholder="••••••••"
@@ -56,14 +58,14 @@ placeholder="••••••••"
             </a-form-item>
 
             <!-- New Password -->
-            <a-form-item label="New Password" :validate-status="form.errors.password ? 'error' : ''"
+            <a-form-item :label="$t('new_password')" :validate-status="form.errors.password ? 'error' : ''"
                 :help="form.errors.password">
                 <a-input-password ref="passwordInput" v-model:value="form.password" placeholder="••••••••"
 size="large" />
             </a-form-item>
 
             <!-- Confirm Password -->
-            <a-form-item label="Confirm Password" :validate-status="form.errors.password_confirmation ? 'error' : ''"
+            <a-form-item :label="$t('confirm_password')" :validate-status="form.errors.password_confirmation ? 'error' : ''"
                 :help="form.errors.password_confirmation">
            <a-input-password v-model:value="form.password_confirmation" placeholder="••••••••"
                     size="large" />
@@ -72,11 +74,11 @@ size="large" />
             <!-- Submit Button -->
             <div class="flex items-center gap-4">
            <a-button type="primary" html-type="submit" :loading="form.processing" size="large">
-                    Update Password
+                    {{ $t('update_password') }}
                 </a-button>
 
                 <transition name="fade">
-                    <span v-if="form.recentlySuccessful" class="text-sm text-gray-500">Saved.</span>
+                    <span v-if="form.recentlySuccessful" class="text-sm text-gray-500">{{ $t('saved') }}</span>
                 </transition>
             </div>
 

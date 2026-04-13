@@ -12,7 +12,7 @@
                     <template #breadcrumb>
                         <a-breadcrumb>
                             <a-breadcrumb-item @click="goRoot" class="breadcrumb-link">
-                                <HomeOutlined /> Academic Years
+                                <HomeOutlined /> {{ t('academic_year') }}
                             </a-breadcrumb-item>
                             <a-breadcrumb-item 
                                 v-for="(b, index) in breadcrumb" 
@@ -29,7 +29,7 @@
                         <a-space>
                             <a-input-search
                                 v-model:value="searchText"
-                                placeholder="Search..."
+                                :placeholder="t('search_ph')"
                                 style="width: 250px"
                                 @search="handleSearch"
                             />
@@ -48,15 +48,15 @@
                     v-if="items.length === 0 && students.length === 0" 
                     :image="emptyImage" 
                     class="empty-state"
-                    description="No data available"
+                    :description="t('msg_no_data')"
                 >
-                    <a-button type="primary" @click="goRoot">Go to Home</a-button>
+                    <a-button type="primary" @click="goRoot">{{ t('go_to_home') }}</a-button>
                 </a-empty>
 
                 <!-- Folders Grid -->
                 <div v-if="items.length" class="folders-section">
                     <h3 class="section-title" :style="{ color: token.colorText }">
-                        <FolderOutlined /> Browse
+                        <FolderOutlined /> {{ t('browse') }}
                     </h3>
                     <a-row :gutter="[16, 16]">
                         <a-col 
@@ -95,7 +95,7 @@
                 <!-- Students Table -->
                 <div v-if="students.length" class="students-section">
                     <h3 class="section-title" :style="{ color: token.colorText }">
-                        <TeamOutlined /> Students <a-tag color="blue">{{ students.length }}</a-tag>
+                        <TeamOutlined /> {{ t('students') }} <a-tag color="blue">{{ students.length }}</a-tag>
                     </h3>
                     
 
@@ -143,19 +143,19 @@
                                 <template v-else-if="column.key === 'actions'">
                                     <a-space>
                                         <!-- Scores Button -->
-                                        <a-tooltip title="View Scores">
+                                        <a-tooltip :title="t('view_scores')">
                                             <a-button 
                                                 type="primary"
                                                 size="small" 
                                                 @click="viewScores(record)"
                                             >
                                                 <template #icon><TrophyOutlined /></template>
-                                                Scores
+                                                {{ t('scores') }}
                                             </a-button>
                                         </a-tooltip>
 
                                         <!-- Timetable PDF -->
-                                        <a-tooltip title="Download Timetable PDF">
+                                        <a-tooltip :title="t('download_timetable')">
                                             <a-button 
                                                 size="small" 
                                                 :href="getTimetableUrl()"
@@ -170,24 +170,24 @@
                                             <template #overlay>
                                                 <a-menu>
                                                     <a-menu-item key="profile" @click="viewStudent(record)">
-                                                        <UserOutlined /> View Profile
+                                                        <UserOutlined /> {{ t('view_profile') }}
                                                     </a-menu-item>
                                                     <a-menu-item key="attendance" @click="viewAttendance(record)">
-                                                        <CalendarOutlined /> Attendance
+                                                        <CalendarOutlined /> {{ t('attendance') }}
                                                     </a-menu-item>
                                                     <a-menu-item key="report" @click="viewReport(record)">
-                                                        <FileTextOutlined /> Report Card
+                                                        <FileTextOutlined /> {{ t('report_card') }}
                                                     </a-menu-item>
                                                     <a-menu-divider />
                                                     <a-menu-item key="certificate" @click="generateCertificate(record)">
-                                                        <SafetyCertificateOutlined /> Certificate
+                                                        <SafetyCertificateOutlined /> {{ t('certificate') }}
                                                     </a-menu-item>
                                                     <a-menu-item key="export" @click="exportStudent(record)">
-                                                        <ExportOutlined /> Export Data
+                                                        <ExportOutlined /> {{ t('export_data') }}
                                                     </a-menu-item>
                                                     <a-menu-divider />
                                                     <a-menu-item key="contact" @click="contactStudent(record)">
-                                                        <PhoneOutlined /> Contact Info
+                                                        <PhoneOutlined /> {{ t('contact_info') }}
                                                     </a-menu-item>
                                                 </a-menu>
                                             </template>
@@ -210,6 +210,9 @@ import { router } from '@inertiajs/vue3'
 import { theme, Empty } from 'ant-design-vue'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import { isDarkMode } from '@/theme/store/theme'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 import {
     FolderOutlined,
     FolderOpenFilled,
@@ -244,7 +247,7 @@ const loading = ref(false)
 const pagination = ref({
     pageSize: 10,
     showSizeChanger: true,
-    showTotal: (total) => `Total ${total} students`
+    showTotal: (total) => `${t('total')} ${total} ${t('students')}`
 })
 
 // Empty Image
@@ -252,12 +255,12 @@ const emptyImage = Empty.PRESENTED_IMAGE_SIMPLE
 
 // Computed
 const currentTitle = computed(() => {
-    if (props.breadcrumb.length === 0) return 'Student Explorer'
+    if (props.breadcrumb.length === 0) return t('explorer')
     return props.breadcrumb[props.breadcrumb.length - 1].label
 })
 
 const currentSubtitle = computed(() => {
-    return `${props.items.length} folders • ${props.students.length} students`
+    return `${props.items.length} ${t('folders')} • ${props.students.length} ${t('students')}`
 })
 
 const filteredItems = computed(() => {
@@ -277,11 +280,11 @@ const filteredStudents = computed(() => {
 
 // Table Columns
 const columns = [
-    { title: 'Avatar', key: 'avatar', width: 80, align: 'center' },
-    { title: 'Student Code', key: 'code', dataIndex: 'code', width: 150 },
-    { title: 'Name', key: 'name', dataIndex: 'name' },
-    { title: 'Score', key: 'score', width: 120, align: 'center' },
-    { title: 'Actions', key: 'actions', width: 280, align: 'center' }
+    { title: t('avatar'), key: 'avatar', width: 80, align: 'center' },
+    { title: t('student_code'), key: 'code', dataIndex: 'code', width: 150 },
+    { title: t('name'), key: 'name', dataIndex: 'name' },
+    { title: t('score'), key: 'score', width: 120, align: 'center' },
+    { title: t('actions'), key: 'actions', width: 280, align: 'center' }
 ]
 
 // Helper Functions

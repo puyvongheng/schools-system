@@ -32,7 +32,7 @@ class MsConversation extends Model
     public function participants(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'ms_conversation_users', 'conversation_id', 'user_id')
-                    ->withPivot('joined_at');
+            ->withPivot('joined_at');
     }
 
     public function messages(): HasMany

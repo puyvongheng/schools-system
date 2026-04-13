@@ -2,7 +2,7 @@
 
 namespace App\Models\Educational\Dms;
 
-use App\Models\Educational\Student;
+use App\Models\Educational\Student\Student;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -21,7 +21,7 @@ class StudentRoomAssignment extends Model
 
     public function student()
     {
-        return $this->belongsTo(\App\Models\Educational\Student::class, 'student_id');
+        return $this->belongsTo(\App\Models\Educational\Student\Student::class, 'student_id');
     }
 
     public function bed()

@@ -1,511 +1,257 @@
-<template>
-    <AuthenticatedLayout :header-title="$t('បញ្ចូលពិន្ទុសិស្ស (Student Grading)')">
-        <a-card :bordered="false" class="score-card">
-
-            <!-- ── Header ─────────────────────────────────── -->
-            <template #title>
-                <a-space direction="vertical" size="2">
-                    <a-typography-title :level="3" class="font-moul m-0" :style="{ color: token.colorPrimary }">
-                        ការបញ្ចូលពិន្ទុសិស្ស
-                    </a-typography-title>
-                    <a-typography-text type="secondary" class="text-sm">
-                        គ្រប់គ្រងការបញ្ចូលពិន្ទុ កែប្រែ និងពិនិត្យលទ្ធផលសិក្សាតាមមុខវិជ្ជា
-                    </a-typography-text>
-                </a-space>
-            </template>
-
-            <PdfExporter :pdfUrl="`/educational/scores/pdf?academic_year_id=${filters.academic_year_id || ''}&semester_id=${filters.semester_id || ''}&major_degree_level_id=${filters.major_degree_level_id || ''}&subject_id=${filters.subject_id || ''}&year_level=${filters.year_level || ''}&shift_id=${filters.shift_id || ''}&search=${filters.search || ''}`" 
-                        :show-drawer="true">
-                            <template #button-label><span>{{ $t('ទាញ PDF') }}</span></template>
-                        </PdfExporter>
-
-            <template #extra>
-                <a-space wrap>
-                    <!-- Settings -->
-                    <Link href="/educational/score/score-types">
-                        <a-button size="small">
-                            <template #icon><SettingOutlined /></template>
-                            ប្រភេទពិន្ទុ
-                        </a-button>
-                    </Link>
-
-                    <Link href="/educational/scores/settings">
-                        <a-button size="small">
-                            <template #icon><SettingOutlined /></template>
-                            ការកំណត់ពិន្ទុ
-                        </a-button>
-                    </Link>
-
-                    <Link href="/educational/transcript">
-                        <a-button size="small">
-
-                            ប្រតិបត្តកាពិន្ទុក
-                        </a-button>
-                    </Link>
-
-
-                    <!-- Download PDF -->
-                    <!-- <a-button
-                        type="primary" danger size="small"
-                        :href="`/educational/scores/pdf?academic_year_id=${filters.academic_year_id || ''}&semester_id=${filters.semester_id || ''}&major_degree_level_id=${filters.major_degree_level_id || ''}&subject_id=${filters.subject_id || ''}&year_level=${filters.year_level || ''}&shift_id=${filters.shift_id || ''}&search=${filters.search || ''}`"
-                        target="_blank"
-                        :disabled="!filters.subject_id"
-                    >
-                        <template #icon><FilePdfOutlined /></template>
-                        ទាញ PDF
-                    </a-button> -->
-
-               
-                        
-
-
-                    <!-- Total Score -->
-                    <Link
-                        v-if="filters.academic_year_id && filters.semester_id && filters.major_degree_level_id"
-                        :href="route('educational.scores.major-total.index', filters)"
-                    >
-                        <a-button type="default" size="small">
-                            <template #icon><TableOutlined /></template>
-                            ពិន្ទុសរុប
-                        </a-button>
-                    </Link>
-                    <a-tooltip v-else title="សូមជ្រើស ឆ្នាំ, ឆមាស, ជំនាញ មុន">
-                        <a-button type="default" size="small" disabled>
-                            <template #icon><TableOutlined /></template>
-                            ពិន្ទុសរុប
-                        </a-button>
-                    </a-tooltip>
-
-                    <!-- Major GPA -->
-                    <!-- <Link :href="route('educational.scores.major-gpa.index')">
-                        <a-button type="default" size="small">
-                            <template #icon><LineChartOutlined /></template>
-                            Major GPA
-                        </a-button>
-                    </Link> -->
-
-                    <!-- Dashboard -->
-                    <Link :href="route('educational.scores.dashboard')">
-                        <a-button type="default" size="small">
-                            <template #icon><DashboardOutlined /></template>
-                            Dashboard
-                        </a-button>
-                    </Link>
-                </a-space>
-            </template>
-
-            <!-- ── Tabs ───────────────────────────────────── -->
-
-                <!-- ══ GRADING TAB ══════════════════════════════════ -->
-                   
-
-             <a-row :gutter="[16, 16]" class="mb-4">
-                        <a-col :xs="24" :sm="12" :md="6" :lg="3">
-                            <label class="filter-label">ឆ្នាំសិក្សា </label>
-                            <a-select v-model:value="filters.academic_year_id" allow-clear class="w-full" @change="handleYearChange">
-                                <a-select-option v-for="y in dropdowns.academicYears" :key="y.id" :value="y.id">
-                                    {{ y.name }}
-                                </a-select-option>
-                            </a-select>
-                        </a-col>
-
-                <a-col :xs="24" :sm="12" :md="6" :lg="3">
-                    <label class="filter-label">ឆមាស </label>
-                    <a-select v-model:value="filters.semester_id" allow-clear class="w-full" placeholder="ជ្រើស..." @change="reload">
-                        <a-select-option v-for="s in dropdowns.semesters" :key="s.id" :value="s.id">
-                            {{ s.name }}
-                        </a-select-option>
-                    </a-select>
-                </a-col>
-
-                <a-col :xs="24" :md="12" :lg="6">
-                    <label class="filter-label">ជំនាញ (Major)</label>
-                    <a-select v-model:value="filters.major_degree_level_id" show-search allow-clear class="w-full" placeholder="ជ្រើស..." @change="reload">
-                        <a-select-option v-for="m in dropdowns.majors" :key="m.id" :value="m.id">
-                            {{ m.name }}
-                        </a-select-option>
-                    </a-select>
-                </a-col>
-
-                <a-col :xs="24" :md="12" :lg="6">
-                    <label class="filter-label">មុខវិជ្ជា (Subject)</label>
-                    <a-select v-model:value="filters.subject_id" show-search allow-clear class="w-full" placeholder="ជ្រើស..." @change="reload">
-                        <a-select-option v-for="s in dropdowns.subjects" :key="s.id" :value="s.id">
-                            {{ s.name }}
-                        </a-select-option>
-                    </a-select>
-                </a-col>
-
-                <a-col :xs="24" :sm="12" :md="6" :lg="3">
-                    <label class="filter-label">វេន (Shift)</label>
-                    <a-select v-model:value="filters.shift_id" class="w-full" allow-clear placeholder="ទាំងអស់" @change="reload">
-                        <a-select-option v-for="s in dropdowns.shifts" :key="s.id" :value="s.id">
-                            {{ s.name }}
-                        </a-select-option>
-                    </a-select>
-                </a-col>
-
-                <a-col :xs="24" :sm="12" :md="6" :lg="3">
-                    <label class="filter-label">ឆ្នាំទី</label>
-                    <a-radio-group v-model:value="filters.year_level"  button-style="solid" class="w-full flex-nowrap" @change="reload">
-                        <a-radio-button value="" style="width: 20%; text-align: center">ទាំង</a-radio-button>
-                        <a-radio-button v-for="n in 4" :key="n" :value="String(n)" style="width: 20%; text-align: center">
-                            {{ n }}
-                        </a-radio-button>
-                    </a-radio-group>
-                </a-col>
-            </a-row>
-
-
-
-
-
-        </a-card>
-
-
-                    <!-- Context bar -->
-                    <div v-if="filters.academic_year_id && filters.semester_id && filters.major_degree_level_id && filters.subject_id"
-                         class="context-bar mb-3">
-                        <div class="context-bar__left">
-                            <span class="ctx-label">ឆ្នាំ:</span>
-                            <span class="ctx-value">{{ labelOf(dropdowns.academicYears, filters.academic_year_id) }}</span>
-                            <a-divider type="vertical" />
-                            <span class="ctx-label">ឆមាស:</span>
-                            <span class="ctx-value">{{ labelOf(dropdowns.semesters, filters.semester_id) }}</span>
-                            <a-divider type="vertical" />
-                            <span class="ctx-label">ជំនាញ:</span>
-                            <span class="ctx-value">{{ labelOf(dropdowns.majors, filters.major_degree_level_id) }}</span>
-                            <a-divider type="vertical" />
-                            <span class="ctx-label">មុខវិជ្ជា:</span>
-                            <span class="ctx-value text-primary">{{ labelOf(dropdowns.subjects, filters.subject_id) }}</span>
-                        </div>
-                        <a-tag v-if="localStudents.length" color="blue">{{ localStudents.length }} នាក់</a-tag>
-                    </div>
-
-                    <!-- Empty state -->
-                    <div v-if="!filters.academic_year_id || !filters.major_degree_level_id || !filters.subject_id || !filters.semester_id"
-                         class="py-20 text-center">
-                        <a-empty description="សូមជ្រើសរើស ឆ្នាំ, ឆមាស, ជំនាញ, មុខវិជ្ជា ដើម្បីបង្ហាញបញ្ជីសិស្ស" />
-                    </div>
-
-
-
-
-                    <!-- Score Table -->
-                    <a-table
-                        v-else
-                        :dataSource="localStudents"
-                        :columns="columns"
-                        :loading="isLoading"
-                        rowKey="enrollment_id"
-                        bordered
-                        :pagination="false"
-                        size="small"
-                        :scroll="{ x: 'max-content', }"
-                    >
-                        <template #headerCell="{ column }">
-                            <template v-if="column.dataIndex === 'name'">
-                                <a-space direction="vertical" class="w-full" size="small">
-                                    <span class="font-moul text-[11px]">អត្តលេខ / ឈ្មោះ</span>
-                                    <a-input
-                                        v-model:value="filters.search"
-                                        placeholder="ស្វែងរក..."
-                                        size="small"
-                                        allow-clear
-                                        @press-enter="reload"
-                                    >
-                                        <template #prefix><SearchOutlined /></template>
-                                    </a-input>
-                                </a-space>
-                            </template>
-                            <template v-else-if="column.isScore">
-                                <a-tooltip :title="`ពិន្ទុអតិបរមា: ${column.maxScore} | ទម្ងន់: ${column.weight}%`">
-                                    <div class="score-header">
-                                        <span class="score-header__name">{{ column.title }}</span>
-                                        <a-tag color="blue" class="score-header__tag">{{ column.weight }}%</a-tag>
-                                    </div>
-                                </a-tooltip>
-                            </template>
-                            <template v-else>
-                                <span class="font-moul text-[11px]">{{ column.title }}</span>
-                            </template>
-                        </template>
-
-                        <template #bodyCell="{ column, record, index: rowIdx }">
-                            <!-- Row # -->
-                            <template v-if="column.dataIndex === 'rowNo'">
-                                <span class="text-gray-400 text-xs">{{ rowIdx + 1 }}</span>
-                            </template>
-
-                            <!-- Name -->
-                            <template v-else-if="column.dataIndex === 'name'">
-                                <Link :href="`/students/${record.id}`" class="student-cell text-inherit hover:text-blue-600 transition-colors group">
-                                    <a-avatar
-                                        v-if="record.avatar"
-                                        :src="`/storage/${record.avatar}`"
-                                        :size="28"
-                                    />
-                                    <a-avatar v-else :size="28" :style="{ background: token.colorPrimary }">
-                                        {{ record.name?.charAt(0) }}
-                                    </a-avatar>
-                                    <div class="student-cell__info">
-                                        <span class="student-cell__name group-hover:underline">{{ record.name }}</span>
-                                        <span class="student-cell__code text-gray-400 text-xs">{{ record.code }}</span>
-                                    </div>
-                                </Link>
-                            </template>
-
-                            <!-- Score input -->
-                            <template v-else-if="column.isScore">
-                                <div
-                                    class="score-cell"
-                                    :class="scoreColorClass(record[`type_${column.typeId}`]?.value, column.maxScore)"
-                                >
-                                    <a-input-number
-                                        v-model:value="record[`type_${column.typeId}`].value"
-                                        :min="0"
-                                        :max="column.maxScore"
-                                        :controls="false"
-                                        placeholder="—"
-                                        class="score-input"
-                                        :class="`r${rowIdx} c${column.colIdx}`"
-                                        @change="recalc(record)"
-                                        @blur="handleSave(record, column.typeId)"
-                                        @keydown="e => navKey(e, rowIdx, column.colIdx)"
-                                    />
-                                    <!-- Weighted contribution label -->
-                                    <div class="score-contrib" :class="scoreColorClass(record[`type_${column.typeId}`]?.value, column.maxScore)">
-                                        <template v-if="record[`type_${column.typeId}`]?.value > 0">
-                                            +{{ weightedContrib(record[`type_${column.typeId}`]?.value, column.weight) }} pts
-                                            <span class="score-contrib__max">/ {{ column.weight }}</span>
-                                        </template>
-                                        <template v-else>
-                                            <span class="score-contrib__empty">{{ column.maxScore }} max</span>
-                                        </template>
-                                    </div>
-                                </div>
-                            </template>
-
-
-                            <!-- Total + Rank -->
-                            <template v-else-if="column.dataIndex === 'total'">
-                                <div class="total-cell">
-                                    <span
-                                        class="total-cell__score"
-                                        :style="{ color: totalColor(record.total) }"
-                                    >
-                                        {{ record.total }}
-                                    </span>
-                                    <div class="total-cell__bar">
-                                        <div
-                                            class="total-cell__fill"
-                                            :style="{
-                                                width: Math.min(record.total, 100) + '%',
-                                                background: totalColor(record.total)
-                                            }"
-                                        />
-                                    </div>
-                                    <a-badge
-                                        :count="`#${record.rank}`"
-                                        :number-style="{
-                                            backgroundColor: record.rank <= 3 ? '#fbbf24' : token.colorFillSecondary,
-                                            color: record.rank <= 3 ? '#78350f' : token.colorTextSecondary,
-                                            fontWeight: 800, boxShadow: 'none', fontSize: '11px'
-                                        }"
-                                    />
-                                </div>
-                            </template>
-                        </template>
-                    </a-table>
-
-         
-
-
-
-
-
-        <!-- ── Score Type Modal ──────────────────────────── -->
-        <a-modal
-            v-model:open="scoreTypeModal.visible"
-            :title="scoreTypeModal.isEdit ? 'កែប្រែប្រភេទពិន្ទុ' : 'បង្កើតប្រភេទពិន្ទុថ្មី'"
-            @ok="submitScoreType"
-            centered
-        >
-            <a-form layout="vertical" class="mt-4">
-                <a-form-item label="ឈ្មោះប្រភេទ (Score Type Name)" required>
-                    <a-input v-model:value="scoreTypeModal.form.name" placeholder="ឧ. Final Exam, Midterm..." />
-                </a-form-item>
-                <a-row :gutter="16">
-                    <a-col :span="12">
-                        <a-form-item label="ពិន្ទុអតិបរមា (Max)" required>
-                            <a-input-number v-model:value="scoreTypeModal.form.max_score" :min="1" class="w-full" />
-                        </a-form-item>
-                    </a-col>
-                    <a-col :span="12">
-                        <a-form-item label="ទម្ងន់ % (Weight)" required>
-                            <a-input-number v-model:value="scoreTypeModal.form.weight" :min="1" :max="100" class="w-full" />
-                        </a-form-item>
-                    </a-col>
-                </a-row>
-            </a-form>
-        </a-modal>
-    </AuthenticatedLayout>
-</template>
-
 <script setup>
-import { ref, reactive, computed, watch, nextTick } from 'vue'
+import { ref, reactive, computed, watch, nextTick, h } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { router, Link } from '@inertiajs/vue3'
 import axios from 'axios'
-import { message } from 'ant-design-vue'
+import { message, theme } from 'ant-design-vue'
 import {
-    SearchOutlined, FilePdfOutlined, DashboardOutlined,
-    PlusOutlined, EditOutlined, DeleteOutlined, SettingOutlined,
-    TableOutlined, LineChartOutlined,
+    SearchOutlined,
+    PlusOutlined,
+    DashboardOutlined,
+    SettingOutlined,
+    TableOutlined,
+    ReloadOutlined,
+    FilePdfOutlined,
+    UserOutlined,
+    NumberOutlined,
+    FilterOutlined,
 } from '@ant-design/icons-vue'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import PdfExporter from '@/Pages/components/PdfExporter.vue'
 
-import { theme } from 'ant-design-vue'
-
+const { t } = useI18n()
 const { useToken } = theme
 const { token } = useToken()
 
 const props = defineProps({
-    data:        Array,
-    dropdowns:   Object,
-    filters:     Object,
+    data: Array,
+    dropdowns: Object,
+    filters: Object,
     score_types: Array,
 })
 
-const activeTab = ref('grading')
+const localStudents = ref([...props.data])
+const isLoading = ref(false)
 
-/* ── Filters ─────────────────────────────────────── */
-const filters = ref({
-    academic_year_id: props.filters.academic_year_id
-        ? Number(props.filters.academic_year_id)
-        : props.dropdowns.academicYears[0]?.id,
-    semester_id: props.filters.semester_id ? Number(props.filters.semester_id) : null,
-    major_degree_level_id: props.filters.major_degree_level_id ? Number(props.filters.major_degree_level_id) : null,
-    subject_id:  props.filters.subject_id  ? Number(props.filters.subject_id)  : null,
-    year_level:  props.filters.year_level !== undefined ? String(props.filters.year_level) : '',
-    shift_id:    props.filters.shift_id    ? Number(props.filters.shift_id)    : null,
-    search:      props.filters.search ?? '',
+// Use a separate ref for table sorting state to avoid re-triggering server requests unnecessarily 
+// if we want to sort locally, but let's stick to consistent table behavior.
+const sortState = reactive({
+    columnKey: null,
+    order: null, // 'ascend' | 'descend'
 })
 
-/* ── Local data ──────────────────────────────────── */
-const localStudents = ref([...props.data])
-const isLoading     = ref(false)
+watch(() => props.data, v => {
+    localStudents.value = [...v]
+    applyLocalSort()
+})
 
-watch(() => props.data, v => (localStudents.value = [...v]))
+const filters = reactive({
+    academic_year_id: props.filters.academic_year_id ? Number(props.filters.academic_year_id) : props.dropdowns.academicYears[0]?.id,
+    semester_id: props.filters.semester_id ? Number(props.filters.semester_id) : null,
+    major_degree_level_id: props.filters.major_degree_level_id ? Number(props.filters.major_degree_level_id) : null,
+    subject_id: props.filters.subject_id ? Number(props.filters.subject_id) : null,
+    shift_id: props.filters.shift_id ? Number(props.filters.shift_id) : null,
+    generation_id: props.filters.generation_id ? Number(props.filters.generation_id) : null,
+    year_level: props.filters.year_level !== undefined ? String(props.filters.year_level) : '',
+    search: props.filters.search ?? '',
+})
 
-/* ── Helpers ─────────────────────────────────────── */
-const labelOf = (list, id) =>
-    list?.find(i => i.id === id)?.name ?? '—'
+const isFilterComplete = computed(() => {
+    return filters.academic_year_id &&
+           filters.semester_id &&
+           filters.generation_id &&
+           filters.major_degree_level_id &&
+           filters.subject_id &&
+           filters.shift_id &&
+           filters.year_level
+})
 
-/**
- * Returns a CSS class name based on score % of maxScore.
- * Full score  (100%)     → sc-full    (bright green)
- * Near full   (90–99%)   → sc-high    (green)
- * Good        (75–89%)   → sc-good    (cyan-blue)
- * Average     (60–74%)   → sc-avg     (blue)
- * Below avg   (50–59%)   → sc-warn    (orange)
- * Failing     (1–49%)    → sc-fail    (red)
- * Empty / 0              → sc-empty   (neutral gray)
- */
+// ── Search Highlighting ───────────────────────────
+const highlightSearch = (text) => {
+    if (!filters.search) return text
+    const search = filters.search.toString().toLowerCase()
+    const content = text.toString()
+    const parts = content.split(new RegExp(`(${search})`, 'gi'))
+    return parts.map((part, i) =>
+        part.toLowerCase() === search
+            ? h('mark', { key: i, style: { backgroundColor: '#ffc069', padding: '0' } }, part)
+            : part
+    )
+}
+
+// ── Columns ───────────────────────────────────────
+const columns = computed(() => {
+    const cols = [
+        { title: '#', key: 'rowNo', width: 50, align: 'center', fixed: 'left' },
+        { title: t('avatar'), key: 'avatar', width: 60, align: 'center', fixed: 'left' },
+        {
+            title: t('code'),
+            dataIndex: 'code',
+            key: 'code',
+            width: 100,
+            fixed: 'left',
+            sorter: true,
+            customFilterDropdown: true
+        },
+        {
+            title: t('student_name'),
+            key: 'name',
+            width: 220,
+            fixed: 'left',
+            sorter: true,
+            customFilterDropdown: true
+        },
+    ]
+
+    // Dynamic Score Type Columns
+    props.dropdowns.scoreTypes.forEach((st, idx) => {
+        cols.push({
+            title: st.name,
+            key: `type_${st.id}`,
+            dataIndex: `type_${st.id}`,
+            isScore: true,
+            typeId: st.id,
+            maxScore: st.max_score,
+            weight: st.weight,
+            width: 120,
+            align: 'center',
+            sorter: true,
+            colIdx: idx
+        })
+    })
+
+    cols.push({
+        title: t('total_rank'),
+        key: 'total',
+        dataIndex: 'total',
+        width: 130,
+        align: 'center',
+        sorter: true,
+        fixed: 'right'
+    })
+
+    return cols
+})
+
+// ── Local Sorting ─────────────────────────────────
+const handleTableChange = (pagination, tableFilters, sorter) => {
+    sortState.columnKey = sorter.columnKey
+    sortState.order = sorter.order
+    applyLocalSort()
+}
+
+const applyLocalSort = () => {
+    if (!sortState.columnKey || !sortState.order) return
+
+    const key = sortState.columnKey
+    const isAsc = sortState.order === 'ascend'
+
+    localStudents.value.sort((a, b) => {
+        let vA, vB
+
+        if (key === 'name') {
+            vA = a.khmer_name || ''
+            vB = b.khmer_name || ''
+        } else if (key === 'code') {
+            vA = a.code || ''
+            vB = b.code || ''
+        } else if (key === 'total') {
+            vA = a.total || 0
+            vB = b.total || 0
+        } else if (key.startsWith('type_')) {
+            vA = a[key]?.value || 0
+            vB = b[key]?.value || 0
+        } else {
+            vA = a[key]
+            vB = b[key]
+        }
+
+        if (vA < vB) return isAsc ? -1 : 1
+        if (vA > vB) return isAsc ? 1 : -1
+        return 0
+    })
+}
+
+// ── Score Helpers ─────────────────────────────────
 const scoreColorClass = (val, maxScore) => {
     if (val == null || val === '' || val === 0 || maxScore <= 0) return 'sc-empty'
     const pct = (val / maxScore) * 100
     if (pct >= 100) return 'sc-full'
-    if (pct >= 90)  return 'sc-high'
-    if (pct >= 75)  return 'sc-good'
-    if (pct >= 60)  return 'sc-avg'
-    if (pct >= 50)  return 'sc-warn'
+    if (pct >= 90) return 'sc-high'
+    if (pct >= 75) return 'sc-good'
+    if (pct >= 50) return 'sc-warn'
     return 'sc-fail'
 }
 
-/**
- * Weighted contribution: how many points this score adds to the final total.
- * e.g. score=50, weight=35 → 50 × (35/100) = 17.50 pts
- */
 const weightedContrib = (val, weight) => {
     if (!val || !weight) return '0.00'
     return (val * (weight / 100)).toFixed(2)
 }
 
-/**
- * Color for the weighted total score (out of 100).
- */
-const totalColor = (total) => {
-    if (total == null) return '#6b7280'
-    if (total >= 90)  return '#16a34a'   // green
-    if (total >= 75)  return '#0891b2'   // cyan
-    if (total >= 60)  return '#2563eb'   // blue
-    if (total >= 50)  return '#ea580c'   // orange
-    return '#dc2626'                      // red
-}
-
-/* ── Columns ─────────────────────────────────────── */
-const columns = computed(() => {
-    const cols = [
-        { title: 'ល.រ',   dataIndex: 'rowNo', width: 46,  align: 'center', fixed: 'left' },
-        { title: 'អត្តលេខ / ឈ្មោះ', dataIndex: 'name', width: 260 },
-    ]
-    props.dropdowns.scoreTypes.forEach((t, idx) => {
-        cols.push({
-            title:    t.name,
-            isScore:  true,
-            typeId:   t.id,
-            colIdx:   idx,
-            maxScore: t.max_score,
-            weight:   t.weight,
-            width:    130,
-            align:    'center',
-        })
-    })
-    cols.push({
-        title:     'សរុប / Rank',
-        dataIndex: 'total',
-        width:     130,
-        align:     'center',
-    })
-    return cols
-})
-
-/* ── Score recalc ────────────────────────────────── */
 const recalc = (record) => {
     let total = 0
-    props.dropdowns.scoreTypes.forEach(t => {
-        total += (record[`type_${t.id}`]?.value ?? 0) * (t.weight / 100)
+    props.dropdowns.scoreTypes.forEach(st => {
+        total += (record[`type_${st.id}`]?.value ?? 0) * (st.weight / 100)
     })
     record.total = Math.round(total * 100) / 100
-    recalcAllRanks()
-}
-
-const recalcAllRanks = () => {
+    // Recalc ranks locally
     const sorted = [...localStudents.value].sort((a, b) => b.total - a.total)
     let rank = 1, last = -1
-    const map = {}
+    const rankMap = {}
     sorted.forEach((s, i) => {
         if (s.total !== last) rank = i + 1
-        map[s.enrollment_id] = rank
+        rankMap[s.enrollment_id] = rank
         last = s.total
     })
-    localStudents.value.forEach(s => { s.rank = map[s.enrollment_id] })
+    localStudents.value.forEach(s => { s.rank = rankMap[s.enrollment_id] })
+    applyLocalSort() // Maintain sort if entering data
 }
 
-/* ── Arrow-key navigation ────────────────────────── */
+const handleSave = async (record, typeId) => {
+    try {
+        await axios.post(route('educational.scores.upsert'), {
+            student_enrollment_id: record.enrollment_id,
+            subject_id: filters.subject_id,
+            semester_id: filters.semester_id,
+            score_type_id: typeId,
+            score: record[`type_${typeId}`].value,
+        })
+        message.success({ content: t('msg_save_success'), duration: 0.8 })
+    } catch {
+        message.error(t('msg_error_saving'))
+    }
+}
+
+// ── Navigation ────────────────────────────────────
+const reload = () => {
+    isLoading.value = true
+    router.get(route('educational.scores.index'), filters, {
+        preserveState: true,
+        preserveScroll: true,
+        onFinish: () => (isLoading.value = false),
+    })
+}
+
+const labelOf = (list, id) => list?.find(i => i.id === id)?.name ?? '—'
+
+// ── PDF Export ────────────────────────────────────
+const exportPdfUrl = computed(() => {
+    const params = new URLSearchParams()
+    Object.keys(filters).forEach(k => {
+        if (filters[k]) params.append(k, filters[k])
+    })
+    return `/educational/scores/pdf?${params.toString()}`
+})
+
 const navKey = (e, row, col) => {
     const totalRows = localStudents.value.length
     const totalCols = props.dropdowns.scoreTypes.length
-
     if (!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter'].includes(e.key)) return
-
     let r = row, c = col
-    if      (e.key === 'ArrowUp')                r--
+    if (e.key === 'ArrowUp') r--
     else if (e.key === 'ArrowDown' || e.key === 'Enter') r++
-    else if (e.key === 'ArrowLeft')              c--
-    else if (e.key === 'ArrowRight')             c++
-
+    else if (e.key === 'ArrowLeft') c--
+    else if (e.key === 'ArrowRight') c++
     if (r >= 0 && r < totalRows && c >= 0 && c < totalCols) {
         e.preventDefault()
         nextTick(() => {
@@ -514,245 +260,233 @@ const navKey = (e, row, col) => {
         })
     }
 }
-
-/* ── Navigation ──────────────────────────────────── */
-const reload = () => {
-    isLoading.value = true
-    router.get(route('educational.scores.index'), filters.value, {
-        preserveState:  true,
-        preserveScroll: true,
-        only:           ['data', 'dropdowns', 'filters'],
-        onFinish:       () => (isLoading.value = false),
-    })
-}
-
-const handleYearChange = () => {
-    filters.value.semester_id = null
-    reload()
-}
-
-/* ── Save ────────────────────────────────────────── */
-const handleSave = async (record, typeId) => {
-    try {
-        await axios.post(route('educational.scores.upsert'), {
-            student_enrollment_id: record.enrollment_id,
-            subject_id:    filters.value.subject_id,
-            semester_id:   filters.value.semester_id,
-            score_type_id: typeId,
-            score:         record[`type_${typeId}`].value,
-        })
-        message.success({ content: 'រក្សាទុកជោគជ័យ', duration: 0.8 })
-    } catch {
-        message.error('មានបញ្ហាក្នុងការរក្សាទុក')
-    }
-}
-
-/* ── Score Type Management ───────────────────────── */
-const scoreTypeModal = reactive({
-    visible: false, isEdit: false, id: null,
-    form:    { name: '', max_score: 100, weight: 10 },
-})
-
-const scoreTypeColumns = [
-    { title: 'ឈ្មោះប្រភេទ', dataIndex: 'name',      key: 'name' },
-    { title: 'ពិន្ទុអតិបរមា', dataIndex: 'max_score', key: 'max_score', align: 'center', width: 120 },
-    { title: 'ទម្ងន់ %',       dataIndex: 'weight',    key: 'weight',   align: 'center', width: 100 },
-    { title: 'សកម្មភាព',       key: 'action',              align: 'center', width: 100 },
-]
-
-const showScoreTypeModal = (record = null) => {
-    scoreTypeModal.isEdit = !!record
-    scoreTypeModal.id     = record?.id || null
-    scoreTypeModal.form   = { name: record?.name || '', max_score: record?.max_score || 100, weight: record?.weight || 10 }
-    scoreTypeModal.visible = true
-}
-
-const submitScoreType = () => {
-    const url    = scoreTypeModal.isEdit ? route('educational.score-types.update', scoreTypeModal.id) : route('educational.score-types.store')
-    const method = scoreTypeModal.isEdit ? 'put' : 'post'
-    router[method](url, scoreTypeModal.form, {
-        onSuccess: () => {
-            scoreTypeModal.visible = false
-            message.success(scoreTypeModal.isEdit ? 'កែប្រែបានជោគជ័យ' : 'បង្កើតបានជោគជ័យ')
-        },
-    })
-}
-
-const deleteScoreType = (id) => {
-    router.delete(route('educational.score-types.destroy', id), {
-        onSuccess: () => message.success('លុបបានជោគជ័យ'),
-    })
-}
 </script>
 
+<template>
+    <AuthenticatedLayout :header-title="t('student_grading')">
+        <a-page-header
+            :title="t('student_grading')"
+            style="padding: 0 0 16px 0"
+        >
+            <template #subTitle>
+                <a-tag v-if="filters.subject_id" color="blue">
+                    {{ labelOf(props.dropdowns.subjects, filters.subject_id) }}
+                </a-tag>
+            </template>
+            <template #extra>
+                <a-space wrap>
+                    <Link href="/educational/scores/dashboard">
+                        <a-button><DashboardOutlined /> {{ t('dashboard') }}</a-button>
+                    </Link>
+                    <a-dropdown :trigger="['click']">
+                        <a-button><SettingOutlined /> {{ t('settings') }}</a-button>
+                        <template #overlay>
+                            <a-menu>
+                                <a-menu-item>
+                                    <Link href="/educational/score/score-types">{{ t('score_type') }}</Link>
+                                </a-menu-item>
+                                <a-menu-item>
+                                    <Link href="/educational/scores/settings/Academic Rules">{{ t('academic_rules') }}</Link>
+                                </a-menu-item>
+                                <a-menu-item>
+                                    <Link href="/educational/scores/settings/Grade Settings">{{ t('grade_settings') }}</Link>
+                                </a-menu-item>
+                                <a-menu-item>
+                                    <Link href="/educational/transcript">{{ t('score_transcript') }}</Link>
+                                </a-menu-item>
+                            </a-menu>
+                        </template>
+                    </a-dropdown>
+                    <PdfExporter :pdfUrl="exportPdfUrl" :disabled="!isFilterComplete">
+                        <template #button-label><span>{{ t('export_pdf') }}</span></template>
+                    </PdfExporter>
+                    <Link
+                        v-if="isFilterComplete"
+                        :href="route('educational.scores.major-total.index', filters)"
+                    >
+                        <a-button type="primary"><TableOutlined /> {{ t('total_score') }}</a-button>
+                    </Link>
+                </a-space>
+            </template>
+        </a-page-header>
+
+        <!-- ── Filter Bar ── -->
+        <a-card size="small" class="mb-4">
+            <a-form layout="vertical">
+                <a-row :gutter="[12, 0]">
+                    <a-col :xs="24" :sm="12" :md="4">
+                        <a-form-item :label="t('academic_year')">
+                            <a-select v-model:value="filters.academic_year_id" :placeholder="t('academic_year')" class="w-full" @change="filters.semester_id = null; reload()">
+                                <a-select-option v-for="y in dropdowns.academicYears" :key="y.id" :value="y.id">{{ y.name }}</a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+                    
+                    <a-col :xs="24" :sm="12" :md="3">
+                        <a-form-item :label="t('semester')">
+                            <a-select v-model:value="filters.semester_id" :placeholder="t('semester')" allow-clear class="w-full" @change="reload">
+                                <a-select-option v-for="s in dropdowns.semesters" :key="s.id" :value="s.id">{{ s.name }}</a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+
+                    <a-col :xs="24" :sm="12" :md="3">
+                        <a-form-item :label="t('generation')">
+                            <a-select v-model:value="filters.generation_id" :placeholder="t('generation')" allow-clear class="w-full" @change="reload">
+                                <a-select-option v-for="g in dropdowns.generations" :key="g.id" :value="g.id">{{ g.generations }}</a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+
+
+                    <a-col :xs="24" :md="4">
+                        <a-form-item :label="t('major')">
+                            <a-select v-model:value="filters.major_degree_level_id" show-search :placeholder="t('major')" allow-clear class="w-full" @change="reload">
+                                <a-select-option v-for="m in dropdowns.majors" :key="m.id" :value="m.id">{{ m.name }}</a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+
+                    <a-col :xs="24" :md="4">
+                        <a-form-item :label="t('subject')">
+                            <a-select v-model:value="filters.subject_id" show-search :placeholder="t('subject')" allow-clear class="w-full" @change="reload">
+                                <a-select-option v-for="s in dropdowns.subjects" :key="s.id" :value="s.id">{{ s.name }}</a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+                    
+                    <a-col :xs="12" :md="3">
+                        <a-form-item :label="t('shift')">
+                            <a-select v-model:value="filters.shift_id" :placeholder="t('shift')" allow-clear class="w-full" @change="reload">
+                                <a-select-option v-for="sh in dropdowns.shifts" :key="sh.id" :value="sh.id">{{ sh.name }}</a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+
+                    <a-col :xs="12" :md="3">
+                        <a-form-item :label="t('year_level')">
+                            <a-select v-model:value="filters.year_level" :placeholder="t('year_level')" allow-clear class="w-full" @change="reload">
+                                <a-select-option v-for="n in 4" :key="n" :value="String(n)">{{ n }}</a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+                </a-row>
+            </a-form>
+        </a-card>
+
+        <!-- ── Data Table ── -->
+            <div v-if="!isFilterComplete" class="p-20 text-center">
+                <a-empty :description="t('msg_please_select_all_filters')" />
+            </div>
+            <a-table
+                v-else
+                :columns="columns"
+                :data-source="localStudents"
+                :loading="isLoading"
+                :pagination="false"
+                row-key="enrollment_id"
+                size="small"
+                bordered
+                :scroll="{ x: 'max-content' }"
+                @change="handleTableChange"
+            >
+                <template #headerCell="{ column }">
+                    <template v-if="column.isScore">
+                        <a-tooltip :title="`${t('weight')}: ${column.weight}% | Max: ${column.maxScore}`">
+                            <div class="flex flex-col items-center leading-tight">
+                                <span class="text-[11px] font-bold">{{ column.title }}</span>
+                                <span class="text-[9px] text-gray-400">{{ column.weight }}%</span>
+                            </div>
+                        </a-tooltip>
+                    </template>
+                </template>
+
+                <template #customFilterDropdown="{ setSelectedKeys, selectedKeys, confirm, clearFilters, column }">
+                    <div class="p-2 flex flex-col gap-2 shadow-lg bg-white rounded-md border border-gray-100">
+                        <a-input
+                            :placeholder="t('search')"
+                            :value="selectedKeys[0]"
+                            class="w-40"
+                            @change="e => setSelectedKeys(e.target.value ? [e.target.value] : [])"
+                            @pressEnter="filters.search = selectedKeys[0]; reload(); confirm()"
+                        />
+                        <div class="flex justify-between">
+                            <a-button type="primary" size="small" @click="filters.search = selectedKeys[0]; reload(); confirm()">{{ t('ok') }}</a-button>
+                            <a-button size="small" @click="filters.search = ''; reload(); clearFilters(); confirm()">{{ t('reset') }}</a-button>
+                        </div>
+                    </div>
+                </template>
+
+                <template #bodyCell="{ column, record, index }">
+                    <template v-if="column.key === 'rowNo'">
+                        <span class="text-xs text-gray-400">{{ index + 1 }}</span>
+                    </template>
+
+                    <template v-if="column.key === 'avatar'">
+                        <a-avatar
+                            :size="32"
+                            :src="record.avatar ? `/storage/${record.avatar}` : null"
+                            class="shadow-sm border border-gray-100"
+                        >
+                            {{ record.khmer_name?.charAt(0) }}
+                        </a-avatar>
+                    </template>
+
+                    <template v-if="column.key === 'code'">
+                        <a-typography-text code class="text-xs">{{ record.code }}</a-typography-text>
+                    </template>
+
+                    <template v-if="column.key === 'name'">
+                        <div class="flex flex-col leading-tight">
+                            <small class="text-gray-400 uppercase text-[10px]">{{ record.latin_name }}</small>
+                            <span class="font-bold text-sm">{{ highlightSearch(record.khmer_name) }}</span>
+                        </div>
+                    </template>
+
+                    <template v-if="column.isScore">
+                        <div
+                            :class="scoreColorClass(record[`type_${column.typeId}`]?.value, column.maxScore)"
+                        >
+                            <a-input-number
+                                v-model:value="record[`type_${column.typeId}`].value"
+                                :min="0"
+                                :max="column.maxScore"
+                                :controls="false"
+                                size="small"
+                                :class="`r${index} c${column.colIdx}`"
+                                @change="recalc(record)"
+                                @blur="handleSave(record, column.typeId)"
+                                @keydown="e => navKey(e, index, column.colIdx)"
+                            />
+                        
+                        </div>
+                    </template>
+
+                    <template v-if="column.key === 'total'">
+                        <div class="flex flex-col items-center">
+                            <a-tag :color="record.rank <= 3 ? 'gold' : 'blue'" class="m-0 text-xs font-black">
+                                Rank #{{ record.rank }}
+                            </a-tag>
+                            <span class="text-lg font-black mt-1" :style="{ color: record.total >= 50 ? token.colorPrimary : '#ff4d4f' }">
+                                {{ record.total }}
+                            </span>
+                        </div>
+                    </template>
+                </template>
+            </a-table>
+    </AuthenticatedLayout>
+</template>
+
 <style scoped>
-/* ── Card ─────────────────────────────────────────── */
-.score-card {
-    border-radius: 20px;
-    backdrop-filter: blur(20px);
-}
 
-/* ── Filter grid ──────────────────────────────────── */
-.filter-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-    gap: 12px 16px;
-    align-items: end;
-}
-.filter-item--wide { grid-column: span 2; }
-.filter-label {
-    display: block;
-    font-size: 12px;
-    font-weight: 600;
-    margin-bottom: 4px;
-    color: v-bind('token.colorTextSecondary');
-}
-.required { color: #ef4444; }
 
-/* ── Context bar ──────────────────────────────────── */
-.context-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 6px 12px;
-    border-radius: 8px;
-    border: 1px solid v-bind('token.colorBorderSecondary');
-    background: v-bind('token.colorFillAlter');
-    gap: 8px;
-    font-size: 13px;
-    flex-wrap: wrap;
-}
-.context-bar__left { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
-.ctx-label { font-family: 'Moul', sans-serif; font-size: 11px; color: v-bind('token.colorPrimary'); }
-.ctx-value  { font-weight: 600; }
-.text-primary { color: v-bind('token.colorPrimary'); }
+/* Colors based on tiers */
+.sc-full :deep(input) { color: #15803d; }
+.sc-high :deep(input) { color: #0d9488; }
+.sc-good :deep(input) { color: #1d4ed8; }
+.sc-warn :deep(input) { color: #b45309; }
+.sc-fail :deep(input) { color: #dc2626; }
+.sc-empty { background: transparent; }
 
-/* ── Score header ─────────────────────────────────── */
-.score-header { display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.score-header__name { font-family: 'Battambang', sans-serif; font-size: 11px; font-weight: 700; }
-.score-header__tag  { margin: 0; font-size: 10px; }
 
-/* ── Student cell ─────────────────────────────────── */
-.student-cell { display: flex; align-items: center; gap: 8px; }
-.student-cell__info { display: flex; flex-direction: column; line-height: 1.3; }
-.student-cell__name { font-weight: 600; font-size: 13px; }
-
-/* ── Score input ──────────────────────────────────── */
-.score-input { width: 100%; text-align: center; }
-:deep(.score-input .ant-input-number-input) {
-    text-align: center;
-    font-weight: 700;
-    font-size: 14px;
-}
-
-/* ── Score cell color tiers ───────────────────────── */
-.score-cell {
-    width: 100%;
-    border-radius: 6px;
-    transition: background 0.2s;
-    padding: 1px 2px;
-}
-
-/* empty / 0 — neutral, no fill */
-.score-cell.sc-empty :deep(.ant-input-number-input) {
-    color: #9ca3af;
-}
-
-/* 100% — bright emerald */
-.score-cell.sc-full {
-    background: rgba(22, 163, 74, 0.12);
-}
-.score-cell.sc-full :deep(.ant-input-number-input) {
-    color: #15803d;
-    font-weight: 900;
-}
-
-/* 90-99% — green */
-.score-cell.sc-high {
-    background: rgba(34, 197, 94, 0.10);
-}
-.score-cell.sc-high :deep(.ant-input-number-input) {
-    color: #16a34a;
-    font-weight: 800;
-}
-
-/* 75-89% — cyan */
-.score-cell.sc-good {
-    background: rgba(8, 145, 178, 0.09);
-}
-.score-cell.sc-good :deep(.ant-input-number-input) {
-    color: #0e7490;
-    font-weight: 700;
-}
-
-/* 60-74% — blue */
-.score-cell.sc-avg {
-    background: rgba(37, 99, 235, 0.09);
-}
-.score-cell.sc-avg :deep(.ant-input-number-input) {
-    color: #1d4ed8;
-    font-weight: 700;
-}
-
-/* 50-59% — amber/orange */
-.score-cell.sc-warn {
-    background: rgba(234, 88, 12, 0.09);
-}
-.score-cell.sc-warn :deep(.ant-input-number-input) {
-    color: #c2410c;
-    font-weight: 700;
-}
-
-/* < 50% — red */
-.score-cell.sc-fail {
-    background: rgba(220, 38, 38, 0.09);
-}
-.score-cell.sc-fail :deep(.ant-input-number-input) {
-    color: #dc2626;
-    font-weight: 700;
-}
-
-/* ── Total cell ───────────────────────────────────── */
-.total-cell { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.total-cell__score { font-size: 20px; font-weight: 900; line-height: 1; }
-
-/* mini progress bar under total */
-.total-cell__bar {
-    width: 80%;
-    height: 4px;
-    background: rgba(0,0,0,0.08);
-    border-radius: 99px;
-    overflow: hidden;
-}
-.total-cell__fill {
-    height: 100%;
-    border-radius: 99px;
-    transition: width 0.4s ease;
-}
-
-/* ── Weighted contribution label ──────────────────── */
-.score-contrib {
-    font-size: 10px;
-    font-weight: 600;
-    text-align: center;
-    padding: 1px 0 2px;
-    letter-spacing: 0.3px;
-    line-height: 1.2;
-}
-.score-contrib__max  { opacity: 0.55; font-weight: 400; }
-.score-contrib__empty { opacity: 0.35; font-weight: 400; font-size: 9px; }
-
-/* inherit text color from parent sc-* tier */
-.score-contrib.sc-full  { color: #15803d; }
-.score-contrib.sc-high  { color: #16a34a; }
-.score-contrib.sc-good  { color: #0e7490; }
-.score-contrib.sc-avg   { color: #1d4ed8; }
-.score-contrib.sc-warn  { color: #c2410c; }
-.score-contrib.sc-fail  { color: #dc2626; }
-.score-contrib.sc-empty { color: #9ca3af; }
-
-/* ── Util ─────────────────────────────────────────── */
-.w-full { width: 100%; }
 </style>
-
-

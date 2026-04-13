@@ -1,10 +1,10 @@
 <template>
     <a-modal
         v-model:open="addSubjectModal.visible"
-        :title="addSubjectModal.curriculum ? `បន្ថែមមុខវិជ្ជា ➡ ${addSubjectModal.curriculum.name}` : 'បន្ថែមមុខវិជ្ជា'"
+        :title="addSubjectModal.curriculum ? `${t('add_subject_to')} ➡ ${addSubjectModal.curriculum.name}` : t('add_subject')"
         width="900px"
-        :ok-text="`បន្ថែម ${addSubjectModal.selected.length} មុខវិជ្ជា`"
-        cancel-text="បោះបង់"
+        :ok-text="t('add_n_subjects', { count: addSubjectModal.selected.length })"
+        :cancel-text="t('cancel')"
         :confirm-loading="addSubjectModal.loading"
         :ok-button-props="{ disabled: addSubjectModal.selected.length === 0 }"
         @ok="handleAddSubjectSubmit"
@@ -15,7 +15,7 @@
             <a-col :span="15">
                 <a-input
                     v-model:value="addSubjectModal.search"
-                    placeholder="ស្វែងរកមុខវិជ្ជា..."
+                    :placeholder="t('ph_search_subject')"
                     allow-clear class="mb-3"
                 >
                     <template #prefix><SearchOutlined /></template>
@@ -24,7 +24,7 @@
                 <a-alert
                     v-if="addSubjectModal.curriculum?.subjects?.length"
                     type="warning" show-icon class="mb-3"
-                    :message="`មុខវិជ្ជា ${addSubjectModal.curriculum.subjects.length} មុខក្នុងប្លុកនេះហើយ — នឹង skip ដោយស្វ័យប្រវត្តិ`"
+                    :message="t('msg_subjects_already_in_block', { count: addSubjectModal.curriculum.subjects.length })"
                 />
 
                 <div style="max-height:420px; overflow-y:auto; padding-right:4px;">
@@ -36,7 +36,7 @@
                                 <a-badge :count="group.subjects.filter(s => isChecked(s.id)).length" :overflow-count="999" style="margin-left:6px" />
                             </a-typography-text>
                             <a-button type="link" size="small" @click="toggleGroup(group)">
-                                {{ isGroupAllSelected(group) ? 'ធ្វើលទាំអស់' : 'ជ្រើសទាំអស់' }}
+                                {{ isGroupAllSelected(group) ? t('deselect_all') : t('select_all') }}
                             </a-button>
                         </div>
 
@@ -56,7 +56,7 @@
                                 <a-typography-text type="secondary" style="font-size:11px; margin-left:6px">
                                     {{ sub.code }} • {{ sub.credit }} CR
                                 </a-typography-text>
-                                <a-tag v-if="isAlreadyInCurriculum(sub.id)" color="green" style="margin-left:6px; font-size:10px">មានហើយ</a-tag>
+                                <a-tag v-if="isAlreadyInCurriculum(sub.id)" color="green" style="margin-left:6px; font-size:10px">{{ t('already_exists') }}</a-tag>
                             </a-checkbox>
 
                             <a-tag
@@ -65,12 +65,12 @@
                                 style="cursor:pointer; font-size:11px"
                                 @click="toggleRequired(sub.id)"
                             >
-                                {{ getSelected(sub.id)?.is_required ? 'តម្រូវ' : 'ជម្រើស' }}
+                                {{ getSelected(sub.id)?.is_required ? t('required') : t('optional') }}
                             </a-tag>
                         </div>
                     </div>
 
-                    <a-empty v-if="filteredSubjectGroups.length === 0" description="មិនស្វែងឃើញមុខវិជ្ជា" />
+                    <a-empty v-if="filteredSubjectGroups.length === 0" :description="t('msg_no_subjects_found')" />
                 </div>
             </a-col>
 
@@ -80,7 +80,7 @@
                     <template #title>
                         <a-space>
                             <CheckCircleOutlined style="color:#52c41a" />
-                            <span>បានជ្រើស ({{ addSubjectModal.selected.length }})</span>
+                            <span>{{ t('selected') }} ({{ addSubjectModal.selected.length }})</span>
                         </a-space>
                     </template>
                     <template #extra>
@@ -88,7 +88,7 @@
                             v-if="addSubjectModal.selected.length > 0"
                             type="link" danger size="small"
                             @click="addSubjectModal.selected = []"
-                        >ធ្វើលទាំ</a-button>
+                        >{{ t('clear_all') }}</a-button>
                     </template>
 
                     <div style="max-height:380px; overflow-y:auto;">
@@ -99,12 +99,12 @@
                             <div>
                                 <div style="font-size:12px; font-weight:500">{{ sel.name }}</div>
                                 <a-tag :color="sel.is_required ? 'blue' : 'default'" style="font-size:10px; cursor:pointer" @click="toggleRequired(sel.id)">
-                                    {{ sel.is_required ? 'តម្រូវ' : 'ជម្រើស' }}
+                                    {{ sel.is_required ? t('required') : t('optional') }}
                                 </a-tag>
                             </div>
                             <a-button type="text" danger size="small" @click="toggleSubject(sel)">✕</a-button>
                         </div>
-                        <a-empty v-if="addSubjectModal.selected.length === 0" description="មិនទាន់ជ្រើសទេ" style="padding:16px 0" />
+                        <a-empty v-if="addSubjectModal.selected.length === 0" :description="t('msg_not_selected_yet')" style="padding:16px 0" />
                     </div>
                 </a-card>
             </a-col>
@@ -114,7 +114,10 @@
 
 <script setup>
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { SearchOutlined, CheckCircleOutlined } from '@ant-design/icons-vue'
+
+const { t } = useI18n()
 import {
     addSubjectModal, handleAddSubjectSubmit,
     isChecked, isAlreadyInCurriculum, getSelected,
@@ -126,7 +129,7 @@ const props = defineProps({ subjects: Array })
 const subjectGroups = computed(() => {
     const map = {}
     for (const sub of (props.subjects || [])) {
-        const label = sub.major?.name ?? 'ផ្សេងៗ'
+        const label = sub.major?.name ?? t('others')
         if (!map[label]) map[label] = []
         map[label].push(sub)
     }

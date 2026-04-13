@@ -21,16 +21,16 @@
                         </div>
 
                         <!-- Title -->
-                        <h1 class="hero-title" :style="{ color: token.colorTextHeading }">
+                        <a-typography-title class="hero-title" :level="1" :style="{ color: token.colorTextHeading }">
                             {{ t('news.hero_title') }}
                             <span class="title-highlight" :style="{ color: token.colorPrimary }">
                                 {{ t('news.hero_title_em') }}
                             </span>
-                        </h1>
+                        </a-typography-title>
 
-                        <p class="hero-sub" :style="{ color: token.colorTextDescription }">
+                        <a-typography-paragraph class="hero-sub" :style="{ color: token.colorTextDescription }">
                             {{ t('news.hero_sub') }}
-                        </p>
+                        </a-typography-paragraph>
 
                         <!-- Stats row -->
                         <div class="hero-stats">
@@ -205,28 +205,15 @@
                                 >{{ cat.name }}</span>
                             </div>
 
-                            <h2 class="feat-title" :style="{ color: token.colorTextHeading }">
+                            <a-typography-title class="feat-title" :level="2" :style="{ color: token.colorTextHeading, margin: '0 0 18px', fontFamily: '\'Playfair Display\', \'Kantumruy Pro\', serif', fontWeight: 800 }" :ellipsis="{ rows: 3 }">
                                 {{ posts.data[0].title }}
-                            </h2>
+                            </a-typography-title>
 
-                            <p class="feat-excerpt" :style="{ color: token.colorTextDescription }">
-                                {{ plainText(posts.data[0].content, 220) }}
-                            </p>
+                            <a-typography-paragraph class="feat-excerpt" :style="{ color: token.colorTextDescription, flex: 1, fontSize: '15px' }" :ellipsis="{ rows: 3 }">
+                                {{ plainText(posts.data[0].content, 350) }}
+                            </a-typography-paragraph>
 
-                            <div class="feat-footer">
-                                <div class="feat-author">
-                                    <div class="author-av" :style="{ background: token.colorPrimary }">
-                                        {{ posts.data[0].user?.name?.charAt(0) ?? 'N' }}
-                                    </div>
-                                    <div>
-                                        <div class="author-name" :style="{ color: token.colorTextHeading }">
-                                            {{ posts.data[0].user?.name ?? 'NMU' }}
-                                        </div>
-                                        <div class="author-role" :style="{ color: token.colorTextDescription }">
-                                            {{ t('news.author_role') }}
-                                        </div>
-                                    </div>
-                                </div>
+                            <div class="feat-footer" style="justify-content: flex-end;">
                                 <span class="feat-cta" :style="{ color: token.colorPrimary }">
                                     {{ t('news.read_more') }} <ArrowRightOutlined class="cta-arrow" />
                                 </span>
@@ -276,25 +263,17 @@
                                     >{{ cat.name }}</span>
                                 </div>
 
-                                <h3 class="card-title" :style="{ color: token.colorTextHeading }">
+                                <a-typography-title class="card-title" :level="3" :style="{ color: token.colorTextHeading, margin: 0, fontSize: '16px', fontWeight: 800 }" :ellipsis="{ rows: 2 }">
                                     {{ post.title }}
-                                </h3>
+                                </a-typography-title>
 
-                                <p class="card-excerpt" :style="{ color: token.colorTextDescription }">
-                                    {{ plainText(post.content, 100) }}
-                                </p>
+                                <a-typography-paragraph class="card-excerpt" :style="{ color: token.colorTextDescription, margin: 0, fontSize: '13px' }" :ellipsis="{ rows: 2 }">
+                                    {{ plainText(post.content, 150) }}
+                                </a-typography-paragraph>
 
                                 <!-- Footer -->
                                 <div class="card-foot"
-                                    :style="{ borderTopColor: token.colorBorderSecondary }">
-                                    <div class="card-author">
-                                        <div class="c-av" :style="{ background: token.colorPrimary }">
-                                            {{ post.user?.name?.charAt(0) ?? 'N' }}
-                                        </div>
-                                        <span class="c-name" :style="{ color: token.colorTextDescription }">
-                                            {{ post.user?.name ?? 'NMU' }}
-                                        </span>
-                                    </div>
+                                    :style="{ borderTopColor: token.colorBorderSecondary, justifyContent: 'flex-end' }">
                                     <span class="card-cta" :style="{ color: token.colorPrimary }">
                                         {{ t('news.read_more') }} <ArrowRightOutlined />
                                     </span>
@@ -313,10 +292,12 @@
                         }"
                     >
                         <div class="empty-icon">🔍</div>
-                        <h3 :style="{ color: token.colorTextHeading }">{{ t('news.empty_title') }}</h3>
-                        <p :style="{ color: token.colorTextDescription }">
+                        <a-typography-title :level="3" :style="{ color: token.colorTextHeading, margin: '0 0 12px', fontSize: '24px', fontWeight: 800 }">
+                            {{ t('news.empty_title') }}
+                        </a-typography-title>
+                        <a-typography-paragraph :style="{ color: token.colorTextDescription, margin: '0 0 28px', fontSize: '15px' }">
                             {{ t('news.empty_desc') }}
-                        </p>
+                        </a-typography-paragraph>
                         <button
                             class="reset-full-btn"
                             :style="{ background: token.colorPrimary }"
@@ -351,7 +332,7 @@
 <script setup>
 import { reactive } from 'vue'
 import { Head, router } from '@inertiajs/vue3'
-import Master from '@/Layouts/Pub/Master.vue'
+import Master from '@/Layouts/Public/Master.vue'
 import Footer from '@/Layouts/Footer.vue'
 import {
     SearchOutlined,
@@ -437,8 +418,6 @@ const handlePageChange = (page) => {
 </script>
 
 <style scoped>
-@import url('https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,700;0,800;1,700&display=swap');
-
 /* ════════════════════════════════════
    ROOT
 ════════════════════════════════════ */
@@ -446,7 +425,6 @@ const handlePageChange = (page) => {
     min-height: 100vh;
     position: relative;
     overflow: hidden;
-    font-family: 'Kantumruy Pro', sans-serif;
     padding-top: 90px;
 }
 

@@ -4,12 +4,15 @@
     import { message,} from 'ant-design-vue'
     import axios from 'axios'
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+    import { useI18n } from 'vue-i18n'
     import PdfExporter from '@/Pages/components/PdfExporter.vue'
     import { formatDateLocalized, } from '@/utils/browser/dateFormatter'
-    import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
-    import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
-    import BtnView from '@/Pages/components/buttons/BtnView.vue';
-    import { MoreOutlined } from '@ant-design/icons-vue';
+    import { 
+        MoreOutlined, TeamOutlined, 
+        SearchOutlined, PlusOutlined, 
+        FilterOutlined, FileTextOutlined,
+        GiftOutlined, UsergroupAddOutlined
+    } from '@ant-design/icons-vue';
     const props = defineProps({
         students: {
             type: Array,
@@ -20,6 +23,7 @@
         dropdowns: Object,
         filters: { type: Object, default: () => ({}) }
     })
+    const { t } = useI18n()
     const studentsList = ref([...props.students])
     
     watch(() => props.students, (newVal) => {
@@ -29,8 +33,10 @@
         gender: props.filters.gender || '',
         search: props.filters.search || '',
         verification_status: props.filters.verification_status || '',
-        has_register: props.filters.has_register === true || props.filters.has_register === 'true' || props.filters.has_register === 1,
-        no_has_register: props.filters.no_has_register === true || props.filters.no_has_register === 'true' ||props.filters.no_has_register === 1,
+        has_register: props.filters.has_register == 1 || props.filters.has_register === 'true',
+        no_has_register: props.filters.no_has_register == 1 || props.filters.no_has_register === 'true',
+        has_enrollment: props.filters.has_enrollment == 1 || props.filters.has_enrollment === 'true',
+        no_enrollment: props.filters.no_enrollment == 1 || props.filters.no_enrollment === 'true',
         is_new_days: props.filters.is_new_days || '',
         start_date: props.filters.start_date || '',
         end_date: props.filters.end_date || '',
@@ -53,7 +59,7 @@
         dad_show_details: props.filters.dad_show_details ? Number(props.filters.dad_show_details) : 0,
         major_show_details: props.filters.major_show_details ? Number(props.filters.major_show_details) : 0,
         year_level:props.filters.year_level?.toString() ? Number(props.filters.year_level)?.toString() : null,
-        
+        per_page: props.filters.per_page ? Number(props.filters.per_page) : 10,
     })
 
     const applyFilter = () => {
@@ -63,7 +69,8 @@
                 ...filters,
             },
             {
-                preserveScroll: true,  // រក្សា scroll position
+                preserveState: true,
+                preserveScroll: true,
             }
         )
     }
@@ -93,13 +100,13 @@
                 verification_status: status
             })
             if (res.data.success) {
-                message.success(res.data.message)
+                message.success(t('msg_status_updated'))
             } else {
-                message.error('បច្ចុប្បន្នភាពបរាជ័យ!')
+                message.error(t('msg_status_failed'))
             }
         } catch (error) {
             console.error(error)
-            message.error('បច្ចុប្បន្នភាពបរាជ័យ!')
+            message.error(t('msg_op_failed'))
         }
     }
     const getCleanQueryString = () => {
@@ -127,12 +134,24 @@
     });
 
 
-    import StudentForm from './StudentForm.vue'
-    const modalVisible = ref(false)
+import StudentForm from './StudentForm.vue'
+import BulkEnrollmentModal from './components/BulkEnrollmentModal.vue'
+import BulkRegistrationModal from './components/BulkRegistrationModal.vue'
+import LuckyDrawModal from './components/LuckyDrawModal.vue'
+import GroupRandomizerModal from './components/GroupRandomizerModal.vue'
+const modalVisible = ref(false)
+const bulkEnrollModalVisible = ref(false)
+const bulkRegisterModalVisible = ref(false)
+const luckyDrawVisible = ref(false)
+const groupRandomizerVisible = ref(false)
+
+const selectedStudentsObjects = computed(() => {
+    return studentsList.value.filter(s => selectedRowKeys.value.includes(s.id));
+});
     const formMode = ref('create')
     const selectedStudent = ref(null)
     const modalTitle = computed(() =>
-        formMode.value === 'create' ? 'Create Student' : 'Edit Student'
+        formMode.value === 'create' ? t('add_student') : t('edit_student')
     )
 
     function openCreateModal() {
@@ -236,18 +255,18 @@
               const selected = selectedRowKeys.value.length || 0;
 
               return h('div', { class: 'custom-total-text' }, [
-                  h('span', 'សរុបបច្ចុប្បន្ន: '),
+                  h('span', t('current_total') + ': '),
                   h('b', { style: 'color: #1890ff' }, total), // ពណ៌ខៀវ
-                  h('span', ' | សរុបទាំងអស់: '),
+                  h('span', ' | ' + t('grand_total') + ': '),
                   h('b', { style: 'color: #722ed1' }, alltotal), // ពណ៌ស្វាយ
                   h('span', ' ('),
-                  h('span', { style: 'color: #0958d9' }, `ប្រុស: ${male}`), // ពណ៌ខៀវដិត
+                  h('span', { style: 'color: #0958d9' }, t('male_short') + ': ' + male), // ពណ៌ខៀវដិត
                   h('span', ', '),
-                  h('span', { style: 'color: #eb2f96' }, `ស្រី: ${female}`), // ពណ៌ផ្កាឈូក
+                  h('span', { style: 'color: #eb2f96' }, t('female_short') + ': ' + female), // ពណ៌ផ្កាឈូក
                   h('span', ') '),
                   selected > 0 ? h('span', [
                       h('span', ' | '),
-                      h('span', 'បានជ្រើសរើស: '),
+                      h('span', t('selected') + ': '),
                       h('b', { style: 'color: #fa8c16' }, selected) // ពណ៌ទឹកក្រូច
                   ]) : null
               ]);
@@ -282,7 +301,7 @@
  // ៣. ផ្ញើទៅ Backend
     router.get(
         route('students.index'),
-        { ...filters, page: pagination.current },
+        { ...filters, page: pagination.current, per_page: pagination.pageSize },
         { preserveState: true, replace: true }
     );
 
@@ -292,7 +311,7 @@
         router.delete(route('students.destroy', id), {
             preserveScroll: true,
             onSuccess: () => {
-                message.success('លុបសិស្សបានជោគជ័យ')
+                message.success(t('msg_student_deleted'))
                 router.get(
                     route('students.index'),
                     {
@@ -308,7 +327,7 @@
                 )
             },
             onError: () => {
-                message.error('លុបសិស្សបរាជ័យ')
+                message.error(t('msg_op_failed'))
             }
         })
     }
@@ -391,7 +410,7 @@ const selectedNames = computed(() => ({
 
 
 
-    <AuthenticatedLayout header-title="គ្រប់គ្រងស្សិស្ស">
+    <AuthenticatedLayout :header-title="t('manage_students')">
 
 
       <div class="mb-3">
@@ -400,7 +419,7 @@ const selectedNames = computed(() => ({
 
                 
                 <a-col :xs="24" :md="10" :lg="6">
-                    <a-input v-model:value="filters.search" allow-clear placeholder="ស្វែងរកតាមកូដ ឬឈ្មោះ..."
+                    <a-input v-model:value="filters.search" allow-clear :placeholder="t('search_student_ph')"
                         @pressEnter="applyFilter">
                         <template #prefix>
                             <SearchOutlined />
@@ -409,107 +428,107 @@ const selectedNames = computed(() => ({
                 </a-col>
 
                 <a-col :xs="24" :md="14" class="text-right">
-                    <a-space>
-                        <a-button @click="showDrawer">
-                            <template #icon>
-                                <FilterOutlined />
-                            </template>
-                            ចម្រោះកម្រិតខ្ពស់
-                        </a-button>
+                    <a-space wrap>
+                            <a-select v-model:value="filters.per_page" @change="applyFilter" style="width: 110px" class="rows-selector">
+                                <a-select-option :value="10">10 {{ t('rows') }}</a-select-option>
+                                <a-select-option :value="20">20 {{ t('rows') }}</a-select-option>
+                                <a-select-option :value="50">50 {{ t('rows') }}</a-select-option>
+                                <a-select-option :value="100">100 {{ t('rows') }}</a-select-option>
+                            </a-select>
+
+                            <a-button @click="showDrawer">
+                                <template #icon>
+                                    <FilterOutlined />
+                                </template>
+                                {{ t('advanced_filter') }}
+                            </a-button>
+
 
                         <a-button type="primary" @click="openCreateModal">
                             <template #icon>
                                 <PlusOutlined />
                             </template>
-                            បន្ថែមសិស្ស
+                            {{ t('add_student') }}
                         </a-button>
 
                         <Link href="/students_explorer">
-                            <a-button type="default"
-                            size="small" >   explorer
-                            </a-button>
+                            <a-button type="default" size="small">{{ t('explorer') }}</a-button>
                             </Link>
                             <Link href="/admin/applicants">
-                            <a-button type="default"
-                            size="small" >
-                                applicants
-                            </a-button>
+                            <a-button type="default" size="small">{{ t('applicants') }}</a-button>
                             </Link>
                             <Link href="/studentpayments">
-                            <a-button type="default" 
-                            size="small">
-                                payments
-                            </a-button>
+                            <a-button type="default" size="small">{{ t('payments') }}</a-button>
                             </Link>
                             
                             <Link :href="`/timetables?academic_years_id=${filters.academic_year_id}&semester_id=${filters.semester_id}&major_degree_level_id=${filters.major_degree_level_id}&shift_id=${filters.shift_id}&year_level=${filters.year_level}`">
-                                    <a-button  type="default" size="small" block style="text-align: left;">ការវិភាគ</a-button>
+                                    <a-button  type="default" size="small" block style="text-align: left;">{{ t('teaching_schedule') }}</a-button>
                                 </Link>
                         
                                 <Link :href="`/educational/attendance?academic_year_id=${filters.academic_year_id}`">
-                                    <a-button type="default" size="small" block style="text-align: left;">អវត្តមាន</a-button>
+                                    <a-button type="default" size="small" block style="text-align: left;">{{ t('attendance') }}</a-button>
                                 </Link>
                                 <Link :href="`/educational/scores?academic_year_id=${filters.academic_year_id}`">
-                                    <a-button  type="default" size="small" block style="text-align: left;">ពិន្ទុ</a-button>
+                                    <a-button  type="default" size="small" block style="text-align: left;">{{ t('scores') }}</a-button>
                                 </Link>
                     </a-space>
                 </a-col>
             </a-row>
        </div>
-        <a-modal v-model:open="modalVisible" :title="modalTitle" width="800px" destroyOnClose :footer="false">
+        <a-drawer v-model:open="modalVisible" :title="modalTitle" width="min(100vw, 900px)"destroyOnClose :footer="false">
             <StudentForm :student="selectedStudent" :mode="formMode" @saved="onSaved" @cancel="closeModal"
                 @createsuccess="handleSaved" @updatesuccess="applyFilter" />
-        </a-modal>
-        <a-drawer title="ចម្រោះទិន្នន័យលម្អិត" placement="right" :width="drawerWidth" :open="drawerVisible"
+        </a-drawer>
+        <a-drawer :title="t('advanced_filter')" placement="right" :width="drawerWidth" :open="drawerVisible"
             @close="onDrawerClose">
             <template #extra>
-                <a-button style="margin-right: 8px" @click="resetFilters">Reset</a-button>
-                <a-button type="primary" @click="applyFilter">យល់ព្រម</a-button>
+                <a-button style="margin-right: 8px" @click="resetFilters">{{ t('reset') }}</a-button>
+                <a-button type="primary" @click="applyFilter">{{ t('ok') }}</a-button>
             </template>
             <a-form layout="vertical">
                 <a-row :gutter="16">
                     <a-col :span="24" :lg="5">
-                       <a-form-item label="ស្ថានភាពផ្ទៀងផ្ទាត់">
-                            <a-select v-model:value="filters.verification_status" placeholder="ជ្រើសរើសស្ថានភាព"
+                       <a-form-item :label="t('verification_status')">
+                            <a-select v-model:value="filters.verification_status" :placeholder="t('ph_select_status')"
                                 allow-clear style="width: 100%" @change="applyFilter">
                                 <a-select-option value="">
-                                    <span class="status-dot all"></span> ទាំងអស់
+                                    <span class="status-dot all"></span> {{ t('all') }}
                                     {{ stats.total }}
                                 </a-select-option>
                                 <a-select-option value="unverified">
-                                    <span class="status-dot unverified"></span> មិនទាន់ផ្ទៀងផ្ទាត់
+                                    <span class="status-dot unverified"></span> {{ t('unverified') }}
                                     {{ stats.unverified }}
                                 </a-select-option>
 
                                 <a-select-option value="pending">
-                                    <span class="status-dot pending"></span> កំពុងរង់ចាំ
+                                    <span class="status-dot pending"></span> {{ t('pending') }}
                                     {{ stats.pending }}
                                 </a-select-option>
 
                                 <a-select-option value="verified">
-                                    <span class="status-dot verified"></span> ផ្ទៀងផ្ទាត់រួច
+                                    <span class="status-dot verified"></span> {{ t('verified') }}
                                     {{ stats.verified }}
                                 </a-select-option>
                                 <a-select-option value="rejected">
-                                    <span class="status-dot rejected"></span> បដិសេធ
+                                    <span class="status-dot rejected"></span> {{ t('rejected') }}
                                     {{ stats.rejected }}
                                 </a-select-option>
                             </a-select>
                         </a-form-item>
                     </a-col>
                   <a-col :span="12" :lg="3">
-                        <a-form-item label="ភេទ">
-                            <a-select v-model:value="filters.gender" placeholder="ជ្រើសរើសភេទ" allow-clear
+                        <a-form-item :label="t('gender')">
+                            <a-select v-model:value="filters.gender" :placeholder="t('ph_select_gender')" allow-clear
                                 style="width: 100%">
                                 <a-select-option v-for="g in dropdowns.genders" :key="g" :value="g">
-                                    {{ g === 'male' ? 'ប្រុស' : g === 'female' ? 'ស្រី' : 'ផ្សេងទៀត' }}
+                                    {{ t(g) }}
                                 </a-select-option>
                             </a-select>
                         </a-form-item>
                     </a-col>
                     <a-col :span="12" :lg="3">
-                        <a-form-item label="សិស្សថ្មី (ថ្ងៃ)">
-                            <a-select v-model:value="filters.is_new_days" placeholder="New (days)" allowClear>
+                        <a-form-item :label="t('new_students_days')">
+                            <a-select v-model:value="filters.is_new_days" :placeholder="t('new_students_days')" allowClear>
                                <a-select-option value="2">2 Days</a-select-option>
                                 <a-select-option value="3">3 Days</a-select-option>
                                 <a-select-option value="5">5 Days</a-select-option>
@@ -520,20 +539,20 @@ const selectedNames = computed(() => ({
                         </a-form-item>
                     </a-col>
                     <a-col :span="12" :lg="4">
-                        <a-form-item label="ចាប់ពីថ្ងៃ">
+                        <a-form-item :label="t('start_date_ph')">
                             <a-date-picker v-model:value="filters.start_date" valueFormat="YYYY-MM-DD"
                                 style="width: 100%" />
                         </a-form-item>
                     </a-col>
                     <a-col :span="12" :lg="4">
-                        <a-form-item label="ដល់ថ្ងៃ">
+                        <a-form-item :label="t('end_date_ph')">
                             <a-date-picker v-model:value="filters.end_date" valueFormat="YYYY-MM-DD"
                                 style="width: 100%" />
                         </a-form-item>
                     </a-col>
                     <a-col :xs="24" :sm="12" :md="8" :lg="5">
-                        <a-form-item label="លំដាប់">
-                            <a-select v-model:value="filters.sort_order" placeholder="Order" allowClear>
+                        <a-form-item :label="t('order')">
+                            <a-select v-model:value="filters.sort_order" :placeholder="t('order')" allowClear>
                                 <a-select-option value="ascend">Ascending (A → Z)</a-select-option>
                                 <a-select-option value="descend">Descending (Z → A)</a-select-option>
                             </a-select>
@@ -542,13 +561,13 @@ const selectedNames = computed(() => ({
 
 
 
-                <a-divider style="border-color: #7cb305" dashed orientation="left"> កាសិក្សារ</a-divider>
+                <a-divider style="border-color: #7cb305" dashed orientation="left"> {{ t('study_info') }}</a-divider>
 
 
                 <a-col :xs="24" :sm="12" :md="8":lg="5"> 
-                <a-form-item label="ឆ្នាំសិក្សា"> 
+                <a-form-item :label="t('academic_year')"> 
                             <a-select
-                                v-model:value="filters.academic_year_id" placeholder="ជ្រើសរើស" allow-clear
+                                v-model:value="filters.academic_year_id" :placeholder="t('ph_select')" allow-clear
                                 style="width: 100%" @change="val => filters.academic_year_id = val"> 
                                 <a-select-option
                                     v-for="year in dropdowns.academic_years" :key="year.id" :value="year.id"> 
@@ -558,8 +577,8 @@ const selectedNames = computed(() => ({
                 </a-form-item>              
             </a-col> 
                  <a-col :xs="24" :sm="12" :md="8":lg="3">
-                        <a-form-item label="ឆមាស">
-                            <a-select v-model:value="filters.semesters_id" placeholder="ជ្រើសរើស" allow-clear
+                        <a-form-item :label="t('semester')">
+                            <a-select v-model:value="filters.semesters_id" :placeholder="t('ph_select')" allow-clear
                                :disabled="!filters.academic_year_id"
                                 style="width: 100%" @change="val => filters.semesters_id = val">
                                 <a-select-option v-for="semester in dropdowns.semesters" :key="semester.id"
@@ -572,11 +591,11 @@ const selectedNames = computed(() => ({
 
 
                    <a-col :xs="24" :sm="12" :md="8" :lg="4">
-                        <a-form-item label="កម្រិតសិក្សា">
-                            <a-select v-select v-model:value="filters.degree_level_id" placeholder="ជ្រើសរើសកម្រិត"
-                                allow-clear>
-                                <a-select-option v-for="degree in dropdowns.degree_levels" :key="degree.id"
-                                    :value="degree.id">
+                        <a-form-item :label="t('degree_level')">
+                            <a-select v-model:value="filters.degree_level_id" :placeholder="t('ph_select_degree_level')"
+                                allow-clear show-search option-filter-prop="label">
+                                <a-select-option v-for="degree in dropdowns.degree_levels" :key="degree.id" 
+                                    :value="degree.id" :label="degree.name">
                                     {{ degree.name }}
                                 </a-select-option>
                             </a-select>
@@ -584,12 +603,11 @@ const selectedNames = computed(() => ({
                     </a-col>
 
                     <a-col :xs="24" :sm="12" :md="8":lg="3">
-                        <a-form-item label="ជំនាញ">
-                            <a-select v-model:value="filters.major_id" placeholder="ជ្រើសរើស" allow-clear
-                               :disabled="!filters.degree_level_id"
-
+                        <a-form-item :label="t('major')">
+                            <a-select v-model:value="filters.major_id" :placeholder="t('ph_select')" allow-clear
+                               :disabled="!filters.degree_level_id" show-search option-filter-prop="label"
                                 style="width: 100%" @change="val => filters.major_id = val">
-                                <a-select-option v-for="major in dropdowns.majors" :key="major.id" :value="major.id">
+                                <a-select-option v-for="major in dropdowns.majors" :key="major.id" :value="major.id" :label="major.name">
                                     {{ major.name }}
                                 </a-select-option>
                             </a-select>
@@ -597,8 +615,8 @@ const selectedNames = computed(() => ({
                    </a-col>
 
                           <a-col :xs="24" :sm="12" :md="8" :lg="3">
-                        <a-form-item label="ជំនាន់">
-                            <a-select v-model:value="filters.generation_id" placeholder="ជ្រើសរើស" allow-clear
+                        <a-form-item :label="t('generation')">
+                            <a-select v-model:value="filters.generation_id" :placeholder="t('ph_select')" allow-clear
                                 style="width: 100%" @change="val => filters.generation_id = val">
                                 <a-select-option v-for="generation in dropdowns.generations" :key="generation.id"
                                     :value="generation.id">
@@ -610,12 +628,12 @@ const selectedNames = computed(() => ({
         
 
                   <a-col :xs="24" :sm="12" :md="8" :lg="5">
-                        <a-form-item label="ឆ្នាំ">
+                        <a-form-item :label="t('year')">
                             <a-radio-group v-model:value="filters.year_level"
                             :disabled="!filters.generation_id"
  
                              button-style="solid" class="w-full">
-                                <a-radio-button value="">All</a-radio-button>
+                                <a-radio-button value="">{{ t('all') }}</a-radio-button>
                                 <a-radio-button value="1">1</a-radio-button>
                                 <a-radio-button value="2">2</a-radio-button>
                                 <a-radio-button value="3">3</a-radio-button>
@@ -626,8 +644,8 @@ const selectedNames = computed(() => ({
 
                     
                     <a-col :xs="24" :sm="12" :md="8":lg="3">
-                        <a-form-item label="វេនសិក្សា">
-                            <a-select v-model:value="filters.shifts_id" placeholder="ជ្រើសរើស" allow-clear
+                        <a-form-item :label="t('shift')">
+                            <a-select v-model:value="filters.shifts_id" :placeholder="t('ph_select')" allow-clear
                                :disabled="!filters.semesters_id"
                                 style="width: 100%" @change="val => filters.shifts_id = val">
                                 <a-select-option v-for="shift in dropdowns.shifts" :key="shift.id"
@@ -652,13 +670,20 @@ const selectedNames = computed(() => ({
 
                     <a-col :xs="24" :sm="24" :md="24" :lg="24">
 
-                            <a-divider style="border-color: #7cb305" dashed  orientation="left"> ជម្រើសបន្ថែម</a-divider>
-                            <a-space direction="horizontal" wrap>
-                                <a-checkbox v-model:checked="filters.has_register" @change="applyFilter">
-                                    មានការចុះវគ្គសិក្សា
+                            <a-divider style="border-color: #7cb305" dashed  orientation="left"> {{ t('extra_options') }}</a-divider>
+                             <a-space direction="horizontal" wrap>
+                                <a-checkbox :checked="filters.has_register == 1" @change="e => { filters.has_register = e.target.checked ? 1 : 0; applyFilter(); }">
+                                    {{ t('has_registration') }} (Financial)
                                 </a-checkbox>
-                                <a-checkbox v-model:checked="filters.no_has_register" @change="applyFilter">
-                                    មិនទាន់ចុះវគ្គសិក្សា
+                                <a-checkbox :checked="filters.no_has_register == 1" @change="e => { filters.no_has_register = e.target.checked ? 1 : 0; applyFilter(); }">
+                                    {{ t('no_registration') }}
+                                </a-checkbox>
+                                <a-divider type="vertical" />
+                                <a-checkbox :checked="filters.has_enrollment == 1" @change="e => { filters.has_enrollment = e.target.checked ? 1 : 0; applyFilter(); }">
+                                    បញ្ចូលថ្នាក់រួច (Enrolled)
+                                </a-checkbox>
+                                <a-checkbox :checked="filters.no_enrollment == 1" @change="e => { filters.no_enrollment = e.target.checked ? 1 : 0; applyFilter(); }">
+                                    មិនទាន់មានថ្នាក់ (No Class)
                                 </a-checkbox>
                             </a-space>
 
@@ -668,23 +693,23 @@ const selectedNames = computed(() => ({
 
        
                     <a-col :xs="24" :sm="24" :md="24">
-                        <a-form-item label="បង្ហាញព័ត៌មានបន្ថែមក្នុងតារាង">
+                        <a-form-item :label="t('show_table_details')">
                             <a-space direction="horizontal" wrap>
                                 <a-checkbox :checked="filters.address_show_details === 1"
                                     @change="e => { filters.address_show_details = e.target.checked ? 1 : 0; applyFilter() }">
-                                    អាសយដ្ឋាន (Address)
+                                    {{ t('address_label') }}
                                 </a-checkbox>
                                 <a-checkbox :checked="filters.mom_show_details === 1"
                                     @change="e => { filters.mom_show_details = e.target.checked ? 1 : 0; applyFilter() }">
-                                    ម្តាយ (Mom)
+                                    {{ t('mother_label') }}
                                 </a-checkbox>
                                 <a-checkbox :checked="filters.dad_show_details === 1"
                                     @change="e => { filters.dad_show_details = e.target.checked ? 1 : 0; applyFilter() }">
-                                    ឪពុក (Dad)
+                                    {{ t('father_label') }}
                                 </a-checkbox>
                                 <a-checkbox :checked="filters.major_show_details === 1"
                                     @change="e => { filters.major_show_details = e.target.checked ? 1 : 0; applyFilter() }">
-                                    ជំនាញ (Major)
+                                    {{ t('major_label') }}
                                 </a-checkbox>
                             </a-space>
                         </a-form-item>
@@ -692,7 +717,7 @@ const selectedNames = computed(() => ({
 
                     
 
-                  <a-divider style="border-color: #7cb305" dashed orientation="left">ទាញចេញជាឯកសារ (Export)</a-divider>
+                  <a-divider style="border-color: #7cb305" dashed orientation="left">{{ t('export') }}</a-divider>
 
                     <a-col :span="24">
                         
@@ -745,43 +770,61 @@ const selectedNames = computed(() => ({
         </a-drawer>
 
      <div v-if="selectedRowKeys.length > 0" class="mt-2">
-            <a-button type="primary" danger size="small">
-                លុបទិន្នន័យដែលជ្រើសរើស ({{ selectedRowKeys.length }})
-            </a-button>
+            <a-space>
+                <a-button type="primary" size="small" @click="bulkRegisterModalVisible = true">
+                    <template #icon><FileTextOutlined /></template>
+                    ចុះឈ្មោះវគ្គសិក្សា ({{ selectedRowKeys.length }})
+                </a-button>
+                <a-button type="primary" size="small" @click="bulkEnrollModalVisible = true">
+                    <template #icon><TeamOutlined /></template>
+                    បញ្ចូលថ្នាក់ ({{ selectedRowKeys.length }})
+                </a-button>
+                <a-button type="dashed" size="small" @click="luckyDrawVisible = true" style="border-color: #ff9800; color: #ff9800;">
+                    <template #icon><GiftOutlined /></template>
+                    ចាប់ឆ្នោត (Draw)
+                </a-button>
+                <a-button type="dashed" size="small" @click="groupRandomizerVisible = true" style="border-color: #4f46e5; color: #4f46e5;">
+                    <template #icon><UsergroupAddOutlined /></template>
+                    ចាប់ក្រុម (Groups)
+                </a-button>
+                <a-button type="primary" danger size="small">
+                    {{ t('delete_selected') }} ({{ selectedRowKeys.length }})
+                </a-button>
+            </a-space>
         </div>
 
         
 
                 <a-flex-item >   
-                    <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">ឆ្នាំសិក្សា:</span>
+                    <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">{{ t('academic_year') }}:</span>
 
                     {{ selectedNames.academicYear || '............' }}
                 </a-flex-item>
 
                   <a-flex-item >   
 
-                    <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">ឆមាស:</span>
+                    <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">{{ t('semester') }}:</span>
                 {{ selectedNames.semester || '............' }}
                 </a-flex-item>
 
             
                   <a-flex-item >   
-                    <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">វេនសិក្សា:</span>
+                    <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">{{ t('shift') }}:</span>
                 {{ selectedNames.shift || '............' }}
                 </a-flex-item>
                 <a-flex-item>   
-                    <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">ឆ្នាំ:</span>
+                    <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">{{ t('year') }}:</span>
             {{ filters.year_level || '............' }} 
                 </a-flex-item>
 
                 <a-flex-item>   
-                    <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">ជំនាន់:</span>
+                    <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">{{ t('generation') }}:</span>
             {{ selectedNames.generation || '............' }} 
                 </a-flex-item>
             
 
                 <a-flex-item>   
-                    <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">ជំនាញ:</span>
+                    <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">{{ t('major') }}:</span>
             {{ selectedNames.major || '............' }} ({{ selectedNames.degreeLevel || '............' }})
 
 
@@ -910,19 +953,19 @@ row-key="id"
                 <template #default="{ record }">
                     <div v-if="record.latest_enrollment?.curriculum" style="font-size: 11px; line-height: 1.6;">
                         <div>
-                            <a-typography-text type="secondary">ជំនាញ: </a-typography-text>
+                            <a-typography-text type="secondary">{{ t('major') }}: </a-typography-text>
                             <span class="font-semibold">{{ record.latest_enrollment.curriculum.major_degree_level?.major?.name }}</span>
                         </div>
                         <div>
-                            <a-typography-text type="secondary">ឆ្នាំ: </a-typography-text>
+                            <a-typography-text type="secondary">{{ t('year') }}: </a-typography-text>
                             <span>{{ record.latest_enrollment.curriculum.year_level }}</span>
                         </div>
                         <div>
-                            <a-typography-text type="secondary">ជំនាន់: </a-typography-text>
+                            <a-typography-text type="secondary">{{ t('generation') }}: </a-typography-text>
                             <span>{{ record.latest_enrollment.curriculum.generation?.generations }}</span>
                         </div>
                         <div>
-                            <a-typography-text type="secondary">វេន: </a-typography-text>
+                            <a-typography-text type="secondary">{{ t('shift') }}: </a-typography-text>
                             <span>{{ record.latest_enrollment.curriculum.study_shift?.name }}</span>
                         </div>
                     </div>
@@ -932,15 +975,15 @@ row-key="id"
 
 
 
-            <a-table-column :title="$t('gender')"
+            <a-table-column :title="t('gender')"
     :filters="[
-                { text: 'ប្រុស (Male)', value: 'male' },
-                { text: 'ស្រី (Female)', value: 'female' },
-                { text: 'ផ្សេងៗ (Other)', value: 'other' }
+                { text: t('male'), value: 'male' },
+                { text: t('female'), value: 'female' },
+                { text: t('other'), value: 'other' }
             ]" :filter-multiple="false" :filtered-value="filters.gender ? [filters.gender] : null"
 
             >
-                <template #default="{ record }">{{ record.user_information.gender }}</template>
+                <template #default="{ record }">{{ t(record.user_information.gender) }}</template>
             </a-table-column>
 
             <a-table-column :title="$t('dob')">
@@ -964,16 +1007,16 @@ row-key="id"
                     <a-select v-model:value="record.verification_status" 
                     size="small" @change="(value) => updateVerification(record.id, value)">
                         <a-select-option value="unverified">
-                            <span class="status-dot unverified"></span> មិនទាន់ផ្ទៀងផ្ទាត់
+                            <span class="status-dot unverified"></span> {{ t('unverified') }}
                        </a-select-option>
                         <a-select-option value="pending">
-                            <span class="status-dot pending"></span> កំពុងរង់ចាំ
+                            <span class="status-dot pending"></span> {{ t('pending') }}
                         </a-select-option>
                         <a-select-option value="verified">
-                            <span class="status-dot verified"></span> ផ្ទៀងផ្ទាត់រួច
+                            <span class="status-dot verified"></span> {{ t('verified') }}
                         </a-select-option>
                         <a-select-option value="rejected">
-                            <span class="status-dot rejected"></span> បដិសេធ
+                            <span class="status-dot rejected"></span> {{ t('rejected') }}
                         </a-select-option>
                     </a-select>
                 </template>
@@ -1008,21 +1051,21 @@ row-key="id"
                         <a-menu-item key="view">
                             <Link :href="`/students/${record.id}`">
                                                                                     <BtnView />
-មើលព័ត៌មាន</Link>
+{{ t('view_student_info') }}</Link>
                         </a-menu-item>
                         <a-menu-item key="edit" @click="openEditModal(record)">
-                          <BtnEdit/>  កែប្រែ
+                          <BtnEdit/>  {{ t('edit') }}
                         </a-menu-item>
                         <a-menu-divider />
                         <a-menu-item key="delete" danger>
                             <a-popconfirm 
-                                title="តើអ្នកប្រាកដជាចង់លុប?" 
+                                :title="t('confirm_delete')" 
                                 @confirm="deleteStudent(record.id)"
-                                ok-text="លុប"
-                                cancel-text="ទេ"
+                                :ok-text="t('delete')"
+                                :cancel-text="t('no')"
                             >
                                                                                       <BtnDelete />
-  លុបសិស្ស
+  {{ t('delete_student') }}
                             </a-popconfirm>
                         </a-menu-item>
                         </a-menu>
@@ -1039,7 +1082,7 @@ row-key="id"
                                                     </Link>
                                                     <BtnEdit @click="openEditModal(record)" />
                                                 <!-- Delete (Popconfirm) -->
-                                                    <a-popconfirm title="តើអ្នកប្រាកដជាចង់លុបសិស្សនេះមែនទេ?" ok-text="លុប" cancel-text="បោះបង់"
+                                                    <a-popconfirm :title="t('delete_student_confirm')" :ok-text="t('delete')" :cancel-text="t('cancel')"
                                                         ok-type="danger" @confirm="deleteStudent(record.id)">
                                                         <BtnDelete />
                                                     </a-popconfirm>
@@ -1065,5 +1108,25 @@ row-key="id"
             </a-table-column>
 
         </a-table>
+        <BulkEnrollmentModal
+            v-model:open="bulkEnrollModalVisible"
+            :student-ids="selectedRowKeys"
+            :dropdowns="dropdowns"
+            @success="() => { selectedRowKeys = []; applyFilter(); }"
+        />
+        <BulkRegistrationModal
+            v-model:open="bulkRegisterModalVisible"
+            :student-ids="selectedRowKeys"
+            :dropdowns="dropdowns"
+            @success="() => { selectedRowKeys = []; applyFilter(); }"
+        />
+        <LuckyDrawModal
+            v-model:open="luckyDrawVisible"
+            :students="selectedStudentsObjects"
+        />
+        <GroupRandomizerModal
+            v-model:open="groupRandomizerVisible"
+            :students="selectedStudentsObjects"
+        />
     </AuthenticatedLayout>
 </template>

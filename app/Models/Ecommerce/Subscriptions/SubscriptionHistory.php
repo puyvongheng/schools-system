@@ -9,8 +9,12 @@ class SubscriptionHistory extends Model
 {
     protected $table = 'subscription_history';
     protected $fillable = [
-        'subscription_id', 'user_id', 'action',
-        'note', 'amount', 'performed_by'
+        'subscription_id',
+        'user_id',
+        'action',
+        'note',
+        'amount',
+        'performed_by'
     ];
 
     public function subscription()

@@ -13,18 +13,18 @@
                     <a-space size="14" align="center">
                         <a-button size="small" @click="router.visit('/shop')" class="cart-back-btn">
                             <template #icon><LeftOutlined /></template>
-                            Back
+                            {{ t('back') }}
                         </a-button>
                         <a-breadcrumb separator=">">
                             <a-breadcrumb-item>
-                                <a href="/shop"><ShopOutlined style="margin-right:4px" />Shop</a>
+                                <a href="/shop"><ShopOutlined style="margin-right:4px" />{{ t('shop') }}</a>
                             </a-breadcrumb-item>
                             <a-breadcrumb-item>
-                                <a href="/product"><AppstoreOutlined style="margin-right:4px" />Products</a>
+                                <a href="/product"><AppstoreOutlined style="margin-right:4px" />{{ t('products') }}</a>
                             </a-breadcrumb-item>
                             <a-breadcrumb-item>
                                 <ShoppingCartOutlined style="margin-right:4px" />
-                                Shopping Cart
+                                {{ t('shopping_cart') }}
                                 <a-badge v-if="items.length" :count="items.length" color="#ff4d4f" style="margin-left:6px" />
                             </a-breadcrumb-item>
                         </a-breadcrumb>
@@ -33,7 +33,7 @@
                     <!-- Right: My Orders link -->
                     <a-button type="default" shape="round" size="small" @click="router.visit('/user/orders')" class="my-orders-btn">
                         <template #icon><OrderedListOutlined /></template>
-                        My Orders
+                        {{ t('my_orders') }}
                     </a-button>
                 </a-flex>
             </div>
@@ -51,7 +51,7 @@
                         <template #icon><LeftOutlined :style="{ fontSize: '20px', color: token.colorText }" /></template>
                     </a-button>
                     <div class="text-center">
-                        <span class="fw-bold" style="font-size:18px" :style="{ color: token.colorTextHeading }">Shopping Cart</span>
+                        <span class="fw-bold" style="font-size:18px" :style="{ color: token.colorTextHeading }">{{ t('shopping_cart') }}</span>
                         <span class="ms-2 text-secondary" style="font-size:14px">({{ items.length }})</span>
                     </div>
                     <!-- My Orders shortcut (mobile) -->
@@ -76,11 +76,11 @@
                             <a-space direction="vertical" size="12" align="center">
                                 <a-button type="primary" danger shape="round" size="large" @click="router.visit('/product')">
                                     <template #icon><AppstoreOutlined /></template>
-                                    Browse Products
+                                    {{ t('browse_products') }}
                                 </a-button>
                                 <a-button shape="round" @click="router.visit('/user/orders')" :style="{ borderColor: token.colorBorder }">
                                     <template #icon><OrderedListOutlined /></template>
-                                    View My Orders
+                                    {{ t('view_my_orders') }}
                                 </a-button>
                             </a-space>
                         </a-empty>
@@ -104,11 +104,11 @@
                                         @change="toggleGlobalSelect"
                                         :style="{ color: token.colorText }"
                                     >
-                                        <span class="ms-1 fw-semibold">Select All ({{ items.length }} items)</span>
+                                        <span class="ms-1 fw-semibold">{{ t('select_all_with_count', { n: items.length }) }}</span>
                                     </a-checkbox>
                                     <a-button type="link" danger v-if="selected.length > 0" @click="removeSelected" size="small">
                                         <template #icon><DeleteOutlined /></template>
-                                        Delete selected
+                                        {{ t('delete_selected') }}
                                     </a-button>
                                 </div>
 
@@ -188,7 +188,7 @@
                                                         <span class="fw-bold" :style="{ fontSize: '18px', color: '#ff4d4f' }">
                                                             ${{ item.price.toFixed(2) }}
                                                         </span>
-                                                        <a-tooltip :title="likedItems.has(item.variant_id) ? 'Remove from wishlist' : 'Save to wishlist'" placement="top">
+                                                        <a-tooltip :title="likedItems.has(item.variant_id) ? t('msg_removed_from_wishlist') : t('save_to_wishlist')" placement="top">
                                                             <button
                                                                 class="like-btn"
                                                                 :class="{ liked: likedItems.has(item.variant_id) }"
@@ -228,29 +228,29 @@
                                 <div class="order-summary-card glass-card rounded-4 border p-4"
                                     :style="{ background: isDarkMode ? 'rgba(30,41,59,0.35)' : 'rgba(255,255,255,0.7)', borderColor: token.colorBorderSecondary, position: 'sticky', top: '80px' }">
 
-                                    <h5 class="fw-bold mb-4" :style="{ color: token.colorTextHeading }">Order Summary</h5>
+                                    <h5 class="fw-bold mb-4" :style="{ color: token.colorTextHeading }">{{ t('order_summary') }}</h5>
 
                                     <!-- Item count -->
                                     <div class="d-flex justify-content-between mb-2">
-                                        <span :style="{ color: token.colorTextSecondary }">Items selected</span>
+                                        <span :style="{ color: token.colorTextSecondary }">{{ t('items_selected') }}</span>
                                         <span class="fw-semibold" :style="{ color: token.colorText }">{{ selected.length }}</span>
                                     </div>
                                     <!-- Subtotal -->
                                     <div class="d-flex justify-content-between mb-2">
-                                        <span :style="{ color: token.colorTextSecondary }">Subtotal</span>
+                                        <span :style="{ color: token.colorTextSecondary }">{{ t('subtotal_label') }}</span>
                                         <span class="fw-semibold" :style="{ color: token.colorText }">${{ grandTotal.toFixed(2) }}</span>
                                     </div>
                                     <!-- Shipping -->
                                     <div class="d-flex justify-content-between mb-3">
-                                        <span :style="{ color: token.colorTextSecondary }">Shipping</span>
-                                        <span class="fw-semibold" :style="{ color: token.colorTextSecondary, fontSize: '12px' }">Calculated at checkout</span>
+                                        <span :style="{ color: token.colorTextSecondary }">{{ t('shipping') }}</span>
+                                        <span class="fw-semibold" :style="{ color: token.colorTextSecondary, fontSize: '12px' }">{{ t('calculated_at_checkout') }}</span>
                                     </div>
 
                                     <a-divider :style="{ borderColor: token.colorBorderSecondary, margin: '12px 0' }" />
 
                                     <!-- Total -->
                                     <div class="d-flex justify-content-between align-items-baseline mb-4">
-                                        <span class="fw-bold" style="font-size:16px" :style="{ color: token.colorTextHeading }">Total</span>
+                                        <span class="fw-bold" style="font-size:16px" :style="{ color: token.colorTextHeading }">{{ t('total') }}</span>
                                         <span class="fw-bold" style="font-size:26px" :style="{ color: '#ff4d4f' }">${{ grandTotal.toFixed(2) }}</span>
                                     </div>
 
@@ -263,7 +263,7 @@
                                         @click="checkout"
                                     >
                                         <template #icon><ShoppingCartOutlined /></template>
-                                        Checkout Now ({{ selected.length }})
+                                        {{ t('checkout_now_with_count', { n: selected.length }) }}
                                     </a-button>
 
                                     <!-- My Orders link (prominent, desktop) -->
@@ -273,14 +273,14 @@
                                         @click="router.visit('/user/orders')"
                                     >
                                         <template #icon><OrderedListOutlined /></template>
-                                        View My Orders
+                                        {{ t('view_my_orders') }}
                                     </a-button>
 
                                     <!-- Secure notice -->
                                     <div class="mt-3 text-center">
                                         <span style="font-size:12px" :style="{ color: token.colorTextDescription }">
                                             <SafetyCertificateOutlined class="me-1" />
-                                            Secure Checkout · SSL Encrypted
+                                            {{ t('secure_checkout') }} · {{ t('ssl_encrypted') }}
                                         </span>
                                     </div>
                                 </div>
@@ -303,12 +303,12 @@
                         @change="toggleGlobalSelect"
                         :style="{ color: token.colorText }"
                     >
-                        <span class="ms-1" style="font-size:13px">All</span>
+                        <span class="ms-1" style="font-size:13px">{{ t('all') }}</span>
                     </a-checkbox>
 
                     <div class="d-flex align-items-center gap-3">
                         <div class="text-end">
-                            <div style="font-size:10px" :style="{ color: token.colorTextDescription }">Total</div>
+                            <div style="font-size:10px" :style="{ color: token.colorTextDescription }">{{ t('total') }}</div>
                             <div class="fw-bold" style="font-size:16px" :style="{ color: '#ff4d4f' }">${{ grandTotal.toFixed(2) }}</div>
                         </div>
                         <a-button
@@ -317,7 +317,7 @@
                             @click="checkout"
                             class="premium-checkout-btn"
                         >
-                            Checkout ({{ selected.length }})
+                            {{ t('checkout_label') }} ({{ selected.length }})
                         </a-button>
                     </div>
                 </a-flex>
@@ -331,6 +331,7 @@
 import ShopHeader from '@/Pages/Ecommerce/layout/ShopHeader.vue'
 import AuthenticatedLayout from '@/Pages/Ecommerce/layout/Index.vue'
 import { ref, computed, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import axios from 'axios'
 import { theme, Modal, message } from 'ant-design-vue'
 import { router } from '@inertiajs/vue3'
@@ -346,6 +347,7 @@ import 'aos/dist/aos.css'
 
 const { useToken } = theme
 const { token } = useToken()
+const { t } = useI18n()
 
 // ── State ─────────────────────────────────────────────────────────
 const items     = ref([])
@@ -420,9 +422,9 @@ const updateQty = async (item, change) => {
 
 const removeItem = (id) => {
     Modal.confirm({
-        title: 'Remove item?',
-        content: 'Are you sure you want to remove this item from your cart?',
-        okText: 'Remove',
+        title: t('remove_item_title'),
+        content: t('remove_item_content'),
+        okText: t('remove'),
         okType: 'danger',
         onOk: async () => {
             try {
@@ -439,8 +441,8 @@ const removeItem = (id) => {
 
 const removeSelected = () => {
     Modal.confirm({
-        title: `Remove ${selected.value.length} item(s)?`,
-        okText: 'Remove All',
+        title: t('remove_selected_title', { n: selected.value.length }),
+        okText: t('remove_all_btn'),
         okType: 'danger',
         onOk: async () => {
             try {
@@ -468,7 +470,7 @@ const toggleLike = async (item) => {
     const wasLiked = newSet.has(id)
     wasLiked ? newSet.delete(id) : newSet.add(id)
     likedItems.value = newSet
-    message.success(wasLiked ? 'Removed from wishlist' : 'Saved to wishlist ❤️')
+    message.success(wasLiked ? t('msg_removed_from_wishlist') : t('msg_saved_to_wishlist'))
     try {
         await axios.post('/wishlist/toggle', { product_id: item.product_id ?? id })
     } catch {

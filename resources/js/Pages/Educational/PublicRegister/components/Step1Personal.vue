@@ -174,20 +174,10 @@
                         <a-col :span="12">
                             <a-form-item label="ភេទ (Gender)" name="gender"
                                 :rules="[{ required: true, message: 'សូមជ្រើសរើស' }]">
-                                <div class="gender-toggle">
-                                    <button type="button"
-                                        class="g-btn"
-                                        :class="{ active: form.gender === 'male' }"
-                                        @click="form.gender = 'male'">
-                                        👨 ប្រុស
-                                    </button>
-                                    <button type="button"
-                                        class="g-btn"
-                                        :class="{ active: form.gender === 'female' }"
-                                        @click="form.gender = 'female'">
-                                        👩 ស្រី
-                                    </button>
-                                </div>
+                                <a-radio-group v-model:value="form.gender" button-style="solid" size="large" class="w-full gender-radio-group">
+                                    <a-radio-button value="male" class="gender-btn">👨 ប្រុស</a-radio-button>
+                                    <a-radio-button value="female" class="gender-btn">👩 ស្រី</a-radio-button>
+                                </a-radio-group>
                             </a-form-item>
                         </a-col>
 
@@ -290,20 +280,11 @@ const toUppercaseEN = (field) => {
 }
 .sub-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
 
-/* ── Gender toggle ── */
-.gender-toggle { display: flex; gap: 10px; }
-.g-btn {
-    flex: 1; padding: 10px 0; border-radius: 12px;
-    border: 1.5px solid rgba(128,128,128,0.2);
-    background: transparent; cursor: pointer;
-    font-size: 14px; font-weight: 700;
-    font-family: inherit;
-    transition: all .2s ease; color: inherit;
-}
-.g-btn:hover   { border-color: #3b82f6; color: #3b82f6; }
-.g-btn.active  {
-    background: #3b82f6; border-color: #3b82f6; color: #fff;
-    box-shadow: 0 4px 12px rgba(59,130,246,0.3);
+/* ── Gender Radio ── */
+.gender-radio-group { display: flex; width: 100%; }
+.gender-btn {
+    flex: 1; text-align: center;
+    font-weight: 700;
 }
 
 /* ── Age pill ── */

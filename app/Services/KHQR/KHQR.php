@@ -1,8 +1,20 @@
 <?php
 namespace App\Services\KHQR;
-use App\Services\KHQR\sdk\{CRC,MCC,HASH,Amount,TimeStamp,CountryCode,
-    MerchantCity,MerchantName,MerchantName,PointOfInitiation,TransactionCurrency,AdditionalDataField,PayloadFormatIndicator
-,GlobalUniqueIdentifier
+use App\Services\KHQR\sdk\{
+    CRC,
+    MCC,
+    HASH,
+    Amount,
+    TimeStamp,
+    CountryCode,
+    MerchantCity,
+    MerchantName,
+    PointOfInitiation,
+    TransactionCurrency,
+    AdditionalDataField,
+    PayloadFormatIndicator
+    ,
+    GlobalUniqueIdentifier
 };
 use Exception;
 class KHQR

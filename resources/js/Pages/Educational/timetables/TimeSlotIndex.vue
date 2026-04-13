@@ -11,12 +11,27 @@ import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
 import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue';
 import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
 
+import {
+    HistoryOutlined,
+    PlusCircleOutlined,
+    EditOutlined,
+    DeleteOutlined,
+    SwapOutlined,
+} from '@ant-design/icons-vue';
+
 const { t } = useI18n();
 const page = usePage();
+
+// MODALS + FORM
+const isCreateModal = ref(false);
+const isEditModal = ref(false);
+const activityDrawer = ref(false);
+const errors = ref({});
 
 // DATA FROM LARAVEL
 const shifts = computed(() => page.props.shifts || []);
 const schools = computed(() => page.props.schools || []);
+const activities = computed(() => page.props.activities || []);
 const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 // CLEAN DATA
@@ -51,9 +66,7 @@ const isEvening = (t) => /^1[7-9]:/.test(t);
 const isNight = (t) => /^2[0-3]:/.test(t);
 
 // MODALS + FORM
-const isCreateModal = ref(false);
-const isEditModal = ref(false);
-const errors = ref({});
+// (Moved up)
 
 const form = ref({
     id: null,
@@ -162,6 +175,30 @@ const deleteSlot = (id) => {
         onError: () => message.error(t("msg_op_failed"))
     });
 };
+
+// ── Activity Log helpers ───────────────────────────────────
+const timelineColor = (event) => {
+    const map = { created: 'green', updated: 'blue', deleted: 'red' }
+    return map[event] ?? 'gray'
+}
+
+const eventIcon = (event) => {
+    const map = {
+        created: PlusCircleOutlined,
+        updated: EditOutlined,
+        deleted: DeleteOutlined,
+    }
+    return map[event] ?? SwapOutlined
+}
+
+const eventTagClass = (event) => {
+    const map = {
+        created: 'activity-tag-created',
+        updated: 'activity-tag-updated',
+        deleted: 'activity-tag-deleted',
+    }
+    return map[event] ?? 'activity-tag-default'
+}
 </script>
 
 <template>
@@ -191,7 +228,7 @@ const deleteSlot = (id) => {
                         <template v-for="d in days" :key="d">
                             <!-- IF SLOT EXISTS -->
                             <td v-if="row.days[d]" class="border p-2 min-w-[150px]">
-                                <div class="flex justify-between items-center -white p-2 rounded shadow-sm">
+                                <div class="flex justify-between items-center  p-2 rounded shadow-sm">
                                     <div class="text-left">
                                         <div class="font-bold text-blue-700">{{ row.days[d].label }}</div>
                                         <div class="text-xs text-gray-500">
@@ -219,8 +256,12 @@ const deleteSlot = (id) => {
             </table>
         </div>
 
-        <div class="mt-4">
+        <div class="mt-4 flex gap-2">
             <BtnCreate @click="openCreate" />
+            <a-button @click="activityDrawer = true">
+                <template #icon><HistoryOutlined /></template>
+                {{ t('activity') }}
+            </a-button>
         </div>
 
         <!-- ==================== CREATE MODAL ==================== -->
@@ -296,6 +337,57 @@ const deleteSlot = (id) => {
                 </a-flex>
             </a-form>
         </a-modal>
+
+        <!-- ACTIVITY LOG DRAWER -->
+        <a-drawer
+            :title="t('activity_log')"
+            placement="right"
+            width="min(100vw, 600px)"
+            v-model:open="activityDrawer"
+        >
+            <a-empty v-if="!activities || activities.length === 0" :description="t('no_activity')" />
+
+            <a-timeline v-else>
+                <a-timeline-item
+                    v-for="act in activities"
+                    :key="act.id"
+                    :color="timelineColor(act.event)"
+                >
+                    <template #dot>
+                        <component :is="eventIcon(act.event)" style="font-size: 14px;" />
+                    </template>
+
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                        <div>
+                            <a-tag :class="eventTagClass(act.event)" style="border-radius:4px; margin-bottom:4px; text-transform:capitalize;">
+                                {{ act.event || 'action' }}
+                            </a-tag>
+                            <p style="margin:0; font-size:13px;">{{ act.description }}</p>
+                            <p style="margin:2px 0 0; font-size:11px; color:#8c8c8c;">
+                                {{ t('by') }} <strong>{{ act.causer_name }}</strong>
+                            </p>
+
+                            <!-- Changed properties -->
+                            <div v-if="act.properties?.attributes || act.properties?.old" style="margin-top:6px;">
+                                <a-descriptions size="small" bordered :column="1" style="font-size:11px;">
+                                    <a-descriptions-item
+                                        v-for="(val, key) in act.properties?.attributes"
+                                        :key="key"
+                                        :label="key"
+                                    >
+                                        <span style="color:#ff4d4f; text-decoration:line-through; margin-right:4px;">
+                                            {{ act.properties?.old?.[key] ?? '—' }}
+                                        </span>
+                                        <span style="color:#52c41a;">{{ val }}</span>
+                                    </a-descriptions-item>
+                                </a-descriptions>
+                            </div>
+                        </div>
+                        <span style="font-size:11px; color:#8c8c8c; white-space:nowrap; margin-left:8px;">{{ act.created_at }}</span>
+                    </div>
+                </a-timeline-item>
+            </a-timeline>
+        </a-drawer>
     </AuthenticatedLayout>
 </template>
 
@@ -318,7 +410,6 @@ table {
     position: sticky;
     left: 0;
     z-index: 10;
-    box-shadow: 2px 0 5px rgba(0, 0, 0, 0.05);
 }
 
 .time-cell {
@@ -347,4 +438,10 @@ table {
         min-width: 80px;
     }
 }
+
+/* Activity Tags */
+.activity-tag-created  { background: #f6ffed; color: #52c41a; border-color: #b7eb8f; }
+.activity-tag-updated  { background: #e6f4ff; color: #1677ff; border-color: #91caff; }
+.activity-tag-deleted  { background: #fff2f0; color: #ff4d4f; border-color: #ffccc7; }
+.activity-tag-default  { background: #f5f5f5; color: #595959; border-color: #d9d9d9; }
 </style>

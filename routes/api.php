@@ -10,7 +10,7 @@ Route::prefix('test-telegram')->group(function () {
     Route::get('/delete', [\App\Http\Controllers\Notifications\NotificationTestController::class, 'deleteExample']);
 });
 Route::get('/payment-methods', function () {
-    return \App\Models\PaymentMethod::cachedActive();
+    return \App\Models\Payment\PaymentMethod::where('status', true)->get();
 });
 
 

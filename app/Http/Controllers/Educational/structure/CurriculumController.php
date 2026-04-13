@@ -1,10 +1,11 @@
 <?php
 namespace App\Http\Controllers\Educational\Structure;
 use App\Http\Controllers\Controller;
-use App\Models\Educational\{Curriculum,CurriculumSubject,Major,Subject,MajorDegreeLevel,AcademicYear
-};
+use App\Models\Educational\{Curriculum, CurriculumSubject, MajorDegreeLevel};
+use App\Models\Educational\Structure\{Major, Subject};
+use App\Models\Educational\Calendar\AcademicYear;
 
-use App\Models\Educational\Semester;
+use App\Models\Educational\Calendar\Semester;
 use App\Models\Educational\Timetable\StudyShift;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -17,7 +18,7 @@ class CurriculumController extends Controller
 
 
         $majors = Major::with(['department'])->get();
-        $academicYears = AcademicYear::orderBy('generations', 'desc')->get(); // Assuming 'latest' means most recent year
+        $academicYears = \App\Models\Educational\Calendar\AcademicYear::orderBy('generations', 'desc')->get(); // Assuming 'latest' means most recent year
      
         $studyShifts = StudyShift::select('id', 'name')->get();
         $majorDegreeLevels = MajorDegreeLevel::with(['major', 'degreeLevel'])->get();
@@ -28,7 +29,7 @@ class CurriculumController extends Controller
         $query = Curriculum::with([
             'subjects', 
             'majorDegreeLevel.major',
-         'majorDegreeLevel.DegreeLevel',
+            'majorDegreeLevel.degreeLevel',
 
 
              'academicYear', 
@@ -158,10 +159,11 @@ class CurriculumController extends Controller
             'studyShift',
             'semester',
             'generation',
+            'leaders.student.userInformation',
         ]);
 
         // Load students enrolled in this curriculum
-        $students = \App\Models\Educational\Student::whereHas('enrollments', function ($q) use ($curriculum) {
+        $students = \App\Models\Educational\Student\Student::whereHas('enrollments', function ($q) use ($curriculum) {
             $q->where('curriculum_id', $curriculum->id);
         })->with('userInformation')->get();
 
@@ -183,7 +185,6 @@ class CurriculumController extends Controller
             'shift_id' => 'nullable|exists:study_shifts,id',
             'year_level' => 'required|integer|min:1|max:4',
             'name' => 'nullable|string|max:255',
-            'price' => 'nullable|numeric|min:0',
             'max_students' => 'nullable|integer|min:0',
             'group' => 'nullable|max:255',
             'generation_id' => 'nullable|exists:academic_years,id',
@@ -200,7 +201,7 @@ class CurriculumController extends Controller
         }
         
 
-        $semester = \App\Models\Educational\Semester::find($request->semester_id);
+        $semester = \App\Models\Educational\Calendar\Semester::find($request->semester_id);
 
 
 
@@ -227,7 +228,6 @@ class CurriculumController extends Controller
             'shift_id' => $request->shift_id,
             'year_level' => $request->year_level,
             'name' => $request->name ?? "Year {$request->year_level} - " . ($semester?->name ?? 'New Block'),
-            'price' => $request->price,
             'max_students' => $request->max_students,
             'group' => $request->group,
             'generation_id' => $request->generation_id,
@@ -248,7 +248,6 @@ class CurriculumController extends Controller
                 'year_level' => 'sometimes|required|integer|min:1|max:6',
                 'name' => 'nullable|string|max:255',
                 'is_active' => 'boolean',
-                'price' => 'nullable|numeric|min:0',
                 'max_students' => 'nullable|integer|min:0',
                 'group' => 'nullable|max:255',
                 'generation_id' => 'nullable|exists:academic_years,id',
@@ -345,7 +344,6 @@ class CurriculumController extends Controller
             'shift_id'         => 'nullable|exists:study_shifts,id',
             'name'             => 'nullable|string|max:255',
             'copy_subjects'    => 'nullable|boolean',
-            'price'            => 'nullable|numeric|min:0',
             'max_students'     => 'nullable|integer|min:0',
             'group'            => 'nullable|max:255',
             'generation_id'    => 'nullable|exists:academic_years,id',
@@ -361,7 +359,6 @@ class CurriculumController extends Controller
             $newCurriculum->shift_id         = $request->input('shift_id',         $curriculum->shift_id);
             $newCurriculum->name             = $request->input('name')
                                                 ?: ($curriculum->name . ' (Copy)');
-            $newCurriculum->price            = $request->input('price', $curriculum->price);
             $newCurriculum->max_students     = $request->input('max_students', $curriculum->max_students);
             $newCurriculum->group            = $request->input('group', $curriculum->group);
             $newCurriculum->generation_id    = $request->input('generation_id', $curriculum->generation_id);
@@ -398,7 +395,6 @@ class CurriculumController extends Controller
             'items.*.academic_year_id' => 'nullable|exists:academic_years,id',
             'items.*.major_degree_level_id' => 'nullable|exists:major_degree_levels,id',
             'items.*.name'      => 'nullable|string|max:255',
-            'items.*.price'     => 'nullable|numeric|min:0',
             'items.*.max_students' => 'nullable|integer|min:0',
             'items.*.group'     => 'nullable|max:255',
             'items.*.generation_id' => 'nullable|exists:academic_years,id',
@@ -422,7 +418,7 @@ class CurriculumController extends Controller
 
                 if ($exists) { $skipped++; continue; }
 
-                $semester = \App\Models\Educational\Semester::find($item['semester_id'] ?? null);
+                $semester = \App\Models\Educational\Calendar\Semester::find($item['semester_id'] ?? null);
                 Curriculum::create([
                     'major_degree_level_id' => $mdl_id,
                     'academic_year_id'      => $item['academic_year_id'] ?? null,
@@ -430,7 +426,6 @@ class CurriculumController extends Controller
                     'shift_id'              => $item['shift_id']         ?? null,
                     'year_level'            => $item['year_level'],
                     'name'                  => $item['name'] ?? "Year {$item['year_level']} - " . ($semester?->name ?? 'Block'),
-                    'price'                 => $item['price'] ?? null,
                     'max_students'          => $item['max_students'] ?? null,
                     'group'                 => $item['group'] ?? null,
                     'generation_id'         => $item['generation_id'] ?? null,
@@ -579,7 +574,7 @@ class CurriculumController extends Controller
         if ($reportType === 'analytics') {
             foreach ($curriculums as $cur) {
                 // Fetch student enrollments for this curriculum
-                $enrollments = \App\Models\Educational\StudentEnrollment::where('curriculum_id', $cur->id)
+                $enrollments = \App\Models\Educational\Student\StudentEnrollment::where('curriculum_id', $cur->id)
                     ->with('student.userInformation')
                     ->get();
 
@@ -631,7 +626,7 @@ class CurriculumController extends Controller
             'reportType'  => $reportType,
             'filters'     => $request->all(),
             'major'       => Major::find($request->major_id),
-            'academicYear'=> AcademicYear::find($request->academic_year_id),
+            'academicYear'=> \App\Models\Educational\Calendar\AcademicYear::find($request->academic_year_id),
             'exportedBy'  => auth()->user()->name ?? auth()->user()->email,
             'date'        => now()->format('d/m/Y'),
         ];
@@ -660,6 +655,10 @@ class CurriculumController extends Controller
 
         if ($request->major_id) {
             $query->whereHas('majorDegreeLevel', fn($q) => $q->where('major_id', $request->major_id));
+        }
+
+        if ($request->academic_year_id) {
+            $query->where('academic_year_id', $request->academic_year_id);
         }
 
         return response()->json([

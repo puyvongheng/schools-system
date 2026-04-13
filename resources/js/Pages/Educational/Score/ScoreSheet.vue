@@ -5,11 +5,11 @@
 
         <!-- Summary Section -->
        <a-paragraph v-if="summary">
-            <strong>Major:</strong> {{ summary.major_name }}<br />
-            <strong>Academic Year:</strong> {{ summary.academic_year_name }}<br />
-            <strong>Subject:</strong> {{ summary.subject_name }}<br />
-            <strong>Exam:</strong> {{ summary.exam_name }}<br />
-            <strong>Total Students:</strong> {{ summary.total_students }}
+            <strong>{{ t('major') }}:</strong> {{ summary.major_name }}<br />
+            <strong>{{ t('academic_year') }}:</strong> {{ summary.academic_year_name }}<br />
+            <strong>{{ t('subject') }}:</strong> {{ summary.subject_name }}<br />
+            <strong>{{ t('exam') }}:</strong> {{ summary.exam_name }}<br />
+            <strong>{{ t('total_students') }}:</strong> {{ summary.total_students }}
         </a-paragraph>
 
 
@@ -19,14 +19,14 @@
 
         <!-- LOADING STATE -->
         <div v-if="isLoading" class="p-10 text-center">
-            <a-spin size="large" tip="Loading Grading Sheet..." />
+            <a-spin size="large" :tip="t('msg_loading_grading_sheet')" />
         </div>
 
 
 
         <!-- TABLE -->
         <div v-else>
-            <a-alert v-if="!students.length" message="No students found for this selection." type="warning" show-icon
+            <a-alert v-if="!students.length" :message="t('msg_no_students_found')" type="warning" show-icon
                 class="mb-4" />
 
                 
@@ -96,6 +96,9 @@
 
 <script setup>
     import { ref, computed, watch } from "vue";
+    import { useI18n } from "vue-i18n";
+
+    const { t } = useI18n();
     import { message } from 'ant-design-vue';
     import { LoadingOutlined } from '@ant-design/icons-vue';
     import axios from 'axios';
@@ -108,7 +111,7 @@
         majorId: [Number, String],
         subjectId: [Number, String],
         examId: [Number, String],
-        title: { type: String, default: "Grading Sheet" }
+        title: { type: String, default: "" }
     });
 
     const isOpen = ref(false);
@@ -120,13 +123,13 @@
 
 
     const modalTitle = computed(() => {
-        return props.title; // You can make this dynamic based on subject name if fetched
+        return props.title || t('grading_sheet');
     });
 
     // EXPOSE METHOD TO OPEN MODAL
     const open = () => {
         if (!props.subjectId || !props.examId || !props.majorId) {
-            message.error("Missing required parameters (Subject, Exam, or Major)");
+            message.error(t('msg_missing_params'));
             return;
         }
         isOpen.value = true;
@@ -166,7 +169,7 @@
             isLoading.value = false;
 
             console.error(error);
-            message.error("Failed to load grading sheet.");
+            message.error(t('msg_failed_to_load_grading_sheet'));
         } finally {
             isLoading.value = false;
         }
@@ -176,7 +179,7 @@
     const columns = computed(() => {
         let cols = [
             { title: "#", dataIndex: "code", width: 80, fixed: 'left' },
-            { title: "Student Name", dataIndex: "name", width: 200, fixed: 'left' },
+            { title: t('student_name'), dataIndex: "name", width: 200, fixed: 'left' },
         ];
         
 
@@ -194,7 +197,7 @@
             });
         });
 
-        cols.push({ title: "Total", dataIndex: "total", width: 100, fixed: 'right', align: 'center', className: 'bg-gray-50' });
+        cols.push({ title: t('total'), dataIndex: "total", width: 100, fixed: 'right', align: 'center', className: 'bg-gray-50' });
         return cols;
     });
 

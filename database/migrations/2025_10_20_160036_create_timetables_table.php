@@ -4,12 +4,11 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration
-{
+return new class extends Migration {
     //សម្រាប់កាលវិភាគសិក្សា
     public function up(): void
     {
-     
+
         //ម៉ោងសិក្សា
         Schema::create('time_slots', function (Blueprint $table) {
             $table->id()->comment('លេខសម្គាល់ម៉ោងសិក្សា (Primary Key)');
@@ -23,7 +22,6 @@ return new class extends Migration
             $table->boolean('is_active')->default(true)->comment('សកម្ម ឬមិនប្រើទៀត');
             $table->timestamps();
         });
-
         //ម៉ោងដែលគ្រូអាចបង្រៀនបាន
         Schema::create('teacher_teaching_time', function (Blueprint $table) {
             $table->id();
@@ -50,7 +48,7 @@ return new class extends Migration
             $table->foreignId('generation_id')->nullable()->constrained('academic_years')->nullOnDelete()->comment('ជំនាន់សិក្សា (ឧ. ជំនាន់ទី១៦)');
             $table->timestamps();
         });
- 
+
     }
 
 

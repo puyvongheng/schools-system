@@ -13,15 +13,15 @@ class TelegramService
     }
 
     public static function sendMessage(
-        string $message,
+        ?string $message = null,
         ?string $chatId = null,
         array $options = []
     ) {
         $chatId = $chatId ?? env('TELEGRAM_CHAT_ID');
         // Base payload
         $payload = [
-            'chat_id'    => $chatId,
-            'text'       => $message,
+            'chat_id' => $chatId,
+            'text' => $message,
             'parse_mode' => 'HTML',
             'disable_web_page_preview' => true,
 
@@ -39,7 +39,7 @@ class TelegramService
 
         return Http::post(self::apiUrl() . "/sendVoice", [
             'chat_id' => $chatId,
-            'voice'   => $voiceUrl,
+            'voice' => $voiceUrl,
             'caption' => $caption
         ])->json();
     }
@@ -86,9 +86,25 @@ class TelegramService
 
         return Http::post(self::apiUrl() . "/sendPhoto", [
             'chat_id' => $chatId,
-            'photo'   => $photoUrl,
-            'caption' => $caption
+            'photo' => $photoUrl,
+            'caption' => $caption,
+            'parse_mode' => 'HTML',
         ])->json();
+    }
+
+    public static function sendPhotoLocal(string $filePath, string $caption = '', ?string $chatId = null)
+    {
+        $chatId = $chatId ?? env('TELEGRAM_CHAT_ID');
+
+        return Http::attach(
+            'photo',
+            file_get_contents($filePath),
+            basename($filePath)
+        )->post(self::apiUrl() . "/sendPhoto", [
+                    'chat_id' => $chatId,
+                    'caption' => $caption,
+                    'parse_mode' => 'HTML'
+                ])->json();
     }
 
     public static function sendVideo(string $videoUrl, string $caption = '', ?string $chatId = null)
@@ -97,7 +113,7 @@ class TelegramService
 
         return Http::post(self::apiUrl() . "/sendVideo", [
             'chat_id' => $chatId,
-            'video'   => $videoUrl,
+            'video' => $videoUrl,
             'caption' => $caption
         ])->json();
     }
@@ -200,9 +216,9 @@ class TelegramService
             file_get_contents($filePath),
             basename($filePath)
         )->post(self::apiUrl() . "/sendDocument", [
-            'chat_id' => $chatId,
-            'caption' => $caption
-        ])->json();
+                    'chat_id' => $chatId,
+                    'caption' => $caption
+                ])->json();
     }
 
     public static function sendDocumentUrl(string $fileUrl, string $caption = '', ?string $chatId = null)
@@ -210,9 +226,9 @@ class TelegramService
         $chatId = $chatId ?? env('TELEGRAM_CHAT_ID');
 
         return Http::post(self::apiUrl() . "/sendDocument", [
-            'chat_id'  => $chatId,
+            'chat_id' => $chatId,
             'document' => $fileUrl,
-            'caption'  => $caption,
+            'caption' => $caption,
             'parse_mode' => 'HTML'
         ])->json();
     }
@@ -255,7 +271,7 @@ class TelegramService
         return Http::post(self::apiUrl() . "/sendContact", [
             'chat_id' => $chatId,
             'phone_number' => $phone,
-            'first_name'   => $name
+            'first_name' => $name
         ])->json();
     }
 
@@ -286,7 +302,7 @@ class TelegramService
     {
         return Http::post(self::apiUrl() . "/sendChatAction", [
             'chat_id' => $chatId,
-            'action'  => 'typing'
+            'action' => 'typing'
         ]);
     }
 
@@ -308,9 +324,9 @@ class TelegramService
         $chatId = $chatId ?? env('TELEGRAM_CHAT_ID');
 
         $payload = array_merge([
-            'chat_id'   => $chatId,
-            'question'  => $question,
-            'options'   => json_encode($options),
+            'chat_id' => $chatId,
+            'question' => $question,
+            'options' => json_encode($options),
             'is_anonymous' => false,
             'type' => 'regular',
             'allows_multiple_answers' => false,
@@ -320,22 +336,22 @@ class TelegramService
     }
 
 
-
     public static function answerCallbackQuery(string $callbackId, string $text = '')
     {
         return Http::post(self::apiUrl() . "/answerCallbackQuery", [
             'callback_query_id' => $callbackId,
-            'text'              => $text,
-            'show_alert'        => false,
+            'text' => $text,
+            'show_alert' => false,
         ])->json();
     }
+
 
     public static function editMessageText(string $chatId, int $messageId, string $newText, array $options = [])
     {
         $payload = array_merge([
-            'chat_id'    => $chatId,
+            'chat_id' => $chatId,
             'message_id' => $messageId,
-            'text'       => $newText,
+            'text' => $newText,
             'parse_mode' => 'HTML',
         ], $options);
 
@@ -375,7 +391,7 @@ class TelegramService
     public static function deleteMessage(string $chatId, int $messageId)
     {
         return Http::post(self::apiUrl() . "/deleteMessage", [
-            'chat_id'    => $chatId,
+            'chat_id' => $chatId,
             'message_id' => $messageId
         ])->json();
     }
@@ -425,6 +441,7 @@ class TelegramService
         $url = $baseUrl . "/api/telegram/webhook";
         return self::setWebhook($url);
     }
+
     public static function updateWebhook(string $baseUrl)
     {
         // same as register
@@ -432,11 +449,13 @@ class TelegramService
         return self::setWebhook($url);
     }
 
+
     public static function resetWebhook(string $baseUrl)
     {
         self::deleteWebhook();
         return self::registerWebhook($baseUrl);
     }
+
 
 
 

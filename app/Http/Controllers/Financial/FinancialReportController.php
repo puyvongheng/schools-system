@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Financial;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
-use App\Models\Educational\StudentPayment;
+use App\Models\Educational\Student\StudentPayment;
 use App\Models\Financial\Expense;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;

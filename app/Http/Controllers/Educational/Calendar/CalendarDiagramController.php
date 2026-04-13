@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Educational\Calendar;
 
 use App\Http\Controllers\Controller;
-use App\Models\Educational\AcademicYear;
+use App\Models\Educational\Calendar\AcademicYear;
 use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
 

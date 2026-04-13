@@ -1,5 +1,5 @@
 <script setup>
-import Master from '@/Layouts/Pub/Master.vue'
+import Master from '@/Layouts/Public/Master.vue'
 import { ref, reactive, onMounted, computed, watch, h } from 'vue'
 import {
     UserOutlined, SolutionOutlined,
@@ -8,7 +8,7 @@ import {
 } from '@ant-design/icons-vue'
 import axios from 'axios'
 import { message, theme } from 'ant-design-vue'
-import LocationSelector from '@/Pages/LocationSelector.vue'
+import LocationSelector from '@/Pages/components/LocationSelector.vue'
 import dayjs from 'dayjs'
 import Step2FamilyAndDoc from './components/Step2FamilyAndDoc.vue'
 import Step3Curriculum   from './components/Step3Curriculum.vue'
@@ -56,9 +56,11 @@ const selectedDegreeId  = ref(null)
 const groupedCurriculums = computed(() => {
     if (!dropdowns.curriculums) return []
     const groups = {}
-    dropdowns.curriculums.forEach(curr => {
-        const dlId   = curr.major_degree_level?.degree_level?.id
-        const dlName = curr.major_degree_level?.degree_level?.name || 'Unknown'
+    props.dropdowns.curriculums.forEach(curr => {
+        const mdl = curr.major_degree_level || curr.majorDegreeLevel
+        const dl = mdl?.degree_level || mdl?.degreeLevel
+        const dlId   = dl?.id
+        const dlName = dl?.name || 'Unknown'
         if (dlId) {
             if (!groups[dlId]) groups[dlId] = { id: dlId, name: dlName, items: [] }
             groups[dlId].items.push(curr)
@@ -71,6 +73,7 @@ const groupedCurriculums = computed(() => {
 
 const form = reactive({
     user_id: null, applicant_id: null,
+    telegram_id: null, telegram_username: '', telegram_first_name: '', telegram_last_name: '',
     email: '', password: '',
     photo: null, first_name: '', last_name: '',
     latin_first_name: '', latin_last_name: '',
@@ -85,7 +88,66 @@ const form = reactive({
     phone: ''
 })
 
+const telegramUser = ref(null)
+const isTelegramMiniApp = ref(false)
+
+const autoFillFromTelegram = () => {
+    if (!telegramUser.value) return;
+    let filled = false;
+    if (!form.first_name && telegramUser.value.first_name) { form.first_name = telegramUser.value.first_name; filled = true; }
+    if (!form.last_name && telegramUser.value.last_name) { form.last_name = telegramUser.value.last_name; filled = true; }
+    
+    if (filled && current.value === 1) {
+        message.success('ព័ត៌មានពី Telegram ត្រូវបានបំពេញដោយស្វ័យប្រវត្តិ!');
+    }
+}
+
+const handleAutoLogin = async () => {
+    if (!props.existingData?.user_id && form.telegram_id) {
+        try {
+            const res = await axios.post('/public-register/telegram-login', { telegram_id: form.telegram_id });
+            if (res.data.success) {
+                message.loading({ content: 'ចូលគណនីដោយស្វ័យប្រវត្តិ...', key: 'tg_login' });
+                setTimeout(() => window.location.reload(), 1000);
+            }
+        } catch (e) {
+            console.error('Telegram auto-login failed', e);
+        }
+    }
+}
+
 onMounted(() => {
+    // Check Telegram WebApp
+    if (document.getElementById('telegram-web-app-js') === null) {
+        const script = document.createElement('script');
+        script.id = 'telegram-web-app-js';
+        script.src = 'https://telegram.org/js/telegram-web-app.js';
+        script.onload = () => {
+            if (window.Telegram?.WebApp?.initDataUnsafe?.user) {
+                isTelegramMiniApp.value = true;
+                isCaptchaVerified.value = true;
+                telegramUser.value = window.Telegram.WebApp.initDataUnsafe.user;
+                form.telegram_id = telegramUser.value.id;
+                form.telegram_username = telegramUser.value.username || '';
+                form.telegram_first_name = telegramUser.value.first_name || '';
+                form.telegram_last_name = telegramUser.value.last_name || '';
+                handleAutoLogin();
+                autoFillFromTelegram();
+            }
+        };
+        document.head.appendChild(script);
+    } else if (window.Telegram?.WebApp?.initDataUnsafe?.user) {
+        isTelegramMiniApp.value = true;
+        isCaptchaVerified.value = true;
+        telegramUser.value = window.Telegram.WebApp.initDataUnsafe.user;
+        form.telegram_id = telegramUser.value.id;
+        form.telegram_username = telegramUser.value.username || '';
+        form.telegram_first_name = telegramUser.value.first_name || '';
+        form.telegram_last_name = telegramUser.value.last_name || '';
+        handleAutoLogin();
+        autoFillFromTelegram();
+    }
+
     if (props.existingData) {
         Object.assign(form, props.existingData)
         form.password = ''
@@ -147,7 +209,7 @@ const steps = [
 <template>
     <!-- ── AI Modal ── -->
     <a-modal
-        v-model:visible="aiModalVisible"
+        v-model:open="aiModalVisible"
         :footer="null" centered
         :destroy-on-close="false"
         @cancel="closeAiModal"
@@ -166,7 +228,7 @@ const steps = [
     </a-modal>
 
     <!-- ── Floating AI buttons ── -->
-    <div class="ai-float-stack">
+    <!-- <div class="ai-float-stack">
         <button class="ai-btn ai-btn-chart" title="AI ផ្តល់អនុសាសន៍ជំនាញ" @click="openAiModal('recommend')">
             <svg width="24" height="24" viewBox="0 0 54 54" fill="none">
                 <defs>
@@ -198,7 +260,7 @@ const steps = [
                 <rect x="25" y="17" width="4" height="6" rx="2" fill="#fff"/>
             </svg>
         </button>
-    </div>
+    </div> -->
 
     <Master>
         <div class="register-root">
@@ -215,6 +277,13 @@ const steps = [
                         :style="{ background: token.colorPrimary + '18', borderColor: token.colorPrimary + '35', color: token.colorPrimary }">
                         <span class="badge-dot" :style="{ background: token.colorPrimary }"></span>
                         Admissions 2026
+                    </div>
+                    <div v-if="isTelegramMiniApp" class="hero-badge"
+                        style="background: rgba(36, 161, 222, 0.1); border-color: rgba(36, 161, 222, 0.3); color: #24a1de; margin-left: 10px;">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.21-1.12-.33-1.08-.7.02-.19.27-.39.75-.59 2.95-1.28 4.92-2.13 5.9-2.54 2.81-1.18 3.39-1.38 3.77-1.39.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06-.01.22-.03.32z"/>
+                        </svg>
+                        &nbsp;Telegram Sync
                     </div>
                     <h1 class="hero-title">
                         ការដាក់ពាក្យ
@@ -301,11 +370,12 @@ const steps = [
                             <!-- Step 0: Account -->
                             <transition name="step-slide" mode="out-in">
                                 <div v-if="current === 0" key="s0">
-                                    <Step0Account
-                                        :form="form"
-                                        @captcha-verified="onCaptchaVerified"
-                                        @captcha-failed="onCaptchaFailed"
-                                    />
+                                        <Step0Account
+                                            :form="form"
+                                            :isTelegramMiniApp="isTelegramMiniApp"
+                                            @captcha-verified="onCaptchaVerified"
+                                            @captcha-failed="onCaptchaFailed"
+                                        />
                                 </div>
                             </transition>
 
@@ -646,6 +716,13 @@ const steps = [
 }
 .act-sync:hover { opacity: .8; }
 
+.telegram-sync-btn {
+    background: rgba(36, 161, 222, 0.1);
+    color: #24a1de;
+    border-color: rgba(36, 161, 222, 0.5);
+}
+.telegram-sync-btn:hover { background: rgba(36, 161, 222, 0.2); }
+
 .act-next {
     color: #fff; border-color: transparent;
     box-shadow: 0 8px 20px rgba(0,0,0,0.15);
@@ -678,12 +755,20 @@ const steps = [
 
 /* ════ RESPONSIVE ════ */
 @media (max-width: 768px) {
-    .hero-limit, .form-body { padding: 0 20px; }
-    .card-wrap { padding: 0 14px; }
-    .step-header { padding: 24px 20px 0; }
-    .node-label { font-size: 10px; }
-    .form-body { padding: 24px 20px; }
-    .form-actions { flex-direction: column-reverse; }
-    .act-btn { width: 100%; justify-content: center; }
+    .reg-hero { padding: 80px 0 60px; }
+    .hero-title { font-size: clamp(28px, 6vw, 40px); margin-bottom: 12px; }
+    .hero-sub { font-size: 14px; margin-bottom: 24px; padding: 0 10px; }
+    .hero-limit, .form-body { padding: 0 16px; }
+    .card-wrap { padding: 0 10px; margin-top: -30px; }
+    .form-shell { border-radius: 20px; }
+    .step-header { padding: 20px 10px 0; gap: 4px; }
+    .step-header::before { top: 35px; left: 30px; right: 30px; }
+    .node-circle { width: 32px; height: 32px; font-size: 14px; }
+    .node-label { font-size: 10px; margin-top: 4px; }
+    .form-body { padding: 20px 16px; }
+    .form-actions { flex-direction: column-reverse; gap: 10px; }
+    .act-btn { width: 100%; justify-content: center; padding: 10px 20px; }
+    .hero-badge { font-size: 9px; padding: 6px 14px; margin-bottom: 16px; }
+    .act-right { width: 100%; flex-direction: column; gap: 10px; }
 }
 </style>

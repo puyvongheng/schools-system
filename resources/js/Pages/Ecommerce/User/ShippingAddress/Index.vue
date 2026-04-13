@@ -8,11 +8,11 @@
                         <template #icon><LeftOutlined style="font-size: 20px;" /></template>
                     </a-button>
                     <div class="header-title flex-1 text-center fw-bold" style="font-size: 18px;">
-                        Shipping Address
+                        {{ t('shipping_addresses_label') }}
                     </div>
                     <a-button type="primary" danger shape="round" size="small" @click="openAddModal">
                         <template #icon><PlusOutlined /></template>
-                        Add
+                        {{ t('add_label') }}
                     </a-button>
                 </a-flex>
             </div>
@@ -20,8 +20,8 @@
             <div class="address-body px-3 py-3">
                 <!-- Empty State -->
                 <div v-if="addresses.length === 0" class="py-10 text-center bg-white rounded-3 shadow-sm">
-                    <a-empty description="No addresses found">
-                        <a-button type="primary" danger shape="round" @click="openAddModal">Create first address</a-button>
+                    <a-empty :description="t('no_addresses_found')">
+                        <a-button type="primary" danger shape="round" @click="openAddModal">{{ t('create_first_address') }}</a-button>
                     </a-empty>
                 </div>
 
@@ -36,13 +36,13 @@
                         <div class="d-flex justify-content-between align-items-start border-bottom pb-2 mb-2">
                             <div class="d-flex align-items-center gap-2">
                                 <span class="fw-bold fs-6">{{ address.name }}</span>
-                                <a-tag v-if="address.is_default" color="error" class="rounded-pill" style="font-size: 10px;">Default</a-tag>
+                                <a-tag v-if="address.is_default" color="error" class="rounded-pill" style="font-size: 10px;">{{ t('default_label') }}</a-tag>
                             </div>
                             <a-space>
                                 <a-button type="text" size="small" @click="editAddress(address)">
                                     <template #icon><EditOutlined /></template>
                                 </a-button>
-                                <a-popconfirm title="Delete?" @confirm="deleteAddress(address.id)">
+                                <a-popconfirm :title="t('msg_confirm_delete')" @confirm="deleteAddress(address.id)">
                                     <a-button type="text" danger size="small">
                                         <template #icon><DeleteOutlined /></template>
                                     </a-button>
@@ -68,7 +68,7 @@
 
                         <div v-if="!address.is_default" class="mt-3 text-end">
                             <a-button type="link" danger size="small" class="p-0" @click="setDefault(address.id)">
-                                Set as default
+                                {{ t('set_as_default') }}
                             </a-button>
                         </div>
                     </div>
@@ -78,46 +78,46 @@
             <!-- Add/Edit Modal -->
             <a-modal 
                 v-model:open="modalOpen" 
-                :title="modalMode === 'add' ? 'New Address' : 'Edit Address'"
+                :title="modalMode === 'add' ? t('new_address_title') : t('edit_address_title')"
                 @ok="submitForm" 
                 :confirm-loading="saving" 
                 centered
-                ok-text="Save"
+                :ok-text="t('save_label')"
             >
                 <a-form layout="vertical" class="mt-3">
                     <a-row :gutter="12">
                         <a-col :span="12">
-                            <a-form-item label="Name">
-                                <a-input v-model:value="form.name" placeholder="Full Name" />
+                            <a-form-item :label="t('full_name_label')">
+                                <a-input v-model:value="form.name" :placeholder="t('full_name_label')" />
                             </a-form-item>
                         </a-col>
                         <a-col :span="12">
-                            <a-form-item label="Phone">
-                                <a-input v-model:value="form.phone" placeholder="Phone Number" />
+                            <a-form-item :label="t('phone_label')">
+                                <a-input v-model:value="form.phone" :placeholder="t('phone_label')" />
                             </a-form-item>
                         </a-col>
                     </a-row>
 
-                    <a-form-item label="Address">
-                        <a-input v-model:value="form.address_line1" placeholder="House/Street" class="mb-2" />
-                        <a-input v-model:value="form.address_line2" placeholder="Building/Floor (Optional)" />
+                    <a-form-item :label="t('address_label')">
+                        <a-input v-model:value="form.address_line1" :placeholder="t('house_street_placeholder')" class="mb-2" />
+                        <a-input v-model:value="form.address_line2" :placeholder="t('building_floor_placeholder')" />
                     </a-form-item>
 
                     <a-row :gutter="12">
                         <a-col :span="12">
-                            <a-form-item label="City">
+                            <a-form-item :label="t('city_label')">
                                 <a-input v-model:value="form.city" />
                             </a-form-item>
                         </a-col>
                         <a-col :span="12">
-                            <a-form-item label="State">
+                            <a-form-item :label="t('state_label')">
                                 <a-input v-model:value="form.state" />
                             </a-form-item>
                         </a-col>
                     </a-row>
 
                     <a-form-item>
-                        <a-checkbox v-model:checked="form.is_default">Set as default</a-checkbox>
+                        <a-checkbox v-model:checked="form.is_default">{{ t('set_as_default') }}</a-checkbox>
                     </a-form-item>
                 </a-form>
             </a-modal>
@@ -132,7 +132,10 @@
     } from '@ant-design/icons-vue';
     import AuthenticatedLayout from '@/Pages/Ecommerce/layout/Index.vue';
     import { ref, reactive, onMounted } from "vue";
+    import { useI18n } from 'vue-i18n';
     import axios from "axios";
+
+    const { t } = useI18n();
 
     const addresses = ref([]);
     const loading = ref(true);

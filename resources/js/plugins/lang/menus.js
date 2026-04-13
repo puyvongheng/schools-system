@@ -41,6 +41,7 @@ export default {
     custom_theme: { en: 'Custom Theme', km: 'រចនាបថផ្ទាល់ខ្លួន' },
   
     
+base_layout: { en: 'Base Layout', km: 'ប្លង់មូលដ្ឋាន' },
 
 students: { en: 'Students', km: 'សិស្ស' },
 
@@ -75,6 +76,12 @@ students: { en: 'Students', km: 'សិស្ស' },
   top_up: { en: 'Top Up', km: 'បញ្ចូលប្រាក់' },
   students_explorer: { en: 'Students Explorer', km: 'ស្វែងរកសិស្ស' },
   attendance: { en: 'Attendance', km: 'វត្តមានសិស្ស' },
+  teacher_attendance: { en: 'Teacher Attendance', km: 'វត្តមានគ្រូ' },
+  student_leave: { en: 'Student Leave', km: 'សិស្សសុំច្បាប់' },
+  leave_approval: { en: 'Leave Approval', km: 'អនុម័តច្បាប់សិស្ស' },
+  my_attendance: { en: 'My Attendance', km: 'វត្តមានរបស់ខ្ញុំ' },
+  my_timetable: { en: 'My Timetable', km: 'កាលវិភាគរបស់ខ្ញុំ' },
+  my_transcript: { en: 'My Transcript', km: 'ព្រឹត្តិប័ត្រពិន្ទុរបស់ខ្ញុំ' },
   subjects: { en: 'Subjects', km: 'មុខវិជ្ជា' },
   curriculum: { en: 'Curriculum', km: 'កម្មវិធីសិក្សា' },
   pos: { en: 'POS', km: 'ពាណិជ្ជកម្ម (POS)' },

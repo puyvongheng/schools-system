@@ -1,242 +1,16 @@
-<template>
-    <AuthenticatedLayout :header-title="$t('បូកពិន្ទុសរុបតាមជំនាញ (Major Summary)')">
-            <a-card :bordered="false" >
-                <!-- Header Section -->
-                <template #title>
-                    <a-space direction="vertical" size="small">
-                        <a-typography-title :level="2" >
-                            បូកពិន្ទុសរុបតាមជំនាញ
-                        </a-typography-title>
-                        <a-typography-text type="secondary">
-                            សេចក្តីសង្ខេបពិន្ទុសិស្ស និងការបូកសរុបលទ្ធផលសិក្សាតាមឆមាស
-                        </a-typography-text>
-                    </a-space>
-                </template>
-
-                <template #extra>
-                    <a-space>
-
-                        <a-button 
-                            type="primary" 
-                            size="small"
-                            
-                            :href="`/educational/scores/major-total/pdf?academic_year_id=${filters.academic_year_id || ''}&semester_id=${filters.semester_id || ''}&major_degree_level_id=${filters.major_degree_level_id || ''}&year_level=${filters.year_level || ''}&shift_id=${filters.shift_id || ''}&search=${filters.search || ''}`"
-                        >
-                            <template #icon><FilePdfOutlined /></template>
-                            ទាញយក PDF
-                        </a-button>
-
-                        
-                        <Link :href="route('educational.scores.major-total.yearly', {
-                            academic_year_id: filters.academic_year_id || '',
-                            major_degree_level_id: filters.major_degree_level_id || '',
-                            year_level: filters.year_level || '',
-                        })">
-                            <a-button type="default" size="small" >
-                                <template #icon><CalendarOutlined /></template>
-                                ពិន្ទុច្រៀងឆ្នាំ
-                            </a-button>
-                        </Link>
-                        <Link :href="route('educational.scores.dashboard')">
-                            <a-button type="default" size="small">
-                                <template #icon><DashboardOutlined /></template>
-                                មឺនុយមេ
-                            </a-button>
-                        </Link>
-                    </a-space>
-                </template>
-
-
-                <!-- Filter Card -->
-                    <a-form layout="vertical">
-                        <a-row :gutter="[16, 16]" align="bottom">
-                            <a-col :xs="24" :sm="8" :md="5" :lg="4">
-                                <a-form-item label="ឆ្នាំសិក្សា (Year)" class="mb-0">
-                                    <a-select v-model:value="filters.academic_year_id" class="w-full" @change="handleYearChange">
-                                        <a-select-option v-for="y in dropdowns.academicYears" :key="y.id" :value="y.id">{{ y.name }}</a-select-option>
-                                    </a-select>
-                                </a-form-item>
-                            </a-col>
-                            <a-col :xs="24" :sm="8" :md="5" :lg="4">
-                                <a-form-item label="ឆមាស (Semester)" class="mb-0">
-                                    <a-select v-model:value="filters.semester_id" class="w-full" placeholder="ជ្រើសឆមាស" @change="reload">
-                                        <a-select-option v-for="s in dropdowns.semesters" :key="s.id" :value="s.id">{{ s.name }}</a-select-option>
-                                    </a-select>
-                                </a-form-item>
-                            </a-col>
-                            <a-col :xs="24" :sm="8" :md="10">
-                                <a-form-item label="ជំនាញ (Major)" class="mb-0">
-                                    <a-select v-model:value="filters.major_degree_level_id" show-search class="w-full" @change="reload">
-                                        <a-select-option v-for="m in dropdowns.majors" :key="m.id" :value="m.id">{{ m.name }}</a-select-option>
-                                    </a-select>
-                                </a-form-item>
-                            </a-col>
-                        </a-row>
-                    </a-form>
-
-                <!-- Summary Strip -->
-                <div class="mb-3 mt-4 d-flex justify-content-between align-items-center">
-                    <div>
-                        <span style="font-family: 'Moul', sans-serif; color: #1890ff;">ឆ្នាំសិក្សា: </span>
-                        <span class="fw-bold">
-                             {{
-                                    dropdowns.academicYears.find(
-                                    y => y.id === filters.academic_year_id
-                                    )?.name || '............'
-                                }}
-                            
-                        </span>
-                        <a-divider type="vertical" />
-                        <span style="font-family: 'Moul', sans-serif; color: #1890ff;">ឆមាស: </span>
-                        <span class="fw-bold">
-                             {{
-                                    dropdowns.semesters.find(
-                                    y => y.id === filters.semester_id
-                                    )?.name || '............'
-                                }}
-                            
-                        </span>
-                        <a-divider type="vertical" />
-                        <span style="font-family: 'Moul', sans-serif; color: #1890ff;">ជំនាញ: </span>
-                        <span class="fw-bold">
-                             {{
-                                    dropdowns.majors.find(
-                                    y => y.id === filters.major_degree_level_id
-                                    )?.name || '............'
-                                }}
-                            
-                        </span>
-                    </div>
-                </div>
-
-                <!-- Main Table -->
-                <div v-if="!filters.academic_year_id || !filters.semester_id || !filters.major_degree_level_id" class="py-20 text-center">
-                    <a-empty description="សូមជ្រើសរើស ឆ្នាំសិក្សា ឆមាស និង ជំនាញ ដើម្បីបង្ហាញទិន្នន័យ" />
-                </div>
-
-                <a-table 
-                    v-else
-                    :dataSource="localData" 
-                    :columns="columns" 
-                    :loading="isLoading" 
-                    rowKey="enrollment_id" 
-                    bordered
-                    :pagination="false"
-                    size="small"
-                    :scroll="{ x: 'max-content', y: 'calc(100vh - 420px)' }"
-                >
-                    <template #headerCell="{ column }">
-                        <template v-if="column.isSubject">
-                            <Link :href="`/educational/scores?academic_year_id=${filters.academic_year_id}&semester_id=${filters.semester_id}&major_degree_level_id=${filters.major_degree_level_id}&subject_id=${column.subjectId}`" 
-                                  class="block py-1 group">
-                                <a-typography-text type="secondary" class="text-[10px] block uppercase mb-1">Subject</a-typography-text>
-                                <a-typography-text strong class="block leading-tight group-hover:text-blue-600 transition-colors">
-                                    {{ column.title }}
-                                </a-typography-text>
-                            </Link>
-                        </template>
-                        <template v-else>
-                            <span class="font-moul text-[11px]">{{ column.title }}</span>
-                        </template>
-                    </template>
-
-                    <template #bodyCell="{ column, record }">
-                        <!-- Student Identity -->
-                        <template v-if="column.dataIndex === 'name'">
-                            <Link :href="`/students/${record.student_id}`" class="text-blue-600 hover:text-blue-800 transition-colors">
-                                {{ record.name }}
-                            </Link>
-                        </template>
-
-                        <!-- Subject Score (read-only) -->
-                        <template v-else-if="column.isSubject">
-                            <span 
-                                class="text-center font-medium block"
-                                :class="record[`sub_${column.subjectId}`] >= 50 ? 'text-blue-700' : 'text-red-500'"
-                            >
-                                {{ record[`sub_${column.subjectId}`] ?? '-' }}
-                            </span>
-                        </template>
-
-                        <!-- Total -->
-                        <template v-else-if="column.dataIndex === 'total'">
-                            <span class="text-blue-700 font-black">{{ record.total }}</span>
-                        </template>
-
-                        <!-- AVG -->
-                        <template v-else-if="column.dataIndex === 'avg'">
-                            <a-tag :color="record.avg >= 50 ? 'blue' : 'red'" class="font-bold m-0 border-0 rounded-md">
-                                {{ record.avg }}
-                            </a-tag>
-                        </template>
-
-                        <!-- GPA -->
-                        <template v-else-if="column.dataIndex === 'gpa'">
-                            <a-tag :color="gpaColor(record.gpa)" class="font-bold m-0 rounded-md">
-                                {{ record.gpa?.toFixed ? record.gpa.toFixed(2) : record.gpa }}
-                            </a-tag>
-                        </template>
-
-                        <!-- Grade (ថ្នាក់) -->
-                        <template v-else-if="column.dataIndex === 'grade'">
-                            <a-badge 
-                                :count="record.grade" 
-                                :number-style="{ 
-                                    backgroundColor: gradeColor(record.grade), 
-                                    color: '#fff', 
-                                    fontWeight: 800, 
-                                    boxShadow: 'none',
-                                    fontSize: '13px',
-                                    padding: '0 8px'
-                                }" 
-                            />
-                        </template>
-
-                        <!-- Description (ការពិពណ៌នា) -->
-                        <template v-else-if="column.dataIndex === 'description'">
-                            <span class="font-moul text-[11px]" :class="record.is_passing ? 'text-green-700' : 'text-red-600'">
-                                {{ record.description }}
-                            </span>
-                        </template>
-
-                        <!-- Pass/Fail (ជាប់/ធ្លាក់) -->
-                        <template v-else-if="column.dataIndex === 'is_passing'">
-                            <a-tag 
-                                :color="record.is_passing ? 'success' : 'error'" 
-                                class="font-moul font-bold m-0 rounded-md"
-                            >
-                                {{ record.is_passing ? 'ជាប់' : 'ធ្លាក់' }}
-                            </a-tag>
-                        </template>
-
-                        <!-- Rank -->
-                        <template v-else-if="column.dataIndex === 'rank'">
-                            <a-badge :count="record.rank" :number-style="{ backgroundColor: record.rank <= 3 ? '#fbbf24' : '#f3f4f6', color: record.rank <= 3 ? '#78350f' : '#374151', fontWeight: 800, boxShadow: 'none' }" />
-                        </template>
-
-                        <!-- Certificate -->
-                        <template v-else-if="column.dataIndex === 'actions'">
-                            <a-button type="link" size="small" @click="downloadCertificate(record)">
-                                <template #icon><EyeOutlined /></template>
-                                មើលប័ណ្ណ
-                            </a-button>
-                        </template>
-                    </template>
-                </a-table>
-            </a-card>
-    </AuthenticatedLayout>
-</template>
-
 <script setup>
-import { ref, watch, computed } from 'vue'
+import { ref, reactive, computed, watch, h } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { router, Link } from '@inertiajs/vue3'
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
-import { 
-    FilePdfOutlined, DashboardOutlined, EyeOutlined, CalendarOutlined
-} from '@ant-design/icons-vue'
 import { theme } from 'ant-design-vue'
-import { isDarkMode } from '@/theme/store/theme'
+import {
+    ReloadOutlined,
+    SearchOutlined,
+} from '@ant-design/icons-vue'
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import PdfExporter from '@/Pages/components/PdfExporter.vue'
 
+const { t } = useI18n()
 const { useToken } = theme
 const { token } = useToken()
 
@@ -247,96 +21,289 @@ const props = defineProps({
     filters: Object,
 })
 
-const filters = ref({
-    academic_year_id: props.filters.academic_year_id ? Number(props.filters.academic_year_id) : (props.dropdowns.academicYears[0]?.id || null),
+const localStudents = ref([...props.data])
+const isLoading = ref(false)
+
+const sortState = reactive({
+    columnKey: 'total',
+    order: 'descend',
+})
+
+watch(() => props.data, v => {
+    localStudents.value = [...v]
+    applyLocalSort()
+})
+
+const filters = reactive({
+    academic_year_id: props.filters.academic_year_id ? Number(props.filters.academic_year_id) : props.dropdowns.academicYears[0]?.id,
     semester_id: props.filters.semester_id ? Number(props.filters.semester_id) : null,
     major_degree_level_id: props.filters.major_degree_level_id ? Number(props.filters.major_degree_level_id) : null,
+    generation_id: props.filters.generation_id ? Number(props.filters.generation_id) : null,
     year_level: props.filters.year_level !== undefined ? String(props.filters.year_level) : '',
     shift_id: props.filters.shift_id ? Number(props.filters.shift_id) : null,
     search: props.filters.search ?? '',
 })
 
-const localData = ref([...props.data])
-const isLoading = ref(false)
-
-watch(() => props.data, v => {
-    localData.value = [...v]
+const isFilterComplete = computed(() => {
+    return filters.academic_year_id &&
+           filters.semester_id &&
+           filters.generation_id &&
+           filters.major_degree_level_id &&
+           filters.shift_id &&
+           filters.year_level
 })
 
-/* ─── Grade helpers ─────────────────────────────── */
-const gpaColor = (gpa) => {
-    if (gpa >= 3.5) return 'green'
-    if (gpa >= 3.0) return 'cyan'
-    if (gpa >= 2.5) return 'blue'
-    if (gpa >= 2.0) return 'geekblue'
-    if (gpa >= 1.5) return 'orange'
-    if (gpa >= 1.0) return 'volcano'
-    return 'red'
+// ── Search Highlighting ───────────────────────────
+const highlightSearch = (text) => {
+    if (!filters.search) return text
+    const search = filters.search.toString().toLowerCase()
+    const content = text.toString()
+    const parts = content.split(new RegExp(`(${search})`, 'gi'))
+    return parts.map((part, i) =>
+        part.toLowerCase() === search
+            ? h('mark', { key: i, style: { backgroundColor: '#ffc069', padding: '0' } }, part)
+            : part
+    )
 }
 
-const gradeColor = (grade) => {
-    const map = {
-        'A':  '#16a34a',
-        'B+': '#0891b2',
-        'B':  '#2563eb',
-        'C+': '#7c3aed',
-        'C':  '#9333ea',
-        'D':  '#ea580c',
-        'E':  '#dc2626',
-        'F':  '#991b1b',
-    }
-    return map[grade] ?? '#6b7280'
-}
-
-/* ─── Columns ───────────────────────────────────── */
+// ── Columns ───────────────────────────────────────
 const columns = computed(() => {
     const cols = [
-        { title: 'ល.រ', dataIndex: 'rank', align: 'center', width: 60, fixed: 'left' },
-        { title: 'សិស្ស', dataIndex: 'name', fixed: 'left', width: 220 },
+        { title: '#', key: 'rowNo', width: 50, align: 'center', fixed: 'left' },
+        { title: t('avatar'), key: 'avatar', width: 60, align: 'center', fixed: 'left' },
+        {
+            title: t('code'),
+            dataIndex: 'code',
+            key: 'code',
+            width: 100,
+            fixed: 'left',
+            sorter: true,
+            customFilterDropdown: true
+        },
+        {
+            title: t('student_name'),
+            key: 'name',
+            width: 200,
+            fixed: 'left',
+            sorter: true,
+            customFilterDropdown: true
+        },
     ]
 
-    props.subjects.forEach((sub, idx) => {
+    // Dynamic Subject Columns
+    props.subjects.forEach(sub => {
         cols.push({
             title: sub.name,
-            isSubject: true,
-            subjectId: sub.id,
-            subjectColIndex: idx,
+            key: `sub_${sub.id}`,
+            dataIndex: `sub_${sub.id}`,
+            width: 110,
             align: 'center',
-            width: 120,
+            sorter: true,
         })
     })
 
-    cols.push({ title: 'សរុប',        dataIndex: 'total',       align: 'center', width: 85,  fixed: 'right' })
-    cols.push({ title: 'មធ្យម (AVG)',  dataIndex: 'avg',         align: 'center', width: 90,  fixed: 'right' })
-    cols.push({ title: 'GPA',          dataIndex: 'gpa',         align: 'center', width: 75,  fixed: 'right' })
-    cols.push({ title: 'ថ្នាក់',       dataIndex: 'grade',       align: 'center', width: 70,  fixed: 'right' })
-    cols.push({ title: 'ការពិពណ៌នា',  dataIndex: 'description', align: 'center', width: 110, fixed: 'right' })
-    cols.push({ title: 'ជាប់/ធ្លាក់', dataIndex: 'is_passing',  align: 'center', width: 100, fixed: 'right' })
-    cols.push({ title: 'ប័ណ្ណសរសើរ',  dataIndex: 'actions',     align: 'center', width: 110, fixed: 'right' })
+    cols.push(
+        { title: t('total'), key: 'total', dataIndex: 'total', width: 90, align: 'center', sorter: true, fixed: 'right' },
+        { title: t('average'), key: 'avg', dataIndex: 'avg', width: 80, align: 'center', sorter: true, fixed: 'right' },
+        { title: t('grade'), key: 'grade', dataIndex: 'grade', width: 70, align: 'center', sorter: true, fixed: 'right' },
+        { title: t('rank'), key: 'rank', dataIndex: 'rank', width: 70, align: 'center', sorter: true, fixed: 'right' },
+    )
 
     return cols
 })
 
-/* ─── Actions ───────────────────────────────────── */
-const downloadCertificate = (record) => {
-    const url = route('educational.scores.certificate.pdf', {
-        enrollment_id: record.enrollment_id,
-        semester_id: filters.value.semester_id,
-        rank: record.rank
+const handleTableChange = (pagination, tableFilters, sorter) => {
+    sortState.columnKey = sorter.columnKey
+    sortState.order = sorter.order
+    applyLocalSort()
+}
+
+const applyLocalSort = () => {
+    if (!sortState.columnKey || !sortState.order) return
+    const key = sortState.columnKey
+    const isAsc = sortState.order === 'ascend'
+
+    localStudents.value.sort((a, b) => {
+        let vA = a[key], vB = b[key]
+        if (key === 'name') { vA = a.khmer_name; vB = b.khmer_name }
+        if (vA < vB) return isAsc ? -1 : 1
+        if (vA > vB) return isAsc ? 1 : -1
+        return 0
     })
-    window.open(url, '_blank')
 }
 
 const reload = () => {
     isLoading.value = true
-    router.get(route('educational.scores.major-total.index'), filters.value, {
+    router.get(route('educational.scores.major-total.index'), filters, {
         preserveState: true,
+        preserveScroll: true,
         onFinish: () => (isLoading.value = false),
     })
 }
 
-const handleYearChange = () => {
-    filters.value.semester_id = null
-    reload()
+const exportPdfUrl = computed(() => {
+    const params = new URLSearchParams()
+    Object.keys(filters).forEach(k => { if (filters[k]) params.append(k, filters[k]) })
+    return `/educational/scores/major-total/pdf?${params.toString()}`
+})
+
+const getGradeColor = (grade) => {
+    if (grade === 'A') return '#22c55e'
+    if (grade === 'B') return '#3b82f6'
+    if (grade === 'C') return '#eab308'
+    if (grade === 'D') return '#f97316'
+    return '#ef4444'
 }
 </script>
+
+<template>
+    <AuthenticatedLayout :header-title="t('major_total_score')">
+        <a-page-header
+            :title="t('major_total_score')"
+            style="padding: 0 0 16px 0"
+        >
+            <template #extra>
+                <a-space wrap>
+                    <Link :href="route('educational.scores.index', filters)">
+                        <a-button><TableOutlined /> {{ t('grading_table') }}</a-button>
+                    </Link>
+                    <Link :href="route('educational.scores.major-total.yearly', filters)">
+                        <a-button type="dashed">{{ t('annual_summary') }}</a-button>
+                    </Link>
+                    <PdfExporter :pdfUrl="exportPdfUrl" :disabled="!isFilterComplete">
+                        <template #button-label><span>{{ t('export_pdf') }}</span></template>
+                    </PdfExporter>
+                </a-space>
+            </template>
+        </a-page-header>
+
+        <!-- ── Filter Bar ── -->
+        <a-card size="small" class="mb-4">
+            <a-form layout="vertical">
+                <a-row :gutter="[12, 0]">
+                    <a-col :xs="24" :sm="12" :md="4">
+                        <a-form-item :label="t('academic_year')">
+                            <a-select v-model:value="filters.academic_year_id" class="w-full" @change="filters.semester_id = null; reload()">
+                                <a-select-option v-for="y in dropdowns.academicYears" :key="y.id" :value="y.id">{{ y.name }}</a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+                    
+                    <a-col :xs="24" :sm="12" :md="3">
+                        <a-form-item :label="t('semester')">
+                            <a-select v-model:value="filters.semester_id" allow-clear class="w-full" @change="reload">
+                                <a-select-option v-for="s in dropdowns.semesters" :key="s.id" :value="s.id">{{ s.name }}</a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+
+                    <a-col :xs="24" :sm="12" :md="3">
+                        <a-form-item :label="t('generation')">
+                            <a-select v-model:value="filters.generation_id" allow-clear class="w-full" @change="reload">
+                                <a-select-option v-for="g in dropdowns.generations" :key="g.id" :value="g.id">{{ g.name }}</a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+
+                    <a-col :xs="24" :md="5">
+                        <a-form-item :label="t('major')">
+                            <a-select v-model:value="filters.major_degree_level_id" show-search allow-clear class="w-full" @change="reload">
+                                <a-select-option v-for="m in dropdowns.majors" :key="m.id" :value="m.id">{{ m.name }}</a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+
+                    <a-col :xs="12" :md="2">
+                        <a-form-item :label="t('shift')">
+                            <a-select v-model:value="filters.shift_id" allow-clear class="w-full" @change="reload">
+                                <a-select-option v-for="sh in dropdowns.shifts" :key="sh.id" :value="sh.id">{{ sh.name }}</a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+
+                    <a-col :xs="12" :md="2">
+                        <a-form-item :label="t('year_level')">
+                            <a-select v-model:value="filters.year_level" allow-clear class="w-full" @change="reload">
+                                <a-select-option v-for="n in 4" :key="n" :value="String(n)">{{ n }}</a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+
+                </a-row>
+            </a-form>
+        </a-card>
+
+            <div v-if="!isFilterComplete" class="p-20 text-center">
+                <a-empty :description="t('msg_please_select_all_filters')" />
+            </div>
+            <a-table
+                v-else
+                :columns="columns"
+                :data-source="localStudents"
+                :loading="isLoading"
+                :pagination="false"
+                row-key="student_id"
+                size="small"
+                bordered
+                :scroll="{ x: 'max-content' }"
+                @change="handleTableChange"
+            >
+                <template #customFilterDropdown="{ setSelectedKeys, selectedKeys, confirm, clearFilters }">
+                    <div class="p-2 flex flex-col gap-2 shadow-lg bg-white rounded-md border border-gray-100">
+                        <a-input
+                            :value="selectedKeys[0]"
+                            class="w-40"
+                            @change="e => setSelectedKeys(e.target.value ? [e.target.value] : [])"
+                            @pressEnter="filters.search = selectedKeys[0]; reload(); confirm()"
+                        />
+                        <div class="flex justify-between">
+                            <a-button type="primary" size="small" @click="filters.search = selectedKeys[0]; reload(); confirm()">{{ t('ok') }}</a-button>
+                            <a-button size="small" @click="filters.search = ''; reload(); clearFilters(); confirm()">{{ t('reset') }}</a-button>
+                        </div>
+                    </div>
+                </template>
+
+                <template #bodyCell="{ column, record, index }">
+                    <template v-if="column.key === 'rowNo'">
+                        <span class="text-xs text-gray-400">{{ index + 1 }}</span>
+                    </template>
+                    <template v-if="column.key === 'avatar'">
+                        <a-avatar :size="32" :src="record.avatar ? `/storage/${record.avatar}` : null" class="border border-gray-100 shadow-sm">
+                            {{ record.khmer_name?.charAt(0) }}
+                        </a-avatar>
+                    </template>
+                    <template v-if="column.key === 'code'">
+                        <a-typography-text code class="text-xs">{{ record.code }}</a-typography-text>
+                    </template>
+                    <template v-if="column.key === 'name'">
+                        <div class="flex flex-col leading-tight">
+                            <small class="text-gray-400 uppercase text-[10px]">{{ record.latin_name }}</small>
+                            <span class="font-bold text-sm">{{ highlightSearch(record.khmer_name) }}</span>
+                        </div>
+                    </template>
+                    
+                    <template v-if="column.key === 'grade'">
+                        <a-tag :color="getGradeColor(record.grade)" class="m-0 font-bold border-none px-3" :style="{ color: 'white' }">
+                            {{ record.grade }}
+                        </a-tag>
+                    </template>
+
+                    <template v-if="column.key === 'rank'">
+                        <a-tag :color="record.rank <= 3 ? 'gold' : 'blue'" class="m-0 font-black">
+                            #{{ record.rank }}
+                        </a-tag>
+                    </template>
+
+                    <template v-if="column.key === 'total'">
+                        <span class="font-bold text-blue-600">{{ record.total }}</span>
+                    </template>
+
+                    <template v-if="column.key.startsWith('sub_')">
+                        <span :class="record[column.key] < 50 ? 'text-red-500 font-bold' : 'text-gray-700'">
+                            {{ record[column.key] }}
+                        </span>
+                    </template>
+                </template>
+            </a-table>
+    </AuthenticatedLayout>
+</template>

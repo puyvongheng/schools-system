@@ -23,9 +23,9 @@ class Notification extends Model
     ];
 
     protected $casts = [
-        'tags'       => 'array',
-        'meta'       => 'array',
-        'actions'    => 'array',
+        'tags' => 'array',
+        'meta' => 'array',
+        'actions' => 'array',
         'expires_at' => 'datetime',
     ];
 

@@ -6,7 +6,9 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\User;
 use App\Models\Educational\Teacher\Teacher;
-use App\Models\Educational\{Subject,Semester,StudentEnrollment};
+use App\Models\Educational\Structure\Subject;
+use App\Models\Educational\Calendar\Semester;
+use App\Models\Educational\Student\StudentEnrollment;
 
 class Score extends Model
 {
@@ -38,7 +40,7 @@ class Score extends Model
         return $this->belongsTo(StudentEnrollment::class);
     }
 
- 
+
     public function semester()
     {
         return $this->belongsTo(Semester::class);

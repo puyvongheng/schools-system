@@ -26,9 +26,9 @@
 
             <!-- Center: Logo (Desktop) -->
             <div v-if="!isMobile" class="center-section">
-            <img src="/assets/images/logo/ប្រព័ន្ធគ្រប់គ្រងសាលា.png"
+            <!-- <img src="/assets/images/logo/ប្រព័ន្ធគ្រប់គ្រងសាលា.png"
             alt="Logo"
-            class="header-logo" />
+            class="header-logo" /> -->
                     </div>
 
             <!-- Right side: Actions -->

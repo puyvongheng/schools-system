@@ -1,6 +1,8 @@
 <script setup>
 import { computed, ref, onMounted } from 'vue'
-import { Link } from '@inertiajs/vue3'
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
+import { Link, router } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import { theme } from 'ant-design-vue'
 import {
@@ -20,8 +22,23 @@ const { useToken } = theme
 const { token } = useToken()
 
 const props = defineProps({
-    data: Object
+    data: Object,
+    options: Object,
+    filters: Object
 })
+
+const selectedYear = ref(props.filters.academic_year_id)
+const selectedSemester = ref(props.filters.semester_id)
+
+const handleFilterChange = () => {
+    router.get(route('dashboard.teachers'), {
+        academic_year_id: selectedYear.value,
+        semester_id: selectedSemester.value
+    }, {
+        preserveState: true,
+        preserveScroll: true
+    })
+}
 
 const teacher = computed(() => props.data.teacher)
 const schedules = computed(() => props.data.schedules || [])
@@ -37,15 +54,13 @@ const showDetail = (item) => {
 }
 
 const formatDate = (date) => {
-    if (!date) return 'មិនទាន់កំណត់'
+    if (!date) return t('not_set')
     return dayjs(date).format('DD MMM YYYY')
 }
 
 const translateDay = (dayEn) => {
-    const dayMap = {
-        'Mon': 'ចន្ទ', 'Tue': 'អង្គារ', 'Wed': 'ពុធ', 'Thu': 'ព្រហស្បតិ៍', 'Fri': 'សុក្រ', 'Sat': 'សៅរ៍', 'Sun': 'អាទិត្យ'
-    }
-    return dayMap[dayEn] || dayEn
+    const lowerDay = dayEn.toLowerCase();
+    return t(lowerDay);
 }
 
 const todayStr = dayjs().format('ddd')
@@ -115,43 +130,64 @@ const hoveredIndex = ref(null)
 
 <template>
     <AuthenticatedLayout>
-        <div class="premium-dashboard" >
      
 
 
-            <a-row :gutter="[24, 24]" class="relative-content">
+            <a-row :gutter="[10]">
                 <!-- Welcome Section -->
                 <a-col :span="24" >
-                    <a-card :bordered="false" class="welcome-glass-card">
+                    <a-card :bordered="true" class="welcome-glass-card mb-2">
                         <div class="welcome-gradient-overlay"></div>
-                        <a-flex align="center" gap="large" class="welcome-content">
-                            <div class="avatar-wrapper">
-                                <a-avatar :size="90" :src="teacher?.user_information?.avatar ? `/storage/${teacher.user_information.avatar}` : null" class="premium-avatar">
-                                    <template #icon><UserOutlined /></template>
-                                </a-avatar>
-                                <div class="avatar-status-dot"></div>
-                            </div>
-                            <div class="welcome-text">
-                                <h1 class="m-0 greeting" :style="{ color: '#fff' }">
-                                    សួស្តី, លោក/លោកស្រី {{ teacher?.user_information?.full_name }}
-                                </h1>
-                                <p class="m-0 subtitle">សូមស្វាគមន៍មកកាន់ប្រព័ន្ធគ្រប់គ្រងការសិក្សា NMU</p>
-                                <div class="badge-group mt-3">
-                                    <div class="glass-badge">
-                                        <BookOutlined /> {{ teacher?.position || 'គ្រូបង្រៀន' }}
-                                    </div>
-                                    <div class="glass-badge">
-                                        <UserOutlined /> ID: {{ teacher?.code }}
-                                    </div>
-                                    <div v-if="currentAcademicYear" class="glass-badge badge-year">
-                                        <CalendarOutlined /> {{ currentAcademicYear.name }}
-                                    </div>
-                                    <div v-if="currentAcademicYear?.semester" class="glass-badge badge-semester">
-                                        <FileTextOutlined /> {{ currentAcademicYear.semester.name }}
+                        <div class="welcome-content">
+                            <div class="welcome-inner-layout">
+                                <div class="avatar-wrapper">
+                                    <a-avatar :size="80" :src="teacher?.user_information?.avatar ? `/storage/${teacher.user_information.avatar}` : null" class="premium-avatar">
+                                        <template #icon><UserOutlined /></template>
+                                    </a-avatar>
+                                    <div class="avatar-status-dot"></div>
+                                </div>
+                                <div class="welcome-text-group">
+                                    <h1 class="greeting" :style="{ color: '#fff' }">
+                                        {{ $t('hello') }} {{ teacher?.user_information?.full_name }}
+                                    </h1>
+                                    <p class="subtitle">{{ $t('welcome_to_nmu_lms') }}</p>
+                                    <div class="badge-row mt-3">
+                                        <div class="glass-badge">
+                                            <BookOutlined /> {{ teacher?.position || $t('teacher') }}
+                                        </div>
+                                        <div class="glass-badge">
+                                            <UserOutlined /> {{ $t('id') }}: {{ teacher?.code }}
+                                        </div>
+                                        <div v-if="currentAcademicYear" class="glass-badge badge-year p-0">
+                                            <a-select 
+                                                v-model:value="selectedYear" 
+                                                class="badge-select" 
+                                                :bordered="false"
+                                                @change="() => { selectedSemester = null; handleFilterChange(); }"
+                                            >
+                                                <template #prefix><CalendarOutlined class="mr-1" /></template>
+                                                <a-select-option v-for="y in options.academicYears" :key="y.id" :value="y.id">
+                                                    {{ y.name }}
+                                                </a-select-option>
+                                            </a-select>
+                                        </div>
+                                        <div v-if="currentAcademicYear?.semester" class="glass-badge badge-semester p-0">
+                                            <a-select 
+                                                v-model:value="selectedSemester" 
+                                                class="badge-select" 
+                                                :bordered="false"
+                                                @change="handleFilterChange"
+                                            >
+                                                <template #prefix><FileTextOutlined class="mr-1" /></template>
+                                                <a-select-option v-for="s in options.semesters" :key="s.id" :value="s.id">
+                                                    {{ s.name }}
+                                                </a-select-option>
+                                            </a-select>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
-                        </a-flex>
+                        </div>
                     </a-card>
                 </a-col>
 
@@ -161,17 +197,24 @@ const hoveredIndex = ref(null)
                     <a-card :bordered="false" class="glass-card full-height">
                         <template #title>
                             <span class="card-title" :style="{ color: token.colorTextHeading }">
-                                <CalendarOutlined class="mr-2" /> កាលវិភាគបង្រៀន
+                                <CalendarOutlined class="mr-2" /> {{ $t('teaching_schedule') }}
                             </span>
                         </template>
                         <template #extra>
-                            <a-tag :color="token.colorPrimary" class="today-tag">
-                                ថ្ងៃបច្ចុប្បន្ន: {{ translateDay(todayStr) }}
-                            </a-tag>
+                            <a-space>
+                                <a-tag :color="token.colorPrimary" class="today-tag">
+                                    {{ $t('current_day') }} {{ translateDay(todayStr) }}
+                                </a-tag>
+                                <Link href="/myTimetables_teachers">
+                                    <a-button type="primary" size="small" shape="round">
+                                        <CalendarOutlined /> {{ $t('my_timetable') }}
+                                    </a-button>
+                                </Link>
+                            </a-space>
                         </template>
 
                         <div class="schedule-container">
-                            <a-empty v-if="schedules.length === 0" description="មិនមានកាលវិភាគបង្រៀនទេ" />
+                            <a-empty v-if="schedules.length === 0" :description="$t('no_teaching_schedule')" />
                             <div v-else class="schedule-list">
                                 <div v-for="(item, index) in schedules" :key="index" 
                                      class="schedule-item-card"
@@ -199,24 +242,21 @@ const hoveredIndex = ref(null)
                                         </div>
                                     </div>
 
-                                    <!-- Hover Quick-Link Overlay -->
-                                    <transition name="fade-slide">
-                                        <div v-if="hoveredIndex === index" class="hover-overlay">
-                                            <a :href="getScoresUrl(item)" class="quick-link-btn btn-scores">
-                                                <FileTextOutlined /> បឹញចូលភិន្ត
-ុ
-                                            </a>
-                                            <a :href="getAttendanceUrl(item)" class="quick-link-btn btn-attendance">
-                                                <CalendarOutlined /> អវត្តមាន
-                                            </a>
-                                            <a :href="getStudentsUrl(item)" class="quick-link-btn btn-students">
-                                                <UserOutlined /> ក្មើនសិស្សោ
-                                            </a>
-                                            <a :href="getTimetablePdfUrl(item)" target="_blank" class="quick-link-btn btn-pdf">
-                                                <FilePdfOutlined /> កាលវិភាគ PDF
-                                            </a>
-                                        </div>
-                                    </transition>
+                                    <!-- Hover/Mobile Link Overlay -->
+                                    <div class="actions-container" :class="{ 'is-visible': hoveredIndex === index }">
+                                        <a :href="getScoresUrl(item)" class="quick-link-btn btn-scores">
+                                            <FileTextOutlined /> {{ $t('input_scores_action') }}
+                                        </a>
+                                        <a :href="getAttendanceUrl(item)" class="quick-link-btn btn-attendance">
+                                            <CalendarOutlined /> {{ $t('attendance') }}
+                                        </a>
+                                        <a :href="getStudentsUrl(item)" class="quick-link-btn btn-students">
+                                            <UserOutlined /> {{ $t('student_list') }}
+                                        </a>
+                                        <a :href="getTimetablePdfUrl(item)" target="_blank" class="quick-link-btn btn-pdf">
+                                            <FilePdfOutlined /> {{ $t('timetable_pdf') }}
+                                        </a>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -229,14 +269,14 @@ const hoveredIndex = ref(null)
                         <!-- Quick Links -->
                         <a-card :bordered="false" class="glass-card">
                             <template #title>
-                                <span class="card-title" :style="{ color: token.colorTextHeading }">តំណភ្ជាប់រហ័ស</span>
+                                <span class="card-title" :style="{ color: token.colorTextHeading }">{{ $t('quick_links') }}</span>
                             </template>
                             <a-row :gutter="[12, 12]">
                                 <a-col :span="12">
                                     <Link href="/educational/attendance">
                                         <div class="premium-link-box link-blue">
                                             <div class="link-icon"><CalendarOutlined /></div>
-                                            <span>អវត្តមាន</span>
+                                            <span>{{ $t('attendance') }}</span>
                                         </div>
                                     </Link>
                                 </a-col>
@@ -244,7 +284,7 @@ const hoveredIndex = ref(null)
                                     <Link href="/educational/scores">
                                         <div class="premium-link-box link-green">
                                             <div class="link-icon"><FileTextOutlined /></div>
-                                            <span>បញ្ចូលពិន្ទុ</span>
+                                            <span>{{ $t('input_scores_action') }}</span>
                                         </div>
                                     </Link>
                                 </a-col>
@@ -255,7 +295,7 @@ const hoveredIndex = ref(null)
                         <a-card :bordered="false" class="glass-card">
                             <template #title>
                                 <span class="card-title" :style="{ color: token.colorTextHeading }">
-                                    <BellOutlined class="mr-2" /> សេចក្តីជូនដំណឹង
+                                    <BellOutlined class="mr-2" /> {{ $t('notifications') }}
                                 </span>
                             </template>
                             <a-empty v-if="announcements.length === 0" />
@@ -284,10 +324,10 @@ const hoveredIndex = ref(null)
                     <div class="modal-content-area">
                         <div class="modal-header">
                             <a-tag :color="selectedAnnouncement.type === 'global' ? 'blue' : 'orange'" class="mb-2">
-                                {{ selectedAnnouncement.type === 'global' ? 'ដំណឹងទូទៅ' : 'ដំណឹងផ្ទៃក្នុង' }}
+                                {{ selectedAnnouncement.type === 'global' ? $t('general_news') : $t('internal_news') }}
                             </a-tag>
                             <h2 class="modal-title" :style="{ color: token.colorTextHeading }">{{ selectedAnnouncement.title }}</h2>
-                            <p class="modal-date"><ClockCircleOutlined /> ចេញផ្សាយ: {{ formatDate(selectedAnnouncement.publish_date) }}</p>
+                            <p class="modal-date"><ClockCircleOutlined /> {{ $t('published_at') }} {{ formatDate(selectedAnnouncement.publish_date) }}</p>
                         </div>
                         <a-divider />
                         <div class="modal-text" :style="{ color: token.colorTextSecondary }">
@@ -296,17 +336,11 @@ const hoveredIndex = ref(null)
                     </div>
                 </div>
             </a-modal>
-        </div>
     </AuthenticatedLayout>
 </template>
 
 <style scoped>
-.premium-dashboard {
-    min-height: calc(100vh - 64px);
-    padding: 30px;
-    position: relative;
-    overflow: hidden;
-}
+
 
 /* Background Decorations */
 .glow-orb {
@@ -420,6 +454,22 @@ const hoveredIndex = ref(null)
 .badge-year     { background: rgba(24, 144, 255, 0.35); border-color: rgba(24, 144, 255, 0.6); }
 .badge-semester { background: rgba(82, 196, 26, 0.30);  border-color: rgba(82, 196, 26, 0.5);  }
 
+.badge-select {
+    color: #fff !important;
+    min-width: 120px;
+}
+
+:deep(.badge-select .ant-select-selection-item),
+:deep(.badge-select .ant-select-arrow) {
+    color: #fff !important;
+}
+
+:deep(.badge-select .ant-select-selection-placeholder) {
+    color: rgba(255, 255, 255, 0.7) !important;
+}
+
+.p-0 { padding: 0 !important; }
+
 
 /* Schedule Items */
 .schedule-item-card {
@@ -432,19 +482,40 @@ const hoveredIndex = ref(null)
     overflow: hidden;
 }
 
-/* Hover Overlay */
-.hover-overlay {
+/* Actions Wrapper (Desktop Hover / Mobile Static) */
+.actions-container {
     position: absolute;
     inset: 0;
-    border-radius: 16px;
-    background: rgba(0, 21, 41, 0.222);
-    backdrop-filter: blur(6px);
+    background: rgba(15, 23, 42, 0.7);
+    backdrop-filter: blur(8px);
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 10px;
     padding: 16px;
     z-index: 10;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    transform: scale(0.95);
+}
+
+.actions-container.is-visible {
+    opacity: 1;
+    pointer-events: auto;
+    transform: scale(1);
+}
+
+.welcome-inner-layout {
+    display: flex;
+    align-items: center;
+    gap: 32px;
+}
+
+.badge-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
 }
 
 .quick-link-btn {
@@ -597,9 +668,41 @@ const hoveredIndex = ref(null)
     white-space: pre-wrap;
 }
 
+@media (max-width: 992px) {
+    .premium-dashboard { padding: 20px; }
+    .welcome-inner-layout { flex-direction: column; text-align: center; gap: 24px; }
+    .badge-row { justify-content: center; }
+    .greeting { font-size: 1.8rem; }
+}
+
 @media (max-width: 768px) {
-    .premium-dashboard { padding: 15px; }
+    .premium-dashboard { padding: 12px; }
+    .welcome-content { padding: 10px; }
     .greeting { font-size: 1.5rem; }
-    .detail-row { gap: 10px; }
+    .actions-container {
+        position: static;
+        background: transparent;
+        backdrop-filter: none;
+        padding-top: 15px;
+        margin-top: 15px;
+        border-top: 1px solid v-bind('token.colorBorderSecondary');
+        flex-wrap: wrap;
+        opacity: 1;
+        transform: none;
+        display: flex !important;
+        justify-content: flex-start;
+    }
+    .quick-link-btn { flex: 1; justify-content: center; min-width: 140px; }
+    .detail-row { gap: 10px; flex-direction: column; }
+    .badge-row { 
+        display: flex;
+        overflow-x: auto;
+        justify-content: flex-start;
+        padding-bottom: 8px;
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+    }
+    .badge-row::-webkit-scrollbar { display: none; }
+    .glass-badge { white-space: nowrap; flex-shrink: 0; }
 }
 </style>

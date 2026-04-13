@@ -25,12 +25,9 @@ function handleClick() {
 </script>
 
 <template>
-    <Space>
-        <Button :type="type" :size="size" @click="handleClick">
-           <template #icon>
-                <EyeOutlined />
-            </template>
-            <!-- 👁️{{ text || t('buttons.view') }} -->
-        </Button>
-    </Space>
+    <Button :type="type" :size="size" @click="handleClick" style="background: linear-gradient(135deg, #1890ff, #40a9ff); border: none; color: white; display: inline-flex; align-items: center; justify-content: center">
+        <template #icon>
+            <EyeOutlined />
+        </template>
+    </Button>
 </template>

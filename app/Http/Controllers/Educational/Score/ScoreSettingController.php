@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Educational\Score;
 
 use App\Http\Controllers\Controller;
-use App\Models\Educational\AcademicYear;
+use App\Models\Educational\Calendar\AcademicYear;
 use App\Models\Educational\Score\ScoreAcademicRule;
 use App\Models\Educational\Score\ScoreGradeSetting;
 use Illuminate\Http\Request;
@@ -12,15 +12,53 @@ use Inertia\Inertia;
 class ScoreSettingController extends Controller
 {
     // ──────────────────────────── INDEX ────────────────────────────
-    public function index()
+    public function academicRuleIndex()
     {
-        return Inertia::render('Educational/Score/ScoreSetting/Index', [
-            'rules'         => ScoreAcademicRule::latest()->get(),
+        $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'academic_rule')
+            ->with('causer')
+            ->latest()
+            ->take(20)
+            ->get()
+            ->map(fn($a) => [
+                'id'          => $a->id,
+                'description' => $a->description,
+                'event'       => $a->event,
+                'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
+                'subject_id'  => $a->subject_id,
+                'properties'  => $a->properties,
+                'created_at'  => $a->created_at?->format('d/m/Y H:i'),
+            ]);
+
+        return Inertia::render('Educational/Score/ScoreSetting/AcademicRule', [
+            'rules' => ScoreAcademicRule::latest()->get(),
+            'activities' => $activities,
+        ]);
+    }
+
+    public function gradeSettingIndex()
+    {
+        $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'grade_setting')
+            ->with('causer')
+            ->latest()
+            ->take(20)
+            ->get()
+            ->map(fn($a) => [
+                'id'          => $a->id,
+                'description' => $a->description,
+                'event'       => $a->event,
+                'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
+                'subject_id'  => $a->subject_id,
+                'properties'  => $a->properties,
+                'created_at'  => $a->created_at?->format('d/m/Y H:i'),
+            ]);
+
+        return Inertia::render('Educational/Score/ScoreSetting/GradeSetting', [
             'gradeSettings' => ScoreGradeSetting::with('academicYear')
                                 ->orderBy('academic_year_id', 'desc')
                                 ->orderByDesc('min_score')
                                 ->get(),
             'academicYears' => AcademicYear::orderByDesc('generations')->get(),
+            'activities' => $activities,
         ]);
     }
 
@@ -119,6 +157,13 @@ class ScoreSettingController extends Controller
                 ScoreGradeSetting::create(array_merge($g, ['academic_year_id' => $yearId]));
                 $created++;
             }
+        }
+
+        if ($created > 0) {
+            activity('grade_setting')
+                ->causedBy(auth()->user())
+                ->withProperties(['count' => $created, 'academic_year_id' => $yearId])
+                ->log("Seed default grades for academic year ID: {$yearId} (Created {$created} grades).");
         }
 
         return back()->with('success', "បានបង្កើត {$created} ថ្នាក់ (skip ស្ទួន)");

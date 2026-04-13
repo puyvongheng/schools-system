@@ -1,6 +1,8 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { Link } from '@inertiajs/vue3'
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
+import { router, Link } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import { theme } from 'ant-design-vue'
 import {
@@ -16,19 +18,35 @@ import {
     CheckCircleOutlined,
     TrophyOutlined,
     BankOutlined,
-    SolutionOutlined
+    SolutionOutlined,
+    CalendarOutlined,
+    FilterOutlined
 } from '@ant-design/icons-vue'
+import VueApexCharts from 'vue3-apexcharts'
 import dayjs from 'dayjs'
 
 const { useToken } = theme
 const { token } = useToken()
 
 const props = defineProps({
-    data: {
-        type: Object,
-        default: () => ({})
-    }
-})
+    data: Object,
+    options: Object,
+    filters: Object
+});
+
+const selectedPeriodKey = ref(`${props.filters.academic_year_id}-${props.filters.semester_id}-${props.filters.year_level}`);
+
+const handlePeriodChange = (val) => {
+    const [ayId, semId, yl] = val.split('-');
+    router.get(route('dashboard.students'), {
+        academic_year_id: ayId,
+        semester_id: semId,
+        year_level: yl
+    }, {
+        preserveState: true,
+        preserveScroll: true
+    });
+};
 
 // Computed State
 const student = computed(() => props.data?.student)
@@ -51,7 +69,7 @@ const formatDate = (date) => {
     if (!date) return { text: 'N/A', color: 'default' };
     const now = dayjs();
     const pubDate = dayjs(date);
-    if (pubDate.isSame(now, 'day')) return { text: 'ថ្ងៃនេះ', color: 'error' };
+    if (pubDate.isSame(now, 'day')) return { text: t('today'), color: 'error' };
     return { text: pubDate.format('DD MMM YYYY'), color: 'default' };
 }
 
@@ -84,10 +102,9 @@ const sortedTimetables = computed(() => {
 });
 
 const translateDay = (dayEn) => {
-    const dayMap = {
-        'Mon': 'ចន្ទ', 'Tue': 'អង្គារ', 'Wed': 'ពុធ', 'Thu': 'ព្រហស្បតិ៍', 'Fri': 'សុក្រ', 'Sat': 'សៅរ៍', 'Sun': 'អាទិត្យ'
-    };
-    return dayMap[dayEn] || dayEn;
+    // We map keys directly to our i18n keys
+    const lowerDay = dayEn.toLowerCase();
+    return t(lowerDay);
 };
 </script>
 
@@ -103,59 +120,62 @@ const translateDay = (dayEn) => {
                     show-icon 
                     class="alert-premium"
                 >
-                    <template #message><span class="font-bold">ការបង់ប្រាក់មិនទាន់រួចរាល់</span></template>
-                    <template #description>សូមបន្តទៅកាន់ការបង់ប្រាក់ដើម្បីរក្សាសិទ្ធិសិក្សាសម្រាប់ឆមាសនេះ។</template>
+                    <template #message><span class="font-bold">{{ $t('payment_incomplete') }}</span></template>
+                    <template #description>{{ $t('payment_alert_desc') }}</template>
                     <template #action>
                         <Link href="/my_register">
-                            <a-button type="primary" size="small" shape="round">បង់ប្រាក់ឥឡូវនេះ</a-button>
+                            <a-button type="primary" size="small" shape="round">{{ $t('pay_now') }}</a-button>
                         </Link>
                     </template>
                 </a-alert>
             </transition>
 
-            <!-- Profile Hero Section -->
-            <a-card :bordered="false" class="hero-card">
-                <div class="hero-gradient"></div>
-                <a-row :gutter="[24, 24]" align="middle">
-                    <a-col :xs="24" :md="6" class="flex-center">
-                        <a-avatar 
-                            :size="{ xs: 100, sm: 120, md: 140, lg: 150 }" 
-                            :src="student?.user_information?.avatar ? `/storage/${student.user_information.avatar}` : null" 
-                            class="profile-avatar"
-                        >
-                            <template #icon><UserOutlined /></template>
-                        </a-avatar>
-                    </a-col>
-                    <a-col :xs="24" :md="18">
-                        <div class="student-info-container">
-                            <h1 class="student-name">{{ student?.user_information?.full_name || 'Student Name' }}</h1>
-                            <div class="info-badges">
-                                <span class="info-tag"><SolutionOutlined /> ID: {{ student?.code }}</span>
-                                <span class="info-tag"><BankOutlined /> {{ latestEnrollment?.curriculum?.major_degree_level?.major?.name }}</span>
-                            </div>
-                            
-                            <!-- Academic Grid Info -->
-                            <div class="academic-stats-grid">
-                                <div class="stat-box">
-                                    <span class="stat-label">ឆ្នាំសិក្សា</span>
-                                    <span class="stat-value">{{ latestEnrollment?.curriculum?.academic_year?.name || 'N/A' }}</span>
+            <!-- Profile Hero Section (Cloned from Teacher Dashboard) -->
+            <a-card :bordered="true" class="welcome-glass-card mb-6">
+                <div class="welcome-gradient-overlay"></div>
+                <div class="welcome-content">
+                    <div class="welcome-inner-layout">
+                        <div class="avatar-wrapper">
+                            <a-avatar :size="100" :src="student?.user_information?.avatar ? `/storage/${student.user_information.avatar}` : null" class="premium-avatar">
+                                <template #icon><UserOutlined /></template>
+                            </a-avatar>
+                            <div class="avatar-status-dot"></div>
+                        </div>
+                        <div class="welcome-text-group">
+                            <h1 class="greeting text-white">
+                                {{ $t('hello') }} {{ student?.user_information?.full_name }}
+                            </h1>
+                            <p class="subtitle">{{ $t('welcome_to_nmu_lms') }}</p>
+                            <div class="badge-row mt-3">
+                                <div class="glass-badge">
+                                    <SolutionOutlined /> {{ $t('id') }}: {{ student?.code }}
                                 </div>
-                                <div class="stat-box">
-                                    <span class="stat-label">ឆ្នាំទី / ឆមាស</span>
-                                    <span class="stat-value">{{ latestEnrollment?.curriculum?.year_level }} / {{ latestEnrollment?.curriculum?.semester?.name }}</span>
+                                <div class="glass-badge">
+                                    <BankOutlined /> {{ latestEnrollment?.curriculum?.major_degree_level?.major?.name }}
                                 </div>
-                                <div class="stat-box ranking" v-if="ranking">
-                                    <span class="stat-label">ចំណាត់ថ្នាក់</span>
-                                    <span class="stat-value"><TrophyOutlined class="gold" /> {{ ranking.rank }}/{{ ranking.total }}</span>
+                                <div class="glass-badge badge-year p-0">
+                                    <a-select 
+                                        v-model:value="selectedPeriodKey" 
+                                        class="badge-select" 
+                                        :bordered="false"
+                                        @change="handlePeriodChange"
+                                    >
+                                        <template #prefix><FilterOutlined class="mr-1" /></template>
+                                        <a-select-option v-for="h in options.history" :key="`${h.academic_year_id}-${h.semester_id}-${h.year_level}`" :value="`${h.academic_year_id}-${h.semester_id}-${h.year_level}`">
+                                            {{ h.academic_year_name }} | {{ h.semester_name }} | ឆ្នាំទី {{ h.year_level }}
+                                        </a-select-option>
+                                    </a-select>
                                 </div>
-                                <div class="stat-box grade" v-if="ranking">
-                                    <span class="stat-label">មធ្យមភាគ / និទ្ទេស</span>
-                                    <span class="stat-value">{{ ranking.average_score }} ({{ ranking.grade }})</span>
+                                <div v-if="ranking" class="glass-badge badge-semester">
+                                    <TrophyOutlined class="gold mr-2" /> {{ $t('ranking') }}: {{ ranking.rank }}/{{ ranking.total }}
+                                </div>
+                                <div v-if="ranking" class="glass-badge badge-grade">
+                                    {{ $t('average_grade') }}: {{ ranking.average_score }} ({{ ranking.grade }})
                                 </div>
                             </div>
                         </div>
-                    </a-col>
-                </a-row>
+                    </div>
+                </div>
             </a-card>
 
             <a-row :gutter="[20, 20]" class="mt-6">
@@ -166,16 +186,41 @@ const translateDay = (dayEn) => {
                         <!-- Subjects Results -->
                         <a-card :bordered="false" class="glass-card section-card">
                             <template #title>
-                                <div class="card-header-title"><CheckCircleOutlined /> លទ្ធផលសិក្សាតាមមុខវិជ្ជា</div>
+                                <div class="card-header-title"><CheckCircleOutlined /> {{ $t('academic_results') }}</div>
                             </template>
                             <a-empty v-if="subjects.length === 0" />
-                            <a-row :gutter="[12, 12]">
-                                <a-col v-for="sub in subjects" :key="sub.id" :xs="12" :sm="8" :md="6">
+                            <a-row :gutter="[16, 16]">
+                                <a-col v-for="sub in subjects" :key="sub.id" :xs="24" :sm="12" :md="8" :lg="6">
                                     <div class="subject-mini-card">
-                                        <div class="sub-title">{{ sub.name }}</div>
-                                        <div class="sub-score-wrap">
-                                            <span class="sub-score" :class="sub.color">{{ sub.score ? parseFloat(sub.score) : '-' }}</span>
-                                            <span v-if="sub.grade" class="sub-grade" :class="sub.color">{{ sub.grade }}</span>
+                                        <div class="card-chart-area">
+                                            <VueApexCharts 
+                                                type="radialBar" 
+                                                height="110" 
+                                                :options="{
+                                                    chart: { sparkline: { enabled: true } },
+                                                    colors: [sub.color === 'success' ? '#52c41a' : (sub.color === 'error' ? '#f5222d' : '#1890ff')],
+                                                    plotOptions: {
+                                                        radialBar: {
+                                                            hollow: { size: '55%' },
+                                                            dataLabels: {
+                                                                name: { show: false },
+                                                                value: { 
+                                                                    offsetY: 5, 
+                                                                    fontSize: '14px', 
+                                                                    fontWeight: '800', 
+                                                                    color: token.colorTextHeading,
+                                                                    formatter: (val) => val === 0 && !sub.score ? '-' : val 
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }" 
+                                                :series="[sub.score || 0]" 
+                                            />
+                                        </div>
+                                        <div class="card-info-area">
+                                            <div class="sub-title">{{ sub.name }}</div>
+                                            <div class="sub-grade-tag" :class="sub.color" v-if="sub.grade">{{ sub.grade }}</div>
                                         </div>
                                     </div>
                                 </a-col>
@@ -185,16 +230,23 @@ const translateDay = (dayEn) => {
                         <!-- Timetable -->
                         <a-card :bordered="false" class="glass-card section-card">
                             <template #title>
-                                <div class="card-header-title"><ClockCircleOutlined /> កាលវិភាគបង្រៀន</div>
+                                <div class="card-header-title"><ClockCircleOutlined /> {{ $t('timetable') }}</div>
                             </template>
                             <template #extra>
-                                <a-button type="link" size="small" @click="showAllTimetable = !showAllTimetable">
-                                    {{ showAllTimetable ? 'បង្ហាញតិច' : 'បង្ហាញទាំងអស់' }}
-                                </a-button>
+                                <a-space>
+                                    <a-button type="link" size="small" @click="showAllTimetable = !showAllTimetable">
+                                        {{ showAllTimetable ? $t('show_less') : $t('show_all') }}
+                                    </a-button>
+                                    <Link href="/myTimetables">
+                                        <a-button type="primary" size="small" shape="round">
+                                             <CalendarOutlined /> {{ $t('my_timetable') }}
+                                        </a-button>
+                                    </Link>
+                                </a-space>
                             </template>
 
                             <div class="schedule-timeline">
-                                <a-empty v-if="sortedTimetables.length === 0" description="មិនទាន់មានកាលវិភាគ" />
+                                <a-empty v-if="sortedTimetables.length === 0" :description="$t('no_schedule_found')" />
                                 <div 
                                     v-for="(item, idx) in sortedTimetables" 
                                     :key="idx" 
@@ -207,7 +259,7 @@ const translateDay = (dayEn) => {
                                     </div>
                                     <div class="info-col">
                                         <div class="subject-name">{{ item.subject?.name }}</div>
-                                        <div class="teacher-name">សាស្ត្រាចារ្យ៖ {{ item.teacher?.full_name }}</div>
+                                        <div class="teacher-name">{{ $t('teacher_with_colon') }} {{ item.teacher?.full_name }}</div>
                                     </div>
                                     <div class="room-col">
                                         <a-tag color="blue"><EnvironmentOutlined /> {{ item.room?.name }}</a-tag>
@@ -222,7 +274,7 @@ const translateDay = (dayEn) => {
                 <a-col :xs="24" :lg="8">
                     <a-card :bordered="false" class="glass-card section-card full-height">
                         <template #title>
-                            <div class="card-header-title"><FileTextOutlined /> ដំណឹងថ្មីៗ</div>
+                            <div class="card-header-title"><FileTextOutlined /> {{ $t('latest_announcements') }}</div>
                         </template>
                         <div class="announcement-list">
                             <a-empty v-if="announcements.length === 0" />
@@ -269,70 +321,106 @@ const translateDay = (dayEn) => {
     margin: 0 auto;
 }
 
-/* Hero Card Styling */
-.hero-card {
-    background: #001529;
-    border-radius: 24px;
-    overflow: hidden;
+.welcome-glass-card {
     position: relative;
-    padding: 20px;
+    overflow: hidden;
+    border-radius: 24px;
+    background: linear-gradient(135deg, v-bind('token.colorPrimary') 0%, #001529 100%);
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
 }
 
-.hero-gradient {
+.welcome-gradient-overlay {
     position: absolute;
-    top: 0; left: 0; right: 0; bottom: 0;
-    background: linear-gradient(135deg, rgba(24, 144, 255, 0.2) 0%, rgba(0, 0, 0, 0) 100%);
-    pointer-events: none;
+    inset: 0;
+    background: url('https://www.transparenttextures.com/patterns/cubes.png');
+    opacity: 0.5;
 }
 
-.profile-avatar {
-    border: 5px solid rgba(255, 255, 255, 0.1);
-    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+.welcome-content {
+    position: relative;
+    z-index: 1;
+    padding: 30px 20px;
 }
 
-.student-name {
-    color: #fff;
+.welcome-inner-layout {
+    display: flex;
+    align-items: center;
+    gap: 32px;
+}
+
+.avatar-wrapper {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.premium-avatar {
+    border: 4px solid rgba(255, 255, 255, 0.3);
+    box-shadow: 0 0 20px rgba(0, 0, 0, 0.2);
+}
+
+.avatar-status-dot {
+    position: absolute;
+    bottom: 5px;
+    right: 5px;
+    width: 20px;
+    height: 20px;
+    background: #52c41a;
+    border: 4px solid #001529;
+    border-radius: 50%;
+}
+
+.greeting {
     font-size: clamp(1.5rem, 4vw, 2.2rem);
     font-weight: 800;
     margin: 0;
+    letter-spacing: -0.5px;
 }
 
-.info-badges {
+.subtitle {
+    font-size: 1.1rem;
+    color: rgba(255, 255, 255, 0.8);
+    margin-top: 4px;
+}
+
+.badge-row {
     display: flex;
     flex-wrap: wrap;
     gap: 12px;
-    margin-top: 10px;
 }
 
-.info-tag {
-    color: rgba(255, 255, 255, 0.7);
-    font-size: 0.9rem;
-    background: rgba(255, 255, 255, 0.08);
-    padding: 4px 12px;
-    border-radius: 20px;
-    display: flex;
+.glass-badge {
+    display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
+    padding: 6px 16px;
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 30px;
+    color: #fff;
+    font-size: 13px;
 }
 
-/* Academic Stats Grid */
-.academic-stats-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-    gap: 15px;
-    margin-top: 25px;
+.badge-year     { background: rgba(24, 144, 255, 0.35); border-color: rgba(24, 144, 255, 0.6); }
+.badge-semester { background: rgba(82, 196, 26, 0.30);  border-color: rgba(82, 196, 26, 0.5);  }
+.badge-grade    { background: rgba(250, 173, 20, 0.30); border-color: rgba(250, 173, 20, 0.5); }
+
+.badge-select {
+    color: #fff !important;
+    min-width: 150px;
 }
 
-.stat-box {
-    background: rgba(255, 255, 255, 0.05);
-    padding: 12px 16px;
-    border-radius: 16px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+:deep(.badge-select .ant-select-selection-item) {
+    color: #fff !important;
+    font-weight: 700;
+}
+:deep(.badge-select .ant-select-arrow) {
+    color: rgba(255, 255, 255, 0.7) !important;
 }
 
-.stat-box.ranking { background: rgba(255, 215, 0, 0.1); border-color: rgba(255, 215, 0, 0.2); }
-.stat-label { font-size: 0.75rem; color: rgba(255, 255, 255, 0.5); text-transform: uppercase; letter-spacing: 0.5px; }
-.stat-value { display: block; color: #fff; font-size: 1.1rem; font-weight: 700; margin-top: 4px; }
+.p-0 { padding: 0 !important; }
+.text-white { color: #fff !important; }
+
 .gold { color: #ffd700; }
 
 /* Subject Cards */
@@ -340,17 +428,48 @@ const translateDay = (dayEn) => {
     background: v-bind('token.colorBgContainer');
     border: 1px solid v-bind('token.colorBorderSecondary');
     padding: 12px;
-    border-radius: 12px;
+    border-radius: 20px;
     height: 100%;
-    transition: 0.3s;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    display: flex;
+    align-items: center;
+    gap: 10px;
 }
-.subject-mini-card:hover { transform: translateY(-3px); border-color: v-bind('token.colorPrimary'); }
-.sub-title { font-size: 0.8rem; font-weight: 600; color: v-bind('token.colorTextSecondary'); margin-bottom: 8px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; height: 38px; }
-.sub-score-wrap { display: flex; justify-content: space-between; align-items: baseline; }
-.sub-score { font-size: 1.2rem; font-weight: 800; }
-.sub-grade { font-size: 0.9rem; font-weight: 700; opacity: 0.8; }
-.sub-score.success { color: #52c41a; }
-.sub-score.error { color: #f5222d; }
+.subject-mini-card:hover { 
+    transform: translateY(-5px); 
+    border-color: v-bind('token.colorPrimary'); 
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+}
+.card-chart-area {
+    width: 70px;
+    flex-shrink: 0;
+}
+.card-info-area {
+    flex: 1;
+    min-width: 0;
+}
+.sub-title { 
+    font-size: 0.85rem; 
+    font-weight: 700; 
+    color: v-bind('token.colorTextHeading'); 
+    margin-bottom: 6px; 
+    display: -webkit-box; 
+    -webkit-line-clamp: 2; 
+    -webkit-box-orient: vertical; 
+    overflow: hidden; 
+    line-height: 1.3;
+}
+.sub-grade-tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+.sub-grade-tag.success { background: #f6ffed; color: #52c41a; border: 1px solid #b7eb8f; }
+.sub-grade-tag.error { background: #fff1f0; color: #f5222d; border: 1px solid #ffa39e; }
+.sub-grade-tag.default { background: #f0f2f5; color: #8c8c8c; border: 1px solid #d9d9d9; }
 
 /* Timetable timeline */
 .schedule-item {

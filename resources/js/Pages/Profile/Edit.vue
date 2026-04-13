@@ -178,7 +178,7 @@
     // Components
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
     import ImageUploader from '@/Pages/ImageUploader.vue';
-    import LocationSelector from '@/Pages/LocationSelector.vue';
+    import LocationSelector from '@/Pages/components/LocationSelector.vue';
     import {
         UserOutlined, MailOutlined, PhoneOutlined, IdcardOutlined,
         EnvironmentOutlined, SaveOutlined

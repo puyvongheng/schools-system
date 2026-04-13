@@ -21,8 +21,8 @@ function handleClick() {
 
 <template>
     <Space>
-        <Button :type="type" :size="size" shape="round" @click="handleClick"  style="background:linear-gradient(135deg,#6366f1,#8b5cf6);border:none" >
-       <PlusOutlined />
+        <Button :type="type" :size="size" @click="handleClick">
+            <template #icon><PlusOutlined /></template>
             {{ text || t('buttons.create') }}
         </Button>
     </Space>

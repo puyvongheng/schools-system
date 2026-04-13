@@ -1,11 +1,12 @@
 <?php
 namespace App\Http\Controllers\Educational\Score;
 use App\Http\Controllers\Controller;
-use App\Models\Educational\Score\{Score,ScoreType};
-use App\Models\Educational\{Major,Subject,AcademicYear,Semester};
+use App\Models\Educational\Score\{Score, ScoreType};
+use App\Models\Educational\Structure\{Major, Subject};
+use App\Models\Educational\Calendar\{AcademicYear, Semester};
 use App\Models\Educational\Timetable\{StudyShift};
 use App\Models\Educational\timetable\{Timetable};
-use Illuminate\Support\Facades\{Auth,DB};
+use Illuminate\Support\Facades\{Auth, DB};
 use Illuminate\Http\Request;
 
 use Inertia\Inertia;
@@ -13,95 +14,74 @@ class ScoreController extends Controller
 {
     public function index(Request $request)
     {
-        $filters = $request->only([
-            'academic_year_id',
-            'generation_id',
-            'semester_id',
-            'major_degree_level_id',
-            'subject_id',
-            'year_level',
-            'shift_id',
-            'search',
-        ]);
-        $academicYears = AcademicYear::orderBy('name', 'desc') ->get(['id', 'name', 'generations']);
-        $selectedYearId = $filters['academic_year_id'] ?? $academicYears->first()?->id;
+        $filters = $request->all();
+        $academicYears = AcademicYear::orderBy('name', 'desc')->get(['id', 'name', 'generations']);
+        $selectedYearId = $request->academic_year_id ?? $academicYears->first()?->id;
+
         $subjectsQuery = Timetable::query()
-            ->when(data_get($filters, 'academic_year_id'), fn($q, $v) => $q->where('academic_year_id', $v))
-            ->when(data_get($filters, 'semester_id'), fn($q, $v) => $q->where('semester_id', $v))
-            ->when(data_get($filters, 'major_degree_level_id'), function ($q, $v) {
-                $q->where('major_degree_level_id', $v);
-            })
-            ->when(data_get($filters, 'year_level'), fn($q, $v) => $q->where('year_level', $v))
-            ->when(data_get($filters, 'shift_id'), fn($q, $v) => $q->where('shift_id', $v));
+            ->when($request->academic_year_id, fn($q, $v) => $q->where('academic_year_id', $v))
+            ->when($request->semester_id, fn($q, $v) => $q->where('semester_id', $v))
+            ->when($request->major_degree_level_id, fn($q, $v) => $q->where('major_degree_level_id', $v))
+            ->when($request->year_level, fn($q, $v) => $q->where('year_level', $v))
+            ->when($request->shift_id, fn($q, $v) => $q->where('shift_id', $v));
+        
         $subjects = $subjectsQuery->with('subject:id,name')->get()->pluck('subject')->unique('id')->filter()->values();
-        if ($subjects->isEmpty() && data_get($filters, 'major_degree_level_id')) {
-            $majorId = \App\Models\Educational\MajorDegreeLevel::find(data_get($filters, 'major_degree_level_id'))?->major_id;
+        
+        if ($subjects->isEmpty() && $request->major_degree_level_id) {
+            $majorId = \App\Models\Educational\MajorDegreeLevel::find($request->major_degree_level_id)?->major_id;
             $subjects = $majorId ? Subject::where('major_id', $majorId)->get(['id', 'name']) : collect();
         }
+
         $dropdowns = [
             'academicYears' => $academicYears,
-            'semesters'     => $selectedYearId ? Semester::where('academic_year_id', $selectedYearId)->get(['id', 'name']) : collect(),
-            'majors'        => \App\Models\Educational\MajorDegreeLevel::with(['major:id,name', 'degreeLevel:id,name'])
-                                ->get()
-                                ->map(function ($mdl) {
-                                    return [
-                                        'id' => $mdl->id,
-                                        'name' => ($mdl->major->name ?? '') . ' (' . ($mdl->degreeLevel->name ?? '') . ')',
-                                    ];
-                                }),
-            'subjects'      => $subjects,
-            'scoreTypes'    => ScoreType::orderBy('id')->get(['id', 'name', 'max_score', 'weight']),
-            'shifts'        => StudyShift::get(['id', 'name']),
+            'semesters' => $selectedYearId ? Semester::where('academic_year_id', $selectedYearId)->get(['id', 'name']) : collect(),
+            'generations' => $academicYears,
+            'majors' => \App\Models\Educational\MajorDegreeLevel::with(['major:id,name', 'degreeLevel:id,name'])
+                ->get()
+                ->map(fn($mdl) => [
+                    'id' => $mdl->id,
+                    'name' => ($mdl->major->name ?? '') . ' (' . ($mdl->degreeLevel->name ?? '') . ')',
+                ]),
+            'subjects' => $subjects,
+            'scoreTypes' => ScoreType::orderBy('id')->get(['id', 'name', 'max_score', 'weight']),
+            'shifts' => StudyShift::get(['id', 'name']),
         ];
 
-        /* =========================
-         | 3. DATA
-         ========================= */
         $students = [];
 
-        if (
-            $request->academic_year_id &&
-            $request->major_degree_level_id &&
-            $request->subject_id &&
-            $request->semester_id
-        ) {
+        if ($request->academic_year_id && $request->major_degree_level_id && $request->subject_id && $request->semester_id) {
             $enrollments = DB::table('student_enrollments as se')
                 ->join('students as s', 's.id', '=', 'se.student_id')
                 ->join('user_information as ui', 'ui.id', '=', 's.user_information_id')
                 ->join('curriculums as c', 'c.id', '=', 'se.curriculum_id')
-                ->join('major_degree_levels as mdl', 'mdl.id', '=', 'c.major_degree_level_id')
                 ->where('c.academic_year_id', $request->academic_year_id)
                 ->where('c.major_degree_level_id', $request->major_degree_level_id)
                 ->when($request->generation_id, fn($q, $id) => $q->where('c.generation_id', $id))
                 ->when($request->year_level, fn($q, $lvl) => $q->where('c.year_level', $lvl))
                 ->when($request->shift_id, fn($q, $id) => $q->where('c.shift_id', $id))
                 ->when($request->search, function ($q, $search) {
-                    $q->where(
-                        fn($sub) =>
+                    $q->where(fn($sub) =>
                         $sub->where('s.code', 'like', "%{$search}%")
                             ->orWhere('ui.latin_first_name', 'like', "%{$search}%")
                             ->orWhere('ui.latin_last_name', 'like', "%{$search}%")
+                            ->orWhere('ui.first_name', 'like', "%{$search}%")
+                            ->orWhere('ui.last_name', 'like', "%{$search}%")
                     );
                 })
-
                 ->select([
                     'se.id as enrollment_id',
-                    's.id as student_id', // Add this
-
+                    's.id as student_id',
                     's.code',
-                    'ui.latin_first_name',
-                    'ui.latin_last_name',
-                    'ui.avatar',
+                    'ui.latin_first_name', 'ui.latin_last_name',
+                    'ui.first_name', 'ui.last_name',
+                    'ui.avatar', 'ui.dob', 'ui.gender',
                 ])
                 ->get()
                 ->unique('student_id')
                 ->values();
 
             if ($enrollments->isNotEmpty()) {
-                $scores = Score::whereIn(
-                    'student_enrollment_id',
-                    $enrollments->pluck('enrollment_id')
-                )
+                $scores = Score::whereIn('student_enrollment_id', $enrollments->pluck('enrollment_id'))
                     ->where('subject_id', $request->subject_id)
                     ->where('semester_id', $request->semester_id)
                     ->get()
@@ -109,26 +89,21 @@ class ScoreController extends Controller
 
                 $students = $enrollments->map(function ($e) use ($scores, $dropdowns) {
                     $stScores = $scores->get($e->enrollment_id, collect());
-
                     $row = [
-                         'id'            => $e->student_id, // ✅ use student_id
-
+                        'id' => $e->student_id,
                         'enrollment_id' => $e->enrollment_id,
-                        'code'          => $e->code,
-                        'name'          => "{$e->latin_last_name} {$e->latin_first_name}",
-                        'avatar'        => $e->avatar,
+                        'dob' => $e->dob,
+                        'gender' => $e->gender,
+                        'code' => $e->code,
+                        'latin_name' => "{$e->latin_last_name} {$e->latin_first_name}",
+                        'khmer_name' => "{$e->last_name} {$e->first_name}",
+                        'avatar' => $e->avatar,
                     ];
 
                     $total = 0;
-
                     foreach ($dropdowns['scoreTypes'] as $type) {
-                        $val = $stScores
-                            ->firstWhere('score_type_id', $type->id)
-                            ?->score ?? 0;
-
+                        $val = $stScores->firstWhere('score_type_id', $type->id)?->score ?? 0;
                         $row["type_{$type->id}"] = ['value' => $val];
-
-                        // ✅ weighted score
                         $total += $val * ($type->weight / 100);
                     }
 
@@ -136,14 +111,9 @@ class ScoreController extends Controller
                     return $row;
                 })->sortByDesc('total')->values();
 
-                // Ranking (dense rank)
-                $rank = 0;
-                $last = null;
-
+                $rank = 0; $last = null;
                 $students = $students->map(function ($row, $i) use (&$rank, &$last) {
-                    if ($row['total'] !== $last) {
-                        $rank = $i + 1;
-                    }
+                    if ($row['total'] !== $last) $rank = $i + 1;
                     $row['rank'] = $rank;
                     $last = $row['total'];
                     return $row;
@@ -152,9 +122,9 @@ class ScoreController extends Controller
         }
 
         return Inertia::render('Educational/Score/Index', [
-            'data'      => $students,
+            'data' => $students,
             'dropdowns' => $dropdowns,
-            'filters'   => $filters,
+            'filters' => $filters,
             'score_types' => ScoreType::orderBy('id')->get(),
         ]);
     }
@@ -162,22 +132,22 @@ class ScoreController extends Controller
     {
         $data = $request->validate([
             'student_enrollment_id' => 'required|exists:student_enrollments,id',
-            'subject_id'            => 'required|exists:subjects,id',
-            'score_type_id'         => 'required|exists:score_types,id',
-            'semester_id'           => 'required|exists:semesters,id',
-            'score'                 => 'nullable|numeric|min:0|max:100',
+            'subject_id' => 'required|exists:subjects,id',
+            'score_type_id' => 'required|exists:score_types,id',
+            'semester_id' => 'required|exists:semesters,id',
+            'score' => 'nullable|numeric|min:0|max:100',
         ]);
         Score::updateOrCreate(
             [
                 'student_enrollment_id' => $data['student_enrollment_id'],
-                'subject_id'            => $data['subject_id'],
-                'score_type_id'         => $data['score_type_id'],
-                'retake_attempt'        => 1,
+                'subject_id' => $data['subject_id'],
+                'score_type_id' => $data['score_type_id'],
+                'retake_attempt' => 1,
             ],
             [
-                'semester_id'   => $data['semester_id'],
-                'score'         => $data['score'],
-                'teacher_id'    => Auth::user()->teacher_id ?? null,
+                'semester_id' => $data['semester_id'],
+                'score' => $data['score'],
+                'teacher_id' => Auth::user()->teacher_id ?? null,
                 'created_by_id' => Auth::id(),
             ]
         );
@@ -197,8 +167,8 @@ class ScoreController extends Controller
         $semester = Semester::find($request->semester_id);
         $scoreTypes = ScoreType::orderBy('id')->get(['id', 'name', 'weight']);
         $academicYear = AcademicYear::find($request->academic_year_id);
-        $generation   = AcademicYear::find($request->generation_id);
-        $shift        = StudyShift::find($request->shift_id);
+        $generation = AcademicYear::find($request->generation_id);
+        $shift = StudyShift::find($request->shift_id);
         $teacher = Auth::user()?->teacher;
 
         // ៣. Query ទាញសិស្ស និងពិន្ទុ (ប្រើ Logic ដូចក្នុង index បេះបិទ)
@@ -244,7 +214,8 @@ class ScoreController extends Controller
         $rank = 0;
         $last = null;
         $students = $students->map(function ($row, $i) use (&$rank, &$last) {
-            if ($row['total'] !== $last) $rank = $i + 1;
+            if ($row['total'] !== $last)
+                $rank = $i + 1;
             $row['rank'] = $rank;
             $last = $row['total'];
             return $row;
@@ -252,19 +223,19 @@ class ScoreController extends Controller
 
         // ៤. បង្កើត PDF ជាមួយ mPDF
         $html = view('Educational.pdf.scores', [
-            'students'      => $students,
+            'students' => $students,
 
-            'teacher'   => $teacher,
+            'teacher' => $teacher,
 
-            'major'         => $major,
-            'subject'       => $subject,
-            'semester'      => $semester,
-            'academicYear'  => $academicYear,
-            'generation'    => $generation,
-            'shift'         => $shift,
-            'yearLevel'     => $request->year_level,
-            'scoreTypes'    => $scoreTypes,
-            'date'          => now()->format('d/m/Y'),
+            'major' => $major,
+            'subject' => $subject,
+            'semester' => $semester,
+            'academicYear' => $academicYear,
+            'generation' => $generation,
+            'shift' => $shift,
+            'yearLevel' => $request->year_level,
+            'scoreTypes' => $scoreTypes,
+            'date' => now()->format('d/m/Y'),
         ])->render();
         $mpdf = new \Mpdf\Mpdf([
             'mode' => 'utf-8',
@@ -358,7 +329,7 @@ class ScoreController extends Controller
 
         // 3. For each class, find Top 3 Students (Optional, only if student_count > 0)
         // Note: For large datasets, this should be optimized.
-        $classes = $classes->map(function($cls) {
+        $classes = $classes->map(function ($cls) {
             $topStudents = DB::table('student_enrollments as se')
                 ->join('students as s', 's.id', '=', 'se.student_id')
                 ->join('user_information as ui', 'ui.id', '=', 's.user_information_id')
@@ -378,12 +349,12 @@ class ScoreController extends Controller
                         FROM scores sc
                         JOIN score_types st ON st.id = sc.score_type_id
                         WHERE sc.student_enrollment_id = se.id
-                        AND sc.semester_id = ' . (int)$cls->semester_id . '
+                        AND sc.semester_id = ' . (int) $cls->semester_id . '
                     ) / NULLIF((
                         SELECT COUNT(DISTINCT subject_id)
                         FROM scores
                         WHERE student_enrollment_id = se.id
-                        AND semester_id = ' . (int)$cls->semester_id . '
+                        AND semester_id = ' . (int) $cls->semester_id . '
                     ), 0) as avg_score')
                 ])
                 ->orderByDesc('avg_score')
@@ -408,8 +379,8 @@ class ScoreController extends Controller
     public function certificatePdf(Request $request)
     {
         $enrollmentId = $request->enrollment_id;
-        $semester_id  = $request->semester_id;
-        $rank         = $request->rank;
+        $semester_id = $request->semester_id;
+        $rank = $request->rank;
 
         // ── Student / enrollment info ──────────────────────────────
         $e = DB::table('student_enrollments as se')
@@ -423,16 +394,20 @@ class ScoreController extends Controller
             ->select([
                 'se.id',
                 'c.academic_year_id',
-                'ui.latin_first_name', 'ui.latin_last_name', 'ui.gender', 'ui.avatar',
+                'ui.latin_first_name',
+                'ui.latin_last_name',
+                'ui.gender',
+                'ui.avatar',
                 'ay.name as academic_year',
                 'm.name as major',
                 'c.year_level',
             ])
             ->first();
 
-        if (!$e) return abort(404);
+        if (!$e)
+            return abort(404);
 
-        $semester = \App\Models\Educational\Semester::find($semester_id);
+        $semester = \App\Models\Educational\Calendar\Semester::find($semester_id);
 
         // ── Weighted score per subject ─────────────────────────────
         $scoreData = DB::table('scores as sc')
@@ -446,9 +421,9 @@ class ScoreController extends Controller
             ->groupBy('sc.subject_id')
             ->get();
 
-        $totalScore   = $scoreData->sum('weighted_score');
+        $totalScore = $scoreData->sum('weighted_score');
         $subjectCount = $scoreData->count();
-        $avgScore     = $subjectCount > 0 ? round($totalScore / $subjectCount, 2) : 0;
+        $avgScore = $subjectCount > 0 ? round($totalScore / $subjectCount, 2) : 0;
 
         // ── Resolve grade from ScoreGradeSetting ───────────────────
         $gradeInfo = \App\Models\Educational\Score\ScoreGradeSetting::resolveGrade(
@@ -456,38 +431,38 @@ class ScoreController extends Controller
             (int) $e->academic_year_id
         );
 
-        $gpa         = $gradeInfo ? (float)$gradeInfo->grade_point : round(($avgScore / 100) * 4, 2);
-        $grade       = $gradeInfo?->grade       ?? '—';
+        $gpa = $gradeInfo ? (float) $gradeInfo->grade_point : round(($avgScore / 100) * 4, 2);
+        $grade = $gradeInfo?->grade ?? '—';
         $description = $gradeInfo?->description ?? '—';
-        $isPassing   = $gradeInfo?->is_passing  ?? ($avgScore >= 50);
+        $isPassing = $gradeInfo?->is_passing ?? ($avgScore >= 50);
 
         // ── Render & output PDF ────────────────────────────────────
         $html = view('Educational.pdf.certificate', [
-            'student'     => $e,
-            'semester'    => $semester,
-            'rank'        => (int) $rank,
-            'totalScore'  => round($totalScore, 2),
-            'avgScore'    => $avgScore,
-            'gpa'         => round($gpa, 2),
-            'grade'       => $grade,
+            'student' => $e,
+            'semester' => $semester,
+            'rank' => (int) $rank,
+            'totalScore' => round($totalScore, 2),
+            'avgScore' => $avgScore,
+            'gpa' => round($gpa, 2),
+            'grade' => $grade,
             'description' => $description,
-            'isPassing'   => $isPassing,
-            'date'        => now()->format('d/m/Y'),
+            'isPassing' => $isPassing,
+            'date' => now()->format('d/m/Y'),
         ])->render();
 
         $mpdf = new \Mpdf\Mpdf([
-            'mode'             => 'utf-8',
-            'format'           => 'A4-L',
-            'margin_left'      => 0,
-            'margin_right'     => 0,
-            'margin_top'       => 0,
-            'margin_bottom'    => 0,
+            'mode' => 'utf-8',
+            'format' => 'A4-L',
+            'margin_left' => 0,
+            'margin_right' => 0,
+            'margin_top' => 0,
+            'margin_bottom' => 0,
             'autoScriptToLang' => true,
-            'autoLangToFont'   => true,
-            'fontDir'          => [public_path('fonts')],
-            'fontdata'         => [
+            'autoLangToFont' => true,
+            'fontDir' => [public_path('fonts')],
+            'fontdata' => [
                 'battambang' => ['R' => 'KhmerOSbattambang.ttf', 'useOTL' => 0xFF],
-                'muol'       => ['R' => 'KHMMOOL.TTF',            'useOTL' => 0xFF],
+                'muol' => ['R' => 'KHMMOOL.TTF', 'useOTL' => 0xFF],
             ],
         ]);
 

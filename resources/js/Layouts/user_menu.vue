@@ -25,10 +25,10 @@
 
         <!-- 2. GLASS DROPDOWN MENU -->
         <template #overlay>
-            <div >
+            <div class="glass-menu-container">
 
-                <a-menu       mode="inline"
->                    <div class="menu-header">
+                <a-menu class="custom-glass-menu" mode="vertical">
+                    <div class="menu-header">
                          <AvatarInfo />
                     </div>
 
@@ -42,24 +42,30 @@
                             </span>
                         </template>
 
-                        <a-menu-item key="edit-profile" @click="visit('/profile/user/page')">
-                            <span class="menu-label-row">
-                                <div class="icon-box gradient-blue"><SettingOutlined /></div>
-                                <span>{{ t('edit') }} {{ t('profile') }}</span>
-                            </span>
+                        <a-menu-item key="edit-profile">
+                            <Link href="/profile/user/page" prefetch class="w-100 flex align-center" style="color: inherit">
+                                <span class="menu-label-row">
+                                    <div class="icon-box gradient-blue"><UserOutlined /></div>
+                                    <span>{{ t('edit') }} {{ t('profile') }}</span>
+                                </span>
+                            </Link>
                         </a-menu-item>
                         
-                        <a-menu-item key="change-password" @click="visit('/profile')">
-                            <span class="menu-label-row">
-                                <div class="icon-box gradient-blue"><SettingOutlined /></div>
-                                <span>{{ t('change') }} {{ t('password') }}</span>
-                            </span>
+                        <a-menu-item key="change-password">
+                            <Link href="/profile" prefetch class="w-100 flex align-center" style="color: inherit">
+                                <span class="menu-label-row">
+                                    <div class="icon-box gradient-blue"><LockOutlined /></div>
+                                    <span>{{ t('change') }} {{ t('password') }}</span>
+                                </span>
+                            </Link>
                         </a-menu-item>
-                        <a-menu-item key="verify-email" @click="visit('/verify-email')">
-                            <span class="menu-label-row">
-                                <div class="icon-box gradient-blue"><SettingOutlined /></div>
-                                <span>{{ t('verify_email') || 'Verify Email' }}</span>
-                            </span>
+                        <a-menu-item key="verify-email">
+                            <Link href="/verify-email" prefetch class="w-100 flex align-center" style="color: inherit">
+                                <span class="menu-label-row">
+                                    <div class="icon-box gradient-blue"><MailOutlined /></div>
+                                    <span>{{ t('verify_email') }}</span>
+                                </span>
+                            </Link>
                         </a-menu-item>
                     </a-sub-menu>
 
@@ -102,8 +108,10 @@
                         <a-menu-item @click="switchLocale('en')">
                             <div class="d-flex justify-between w-100">
                                 <span class="menu-label-row">
-                                    <div class="icon-box gradient-orange"><GlobalOutlined /></div>
-                                    <span>🇺🇸 English</span>
+                                    <div class="icon-box gradient-orange">
+                                        <img src="/icons/United-kingdom-circle-flag.png" class="menu-flag" />
+                                    </div>
+                                    <span>English</span>
                                 </span>
                                 <CheckOutlined v-if="currentLocale === 'en'" class="text-primary" />
                             </div>
@@ -111,8 +119,10 @@
                         <a-menu-item @click="switchLocale('km')">
                             <div class="d-flex justify-between w-100">
                                 <span class="menu-label-row">
-                                    <div class="icon-box gradient-orange"><GlobalOutlined /></div>
-                                    <span>🇰🇭 ភាសាខ្មែរ</span>
+                                    <div class="icon-box gradient-orange">
+                                        <img src="/icons/cambodia-circle-flag.png" class="menu-flag" />
+                                    </div>
+                                    <span>ភាសាខ្មែរ</span>
                                 </span>
                                 <CheckOutlined v-if="currentLocale === 'km'" class="text-primary" />
                             </div>
@@ -128,42 +138,44 @@
                             </span>
                         </template>
 
-                        <a-menu-item-group :title="t('school_support') || 'School Support'">
-                            <a-menu-item key="school-help" @click="visit('/school/help-center')">
-                                <span class="menu-label-row">
-                                    <div class="icon-box gradient-green"><ExclamationCircleOutlined /></div>
-                                    <span>Help Center</span>
-                                </span>
+                        <a-menu-item-group :title="t('school_support')">
+                            <a-menu-item key="school-help">
+                                <Link href="/school/help-center" prefetch class="w-100 flex align-center" style="color: inherit">
+                                    <span class="menu-label-row">
+                                        <div class="icon-box gradient-green"><ExclamationCircleOutlined /></div>
+                                        <span>{{ t('help_center') }}</span>
+                                    </span>
+                                </Link>
                             </a-menu-item>
                             <a-menu-item key="exam-support" @click="visit('/school/exam-support')">
                                 <span class="menu-label-row">
                                     <div class="icon-box gradient-green"><ExclamationCircleOutlined /></div>
-                                    <span>Exam Support</span>
+                                    <span>{{ t('exam_support') }}</span>
                                 </span>
                             </a-menu-item>
                         </a-menu-item-group>
                         
 
-                        <a-menu-item-group :title="t('shop_support') || 'Shop Support'">
+                        <a-menu-item-group :title="t('shop_support')">
                             <a-menu-item key="shop-help" @click="visit('/shop/help-center')">
                                 <span class="menu-label-row">
                                     <div class="icon-box gradient-green"><ExclamationCircleOutlined /></div>
-                                    <span>Shop Help</span>
+                                    <span>{{ t('shop_help') }}</span>
                                 </span>
                             </a-menu-item>
                             <a-menu-item key="order-help" @click="visit('/shop/order-support')">
                                 <span class="menu-label-row">
                                     <div class="icon-box gradient-green"><ExclamationCircleOutlined /></div>
-                                    <span>Orders</span>
+                                    <span>{{ t('orders') }}</span>
                                 </span>
                             </a-menu-item>
                         </a-menu-item-group>
 
-                        <a-menu-item-group :title="t('general') || 'General'">
+                        <a-menu-item-group :title="t('general')">
                             <a-menu-item key="support-inbox" @click="visit('/support/inbox')">
                                 <span class="menu-label-row">
                                     <div class="icon-box gradient-green"><ExclamationCircleOutlined /></div>
-                                    <span>Inbox</span>
+                                    <span>{{ t('inbox') }}</span>
                                 </span>
                             </a-menu-item>
                         </a-menu-item-group>
@@ -177,7 +189,7 @@
                             <span v-if="!isLoggingOut">
                                 <LogoutOutlined /> {{ t('logout') }}
                             </span>
-                            <span v-else>Signing out...</span>
+                            <span v-else>{{ t('signing_out') }}</span>
                         </a-button>
                     </div>
 
@@ -207,7 +219,8 @@
     // Icons
     import {
         SettingOutlined, BulbOutlined, GlobalOutlined,
-        ExclamationCircleOutlined, LogoutOutlined, CheckOutlined, DownOutlined
+        ExclamationCircleOutlined, LogoutOutlined, CheckOutlined, DownOutlined,
+        UserOutlined, LockOutlined, MailOutlined
     } from "@ant-design/icons-vue"
 
     const { t, locale } = useI18n()
@@ -252,11 +265,11 @@
         isLoggingOut.value = true
         try {
             await axios.post(route('logout'))
-            message.success(t('logout_success') || 'Logged out successfully')
+            message.success(t('msg_logout_success'))
             window.location.href = '/'
         } catch (error) {
             console.error(error)
-            message.error(t('logout_failed') || 'Logout failed')
+            message.error(t('msg_logout_failed'))
             isLoggingOut.value = false
         }
     }
@@ -312,16 +325,18 @@
 :deep(.ant-menu.custom-glass-menu) {
     background: transparent !important;
     border-inline-end: none !important;
-    padding: 0;
+    padding: 4px 0 !important;
 }
 
 :deep(.ant-menu-submenu-title), 
 :deep(.ant-menu-item) {
-    border-radius: 10px;
-    margin-bottom: 4px;
+    border-radius: 12px;
+    margin: 4px 8px; /* Added horizontal margin to "fit" better and not touch edges */
     color: #334155;
     font-weight: 500;
-    transition: all 0.2s;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    height: 44px;
+    line-height: 44px;
 }
 
 :deep(.ant-menu-item:hover), 
@@ -353,6 +368,13 @@
 .gradient-purple { background: linear-gradient(135deg, #a855f7, #7c3aed); }
 .gradient-orange { background: linear-gradient(135deg, #f97316, #ea580c); }
 .gradient-green { background: linear-gradient(135deg, #22c55e, #16a34a); }
+
+.menu-flag {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    object-fit: cover;
+}
 
 /* 4. UTILS & BUTTONS */
 .menu-header {

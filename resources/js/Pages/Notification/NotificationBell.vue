@@ -11,7 +11,7 @@
         <template #title>
           <a-flex align="center" justify="space-between">
             <a-space>
-              <a-typography-text strong>Notifications</a-typography-text>
+              <a-typography-text strong>{{ t('notifications') }}</a-typography-text>
               <a-badge v-if="unreadCount > 0" :count="unreadCount" :number-style="{ backgroundColor: '#ff4d4f' }" size="small" />
             </a-space>
             <a-button type="text" size="small" @click="markAllRead" :disabled="unreadCount === 0">
@@ -61,13 +61,13 @@
               </a-list-item>
             </template>
             <template #emptyText>
-              <div style="padding: 40px 0;"><a-empty :image="Empty.PRESENTED_IMAGE_SIMPLE" description="No new notifications" /></div>
+              <div style="padding: 40px 0;"><a-empty :image="Empty.PRESENTED_IMAGE_SIMPLE" :description="t('notificationsempty')" /></div>
             </template>
           </a-list>
         </div>
 
         <template #actions>
-          <a-button type="link" block @click="goToAll">View All History</a-button>
+          <a-button type="link" block @click="goToAll">{{ t('view_all_history') }}</a-button>
         </template>
       </a-card>
     </template>
@@ -75,12 +75,13 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from "vue";
+import { ref, onMounted, computed } from "vue";
 import { router } from '@inertiajs/vue3'
 import axios from "axios";
 import { BellOutlined, NotificationOutlined, CheckOutlined } from "@ant-design/icons-vue";
 import { message, notification, Empty } from "ant-design-vue";
-import { usePage } from "@inertiajs/vue3";
+import { usePage, Link } from "@inertiajs/vue3";
+import { useI18n } from 'vue-i18n';
 import { setFaviconBadge } from "@/utils/browser/favicon";
 
 // Update browser tab title with unread count
@@ -92,11 +93,13 @@ const updateTitle = (count) => {
 const notifications = ref([]);
 const unreadCount = ref(0);
 const open = ref(false);
+const { t } = useI18n();
 const page = usePage();
-const userId = page.props.auth?.user?.id ?? 1;
+const userId = computed(() => page.props.auth?.user?.id);
 
 const timeAgo = (dateString) => dateString; 
 const loadNotifications = async () => {
+    if (!userId.value) return; // ✅ Security check
     try {
         const { data } = await axios.get("/api/notifications");
         const list = Array.isArray(data) ? data : (data.data || []); 
@@ -112,7 +115,7 @@ const markAllRead = async () => {
         await axios.post("/api/notifications/mark-all-read");
         notifications.value = notifications.value.map(n => ({ ...n, read_at: new Date() }));
         unreadCount.value = 0;
-        message.success("Marked all as read");
+        message.success(t('msg_marked_all_read'));
         updateTitle(0);
         setFaviconBadge(0);
     } catch (err) { console.error(err); }
@@ -142,10 +145,10 @@ const deleteNotification = async (id) => {
         await axios.delete(`/api/notifications/${id}`);
         notifications.value = notifications.value.filter(x => x.id !== id);
         unreadCount.value = notifications.value.filter(n => !n.read_at).length;
-        message.success("Deleted");
+        message.success(t('msg_deleted'));
         updateTitle(unreadCount.value);
         setFaviconBadge(unreadCount.value);
-    } catch (err) { message.error("Failed"); }
+    } catch (err) { message.error(t('msg_failed')); }
 };
 
 const openItem = async (item) => {
@@ -159,11 +162,12 @@ const showToast = (payload) => {
 
 // Subscribe to Echo private channel, with retry in case Echo loads slightly late
 const subscribeEcho = () => {
+    if (!userId.value) return; // ✅ Security check
     if (!window.Echo) {
         setTimeout(subscribeEcho, 500);
         return;
     }
-    window.Echo.private(`notification.user.${userId}`)
+    window.Echo.private(`notification.user.${userId.value}`)
         .listen('.system.notification', (e) => {
             const newItem = {
                 id: crypto.randomUUID(),
@@ -181,8 +185,10 @@ const subscribeEcho = () => {
 };
 
 onMounted(() => {
-    loadNotifications();
-    subscribeEcho();
+    if (page.props.auth?.user) {
+        loadNotifications();
+        subscribeEcho();
+    }
 });
 </script>
 

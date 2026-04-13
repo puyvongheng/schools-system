@@ -7,123 +7,223 @@
 </style>
 
 <template>
-    <AuthenticatedLayout :header-title="'User Management'">
+    <AuthenticatedLayout :header-title="t('user_management')">
 
         <a-page-header
-            title=" អ្នកប្រើប្រាស់ប្រព័ន្ធ"
-            sub-title="គ្រប់គ្រងគណនី និងកម្រិតសិទ្ធិប្រើប្រាស់"
+            :title="t('system_users')"
+            :sub-title="t('manage_accounts_permissions')"
             style="padding: 0 0 24px 0;"
         >
             <template #extra>
                 <a-space>
                     <BtnCreate @click="openCreateModal" />
                     <!-- Activity Log button -->
-                    <a-tooltip title="Activity Log">
+                    <a-tooltip :title="t('activity_log')">
                         <a-button type="default" @click="activityDrawer = true">
                             <template #icon><HistoryOutlined /></template>
-                            Activity
+                            {{ t('activity') }}
                         </a-button>
                     </a-tooltip>
                 </a-space>
             </template>
         </a-page-header>
 
-        <a-input-search v-model:value="search" placeholder="ស្វែងរកឈ្មោះ ឬអ៊ីមែល..." allow-clear
-            @search="handleSearch" size="large" class="mb-4" />
+        <a-table
+            :data-source="users.data"
+            :columns="columns"
+            :pagination="paginationConfig"
+            :loading="loading"
+            @change="handleTableChange"
+            row-key="id"
+            bordered
+            size="small"
+            :scroll="{ x: 'max-content' }"
+        >
+            <!-- Highlight active-filter column title in blue -->
+            <template #headerCell="{ column }">
+                <span v-if="column.key === 'name' && filters.search" style="color: #1890ff">
+                    {{ column.title }}
+                </span>
+                <span v-else-if="column.key === 'roles' && filters.role_filter?.length" style="color: #1890ff">
+                    {{ column.title }}
+                </span>
+            </template>
 
-        <a-table :data-source="users.data" :pagination="paginationConfig" :loading="loading"
-            @change="handleTableChange" row-key="id" bordered size="small"
-            :scroll="{ x: 'max-content' }">
+            <!-- ── Custom Search Dropdown for Name / Email ── -->
+            <template #customFilterDropdown="{ setSelectedKeys, selectedKeys, confirm, clearFilters, column }">
+                <div style="padding: 8px">
+                    <a-input
+                        ref="searchInput"
+                        :placeholder="`Search ${column.title}`"
+                        :value="selectedKeys[0]"
+                        style="width: 200px; margin-bottom: 8px; display: block"
+                        @change="e => setSelectedKeys(e.target.value ? [e.target.value] : [])"
+                        @pressEnter="handleSearchCustom(selectedKeys, confirm, column.dataIndex)"
+                    />
+                    <a-button
+                        type="primary"
+                        size="small"
+                        style="width: 90px; margin-right: 8px"
+                        @click="handleSearchCustom(selectedKeys, confirm, column.dataIndex)"
+                    >
+                        <template #icon><SearchOutlined /></template>
+                        {{ t('search') }}
+                    </a-button>
+                    <a-button size="small" style="width: 90px" @click="handleReset(clearFilters, confirm)">
+                        {{ t('reset') }}
+                    </a-button>
+                </div>
+            </template>
 
-            <a-table-column title="អ្នកប្រើប្រាស់" key="name" data-index="name" :sorter="true">
-                <template #default="{ record }">
+            <!-- ── Custom Filter Icon ── -->
+            <template #customFilterIcon="{ filtered, column }">
+                <search-outlined
+                    v-if="column.key === 'name'"
+                    :style="{ color: filtered ? '#108ee9' : undefined }"
+                />
+                <filter-outlined
+                    v-else-if="column.key === 'roles'"
+                    :style="{ color: filtered ? '#108ee9' : undefined }"
+                />
+            </template>
+
+            <!-- ── Body Cell Renderer ── -->
+            <template #bodyCell="{ text, record, column, index }">
+
+                <!-- Row number -->
+                <template v-if="column.key === 'index'">
+                    {{ (users.current_page - 1) * users.per_page + index + 1 }}
+                </template>
+
+                <!-- User (avatar + name + email with search highlighting) -->
+                <template v-if="column.key === 'name'">
                     <div class="d-flex align-items-center gap-3 py-1">
-                        <a-avatar :size="40"
-                            :style="{ backgroundColor: record.roles?.length ? '#1890ff' : '#d9d9d9' }">
+                        <a-avatar
+                            :size="40"
+                            :style="{ backgroundColor: record.roles?.length ? '#1890ff' : '#d9d9d9' }"
+                        >
                             {{ record.name?.charAt(0).toUpperCase() }}
                         </a-avatar>
                         <div>
-                            <div class="fw-bold ">{{ record.name }}</div>
-                            <a-typography-text type="secondary" class="small">{{ record.email }}</a-typography-text>
+                            <!-- Highlighted name -->
+                            <div class="fw-bold">
+                                <template v-if="filters.search">
+                                    <template
+                                        v-for="(fragment, i) in record.name
+                                            .toString()
+                                            .split(new RegExp(`(?<=${filters.search})|(?=${filters.search})`, 'i'))"
+                                        :key="i"
+                                    >
+                                        <mark
+                                            v-if="fragment.toLowerCase() === filters.search.toLowerCase()"
+                                            style="background-color: #ffc069; padding: 0"
+                                        >{{ fragment }}</mark>
+                                        <template v-else>{{ fragment }}</template>
+                                    </template>
+                                </template>
+                                <template v-else>{{ record.name }}</template>
+                            </div>
+                            <!-- Highlighted email -->
+                            <a-typography-text type="secondary" class="small">
+                                <template v-if="filters.search">
+                                    <template
+                                        v-for="(fragment, i) in record.email
+                                            .toString()
+                                            .split(new RegExp(`(?<=${filters.search})|(?=${filters.search})`, 'i'))"
+                                        :key="i"
+                                    >
+                                        <mark
+                                            v-if="fragment.toLowerCase() === filters.search.toLowerCase()"
+                                            style="background-color: #ffc069; padding: 0"
+                                        >{{ fragment }}</mark>
+                                        <template v-else>{{ fragment }}</template>
+                                    </template>
+                                </template>
+                                <template v-else>{{ record.email }}</template>
+                            </a-typography-text>
                         </div>
                     </div>
                 </template>
-            </a-table-column>
 
-            <a-table-column title="តួនាទី" key="roles" :filters="roleFilters">
-                <template #default="{ record }">
+                <!-- Roles column -->
+                <template v-if="column.key === 'roles'">
                     <div class="d-flex flex-wrap gap-1">
-                        <a-tag v-for="role in record.roles" :key="role.id" :color="getRoleColor(role.name)"
-                            class="rounded-pill">
+                        <a-tag
+                            v-for="role in record.roles"
+                            :key="role.id"
+                            :color="getRoleColor(role.name)"
+                            class="rounded-pill"
+                        >
                             {{ role.name }}
                         </a-tag>
-                        <span v-if="!record.roles?.length"
-                            class=" small fst-italic">មិនទាន់មានតួនាទី</span>
+                        <span v-if="!record.roles?.length" class="small fst-italic text-muted">
+                            {{ t('no_role_assigned') }}
+                        </span>
                     </div>
                 </template>
-            </a-table-column>
 
-
-            <a-table-column title="ថ្ងៃបង្កើត" dataIndex="created_at" key="created_at" :sorter="true">
-                <template #default="{ text }">
-                    <span class="">{{ dayjs(text).format('DD MMM YYYY') }}</span>
+                <!-- Created date -->
+                <template v-if="column.key === 'created_at'">
+                    <span>{{ dayjs(text).format('DD MMM YYYY') }}</span>
                 </template>
-            </a-table-column>
 
-
-            <a-table-column title="សកម្មភាព" key="action" align="center">
-                <template #default="{ record }">
+                <!-- Actions -->
+                <template v-if="column.key === 'action'">
                     <a-space>
-                        <a-tooltip title="កែប្រែតួនាទី">
+                        <a-tooltip :title="t('edit_role')">
                             <BtnEdit @click="openRoleModal(record)" />
                         </a-tooltip>
-                        <a-popconfirm title="លុបអ្នកប្រើប្រាស់នេះ?" @confirm="deleteUser(record.id)" ok-text="លុប"
-                            cancel-text="បោះបង់">
+                        <a-popconfirm
+                            :title="t('msg_delete_user_confirm')"
+                            @confirm="deleteUser(record.id)"
+                            :ok-text="t('delete')"
+                            :cancel-text="t('cancel')"
+                        >
                             <BtnDelete />
                         </a-popconfirm>
                     </a-space>
                 </template>
-            </a-table-column>
 
+            </template>
         </a-table>
 
-        <a-modal v-model:open="createModalVisible" title="បង្កើតអ្នកប្រើប្រាស់ថ្មី" @ok="submitCreate"
+        <!-- ── Create User Modal ── -->
+        <a-modal v-model:open="createModalVisible" :title="t('create_new_user')" @ok="submitCreate"
             :confirmLoading="createForm.processing" width="600px" centered>
             <a-form layout="vertical" class="mt-3">
                 <a-row :gutter="16">
                     <a-col :span="12">
-                        <a-form-item label="ឈ្មោះ">
-                            <a-input v-model:value="createForm.name" placeholder="បញ្ជាក់ឈ្មោះពេញ" />
-                            <small class="text-danger" v-if="createForm.errors.name">{{ createForm.errors.name
-                                }}</small>
+                        <a-form-item :label="t('name')">
+                            <a-input v-model:value="createForm.name" :placeholder="t('ph_full_name')" />
+                            <small class="text-danger" v-if="createForm.errors.name">{{ createForm.errors.name }}</small>
                         </a-form-item>
                     </a-col>
                     <a-col :span="12">
-                        <a-form-item label="អ៊ីមែល">
+                        <a-form-item :label="t('email')">
                             <a-input v-model:value="createForm.email" placeholder="example@mail.com" />
-                            <small class="text-danger" v-if="createForm.errors.email">{{ createForm.errors.email
-                                }}</small>
+                            <small class="text-danger" v-if="createForm.errors.email">{{ createForm.errors.email }}</small>
                         </a-form-item>
                     </a-col>
                     <a-col :span="24">
-                        <a-form-item label="ពាក្យសម្ងាត់">
-                            <a-input-password v-model:value="createForm.password" placeholder="យ៉ាងតិច ៦ ខ្ទង់" />
-                            <small class="text-danger" v-if="createForm.errors.password">{{ createForm.errors.password
-                                }}</small>
+                        <a-form-item :label="t('password')">
+                            <a-input-password v-model:value="createForm.password" :placeholder="t('ph_password_min')" />
+                            <small class="text-danger" v-if="createForm.errors.password">{{ createForm.errors.password }}</small>
                         </a-form-item>
                     </a-col>
                 </a-row>
 
-                <a-divider orientation="left"><span class="small text-muted">កំណត់តួនាទីដំបូង</span></a-divider>
+                <a-divider orientation="left"><span class="small text-muted">{{ t('set_initial_role') }}</span></a-divider>
 
-                <div class=" p-3 rounded">
+                <div class="p-3 rounded">
                     <a-row :gutter="[16, 16]">
                         <a-col :span="12" v-for="role in allRoles" :key="role.id">
-                            <div
-                                class="d-flex justify-content-between align-items-center  p-2 border rounded shadow-sm">
+                            <div class="d-flex justify-content-between align-items-center p-2 border rounded shadow-sm">
                                 <span>{{ role.name }}</span>
-                                <a-switch size="small" :checked="createForm.roles.includes(role.id)"
-                                    @change="(checked) => toggleRoleInCreate(checked, role.id)" />
+                                <a-switch
+                                    size="small"
+                                    :checked="createForm.roles.includes(role.id)"
+                                    @change="(checked) => toggleRoleInCreate(checked, role.id)"
+                                />
                             </div>
                         </a-col>
                     </a-row>
@@ -131,7 +231,8 @@
             </a-form>
         </a-modal>
 
-        <a-modal v-model:open="roleModalVisible" title="គ្រប់គ្រងតួនាទីអ្នកប្រើប្រាស់" @ok="submitRoles"
+        <!-- ── Edit Roles Modal ── -->
+        <a-modal v-model:open="roleModalVisible" :title="t('manage_user_roles')" @ok="submitRoles"
             :confirmLoading="roleForm.processing" width="500px" centered>
 
             <div v-if="selectedUser" class="d-flex align-items-center gap-2 mb-4 p-2 rounded">
@@ -147,15 +248,15 @@
             <div class="role-grid">
                 <a-row :gutter="[12, 12]">
                     <a-col :span="24" v-for="role in allRoles" :key="role.id">
-                        <div
-                            class="d-flex justify-content-between align-items-center p-3 border rounded  transition-all">
+                        <div class="d-flex justify-content-between align-items-center p-3 border rounded transition-all">
                             <div class="d-flex flex-column">
                                 <span class="fw-bold">{{ role.name }}</span>
-                                <span class=" extra-small">ផ្ដល់សិទ្ធិជា {{ role.name }}
-                                    ដល់អ្នកប្រើប្រាស់នេះ</span>
+                                <span class="extra-small">{{ t('grant_permission_as') }} {{ role.name }} {{ t('to_this_user') }}</span>
                             </div>
-                            <a-switch :checked="roleForm.roles.includes(role.id)"
-                                @change="(checked) => handleRoleSwitch(checked, role.id)" />
+                            <a-switch
+                                :checked="roleForm.roles.includes(role.id)"
+                                @change="(checked) => handleRoleSwitch(checked, role.id)"
+                            />
                         </div>
                     </a-col>
                 </a-row>
@@ -164,12 +265,12 @@
 
         <!-- ── DRAWER: Activity Log ── -->
         <a-drawer
-            title="Activity Log — User Management"
+            :title="t('activity_log_user_management')"
             placement="right"
-            :width="480"
+            width="min(100vw, 900px)"
             v-model:open="activityDrawer"
         >
-            <a-empty v-if="!activities || activities.length === 0" description="No activity recorded yet." />
+            <a-empty v-if="!activities || activities.length === 0" :description="t('msg_no_activity_recorded')" />
 
             <a-timeline v-else>
                 <a-timeline-item
@@ -183,7 +284,6 @@
 
                     <div style="display:flex; justify-content:space-between; align-items:flex-start;">
                         <div>
-                            <!-- Event badge -->
                             <a-tag :class="eventTagClass(act.event)" style="border-radius:4px; margin-bottom:4px; text-transform:capitalize;">
                                 {{ act.event || 'action' }}
                             </a-tag>
@@ -192,7 +292,6 @@
                                 by <strong>{{ act.causer_name }}</strong>
                             </p>
 
-                            <!-- Changed properties -->
                             <div v-if="act.properties?.attributes || act.properties?.old" style="margin-top:6px;">
                                 <a-descriptions size="small" bordered :column="1" style="font-size:11px;">
                                     <a-descriptions-item
@@ -218,19 +317,21 @@
 </template>
 
 <script setup>
-    import { ref, computed, watch } from 'vue';
+    import { ref, computed } from 'vue';
     import { router, useForm } from '@inertiajs/vue3';
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
     import { message } from 'ant-design-vue';
+    import { useI18n } from 'vue-i18n';
     import dayjs from 'dayjs';
-    import { debounce } from 'lodash';
-    import { 
-        HistoryOutlined, 
-        PlusCircleOutlined, 
-        EditOutlined, 
-        DeleteOutlined, 
-        RollbackOutlined, 
-        SwapOutlined 
+    import {
+        HistoryOutlined,
+        PlusCircleOutlined,
+        EditOutlined,
+        DeleteOutlined,
+        RollbackOutlined,
+        SwapOutlined,
+        SearchOutlined,
+        FilterOutlined,
     } from '@ant-design/icons-vue';
 
     // Components
@@ -245,8 +346,9 @@
         activities: Array
     });
 
-    const search = ref(props.filters.search || '');
+    const { t } = useI18n();
     const loading = ref(false);
+    const searchInput = ref(null);
     const createModalVisible = ref(false);
     const roleModalVisible = ref(false);
     const activityDrawer = ref(false);
@@ -260,23 +362,93 @@
         roles: []
     });
 
+    // ── Columns definition ──────────────────────────────────────
+    const columns = computed(() => [
+        {
+            title: '#',
+            key: 'index',
+            width: '60px',
+            align: 'center',
+        },
+        {
+            title: t('user'),
+            key: 'name',
+            dataIndex: 'name',
+            sorter: true,
+            customFilterDropdown: true,
+            defaultSortOrder: props.filters.sort_field === 'name'
+                ? (props.filters.sort_order === 'asc' ? 'ascend' : 'descend')
+                : null,
+        },
+        {
+            title: t('role'),
+            key: 'roles',
+            filters: props.allRoles.map(r => ({ text: r.name, value: r.id })),
+            filteredValue: props.filters.role_filter
+                ? (Array.isArray(props.filters.role_filter) ? props.filters.role_filter : [props.filters.role_filter])
+                : null,
+            filterMultiple: true,
+        },
+        {
+            title: t('created_date'),
+            dataIndex: 'created_at',
+            key: 'created_at',
+            sorter: true,
+            defaultSortOrder: props.filters.sort_field === 'created_at'
+                ? (props.filters.sort_order === 'asc' ? 'ascend' : 'descend')
+                : null,
+        },
+        {
+            title: t('actions'),
+            key: 'action',
+            align: 'center',
+            width: '120px',
+        },
+    ]);
+
+    // ── Pagination ──────────────────────────────────────────────
     const paginationConfig = computed(() => ({
         total: props.users.total,
         current: props.users.current_page,
         pageSize: props.users.per_page,
         showSizeChanger: false,
-        showTotal: (total) => `សរុប: ${total} នាក់`,
+        showTotal: (total) => t('total_users', { total }),
     }));
 
-    const roleFilters = computed(() => props.allRoles.map(role => ({ text: role.name, value: role.id })));
+    // ── Search (custom column dropdown) ───────────────────────
+    const handleSearchCustom = (selectedKeys, confirm, dataIndex) => {
+        confirm();
+        router.get(route('users.index'), { search: selectedKeys[0] }, { preserveState: true, replace: true });
+    };
 
-    // Logic for Switch in Create Modal
+    const handleReset = (clearFilters, confirm) => {
+        clearFilters();
+        confirm();
+        router.get(route('users.index'), { search: null }, { preserveState: true, replace: true });
+    };
+
+    // ── Table Change (pagination + built-in role filter + sorter) ──
+    const handleTableChange = (pagination, tableFilters, sorter) => {
+        router.get(route('users.index'), {
+            page: pagination.current,
+            search: props.filters.search,
+            role_filter: tableFilters.roles ?? null,
+            sort_field: sorter.field ?? null,
+            sort_order: sorter.order === 'ascend' ? 'asc' : (sorter.order === 'descend' ? 'desc' : null),
+        }, {
+            preserveState: true,
+            replace: true,
+            onStart:  () => loading.value = true,
+            onFinish: () => loading.value = false,
+        });
+    };
+
+    // ── Role toggle helpers ────────────────────────────────────
     const toggleRoleInCreate = (checked, roleId) => {
         if (checked) createForm.roles.push(roleId);
         else createForm.roles = createForm.roles.filter(id => id !== roleId);
     };
 
-    // Logic for Switch in Update Modal
     const handleRoleSwitch = (checked, roleId) => {
         if (checked) {
             if (!roleForm.roles.includes(roleId)) roleForm.roles.push(roleId);
@@ -285,29 +457,7 @@
         }
     };
 
-    const handleTableChange = (pagination, filters, sorter) => {
-        router.get(route('users.index'), {
-            page: pagination.current,
-            search: search.value,
-            role_filter: filters.roles,
-            sort_field: sorter.field,
-            sort_order: sorter.order === 'ascend' ? 'asc' : (sorter.order === 'descend' ? 'desc' : null)
-        }, {
-            preserveState: true,
-            replace: true,
-            onStart: () => loading.value = true,
-            onFinish: () => loading.value = false
-        });
-    };
-
-    const handleSearch = () => {
-        router.get(route('users.index'), { search: search.value }, { preserveState: true });
-    };
-
-    watch(search, debounce((value) => {
-        router.get(route('users.index'), { search: value }, { preserveState: true, replace: true });
-    }, 500));
-
+    // ── Modal methods ──────────────────────────────────────────
     const openCreateModal = () => {
         createForm.reset();
         createModalVisible.value = true;
@@ -317,7 +467,7 @@
         createForm.post(route('users.store'), {
             onSuccess: () => {
                 createModalVisible.value = false;
-                message.success('បានបង្កើតអ្នកប្រើប្រាស់ជោគជ័យ');
+                message.success(t('msg_user_created_successfully'));
             }
         });
     };
@@ -332,14 +482,14 @@
         roleForm.put(route('users.updateRoles', selectedUser.value.id), {
             onSuccess: () => {
                 roleModalVisible.value = false;
-                message.success('បានកែប្រែសិទ្ធិជោគជ័យ');
+                message.success(t('msg_permissions_updated_successfully'));
             }
         });
     };
 
     const deleteUser = (id) => {
         router.delete(route('users.destroy', id), {
-            onSuccess: () => message.success('បានលុបអ្នកប្រើប្រាស់ជោគជ័យ')
+            onSuccess: () => message.success(t('msg_user_deleted_successfully'))
         });
     };
 
@@ -374,4 +524,3 @@
         return map[event] ?? 'activity-tag-default'
     }
 </script>
-

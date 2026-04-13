@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Finance;
 use App\Http\Controllers\Controller;
-use App\Models\PaymentMethod;
+use App\Models\Payment\PaymentMethod;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule; 
 use Inertia\Inertia; 

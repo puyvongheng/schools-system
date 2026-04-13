@@ -5,12 +5,26 @@
                 <UserOutlined />
             </div>
             <div>
-                <h3 class="s0-title">បង្កើតគណនី</h3>
-                <p class="s0-sub">បំពេញអ៊ីមែល និងពាក្យសម្ងាត់ដើម្បីចូលប្រើប្រព័ន្ធ</p>
+                <h3 class="s0-title">{{ isTelegramMiniApp ? 'ភ្ជាប់ជាមួយ Telegram រួចរាល់' : 'បង្កើតគណនី' }}</h3>
+                <p class="s0-sub">{{ isTelegramMiniApp ? 'អ្នកអាចបន្តទៅវគ្គបន្ទាប់បានភ្លាមៗ!' : 'បំពេញអ៊ីមែល និងពាក្យសម្ងាត់ដើម្បីចូលប្រើប្រព័ន្ធ' }}</p>
             </div>
         </div>
 
-        <div class="s0-fields">
+        <!-- Telegram Info -->
+        <div v-if="isTelegramMiniApp" class="tg-info-box">
+            <div class="tg-glass-overlay"></div>
+            <div class="tg-content">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="#24a1de">
+                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.21-1.12-.33-1.08-.7.02-.19.27-.39.75-.59 2.95-1.28 4.92-2.13 5.9-2.54 2.81-1.18 3.39-1.38 3.77-1.39.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06-.01.22-.03.32z"/>
+                </svg>
+                <div class="tg-text">
+                    <strong>Telegram Mini App Active</strong>
+                    <p>គណនីរបស់អ្នកនឹងត្រូវបានបង្កើតដោយស្វ័យប្រវត្តិតាមរយៈ Telegram ID របស់អ្នក។ អ្នកមិនចាំបាច់បំពេញអ៊ីមែល ឬ CAPTCHA ទេ!</p>
+                </div>
+            </div>
+        </div>
+ 
+        <div v-if="!isTelegramMiniApp" class="s0-fields">
             <!-- Email -->
             <div class="field-group">
                 <label class="field-label">
@@ -18,7 +32,7 @@
                     អ៊ីមែល
                     <span class="req">*</span>
                 </label>
-                <a-form-item name="email" :rules="[{ required: true, type: 'email', message: 'សូមបញ្ចូលអ៊ីមែលត្រឹមត្រូវ' }]">
+                <a-form-item name="email" :rules="[{ required: !isTelegramMiniApp, type: 'email', message: 'សូមបញ្ចូលអ៊ីមែលត្រឹមត្រូវ' }]">
                     <a-input
                         v-model:value="form.email"
                         size="large"
@@ -31,16 +45,16 @@
                     </a-input>
                 </a-form-item>
             </div>
-
+ 
             <!-- Password -->
             <div class="field-group">
                 <label class="field-label">
                     <LockOutlined class="label-icon" />
                     ពាក្យសម្ងាត់
-                    <span v-if="!form.user_id" class="req">*</span>
-                    <span v-else class="optional">(ទុកទំនេរដើម្បីរក្សាដដែល)</span>
+                    <span v-if="!form.user_id && !isTelegramMiniApp" class="req">*</span>
+                    <span v-else-if="form.user_id" class="optional">(ទុកទំនេរដើម្បីរក្សាដដែល)</span>
                 </label>
-                <a-form-item name="password" :rules="[{ required: !form.user_id, min: 6, message: 'ពាក្យសម្ងាត់យ៉ាងតិច ៦ តួ' }]">
+                <a-form-item name="password" :rules="[{ required: !form.user_id && !isTelegramMiniApp, min: 6, message: 'ពាក្យសម្ងាត់យ៉ាងតិច ៦ តួ' }]">
                     <a-input-password
                         v-model:value="form.password"
                         size="large"
@@ -52,7 +66,7 @@
                         </template>
                     </a-input-password>
                 </a-form-item>
-
+ 
                 <!-- Password strength -->
                 <div v-if="form.password" class="pw-strength">
                     <div class="pw-bars">
@@ -72,9 +86,9 @@
                 </div>
             </div>
         </div>
-
+ 
         <!-- Captcha -->
-        <div class="captcha-wrap">
+        <div v-if="!isTelegramMiniApp" class="captcha-wrap">
             <Captcha @verified="$emit('captcha-verified')" @failed="$emit('captcha-failed')" />
         </div>
 
@@ -95,7 +109,8 @@ import {
 } from '@ant-design/icons-vue'
 
 const props = defineProps({
-    form: { type: Object, required: true }
+    form: { type: Object, required: true },
+    isTelegramMiniApp: { type: Boolean, default: false }
 })
 
 defineEmits(['captcha-verified', 'captcha-failed'])
@@ -170,6 +185,36 @@ const pwLabels = ['ខ្សោយ', 'មធ្យម', 'ល្អ', 'រឹង�
 .info-note {
     display: flex; align-items: center; gap: 10px;
     font-size: 12px; opacity: .6;
+}
+
+/* TG Info Box */
+.tg-info-box {
+    position: relative;
+    padding: 24px;
+    border-radius: 20px;
+    background: rgba(36, 161, 222, 0.08);
+    border: 1px solid rgba(36, 161, 222, 0.2);
+    overflow: hidden;
+    margin-bottom: 24px;
+}
+.tg-content {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+.tg-text strong {
+    display: block;
+    font-size: 16px;
+    color: #24a1de;
+    margin-bottom: 4px;
+}
+.tg-text p {
+    margin: 0;
+    font-size: 13px;
+    opacity: 0.8;
+    line-height: 1.5;
 }
 
 /* Override ant input */

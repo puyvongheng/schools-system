@@ -1,5 +1,5 @@
 <template>
-   <a-card hoverable :bordered="false">
+   <a-card v-if="enrollment" hoverable :bordered="false">
         <template #title>
             <a-row type="flex" justify="space-between" align="middle" >
                 <a-col>
@@ -10,13 +10,13 @@
 
                                 <div class="mb-3 d-flex justify-content-between align-items-center">
                                 <div>
-                                <span style="font-family: 'Moul', sans-serif; color: #1890ff;">ឆ្នាំសិក្សា: </span>
-                                <span class="fw-bold">
-                                {{ enrollment.curriculum.academic_year?.name || '............' }}
+                                <span :style="{ fontFamily: 'Moul, sans-serif', color: token.colorPrimary }">ឆ្នាំសិក្សា: </span>
+                                <span class="fw-bold" :style="{ color: token.colorText }">
+                                {{ enrollment.curriculum.academicYear?.name || '............' }}
                                 </span>
                                 
-<span style="font-family: 'Moul', sans-serif; color: #1890ff;">ឆមាស: </span>
-<span class="fw-bold">
+<span :style="{ fontFamily: 'Moul, sans-serif', color: token.colorPrimary }">ឆមាស: </span>
+<span class="fw-bold" :style="{ color: token.colorText }">
     {{ enrollment.curriculum.semester?.name || '............' }}
 </span>
 
@@ -24,12 +24,12 @@
 
                                 <span style="font-family: 'Moul', sans-serif; color: #1890ff;">ជំនាញ: </span>
                                 <span class="fw-bold">
-                                {{ enrollment.curriculum.major_degree_level?.major?.name || '............' }}
+                                {{ enrollment.curriculum.majorDegreeLevel?.major?.name || '............' }}
                                 </span>
                                  <a-divider type="vertical" />
                                  <span style="font-family: 'Moul', sans-serif; color: #1890ff;">កម្រិត: </span>
                                 <span class="fw-bold">
-                                {{ enrollment.curriculum.major_degree_level?.degree_level?.name || '............' }}
+                                {{ enrollment.curriculum.majorDegreeLevel?.degreeLevel?.name || '............' }}
                                 </span>
                                  <a-divider type="vertical" />
                                  <span style="font-family: 'Moul', sans-serif; color: #1890ff;">ឆ្នាំទី: </span>
@@ -39,11 +39,11 @@
                                  <a-divider type="vertical" />
                                  <span style="font-family: 'Moul', sans-serif; color: #1890ff;">វេនសិក្សា: </span>
                                 <span class="fw-bold">
-                                {{ enrollment.curriculum.study_shift?.name || '............' }}
+                                {{ enrollment.curriculum.studyShift?.name || '............' }}
                                 </span>
                                  <a-divider type="vertical" />
-                                 <span style="font-family: 'Moul', sans-serif; color: #1890ff;">ជំានាន់: </span>
-                                <span class="fw-bold">
+                                 <span :style="{ fontFamily: 'Moul, sans-serif', color: token.colorPrimary }">ជំានាន់: </span>
+                                <span class="fw-bold" :style="{ color: token.colorText }">
                                 {{ enrollment.curriculum.generation?.name || '............' }}
                                 </span>
 
@@ -89,7 +89,7 @@
                 <a-select 
                 :value="enrollment.status" @change="val => updateEnrollmentStatus(enrollment.id, val)" size="small" style="width: 100px;">
                     <a-select-option value="pending">⏳ Pending</a-select-option>
-                    <a-select-option value="registered">📋 Registered</a-select-option>
+                    <a-select-option value="registered">📋 Enrolled</a-select-option>
                     <a-select-option value="active">🟢 Active</a-select-option>
                     <a-select-option value="graduated">🎓 Graduated</a-select-option>
                     <a-select-option value="transferred">🔄 Transferred</a-select-option>
@@ -115,7 +115,7 @@
 
     <a-space>
         <a-button type="primary" style="border-radius: 0px;"
-               v-for="semester in enrollment?.academic_year?.semesters" :key="semester.id"
+               v-for="semester in enrollment?.curriculum?.academicYear?.semesters" :key="semester.id"
 
                     :href="`/timetables/pdf?academic_years_id=${enrollment.academic_year_id}&generation_id=${enrollment.generation_id}&major_id=${enrollment.major_id}&semester_id=${semester.id}&shift_id=${enrollment.shift_id}&year_level=${enrollment.year_level}`"
                     target="_blank">
@@ -130,19 +130,24 @@
 <a-space direction="vertical" size="middle" style="width: 100%;">
 
 
-            <div v-if="enrollment.registers?.length">
-                <RegisterTable :registers="enrollment.registers" @pay="$emit('pay', $event)"
+            <div>
+                <RegisterTable :enrollments="[enrollment]" @pay="$emit('pay', $event)"
                     @refresh="$emit('refresh')" />
             </div>
 
-            <div v-else>
-                <a-card :bordered="true" style=" border-style: dashed; text-align: center;">
-                    <a-empty image="simple" description="No courses registered yet">
-                        <template #footer>
-                            <a-button type="primary" size="small" ghost>Register Now</a-button>
-                        </template>
-                    </a-empty>
-                </a-card>
+            <div class="mt-4 p-3 rounded border border-dashed" :style="{ backgroundColor: token.colorBgLayout, borderColor: token.colorBorderSecondary }">
+                <div class="flex justify-between items-center mb-2">
+                    <span class="text-sm font-semibold text-primary">Remarks:</span>
+                    <a-button v-if="hasChanges" type="link" size="small" @click="saveRemarks" :loading="savingRemarks">
+                        Save Changes
+                    </a-button>
+                </div>
+                <a-textarea 
+                    v-model:value="editableRemarks" 
+                    placeholder="Add enrollment remarks..." 
+                    :rows="2"
+                    @change="hasChanges = true"
+                />
             </div>
 
         </a-space>
@@ -150,6 +155,7 @@
 </template>
 
 <script setup>
+    import { ref } from 'vue';
     import CanPermission from '@/Pages/Permissions/CanPermission.vue'
 
     import {
@@ -159,8 +165,12 @@
         CheckCircleOutlined,
     } from '@ant-design/icons-vue'
     import RegisterTable from './RegisterTable.vue'
+    import { theme } from 'ant-design-vue';
 
-    defineProps(['enrollment'])
+    const { useToken } = theme;
+    const { token } = useToken();
+
+    const props = defineProps(['enrollment'])
     const emit = defineEmits(['delete', 'pay', 'refresh'])
     import { usePage, router } from '@inertiajs/vue3'
 
@@ -180,6 +190,29 @@
         } catch (error) {
             console.error(error)
             message.error('❌ Failed to update status.')
+        }
+    }
+
+    const editableRemarks = ref(props.enrollment.remarks || '')
+    const hasChanges = ref(false)
+    const savingRemarks = ref(false)
+
+    const saveRemarks = async () => {
+        savingRemarks.value = true
+        try {
+            await router.put(`/student-enrollments/${props.enrollment.id}/remarks`, {
+                remarks: editableRemarks.value
+            }, {
+                onSuccess: () => {
+                    message.success('Remarks updated')
+                    hasChanges.value = false
+                },
+                preserveScroll: true
+            })
+        } catch (err) {
+            message.error('Failed to update remarks')
+        } finally {
+            savingRemarks.value = false
         }
     }
 

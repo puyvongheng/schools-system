@@ -1,15 +1,15 @@
 <template>
-  <AuthenticatedLayout title="Notifications">
+  <AuthenticatedLayout :title="t('notifications')">
 
       <!-- HEADER -->
       <a-page-header
-        title="Notification Center"
-        sub-title="Stay updated with latest activities"
+        :title="t('notification_center')"
+        :sub-title="t('stay_updated_desc')"
         style="padding: 0 0 24px 0;"
       >
         <template #tags>
-          <a-tag color="blue">Total: {{ items.total }}</a-tag>
-          <a-tag color="orange" v-if="unreadCount > 0">Unread: {{ unreadCount }}</a-tag>
+          <a-tag color="blue">{{ t('total') }}: {{ items.total }}</a-tag>
+          <a-tag color="orange" v-if="unreadCount > 0">{{ t('unread_label') }}: {{ unreadCount }}</a-tag>
         </template>
         <template #avatar>
           <a-badge :count="unreadCount" :overflow-count="99">
@@ -26,7 +26,7 @@
             @click="markAllRead"
           >
             <template #icon><CheckOutlined /></template>
-            Mark all as read
+            {{ t('mark_all_read') }}
           </a-button>
         </template>
       </a-page-header>
@@ -37,7 +37,7 @@
           <a-col :xs="24" :sm="12" :md="6">
             <a-input
               v-model:value="filters.search"
-              placeholder="Search keywords..."
+              :placeholder="t('search_keywords')"
               allow-clear
               @change="filter"
             >
@@ -50,12 +50,12 @@
               v-model:value="filters.category"
               style="width: 100%"
               allow-clear
-              placeholder="Category"
+              :placeholder="t('category')"
               @change="filter"
             >
-              <a-select-option value="student_registration">Registration</a-select-option>
-              <a-select-option value="payment">Payment</a-select-option>
-              <a-select-option value="system">System</a-select-option>
+              <a-select-option value="student_registration">{{ t('registration') }}</a-select-option>
+              <a-select-option value="payment">{{ t('payment') }}</a-select-option>
+              <a-select-option value="system">{{ t('system') }}</a-select-option>
             </a-select>
           </a-col>
 
@@ -64,11 +64,11 @@
               v-model:value="filters.status"
               style="width: 100%"
               allow-clear
-              placeholder="Status"
+              :placeholder="t('status')"
               @change="filter"
             >
-              <a-select-option value="unread">Unread</a-select-option>
-              <a-select-option value="read">Read</a-select-option>
+              <a-select-option value="unread">{{ t('unread_label') }}</a-select-option>
+              <a-select-option value="read">{{ t('read_label') }}</a-select-option>
             </a-select>
           </a-col>
 
@@ -76,7 +76,7 @@
             <a-date-picker
               v-model:value="filters.expires_before"
               style="width: 100%"
-              placeholder="Before Date"
+              :placeholder="t('before_date')"
               @change="filter"
             />
           </a-col>
@@ -86,11 +86,11 @@
               v-model:value="filters.priority"
               style="width: 100%"
               allow-clear
-              placeholder="Priority"
+              :placeholder="t('priority_label')"
               @change="filter"
             >
-              <a-select-option value="1">Normal</a-select-option>
-              <a-select-option value="2">High</a-select-option>
+              <a-select-option value="1">{{ t('normal_priority') }}</a-select-option>
+              <a-select-option value="2">{{ t('high_priority') }}</a-select-option>
             </a-select>
           </a-col>
         </a-row>
@@ -111,12 +111,12 @@
             >
               <template #actions>
                 <a-space>
-                  <a-tooltip title="View">
+                  <a-tooltip :title="t('view')">
                     <a-button type="text" shape="circle" @click.stop="openDetail(item.id)">
                       <template #icon><EyeOutlined /></template>
                     </a-button>
                   </a-tooltip>
-                  <a-popconfirm title="Delete this notification?" @confirm="deleteItem(item.id)">
+                  <a-popconfirm :title="t('msg_confirm_delete_notif')" @confirm="deleteItem(item.id)">
                     <a-button type="text" danger shape="circle" @click.stop>
                       <template #icon><DeleteOutlined /></template>
                     </a-button>
@@ -152,7 +152,7 @@
                   />
                   <a-space v-if="item.payload?.category" style="margin-top: 4px;">
                     <a-tag>{{ item.payload.category }}</a-tag>
-                    <a-tag v-if="item.payload?.priority == 2" color="red">High</a-tag>
+                    <a-tag v-if="item.payload?.priority == 2" color="red">{{ t('high_priority') }}</a-tag>
                   </a-space>
                 </template>
               </a-list-item-meta>
@@ -172,7 +172,7 @@
           </template>
 
           <template #emptyText>
-            <a-empty description="No notifications found" />
+            <a-empty :description="t('no_notifications')" />
           </template>
         </a-list>
       </a-card>
@@ -183,7 +183,7 @@
       :footer="null"
       centered
       width="620px"
-      title="Notification Detail"
+      :title="t('notification_detail')"
       destroy-on-close
     >
       <div v-if="selectedItem" style="padding-top: 12px;">
@@ -214,7 +214,7 @@
           <!-- Meta Details -->
           <a-descriptions
             v-if="selectedItem.payload?.meta"
-            title="Details"
+            :title="t('detail')"
             bordered
             size="small"
             :column="2"
@@ -249,12 +249,12 @@
             </a-typography-text>
             <a-space>
               <a-popconfirm
-                title="Delete this notification?"
+                :title="t('msg_confirm_delete_notif')"
                 @confirm="deleteItem(selectedItem.id); detailModal = false"
               >
                 <a-button danger>
                   <template #icon><DeleteOutlined /></template>
-                  Delete
+                  {{ t('delete') }}
                 </a-button>
               </a-popconfirm>
               <a-button
@@ -262,7 +262,7 @@
                 v-if="selectedItem.payload?.url"
                 @click="go(selectedItem.payload.url)"
               >
-                Open Link
+                {{ t('open_link') }}
                 <template #icon><ArrowRightOutlined /></template>
               </a-button>
             </a-space>
@@ -283,6 +283,7 @@ import { router } from "@inertiajs/vue3";
 import { reactive, ref, computed } from "vue";
 import axios from "axios";
 import { message } from "ant-design-vue";
+import { useI18n } from 'vue-i18n';
 import {
   SearchOutlined, BellOutlined, ClockCircleOutlined,
   EyeOutlined, DeleteOutlined, ArrowRightOutlined,
@@ -293,6 +294,8 @@ const props = defineProps({
   items: Object,
   filters: Object,
 });
+
+const { t } = useI18n();
 
 const filters = reactive({ ...props.filters });
 const loading = ref(false);
@@ -321,9 +324,9 @@ const markAllRead = async () => {
   try {
     await axios.post("/api/notifications/mark-all-read");
     props.items.data.forEach(item => (item.is_read = true));
-    message.success("All marked as read");
+    message.success(t('msg_all_marked_read'));
   } catch {
-    message.error("Failed to mark as read");
+    message.error(t('msg_mark_read_failed'));
   }
 };
 
@@ -331,14 +334,14 @@ const go = (url) => { window.location.href = url; };
 
 const timeAgo = (date) => {
   const seconds = Math.floor((new Date() - new Date(date)) / 1000);
-  if (seconds < 60) return "Just now";
+  if (seconds < 60) return t('just_now');
   const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m ago`;
+  if (minutes < 60) return t('n_min_ago', { n: minutes });
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
+  if (hours < 24) return t('n_hour_ago', { n: hours });
   const days = Math.floor(hours / 24);
-  if (days === 1) return "Yesterday";
-  return `${days}d ago`;
+  if (days === 1) return t('yesterday');
+  return t('n_day_ago', { n: days });
 };
 
 const openDetail = async (id) => {
@@ -356,7 +359,7 @@ const openDetail = async (id) => {
     if (itemInList) itemInList.is_read = true;
   } catch (e) {
     console.error(e);
-    message.error("Failed to load details");
+    message.error(t('msg_detail_failed'));
     detailModal.value = false;
   }
 };
@@ -366,9 +369,9 @@ const deleteItem = async (id) => {
     await axios.delete(`/api/notifications/${id}`);
     const index = props.items.data.findIndex(i => i.id === id);
     if (index !== -1) props.items.data.splice(index, 1);
-    message.success("Deleted");
+    message.success(t('msg_delete_notif_success'));
   } catch {
-    message.error("Failed to delete");
+    message.error(t('msg_delete_notif_failed'));
   }
 };
 </script>

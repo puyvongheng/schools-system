@@ -4,13 +4,13 @@ namespace App\Http\Controllers\Dashboard;
 
 use App\Http\Controllers\Controller;
 use App\Models\Educational\Timetable\Timetable;
-use App\Models\Educational\AcademicYear;
+use App\Models\Educational\Calendar\AcademicYear;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 
 class DashboardTeacherController extends Controller
 {
-    public function index()
+    public function index(\Illuminate\Http\Request $request)
     {
         /** @var \App\Models\User $user */
         $user = Auth::user();
@@ -19,44 +19,59 @@ class DashboardTeacherController extends Controller
             abort(403, 'Teacher record not found');
         }
 
+        $academicYearId = $request->input('academic_year_id');
+        $semesterId = $request->input('semester_id');
+
+        // Current Academic Year Selection logic
+        if (!$academicYearId) {
+            $currentAY = AcademicYear::where('start_date', '<=', now())
+                ->where('end_date', '>=', now())
+                ->first();
+            
+            if (!$currentAY) {
+                $currentAY = AcademicYear::orderByDesc('id')->first();
+            }
+            $academicYearId = $currentAY ? $currentAY->id : null;
+        }
+
+        $selectedAY = AcademicYear::with(['semesters' => function($q) {
+            $q->orderBy('id');
+        }])->find($academicYearId);
+
+        if (!$semesterId && $selectedAY && $selectedAY->semesters->isNotEmpty()) {
+            $semesterId = $selectedAY->semesters->first()->id;
+        }
+
+        $selectedSemester = \App\Models\Educational\Calendar\Semester::find($semesterId);
+
         // Get teacher basic info
         $teacher = $user->teacher()->with(['userInformation:id,first_name,last_name,gender,avatar,user_id'])->first();
 
-        // Get schedules for this teacher
-        $schedules = Timetable::with([
+        // Get schedules for this teacher filtered by AY and Semester
+        $schedulesQuery = Timetable::with([
             'subject:id,name',
             'room:id,name',
-            'timeSlot' => function($q) {
+            'timeSlot' => function ($q) {
                 $q->select('id', 'session_day', 'session_time_start', 'session_time_end', 'shift_id')
-                  ->with('shift:id,name');
+                    ->with('shift:id,name');
             },
             'majorDegreeLevel.major:id,name',
             'majorDegreeLevel.degreeLevel:id,name',
             'academicYear:id,name',
             'semester:id,name',
         ])
-        ->where('teacher_id', $teacher->id)
-        ->get()
-        ->map(function ($item) {
-            // Backfill shift_id from timeSlot if not stored directly on timetable row
-            if (!$item->shift_id && $item->timeSlot) {
-                $item->shift_id = $item->timeSlot->shift_id;
-            }
-            return $item;
-        });
+        ->where('teacher_id', $teacher->id);
 
-        // Current Academic Year & Semester
-        $currentAcademicYear = AcademicYear::with('lastSemester')
-            ->where('start_date', '<=', now())
-            ->where('end_date', '>=', now())
-            ->first();
+        if ($academicYearId) $schedulesQuery->where('academic_year_id', $academicYearId);
+        if ($semesterId) $schedulesQuery->where('semester_id', $semesterId);
 
-        // Fallback: latest academic year if no current match
-        if (!$currentAcademicYear) {
-            $currentAcademicYear = AcademicYear::with('lastSemester')
-                ->orderByDesc('id')
-                ->first();
-        }
+        $schedules = $schedulesQuery->get()
+            ->map(function ($item) {
+                if (!$item->shift_id && $item->timeSlot) {
+                    $item->shift_id = $item->timeSlot->shift_id;
+                }
+                return $item;
+            });
 
         // Get active announcements
         $announcements = \App\Models\Educational\Announcement::where('is_active', true)
@@ -65,19 +80,35 @@ class DashboardTeacherController extends Controller
             ->take(5)
             ->get();
 
+        // Teaching Statistics (Current Month)
+        $teachingStats = [
+            'sessions' => $teacher->attendances()->whereYear('attendance_date', now()->year)->whereMonth('attendance_date', now()->month)->count(),
+            'hours' => round($teacher->attendances()->whereYear('attendance_date', now()->year)->whereMonth('attendance_date', now()->month)->sum('duration_minutes') / 60, 1),
+            'absences' => $teacher->attendances()->whereYear('attendance_date', now()->year)->whereMonth('attendance_date', now()->month)->where('status', 'absent')->count(),
+        ];
+
         return Inertia::render('Dashboard/DashboardTeacher', [
             'data' => [
-                'teacher'              => $teacher,
-                'schedules'            => $schedules,
-                'announcements'        => $announcements,
-                'currentAcademicYear'  => $currentAcademicYear ? [
-                    'id'       => $currentAcademicYear->id,
-                    'name'     => $currentAcademicYear->name,
-                    'semester' => $currentAcademicYear->lastSemester ? [
-                        'id'   => $currentAcademicYear->lastSemester->id,
-                        'name' => $currentAcademicYear->lastSemester->name,
+                'teacher' => $teacher,
+                'schedules' => $schedules,
+                'announcements' => $announcements,
+                'teachingStats' => $teachingStats,
+                'currentAcademicYear' => $selectedAY ? [
+                    'id' => $selectedAY->id,
+                    'name' => $selectedAY->name,
+                    'semester' => $selectedSemester ? [
+                        'id' => $selectedSemester->id,
+                        'name' => $selectedSemester->name,
                     ] : null,
                 ] : null,
+            ],
+            'options' => [
+                'academicYears' => AcademicYear::orderByDesc('id')->get(['id', 'name']),
+                'semesters' => $selectedAY ? $selectedAY->semesters()->orderBy('id')->get(['id', 'name']) : []
+            ],
+            'filters' => [
+                'academic_year_id' => (int)$academicYearId,
+                'semester_id' => (int)$semesterId,
             ]
         ]);
     }

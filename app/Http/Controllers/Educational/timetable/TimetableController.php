@@ -1,8 +1,10 @@
 <?php
 namespace App\Http\Controllers\Educational\timetable;
-use App\Models\Educational\{  AcademicYear, MajorDegreeLevel, Semester, Subject};
-use App\Models\Educational\Teacher\{Teacher,TeacherTeachingTime};
-use App\Models\Educational\Timetable\{StudyShift,Timetable,TimeSlot};
+use App\Models\Educational\MajorDegreeLevel;
+use App\Models\Educational\Structure\Subject;
+use App\Models\Educational\Calendar\{AcademicYear, Semester};
+use App\Models\Educational\Teacher\{Teacher, TeacherTeachingTime};
+use App\Models\Educational\Timetable\{StudyShift, Timetable, TimeSlot};
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use App\Models\Educational\RoomManagement\Room;
@@ -48,75 +50,77 @@ class TimetableController extends Controller
     {
         $user = auth()->user();
         $teachers = [];
-        $cheack=[];
+        $cheack = [];
 
 
 
 
 
-          # ឆែក គ្រូមិនមាន មុខវិជ្ជានេះ
+        # ឆែក គ្រូមិនមាន មុខវិជ្ជានេះ
 
         $teacherCanTeach = \DB::table('subject_teacher')
-            ->where('teacher_id',  $request->teacher_id)
-            ->where('subject_id',  $request->subject_id)
+            ->where('teacher_id', $request->teacher_id)
+            ->where('subject_id', $request->subject_id)
             ->exists();
 
-        if (! $teacherCanTeach) {
-               $cheack=[
+        if (!$teacherCanTeach) {
+            $cheack = [
                 'subject_id' => 'គ្រូនេះមិនត្រូវបានកំណត់ឲ្យបង្រៀនមុខវិជ្ជានេះទេ'
-               ];
+            ];
 
         }
 
 
 
         # ឆែក បន្ទប់មាន គេរៀន
-        $roomBusy = Timetable::where('time_slots_id',  $request->time_slots_id)
+        $roomBusy = Timetable::where('time_slots_id', $request->time_slots_id)
             ->where('academic_year_id', $request->academic_year_id)
-            ->where('semester_id',$request->semester_id)
-            ->where('shift_id',   $request->shift_id)
-            ->where('room_id',$request->room_id)
+            ->where('semester_id', $request->semester_id)
+            ->where('shift_id', $request->shift_id)
+            ->where('room_id', $request->room_id)
             ->exists();
         if ($roomBusy) {
 
-          $cheack=[
-'room_id' => 'បន្ទប់នេះមានគេរៀនហើយ!'            ];
+            $cheack = [
+                'room_id' => 'បន្ទប់នេះមានគេរៀនហើយ!'
+            ];
 
         }
 
 
         # ឆែក គ្រូមិនមាន ម៉ោងបង្រៀន
-        $teacherBusy = Timetable::where('time_slots_id',$request->time_slots_id)
+        $teacherBusy = Timetable::where('time_slots_id', $request->time_slots_id)
             ->where('teacher_id', $request->teacher_id)
             ->where('academic_year_id', $request->academic_year_id)
             ->where('semester_id', $request->semester_id)
-            ->where('shift_id',   $request->shift_id)
+            ->where('shift_id', $request->shift_id)
             ->exists();
         if ($teacherBusy) {
-            
-          $cheack=[
+
+            $cheack = [
                 'teacher_id' => 'លោកគ្រូ/អ្នកគ្រូនេះ ជាប់ម៉ោងបង្រៀនហើយ!'
-          ];
-       
+            ];
+
         }
 
 
-        
+
 
         # ឆែក ក្រុមសិស្សមិនមាន ម៉ោងបង្រៀន
-        $classBusy = Timetable::where('time_slots_id',$request->time_slots_id)
-            ->where('academic_year_id',     $request->academic_year_id)
-            ->where('semester_id',     $request->semester_id)
-            ->where('year_level',     $request->year_level)
-            ->where('generation_id',    $request->generation_id)
-            ->where('shift_id',    $request->shift_id)
-            ->where('major_degree_level_id',     $request->major_degree_level_id) // ថែម major បើចង់ឱ្យកាន់តែច្បាស់
+        $classBusy = Timetable::where('time_slots_id', $request->time_slots_id)
+            ->where('academic_year_id', $request->academic_year_id)
+            ->where('semester_id', $request->semester_id)
+            ->where('year_level', $request->year_level)
+            ->where('generation_id', $request->generation_id)
+            ->where('shift_id', $request->shift_id)
+            ->where('major_degree_level_id', $request->major_degree_level_id) // ថែម major បើចង់ឱ្យកាន់តែច្បាស់
             // ->where('major_id',         $data['major_id']) // ថែម major បើចង់ឱ្យកាន់តែច្បាស់
             ->exists();
 
         if ($classBusy) {
-                    $cheack=[
-'major_degree_level_id' => 'សិស្សក្រុមនេះ (ឆ្នាំទី/ជំនាន់/ឆមាស) មានម៉ោងរៀនរួចហើយ!'       ];
+            $cheack = [
+                'major_degree_level_id' => 'សិស្សក្រុមនេះ (ឆ្នាំទី/ជំនាន់/ឆមាស) មានម៉ោងរៀនរួចហើយ!'
+            ];
         }
 
         // and add chaeck with CurriculumSubject
@@ -141,13 +145,13 @@ class TimetableController extends Controller
                         ->pluck('teacher_id');
                     $teachersQuery->whereIn('id', $teacherIds);
                 }
-                return $teachersQuery->get()->map(fn ($t) => [
+                return $teachersQuery->get()->map(fn($t) => [
                     'id' => $t->id,
                     'name' => $t->userInformation->first_name . ' ' . $t->userInformation->last_name,
                 ]);
             }
         );
-        
+
         $teacherId = $request->input('teacher_id', 'all');
         $subjects = \Illuminate\Support\Facades\Cache::remember(
             "timetable_subjects_{$teacherId}",
@@ -185,8 +189,8 @@ class TimetableController extends Controller
         //             ]);
         //     }
         // }
-     
-        
+
+
 
         $options = [
             'major_degree_levels' => \Illuminate\Support\Facades\Cache::rememberForever(
@@ -212,7 +216,7 @@ class TimetableController extends Controller
         $timeSlots = TimeSlot::orderBy('session_time_start')
             ->when($request->shift_id, fn($q, $v) => $q->where('shift_id', $v))
             ->get()
-            ->map(fn ($ts) => [
+            ->map(fn($ts) => [
                 'id' => $ts->id,
                 'session_day' => trim($ts->session_day),
                 'session_time_start' => substr($ts->session_time_start, 0, 5),
@@ -255,7 +259,7 @@ class TimetableController extends Controller
             'grouped' => $grouped,
             'timeSlots' => $timeSlots,
             'options' => $options,
-            'cheack' =>$cheack,
+            'cheack' => $cheack,
             'filters' => array_merge($request->all(), [
                 'academic_year_name' => $selectedAcademicYearId ? AcademicYear::find($selectedAcademicYearId)?->name : '-',
                 'semester_name' => $request->input('semester_id') ? Semester::find($request->semester_id)?->name : '-',
@@ -270,8 +274,8 @@ class TimetableController extends Controller
     public function pdf(Request $request)
     {
         $data = $this->prepareExportData($request);
-        
-         $mpdf = new \Mpdf\Mpdf([
+
+        $mpdf = new \Mpdf\Mpdf([
             'mode' => 'utf-8',
             'format' => 'A4-L',  // Landscape A4
             // 'default_font' => 'siemreap',  // Good for default text
@@ -306,7 +310,7 @@ class TimetableController extends Controller
                 ],
             ],
 
-            
+
         ]);
 
         $html = view('educational.timetable.timetable_pdf', $data)->render();
@@ -318,7 +322,7 @@ class TimetableController extends Controller
     {
         $data = $this->prepareExportData($request);
         $html = view('educational.timetable.timetable_pdf', $data)->render();
-        
+
         $filename = 'timetable_' . now()->format('Ymd_His') . '.xls';
         return response("\xEF\xBB\xBF" . $html)
             ->header('Content-Type', 'application/vnd.ms-excel; charset=UTF-8')
@@ -333,7 +337,7 @@ class TimetableController extends Controller
             ->get();
 
         $filename = 'timetable_' . now()->format('Ymd_His') . '.csv';
-        
+
         return response()->stream(function () use ($timetables) {
             $handle = fopen('php://output', 'w');
             fputs($handle, "\xEF\xBB\xBF");
@@ -361,7 +365,7 @@ class TimetableController extends Controller
         $timeSlots = TimeSlot::orderBy('session_time_start')
             ->when($request->shift_id, fn($q, $v) => $q->where('shift_id', $v))
             ->get()
-            ->map(fn ($ts) => [
+            ->map(fn($ts) => [
                 'id' => $ts->id,
                 'session_day' => trim($ts->session_day),
                 'session_time_start' => substr($ts->session_time_start, 0, 5),
@@ -372,7 +376,7 @@ class TimetableController extends Controller
             ->with(['teacher.userInformation', 'room', 'subject', 'timeSlot'])
             ->get();
 
-    
+
 
         foreach ($timeSlots as $ts) {
             $timeKey = $ts['session_time_start'] . ' - ' . $ts['session_time_end'];
@@ -387,12 +391,12 @@ class TimetableController extends Controller
             ] : null;
         }
 
-                // ១. ទាញយក MajorDegreeLevel មកទុកសិន ដើម្បីកុំឱ្យ Query ច្រើនដង
-        $majorDegree = $request->filled('major_degree_level_id') 
-            ? MajorDegreeLevel::with('major.department.faculty')->find($request->major_degree_level_id) 
+        // ១. ទាញយក MajorDegreeLevel មកទុកសិន ដើម្បីកុំឱ្យ Query ច្រើនដង
+        $majorDegree = $request->filled('major_degree_level_id')
+            ? MajorDegreeLevel::with('major.department.faculty')->find($request->major_degree_level_id)
             : null;
         $faculty_name = $majorDegree?->major?->department?->faculty?->name ?? '-';
-                
+
 
         return [
             'grouped' => $grouped,
@@ -414,7 +418,7 @@ class TimetableController extends Controller
 
 
 
-    
+
 
 
 
@@ -424,24 +428,25 @@ class TimetableController extends Controller
         // ១. Validate ទិន្នន័យជាមុន
         $data = $request->validate([
             // 'major_id'         => 'required|exists:majors,id',
-            'major_degree_level_id'         => 'required|exists:major_degree_levels,id',
+            'major_degree_level_id' => 'required|exists:major_degree_levels,id',
             'academic_year_id' => 'required|exists:academic_years,id',
-            'time_slots_id'    => 'required|exists:time_slots,id',
-            'room_id'          => 'required|exists:rooms,id',
-            'teacher_id'       => 'required|exists:teachers,id',
-            'semester_id'      => 'required|exists:semesters,id',
-            'subject_id'       => 'required|exists:subjects,id', // គួរតែមាន Subject ផង
-            'shift_id'         => 'required|exists:study_shifts,id',
-            'batch'            => 'nullable|integer',
-            'year_level'       => 'required|in:1,2,3,4',
-            'generation_id'    => 'required|exists:academic_years,id',
+            'time_slots_id' => 'required|exists:time_slots,id',
+            'room_id' => 'required|exists:rooms,id',
+            'teacher_id' => 'required|exists:teachers,id',
+            'semester_id' => 'required|exists:semesters,id',
+            'subject_id' => 'required|exists:subjects,id', // គួរតែមាន Subject ផង
+            'shift_id' => 'required|exists:study_shifts,id',
+            'batch' => 'nullable|integer',
+            'year_level' => 'required|in:1,2,3,4',
+            'generation_id' => 'required|exists:academic_years,id',
 
         ]);
 
         # ឆែក គ្រូមិនមាន ម៉ោងបង្រៀន
         $hasTeachingTime = TeacherTeachingTime::where(
             'teacher_id',
-            $data['teacher_id'])
+            $data['teacher_id']
+        )
             ->where('time_slot_id', $data['time_slots_id'])
             ->exists();
 
@@ -458,7 +463,7 @@ class TimetableController extends Controller
             ->where('teacher_id', $data['teacher_id'])
             ->where('subject_id', $data['subject_id'])
             ->exists();
-        if (! $teacherCanTeach) {
+        if (!$teacherCanTeach) {
             return back()->withErrors([
                 'subject_id' => 'គ្រូនេះមិនត្រូវបានកំណត់ឲ្យបង្រៀនមុខវិជ្ជានេះទេ'
             ]);
@@ -470,7 +475,7 @@ class TimetableController extends Controller
         $roomBusy = Timetable::where('time_slots_id', $data['time_slots_id'])
             ->where('academic_year_id', $data['academic_year_id'])
             ->where('semester_id', $data['semester_id'])
-            ->where('shift_id',    $data['shift_id'])
+            ->where('shift_id', $data['shift_id'])
             ->where('room_id', $data['room_id'])
             ->exists();
         if ($roomBusy) {
@@ -483,7 +488,7 @@ class TimetableController extends Controller
             ->where('teacher_id', $data['teacher_id'])
             ->where('academic_year_id', $data['academic_year_id'])
             ->where('semester_id', $data['semester_id'])
-            ->where('shift_id',    $data['shift_id'])
+            ->where('shift_id', $data['shift_id'])
 
             ->exists();
         if ($teacherBusy) {
@@ -493,16 +498,16 @@ class TimetableController extends Controller
         }
 
 
-        
+
 
         # ឆែក ក្រុមសិស្សមិនមាន ម៉ោងបង្រៀន
         $classBusy = Timetable::where('time_slots_id', $data['time_slots_id'])
             ->where('academic_year_id', $data['academic_year_id'])
-            ->where('semester_id',      $data['semester_id'])
-            ->where('year_level',       $data['year_level'])
-            ->where('generation_id',    $data['generation_id'])
-            ->where('shift_id',    $data['shift_id'])
-            ->where('major_degree_level_id',         $data['major_degree_level_id']) // ថែម major បើចង់ឱ្យកាន់តែច្បាស់
+            ->where('semester_id', $data['semester_id'])
+            ->where('year_level', $data['year_level'])
+            ->where('generation_id', $data['generation_id'])
+            ->where('shift_id', $data['shift_id'])
+            ->where('major_degree_level_id', $data['major_degree_level_id']) // ថែម major បើចង់ឱ្យកាន់តែច្បាស់
 
             // ->where('major_id',         $data['major_id']) // ថែម major បើចង់ឱ្យកាន់តែច្បាស់
             ->exists();

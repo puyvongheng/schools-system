@@ -12,7 +12,7 @@
                             <template #icon><LeftOutlined :style="{ fontSize: '20px', color: token.colorText }" /></template>
                         </a-button>
                         <div class="flex-1 text-center fw-bold" :style="{ fontSize: '18px', color: token.colorTextHeading }">
-                            My Wishlist
+                            {{ t('wishlist_label') }}
                         </div>
                         <div style="width: 32px;"></div> <!-- Spacer -->
                     </a-flex>
@@ -24,8 +24,8 @@
                         <a-spin size="large" />
                     </div>
 
-                    <a-empty v-else-if="items.length === 0" description="No favorite items yet" class="py-10">
-                        <a-button type="primary" shape="round" @click="$inertia.visit('/product')">Brief Shop</a-button>
+                    <a-empty v-else-if="items.length === 0" :description="t('no_favorites_yet')" class="py-10">
+                        <a-button type="primary" shape="round" @click="$inertia.visit('/product')">{{ t('brief_shop') }}</a-button>
                     </a-empty>
 
                     <a-row v-else :gutter="[12, 12]">
@@ -47,6 +47,7 @@
     import AuthenticatedLayout from '@/Pages/Ecommerce/layout/Index.vue'
     import ProductCard from '@/Pages/Ecommerce/Product/components/ProductCard.vue'
     import { ref, onMounted } from 'vue'
+    import { useI18n } from 'vue-i18n'
     import axios from 'axios'
     import { theme } from 'ant-design-vue'
     import { LeftOutlined } from '@ant-design/icons-vue'
@@ -54,6 +55,7 @@
 
     const { useToken } = theme
     const { token } = useToken()
+    const { t } = useI18n()
 
     const items = ref([])
     const loading = ref(true)

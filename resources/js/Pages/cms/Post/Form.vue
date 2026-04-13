@@ -1,8 +1,8 @@
 <template>
-  <AuthenticatedLayout :title="item ? 'Edit Post' : 'New Post'">
+  <AuthenticatedLayout :title="item ? t('edit_post') : t('new_post')">
       
       <a-page-header
-        :title="item ? 'Edit Post' : 'Create New Post'"
+        :title="item ? t('edit_post') : t('create_new_post')"
         @back="() => router.get(route('cms.posts.index'))"
         style="padding: 0 0 24px 0;"
       />
@@ -13,14 +13,14 @@
           <!-- LEFT COLUMN: Main Content -->
           <a-col :xs="24" :md="16">
             <a-card :bordered="false" style="box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
-              <a-form-item label="Title" name="title" v-bind="validateInfos.title">
-                <a-input v-model:value="form.title" placeholder="Enter post title" size="large" />
+              <a-form-item :label="t('title')" name="title" v-bind="validateInfos.title">
+                <a-input v-model:value="form.title" :placeholder="t('ph_enter_title')" size="large" />
               </a-form-item>
 
-              <a-form-item label="Content" name="content">
+              <a-form-item :label="t('content')" name="content">
                  <a-textarea 
                   v-model:value="form.content" 
-                  placeholder="Body content..." 
+                  :placeholder="t('ph_body_content')" 
                   :rows="15" 
                 />
               </a-form-item>
@@ -32,7 +32,7 @@
             <a-flex vertical gap="24">
               
               <!-- Images -->
-              <a-card title="Featured Image" :bordered="false" style="box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
+              <a-card :title="t('featured_image')" :bordered="false" style="box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
                 <a-upload
                   v-model:file-list="featuredFileList"
                   list-type="picture-card"
@@ -42,11 +42,11 @@
                 >
                   <div v-if="featuredFileList.length < 1">
                     <PlusOutlined />
-                    <div style="margin-top: 8px">Upload</div>
+                    <div style="margin-top: 8px">{{ t('upload') }}</div>
                   </div>
                 </a-upload>
                 <div v-if="item?.featured_image && !featuredFileList.length" style="margin-top: 10px">
-                   <a-typography-text type="secondary">Current Image:</a-typography-text>
+                   <a-typography-text type="secondary">{{ t('current_image') }}:</a-typography-text>
                    <div class="image-wrapper" style="width: 100%; height: auto; margin-top: 8px">
                       <img :src="'/storage/' + item.featured_image" style="width: 100%; border-radius: 8px" />
                       <div class="image-overlay">
@@ -58,7 +58,7 @@
                 </div>
               </a-card>
 
-              <a-card title="Gallery Images" :bordered="false" style="box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
+              <a-card :title="t('gallery_images')" :bordered="false" style="box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
                 <a-upload
                   v-model:file-list="galleryFileList"
                   list-type="picture-card"
@@ -68,7 +68,7 @@
                 >
                   <div>
                     <PlusOutlined />
-                    <div style="margin-top: 8px">Upload</div>
+                    <div style="margin-top: 8px">{{ t('upload') }}</div>
                   </div>
                 </a-upload>
                 <div v-if="item?.images?.length" style="margin-top: 10px">
@@ -87,33 +87,33 @@
               </a-card>
 
               <!-- Settings -->
-              <a-card title="Publish Settings" :bordered="false" style="box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
-                <a-form-item label="Status">
+              <a-card :title="t('publish_settings')" :bordered="false" style="box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
+                <a-form-item :label="t('status')">
                   <a-select v-model:value="form.status" style="width: 100%">
                     <a-select-option v-for="opt in status_options" :key="opt.value" :value="opt.value">
-                      {{ opt.label }}
+                      {{ t(opt.value) }}
                     </a-select-option>
                   </a-select>
                 </a-form-item>
 
-                <a-form-item label="Options">
-                  <a-checkbox v-model:checked="form.is_featured">Featured Post</a-checkbox>
+                <a-form-item :label="t('options')">
+                  <a-checkbox v-model:checked="form.is_featured">{{ t('featured_post') }}</a-checkbox>
                 </a-form-item>
                 
                 <a-divider />
                 
                 <a-button type="primary" block size="large" @click="submit" :loading="form.processing">
-                  {{ item ? 'Update Post' : 'Save Post' }}
+                  {{ item ? t('update_post') : t('save_post') }}
                 </a-button>
               </a-card>
 
               <!-- Taxonomy -->
-              <a-card title="Categorization" :bordered="false" style="box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
-                <a-form-item label="Categories">
+              <a-card :title="t('categorization')" :bordered="false" style="box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
+                <a-form-item :label="t('categories')">
                   <a-select 
                     v-model:value="form.category_ids" 
                     mode="multiple" 
-                    placeholder="Select categories" 
+                    :placeholder="t('ph_select_categories')" 
                     style="width: 100%"
                   >
                     <a-select-option v-for="cat in categories" :key="cat.id" :value="cat.id">
@@ -122,11 +122,11 @@
                   </a-select>
                 </a-form-item>
 
-                <a-form-item label="Tags">
+                <a-form-item :label="t('tags')">
                   <a-select 
                     v-model:value="form.tag_ids" 
                     mode="multiple" 
-                    placeholder="Select tags" 
+                    :placeholder="t('ph_select_tags')" 
                     style="width: 100%"
                   >
                     <a-select-option v-for="tag in tags" :key="tag.id" :value="tag.id">
@@ -149,7 +149,10 @@ import { ref } from "vue";
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { useForm, router } from '@inertiajs/vue3';
 import { Form, message, Modal } from 'ant-design-vue';
+import { useI18n } from 'vue-i18n';
 import { PlusOutlined, DeleteOutlined } from '@ant-design/icons-vue';
+
+const { t } = useI18n();
 import axios from 'axios';
 
 const props = defineProps({
@@ -161,11 +164,11 @@ const props = defineProps({
 
 const removeFeatured = (id) => {
   Modal.confirm({
-    title: 'Delete Featured Image?',
-    content: 'Are you sure you want to remove the featured image?',
+    title: t('msg_delete_featured_image_confirm'),
+    content: t('msg_confirm_remove_image'),
     onOk() {
       axios.delete(`/api/cms/posts/${id}/featured-image`).then(() => {
-        message.success('Featured image removed');
+        message.success(t('msg_featured_image_removed'));
         router.reload({ only: ['item'] });
       });
     }
@@ -174,11 +177,11 @@ const removeFeatured = (id) => {
 
 const removeImage = (id) => {
   Modal.confirm({
-    title: 'Delete Image?',
-    content: 'Are you sure you want to remove this image? This cannot be undone.',
+    title: t('msg_delete_image_confirm'),
+    content: t('msg_confirm_remove_image_permanent'),
     onOk() {
       axios.delete(`/api/cms/posts/images/${id}`).then(() => {
-        message.success('Image removed');
+        message.success(t('msg_image_removed'));
         router.reload({ only: ['item'] });
       });
     }
@@ -216,7 +219,7 @@ const handleGalleryChange = ({ fileList }) => {
 };
 
 const rules = {
-  title: [{ required: true, message: 'Please enter a title' }],
+  title: [{ required: true, message: t('msg_please_enter_title') }],
 };
 
 const { validate, validateInfos } = useFormAnt(form, rules);
@@ -227,12 +230,12 @@ const submit = () => {
       // Use .post with _method: put because PHP doesn't handle files on native PUT
       form.post(route('cms.posts.update', props.item.id), {
         forceFormData: true,
-        onSuccess: () => message.success('Post updated successfully'),
+        onSuccess: () => message.success(t('msg_post_updated')),
       });
     } else {
       form.post(route('cms.posts.store'), {
         forceFormData: true,
-        onSuccess: () => message.success('Post created successfully'),
+        onSuccess: () => message.success(t('msg_post_created')),
       });
     }
   }).catch(err => {

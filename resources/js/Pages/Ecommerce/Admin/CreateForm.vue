@@ -1,29 +1,29 @@
 <template>
     <div class="product-create-container">
         <h1 class="page-title">
-            <AppstoreAddOutlined /> Create New Product
+            <AppstoreAddOutlined /> {{ t('create_new_product') }}
         </h1>
 
         <!-- FORM START -->
         <a-form layout="vertical" @submit.prevent="submitProduct" enctype="multipart/form-data">
 
             <!-- 📦 MAIN PRODUCT INFO -->
-            <a-card class="modern-card mb-6" title="Basic Information" :bordered="false">
+            <a-card class="modern-card mb-6" :title="t('basic_info')" :bordered="false">
                 <a-row :gutter="24">
 
                     <!-- 🖼️ LEFT: MAIN IMAGE (Dual Mode: Upload or URL) -->
                     <a-col :xs="24" :md="8">
-                        <a-form-item label="Product Thumbnail">
+                        <a-form-item :label="t('product_thumbnail')">
                             <a-radio-group v-model:value="product.imageType" class="mb-3 w-full text-center">
-                                <a-radio-button value="upload">Upload File</a-radio-button>
-                                <a-radio-button value="url">External URL</a-radio-button>
+                                <a-radio-button value="upload">{{ t('upload_file') }}</a-radio-button>
+                                <a-radio-button value="url">{{ t('external_url') }}</a-radio-button>
                             </a-radio-group>
 
                             <!-- MODE 1: Upload Component -->
                             <div v-if="product.imageType === 'upload'">
                                 <ImageUploader v-model="product.imageFile" name-prefix="product_thumb"
                                     :preview="productPreview" @optimized="file => (product.imageFile = file)" />
-                                <div class="helper-text">Recommended: 800x800px</div>
+                                <div class="helper-text">{{ t('recommended_size') }}</div>
                             </div>
 
                             <!-- MODE 2: URL Input -->
@@ -46,14 +46,14 @@
                         <!-- Row 1: Name & Category -->
                         <a-row :gutter="16">
                             <a-col :xs="24" :md="12">
-                                <a-form-item label="Product Name" required>
+                                <a-form-item :label="t('product_name_label')" required>
                                     <a-input v-model:value="product.name" placeholder="e.g. Sony Headphones XM5"
                                         size="large" />
                                 </a-form-item>
                             </a-col>
                             <a-col :xs="24" :md="12">
-                                <a-form-item label="Category" required>
-                                    <a-select v-model:value="product.category_id" placeholder="Select category"
+                                <a-form-item :label="t('category')" required>
+                                    <a-select v-model:value="product.category_id" :placeholder="t('select_category')"
                                         size="large" show-search :filter-option="filterOption">
                                         <a-select-option v-for="cat in categories" :key="cat.id" :value="cat.id">
                                             {{ cat.name }}
@@ -66,28 +66,28 @@
                         <!-- Row 2: Price, Stock, SKU -->
                         <a-row :gutter="16">
                             <a-col :xs="24" :md="8">
-                                <a-form-item label="Base Price ($)" required>
+                                <a-form-item :label="t('base_price')" required>
                                     <a-input-number v-model:value="product.price" :min="0" class="w-full"
                                         size="large" />
                                 </a-form-item>
                             </a-col>
                             <a-col :xs="24" :md="8">
-                                <a-form-item label="Total Stock">
+                                <a-form-item :label="t('total_stock')">
                                     <a-input-number v-model:value="product.stock" :min="0" class="w-full"
                                         size="large" />
                                 </a-form-item>
                             </a-col>
                             <a-col :xs="24" :md="8">
-                                <a-form-item label="SKU Code">
-                                    <a-input v-model:value="product.sku" placeholder="Auto if empty" size="large" />
+                                <a-form-item :label="t('sku_code')">
+                                    <a-input v-model:value="product.sku" :placeholder="t('auto_if_empty')" size="large" />
                                 </a-form-item>
                             </a-col>
                         </a-row>
 
                         <!-- Row 3: Description -->
-                        <a-form-item label="Product Description">
+                        <a-form-item :label="t('product_description')">
                             <a-textarea v-model:value="product.description" rows="5"
-                                placeholder="Detailed product features..." />
+                                :placeholder="t('detailed_features_ph')" />
                         </a-form-item>
 
                     </a-col>
@@ -96,25 +96,25 @@
 
             <!-- 🧩 VARIANTS SECTION -->
             <div class="variant-section-header">
-                <h3>Product Variants</h3>
+                <h3>{{ t('product_variants') }}</h3>
                 <a-button type="dashed" @click="addVariant">
-                    <PlusOutlined /> Add Variant
+                    <PlusOutlined /> {{ t('add_variant_btn') }}
                 </a-button>
             </div>
 
             <div v-if="variants.length === 0" class="empty-variants">
-                <p>No variants added. Product will be sold as a single item.</p>
+                <p>{{ t('no_variants_msg') }}</p>
             </div>
 
             <div v-else class="variant-list">
                 <transition-group name="list">
                     <a-card v-for="(variant, index) in variants" :key="index" class="variant-card mb-4" size="small">
                         <template #title>
-                            <span class="variant-title-badge">Variant #{{ index + 1 }}</span>
+                            <span class="variant-title-badge">{{ t('variant_label') }} #{{ index + 1 }}</span>
                         </template>
                         <template #extra>
                             <a-button type="text" danger @click="removeVariant(index)">
-                                <DeleteOutlined /> Remove
+                                <DeleteOutlined /> {{ t('remove') }}
                             </a-button>
                         </template>
 
@@ -122,8 +122,8 @@
                             <!-- Variant Image (Switchable) -->
                             <a-col :xs="24" :md="6" class="text-center border-r border-gray-100 pr-4">
                                 <a-radio-group v-model:value="variant.imageType" size="small" class="mb-2 w-full">
-                                    <a-radio-button value="upload">Upload</a-radio-button>
-                                    <a-radio-button value="url">URL</a-radio-button>
+                                    <a-radio-button value="upload">{{ t('upload') }}</a-radio-button>
+                                    <a-radio-button value="url">{{ t('url') }}</a-radio-button>
                                 </a-radio-group>
 
                                 <div v-if="variant.imageType === 'upload'" class="variant-upload-box">
@@ -147,22 +147,22 @@
                             <a-col :xs="24" :md="18">
                                 <a-row :gutter="16">
                                     <a-col :span="12">
-                                        <a-form-item label="Variant Name (Size/Color)" required>
+                                        <a-form-item :label="t('variant_name_size_color')" required>
                                             <a-input v-model:value="variant.variant_name" placeholder="e.g. Red / XL" />
                                         </a-form-item>
                                     </a-col>
                                     <a-col :span="12">
-                                        <a-form-item label="SKU / Barcode">
-                                            <a-input v-model:value="variant.sku" placeholder="Optional" />
+                                        <a-form-item :label="t('sku_code')">
+                                            <a-input v-model:value="variant.sku" :placeholder="t('optional')" />
                                         </a-form-item>
                                     </a-col>
                                     <a-col :span="12">
-                                        <a-form-item label="Price Override">
+                                        <a-form-item :label="t('price_override')">
                                             <a-input-number v-model:value="variant.price" class="w-full" :min="0" />
                                         </a-form-item>
                                     </a-col>
                                     <a-col :span="12">
-                                        <a-form-item label="Stock Quantity">
+                                        <a-form-item :label="t('stock_quantity')">
                                             <a-input-number v-model:value="variant.stock" class="w-full" :min="0" />
                                         </a-form-item>
                                     </a-col>
@@ -175,9 +175,9 @@
 
             <!-- 🚀 ACTION BAR -->
             <div class="form-actions">
-                <a-button size="large" @click="$emit('close')">Cancel</a-button>
+                <a-button size="large" @click="$emit('close')">{{ t('cancel') }}</a-button>
                 <a-button type="primary" size="large" html-type="submit" :loading="loading">
-                    🚀 Publish Product
+                    🚀 {{ t('publish_product') }}
                 </a-button>
             </div>
 
@@ -189,10 +189,12 @@
     import { ref, onMounted, computed } from 'vue';
     import axios from 'axios';
     import { message } from 'ant-design-vue';
+    import { useI18n } from 'vue-i18n';
     import { AppstoreAddOutlined, PlusOutlined, DeleteOutlined, LinkOutlined } from '@ant-design/icons-vue';
     import ImageUploader from '@/Pages/ImageUploader.vue'; // Your component
 
     // --- STATE ---
+    const { t } = useI18n();
     const loading = ref(false);
     const categories = ref([]);
 
@@ -223,7 +225,7 @@
             categories.value = res.data;
         } catch (err) {
             console.error(err);
-            message.error('Failed to load categories');
+            message.error(t('msg_failed_to_load_categories'));
         }
     });
 
@@ -263,8 +265,8 @@
     const emit = defineEmits(['created', 'close']);
 
     const submitProduct = async () => {
-        if (!product.value.name) return message.error('Product Name is required');
-        if (!product.value.category_id) return message.error('Category is required');
+        if (!product.value.name) return message.error(t('msg_product_name_req'));
+        if (!product.value.category_id) return message.error(t('msg_category_req'));
 
         loading.value = true;
         const formData = new FormData();
@@ -303,7 +305,7 @@
             await axios.post('/products', formData, {
                 headers: { 'Content-Type': 'multipart/form-data' }
             });
-            message.success('Product created successfully!');
+            message.success(t('msg_product_created'));
             emit('created');
 
             // Reset Form

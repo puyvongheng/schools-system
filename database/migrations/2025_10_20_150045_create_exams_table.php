@@ -3,8 +3,7 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-return new class extends Migration
-{
+return new class extends Migration {
 
     public function up(): void
     {
@@ -23,18 +22,16 @@ return new class extends Migration
             $table->timestamps();
         });
 
+
         Schema::create('score_grade_settings', function (Blueprint $table) {
             $table->id();
             $table->string('grade')->comment('និទ្ទេស: A, B, C, D, E, F');
-            // ចន្លោះពិន្ទុ
             $table->decimal('min_score', 5, 2)->comment('ពិន្ទុទាបបំផុត ឧ. 90');
             $table->decimal('max_score', 5, 2)->comment('ពិន្ទុខ្ពស់បំផុត ឧ. 100');
-            // សម្រាប់គណនា GPA (Grade Point Average)
             $table->decimal('grade_point', 3, 2)->default(0)->comment('ទម្ងន់ពិន្ទុ ឧ. A=4.0, B=3.5');
             $table->string('description')->nullable()->comment('ការពិពណ៌នា: ល្អណាស់, ល្អបង្គួរ...');
             $table->boolean('is_passing')->default(true)->comment('បញ្ជាក់ថាជាប់ ឬធ្លាក់');
             $table->foreignId('academic_year_id')->constrained('academic_years')->cascadeOnDelete();
-            // ការពារកុំឱ្យមានការកំណត់ជាន់គ្នាក្នុងឆ្នាំតែមួយ
             $table->unique(['academic_year_id', 'grade'], 'uq_year_grade');
             $table->timestamps();
         });

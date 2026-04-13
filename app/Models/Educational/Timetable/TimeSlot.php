@@ -4,9 +4,29 @@ namespace App\Models\Educational\Timetable;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Spatie\Activitylog\Traits\LogsActivity;
+use Spatie\Activitylog\LogOptions;
 
 class TimeSlot extends Model
 {
+    use HasFactory, LogsActivity;
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly(['label', 'shift_id', 'session_day', 'session_time_start', 'session_time_end', 'is_active'])
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs()
+            ->useLogName('time_slot')
+            ->setDescriptionForEvent(fn(string $eventName) => match ($eventName) {
+                'created' => "Time Slot \"{$this->label}\" was created.",
+                'updated' => "Time Slot \"{$this->label}\" was updated.",
+                'deleted' => "Time Slot \"{$this->label}\" was deleted.",
+                default   => "Time Slot \"{$this->label}\" triggered {$eventName}.",
+            });
+    }
+
     protected $table = 'time_slots';
 
     protected $fillable = [

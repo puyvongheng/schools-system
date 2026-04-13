@@ -14,11 +14,11 @@
                     <a-space size="12" align="center">
                         <a-button size="small" @click="router.visit('/user/orders')" class="od-back-btn">
                             <template #icon><LeftOutlined /></template>
-                            My Orders
+                            {{ t('my_orders') }}
                         </a-button>
                         <a-breadcrumb separator=">">
-                            <a-breadcrumb-item><a href="/shop"><ShopOutlined style="margin-right:4px" />Shop</a></a-breadcrumb-item>
-                            <a-breadcrumb-item><a href="/user/orders"><ShoppingOutlined style="margin-right:4px" />My Orders</a></a-breadcrumb-item>
+                            <a-breadcrumb-item><a href="/shop"><ShopOutlined style="margin-right:4px" />{{ t('shop') }}</a></a-breadcrumb-item>
+                            <a-breadcrumb-item><a href="/user/orders"><ShoppingOutlined style="margin-right:4px" />{{ t('my_orders') }}</a></a-breadcrumb-item>
                             <a-breadcrumb-item>Order #{{ order.id }}</a-breadcrumb-item>
                         </a-breadcrumb>
                     </a-space>
@@ -35,7 +35,7 @@
                             <template #icon><LeftOutlined :style="{ fontSize: '20px', color: token.colorText }" /></template>
                         </a-button>
                         <div class="flex-1 text-center fw-bold" :style="{ fontSize: '18px', color: token.colorTextHeading }">
-                            Order Details
+                            {{ t('order_details') }}
                         </div>
                         <a-dropdown placement="bottomRight">
                             <a-button type="text" shape="circle">
@@ -44,10 +44,10 @@
                             <template #overlay>
                                 <a-menu>
                                     <a-menu-item key="invoice" @click="downloadInvoice">
-                                        <FilePdfOutlined style="margin-right:8px" />Download Invoice
+                                        <FilePdfOutlined style="margin-right:8px" />{{ t('download_invoice') }}
                                     </a-menu-item>
                                     <a-menu-item key="contact" @click="router.visit('/contact')">
-                                        <MessageOutlined style="margin-right:8px" />Contact Support
+                                        <MessageOutlined style="margin-right:8px" />{{ t('contact_support') }}
                                     </a-menu-item>
                                 </a-menu>
                             </template>
@@ -77,10 +77,10 @@
                         class="mt-4 banner-steps"
                         :style="{ '--ant-steps-finish-color': 'rgba(255,255,255,0.9)' }"
                     >
-                        <a-step title="Ordered" />
-                        <a-step title="Processing" />
-                        <a-step title="Shipped" />
-                        <a-step title="Delivered" />
+                        <a-step :title="t('ordered_step')" />
+                        <a-step :title="t('processing')" />
+                        <a-step :title="t('shipped_step')" />
+                        <a-step :title="t('delivered_step')" />
                     </a-steps>
                 </div>
 
@@ -91,10 +91,10 @@
                         :style="{ background: isDarkMode ? 'rgba(30,41,59,0.5)' : '#fff', borderColor: token.colorBorderSecondary }">
                         <a-flex gap="8" wrap="wrap" justify="center">
                             <!-- ❤️ Like -->
-                            <a-tooltip :title="liked ? 'Remove from favourites' : 'Add to favourites'">
+                            <a-tooltip :title="liked ? t('msg_removed_from_favourites') : t('msg_added_to_favourites')">
                                 <a-button shape="round" :type="liked ? 'primary' : 'default'" :danger="liked" @click="toggleLike" class="action-quick-btn">
                                     <template #icon><HeartFilled v-if="liked" /><HeartOutlined v-else /></template>
-                                    {{ liked ? 'Liked' : 'Like' }}
+                                    {{ liked ? t('wishlisted_label') : t('wishlist_label') }}
                                 </a-button>
                             </a-tooltip>
                             <!-- ⭐ Rate (completed) -->
@@ -106,17 +106,17 @@
                                 class="action-quick-btn"
                             >
                                 <template #icon><StarOutlined /></template>
-                                Rate Order
+                                {{ t('rate_label') }}
                             </a-button>
                             <!-- 📄 Invoice -->
                             <a-button shape="round" @click="downloadInvoice" class="action-quick-btn">
                                 <template #icon><FilePdfOutlined /></template>
-                                Invoice
+                                {{ t('invoice_label') }}
                             </a-button>
                             <!-- 💬 Contact -->
                             <a-button shape="round" @click="router.visit('/contact')" class="action-quick-btn">
                                 <template #icon><MessageOutlined /></template>
-                                Support
+                                {{ t('support_label') }}
                             </a-button>
                         </a-flex>
                     </div>
@@ -127,7 +127,7 @@
                         :style="{ background: isDarkMode ? 'rgba(30,41,59,0.5)' : '#fff', borderColor: token.colorBorderSecondary }">
                         <div class="section-title" :style="{ color: token.colorTextHeading }">
                             <CarOutlined :style="{ color: token.colorPrimary }" />
-                            Shipping Updates
+                            {{ t('shipping_updates') }}
                         </div>
                         <a-steps direction="vertical" size="small" :current="order.shipments[0].logs.length - 1">
                             <a-step
@@ -143,7 +143,7 @@
                         :style="{ background: isDarkMode ? 'rgba(30,41,59,0.5)' : '#fff', borderColor: token.colorBorderSecondary }">
                         <div class="section-title" :style="{ color: token.colorTextHeading }">
                             <EnvironmentOutlined style="color:#ff4d4f" />
-                            Delivery Address
+                            {{ t('delivery_address') }}
                         </div>
                         <div v-if="order.shipping_address" style="font-size:14px">
                             <div class="fw-bold" :style="{ color: token.colorText }">{{ order.shipping_address.name }}</div>
@@ -153,7 +153,7 @@
                                 {{ order.shipping_address.city }}, {{ order.shipping_address.country }}
                             </div>
                         </div>
-                        <a-empty v-else description="No delivery address" />
+                        <a-empty v-else :description="t('no_address_label')" />
                     </div>
 
                     <!-- ══ ORDER ITEMS ══ -->
@@ -161,7 +161,7 @@
                         :style="{ background: isDarkMode ? 'rgba(30,41,59,0.5)' : '#fff', borderColor: token.colorBorderSecondary }">
                         <div class="section-title" :style="{ color: token.colorTextHeading }">
                             <ShoppingOutlined :style="{ color: token.colorPrimary }" />
-                            Ordered Items
+                            {{ t('ordered_items') }}
                             <a-badge :count="order.items?.length" color="#1677ff" style="margin-left:6px" />
                         </div>
                         <div class="item-list">
@@ -198,7 +198,7 @@
                         :style="{ background: isDarkMode ? 'rgba(30,41,59,0.5)' : '#fff', borderColor: token.colorBorderSecondary }">
                         <div class="section-title" :style="{ color: token.colorTextHeading }">
                             <CreditCardOutlined :style="{ color: token.colorPrimary }" />
-                            Payment Method
+                            {{ t('payment_method') }}
                         </div>
                         <div class="d-flex align-items-center gap-3" style="font-size:14px">
                             <div class="payment-icon-box" :style="{ background: token.colorFillSecondary }">
@@ -207,8 +207,8 @@
                             <span class="fw-medium" :style="{ color: token.colorText }">
                                 {{ order.payment?.payment_method?.label || 'Cash on Delivery' }}
                             </span>
-                            <a-tag v-if="order.payment?.paid_at" color="success" size="small">Paid</a-tag>
-                            <a-tag v-else color="warning" size="small">Pending</a-tag>
+                            <a-tag v-if="order.payment?.paid_at" color="success" size="small">{{ t('paid_status') }}</a-tag>
+                            <a-tag v-else color="warning" size="small">{{ t('pending_status') }}</a-tag>
                         </div>
                     </div>
 
@@ -217,31 +217,31 @@
                         :style="{ background: isDarkMode ? 'rgba(30,41,59,0.5)' : '#fff', borderColor: token.colorBorderSecondary }">
                         <div class="section-title" :style="{ color: token.colorTextHeading }">
                             <FileTextOutlined :style="{ color: token.colorPrimary }" />
-                            Bill Summary
+                            {{ t('bill_summary') }}
                         </div>
                         <div class="d-flex flex-column gap-3">
                             <div class="d-flex justify-content-between" :style="{ color: token.colorTextSecondary }">
-                                <span>Order Date</span>
+                                <span>{{ t('order_date') }}</span>
                                 <span :style="{ color: token.colorText }">{{ formatDateFull(order.created_at) }}</span>
                             </div>
                             <div class="d-flex justify-content-between" :style="{ color: token.colorTextSecondary }">
-                                <span>Payment Date</span>
+                                <span>{{ t('payment_date') }}</span>
                                 <span :style="{ color: token.colorText }">
                                     {{ order.payment?.paid_at ? formatDateFull(order.payment.paid_at) : '—' }}
                                 </span>
                             </div>
                             <a-divider :style="{ margin: '4px 0', borderColor: token.colorBorderSecondary }" />
                             <div class="d-flex justify-content-between" :style="{ color: token.colorTextSecondary }">
-                                <span>Subtotal</span>
+                                <span>{{ t('subtotal') }}</span>
                                 <span :style="{ color: token.colorText }">${{ formatPrice(order.subtotal) }}</span>
                             </div>
                             <div class="d-flex justify-content-between" :style="{ color: token.colorTextSecondary }">
-                                <span>Shipping Fee</span>
+                                <span>{{ t('shipping_fee') }}</span>
                                 <span :style="{ color: token.colorText }">${{ formatPrice(order.shipping_fee) }}</span>
                             </div>
                             <a-divider :style="{ margin: '4px 0', borderColor: token.colorBorderSecondary }" />
                             <div class="d-flex justify-content-between align-items-center">
-                                <span class="fw-bold" :style="{ color: token.colorTextHeading, fontSize:'15px' }">Total</span>
+                                <span class="fw-bold" :style="{ color: token.colorTextHeading, fontSize:'15px' }">{{ t('total') }}</span>
                                 <span class="fw-bold" :style="{ color: '#ff4d4f', fontSize:'22px' }">${{ formatPrice(order.grand_total) }}</span>
                             </div>
                         </div>
@@ -256,21 +256,21 @@
                         <a-button shape="round" size="large" @click="router.visit('/contact')"
                             :style="{ background: 'transparent', borderColor: token.colorBorder }">
                             <template #icon><MessageOutlined /></template>
-                            Support
+                            {{ t('support_label') }}
                         </a-button>
                         <a-button
                             v-if="order.order_status?.key?.toUpperCase() === 'PENDING'"
                             type="primary" danger shape="round" size="large" class="premium-action-btn"
                             @click="router.visit(`/checkout/pay/${order.id}`)">
                             <template #icon><CreditCardOutlined /></template>
-                            Pay Now
+                            {{ t('pay_now') }}
                         </a-button>
                         <a-button
                             v-else-if="order.order_status?.key?.toUpperCase() === 'COMPLETED'"
                             type="primary" shape="round" size="large" class="premium-action-btn"
                             @click="buyAgain">
                             <template #icon><ShoppingCartOutlined /></template>
-                            Buy Again
+                            {{ t('buy_again') }}
                         </a-button>
                     </a-flex>
                 </div>
@@ -278,11 +278,11 @@
         </div>
 
         <!-- ══ RATE MODAL ══ -->
-        <a-modal v-model:open="rateModalOpen" title="Rate Your Order" :footer="null" centered width="440px">
+        <a-modal v-model:open="rateModalOpen" :title="t('rate_order_title')" :footer="null" centered width="440px">
             <div class="rate-modal-body">
                 <div class="text-center mb-4">
                     <div :style="{ color: token.colorTextSecondary, fontSize:'13px' }">Order #{{ order.id }}</div>
-                    <div class="fw-bold mt-1" :style="{ color: token.colorTextHeading }">How was your experience?</div>
+                    <div class="fw-bold mt-1" :style="{ color: token.colorTextHeading }">{{ t('how_was_experience') }}</div>
                 </div>
                 <div v-for="(item, i) in (order.items ?? []).slice(0, 3)" :key="i" class="rate-item mb-3">
                     <div class="d-flex gap-3 align-items-center">
@@ -295,10 +295,10 @@
                         </div>
                     </div>
                 </div>
-                <a-textarea v-model:value="ratingComment" placeholder="Share your experience (optional)..." :rows="3" class="mt-3" style="border-radius:8px" />
+                <a-textarea v-model:value="ratingComment" :placeholder="t('share_thoughts_placeholder')" :rows="3" class="mt-3" style="border-radius:8px" />
                 <a-button type="primary" danger block size="large" shape="round" class="mt-4" @click="submitRating" :loading="submittingRating">
                     <template #icon><StarFilled /></template>
-                    Submit Review
+                    {{ t('submit_review') }}
                 </a-button>
             </div>
         </a-modal>
@@ -310,6 +310,7 @@
 import AuthenticatedLayout from '@/Pages/Ecommerce/layout/Index.vue'
 import ShopHeader from '@/Pages/Ecommerce/layout/ShopHeader.vue'
 import { ref, computed, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { theme, message } from 'ant-design-vue'
 import { router } from '@inertiajs/vue3'
 import axios from 'axios'
@@ -326,6 +327,7 @@ import 'aos/dist/aos.css'
 
 const { useToken } = theme
 const { token } = useToken()
+const { t } = useI18n()
 
 const props = defineProps({
     order: { type: Object, required: true }
@@ -337,7 +339,7 @@ onMounted(() => AOS.init({ duration: 700, once: true }))
 const liked = ref(false)
 const toggleLike = () => {
     liked.value = !liked.value
-    message.success(liked.value ? 'Added to favourites ❤️' : 'Removed from favourites')
+    message.success(liked.value ? t('msg_added_to_favourites') : t('msg_removed_from_favourites'))
 }
 
 // ── Rate Modal ────────────────────────────────────────────────────
@@ -354,10 +356,10 @@ const submitRating = async () => {
             comment:  ratingComment.value,
             ratings:  ratings.value,
         })
-        message.success('Thank you for your review! ⭐')
+        message.success(t('msg_thanks_review'))
         rateModalOpen.value = false
     } catch {
-        message.error('Failed to submit review.')
+        message.error(t('msg_failed_submit_review'))
     } finally {
         submittingRating.value = false
     }
@@ -377,10 +379,10 @@ const buyAgain = async () => {
                 qty: i.quantity
             }))
         })
-        message.success('Items added to cart!')
+        message.success(t('msg_added_to_cart'))
         router.visit('/cart')
     } catch {
-        message.error('Could not add items to cart.')
+        message.error(t('msg_add_to_cart_failed'))
     }
 }
 

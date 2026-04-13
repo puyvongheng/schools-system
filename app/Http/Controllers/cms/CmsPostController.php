@@ -13,19 +13,31 @@ class CmsPostController extends Controller
     public function index(Request $request)
     {
         $query = CmsPost::with(['user', 'categories', 'tags']);
-        if ($request->search) {
+
+        if ($request->filled('search')) {
             $query->where('title', 'like', "%{$request->search}%");
         }
 
-        if ($request->status) {
+        if ($request->filled('status')) {
             $query->where('status', $request->status);
         }
 
-        $items = $query->latest()->paginate($request->per_page ?? 10)->withQueryString();
+        // Sorting
+        $allowedSorts = ['created_at', 'title', 'published_at'];
+        $sortField = $request->input('sort_field', 'created_at');
+        $sortOrder = $request->input('sort_order') === 'asc' ? 'asc' : 'desc';
+
+        if (in_array($sortField, $allowedSorts)) {
+            $query->orderBy($sortField, $sortOrder);
+        } else {
+            $query->latest();
+        }
+
+        $items = $query->paginate($request->per_page ?? 10)->withQueryString();
 
         return Inertia::render('cms/Post/Index', [
-            'items' => $items,
-            'filters' => $request->only(['search', 'status'])
+            'items'   => $items,
+            'filters' => $request->only(['search', 'status', 'sort_field', 'sort_order']),
         ]);
     }
 

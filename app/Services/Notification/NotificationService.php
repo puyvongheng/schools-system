@@ -29,14 +29,14 @@ class NotificationService
     protected bool $urgent = false;
     protected bool $silent = false;
     protected ?int $delaySeconds = null;
-protected ?string $footer = null;
+    protected ?string $footer = null;
 
 
     public function footer(string $text): self
-{
-    $this->footer = $text;
-    return $this;
-}
+    {
+        $this->footer = $text;
+        return $this;
+    }
 
 
     /* ============================================================
@@ -127,7 +127,7 @@ protected ?string $footer = null;
         return $this;
     }
 
-    
+
     public function category(string $cat): self
     {
         $this->category = $cat;
@@ -230,19 +230,19 @@ protected ?string $footer = null;
             : $this->message;
 
         return [
-            'title'     => $this->title,
-            'subtitle'  => $this->subtitle,
-            'message'   => ($this->icon ? $this->icon . " " : "") . $msg,
-            'avatar'    => $this->avatar ?? asset('default.png'),
-            'url'       => $this->url,
-            'actions'   => $this->actions ?: $this->defaultActions(),
-            'tags'      => $this->tags,
-            'meta'      => $this->meta,
-            'category'  => $this->category,
-            'priority'  => $this->priority,
+            'title' => $this->title,
+            'subtitle' => $this->subtitle,
+            'message' => ($this->icon ? $this->icon . " " : "") . $msg,
+            'avatar' => $this->avatar ?? asset('default.png'),
+            'url' => $this->url,
+            'actions' => $this->actions ?: $this->defaultActions(),
+            'tags' => $this->tags,
+            'meta' => $this->meta,
+            'category' => $this->category,
+            'priority' => $this->priority,
             'expires_at' => $this->expiresAt,
-            'urgent'    => $this->urgent,
-            'silent'    => $this->silent,
+            'urgent' => $this->urgent,
+            'silent' => $this->silent,
         ];
     }
 
@@ -259,16 +259,16 @@ protected ?string $footer = null;
         }
         // 1️⃣ Create Notification record in database
         $notification = \App\Models\Notification\Notification::create([
-            'title'      => $this->title,
-            'message'    => ($this->icon ? $this->icon . " " : "") . $this->message,
-            'icon'       => $this->icon,
-            'tags'       => $this->tags,
-            'meta'       => $this->meta,
-            'category'   => $this->category,
-            'priority'   => $this->priority,
+            'title' => $this->title,
+            'message' => ($this->icon ? $this->icon . " " : "") . $this->message,
+            'icon' => $this->icon,
+            'tags' => $this->tags,
+            'meta' => $this->meta,
+            'category' => $this->category,
+            'priority' => $this->priority,
             'expires_at' => $this->expiresAt ? now()->addSeconds($this->expiresAt) : null,
-            'actions'    => $this->actions,
-            'type'       => $this->eventType === "broadcast" ? "system" : "system",
+            'actions' => $this->actions,
+            'type' => $this->eventType === "broadcast" ? "system" : "system",
             'created_by' => auth()->id(),
         ]);
 
@@ -283,10 +283,10 @@ protected ?string $footer = null;
 
             // Create pivot record
             \App\Models\Notification\UserNotification::create([
-                'user_id'         => $user->id,
+                'user_id' => $user->id,
                 'notification_id' => $notification->id,
-                'is_read'         => false,
-                'send_status'     => true,
+                'is_read' => false,
+                'send_status' => true,
             ]);
 
 
@@ -300,20 +300,20 @@ protected ?string $footer = null;
                 // payload: $this->buildPayload($user)
 
                 payload: [
-                    'id'        => $notification->id,
-                    'title'     => $this->title,
-                    'subtitle'  => $this->subtitle,
-                    'message'   => ($this->icon ? $this->icon . " " : "") . $this->message,
-                    'avatar'    => $this->avatar ?? asset('default.png'),
-                    'url'       => $this->url,
-                    'actions'   => $this->actions ?: $this->defaultActions(),
-                    'tags'      => $this->tags,
-                    'meta'      => $this->meta,
-                    'category'  => $this->category,
-                    'priority'  => $this->priority,
+                    'id' => $notification->id,
+                    'title' => $this->title,
+                    'subtitle' => $this->subtitle,
+                    'message' => ($this->icon ? $this->icon . " " : "") . $this->message,
+                    'avatar' => $this->avatar ?? asset('default.png'),
+                    'url' => $this->url,
+                    'actions' => $this->actions ?: $this->defaultActions(),
+                    'tags' => $this->tags,
+                    'meta' => $this->meta,
+                    'category' => $this->category,
+                    'priority' => $this->priority,
                     'expires_at' => $this->expiresAt,
-                    'urgent'    => $this->urgent,
-                    'silent'    => $this->silent,
+                    'urgent' => $this->urgent,
+                    'silent' => $this->silent,
                 ]
 
             ));

@@ -1,17 +1,17 @@
 <template>
-    <AuthenticatedLayout header-title="គ្រប់គ្រងប្រភេទបរិក្ខារ (Item Types & Inventory)">
+    <AuthenticatedLayout :header-title="t('item_types_inventory')">
         <div class="items-page">
             <div class="page-header">
                 <div class="header-info">
-                    <h1 class="font-moul title">ប្រភេទបរិក្ខារ</h1>
-                    <p class="subtitle">កំណត់ប្រភេទសម្ភារៈ និងរូបតំណាងសម្រាប់ប្រើប្រាស់ក្នុងបន្ទង់សិក្សា</p>
+                    <h1 class="font-moul title">{{ t('item_type_label') }}</h1>
+                    <p class="subtitle">{{ t('item_types_desc') }}</p>
                 </div>
                 <div class="header-actions">
                     <a-button type="default" @click="goBack" class="back-btn">
-                        <template #icon><ArrowLeftOutlined /></template> ត្រឡប់ក្រោយ
+                        <template #icon><ArrowLeftOutlined /></template> {{ t('back') }}
                     </a-button>
                     <a-button type="primary" @click="openTypeCreate" class="add-btn">
-                        <template #icon><PlusOutlined /></template> បន្ថែមប្រភេទថ្មី
+                        <template #icon><PlusOutlined /></template> {{ t('add_new') }}
                     </a-button>
                 </div>
             </div>
@@ -33,7 +33,7 @@
                     </div>
                     <div class="type-actions">
                         <a-button type="link" @click="editType(t)"><EditOutlined /></a-button>
-                        <a-popconfirm title="លុបប្រភេទនេះ?" @confirm="destroyType(t.id)">
+                        <a-popconfirm :title="t('msg_confirm_delete_type')" @confirm="destroyType(t.id)">
                             <a-button type="link" danger><DeleteOutlined /></a-button>
                         </a-popconfirm>
                     </div>
@@ -41,19 +41,19 @@
             </div>
 
             <div v-if="itemTypes.length === 0" class="empty-state">
-                <a-empty description="មិនទាន់មានប្រភេទបរិក្ខារ" />
+                <a-empty :description="t('no_item_types')" />
             </div>
 
             <!-- Modal -->
-            <a-modal v-model:open="typeModal" :title="isTypeEdit ? 'កែសម្រួលប្រភេទបរិក្ខារ' : 'បន្ថែមប្រភេទថ្មី'" @ok="submitType">
+            <a-modal v-model:open="typeModal" :title="isTypeEdit ? t('edit_item_type') : t('add_item_type')" @ok="submitType">
                 <a-form layout="vertical">
-                    <a-form-item label="ឈ្មោះប្រភេទ (Type Name)" required>
-                        <a-input v-model:value="typeForm.name" placeholder="ឧទាហរណ៍៖ កៅអី, តុ, កុំព្យូទ័រ..." />
+                    <a-form-item :label="t('type_name_label')" required>
+                        <a-input v-model:value="typeForm.name" :placeholder="t('ph_type_name_example')" />
                     </a-form-item>
-                    <a-form-item label="រូបតំណាង ឬ URL រូបភាព (Icon/Emoji/URL)">
-                        <a-input v-model:value="typeForm.icon" placeholder="ឧទាហរណ៍៖ 🪑 ឬ https://example.com/icon.png" />
+                    <a-form-item :label="t('icon_or_url')">
+                        <a-input v-model:value="typeForm.icon" :placeholder="t('ph_icon_example')" />
                         <template #extra>
-                            <span class="text-xs text-gray-400">អ្នកអាចប្រើ Emoji ឬ Link រូបភាពផ្ទាល់ខ្លួន</span>
+                            <span class="text-xs text-gray-400">{{ t('icon_hint') }}</span>
                         </template>
                     </a-form-item>
                 </a-form>
@@ -67,6 +67,7 @@ import { ref } from 'vue'
 import { router } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import { message } from 'ant-design-vue'
+import { useI18n } from 'vue-i18n'
 import { 
     PlusOutlined, 
     ArrowLeftOutlined, 
@@ -77,6 +78,8 @@ import {
 const props = defineProps({
     item_types: Array,
 })
+
+const { t } = useI18n()
 
 const itemTypes = ref(props.item_types || [])
 const typeModal = ref(false)
@@ -101,20 +104,20 @@ const editType = (t) => {
 }
 
 const submitType = () => {
-    if (!typeForm.value.name) return message.error('សូមបញ្ចូលឈ្មោះប្រភេទ')
+    if (!typeForm.value.name) return message.error(t('msg_val_error'))
     
     if (isTypeEdit.value) {
         router.put(`/educational/room-management/item-types/${editingTypeId.value}`, typeForm.value, {
             onSuccess: () => {
                 typeModal.value = false
-                message.success('បានកែសម្រួលដោយជោគជ័យ')
+                message.success(t('msg_update_success'))
             }
         })
     } else {
         router.post(`/educational/room-management/item-types`, typeForm.value, {
             onSuccess: () => {
                 typeModal.value = false
-                message.success('បានបន្ថែមប្រភេទថ្មី')
+                message.success(t('msg_create_success'))
             }
         })
     }
@@ -122,7 +125,7 @@ const submitType = () => {
 
 const destroyType = (id) => {
     router.delete(`/educational/room-management/item-types/${id}`, {
-        onSuccess: () => message.success('បានលុបរួចរាល់')
+        onSuccess: () => message.success(t('msg_deleted'))
     })
 }
 </script>

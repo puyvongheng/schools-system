@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Educational\Student;
 
 use App\Http\Controllers\Controller;
-use App\Models\Educational\StudentDocument;
+use App\Models\Educational\Student\StudentDocument;
 use Illuminate\Http\Request;
 
 class StudentDocumentController extends Controller

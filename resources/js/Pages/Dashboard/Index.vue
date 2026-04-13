@@ -13,11 +13,12 @@ import {
     FilterOutlined,
     RightOutlined,
     ArrowUpOutlined,
-    SyncOutlined
+    SyncOutlined,
+    WarningOutlined,
+    SolutionOutlined
 } from '@ant-design/icons-vue'
 import VueApexCharts from 'vue3-apexcharts'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
-import KpiStatsCard from '../Partials/KpiStatsCard.vue'
 import RecentPayments from './components/RecentPayments.vue'
 import RecentStudentsApplicant from './components/RecentStudentsApplicant.vue'
 
@@ -48,6 +49,7 @@ const handleYearChange = (year) => {
     router.get(route('dashboard'), { year }, { 
         preserveState: true, 
         preserveScroll: true,
+        only: ['recentPayments', 'recentApplicants', 'total', 'charts', 'filters'],
         onFinish: () => (isRefreshing.value = false)
     })
 }
@@ -88,6 +90,23 @@ const stats = computed(() => [
         color: '#ef4444',
         trend: 'High',
         bg: isDarkMode.value ? 'linear-gradient(135deg, #450a0a 0%, #111827 100%)' : 'linear-gradient(135deg, #fee2e2 0%, #ffffff 100%)'
+    },
+    {
+        title: 'បំណុលសរុប (Total Debt)',
+        value: '$' + Number(props.total.totalDebt).toLocaleString(),
+        icon: WarningOutlined,
+        color: '#f43f5e',
+        trend: 'Unpaid',
+        bg: isDarkMode.value ? 'linear-gradient(135deg, #4c1d95 0%, #111827 100%)' : 'linear-gradient(135deg, #ffe4e6 0%, #ffffff 100%)'
+    },
+    {
+        title: 'គ្រូបង្រៀនសរុប (Total Teachers)',
+        value: props.total.totalTeacher,
+        suffix: 'នាក់',
+        icon: SolutionOutlined,
+        color: '#8b5cf6',
+        trend: 'Active',
+        bg: isDarkMode.value ? 'linear-gradient(135deg, #312e81 0%, #111827 100%)' : 'linear-gradient(135deg, #ede9fe 0%, #ffffff 100%)'
     }
 ])
 
@@ -130,7 +149,20 @@ const monthlyChartOptions = computed(() => ({
         markers: { radius: 12 },
         labels: { colors: token.value.colorText }
     },
-    tooltip: { theme: isDarkMode.value ? 'dark' : 'light', x: { show: true }, shared: true }
+    tooltip: { theme: isDarkMode.value ? 'dark' : 'light', x: { show: true }, shared: true },
+    responsive: [
+        {
+            breakpoint: 768,
+            options: {
+                plotOptions: { bar: { columnWidth: '60%' } },
+                yaxis: [
+                    { labels: { show: false }, title: { style: { fontSize: '10px' } } },
+                    { opposite: true, labels: { show: false }, title: { style: { fontSize: '10px' } } }
+                ],
+                legend: { position: 'bottom', horizontalAlign: 'center' }
+            }
+        }
+    ]
 }))
 
 const monthlyChartSeries = computed(() => [
@@ -167,7 +199,15 @@ const majorChartOptions = computed(() => ({
         } 
     },
     stroke: { show: false },
-    dataLabels: { enabled: true, dropShadow: { enabled: false } }
+    dataLabels: { enabled: true, dropShadow: { enabled: false } },
+    responsive: [
+        {
+            breakpoint: 768,
+            options: {
+                legend: { position: 'bottom', fontSize: '10px' }
+            }
+        }
+    ]
 }))
 
 const majorChartSeries = computed(() => props.charts.majors.map(m => m.count))
@@ -181,139 +221,350 @@ const statusChartOptions = computed(() => ({
         position: 'bottom',
         labels: { colors: token.value.colorText }
     },
-    stroke: { width: 0 }
+    stroke: { width: 0 },
+    responsive: [
+        {
+            breakpoint: 768,
+            options: {
+                legend: { position: 'bottom', fontSize: '10px' }
+            }
+        }
+    ]
 }))
 const statusChartSeries = computed(() => props.charts.applicantStatus.map(s => s.count))
+
+// 3. Tuition Fees Stats (Horizontal Bar)
+const tuitionChartOptions = computed(() => ({
+    chart: { type: 'bar', background: 'transparent', toolbar: { show: false } },
+    theme: { mode: isDarkMode.value ? 'dark' : 'light' },
+    colors: ['#0ea5e9'],
+    plotOptions: { 
+        bar: { 
+            borderRadius: 4, 
+            horizontal: true,
+            dataLabels: { position: 'top' }
+        } 
+    },
+    dataLabels: { 
+        enabled: true, 
+        offsetX: 20,
+        style: { colors: [token.value.colorText] } 
+    },
+    stroke: { width: 0 },
+    xaxis: { 
+        categories: props.charts.tuitionFees.map(t => t.name),
+        labels: { style: { colors: token.value.colorTextDescription } }
+    },
+    yaxis: {
+        labels: { style: { colors: token.value.colorText, fontSize: '12px', fontWeight: 500 } }
+    },
+    grid: { show: false },
+}))
+const tuitionChartSeries = computed(() => [{
+    name: 'ចំនួនសិស្ស (Students)',
+    data: props.charts.tuitionFees.map(t => t.count)
+}])
+
+// 4. Financial Status (Stacked Bar)
+const financialSummaryChartOptions = computed(() => ({
+    chart: { type: 'bar', stacked: true, background: 'transparent', toolbar: { show: false } },
+    theme: { mode: isDarkMode.value ? 'dark' : 'light' },
+    colors: ['#10b981', '#f43f5e'], // Green for Collected, Red for Debt
+    plotOptions: { bar: { horizontal: false, columnWidth: '55%', borderRadius: 6 } },
+    dataLabels: { enabled: false },
+    xaxis: { 
+        categories: props.charts.monthly.labels,
+        labels: { style: { colors: token.value.colorTextDescription } }
+    },
+    yaxis: { labels: { show: false } },
+    grid: { show: false },
+    legend: { position: 'top', horizontalAlign: 'right' },
+    tooltip: { theme: 'dark' }
+}))
+
+const financialSummaryChartSeries = computed(() => {
+    const collected = props.charts.monthly.revenue;
+    const expected = props.charts.monthly.expected || Array(12).fill(0);
+    const debt = expected.map((exp, i) => Math.max(0, exp - (collected[i] || 0)));
+    
+    return [
+        { name: 'ប្រាក់បានបង់រួច (Collected)', data: collected },
+        { name: 'ប្រាក់ជំពាក់ (Debt)', data: debt }
+    ]
+})
+
 </script>
 
 <template>
     <AuthenticatedLayout :header-title="$t('Dashboard')">
 
+      <a-card :bordered="false">
+  <a-row justify="space-between" align="middle">
+    
+    <!-- LEFT: Title + Subtitle -->
+    <a-col>
+      <a-space direction="vertical" size="small">
+        <a-typography-title
+       
+        >
+          {{ t('dashboard.title') }}
+        </a-typography-title>
+
+        <a-typography-text type="secondary">
+          {{ t('dashboard.subtitle') }} {{ selectedYear }}
+        </a-typography-text>
+      </a-space>
+    </a-col>
+
+    <!-- RIGHT: Actions -->
+    <a-col>
+      <a-space align="center" size="middle">
         
-            <!-- HEADER SECTION -->
-            <div class="glass-header"  :style="{ background: isDarkMode ? 'rgba(31, 41, 55, 0.8)' : 'rgba(255, 255, 255, 0.8)', borderColor: token.colorBorderSecondary }">
-                <div class="header-content">
-                    <div class="welcome-text">
-                        <h1 class="font-moul" :style="{ color: token.colorPrimary }">{{ t('dashboard.title') }}</h1>
-                        <div class="breadcrumb-mini">
-                            <span :style="{ color: token.colorTextDescription }">{{ t('dashboard.subtitle') }}{{ selectedYear }}</span>
-                        </div>
-                    </div>
-                    <div class="header-actions">
-                        <div class="year-filter-pill" :style="{ background: token.colorBgContainer, borderColor: token.colorBorder }">
-                            <FilterOutlined :style="{ color: token.colorPrimary }" />
-                            <span class="label" :style="{ color: token.colorTextDescription }">{{ t('dashboard.academic_year') }}</span>
-                            <a-select v-model:value="selectedYear" @change="handleYearChange" :loading="isRefreshing">
-                                <a-select-option v-for="y in [2024, 2025, 2026]" :key="y" :value="y">{{ y }}</a-select-option>
-                            </a-select>
-                        </div>
-                        <a-button type="primary" shape="circle" class="refresh-btn" @click="handleYearChange(selectedYear)">
-                            <template #icon><SyncOutlined :spin="isRefreshing"/></template>
-                        </a-button>
-                    </div>
-                </div>
-            </div>
+        <!-- Year Filter -->
+        <a-space
+          style="padding: 6px 12px; border-radius: 8px;"
+          :style="{
+            background: token.colorBgContainer,
+            border: `1px solid ${token.colorBorder}`
+          }"
+        >
+          <FilterOutlined :style="{ color: token.colorPrimary }" />
+
+          <a-typography-text type="secondary">
+            {{ t('dashboard.academic_year') }}
+          </a-typography-text>
+
+          <a-select
+            v-model:value="selectedYear"
+            style="min-width: 100px"
+            :loading="isRefreshing"
+            @change="handleYearChange"
+          >
+            <a-select-option
+              v-for="y in [2024, 2025, 2026]"
+              :key="y"
+              :value="y"
+            >
+              {{ y }}
+            </a-select-option>
+          </a-select>
+        </a-space>
+
+        <!-- Refresh Button -->
+        <a-button
+          type="primary"
+          shape="circle"
+          @click="handleYearChange(selectedYear)"
+        >
+          <template #icon>
+            <SyncOutlined :spin="isRefreshing" />
+          </template>
+        </a-button>
+
+      </a-space>
+    </a-col>
+
+  </a-row>
+</a-card>
+
+<br>
 
             <!-- STATS GRID -->
-            <div class="stats-grid">
-                <div v-for="(stat, i) in stats" :key="i" class="modern-stat-card"   :style="{ background: token.colorBgContainer, borderColor: token.colorBorderSecondary }">
-                    <div class="card-bg" :style="{ background: stat.bg }"></div>
-                    <div class="card-content">
-                        <div class="top-row">
-                            <div class="stat-icon" :style="{ color: stat.color, background: `${stat.color}15` }">
-                                <component :is="stat.icon" />
-                            </div>
-                            <div class="trend-tag" :style="{ color: stat.color, background: `${stat.color}15` }">
-                                <ArrowUpOutlined v-if="stat.trend.includes('%')" /> {{ stat.trend }}
+            <a-row :gutter="[24, 24]" >
+                <a-col v-for="(stat, i) in stats" :key="i" :xs="24" :sm="12" :lg="6">
+                    <a-card 
+                        v-memo="[stat.value, isDarkMode]" 
+                        class="modern-antd-stat-card" 
+                        :bordered="true"
+                        :body-style="{ padding: '24px', position: 'relative', overflow: 'hidden' }"
+                    >
+                        <div class="card-bg-overlay" :style="{ background: stat.bg }"></div>
+                        <div class="card-main-content">
+                            <a-flex justify="space-between" align="center" class="mb-4">
+                                <div class="stat-icon-wrapper" :style="{ color: stat.color, background: `${stat.color}15` }">
+                                    <component :is="stat.icon" />
+                                </div>
+                                <a-tag :color="stat.color === '#ef4444' ? 'error' : 'success'" class="trend-pill">
+                                    <ArrowUpOutlined v-if="stat.trend.includes('%')" /> {{ stat.trend }}
+                                </a-tag>
+                            </a-flex>
+                            <a-typography-text type="secondary" class="stat-label-text">{{ stat.title }}</a-typography-text>
+                            <div class="stat-value-container">
+                                <a-typography-title :level="2" class="m-0 stat-number">{{ stat.value }}</a-typography-title>
+                                <a-typography-text v-if="stat.suffix" type="secondary" class="stat-suffix-text">{{ stat.suffix }}</a-typography-text>
                             </div>
                         </div>
-                        <div class="bottom-row">
-                            <span class="stat-label" :style="{ color: token.colorTextDescription }">{{ stat.title }}</span>
-                            <div class="stat-value-wrap">
-                                <h2 class="stat-value" :style="{ color: token.colorTextHeading }">{{ stat.value }}</h2>
-                                <span class="stat-suffix" v-if="stat.suffix" :style="{ color: token.colorTextDescription }">{{ stat.suffix }}</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="card-decor" :style="{ background: stat.color }"></div>
-                </div>
-            </div>
+                    </a-card>
+                </a-col>
+            </a-row>
+
+            
 
             <!-- CHARTS SECTION -->
-            <div class="charts-row">
+            <a-row :gutter="[24, 24]" class="mt-8">
                 <!-- Main Analytics -->
-                <div class="analytics-main" >
-                    <div class="chart-container glass-card" :style="{ background: token.colorBgContainer, borderColor: token.colorBorderSecondary }">
-                        <div class="container-header" :style="{ borderBottomColor: token.colorBorderSecondary }">
-                            <h3 class="container-title" :style="{ color: token.colorTextHeading }"><LineChartOutlined class="icon" /> {{ t('dashboard.monthly_trends_title') }}</h3>
-                            <a-tag color="blue">{{ t('dashboard.live_analytics') }}</a-tag>
-                        </div>
-                        <div class="chart-wrapper">
-
-                            
+                <a-col :xs="24" :lg="16">
+                    <a-card 
+                        :title="t('dashboard.monthly_trends_title')" 
+                        class="dashboard-chart-card"
+                        :bordered="false"
+                    >
+                        <template #extra>
+                            <a-tag color="processing">{{ t('dashboard.live_analytics') }}</a-tag>
+                        </template>
+                        <div class="chart-wrapper-antd">
                             <VueApexCharts type="line" height="400" :options="monthlyChartOptions" :series="monthlyChartSeries" />
                         </div>
-                    </div>
-                </div>
+                    </a-card>
 
-                <!-- Sideway Analytics -->
-                <div class="analytics-side" >
-                    <div class="chart-container glass-card mb-6" :style="{ background: token.colorBgContainer, borderColor: token.colorBorderSecondary }">
-                        <div class="container-header" :style="{ borderBottomColor: token.colorBorderSecondary }">
-                            <h3 class="container-title" :style="{ color: token.colorTextHeading }"><PieChartOutlined class="icon" /> {{ t('dashboard.major_distribution_title') }}</h3>
+                    <!-- Tuition Fees Chart -->
+                    <a-card 
+                        title="ចំនួនសិស្សចុះឈ្មោះតាមកញ្ចប់សិក្សា (Tuition Fee Distribution)" 
+                        class="dashboard-chart-card mt-8"
+                        :bordered="false"
+                    >
+                        <template #extra>
+                            <a-button type="link" @click="() => router.get('/dashboard/tuition-fee-distribution')">
+                                {{ t('dashboard.view_all') || 'មើលទាំងអស់' }} <RightOutlined />
+                            </a-button>
+                        </template>
+                        <div class="chart-wrapper-antd">
+                            <VueApexCharts type="bar" height="350" :options="tuitionChartOptions" :series="tuitionChartSeries" />
                         </div>
-                        <div class="chart-wrapper flex justify-center py-4">
-                            <VueApexCharts type="donut" width="100%" height="280" :options="majorChartOptions" :series="majorChartSeries" />
-                        </div>
-                    </div>
-                    <br>
-                    <div class="chart-container glass-card flex-1 m" :style="{ background: token.colorBgContainer, borderColor: token.colorBorderSecondary }">
-                        <div class="container-header" :style="{ borderBottomColor: token.colorBorderSecondary }">
-                            <h3 class="container-title" :style="{ color: token.colorTextHeading }"><BarChartOutlined class="icon" /> {{ t('dashboard.applicant_status_title') }}</h3>
-                        </div>
-                        <div class="chart-wrapper flex justify-center py-4">
-                            <VueApexCharts type="pie" width="100%" height="280" :options="statusChartOptions" :series="statusChartSeries" />
-                        </div>
-                    </div>
-                </div>
-            </div>
+                    </a-card>
+                </a-col>
+
+                <!-- Sidebar Analytics -->
+                <a-col :xs="24" :lg="8">
+                    <a-space direction="vertical" :size="24" style="width: 100%">
+                        <a-card :title="t('dashboard.major_distribution_title')" :bordered="false" class="dashboard-chart-card">
+                            <div class="chart-wrapper-antd flex-center">
+                                <VueApexCharts type="donut" width="100%" height="280" :options="majorChartOptions" :series="majorChartSeries" />
+                            </div>
+                        </a-card>
+                        <a-card :title="t('dashboard.applicant_status_title')" :bordered="false" class="dashboard-chart-card">
+                            <div class="chart-wrapper-antd flex-center">
+                                <VueApexCharts type="pie" width="100%" height="280" :options="statusChartOptions" :series="statusChartSeries" />
+                            </div>
+                        </a-card>
+
+                        <!-- Financial Comparison Chart -->
+                        <a-card title="ប្រៀបធៀបចំណូល និងបំណុល" :bordered="false" class="dashboard-chart-card">
+                            <template #extra>
+                                <a-button type="link" @click="() => router.get('/dashboard/financial-distribution')">
+                                    Full <RightOutlined />
+                                </a-button>
+                            </template>
+                            <div class="chart-wrapper-antd">
+                                <VueApexCharts type="bar" height="280" :options="financialSummaryChartOptions" :series="financialSummaryChartSeries" />
+                            </div>
+                        </a-card>
+                    </a-space>
+                </a-col>
+            </a-row>
 
             <!-- DATA TABLES SECTION -->
-            <div class="data-row" >
-                <div class="table-card glass-card" :style="{ background: token.colorBgContainer, borderColor: token.colorBorderSecondary }">
-                    <div class="card-head">
-                        <div class="head-left">
-                            <span class="indicator blue"></span>
-                            <h3 class="table-title" :style="{ color: token.colorTextHeading }">{{ t('dashboard.recent_applicants_title') }}</h3>
-                        </div>
-                        <a-button type="link" @click="() => router.get('/educational/public-register/applicants')">
-                            {{ t('dashboard.view_all') }} <RightOutlined />
-                        </a-button>
-                    </div>
-                    <div class="card-body px-4 pb-4">
+            <a-row :gutter="[24, 24]" class="mt-8">
+                <a-col :xs="24" :lg="12">
+                    <a-card :bordered="false" class="dashboard-table-card">
+                        <template #title>
+                            <a-space>
+                                <span class="indicator-dot blue"></span>
+                                <span>{{ t('dashboard.recent_applicants_title') }}</span>
+                            </a-space>
+                        </template>
+                        <template #extra>
+                            <a-button type="link" @click="() => router.get('/educational/public-register/applicants')">
+                                {{ t('dashboard.view_all') }} <RightOutlined />
+                            </a-button>
+                        </template>
                         <RecentStudentsApplicant :applicants="recentApplicants" />
-                    </div>
-                </div>
+                    </a-card>
+                </a-col>
 
-                <div class="table-card glass-card" :style="{ background: token.colorBgContainer, borderColor: token.colorBorderSecondary }">
-                    <div class="card-head">
-                        <div class="head-left">
-                            <span class="indicator green"></span>
-                            <h3 class="table-title" :style="{ color: token.colorTextHeading }">{{ t('dashboard.verified_revenue_title') }}</h3>
-                        </div>
-                        <a-button type="link" @click="() => router.get('/educational/students/payment')">
-                            {{ t('dashboard.view_all') }} <RightOutlined />
-                        </a-button>
-                    </div>
-                    <div class="card-body px-4 pb-4">
+                <a-col :xs="24" :lg="12">
+                    <a-card :bordered="false" class="dashboard-table-card">
+                        <template #title>
+                            <a-space>
+                                <span class="indicator-dot green"></span>
+                                <span>{{ t('dashboard.verified_revenue_title') }}</span>
+                            </a-space>
+                        </template>
+                        <template #extra>
+                            <a-button type="link" @click="() => router.get('/educational/students/payment')">
+                                {{ t('dashboard.view_all') }} <RightOutlined />
+                            </a-button>
+                        </template>
                         <RecentPayments :payments="recentPayments" />
-                    </div>
-                </div>
-            </div>
+                    </a-card>
+                </a-col>
+            </a-row>
     </AuthenticatedLayout>
 </template>
 
 <style scoped>
+
+/* ══════════════════════════════════════════
+   DASHBOARD ANTD STYLES
+══════════════════════════════════════════ */
+
+/* Stat Cards */
+.modern-antd-stat-card {
+    border-radius: 24px !important;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.05) !important;
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    background: v-bind('token.colorBgContainer') !important;
+}
+.modern-antd-stat-card:hover { 
+    transform: translateY(-8px); 
+    box-shadow: 0 15px 35px rgba(0,0,0,0.08) !important; 
+}
+.card-bg-overlay { 
+    position: absolute; 
+    inset: 0; 
+    opacity: 0.1; 
+    z-index: 1; 
+    pointer-events: none;
+}
+.card-main-content { position: relative; z-index: 2; }
+.stat-icon-wrapper { 
+    width: 48px; 
+    height: 48px; 
+    border-radius: 16px; 
+    display: flex; 
+    align-items: center; 
+    justify-content: center; 
+    font-size: 22px; 
+}
+.stat-label-text { font-weight: 600; font-size: 14px; display: block; margin-bottom: 4px; }
+.stat-number { font-weight: 850 !important; margin: 0 !important; }
+.stat-suffix-text { font-size: 13px; font-weight: 500; margin-left: 6px; }
+
+/* Chart Cards */
+.dashboard-chart-card {
+    border-radius: 28px !important;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.04) !important;
+    overflow: hidden;
+}
+.chart-wrapper-antd { padding: 12px 0; min-height: 300px; }
+.flex-center { display: flex; justify-content: center; align-items: center; }
+
+/* Table Cards */
+.dashboard-table-card {
+    border-radius: 28px !important;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.04) !important;
+    height: 100%;
+}
+.indicator-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+}
+.indicator-dot.blue { background: #6366f1; }
+.indicator-dot.green { background: #10b981; }
+
+.mt-8 { margin-top: 32px; }
 
 /* Header Styling */
 .glass-header { 
@@ -324,8 +575,16 @@ const statusChartSeries = computed(() => props.charts.applicantStatus.map(s => s
     margin-bottom: 30px;
     box-shadow: 0 4px 20px rgba(0,0,0,0.03);
 }
-.header-content { display: flex; justify-content: space-between; align-items: center; }
+
+@media (max-width: 768px) {
+    .glass-header { padding: 16px 20px; margin-bottom: 20px; border-radius: 16px; }
+}
+.header-content { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; }
 .font-moul { font-size: 26px; margin: 0; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.05)); }
+
+@media (max-width: 768px) {
+    .font-moul { font-size: 20px; }
+}
 .header-actions { display: flex; gap: 15px; align-items: center; }
 .year-filter-pill { 
     border: 1px solid; 
@@ -335,61 +594,5 @@ const statusChartSeries = computed(() => props.charts.applicantStatus.map(s => s
     align-items: center; 
     gap: 12px;
     box-shadow: 0 2px 6px rgba(0,0,0,0.03);
-}
-
-/* Stats Grid */
-.stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin-bottom: 30px; }
-.modern-stat-card { 
-    height: 180px; 
-    position: relative; 
-    border-radius: 28px; 
-    overflow: hidden; 
-    border: 1px solid;
-    box-shadow: 0 10px 25px rgba(0,0,0,0.05);
-    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    cursor: default;
-}
-.modern-stat-card:hover { transform: translateY(-8px); box-shadow: 0 15px 35px rgba(0,0,0,0.08); }
-.card-bg { position: absolute; inset: 0; opacity: 0.8; z-index: 1; }
-.card-content { position: relative; z-index: 2; padding: 24px; display: flex; flex-direction: column; justify-content: space-between; height: 100%; }
-.top-row { display: flex; justify-content: space-between; align-items: center; }
-.stat-icon { width: 48px; height: 48px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 22px; }
-.trend-tag { padding: 4px 12px; border-radius: 50px; font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 4px; }
-.bottom-row { display: flex; flex-direction: column; }
-.stat-label { font-size: 14px; font-weight: 600; margin-bottom: 4px; opacity: 0.8; }
-.stat-value-wrap { display: flex; align-items: baseline; gap: 6px; }
-.stat-value { font-size: 32px; font-weight: 850; margin: 0; }
-.stat-suffix { font-size: 15px; font-weight: 600; }
-.card-decor { position: absolute; bottom: -20px; right: -20px; width: 80px; height: 80px; border-radius: 50%; opacity: 0.05; transition: 0.3s; }
-.modern-stat-card:hover .card-decor { transform: scale(3); opacity: 0.08; }
-
-/* Charts Layout */
-.charts-row { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; margin-bottom: 30px; }
-.glass-card { border-radius: 30px; border: 1px solid; box-shadow: 0 10px 30px rgba(0,0,0,0.04); }
-.chart-container { display: flex; flex-direction: column; overflow: hidden; }
-.container-header { padding: 24px 30px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid; }
-.container-title { font-size: 17px; font-weight: 800; display: flex; align-items: center; gap: 10px; margin: 0; }
-.container-title .icon { color: #6366f1; }
-.chart-wrapper { padding: 20px; }
-
-/* Tables Layout */
-.data-row { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-.table-card { overflow: hidden; transition: 0.3s; }
-.card-head { padding: 20px 24px; display: flex; justify-content: space-between; align-items: center; }
-.head-left { display: flex; align-items: center; gap: 12px; }
-.indicator { width: 10px; height: 10px; border-radius: 50%; }
-.indicator.blue { background: #6366f1; }
-.indicator.green { background: #10b981; }
-.table-title { font-size: 16px; font-weight: 800; margin: 0; }
-
-@media (max-width: 1200px) {
-    .stats-grid { grid-template-columns: repeat(2, 1fr); }
-    .charts-row { grid-template-columns: 1fr; }
-    .data-row { grid-template-columns: 1fr; }
-}
-
-@media (max-width: 768px) {
-    .stats-grid { grid-template-columns: 1fr; }
-    .header-content { flex-direction: column; align-items: flex-start; gap: 15px; }
 }
 </style>

@@ -2,7 +2,7 @@
 
 namespace App\Models\Educational\RoomManagement;
 
-use App\Models\Educational\Student;
+use App\Models\Educational\Student\Student;
 use Illuminate\Database\Eloquent\Model;
 
 

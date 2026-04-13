@@ -32,77 +32,56 @@
 
                     <!-- Category pills -->
                     <div class="hero-cats">
-                        <span
+                        <a-tag
                             v-for="cat in (post.categories ?? [])"
                             :key="cat.id"
-                            class="hero-cat"
-                            :style="{ background: token.colorPrimary + '18', color: token.colorPrimary }"
-                        >{{ cat.name }}</span>
+                            :color="token.colorPrimary"
+                            :style="{ fontSize: '12px', padding: '4px 12px', borderRadius: '16px', border: 'none', background: token.colorPrimary + '18', color: token.colorPrimary }"
+                        >
+                            {{ cat.name }}
+                        </a-tag>
                     </div>
 
                     <!-- Title -->
-                    <h1 class="article-title" :style="{ color: token.colorTextHeading }">
+                    <a-typography-title class="article-title" :level="1" :style="{ color: token.colorTextHeading, margin: '0 0 36px', fontFamily: '\'Playfair Display\', \'Kantumruy Pro\', serif', fontWeight: 800 }">
                         {{ post.title }}
-                    </h1>
+                    </a-typography-title>
 
                     <!-- Meta row -->
-                    <div class="meta-row">
-                        <!-- Author -->
-                        <div class="author-chip"
-                            :style="{
-                                background: token.colorFillSecondary,
-                                borderColor: token.colorBorderSecondary
-                            }">
-                            <div class="author-av" :style="{ background: token.colorPrimary }">
-                                {{ post.user?.name?.charAt(0) ?? 'N' }}
-                            </div>
-                            <div>
-                                <div class="author-name" :style="{ color: token.colorTextHeading }">
-                                    {{ post.user?.name ?? 'NMU' }}
-                                </div>
-                                <div class="author-role" :style="{ color: token.colorTextDescription }">
-                                    {{ t('news.article_author') }}
-                                </div>
-                            </div>
-                        </div>
-
+                    <div class="meta-row" style="justify-content: flex-end;">
                         <div class="meta-actions">
                             <!-- Date -->
-                            <div class="meta-pill"
-                                :style="{ background: token.colorFillSecondary, color: token.colorTextDescription }">
-                                <CalendarOutlined />
-                                <span>{{ formatDate(post.created_at) }}</span>
-                            </div>
+                            <a-tag
+                                :style="{ background: token.colorFillSecondary, color: token.colorTextDescription, padding: '4px 14px', borderRadius: '20px', border: 'none', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px' }"
+                            >
+                                <CalendarOutlined /> {{ formatDate(post.created_at) }}
+                            </a-tag>
 
                             <!-- Like -->
-                            <button
-                                class="action-pill"
-                                :class="{ liked }"
-                                :style="{
-                                    background: liked ? '#fef2f2' : token.colorFillSecondary,
-                                    color: liked ? '#ef4444' : token.colorTextDescription,
-                                    borderColor: liked ? '#fecaca' : token.colorBorderSecondary
-                                }"
+                            <a-button
+                                shape="round"
+                                :danger="liked"
+                                :type="liked ? 'primary' : 'default'"
+                                :ghost="liked"
+                                :style="{ background: liked ? '#fef2f2' : token.colorFillSecondary, display: 'flex', alignItems: 'center', gap: '6px' }"
                                 @click="handleLike"
                             >
-                                <HeartFilled v-if="liked" />
-                                <HeartOutlined v-else />
-                                <span>{{ currentLikes }}</span>
-                            </button>
+                                <template #icon>
+                                    <HeartFilled v-if="liked" />
+                                    <HeartOutlined v-else />
+                                </template>
+                                {{ currentLikes }}
+                            </a-button>
 
                             <!-- Share -->
-                            <button
-                                class="action-pill"
-                                :style="{
-                                    background: token.colorFillSecondary,
-                                    color: token.colorTextDescription,
-                                    borderColor: token.colorBorderSecondary
-                                }"
+                            <a-button
+                                shape="round"
+                                :style="{ background: token.colorFillSecondary, color: token.colorTextDescription, borderColor: token.colorBorderSecondary, display: 'flex', alignItems: 'center', gap: '6px' }"
                                 @click="copyLink"
                             >
-                                <ShareAltOutlined />
-                                <span>{{ t('news.share_btn') }}</span>
-                            </button>
+                                <template #icon><ShareAltOutlined /></template>
+                                {{ t('news.share_btn') }}
+                            </a-button>
                         </div>
                     </div>
                 </div>
@@ -165,16 +144,13 @@
 
                             <!-- Tags -->
                             <div v-if="post.tags?.length" class="tags-row">
-                                <span
+                                <a-tag
                                     v-for="tag in post.tags"
                                     :key="tag.id"
-                                    class="tag-pill"
-                                    :style="{
-                                        background: token.colorFillSecondary,
-                                        color: token.colorTextSecondary,
-                                        borderColor: token.colorBorderSecondary
-                                    }"
-                                >#{{ tag.name }}</span>
+                                    :style="{ padding: '4px 12px', fontSize: '13px', borderRadius: '16px', background: token.colorFillSecondary, borderColor: token.colorBorderSecondary }"
+                                >
+                                    #{{ tag.name }}
+                                </a-tag>
                             </div>
 
                             <!-- Article footer actions -->
@@ -218,14 +194,14 @@
                             <!-- ── Comments ── -->
                             <section id="comments" class="comments-section">
                                 <div class="comments-header">
-                                    <h2 class="comments-title" :style="{ color: token.colorTextHeading }">
+                                    <a-typography-title class="comments-title" :level="2" :style="{ color: token.colorTextHeading, margin: 0, fontSize: '22px', fontWeight: 800 }">
                                         <MessageOutlined />
                                         {{ t('news.comments_title') }}
                                         <span class="comment-count"
                                             :style="{ background: token.colorPrimary + '18', color: token.colorPrimary }">
                                             {{ post.comments?.length ?? 0 }}
                                         </span>
-                                    </h2>
+                                    </a-typography-title>
                                     <button
                                         class="scroll-to-form-btn"
                                         :style="{ background: token.colorPrimary }"
@@ -265,10 +241,10 @@
                                                     {{ formatDateShort(c.created_at) }}
                                                 </span>
                                             </div>
-                                            <p class="comment-msg"
-                                                :style="{ color: token.colorText }">
+                                            <a-typography-paragraph class="comment-msg"
+                                                :style="{ color: token.colorText, margin: 0, fontSize: '14px', lineHeight: 1.75 }">
                                                 {{ c.message }}
-                                            </p>
+                                            </a-typography-paragraph>
                                         </div>
                                     </div>
                                 </div>
@@ -288,9 +264,9 @@
                                         borderColor: token.colorBorderSecondary
                                     }"
                                 >
-                                    <h3 class="form-title" :style="{ color: token.colorTextHeading }">
+                                    <a-typography-title class="form-title" :level="3" :style="{ color: token.colorTextHeading, margin: '0 0 28px', fontSize: '20px', fontWeight: 800 }">
                                         {{ t('news.form_title') }}
-                                    </h3>
+                                    </a-typography-title>
 
                                     <div class="form-group">
                                         <label class="form-label"
@@ -406,15 +382,14 @@
                                     {{ t('news.sidebar_cats') }}
                                 </div>
                                 <div class="sidebar-cats">
-                                    <span
+                                    <a-tag
                                         v-for="cat in (post.categories ?? [])"
                                         :key="cat.id"
-                                        class="sidebar-cat"
-                                        :style="{
-                                            background: token.colorPrimary + '14',
-                                            color: token.colorPrimary
-                                        }"
-                                    >{{ cat.name }}</span>
+                                        :color="token.colorPrimary"
+                                        :style="{ borderRadius: '12px', padding: '2px 10px', background: token.colorPrimary + '14', color: token.colorPrimary, border: 'none' }"
+                                    >
+                                        {{ cat.name }}
+                                    </a-tag>
                                 </div>
                             </div>
 
@@ -450,15 +425,16 @@
                 <div class="related-limit">
 
                     <div class="related-header">
+
                         <div>
                             <div class="related-eyebrow"
                                 :style="{ color: token.colorPrimary }">
                                 {{ t('news.related_eyebrow') }}
                             </div>
-                            <h2 class="related-title"
-                                :style="{ color: token.colorTextHeading }">
+                            <a-typography-title class="related-title" :level="2"
+                                :style="{ color: token.colorTextHeading, margin: 0, fontSize: '36px', fontWeight: 800, fontFamily: '\'Playfair Display\', serif' }">
                                 {{ t('news.related_title') }}
-                            </h2>
+                            </a-typography-title>
                         </div>
                         <Link href="/news" class="related-all"
                             :style="{ color: token.colorPrimary, borderColor: token.colorPrimary + '40' }">
@@ -496,10 +472,10 @@
                                     <CalendarOutlined />
                                     {{ formatDateShort(rel.created_at) }}
                                 </div>
-                                <h4 class="related-post-title"
-                                    :style="{ color: token.colorTextHeading }">
+                                <a-typography-title class="related-post-title" :level="4"
+                                    :style="{ color: token.colorTextHeading, margin: '0 0 14px', fontSize: '15px', fontWeight: 800 }" :ellipsis="{ rows: 2 }">
                                     {{ rel.title }}
-                                </h4>
+                                </a-typography-title>
                                 <span class="related-cta"
                                     :style="{ color: token.colorPrimary }">
                                     {{ t('news.read_more_arrow') }}
@@ -520,7 +496,7 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { Head, router, useForm, usePage, Link } from '@inertiajs/vue3'
-import Master from '@/Layouts/Pub/Master.vue'
+import Master from '@/Layouts/Public/Master.vue'
 import Footer from '@/Layouts/Footer.vue'
 import {
     HeartOutlined, HeartFilled,
@@ -628,7 +604,6 @@ const scrollToForm = () =>
 </script>
 
 <style scoped>
-@import url('https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,700;0,800;1,700;1,800&display=swap');
 
 /* ════════════════════════════════════
    ROOT

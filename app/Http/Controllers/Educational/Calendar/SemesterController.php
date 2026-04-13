@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Educational\Calendar;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
-use App\Models\Educational\{Semester,AcademicYear};
+use App\Models\Educational\Calendar\{Semester,AcademicYear};
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -46,7 +46,7 @@ class SemesterController extends Controller
                 'created_at'  => $a->created_at?->format('d/m/Y H:i'),
             ]);
 
-        return Inertia::render('Educational/Semester/Index', [
+        return Inertia::render('Educational/Calendar/Semester/Index', [
             'semesters' => $semesters,
             'academicYears' => $academicYears,
             'filters' => $request->all(),

@@ -7,21 +7,21 @@
 </style>
 
 <template>
-    <AuthenticatedLayout header-title="Payment Methods">
+    <AuthenticatedLayout :header-title="t('payment_methods')">
 
         <a-page-header
-            title="Payment Methods"
-            sub-title="Manage your Payment Methods"
+            :title="t('payment_methods')"
+            :sub-title="t('manage_payment_methods')"
             style="padding: 0 0 24px 0;"
         >
             <template #extra>
                 <a-space>
                     <BtnCreate @click="openCreate" />
                     <!-- Activity Log button -->
-                    <a-tooltip title="Activity Log">
+                    <a-tooltip :title="t('activity_log')">
                         <a-button type="default" @click="activityDrawer = true">
                             <template #icon><HistoryOutlined /></template>
-                            Activity
+                            {{ t('activity') }}
                         </a-button>
                     </a-tooltip>
                 </a-space>
@@ -30,7 +30,7 @@
 
         <!-- TABLE ... existing table content ... -->
         <a-table :data-source="methods" row-key="id" bordered size="small">
-            <a-table-column title="Icon" align="center" >
+            <a-table-column :title="t('icon')" align="center" >
                 <template #default="{ record }">
                     <a-image v-if="record.icon" :src="record.icon" :width="46" :height="46"
                         style="border-radius: 30%; object-fit: cover; aspect-ratio: 1/1;" />
@@ -40,10 +40,10 @@
                 </template>
             </a-table-column>
 
-            <a-table-column title="Name" data-index="name" />
-            <a-table-column title="Slug" data-index="slug" />
+            <a-table-column :title="t('name')" data-index="name" />
+            <a-table-column :title="t('slug')" data-index="slug" />
 
-            <a-table-column title="Status" align="center">
+            <a-table-column :title="t('status')" align="center">
                 <template #default="{ record }">
                     <a-switch :checked="record.status" :loading="form.processing"
                        :disabled="form.processing"
@@ -51,12 +51,12 @@
                 </template>
             </a-table-column>
 
-            <a-table-column title="Actions" align="center">
+            <a-table-column :title="t('actions')" align="center">
                 <template #default="{ record }">
                     <a-space>
                         <BtnEdit @click="openEdit(record)" />
 
-                        <a-popconfirm title="Delete this payment method?"
+                        <a-popconfirm :title="t('msg_delete_payment_method_confirm')"
                             @confirm="deleteItem(record.id)">
                             <BtnDelete />
                         </a-popconfirm>
@@ -66,32 +66,32 @@
         </a-table>
 
         <!-- MODAL ... existing modal content ... -->
-        <a-modal :title="isEdit ? 'Edit Payment Method' : 'Create Payment Method'" v-model:open="modalOpen"
+        <a-modal :title="isEdit ? t('edit_payment_method') : t('create_payment_method')" v-model:open="modalOpen"
             @ok="handleSubmit" :confirmLoading="form.processing">
             <a-form layout="vertical">
                 <a-row>
                     <a-col :span="24">
-                        <a-form-item label="Name" required :help="form.errors.name"
+                        <a-form-item :label="t('name')" required :help="form.errors.name"
                             :validate-status="form.errors.name ? 'error' : ''">
                             <a-input v-model:value="form.name" @input="generateSlug" placeholder="e.g. ABA Pay" />
                         </a-form-item>
                     </a-col>
 
                     <a-col :span="24">
-                        <a-form-item label="Description">
+                        <a-form-item :label="t('description')">
                             <a-textarea rows="3" v-model:value="form.description" />
                         </a-form-item>
                     </a-col>
                 
                     <a-col :span="24">
-                        <a-form-item label="Icon (URL or File)" :help="form.errors.icon">
+                        <a-form-item :label="t('icon_url_file')" :help="form.errors.icon">
                             <a-row>
                                 <a-col :span="12">
                                     <ImageUploader v-model="form.icon_file" :preview="iconPreview" style="width:120px"
                                         @optimized="(file) => (form.icon_file = file)" />
                                 </a-col>
                                 <a-col :span="12">
-                                    <div class="text-gray-400">OR</div>
+                                    <div class="text-gray-400">{{ t('or') }}</div>
                                     <a-input v-model:value="form.icon_url" placeholder="https://example.com/icon.png" />
                                 </a-col>
                             </a-row>
@@ -99,16 +99,16 @@
                     </a-col>
                 
                     <a-col :span="12">
-                        <a-form-item label="Slug" required :help="form.errors.slug"
+                        <a-form-item :label="t('slug')" required :help="form.errors.slug"
                             :validate-status="form.errors.slug ? 'error' : ''">
                             <a-input v-model:value="form.slug" placeholder="e.g. aba-pay" />
                         </a-form-item>
                     </a-col>
 
                     <a-col :span="12">
-                        <a-form-item label="Status">
-                            <a-switch v-model:checked="form.status" checked-children="ប្រើ"
-                                class="square-switch" un-checked-children="ផុត" />
+                        <a-form-item :label="t('status')">
+                            <a-switch v-model:checked="form.status" :checked-children="t('use')"
+                                class="square-switch" :un-checked-children="t('expired')" />
                         </a-form-item>
                     </a-col>
                 </a-row>
@@ -117,12 +117,12 @@
 
         <!-- ── DRAWER: Activity Log ── -->
         <a-drawer
-            title="Activity Log — Payment Methods"
+            :title="t('activity_log_payment_methods')"
             placement="right"
-            :width="480"
-            v-model:open="activityDrawer"
+ width="min(100vw, 900px)"
+             v-model:open="activityDrawer"
         >
-            <a-empty v-if="!activities || activities.length === 0" description="No activity recorded yet." />
+            <a-empty v-if="!activities || activities.length === 0" :description="t('msg_no_activity_recorded')" />
 
             <a-timeline v-else>
                 <a-timeline-item
@@ -174,6 +174,7 @@
     import { ref } from 'vue'
     import { useForm, router } from '@inertiajs/vue3'
     import { message } from 'ant-design-vue'
+    import { useI18n } from 'vue-i18n'
 
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
     import ImageUploader from '@/Pages/ImageUploader.vue'
@@ -196,6 +197,7 @@
         activities: Array
     })
 
+    const { t } = useI18n()
     const modalOpen = ref(false)
     const activityDrawer = ref(false)
     const isEdit = ref(false)
@@ -226,8 +228,8 @@
             { status: checked },
             {
                 preserveScroll: true,
-                onSuccess: () => message.success('Status updated'),
-                onError: () => message.error('Failed to update status'),
+                onSuccess: () => message.success(t('msg_status_updated')),
+                onError: () => message.error(t('msg_failed_update_status')),
             }
         )
     }
@@ -267,14 +269,14 @@
             })).post(url, {
                 onSuccess: () => {
                     modalOpen.value = false
-                    message.success('Updated successfully')
+                    message.success(t('msg_updated_successfully'))
                 },
             })
         } else {
             form.post(url, {
                 onSuccess: () => {
                     modalOpen.value = false
-                    message.success('Created successfully')
+                    message.success(t('msg_created_successfully'))
                     form.reset()
                 },
             })
@@ -283,7 +285,7 @@
 
     const deleteItem = (id) => {
         router.delete(route('payment-methods.destroy', id), {
-            onSuccess: () => message.success('Deleted successfully'),
+            onSuccess: () => message.success(t('msg_deleted_successfully')),
         })
     }
 

@@ -16,9 +16,9 @@
                     </a-row>
 
                     <div class="mt-6">
-                        <label class="text-gray-500 text-sm mb-1 block">Custom Amount</label>
+                        <label class="text-gray-500 text-sm mb-1 block">{{ $t('custom_amount') }}</label>
                         <a-input-number v-model:value="amount" :min="0.1" step="0.1" size="large" style="width: 100%;"
-                            prefix="$" placeholder="Enter amount" />
+                            prefix="$" :placeholder="$t('ph_enter_amount')" />
                     </div>
 
                     <a-button type="primary" block size="large"
@@ -37,17 +37,18 @@
         </a-row>
     </a-card>
 
-    <a-modal v-model:open="topup.modal" :footer="null" :closable="false" :maskClosable="false" centered width="400px"
+    <a-drawer v-model:open="topup.modal" :footer="null" :closable="false" :maskClosable="false" centered
+     width="min(100vw, 500px)"
         destroyOnClose>
         <div class="p-4 text-center">
 
             <div v-if="topup.loading" class="py-10">
                 <a-spin size="large" />
-                <p class="mt-4 text-gray-500">Creating Secure Payment...</p>
+                <p class="mt-4 text-gray-500">{{ $t('msg_creating_payment') }}</p>
             </div>
 
             <template v-else>
-                <h3 class="text-lg font-bold mb-4">Scan to Pay</h3>
+                <h3 class="text-lg font-bold mb-4">{{ $t('scan_to_pay') }}</h3>
 
                 <div class="flex justify-center mb-6">
                     <KhqrQrBox :value="topup.qr.string" :amount="amount" currency="USD"
@@ -56,18 +57,18 @@
 
                 <transition name="fade">
                     <div v-if="topup.qr.paid" class="mb-4">
-                        <a-alert message="Payment Successful!" type="success" show-icon class="rounded-lg" />
+                        <a-alert :message="$t('msg_payment_success')" type="success" show-icon class="rounded-lg" />
                     </div>
                 </transition>
 
                 <transition name="fade">
                     <div v-if="topup.qr.status === 'expired'" class="mb-4">
-                        <a-alert message="QR Code Expired" type="error" show-icon class="rounded-lg" />
+                        <a-alert :message="$t('msg_qr_expired')" type="error" show-icon class="rounded-lg" />
                     </div>
                 </transition>
 
                 <div v-if="topup.qr.deadline && topup.qr.status !== 'expired' && !topup.qr.paid" class="mb-4">
-                    <a-statistic-countdown title="Expires in" :value="topup.qr.deadline" format="mm:ss"
+                    <a-statistic-countdown :title="$t('expires_in')" :value="topup.qr.deadline" format="mm:ss"
                         @finish="onCountdownFinish"
                         valueStyle="font-size: 1.2rem; font-weight: bold; color: #ef4444;" />
                 </div>
@@ -75,22 +76,24 @@
                 <div class="flex flex-col gap-3 mt-6">
                     <a-button v-if="topup.qr.status !== 'expired' && !topup.qr.paid" type="primary" ghost block
                         size="large" @click="startCheckStatus">
-                        Check Payment Status
+                        {{ $t('check_payment_status') }}
                     </a-button>
 
                     <a-button block size="large" danger type="text" @click="cancelTopup">
-                        {{ topup.qr.paid ? 'Close' : 'Cancel Transaction' }}
+                        {{ topup.qr.paid ? $t('close') : $t('cancel_transaction') }}
                     </a-button>
                 </div>
 
-                <p class="text-xs text-gray-400 mt-4 select-all">Ref: {{ topup.qr.md5 }}</p>
+                <p class="text-xs text-gray-400 mt-4 select-all">{{ $t('reference') }}: {{ topup.qr.md5 }}</p>
             </template>
         </div>
-    </a-modal>
+    </a-drawer>
 </template>
 
 <script setup>
     import { ref, reactive, h, onUnmounted } from "vue"
+    import { useI18n } from "vue-i18n"
+    const { t } = useI18n()
     import axios from "axios"
     import { message } from "ant-design-vue" // 🔥 Use Ant Message for better UX
     import KhqrQrBox from "@/Pages/components/khqr/KhqrQrBox.vue"
@@ -163,7 +166,7 @@
 
         } catch (e) {
             console.error(e)
-            message.error(e.response?.data?.message || "Failed to generate QR")
+            message.error(e.response?.data?.message || t('msg_op_failed'))
             topup.modal = false
         } finally {
             topup.loading = false
@@ -204,7 +207,7 @@
         stopChecking()
 
         emit("success", amount.value)
-        message.success("Payment received! Wallet updated.")
+        message.success(t('msg_wallet_updated'))
 
         // Auto close after 1.5 seconds
         setTimeout(() => {
@@ -262,11 +265,11 @@
     const customStatusRender = (info) => {
         if (info.status === "expired") {
             return h("div", [
-                h("p", { class: "text-red-500 mb-2" }, "QR Code has expired"),
-                h("a", { class: "text-blue-500 underline cursor-pointer", onClick: refreshQr }, "Click to Refresh")
+                h("p", { class: "text-red-500 mb-2" }, t('msg_qr_has_expired')),
+                h("a", { class: "text-blue-500 underline cursor-pointer", onClick: refreshQr }, t('click_to_refresh'))
             ])
         }
-        return h("p", { class: "text-gray-400 animate-pulse" }, "Waiting for payment...")
+        return h("p", { class: "text-gray-400 animate-pulse" }, t('msg_waiting_payment'))
     }
 
     onUnmounted(() => {

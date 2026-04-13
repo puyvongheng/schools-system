@@ -1,10 +1,23 @@
-// // resources/js/theme/store/customTheme.js
+// resources/js/theme/store/customTheme.js
 import { reactive, watch } from 'vue';
-// User-customizable theme variables
+
+// User-customizable theme variables expanded for geometry and spacing
 export const customTheme = reactive({
+  colorPrimary: '#1890ff',
+  colorSuccess: '#52c41a',
+  colorWarning: '#faad14',
+  colorError: '#ff4d4f',
+  colorBgLayout: '#f0f2f5',
+
+  // Typography
   fontSize: 12,
-  borderRadius: 16,
   fontFamily: "'Kantumruy Pro', 'Noto Sans Khmer', 'Khmer OS', sans-serif",
+
+  // Geometry & Spacing
+  borderRadius: 16,
+  paddingLG: 24, // Base vertical/horizontal spacing for large screens
+  marginMD: 16,  // Base margin between components
+  wireframe: false,
 });
 
 // Watch and persist in localStorage
@@ -15,7 +28,6 @@ watch(
   },
   { deep: true }
 );
-
 
 // Load saved theme from localStorage on initialization
 const savedTheme = localStorage.getItem('customTheme');
@@ -28,13 +40,16 @@ if (savedTheme) {
   });
 }
 
-// Optional: function to reset theme
+// Reset function
 export function resetCustomTheme() {
-  customTheme.colorPrimary = '#585B66FF';
+  customTheme.colorPrimary = '#1890ff';
+  customTheme.colorSuccess = '#52c41a';
+  customTheme.colorWarning = '#faad14';
+  customTheme.colorError = '#ff4d4f';
+  customTheme.colorBgLayout = '#f0f2f5';
   customTheme.fontSize = 12;
   customTheme.borderRadius = 16;
-  customTheme.colorBgLayout = '#212121';
+  customTheme.paddingLG = 24;
+  customTheme.marginMD = 16;
   customTheme.fontFamily = "'Kantumruy Pro', 'Noto Sans Khmer', 'Khmer OS', sans-serif";
 }
-//export = “ធ្វើឲ្យ variable ឬ function សាធារណៈ ដើម្បីឯកសារផ្សេង import ប្រើបាន។”
-//reactive = “ធ្វើឲ្យ object នេះ មាន reactive ដូច្នេះ components Vue auto-update ពេលវាប្រែប្រាស់។”

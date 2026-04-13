@@ -1,5 +1,7 @@
 <script setup>
     import { ref, nextTick } from 'vue';
+    import { useI18n } from 'vue-i18n';
+    const { t } = useI18n();
     import { useForm } from '@inertiajs/vue3';
     import { message } from 'ant-design-vue';
 
@@ -23,7 +25,7 @@
             preserveScroll: true,
             onSuccess: () => {
                 closeModal();
-                message.success('Account deleted successfully');
+                message.success(t('account_delete_success'));
             },
             onError: () => passwordInput.value?.focus(),
             onFinish: () => form.reset(),
@@ -41,30 +43,29 @@
     <!-- Use a specific 'danger-card' class -->
     <div class="glass-card danger-card">
         <div class="card-header">
-            <h2 class="card-title text-red-600">Delete Account</h2>
+            <h2 class="card-title text-red-600">{{ $t('delete_account') }}</h2>
             <p class="card-subtitle">
-                Once your account is deleted, all of its resources and data will be permanently deleted.
-                Before deleting your account, please download any data or information that you wish to retain.
+                {{ $t('delete_account_desc') }}
             </p>
         </div>
 
         <a-button type="primary" danger size="large" @click="confirmUserDeletion" class="delete-btn">
-            Delete Account
+            {{ $t('delete_account') }}
         </a-button>
 
         <!-- Modal -->
-        <a-modal v-model:open="confirmingUserDeletion" title="Are you sure you want to delete your account?"
-            ok-text="Yes, Delete Account" ok-type="danger" :confirm-loading="form.processing" @ok="deleteUser"
+        <a-modal v-model:open="confirmingUserDeletion" :title="$t('confirm_account_delete')"
+            :ok-text="$t('yes_delete_account')" ok-type="danger" :confirm-loading="form.processing" @ok="deleteUser"
             @cancel="closeModal" centered>
 
             <p class="text-gray-600 mb-4">
-                Please enter your password to confirm you would like to permanently delete your account.
+                {{ $t('enter_password_to_delete') }}
             </p>
 
             <a-form layout="vertical">
-                <a-form-item label="Password" :validate-status="form.errors.password ? 'error' : ''"
+                <a-form-item :label="$t('password')" :validate-status="form.errors.password ? 'error' : ''"
                     :help="form.errors.password">
-                    <a-input-password ref="passwordInput" v-model:value="form.password" placeholder="Password"
+                    <a-input-password ref="passwordInput" v-model:value="form.password" :placeholder="$t('password')"
                         size="large" @keyup.enter="deleteUser" />
                 </a-form-item>
             </a-form>

@@ -16,7 +16,7 @@ class DashboardParentController extends Controller
         
         $children = collect();
         if ($parentUserInfo) {
-            $children = \App\Models\Educational\Student::with([
+            $children = \App\Models\Educational\Student\Student::with([
                 'userInformation', 
                 'academicYear',
                 'latestEnrollment.major',

@@ -5,7 +5,8 @@ namespace App\Http\Controllers\Educational\structure;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{DB,Log};
-use App\Models\Educational\{Curriculum, StudyShift,MajorDegreeLevel,AcademicYear};
+use App\Models\Educational\{Curriculum, StudyShift, MajorDegreeLevel};
+use App\Models\Educational\Calendar\AcademicYear;
 use Inertia\Inertia;
 
 

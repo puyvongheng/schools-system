@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Educational\structure;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use App\Models\Educational\{Department,Faculty};
+use App\Models\Educational\Structure\{Department, Faculty};
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
@@ -22,6 +22,10 @@ class DepartmentController extends Controller
 
         if ($request->filled('faculty_id')) {
             $query->where('faculty_id', $request->faculty_id);
+        }
+
+        if ($request->filled('search')) {
+            $query->where('name', 'like', '%' . $request->search . '%');
         }
 
         if ($request->filled('sort_field') && $request->filled('sort_order')) {
@@ -55,11 +59,12 @@ class DepartmentController extends Controller
                 'created_at'  => $a->created_at?->format('d/m/Y H:i'),
             ]);
 
-        return Inertia::render('Educational/Department/Index', [
+        return Inertia::render('Educational/Structure/Department/Index', [
             'departments' => $departments,
             'faculties'   => $faculties,
             'filters'     => $request->only([
                 'faculty_id',
+                'search',
                 'sort_field',
                 'sort_order',
             ]),

@@ -28,7 +28,7 @@ class Review extends Model
         'status' => 'string',
     ];
 
- 
+
     public function product()
     {
         return $this->belongsTo(Product::class);
@@ -39,7 +39,7 @@ class Review extends Model
         return $this->belongsTo(User::class);
     }
 
-   
+
     public function images()
     {
         return $this->hasMany(ReviewImage::class);

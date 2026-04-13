@@ -4,7 +4,7 @@
 // ១. ការកំណត់ (CONFIGURATION)
 // ==========================================
 const APP_NAME = 'koykoy-shop';
-const VERSION = 'v1.0.4'; // ⚠️ ប្ដូរលេខនេះរាល់ពេល Update កូដថ្មី ដើម្បីឱ្យ Client ដឹង
+const VERSION = 'v1.0.8'; // ⚠️ ប្ដូរលេខនេះរាល់ពេល Update កូដថ្មី ដើម្បីឱ្យ Client ដឹង
 const CACHE_KEYS = {
     static: `${APP_NAME}-static-${VERSION}`,   // សម្រាប់រូបភាព, CSS, JS (លុបចោលពេលប្ដូរ Version)
     dynamic: `${APP_NAME}-dynamic-${VERSION}`  // សម្រាប់ Page ដែល user ចូលមើល (ទុកជាបណ្ដោះអាសន្ន)

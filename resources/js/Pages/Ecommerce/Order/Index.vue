@@ -10,6 +10,9 @@ import {
 } from '@ant-design/icons-vue';
 import { message } from 'ant-design-vue';
 import debounce from 'lodash/debounce';
+import { useI18n } from 'vue-i18n';
+
+const { t } = useI18n();
 
 /* --- Props --- */
 const props = defineProps({
@@ -24,12 +27,12 @@ const switchShop = (shopId) => {
     loading.value = true;
     router.post('/shops/switch', { shop_id: shopId }, {
         onSuccess: () => {
-            message.success('Shop switched successfully');
+            message.success(t('msg_shop_switched'));
             router.reload({ only: ['orders', 'error'] });
         },
         onError: () => {
             loading.value = false;
-            message.error('Failed to switch shop');
+            message.error(t('msg_switch_failed'));
         }
     });
 };
@@ -42,12 +45,12 @@ const activeTab = ref(props.filters?.status || 'all');
 
 /* --- Columns --- */
 const columns = [
-    { title: 'Order ID', dataIndex: 'id', key: 'id', width: 100 },
-    { title: 'Customer', dataIndex: 'customer_name', key: 'customer' },
-    { title: 'Status', dataIndex: 'status', key: 'status', width: 140 },
-    { title: 'Total', dataIndex: 'grand_total', key: 'total', align: 'right' },
-    { title: 'Date', dataIndex: 'created_at', key: 'date', align: 'right', width: 180 },
-    { title: 'Action', key: 'action', width: 80, align: 'center' },
+    { title: t('order_id_label'), dataIndex: 'id', key: 'id', width: 100 },
+    { title: t('customer_label'), dataIndex: 'customer_name', key: 'customer' },
+    { title: t('status_label'), dataIndex: 'status', key: 'status', width: 140 },
+    { title: t('total_label'), dataIndex: 'grand_total', key: 'total', align: 'right' },
+    { title: t('date_label'), dataIndex: 'created_at', key: 'date', align: 'right', width: 180 },
+    { title: t('action_label'), key: 'action', width: 80, align: 'center' },
 ];
 
 /* --- 🔧 FIX: Safe Pagination Computed Property --- */
@@ -60,7 +63,7 @@ const paginationProps = computed(() => {
         pageSize: meta?.per_page || 10,
         total: meta?.total || 0,
         showSizeChanger: true,
-        showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} orders`,
+        showTotal: (total, range) => t('of_orders_count', { range: `${range[0]}-${range[1]}`, total: total }),
     };
 });
 
@@ -113,7 +116,7 @@ const resetFilters = () => {
 /* --- Helpers --- */
 const copyId = (id) => {
     navigator.clipboard.writeText(id);
-    message.success('Copied!');
+    message.success(t('msg_copied'));
 };
 
 const formatPrice = (val) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(val);
@@ -133,15 +136,15 @@ const getStatusColor = (status) => {
 </script>
 
 <template>
-    <AuthenticatedLayout header-title="Order Management">
+    <AuthenticatedLayout :header-title="t('order_management')">
         
         <div class="page-content py-6">
 
             <!-- 🏪 SHOP SELECTION VIEW (When no shop is active) -->
             <div v-if="error === 'No active shop selected.' && myShops?.length" class="shop-selection-view">
                 <div class="text-center mb-8">
-                    <h2 class="fs-4 fw-bold">Select a Shop to Manage</h2>
-                    <p class="text-secondary">Choose the store whose orders you want to view.</p>
+                    <h2 class="fs-4 fw-bold">{{ t('select_shop_manage') }}</h2>
+                    <p class="text-secondary">{{ t('choose_store_orders') }}</p>
                 </div>
 
                 <div class="row g-4 justify-content-center">
@@ -162,8 +165,8 @@ const getStatusColor = (status) => {
 
                 <!-- Empty State If No Shops -->
                 <div v-if="!myShops.length" class="text-center py-10">
-                    <a-empty description="You haven't created any shops yet.">
-                        <a-button type="primary" shape="round" @click="$inertia.visit('/sell')">Create Shop</a-button>
+                    <a-empty :description="t('no_shops_yet')">
+                        <a-button type="primary" shape="round" @click="$inertia.visit('/sell')">{{ t('create_shop') }}</a-button>
                     </a-empty>
                 </div>
             </div>
@@ -179,7 +182,7 @@ const getStatusColor = (status) => {
                 
                 <!-- 1. Status Tabs -->
                 <a-tabs v-model:activeKey="activeTab" @change="handleTabChange" class="custom-tabs">
-                    <a-tab-pane key="all" tab="All Orders" />
+                    <a-tab-pane key="all" :tab="t('all_orders_label')" />
                     <!-- Dynamic Status Tabs -->
                     <a-tab-pane 
                         v-for="status in order_statuses" 
@@ -193,7 +196,7 @@ const getStatusColor = (status) => {
                     <div class="w-full max-w-md">
                         <a-input 
                             v-model:value="search" 
-                            placeholder="Search by Order ID, Customer Name, Phone..." 
+                            :placeholder="t('search_order_ph')" 
                             allow-clear
                             size="large"
                             @change="onSearch"
@@ -204,7 +207,7 @@ const getStatusColor = (status) => {
 
                     <a-button @click="resetFilters">
                         <template #icon><ReloadOutlined /></template>
-                        Refresh
+                        {{ t('refresh_label') }}
                     </a-button>
                 </div>
             </a-card>

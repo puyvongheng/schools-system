@@ -48,7 +48,7 @@ class Applicant extends Model
     public function getFullLatinNameAttribute()
     {
         $first = $this->latin_first_name ?? '';
-        $last  = $this->latin_last_name ?? '';
+        $last = $this->latin_last_name ?? '';
 
         return mb_strtoupper(trim("$first $last"), 'UTF-8');
     }
@@ -62,7 +62,7 @@ class Applicant extends Model
         );
     }
 
-   // Relation ទៅ AcademicYear តាម Curriculum
+    // Relation ទៅ AcademicYear តាម Curriculum
     public function academicYear()
     {
         // ✅ ត្រូវ return relation instance, not a value

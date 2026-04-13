@@ -16,7 +16,7 @@
                         <a-col :span="20">
                             <a-input-search
                                 v-model:value="searchQuery"
-                                placeholder="Search products..."
+                                :placeholder="t('search_products')"
                                 class="premium-search"
                                 size="large"
                                 @search="handleSearch"
@@ -36,24 +36,24 @@
 
                     <!-- Filter Panel -->
                     <a-collapse v-model:activeKey="activeFilterKey" v-if="showFilters" :bordered="false" class="mt-3 filter-panel">
-                        <a-collapse-panel key="1" header="Filters & Sort">
+                        <a-collapse-panel key="1" :header="t('filters_sort')">
                             <a-row :gutter="[16, 16]">
                                 <!-- Sort By -->
                                 <a-col :span="24">
-                                    <div class="filter-label mb-2" :style="{ color: token.colorText }">Sort By</div>
+                                    <div class="filter-label mb-2" :style="{ color: token.colorText }">{{ t('sort_by') }}</div>
                                     <a-select v-model:value="filters.sort" style="width: 100%" @change="handleSearch">
-                                        <a-select-option value="relevance">Most Relevant</a-select-option>
-                                        <a-select-option value="bestseller">Best Sellers</a-select-option>
-                                        <a-select-option value="price_asc">Price: Low to High</a-select-option>
-                                        <a-select-option value="price_desc">Price: High to Low</a-select-option>
-                                        <a-select-option value="rating">Highest Rated</a-select-option>
-                                        <a-select-option value="newest">Newest First</a-select-option>
+                                        <a-select-option value="relevance">{{ t('relevance') }}</a-select-option>
+                                        <a-select-option value="bestseller">{{ t('bestseller') }}</a-select-option>
+                                        <a-select-option value="price_asc">{{ t('price_asc') }}</a-select-option>
+                                        <a-select-option value="price_desc">{{ t('price_desc') }}</a-select-option>
+                                        <a-select-option value="rating">{{ t('highest_rated') }}</a-select-option>
+                                        <a-select-option value="newest">{{ t('newest_first') }}</a-select-option>
                                     </a-select>
                                 </a-col>
 
                                 <!-- Price Range -->
                                 <a-col :span="24">
-                                    <div class="filter-label mb-2" :style="{ color: token.colorText }">Price Range</div>
+                                    <div class="filter-label mb-2" :style="{ color: token.colorText }">{{ t('price_range_label') }}</div>
                                     <a-slider v-model:value="filters.priceRange" range :min="0" :max="1000" @change="handleSearch" />
                                     <a-flex justify="space-between" class="mt-2">
                                         <span class="small" :style="{ color: token.colorTextSecondary }">${{ filters.priceRange[0] }}</span>
@@ -63,21 +63,21 @@
 
                                 <!-- Rating Filter -->
                                 <a-col :span="24">
-                                    <div class="filter-label mb-2" :style="{ color: token.colorText }">Minimum Rating</div>
+                                    <div class="filter-label mb-2" :style="{ color: token.colorText }">{{ t('min_rating_label') }}</div>
                                     <a-rate v-model:value="filters.minRating" @change="handleSearch" />
                                 </a-col>
 
                                 <!-- Category Filter -->
                                 <a-col :span="24">
-                                    <div class="filter-label mb-2" :style="{ color: token.colorText }">Category</div>
-                                    <a-select v-model:value="filters.category" style="width: 100%" @change="handleSearch" allow-clear placeholder="All Categories">
+                                    <div class="filter-label mb-2" :style="{ color: token.colorText }">{{ t('category_label') }}</div>
+                                    <a-select v-model:value="filters.category" style="width: 100%" @change="handleSearch" allow-clear :placeholder="t('all_categories_label')">
                                         <a-select-option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</a-select-option>
                                     </a-select>
                                 </a-col>
 
                                 <!-- Clear Filters -->
                                 <a-col :span="24">
-                                    <a-button block @click="clearFilters">Clear All Filters</a-button>
+                                    <a-button block @click="clearFilters">{{ t('clear_all_filters') }}</a-button>
                                 </a-col>
                             </a-row>
                         </a-collapse-panel>
@@ -90,14 +90,14 @@
                 <!-- Search Info -->
                 <div class="mb-4" v-if="searchQuery">
                     <h2 class="mb-2" :style="{ color: token.colorTextHeading, fontSize: '20px' }">
-                        Search results for "<span class="text-primary">{{ searchQuery }}</span>"
+                        {{ t('search_results_for', { query: searchQuery }) }}
                     </h2>
-                    <p class="text-secondary mb-0">{{ products.length }} products found</p>
+                    <p class="text-secondary mb-0">{{ t('products_found_count', { n: products.length }) }}</p>
                 </div>
 
                 <!-- Recent Searches -->
                 <div v-if="!searchQuery && recentSearches.length > 0" class="mb-4">
-                    <h3 class="fw-bold mb-3" :style="{ color: token.colorTextHeading, fontSize: '16px' }">Recent Searches</h3>
+                    <h3 class="fw-bold mb-3" :style="{ color: token.colorTextHeading, fontSize: '16px' }">{{ t('recent_searches_label') }}</h3>
                     <a-flex gap="small" wrap>
                         <a-tag v-for="(term, index) in recentSearches" :key="index" @click="searchQuery = term; handleSearch()" class="cursor-pointer" color="blue">
                             {{ term }}
@@ -107,7 +107,7 @@
 
                 <!-- Popular Searches -->
                 <div v-if="!searchQuery" class="mb-4">
-                    <h3 class="fw-bold mb-3" :style="{ color: token.colorTextHeading, fontSize: '16px' }">Popular Searches</h3>
+                    <h3 class="fw-bold mb-3" :style="{ color: token.colorTextHeading, fontSize: '16px' }">{{ t('popular_searches_label') }}</h3>
                     <a-flex gap="small" wrap>
                         <a-tag v-for="term in popularSearches" :key="term" @click="searchQuery = term; handleSearch()" class="cursor-pointer">
                             {{ term }}
@@ -120,12 +120,12 @@
                 
                 <div v-if="loading" class="text-center py-12">
                     <a-spin size="large" />
-                    <div class="mt-3" :style="{ color: token.colorTextSecondary }">Searching...</div>
+                    <div class="mt-3" :style="{ color: token.colorTextSecondary }">{{ t('searching_msg') }}</div>
                 </div>
 
-                <a-empty v-if="!loading && products.length === 0 && searchQuery" description="No products found">
+                <a-empty v-if="!loading && products.length === 0 && searchQuery" :description="t('no_products_found')">
                     <template #extra>
-                        <a-button type="primary" @click="clearFilters">Clear search</a-button>
+                        <a-button type="primary" @click="clearFilters">{{ t('clear_search_label') }}</a-button>
                     </template>
                 </a-empty>
             </div>
@@ -135,6 +135,7 @@
 
 <script setup>
     import { ref, onMounted } from 'vue'
+    import { useI18n } from 'vue-i18n'
     import { router } from '@inertiajs/vue3'
     import { theme } from 'ant-design-vue'
     import { LeftOutlined, SearchOutlined, FilterOutlined } from '@ant-design/icons-vue'
@@ -142,6 +143,8 @@
     import ProductGrid from '@/Pages/Ecommerce/Product/components/ProductGrid.vue'
     import { isDarkMode } from '@/theme/store/theme'
     import axios from 'axios'
+
+    const { t } = useI18n()
 
     const { useToken } = theme
     const { token } = useToken()

@@ -3,7 +3,8 @@
 namespace App\Http\Controllers\Educational\structure;
 
 use App\Http\Controllers\Controller;
-use App\Models\Educational\{Faculty,Department,Major,MajorDegreeLevel,Subject};
+use App\Models\Educational\MajorDegreeLevel;
+use App\Models\Educational\Structure\{Faculty, Department, Major, Subject};
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Cache;
 class StructureDiagramController extends Controller

@@ -6,23 +6,23 @@
         <!-- ================= HEADER ================= -->
         <a-card class="mb-4" bordered>
             <template #title>
-                📝 Grading Sheet
+                📝 {{ t('grading_sheet') }}
             </template>
 
             <a-descriptions bordered size="small" :column="2">
-                <a-descriptions-item label="Academic Year">
+                <a-descriptions-item :label="t('academic_year')">
                     {{ summary.academic_year_name }}
                 </a-descriptions-item>
-                <a-descriptions-item label="Major">
+                <a-descriptions-item :label="t('major')">
                     {{ summary.major_name }}
                 </a-descriptions-item>
-                <a-descriptions-item label="Subject">
+                <a-descriptions-item :label="t('subject')">
                     {{ summary.subject_name }}
                 </a-descriptions-item>
-                <a-descriptions-item label="Exam">
+                <a-descriptions-item :label="t('exam')">
                     {{ summary.exam_name }}
                 </a-descriptions-item>
-                <a-descriptions-item label="Total Students">
+                <a-descriptions-item :label="t('total_students')">
                     {{ summary.total_students }}
                 </a-descriptions-item>
             </a-descriptions>
@@ -30,7 +30,7 @@
 
         <!-- ================= TABLE ================= -->
         <a-card>
-            <a-alert v-if="!students.length" type="warning" show-icon message="No students found for this selection" />
+            <a-alert v-if="!students.length" type="warning" show-icon :message="t('msg_no_students_found')" />
 
             <a-table v-else :dataSource="students" :columns="columns" rowKey="student_id" bordered size="middle"
                 :pagination="false" :scroll="{ x: 'max-content', y: 600 }">
@@ -60,7 +60,7 @@
                         <a-progress type="circle" :percent="totalPercent(record)" :format="() => record.total"
                             :size="40" />
                         <div class="text-xs text-gray-400 mt-1">
-                            Rank #{{ record.rank }}
+                            {{ t('rank') }} #{{ record.rank }}
                         </div>
                     </template>
                 </template>
@@ -80,6 +80,8 @@
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 
     import { computed, reactive } from 'vue'
+    import { useI18n } from 'vue-i18n'
+    const { t } = useI18n()
     import { message } from 'ant-design-vue'
     import { router } from '@inertiajs/vue3'
 
@@ -98,7 +100,7 @@
     const columns = computed(() => {
         const cols = [
             { title: '#', dataIndex: 'code', width: 90, fixed: 'left' },
-            { title: 'Student', dataIndex: 'name', width: 220, fixed: 'left' },
+            { title: t('student'), dataIndex: 'name', width: 220, fixed: 'left' },
         ]
 
         props.scoreTypes.forEach(t => {
@@ -115,7 +117,7 @@
         })
 
         cols.push({
-            title: 'Total',
+            title: t('total'),
             dataIndex: 'total',
             width: 120,
             fixed: 'right',
@@ -152,10 +154,10 @@
             )
 
             if (res.data.success) {
-                message.success('Saved')
+                message.success(t('msg_save_success'))
             }
         } catch (e) {
-            message.error('Save failed')
+            message.error(t('msg_error_saving'))
         }
     }
 </script>

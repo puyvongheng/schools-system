@@ -2,9 +2,8 @@
 
 namespace App\Http\Controllers\Educational\Structure;
 
-use App\Models\Educational\Subject;
 use App\Http\Controllers\Controller;
-use App\Models\Educational\{Major,Faculty,Department,DegreeLevel};
+use App\Models\Educational\Structure\{Subject, Major, Faculty, Department, DegreeLevel};
 use App\Models\Educational\Teacher\Teacher;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -16,6 +15,13 @@ class SubjectController extends Controller
     public function index(Request $request)
     {
         $query = Subject::with(['major.department.faculty', 'teachers.userInformation']);
+
+        if ($request->filled('search')) {
+            $query->where(function($q) use ($request) {
+                $q->where('name', 'like', '%' . $request->search . '%')
+                  ->orWhere('code', 'like', '%' . $request->search . '%');
+            });
+        }
 
         if ($request->filled('faculty_id')) {
             $query->whereHas('major.department', function($q) use ($request) {
@@ -72,14 +78,14 @@ class SubjectController extends Controller
                 'created_at'  => $a->created_at?->format('d/m/Y H:i'),
             ]);
 
-        return Inertia::render('Educational/Subject/Index', [
+        return Inertia::render('Educational/Structure/Subject/Index', [
             'subjects'    => $subjects,
             'majors'      => Major::get(),
             'departments' => Department::get(),
             'faculties'   => Faculty::get(),
             'degreeLevels'=> DegreeLevel::get(),
             'teachers'    => Teacher::with('userInformation')->get(),
-            'filters'     => $request->only(['faculty_id', 'department_id', 'major_id', 'degree_level_id', 'teacher_id', 'sort_field', 'sort_order']),
+            'filters'     => $request->only(['search', 'faculty_id', 'department_id', 'major_id', 'degree_level_id', 'teacher_id', 'sort_field', 'sort_order']),
             'activities'  => $activities,
         ]);
     }

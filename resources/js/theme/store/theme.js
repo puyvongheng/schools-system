@@ -41,6 +41,7 @@ export const componentDefaults = {
     overflowedIndicator: '⋯', // show dots when overflowed
   },
 
+
   Table: {
     size: 'small',
     bordered: true,

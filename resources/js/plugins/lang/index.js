@@ -8,45 +8,65 @@ import about from './about'
 import contact from './contact'
 import news from './news'
 import dashboard from './dashboard'
+import ecommerce from './Ecommerce'
 
 
-const mergeKeys = (keys, lang) => {
-    return Object.keys(keys).reduce((acc, key) => {
-        acc[key] = keys[key][lang];
-        return acc;
-    }, {});
+const mergeKeys = (keys, lang, prefix = '') => {
+    const acc = {};
+    for (const key in keys) {
+        const value = keys[key];
+
+        // បង្កើត Key សម្រាប់ Root (Global)
+        const flatKey = prefix ? `${prefix}_${key}` : key;
+        const dotKey = prefix ? `${prefix}.${key}` : key;
+
+        let translatedValue = '';
+        if (value && typeof value === 'object' && value[lang]) {
+            translatedValue = value[lang];
+        } else if (typeof value === 'string') {
+            translatedValue = value;
+        } else {
+            translatedValue = value;
+        }
+
+        acc[flatKey] = translatedValue;
+        if (prefix) {
+            acc[dotKey] = translatedValue; // បង្កើត menu.manage_school ជា flat key
+        }
+    }
+    return acc;
 };
 
-export const translations  = {
+export const translations = {
     en: {
         ...mergeKeys(globalKeys, 'en'),
-        action: { ...mergeKeys(actions, 'en') },  // nested under "action"
-        actions: { ...mergeKeys(actions, 'en') },  // nested under "action"
-
-        buttons: { ...mergeKeys(buttons, 'en') }, // nested under "button"
-        form: { ...mergeKeys(forms, 'en') },
-        menu: { ...mergeKeys(menus, 'en') }, // ✅ Add menu translations
-        welcome: { ...mergeKeys(welcome, 'en') },
-        about: { ...mergeKeys(about, 'en') },
-        contact: { ...mergeKeys(contact, 'en') },
-        news: { ...mergeKeys(news, 'en') },
-        dashboard: { ...mergeKeys(dashboard, 'en') }
-
+        ...mergeKeys(ecommerce, 'en'),
+        ...mergeKeys(dashboard, 'en', 'dashboard'),
+        ...mergeKeys(actions, 'en', 'action'),
+        ...mergeKeys(menus, 'en', 'menu'),
+        ...mergeKeys(menus, 'en', 'menus'),
+        ...mergeKeys(welcome, 'en', 'welcome'),
+        ...mergeKeys(about, 'en', 'about'),
+        ...mergeKeys(contact, 'en', 'contact'),
+        ...mergeKeys(news, 'en', 'news'),
+        // រក្សាទុកជា Object សម្រាប់ករណីខ្លះដែលត្រូវការ
+        menu: mergeKeys(menus, 'en'),
+        action: mergeKeys(actions, 'en'),
     },
     km: {
         ...mergeKeys(globalKeys, 'km'),
-        action: { ...mergeKeys(actions, 'km') },  // nested under "action"
-        actions: { ...mergeKeys(actions, 'km') },  // nested under "action"
+        ...mergeKeys(ecommerce, 'km'),
+        ...mergeKeys(dashboard, 'km', 'dashboard'),
+        ...mergeKeys(actions, 'km', 'action'),
+        ...mergeKeys(menus, 'km', 'menu'),
+        ...mergeKeys(menus, 'km', 'menus'),
+        ...mergeKeys(welcome, 'km', 'welcome'),
+        ...mergeKeys(about, 'km', 'about'),
+        ...mergeKeys(contact, 'km', 'contact'),
+        ...mergeKeys(news, 'km', 'news'),
 
-        buttons: { ...mergeKeys(buttons, 'km') }, // nested under "button"
-        form: { ...mergeKeys(forms, 'km') },
-        menu: { ...mergeKeys(menus, 'km') }, // ✅ Khmer version
-        welcome: { ...mergeKeys(welcome, 'km') },
-        about: { ...mergeKeys(about, 'km') },
-        contact: { ...mergeKeys(contact, 'km') },
-        news: { ...mergeKeys(news, 'km') },
-        dashboard: { ...mergeKeys(dashboard, 'km') }
-
-
+        // រក្សាទុកជា Object
+        menu: mergeKeys(menus, 'km'),
+        action: mergeKeys(actions, 'km'),
     },
 };

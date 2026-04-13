@@ -305,7 +305,7 @@
 
 <script setup>
 import ImageUploader    from '@/Pages/ImageUploader.vue'
-import LocationSelector from '@/Pages/LocationSelector.vue'
+import LocationSelector from '@/Pages/components/LocationSelector.vue'
 import {
     TeamOutlined, BookOutlined,
     FileProtectOutlined, IdcardOutlined, FileDoneOutlined,

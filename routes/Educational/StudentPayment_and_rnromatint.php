@@ -3,6 +3,7 @@ use Inertia\Inertia;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Educational\Student\StudentPaymentController;
 Route::group(['prefix' => 'studentpayments', 'as' => 'studentpayments.'], function () {
+    Route::get('/debts', [StudentPaymentController::class, 'debts'])->name('debts');
     Route::get('/export/pdf', [StudentPaymentController::class, 'pdf'])->name('pdf');
     Route::get('/export/excle', [StudentPaymentController::class, 'excle'])->name('excle');
     Route::get('/export/csv', [StudentPaymentController::class, 'csv'])->name('csv');

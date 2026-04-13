@@ -4,17 +4,17 @@
 
                             
      <a-page-header
-        title=" Categories"
-        sub-title="Drag items to reorder or nest them as sub-categories"
+        :title="t('category')"
+        :sub-title="t('category_drag_desc')"
         style="padding: 0 0 24px 0;"
       >
         <template #extra>
           <a-space>
      
-   <a-button @click="expandAll">Expand All</a-button>
-                    <a-button @click="collapseAll">Collapse All</a-button>
+   <a-button @click="expandAll">{{ t('expand_all') }}</a-button>
+                    <a-button @click="collapseAll">{{ t('collapse_all') }}</a-button>
                     <a-button type="primary" @click="openCreate">
-                        <plus-outlined /> Create Root
+                        <plus-outlined /> {{ t('create_root') }}
                     </a-button>
     
           </a-space>
@@ -27,7 +27,7 @@
             <a-card :bordered="false" class="tree-card">
                 
                 <div v-if="treeData.length === 0 && !loading" class="empty-state">
-                    <a-empty description="No categories found" />
+                    <a-empty :description="t('no_categories_found')" />
                 </div>
 
                 <a-spin :spinning="loading">
@@ -64,24 +64,24 @@
                                 <!-- Right: Status & Actions -->
                                 <div class="node-right">
                                     <a-tag :color="dataRef.status === 'active' ? 'green' : 'red'" class="status-tag">
-                                        {{ dataRef.status }}
+                                        {{ dataRef.status === 'active' ? t('active') : t('inactive') }}
                                     </a-tag>
 
                                     <div class="actions">
                                     
-                                        <a-tooltip title="Add Sub-Category">
+                                        <a-tooltip :title="t('add_sub_category')">
                                             <a-button type="text" size="small" @click.stop="openCreateSub(dataRef.id)">
                                                 <plus-circle-outlined class="text-green-600" />
                                             </a-button>
                                         </a-tooltip>
 
-                                            <a-tooltip title="Edit">
+                                            <a-tooltip :title="t('edit')">
                                         
                                             <BtnEdit   @click.stop="openEdit(dataRef)"/>
                                         </a-tooltip>
                                         
 
-                                        <a-popconfirm title="Delete?" ok-text="Yes" cancel-text="No" @confirm="deleteCategory(dataRef.id)">
+                                        <a-popconfirm :title="t('delete_confirm_msg')" :ok-text="t('yes')" :cancel-text="t('no')" @confirm="deleteCategory(dataRef.id)">
                                           
                                             <BtnDelete @click.stop />
                                         </a-popconfirm>
@@ -95,22 +95,22 @@
             </a-card>
 
             <!-- MODAL (Same as before) -->
-            <a-modal v-model:open="modalOpen" :title="isEditing ? 'Edit Category' : 'Create Category'"
-                :ok-text="isEditing ? 'Save' : 'Create'" cancel-text="Cancel" :confirm-loading="loadingSubmit"
+            <a-modal v-model:open="modalOpen" :title="isEditing ? t('edit_category') : t('create_category')"
+                :ok-text="isEditing ? t('save') : t('create')" :cancel-text="t('cancel')" :confirm-loading="loadingSubmit"
                 @ok="submitForm">
                 <!-- ... Form content (same as previous examples) ... -->
                 <a-form layout="vertical">
-                    <a-form-item label="Name">
+                    <a-form-item :label="t('name')">
                         <a-input v-model:value="form.name" />
                     </a-form-item>
                     <!-- Parent ID is handled automatically by UI, but editable here if needed -->
-                    <a-form-item label="Parent Category">
+                    <a-form-item :label="t('parent_category')">
                          <a-tree-select
                             v-model:value="form.parent_id"
                             show-search
                             style="width: 100%"
                             :dropdown-style="{ maxHeight: '400px', overflow: 'auto' }"
-                            placeholder="Please select"
+                            :placeholder="t('select')"
                             allow-clear
                             tree-default-expand-all
                             :tree-data="treeData"
@@ -118,10 +118,10 @@
                         >
                         </a-tree-select>
                     </a-form-item>
-                    <a-form-item label="Status">
+                    <a-form-item :label="t('status')">
                         <a-select v-model:value="form.status">
-                            <a-select-option value="active">Active</a-select-option>
-                            <a-select-option value="inactive">Inactive</a-select-option>
+                            <a-select-option value="active">{{ t('active') }}</a-select-option>
+                            <a-select-option value="inactive">{{ t('inactive') }}</a-select-option>
                         </a-select>
                     </a-form-item>
                 </a-form>
@@ -134,6 +134,7 @@
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
 import { ref, onMounted } from "vue";
 import axios from "axios";
+import { useI18n } from 'vue-i18n';
     import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue'
     import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue'
     import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue'
@@ -143,6 +144,8 @@ import { message } from "ant-design-vue";
         EditOutlined, DeleteOutlined,
         HolderOutlined, FileImageOutlined
     } from '@ant-design/icons-vue';
+
+const { t } = useI18n();
 
 // STATE
 const treeData = ref([]);
@@ -285,9 +288,9 @@ const saveTreeStructure = () => {
 
     // Send simplified payload
     axios.post('/categories/reorder-tree', { structure: payload })
-        .then(() => message.success("Structure Saved"))
+        .then(() => message.success(t('msg_structure_saved')))
         .catch(() => {
-            message.error("Save Failed");
+            message.error(t('msg_save_failed'));
             loadCategories(); // Revert
         });
 };
@@ -320,12 +323,12 @@ const submitForm = () => {
     let method = isEditing.value ? "put" : "post";
     
     axios[method](url, form.value).then(() => {
-        modalOpen.value = false; loadCategories(); message.success("Saved!");
+        modalOpen.value = false; loadCategories(); message.success(t('msg_update_success'));
     }).finally(() => loadingSubmit.value = false);
 };
 
 const deleteCategory = (id) => {
-    axios.delete(`/categories/${id}`).then(() => { message.success("Deleted"); loadCategories(); });
+    axios.delete(`/categories/${id}`).then(() => { message.success(t('msg_deleted')); loadCategories(); });
 };
 </script>
 

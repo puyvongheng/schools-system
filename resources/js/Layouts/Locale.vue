@@ -10,12 +10,16 @@
 
     <label for="toggle-locale" class="switch-track">
       <!-- Floating 3D Button -->
-      <div class="switch-button">
-        <!-- EN -->
-        <span class="icon icon-en">EN</span>
+      <div class="switch-button shadow-md  ">
+        <transition name="flag-fade" mode="out-in">
+          <!-- EN -->
+          <img v-if="!isKhmer" src="/img/icons/United-kingdom-circle-flag.webp" 
+               class="flag-icon" alt="English" key="en" />
 
-        <!-- KM -->
-        <span class="icon icon-km">ខ្មែរ</span>
+          <!-- KM -->
+          <img v-else src="/img/icons/cambodia-circle-flag.webp" 
+               class="flag-icon" alt="Khmer" key="km" />
+        </transition>
       </div>
     </label>
 </template>
@@ -78,48 +82,36 @@ const toggleLocale = (checked) => {
   justify-content: center;
 }
 
-/* Text Icons */
-.icon {
-  position: absolute;
-  font-size: 11px;
-  font-weight: 700;
-  transition: all 0.4s ease;
+/* Text Icons - No longer used, replaced with flags */
+.flag-icon {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
 }
 
-/* EN default */
-.icon-en {
-  opacity: 1;
-  transform: scale(1);
-  color: #2563eb;
+.switch-button {
+  transition: all 0.3s ease;
+  overflow: hidden;
 }
 
-/* KM hidden */
-.icon-km {
-  opacity: 0;
-  transform: scale(0);
-  color: #16a34a;
+.switch-track:hover .switch-button {
+  transform: scale(1.1);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
 }
 
-/* ---------------------------
-   CHECKED (KM)
---------------------------- */
-
-.hidden-checkbox:checked + .switch-track .switch-button {
-  left: calc(100% - 29px);
-}
-
-.hidden-checkbox:checked + .switch-track .icon-en {
-  opacity: 0;
-  transform: scale(0);
-}
-
-.hidden-checkbox:checked + .switch-track .icon-km {
-  opacity: 1;
-  transform: scale(1);
-}
-
-/* Press feedback */
 .switch-track:active .switch-button {
-  width: 30px;
+  transform: scale(0.95);
+}
+
+.flag-fade-enter-active,
+.flag-fade-leave-active {
+  transition: all 0.3s ease;
+}
+
+.flag-fade-enter-from,
+.flag-fade-leave-to {
+  opacity: 0;
+  transform: scale(0.5);
 }
 </style>

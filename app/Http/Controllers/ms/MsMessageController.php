@@ -1,11 +1,11 @@
 <?php
 namespace App\Http\Controllers\ms;
 use App\Http\Controllers\Controller;
-use App\Models\ms\{MsConversation,MsMessage};
+use App\Models\ms\{MsConversation, MsMessage};
 use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
-use Illuminate\Support\Facades\{Auth,DB};
+use Illuminate\Support\Facades\{Auth, DB};
 
 class MsMessageController extends Controller
 {
@@ -29,13 +29,13 @@ class MsMessageController extends Controller
                 } else {
                     $conversation->display_name = $conversation->name;
                 }
-                
+
                 // Count unread messages
                 $conversation->unread_count = $conversation->messages()
                     ->where('sender_id', '!=', $user->id)
-                    ->whereDoesntHave('reads', function($q) use ($user) {
-                        $q->where('user_id', $user->id);
-                    })->count();
+                    ->whereDoesntHave('reads', function ($q) use ($user) {
+                    $q->where('user_id', $user->id);
+                })->count();
 
                 return $conversation;
             });
@@ -52,7 +52,7 @@ class MsMessageController extends Controller
     public function messages($id)
     {
         $conversation = MsConversation::findOrFail($id);
-        
+
         // Ensure user is participant
         if (!$conversation->participants->contains(Auth::id())) {
             abort(403);
@@ -123,12 +123,14 @@ class MsMessageController extends Controller
             $user2 = $targetUserIds[0];
             // Check if private conversation already exists
             $conversation = MsConversation::where('type', 'private')
-                ->whereHas('participants', function($q) use ($user1) { $q->where('user_id', $user1); })
-                ->whereHas('participants', function($q) use ($user2) { $q->where('user_id', $user2); })
+                ->whereHas('participants', function ($q) use ($user1) {
+                    $q->where('user_id', $user1); })
+                ->whereHas('participants', function ($q) use ($user2) {
+                    $q->where('user_id', $user2); })
                 ->first();
 
             if (!$conversation) {
-                $conversation = DB::transaction(function() use ($user1, $user2) {
+                $conversation = DB::transaction(function () use ($user1, $user2) {
                     $conv = MsConversation::create([
                         'type' => 'private',
                         'created_by' => $user1
@@ -139,7 +141,7 @@ class MsMessageController extends Controller
             }
         } else {
             // Group creation
-            $conversation = DB::transaction(function() use ($user1, $allUserIds, $request) {
+            $conversation = DB::transaction(function () use ($user1, $allUserIds, $request) {
                 $conv = MsConversation::create([
                     'type' => 'group',
                     'name' => $request->name,

@@ -1,5 +1,7 @@
 <script setup>
     import { ref, computed, watch } from 'vue';
+    import { useI18n } from 'vue-i18n';
+    const { t } = useI18n();
     import { router, Link } from '@inertiajs/vue3';
     import debounce from 'lodash/debounce';
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
@@ -8,8 +10,11 @@
         UserOutlined,
         DeleteOutlined,
         ReloadOutlined,
-        SafetyCertificateOutlined
+        SafetyCertificateOutlined,
+        FilterOutlined,
+        PlusCircleOutlined,
     } from '@ant-design/icons-vue';
+    import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue';
         import PdfExporter from '@/Pages/components/PdfExporter.vue'
 
     import { message, Modal } from 'ant-design-vue';
@@ -104,18 +109,15 @@
     }, 400);
 
     // Watch លើ Select boxes ឱ្យវា Reload ស្វ័យប្រវត្តិពេលប្តូរតម្លៃ
-    watch([
-        () => filters.value.major_id, 
-        () => filters.value.degree_level_id, 
-        () => filters.value.shift_id
-    ], () => {
-        reloadTable({ page: 1 });
-    });
+    // Watchers removed because filtering is now handled by integrated table dropdowns
+
 
     const handleTableChange = (pagination, tableFilters, sorter) => {
         filters.value.sort_field = sorter.field || null;
         filters.value.sort_order = sorter.order === 'ascend' ? 'asc' : (sorter.order === 'descend' ? 'desc' : null);
         filters.value.status = tableFilters.status;
+        filters.value.major_id = tableFilters.major ? tableFilters.major[0] : null;
+        filters.value.shift_id = tableFilters.shift ? tableFilters.shift[0] : null;
 
         reloadTable({
             page: pagination.current,
@@ -140,16 +142,16 @@
     const handleBatchDelete = () => {
         if (selectedRowKeys.value.length === 0) return;
         Modal.confirm({
-            title: `តើអ្នកប្រាកដថាចង់លុបបេក្ខជនទាំង ${selectedRowKeys.value.length} នាក់នេះមែនទេ?`,
-            okText: 'លុប',
+            title: t('msg_confirm_delete_applicants', { count: selectedRowKeys.value.length }),
+            okText: t('delete_permanent'),
             okType: 'danger',
-            cancelText: 'បោះបង់',
+            cancelText: t('cancel'),
             onOk() {
                 router.delete(route('admin.applicants.bulk_destroy'), {
                     data: { ids: selectedRowKeys.value },
                     onSuccess: () => {
                         selectedRowKeys.value = [];
-                        message.success('លុបទិន្នន័យបានជោគជ័យ');
+                        message.success(t('msg_delete_success'));
                     }
                 });
             }
@@ -158,96 +160,137 @@
 
     const deleteApplicant = (id) => {
         router.delete(route('admin.applicants.destroy', id), {
-            onSuccess: () => message.success('លុបបានជោគជ័យ')
+            onSuccess: () => message.success(t('msg_delete_success'))
         });
+    };
+
+    // Columns config
+    const columns = computed(() => [
+        { 
+            title: t('photo'), 
+            dataIndex: 'photo', 
+            width: '70px' 
+        },
+        { 
+            title: t('id'), 
+            dataIndex: 'id', 
+            sorter: true,
+            sortOrder: filters.value.sort_field === 'id' ? (filters.value.sort_order === 'asc' ? 'ascend' : 'descend') : null,
+        },
+        { 
+            title: t('app_no'), 
+            key: 'app_no',
+            dataIndex: 'app_no', 
+            sorter: true,
+            sortOrder: filters.value.sort_field === 'app_no' ? (filters.value.sort_order === 'asc' ? 'ascend' : 'descend') : null,
+            customFilterDropdown: true,
+        },
+        { 
+            title: t('applicant_name'), 
+            key: 'name',
+            sorter: true,
+            sortOrder: filters.value.sort_field === 'name' ? (filters.value.sort_order === 'asc' ? 'ascend' : 'descend') : null,
+            customFilterDropdown: true,
+        },
+        { 
+            title: t('gender'), 
+            dataIndex: 'gender' 
+        },
+        { 
+            title: t('phone'), 
+            dataIndex: 'phone' 
+        },
+        { 
+            title: t('major'), 
+            dataIndex: 'major',
+            key: 'major',
+            customFilterDropdown: true,
+            filteredValue: filters.value.major_id ? [parseInt(filters.value.major_id)] : [],
+        },
+        { 
+            title: t('shift'), 
+            dataIndex: 'shift',
+            key: 'shift',
+            customFilterDropdown: true,
+            filteredValue: filters.value.shift_id ? [parseInt(filters.value.shift_id)] : [],
+        },
+        { 
+            title: t('status'), 
+            dataIndex: 'status', 
+            key: 'status', 
+            sorter: true,
+            sortOrder: filters.value.sort_field === 'status' ? (filters.value.sort_order === 'asc' ? 'ascend' : 'descend') : null,
+            filters: statusFilters,
+            filteredValue: filters.value.status,
+            filterMultiple: true 
+        },
+        { 
+            title: t('action'), 
+            key: 'action', 
+            fixed: 'right', 
+            align: 'center',
+        },
+    ]);
+
+    const handleSearch = (selectedKeys, confirm, dataIndex) => {
+        confirm();
+        reloadTable({ search: selectedKeys[0], page: 1 });
+    };
+
+    const handleReset = (clearFilters, confirm) => {
+        clearFilters();
+        confirm();
+        reloadTable({ search: null, page: 1 });
+    };
+
+    const handleResetMajor = (clearFilters, confirm) => {
+        clearFilters();
+        confirm();
+        reloadTable({ major_id: null, page: 1 });
+    };
+
+    const handleResetShift = (clearFilters, confirm) => {
+        clearFilters();
+        confirm();
+        reloadTable({ shift_id: null, page: 1 });
+    };
+
+    const handleMajorReset = (selectedKeys, confirm) => {
+        confirm();
+        reloadTable({ major_id: selectedKeys[0], page: 1 });
     };
 </script>
 
 <template>
     <AuthenticatedLayout>
-            <a-form layout="vertical">
-                <a-row :gutter="[16, 16]" align="bottom" class="mb-4">
-                    <a-col :xs="24" :sm="12" :md="8">
-                        <a-form-item label="ស្វែងរក">
-                            <a-input v-model:value="filters.search" placeholder="ស្វែងរកឈ្មោះ ឬលេខទូរស័ព្ទ..." allow-clear @input="performSearch">
-                                <template #prefix><SearchOutlined /></template>
-                            </a-input>
-                        </a-form-item>
-                    </a-col>
-
-                    <a-col :xs="24" :sm="12" :md="5">
-                        <a-form-item label="ជំនាញ">
-                            <a-select v-model:value="filters.major_id" placeholder="ជ្រើសរើសជំនាញ" allow-clear
-                                :options="dropdowns.majors?.map(m => ({ value: m.id, label: m.name }))" />
-                        </a-form-item>
-                    </a-col>
-
-                    <a-col :xs="24" :sm="12" :md="4">
-                        <a-form-item label="កម្រិតសិក្សា">
-                            <a-select v-model:value="filters.degree_level_id" placeholder="ជ្រើសរើសកម្រិត" allow-clear
-                                :options="dropdowns.degreeLevels?.map(d => ({ value: d.id, label: d.name }))" />
-                        </a-form-item>
-                    </a-col>
-
-                    <a-col :xs="24" :sm="12" :md="4">
-                        <a-form-item label="វេនសិក្សា">
-                            <a-select v-model:value="filters.shift_id" placeholder="ជ្រើសរើសវេន" allow-clear
-                                :options="dropdowns.shifts?.map(s => ({ value: s.id, label: s.name }))" />
-                        </a-form-item>
-                    </a-col>
-
-                    <a-col :xs="24" :sm="4" :md="3">
-                        <a-form-item>
-                            <a-button @click="resetFilters" block>
-                                <ReloadOutlined /> Reset
-                            </a-button>
-                        </a-form-item>
-
-                               <PdfExporter :pdfUrl="exportPdfUrl" class="w-full">
-                                <template #button-label ><span >{{ $t('pdf') }}</span></template>
-                            </PdfExporter>
-
-                            <PdfExporter :pdfUrl="exportXlsUrl" :show-drawer="false">
-                                <template #button-label><span>{{ $t('xls') }}</span></template>
-                            </PdfExporter>
-                            
-                            
-                    </a-col>
-                </a-row>
-            </a-form>
+        <div class="mb-4">
+            <!-- External filters removed as requested -->
+            <a-space>
+                <BtnCreate @click="router.visit(route('admin.applicants.create'))" />
+                <PdfExporter :pdfUrl="exportPdfUrl">
+                    <template #button-label><span>{{ $t('pdf') }}</span></template>
+                </PdfExporter>
+                <PdfExporter :pdfUrl="exportXlsUrl" :show-drawer="false">
+                    <template #button-label><span>{{ $t('xls') }}</span></template>
+                </PdfExporter>
+                <a-button @click="resetFilters">
+                    <ReloadOutlined /> Reset
+                </a-button>
+            </a-space>
+        </div>
 
             
-            <div class="mb-3 d-flex justify-content-between align-items-center">
-                <div>
-                    <span style="font-family: 'Moul', sans-serif; color: #1890ff;">ឆ្នាំសិក្សា: </span>
-                    <span class="fw-bold">{{ selectedNames.academic_year_name || '............' }}</span>
-                    <a-divider type="vertical" />
-                    <span style="font-family: 'Moul', sans-serif; color: #1890ff;">វេន: </span>
-                    <span class="fw-bold">{{ selectedNames.shift_name || '............' }}</span>
-                    <a-divider type="vertical" />
-                    <span style="font-family: 'Moul', sans-serif; color: #1890ff;">ស្ថានភាព: </span>
-                    <span class="fw-bold">{{ selectedNames.status || '............' }}</span>
-                    <a-divider type="vertical" />
-                    <span style="font-family: 'Moul', sans-serif; color: #1890ff;">ភេទ: </span>
-                    <span class="fw-bold">{{ selectedNames.gender || '............' }}</span>
+                    <!-- Header Summary section removed for cleaner look, as values are now seen in filters -->
 
-                    <a-divider type="vertical" />
-                    <span style="font-family: 'Moul', sans-serif; color: #1890ff;">ជំនាញ: </span>
-                    <span class="fw-bold">{{ selectedNames.major_name || '............' }}</span>
-                    <a-divider type="vertical" />
-                    <span style="font-family: 'Moul', sans-serif; color: #1890ff;">កម្រិតសិក្សា: </span>
-                    <span class="fw-bold">{{ selectedNames.degree_level_name || '............' }}</span>
-                </div>
-            </div>
 
 
             <transition name="slide-fade">
                 <a-alert v-if="selectedRowKeys.length > 0" type="info" show-icon class="mb-3">
                     <template #message>
                         <div class="d-flex justify-content-between align-items-center">
-                            <span>បានជ្រើសរើសបេក្ខជនចំនួន <strong>{{ selectedRowKeys.length }}</strong> នាក់</span>
+                            <span>{{ $t('selected') }} {{ selectedRowKeys.length }} {{ $t('students_count_suffix') }}</span>
                             <a-button type="primary" danger size="small" @click="handleBatchDelete">
-                                <DeleteOutlined /> លុបដែលបានជ្រើសរើស
+                                <DeleteOutlined /> {{ $t('delete_selected') }}
                             </a-button>
                         </div>
                     </template>
@@ -265,42 +308,137 @@
                 @change="handleTableChange" 
                 :scroll="{ x: 'max-content' }"
             >
-                <template #bodyCell="{ column, record }">
+                <template #headerCell="{ column }">
+                    <span v-if="(column.key === 'app_no' || column.key === 'name') && filters.search" style="color: #1890ff">
+                        {{ column.title }}
+                    </span>
+                </template>
+
+                <template #customFilterDropdown="{ setSelectedKeys, selectedKeys, confirm, clearFilters, column }">
+                    <div style="padding: 8px">
+                        <!-- Search Input for Name & App No -->
+                        <template v-if="column.key === 'app_no' || column.key === 'name'">
+                            <a-input
+                                ref="searchInput"
+                                :placeholder="`Search ${column.title}`"
+                                :value="selectedKeys[0]"
+                                style="width: 188px; margin-bottom: 8px; display: block"
+                                @change="e => setSelectedKeys(e.target.value ? [e.target.value] : [])"
+                                @pressEnter="handleSearch(selectedKeys, confirm, column.dataIndex)"
+                            />
+                            <a-button
+                                type="primary"
+                                size="small"
+                                style="width: 90px; margin-right: 8px"
+                                @click="handleSearch(selectedKeys, confirm, column.dataIndex)"
+                            >
+                                <template #icon><SearchOutlined /></template>
+                                Search
+                            </a-button>
+                            <a-button size="small" style="width: 90px" @click="handleReset(clearFilters, confirm)">
+                                Reset
+                            </a-button>
+                        </template>
+
+                        <!-- Major Filter -->
+                        <template v-if="column.key === 'major'">
+                            <a-select
+                                :value="selectedKeys[0]"
+                                :placeholder="t('ph_select_major')"
+                                allow-clear
+                                style="width: 200px; margin-bottom: 8px; display: block"
+                                @change="val => setSelectedKeys(val ? [val] : [])"
+                            >
+                                <a-select-option v-for="m in dropdowns.majors" :key="m.id" :value="m.id">
+                                    {{ m.name }}
+                                </a-select-option>
+                            </a-select>
+                            <a-button
+                                type="primary"
+                                size="small"
+                                style="width: 90px; margin-right: 8px"
+                                @click="handleMajorReset(selectedKeys, confirm)"
+                            >
+                                OK
+                            </a-button>
+                            <a-button size="small" style="width: 90px" @click="handleResetMajor(clearFilters, confirm)">
+                                {{ t('show_all') }}
+                            </a-button>
+                        </template>
+
+                        <!-- Shift Filter -->
+                        <template v-if="column.key === 'shift'">
+                            <a-select
+                                :value="selectedKeys[0]"
+                                :placeholder="t('ph_select_shift')"
+                                allow-clear
+                                style="width: 200px; margin-bottom: 8px; display: block"
+                                @change="val => setSelectedKeys(val ? [val] : [])"
+                            >
+                                <a-select-option v-for="s in dropdowns.shifts" :key="s.id" :value="s.id">
+                                    {{ s.name }}
+                                </a-select-option>
+                            </a-select>
+                            <a-button
+                                type="primary"
+                                size="small"
+                                style="width: 90px; margin-right: 8px"
+                                @click="confirm()"
+                            >
+                                OK
+                            </a-button>
+                            <a-button size="small" style="width: 90px" @click="handleResetShift(clearFilters, confirm)">
+                                {{ t('show_all') }}
+                            </a-button>
+                        </template>
+                    </div>
+                </template>
+
+                <template #customFilterIcon="{ filtered, column }">
+                    <search-outlined v-if="column.key === 'app_no' || column.key === 'name'" :style="{ color: filtered ? '#108ee9' : undefined }" />
+                    <filter-outlined v-else :style="{ color: filtered ? '#108ee9' : undefined }" />
+                </template>
+
+                <template #bodyCell="{ column, record, text }">
                     <template v-if="column.dataIndex === 'photo'">
-                  
-
-
-
-                            <a-image v-if="record.photo" :src="`/storage/${record.photo}`"
-                        :preview="{
-                            src: `/storage/${record.photo}`
-                        }" :width="46" :height="46" style="border-radius: 30%; object-fit: cover; aspect-ratio: 1/1;">
-
-
-                     <template #placeholder>
-                           <a-avatar :size="46" shape="square">
-                                <template #icon>
-                                    {{ record.first_name?.charAt(0) }}
-                                </template>
-                            </a-avatar>
-                        </template>
-                    </a-image>
-
-                  <a-avatar v-if="!record.photo" :size="46" :src="record.photo
-                        ? `/storage/${record.photo}`
-                        : null" shape="square">
-                        <template #icon>
-                            {{ record.first_name?.charAt(0) }}
-                        </template>
-                    </a-avatar>
-
-
-
-
+                        <a-image v-if="record.photo" :src="`/storage/${record.photo}`"
+                            :preview="{ src: `/storage/${record.photo}` }" :width="46" :height="46" 
+                            style="border-radius: 30%; object-fit: cover; aspect-ratio: 1/1;">
+                            <template #placeholder>
+                                <a-avatar :size="46" shape="square">
+                                    <template #icon>{{ record.first_name?.charAt(0) }}</template>
+                                </a-avatar>
+                            </template>
+                        </a-image>
+                        <a-avatar v-else :size="46" shape="square">
+                            <template #icon>{{ record.first_name?.charAt(0) }}</template>
+                        </a-avatar>
                     </template>
 
-                    <template v-if="column.dataIndex === 'name'">
-                        {{ record.first_name }} {{ record.last_name }}
+                    <template v-if="column.key === 'app_no' || column.key === 'name'">
+                        <span v-if="filters.search">
+                            <template
+                                v-for="(fragment, i) in (column.key === 'name' ? `${record.first_name} ${record.last_name}` : record.app_no)
+                                    .toString()
+                                    .split(new RegExp(`(?<=${filters.search})|(?=${filters.search})`, 'i'))"
+                            >
+                                <mark
+                                    v-if="fragment.toLowerCase() === filters.search.toLowerCase()"
+                                    :key="i"
+                                    style="background-color: #ffc069; padding: 0px"
+                                >
+                                    {{ fragment }}
+                                </mark>
+                                <template v-else>{{ fragment }}</template>
+                            </template>
+                        </span>
+                        <template v-else>
+                            {{ column.key === 'name' ? `${record.first_name} ${record.last_name}` : record.app_no }}
+                        </template>
+                    </template>
+
+                    <template v-if="column.dataIndex === 'phone'">
+                        {{ record.phone || '-' }}
                     </template>
 
                     <template v-if="column.dataIndex === 'major'">
@@ -310,6 +448,7 @@
 
                     <template v-if="column.dataIndex === 'shift'">
                         <a-tag v-if="record.shift" color="purple">{{ record.shift.name_en }}</a-tag>
+                        <span v-else>-</span>
                     </template>
 
                     <template v-if="column.dataIndex === 'status'">
@@ -324,7 +463,7 @@
                             <Link :href="route('admin.applicants.show', record.id)">
                                 <BtnView />
                             </Link>
-                            <a-popconfirm v-if="record.status === 'rejected'" title="លុបទិន្នន័យនេះ?" @confirm="deleteApplicant(record.id)">
+                            <a-popconfirm v-if="record.status === 'rejected'" :title="$t('msg_confirm_delete_singular')" @confirm="deleteApplicant(record.id)">
                                 <a-button type="text" danger size="small"><DeleteOutlined /></a-button>
                             </a-popconfirm>
                         </a-space>
@@ -334,38 +473,3 @@
     </AuthenticatedLayout>
 </template>
 
-
-<script>
-// បំបែក Columns ចេញមកក្រៅដើម្បីឱ្យ Code ស្អាតងាយមើល
-const columns = [
-    { title: 'រូបថត', dataIndex: 'photo', width: 70 },
-    { title: 'លេខរៀង', dataIndex: 'id', sorter: true },
-    { title: 'លេខពាក្យ', dataIndex: 'app_no', sorter: true },
-    { title: 'ឈ្មោះបេក្ខជន', dataIndex: 'name', sorter: true },
-    { title: 'ភេទ', dataIndex: 'gender' },
-    { title: 'លេខទូរស័ព្ទ', dataIndex: 'phone' },
-    { title: 'ជំនាញ', dataIndex: 'major' },
-    { title: 'វេន', dataIndex: 'shift' },
-{ 
-        title: 'ស្ថានភាព', 
-        dataIndex: 'status', 
-        key: 'status', // ត្រូវមាន Key ដើម្បីឱ្យ handleTableChange ចាប់បាន
-        sorter: true,
-        // បន្ថែមផ្នែកខាងក្រោមនេះ
-        filters: [
-            { text: 'Pending', value: 'pending' },
-            { text: 'Verified', value: 'verified' },
-            { text: 'Rejected', value: 'rejected' },
-        ],
-        filterMultiple: true // អនុញ្ញាតឱ្យរើសបានច្រើន
-    },
-    { title: 'សកម្មភាព', key: 'action', fixed: 'right', width: 100 },
-];
-</script>
-
-
-<style scoped>
-.slide-fade-enter-active { transition: all 0.3s ease-out; }
-.slide-fade-leave-active { transition: all 0.2s cubic-bezier(1, 0.5, 0.8, 1); }
-.slide-fade-enter-from, .slide-fade-leave-to { transform: translateY(-20px); opacity: 0; }
-</style>

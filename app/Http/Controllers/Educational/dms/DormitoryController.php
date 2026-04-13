@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Educational\Dms;
 
 use App\Http\Controllers\Controller;
 use App\Models\Educational\Dms\{Dormitory,Room,Bed,StudentRoomAssignment,Utility,BillingRecord,CheckInOutLog};
-use App\Models\Educational\Student;
+use App\Models\Educational\Student\Student;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\DB;

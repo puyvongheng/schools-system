@@ -6,8 +6,8 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{Auth,DB,Schema};
 
-use App\Models\Educational\{StudentPayment, StudentRegister};
-use App\Models\Educational\Major;
+use App\Models\Educational\Student\{StudentPayment, StudentEnrollment};
+use App\Models\Educational\Structure\Major;
 
 use Carbon\Carbon;
 use Inertia\Inertia; 
@@ -20,18 +20,21 @@ class StudentPaymentController extends Controller
    
     public function index(Request $request)
     {
-        $latestIds = StudentPayment::select(DB::raw('MAX(id)'))->groupBy('student_register_id');
+        $latestIds = StudentPayment::select(DB::raw('MAX(id)'))->groupBy('student_enrollment_id');
 
         $payments = StudentPayment::filter($request->all())
             ->with([
-                'student:id,code',
+                'student:id,code,user_information_id',
                 'student.userInformation',
                 'enrollment.curriculum.majorDegreeLevel.major:id,name',
+                'enrollment.curriculum.majorDegreeLevel.degreeLevel:id,name',
                 'enrollment.curriculum.academicYear:id,name',
                 'paymentMethod:id,name,icon',
-                'register'
+                'enrollment',
+                'enrollment.curriculum',
+                'registration'
             ])
-            ->whereIn('id', $latestIds)
+            ->whereIn('student_payments.id', $latestIds)
             ->latest()
             ->paginate($request->input('per_page', 20))
             ->withQueryString();
@@ -42,12 +45,65 @@ class StudentPaymentController extends Controller
             'payments' => $payments,
             'summary' => $summary,
             'filters' => $request->all(),
+            'options' => [
+                'majors' => \App\Models\Educational\Structure\Major::select('id', 'name')->get(),
+                'degreeLevels' => \App\Models\Educational\Structure\DegreeLevel::select('id', 'name')->get(),
+                'paymentMethods' => \App\Models\Payment\PaymentMethod::select('id', 'name', 'icon')->get(),
+            ]
+        ]);
+    }
+
+    public function debts(Request $request)
+    {
+        // Find students who have an overall balance > 0 across ALL their registrations
+        $query = \App\Models\Educational\Student\Student::with([
+            'userInformation',
+            'latestEnrollment.curriculum.majorDegreeLevel.major:id,name',
+            'latestEnrollment.curriculum.majorDegreeLevel.degreeLevel:id,name',
+            'latestEnrollment.curriculum.academicYear:id,name'
+        ])
+        ->whereHas('registrations')
+        ->withSum('registrations', 'final_fee')
+        ->withSum(['payments' => function($q) {
+            $q->whereIn('verify_status', ['verified', 'pending']);
+        }], 'amount_paid')
+        ->havingRaw('COALESCE(registrations_sum_final_fee, 0) > COALESCE(payments_sum_amount_paid, 0)');
+
+        // Search options
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function($q) use ($search) {
+                $q->where('code', 'like', "%$search%")
+                  ->orWhereHas('userInformation', function($u) use ($search) {
+                      $u->where('first_name', 'like', "%$search%")
+                        ->orWhere('last_name', 'like', "%$search%");
+                  });
+            });
+        }
+
+        $debts = $query->paginate($request->input('per_page', 20))->withQueryString();
+
+        // Transform collection to add 'balance' and 'amount_due' properties matching the UI expectations
+        $debts->getCollection()->transform(function($student) {
+            $totalFee = (float) $student->registrations_sum_final_fee;
+            $totalPaid = (float) $student->payments_sum_amount_paid;
+            
+            $student->amount_due = $totalFee;
+            $student->balance = max(0, $totalFee - $totalPaid);
+            
+            // Format for UI specifically (We replace `record.student` access with just `record` in Vue)
+            return clone $student; 
+        });
+
+        return Inertia::render('Educational/Student/Payment/DebtList', [
+            'debts' => $debts,
+            'filters' => $request->all(),
         ]);
     }
 
     private function calculateSummary(Request $request)
     {
-        $latestIds = StudentPayment::select(DB::raw('MAX(id)'))->groupBy('student_register_id');
+        $latestIds = StudentPayment::select(DB::raw('MAX(id)'))->groupBy('student_enrollment_id');
 $query = StudentPayment::filter($request->all())->whereIn('student_payments.id', $latestIds);
 
         // 1. Basic Totals
@@ -155,7 +211,7 @@ $query = StudentPayment::filter($request->all())->whereIn('student_payments.id',
 
     public function taxReport(Request $request)
     {
-        $latestIds = StudentPayment::select(DB::raw('MAX(id)'))->groupBy('student_register_id');
+        $latestIds = StudentPayment::select(DB::raw('MAX(id)'))->groupBy('student_enrollment_id');
         $payments = StudentPayment::filter($request->all())
             ->whereIn('id', $latestIds)
             ->get();
@@ -242,7 +298,7 @@ $query = StudentPayment::filter($request->all())->whereIn('student_payments.id',
     public function statusReport(Request $request) // ✅ សិស្សបង់ប្រាក់ vs មិនទាន់បង់
     {
         $status = $request->input('status', 'paid'); // paid, partial, unpaid
-        $latestIds = StudentPayment::select(DB::raw('MAX(id)'))->groupBy('student_register_id');
+        $latestIds = StudentPayment::select(DB::raw('MAX(id)'))->groupBy('student_enrollment_id');
         
         $payments = StudentPayment::whereIn('id', $latestIds)
             ->when($status == 'paid', fn($q) => $q->where('payment_status', 'paid'))
@@ -262,7 +318,7 @@ $query = StudentPayment::filter($request->all())->whereIn('student_payments.id',
 
     public function semesterReport(Request $request) // 📅 បង់តាមឆមាស
     {
-        $latestIds = StudentPayment::select(DB::raw('MAX(id)'))->groupBy('student_register_id');
+        $latestIds = StudentPayment::select(DB::raw('MAX(id)'))->groupBy('student_enrollment_id');
         $payments = StudentPayment::whereIn('id', $latestIds)
             ->with(['student.userInformation', 'enrollment.curriculum.semester'])
             ->get()
@@ -301,7 +357,7 @@ $query = StudentPayment::filter($request->all())->whereIn('student_payments.id',
 
     public function summaryMajorPdf(Request $request)
     {
-        $latestIds = StudentPayment::select(DB::raw('MAX(id)'))->groupBy('student_register_id');
+        $latestIds = StudentPayment::select(DB::raw('MAX(id)'))->groupBy('student_enrollment_id');
 // After:
 $groupedData = StudentPayment::filter($request->all())
     ->whereIn('student_payments.id', $latestIds)
@@ -329,7 +385,7 @@ $groupedData = StudentPayment::filter($request->all())
 
     public function overdueReport(Request $request) // ⏰ ផុតកំណត់បង់
     {
-        $latestIds = StudentPayment::select(DB::raw('MAX(id)'))->groupBy('student_register_id');
+        $latestIds = StudentPayment::select(DB::raw('MAX(id)'))->groupBy('student_enrollment_id');
         $payments = StudentPayment::whereIn('id', $latestIds)
             ->where('balance', '>', 0)
             ->where('date_due', '<', now())
@@ -347,7 +403,7 @@ $groupedData = StudentPayment::filter($request->all())
 
     private function prepareExportData(Request $request)
     {
-        $latestIds = StudentPayment::select(DB::raw('MAX(id)'))->groupBy('student_register_id');
+        $latestIds = StudentPayment::select(DB::raw('MAX(id)'))->groupBy('student_enrollment_id');
         $payments = StudentPayment::filter($request->all())
             ->with(['student.userInformation', 'enrollment.curriculum.majorDegreeLevel.major'])
             ->whereIn('id', $latestIds)
@@ -369,7 +425,7 @@ $groupedData = StudentPayment::filter($request->all())
     {
         $validated = $request->validate([
             'student_id' => 'required|exists:students,id',
-            'student_register_id' => 'required|exists:student_registers,id',
+            'student_enrollment_id' => 'required|exists:student_enrollments,id',
             'amount_due' => 'required|numeric|min:0',
             'amount_paid' => 'required|numeric|min:0',
             'payment_status' => 'required|string',
@@ -378,9 +434,8 @@ $groupedData = StudentPayment::filter($request->all())
             'payment_date' => 'nullable|date',
         ]);
 
-        $register = StudentRegister::findOrFail($validated['student_register_id']);
+        $enrollment = StudentEnrollment::findOrFail($validated['student_enrollment_id']);
         
-        $validated['student_enrollment_id'] = $register->student_enrollment_id;
         $validated['balance'] = $validated['amount_due'] - $validated['amount_paid'];
         $validated['created_by'] = Auth::id();
         $validated['payment_date'] = $validated['payment_date'] ?? now();
@@ -405,12 +460,30 @@ $groupedData = StudentPayment::filter($request->all())
             'amount_paid' => 'nullable|numeric|min:0',
             'payment_status' => 'nullable|string',
             'payment_method' => 'nullable|string',
+            'payment_method_id' => 'nullable|integer|exists:payment_methods,id',
             'transaction_ref' => 'nullable|string',
             'payment_date' => 'nullable|date',
+            'remarks' => 'nullable|string',
+            'verify_status' => 'nullable|string',
+            'receipt_image' => 'nullable|image|max:2048'
         ]);
 
         if (isset($validated['amount_due']) && isset($validated['amount_paid'])) {
             $validated['balance'] = $validated['amount_due'] - $validated['amount_paid'];
+        }
+
+        if ($request->hasFile('receipt_image')) {
+            // Delete old if exists
+            if ($payment->receipt_image) {
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($payment->receipt_image);
+            }
+            $path = $request->file('receipt_image')->store('payments/receipts', 'public');
+            $validated['receipt_image'] = $path;
+        }
+
+        if (isset($validated['verify_status']) && $validated['verify_status'] === 'verified') {
+            $validated['verified_by'] = Auth::id();
+            $validated['verified_at'] = now();
         }
 
         $payment->update($validated);
@@ -418,8 +491,59 @@ $groupedData = StudentPayment::filter($request->all())
         return response()->json([
             'success' => true,
             'message' => 'Payment updated successfully.',
-            'data' => $payment->load(['student', 'enrollment.curriculum.majorDegreeLevel.major']),
+            'data' => $payment->load(['student.userInformation', 'enrollment.curriculum.majorDegreeLevel.major']),
         ]);
+    }
+
+    public function show($id)
+    {
+        $payment = StudentPayment::with([
+            'student.userInformation',
+            'student.latestEnrollment.curriculum.majorDegreeLevel.major',
+            'student.latestEnrollment.curriculum.academicYear',
+            'student.latestEnrollment.curriculum.semester',
+            'student.latestEnrollment.curriculum.studyShift',
+            'enrollment.curriculum.majorDegreeLevel.major',
+            'enrollment.curriculum.academicYear',
+            'enrollment.generation',
+            'enrollment.shift',
+            'paymentMethod',
+            'registration.majorDegreeLevel.major',
+            'registration.majorDegreeLevel.degreeLevel',
+            'registration.academicYear',
+            'createdBy'
+        ])->findOrFail($id);
+
+        // Get all payments for this registration as history
+        $history = StudentPayment::where('student_registration_id', $payment->student_registration_id)
+            ->where('id', '!=', $payment->id) // Exclude current record from history list
+            ->with('paymentMethod')
+            ->orderBy('payment_date', 'desc')
+            ->get();
+
+        $paymentMethods = \App\Models\Payment\PaymentMethod::where('status', true)->get();
+
+        return Inertia::render('Educational/Student/Payment/Show', [
+            'payment' => $payment,
+            'history' => $history,
+            'paymentMethods' => $paymentMethods
+        ]);
+    }
+
+    public function verify(Request $request, $id)
+    {
+        $validated = $request->validate([
+            'verify_status' => 'required|string|in:pending,verified,rejected',
+        ]);
+
+        $payment = StudentPayment::findOrFail($id);
+        $payment->update([
+            'verify_status' => $validated['verify_status'],
+            'verified_by' => auth()->id(),
+            'verified_at' => now(),
+        ]);
+
+        return response()->json(['success' => true, 'message' => 'បានធ្វើបច្ចុប្បន្នភាពស្ថានភាពរួចរាល់']);
     }
 
 
@@ -438,8 +562,8 @@ $groupedData = StudentPayment::filter($request->all())
 
     public function report(Request $request)
     {
-        // Subquery: get latest payment ID for each student_register_id
-        $latestIds = StudentPayment::select(DB::raw('MAX(id) as id')) ->groupBy('student_register_id');
+        // Subquery: get latest payment ID for each student_enrollment_id
+        $latestIds = StudentPayment::select(DB::raw('MAX(id) as id')) ->groupBy('student_enrollment_id');
 
         $query = StudentPayment::whereIn('id', $latestIds);
 
@@ -476,7 +600,7 @@ $groupedData = StudentPayment::filter($request->all())
     public function invoicePdf(Request $request)
     {
         // Case 1 — Multi Invoice (by register_id)
-        if ($request->filled('student_register_id')) {
+        if ($request->filled('student_enrollment_id')) {
 
             $payments = StudentPayment::with([
                 'student.userInformation',
@@ -486,7 +610,7 @@ $groupedData = StudentPayment::filter($request->all())
                 'enrollment.curriculum.generation',
                 'enrollment.curriculum.studyShift',
             ])
-                ->where('student_register_id', $request->student_register_id)
+                ->where('student_enrollment_id', $request->student_enrollment_id)
                 ->orderBy('payment_date', 'asc')->get();
 
             $student = $payments->first()->student ?? null;
@@ -510,7 +634,7 @@ $groupedData = StudentPayment::filter($request->all())
             
             $html = view('Educational.invoice.invoice-single-pdf', compact('payment'))->render();
         } else {
-            abort(400, 'សូមផ្ដល់ student_register_id ឬ student_payment_id');
+            abort(400, 'សូមផ្ដល់ student_enrollment_id ឬ student_payment_id');
         }
 
 

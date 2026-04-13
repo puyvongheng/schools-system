@@ -1,42 +1,42 @@
 <template>
-    <AuthenticatedLayout :header-title="$t('ផ្ទាំងគ្រប់គ្រងពិន្ទុ (Score Dashboard)')">
+    <AuthenticatedLayout :header-title="t('score_dashboard')">
         <a-card :bordered="false" class="shadow-sm">
             <template #title>
                 <a-space direction="vertical" size="small">
                     <a-typography-title :level="2" class="font-moul m-0" :style="{ color: token.colorPrimary }">
-                        ផ្ទាំងគ្រប់គ្រងពិន្ទុ
+                        {{ t('score_dashboard_title') }}
                     </a-typography-title>
                     <a-typography-text type="secondary">
-                        ពិនិត្យមើលសេចក្តីសង្ខេបនៃលទ្ធផលសិក្សាតាមថ្នាក់ និងសិស្សឆ្នើម
+                        {{ t('score_dashboard_subtitle') }}
                     </a-typography-text>
                 </a-space>
             </template>
 
             <template #extra>
                 <a-tag v-if="classes.length > 0" color="blue" class="m-0 py-1 px-3 rounded-full text-base font-bold">
-                    សរុប: {{ classes.length }} ថ្នាក់
+                    {{ t('total_n_classes', { count: classes.length }) }}
                 </a-tag>
             </template>
 
             <a-form layout="vertical" class="mb-6">
                 <a-row :gutter="[16, 16]" align="bottom">
                     <a-col :xs="24" :sm="12" :md="6">
-                        <a-form-item label="ឆ្នាំសិក្សា (Year)" class="mb-0">
-                            <a-select v-model:value="filters.academic_year_id" @change="reload" placeholder="ទាំងអស់" allowClear class="w-full">
+                        <a-form-item :label="t('academic_year_desc')" class="mb-0">
+                            <a-select v-model:value="filters.academic_year_id" @change="reload" :placeholder="t('all')" allowClear class="w-full">
                                 <a-select-option v-for="y in dropdowns.academicYears" :key="y.id" :value="y.id">{{ y.name }}</a-select-option>
                             </a-select>
                         </a-form-item>
                     </a-col>
                     <a-col :xs="24" :sm="12" :md="6">
-                        <a-form-item label="ឆមាស (Semester)" class="mb-0">
-                            <a-select v-model:value="filters.semester_id" @change="reload" placeholder="ទាំងអស់" allowClear class="w-full">
+                        <a-form-item :label="t('semester_desc')" class="mb-0">
+                            <a-select v-model:value="filters.semester_id" @change="reload" :placeholder="t('all')" allowClear class="w-full">
                                 <a-select-option v-for="s in dropdowns.semesters" :key="s.id" :value="s.id">{{ s.name }}</a-select-option>
                             </a-select>
                         </a-form-item>
                     </a-col>
                     <a-col :xs="24" :sm="12" :md="8">
-                        <a-form-item label="ជំនាញ (Major)" class="mb-0">
-                            <a-select v-model:value="filters.major_id" @change="reload" placeholder="ទាំងអស់" allowClear show-search class="w-full">
+                        <a-form-item :label="t('major_desc')" class="mb-0">
+                            <a-select v-model:value="filters.major_id" @change="reload" :placeholder="t('all')" allowClear show-search class="w-full">
                                 <a-select-option v-for="m in dropdowns.majors" :key="m.id" :value="m.id">{{ m.name }}</a-select-option>
                             </a-select>
                         </a-form-item>
@@ -44,7 +44,7 @@
                     <a-col :xs="24" :sm="12" :md="4">
                         <a-button type="primary" block @click="reload" size="large">
                             <template #icon><SearchOutlined /></template>
-                            ស្វែងរក
+                            {{ t('search') }}
                         </a-button>
                     </a-col>
                 </a-row>
@@ -53,13 +53,13 @@
             <a-row class="mb-6 bg-blue-50 p-4 rounded-lg border border-blue-100">
                 <a-col :span="24">
                     <a-space :size="0" split>
-                        <a-statistic title="ឆ្នាំសិក្សា" :value="dropdowns.academicYears.find(y => y.id === filters.academic_year_id)?.name || '...'" class="px-4">
+                        <a-statistic :title="t('academic_year')" :value="dropdowns.academicYears.find(y => y.id === filters.academic_year_id)?.name || '...'" class="px-4">
                             <template #prefix><CalendarOutlined class="text-blue-500 mr-2" /></template>
                         </a-statistic>
-                        <a-statistic title="ឆមាស" :value="dropdowns.semesters.find(s => s.id === filters.semester_id)?.name || '...'" class="px-4">
+                        <a-statistic :title="t('semester')" :value="dropdowns.semesters.find(s => s.id === filters.semester_id)?.name || '...'" class="px-4">
                             <template #prefix><BookOutlined class="text-blue-500 mr-2" /></template>
                         </a-statistic>
-                        <a-statistic title="ជំនាញ" :value="dropdowns.majors.find(m => m.id === filters.major_id)?.name || '...'" class="px-4">
+                        <a-statistic :title="t('major')" :value="dropdowns.majors.find(m => m.id === filters.major_id)?.name || '...'" class="px-4">
                             <template #prefix><AppstoreOutlined class="text-blue-500 mr-2" /></template>
                         </a-statistic>
                     </a-space>
@@ -68,7 +68,7 @@
 
             <a-row v-if="classes.length === 0">
                 <a-col :span="24" class="py-20">
-                    <a-empty description="មិនមានទិន្នន័យថ្នាក់រៀនតាមការស្វែងរកនេះទេ" />
+                    <a-empty :description="t('msg_no_classes_found')" />
                 </a-col>
             </a-row>
 
@@ -86,8 +86,8 @@
                                 </div>
                             </a-col>
                             <a-col :span="8" class="text-right">
-                                <div class="font-moul text-xs text-orange-500 mb-1">ឆ្នាំទី {{ cls.year_level }}</div>
-                                <a-badge :count="cls.student_count + ' សិស្ស'" :number-style="{ backgroundColor: '#ecf2ff', color: token.colorPrimary, boxShadow: 'none' }" />
+                                <div class="font-moul text-xs text-orange-500 mb-1">{{ t('year_level') }} {{ cls.year_level }}</div>
+                                <a-badge :count="cls.student_count + ' ' + t('student')" :number-style="{ backgroundColor: '#ecf2ff', color: token.colorPrimary, boxShadow: 'none' }" />
                             </a-col>
                         </a-row>
 
@@ -95,7 +95,7 @@
 
                         <div class="mb-4 p-3 rounded-xl" :style="{ background: token.colorFillAlter }">
                             <div class="flex items-center gap-2 mb-3 text-xs font-bold text-gray-400">
-                                <CrownFilled class="text-yellow-500" /> សិស្សឆ្នើមទាំង ៣ (Top 3)
+                                <CrownFilled class="text-yellow-500" /> {{ t('top_3_students') }}
                             </div>
                             
                             <a-list v-if="cls.top_students?.length > 0" item-layout="horizontal" :data-source="cls.top_students" size="small" :split="false">
@@ -122,7 +122,7 @@
                                             </template>
                                         </a-list-item-meta>
                                         <template #actions>
-                                            <a-tooltip title="ប័ណ្ណសរសើរ">
+                                            <a-tooltip :title="t('certificate')">
                                                 <a-button type="text" size="small" @click.stop="downloadCertificate(item, cls, index + 1)">
                                                     <template #icon><FileTextOutlined /></template>
                                                 </a-button>
@@ -132,17 +132,17 @@
                                 </template>
                             </a-list>
                             <div v-else class="py-4 text-center text-xs text-gray-400 italic">
-                                <InfoCircleOutlined /> មិនទាន់មានទិន្នន័យពិន្ទុ
+                                <InfoCircleOutlined /> {{ t('msg_no_score_data_yet') }}
                             </div>
                         </div>
 
                         <a-row justify="space-between" align="middle" class="pt-2 border-t border-gray-100">
                             <a-col>
-                                <span class="text-gray-400 text-xs">ចុចដើម្បីមើលសេចក្តីសង្ខេប</span>
+                                <span class="text-gray-400 text-xs">{{ t('click_to_view_summary') }}</span>
                             </a-col>
                             <a-col>
                                 <a-typography-link class="font-bold flex items-center gap-1">
-                                    បើកថ្នាក់ <ArrowRightOutlined />
+                                    {{ t('open_class') }} <ArrowRightOutlined />
                                 </a-typography-link>
                             </a-col>
                         </a-row>
@@ -155,7 +155,10 @@
 
 <script setup>
 import { ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { router } from '@inertiajs/vue3'
+
+const { t } = useI18n()
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import { 
     SearchOutlined, CrownFilled, ArrowRightOutlined, 

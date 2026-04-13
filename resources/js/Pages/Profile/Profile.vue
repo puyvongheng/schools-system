@@ -1,331 +1,191 @@
-<template>
-
-  <Head :title="'Profile'" />
-
-    <AuthenticatedLayout :nav_top_phone="false" :headerTitle="t('profile.title')">
-        <div class="profile-page-clean">
-            <a-row justify="center">
-                <a-col :xs="24" :sm="24" :md="22" :lg="20" :xl="18">
-
-                    <div class="header-section">
-
-                        <div class="cover-wrapper">
-                            <img :src="coverImage" class="html-cover-img" alt="cover" />
-
-
-
-
-
-                      
-</div>
-                        <div class="content-wrapper">
-                            <a-row :gutter="[24, 24]" align="bottom">
-                                <a-col :xs="24" :lg="16">
-                                    <div class="identity-flex">
-                                        <div class="avatar-holder">
-                                           <!-- <img :src="avatarImage" class="html-avatar-img" alt="avatar" /> -->
-                                            <a-image v-if="avatarImage" :width="140" :height="140" :src="avatarImage"
-                                                style="border-radius: 30%; object-fit: cover; aspect-ratio: 1/1; border: 1px solid beige;">
-                                            </a-image>
-
-                                            <a-avatar v-if="!avatarImage" :size="46" :src="avatarImage" shape="square">
-                                                <template #icon>
-                                                    {{ record.user_information.first_name?.charAt(0) }}
-                                                </template>
-                                            </a-avatar>
-                                            <!-- <span class="status-dot"></span> -->
-                                        </div>
-                                        <div class="text-holder">
-                                           <a-typography-title :level="3">
-                                                {{ userName }}
-                                            </a-typography-title>
-
-                                            <a-typography-text type="secondary">
-                                                <MailOutlined /> {{ user.email }}
-                                           </a-typography-text>
-                                        </div>
-                                    </div>
-                                </a-col>
-
-                              <a-col :xs="0" :lg="0">
-                                    <div class="action-stats-flex">
-                                        <div class="btn-group">
-                                      
-                                            <a-button type="primary" block @click="$inertia.visit('/profile/user/page')"
-                                                class="btn-edit">
-                                                {{ t('edit_profile') }}
-                                            </a-button>
-                                        </div>
-
-                                        <div class="stats-row">
-                                            <div class="s-item">
-                                                <span class="v">12</span>
-                                                <span class="l">Orders</span>
-                                            </div>
-                                            <div class="s-sep"></div>
-                                            <div class="s-item">
-                                                <span class="v">A+</span>
-                                                <span class="l">Grade</span>
-                                            </div>
-                                            <div class="s-sep"></div>
-                                            <div class="s-item">
-                                                <span class="v">2.4k</span>
-                                                <span class="l">Points</span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </a-col>
-                            </a-row>
-                        </div>
-                    </div>
-
-                    <div class="tabs-wrapper">
-                        <Profile_Tap_Info />
-                    </div>
-
-                </a-col>
-            </a-row>
-        </div>
-    </AuthenticatedLayout>
-</template>
-
 <script setup>
-    import { computed } from 'vue';
-    import { Head, usePage } from '@inertiajs/vue3';
-    import { theme } from 'ant-design-vue';
-    import { useI18n } from 'vue-i18n';
-    import { EditOutlined, PhoneOutlined, MailOutlined, ShareAltOutlined } from '@ant-design/icons-vue';
+import ProfileLayout from './ProfileLayout.vue';
+import Profile_Tap_Info from './Profile_Tap_Info.vue';
+import { Head } from '@inertiajs/vue3';
+import { MailOutlined, CameraOutlined, CheckCircleOutlined } from '@ant-design/icons-vue';
+import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { theme } from 'ant-design-vue';
 
-    import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-    import Profile_Tap_Info from './Profile_Tap_Info.vue';
+const { useToken } = theme;
+const { token } = useToken();
 
-    const { useToken } = theme;
-    const { token } = useToken();
-    const { t } = useI18n();
-    const page = usePage();
+const { t } = useI18n();
 
-    const user = computed(() => page.props.auth.user);
-    const userInfo = computed(() => user.value?.user_information);
+const props = defineProps({
+    mustVerifyEmail: Boolean,
+    status: String,
+    record: Object
+});
 
-    const userName = computed(() => {
-        if (userInfo.value?.first_name || userInfo.value?.last_name) {
-            return `${userInfo.value.first_name || ''} ${userInfo.value.last_name || ''}`;
-        }
-        return user.value?.name || 'User';
-    });
-
-    const userBio = computed(() => userInfo.value?.bio || t('no_bio') || 'No bio available');
-    const contactId = computed(() => userInfo.value?.contact_id);
-
-    const coverImage = computed(() =>
-        userInfo.value?.cover ? `/storage/${userInfo.value.cover}` : 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1200&q=80'
-    );
-
-    const avatarImage = computed(() =>
-        userInfo.value?.avatar ? `/storage/${userInfo.value.avatar}` : `https://ui-avatars.com/api/?name=${userName.value}&background=random`
-    );
-
-    const shareProfile = () => {
-        if (navigator.share) navigator.share({ title: userName.value, url: window.location.href });
-    };
+const user = computed(() => props.record);
+const userInfo = computed(() => props.record?.user_information);
 </script>
 
+<template>
+    <ProfileLayout>
+        <Head :title="t('profile') || 'ប្រូហ្វាយ'" />
+        
+        <div class="profile-main-content">
+            <!-- 🖼️ Cover & Avatar Section -->
+            <a-card :bordered="false" :body-style="{ padding: 0 }" class="profile-header-card" data-aos="fade-down">
+                <div class="cover-photo">
+                    <img :src="userInfo?.cover ? `/storage/${userInfo.cover}` : 'https://images.unsplash.com/photo-1557683316-973673baf926?q=80&w=2029&auto=format&fit=crop'" alt="Cover" />
+                    <div class="cover-overlay"></div>
+                    <div class="cover-actions">
+                        <a-button ghost size="small" class="update-cover-btn" shape="round">
+                            <CameraOutlined /> <span>{{ t('change_cover') || 'ប្តូររូបភាពក្បាល' }}</span>
+                        </a-button>
+                    </div>
+                </div>
+                
+                <div class="profile-info-bar">
+                    <div class="avatar-wrapper shadow-premium">
+                        <img :src="userInfo?.avatar ? `/storage/${userInfo.avatar}` : 'https://ui-avatars.com/api/?name=' + record.name + '&background=random&size=200'" class="avatar-img" />
+                        <div class="avatar-overlay">
+                            <CameraOutlined />
+                        </div>
+                    </div>
+                    <div class="user-meta">
+                        <div class="flex items-center gap-2">
+                             <h1 class="user-name" :style="{ color: token.colorTextHeading }">{{ userInfo?.full_name_kh || record.name }}</h1>
+                             <CheckCircleOutlined class="verified-icon" />
+                        </div>
+                        <p class="user-email" :style="{ color: token.colorTextSecondary }">
+                            <MailOutlined /> {{ record.email }}
+                        </p>
+                    </div>
+                </div>
+            </a-card>
+
+            <!-- 📄 Information Tab Content -->
+            <div class="mt-6">
+                <!-- Profile_Tap_Info will show 'Information' tab by default -->
+                <Profile_Tap_Info :record="record" :mustVerifyEmail="mustVerifyEmail" :status="status" />
+            </div>
+        </div>
+    </ProfileLayout>
+</template>
+
 <style scoped>
-    .profile-page-clean {
-        padding: 20px 0;
-        background: transparent;
-    }
+.profile-main-content {
+    display: flex;
+    flex-direction: column;
+}
 
-    /* 🃏 Container Card */
-    .header-section {
-        border-radius: 20px;
-        overflow: hidden;
-    }
+.profile-header-card {
+    background: v-bind('token.colorBgContainer');
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+}
 
-    /* 🖼️ Cover Style (HTML IMG) */
-    .cover-wrapper {
-        height: 220px;
-        width: 100%;
-    }
+.cover-photo {
+    height: 200px;
+    width: 100%;
+    position: relative;
+}
 
-    .html-cover-img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        display: block;
-       background-color: #98989850;
-    }
+.cover-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
 
-    .content-wrapper {
-        padding: 0 32px 24px 32px;
-    }
+.cover-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(0,0,0,0.5), transparent);
+}
 
-    /* 👤 Avatar Style (HTML IMG) */
-    .identity-flex {
-        display: flex;
-        align-items: flex-end;
-        gap: 20px;
-        margin-top: -60px;
-        /* Overlap cover */
-    }
+.cover-actions {
+    position: absolute;
+    bottom: 16px;
+    right: 20px;
+    z-index: 5;
+}
 
-    .avatar-holder {
-        position: relative;
-        line-height: 0;
-    }
+.profile-info-bar {
+    padding: 0 30px 24px 30px;
+    display: flex;
+    align-items: flex-end;
+    gap: 24px;
+    margin-top: -60px;
+}
 
-    .html-avatar-img {
-        width: 140px;
-        height: 140px;
-        border-radius: 50%;
-        border: 5px solid #ffffff;
-        object-fit: cover;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-    }
+.avatar-wrapper {
+    width: 140px;
+    height: 140px;
+    border-radius: 28px;
+    border: 6px solid v-bind('token.colorBgContainer');
+    background: v-bind('token.colorBgContainer');
+    overflow: hidden;
+    position: relative;
+    z-index: 2;
+    cursor: pointer;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+}
 
-    .status-dot {
-        position: absolute;
-        bottom: 12px;
-        right: 8px;
-        width: 20px;
-        height: 20px;
-        background: #52c41a;
-        border: 3px solid #ffffff;
-        border-radius: 50%;
-    }
+.avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
 
-    .text-holder .u-name {
-        font-size: 26px;
-        font-weight: 700;
-        margin: 0;
-    }
+.avatar-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 24px;
+    opacity: 0;
+    transition: all 0.3s;
+}
 
-    .text-holder .u-handle {
-        color: v-bind('token.colorPrimary');
-        font-weight: 600;
-        margin: 0 0 8px 0;
-    }
+.avatar-wrapper:hover .avatar-overlay {
+    opacity: 1;
+}
 
-    .text-holder .u-bio {
-        margin-bottom: 12px;
-        max-width: 480px;
-        font-size: 14px;
-    }
+.user-meta {
+    padding-bottom: 8px;
+    flex: 1;
+}
 
-    .u-badges {
-        display: flex;
-        gap: 12px;
-    }
+.user-name {
+    font-size: clamp(1.4rem, 4vw, 2rem);
+    font-weight: 800;
+    margin: 0;
+    letter-spacing: -0.5px;
+}
 
-    .u-tag {
-        font-size: 13px;
-        display: flex;
-        align-items: center;
-        gap: 5px;
-    }
+.verified-icon {
+    color: v-bind('token.colorPrimary');
+    font-size: 22px;
+}
 
-    /* 📊 Stats & Actions */
-    .action-stats-flex {
-        display: flex;
+.user-email {
+    margin: 8px 0 0 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 500;
+}
+
+@media (max-width: 768px) {
+    .profile-info-bar {
         flex-direction: column;
-        align-items: flex-end;
-        gap: 16px;
-    }
-
-    .btn-group {
-        display: flex;
-        gap: 10px;
-        width: 100%;
-        justify-content: flex-end;
-    }
-
-    .btn-edit {
-        border-radius: 10px;
-        font-weight: 600;
-        height: 40px;
-    }
-
-    .stats-row {
-        display: flex;
         align-items: center;
-        gap: 20px;
-        padding: 10px 20px;
-        border-radius: 14px;
-    }
-
-    .s-item {
         text-align: center;
-        min-width: 50px;
+        margin-top: -60px;
     }
-
-    .s-item .v {
-        display: block;
-        font-size: 18px;
-        font-weight: 700;
+    
+    .avatar-wrapper {
+        width: 110px;
+        height: 110px;
     }
-
-    .s-item .l {
-        font-size: 10px;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-    }
-
-    .s-sep {
-        width: 1px;
-        height: 24px;
-    }
-
-  /* .tabs-wrapper {
-        margin-top: 24px;
- } */
-
-    /* 📱 Mobile Responsive (Using Media Queries for extra fine-tuning) */
-    @media (max-width: 992px) {
-        .identity-flex {
-            flex-direction: column;
-            align-items: center;
-            text-align: center;
-            margin-top: -50px;
-        }
-
-        .action-stats-flex {
-            align-items: center;
-            margin-top: 20px;
-        }
-
-        .content-wrapper {
-            padding: 0 16px 20px;
-        }
-
-        .u-badges {
-            justify-content: center;
-        }
-
-        .btn-group {
-            justify-content: center;
-        }
-    }
-
-    @media (max-width: 576px) {
-        .cover-wrapper {
-            height: 140px;
-        }
-
-        .html-avatar-img {
-            width: 100px;
-            height: 100px;
-        }
-
-        .status-dot {
-            width: 16px;
-            height: 16px;
-            bottom: 8px;
-            right: 5px;
-        }
-
-        .stats-row {
-            width: 100%;
-            justify-content: space-around;
-        }
-    }
+}
 </style>

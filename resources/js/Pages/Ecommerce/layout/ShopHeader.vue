@@ -25,7 +25,7 @@
                 <a-col :xs="14" :sm="18">
                     <a-input-search
                         v-model:value="localSearch"
-                        placeholder="Search premium products..."
+                        :placeholder="t('search_premium_products')"
                         @search="onSearch"
                         @click="onSearch"
                         readonly
@@ -94,11 +94,13 @@ import { Link } from '@inertiajs/vue3'
 import { router } from '@inertiajs/vue3'
 import Theme from '@/Layouts/Theme.vue'
 import { theme } from 'ant-design-vue'
+import { useI18n } from 'vue-i18n'
 import { SearchOutlined, HeartOutlined, ShoppingCartOutlined } from '@ant-design/icons-vue'
 import { isDarkMode } from '@/theme/store/theme'
 
 const { useToken } = theme
 const { token } = useToken()
+const { t } = useI18n()
 
 const props = defineProps({
     /** Array of root categories to show as tabs */

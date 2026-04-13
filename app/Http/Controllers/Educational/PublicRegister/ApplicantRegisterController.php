@@ -4,10 +4,10 @@ namespace App\Http\Controllers\Educational\PublicRegister;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Models\Educational\PublicRegister\{Applicant,ApplicantDetail};
+use App\Models\Educational\PublicRegister\{Applicant, ApplicantDetail};
 use App\Models\Educational\Timetable\StudyShift;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\{Hash,DB,Auth};
+use Illuminate\Support\Facades\{Hash, DB, Auth};
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Illuminate\Support\Str;
@@ -22,7 +22,7 @@ class ApplicantRegisterController extends Controller
     public function index()
     {
 
-         if (Auth::check()) {
+        if (Auth::check()) {
             $user = Auth::user();
             $existingApplicant = Applicant::where('user_id', $user->id)->first();
 
@@ -30,24 +30,24 @@ class ApplicantRegisterController extends Controller
                 !$existingApplicant ||
                 in_array($existingApplicant->status, ['verified', 'admitted'])
             ) {
-                return redirect('/');
+                return redirect()->route('dashboard.students');
             }
 
 
             if ($existingApplicant && $existingApplicant->status === 'pending') {
             }
         }
-        
 
-        
+
+
         // ... (កូដ index របស់បងត្រឹមត្រូវហើយ មិនបាច់កែទេ) ...
         $userData = null;
         $currentStep = 0;
-        $shifts =StudyShift::all();
+        $shifts = StudyShift::all();
         $majorDegreeLevels = \App\Models\Educational\MajorDegreeLevel::all();
 
 
-        $latestAcademicYear = \App\Models\Educational\AcademicYear::where('status', true)->orderByDesc('id')->first();
+        $latestAcademicYear = \App\Models\Educational\Calendar\AcademicYear::where('status', true)->orderByDesc('id')->first();
 
 
 
@@ -55,13 +55,15 @@ class ApplicantRegisterController extends Controller
         if ($latestAcademicYear) {
             $curriculums = \App\Models\Educational\Curriculum::with([
                 'academicYear',
+                'semester',
+                'studyShift',
                 'majorDegreeLevel.major',
                 'majorDegreeLevel.degreeLevel'
             ])->where('is_active', true)
-            ->where('academic_year_id', $latestAcademicYear->id)
-            ->get();
+                ->where('academic_year_id', $latestAcademicYear->id)
+                ->get();
         }
-        
+
 
 
         if (Auth::check()) {
@@ -136,9 +138,19 @@ class ApplicantRegisterController extends Controller
 
             ];
 
-            if ($applicant?->details) $currentStep = 2;
-            if ($applicant->status == 'pending') $currentStep = 3;
-            elseif ($applicant) $currentStep = 1;
+            if ($applicant?->details)
+                $currentStep = 2;
+            if ($applicant->status == 'pending')
+                $currentStep = 3;
+            elseif ($applicant)
+                $currentStep = 1;
+        }
+
+        $tuitionFees = collect();
+        if ($latestAcademicYear) {
+            $tuitionFees = \App\Models\Educational\TuitionFee::where('academic_year_id', $latestAcademicYear->id)
+                ->where('is_active', true)
+                ->get();
         }
 
         return Inertia::render('Educational/PublicRegister/Register', [
@@ -148,142 +160,143 @@ class ApplicantRegisterController extends Controller
                 'shifts' => $shifts,
                 'majorDegreeLevels' => $majorDegreeLevels,
                 'curriculums' => $curriculums,
+                'tuitionFees' => $tuitionFees,
             ],
         ]);
     }
 
 
-public function downloadRegistrationPdf(Applicant $applicant)
-{
-    try {
-        // Load relationships with null-safe handling
-        $applicant->load([
-            'curriculum.academicYear', 
-            'user',
-            'details',
-            'majorDegreeLevel.major',
-            'majorDegreeLevel.degreeLevel',
-            'shift',
-        ]);
-
-        // Ensure required data exists before rendering
-        $this->validateApplicantData($applicant);
-
-        $html = view('Educational.pdf.registration_form', [
-            'applicant' => $applicant,
-            'exportedAt' => now()->format('d/m/Y'),
-        ])->render();
-
-
-        // Initialize mPDF with optimized settings for Khmer text
-        $mpdf = new \Mpdf\Mpdf([
-     'mode' => 'utf-8',
-            'format' => 'A4-L',  // Landscape A4
-            'default_font' => 'battambang',  // Good for default text
-
-            'margin_top' => 35,      // space for header
-            'margin_bottom' => 20,   // space for footer
-            'autoScriptToLang' => true,
-            'autoLangToFont' => true,
-            'autoArabic' => true,
-            'useSubstitutions' => false,
-
-            'useOTL' => 0,              // បន្ថែមត្រង់នេះ៖ បិទ OTL ជា Global
-    'simpleTables' => true,      // ជួយឱ្យការ Render តារាងលឿនជាងមុន
-
-            'fontDir' => [public_path('fonts')],
-
-       'fontdata' => [
-    'battambang' => [
-        'R' => 'KhmerOSbattambang.ttf',
-'useOTL' => 0x80, // ប្រើ 0x80 ដើម្បីឱ្យអក្សរមានជើងស្អាត
-    ],
-    'muol' => [
-        'R' => 'KHMMOOL.TTF',
-        'useOTL' => 0x00, // ប្តូរពី 0xFF មក 0x00
-    ],
-    'tacteng' => [
-        'R' => 'TACTENG.TTF',
-        'useOTL' => 0x00,
-    ],
-],
-
-        ]);
-
-        $mpdf->dpi = 300;
-        $mpdf->SetFontSize(12);
-        $mpdf->SetProtection(['print'], '', 'admin123');
-
-        // Add watermark text
-        $mpdf->SetWatermarkText('MCU - សាកលវិទ្យាល័យជាតិមានជ័យ');
-        $mpdf->showWatermarkText = true;
-        $mpdf->watermark_font = 'battambang';
-        $mpdf->watermarkTextAlpha = 0.05;
-
-        // Add watermark image (logo)
-        $logoPath = public_path('img/logo/tra.png');
-        if (file_exists($logoPath)) {
-            $mpdf->watermarkImageAlpha = 0.5;
-            $mpdf->SetWatermarkImage(
-                $logoPath,
-                $mpdf->watermarkImageAlpha,
-                [60, 60],    // [width, height] in mm
-                [130, 20]    // [x, y] position
-            );
-            $mpdf->showWatermarkImage = true;
-        }
-
-        $mpdf->SetTitle('ពាក្យចុះឈ្មោះសិស្ស');
-        
-        // Write HTML with error handling for rendering issues
+    public function downloadRegistrationPdf(Applicant $applicant)
+    {
         try {
-            $mpdf->WriteHTML($html);
+            // Load relationships with null-safe handling
+            $applicant->load([
+                'curriculum.academicYear',
+                'user',
+                'details',
+                'majorDegreeLevel.major',
+                'majorDegreeLevel.degreeLevel',
+                'shift',
+            ]);
+
+            // Ensure required data exists before rendering
+            $this->validateApplicantData($applicant);
+
+            $html = view('Educational.pdf.registration_form', [
+                'applicant' => $applicant,
+                'exportedAt' => now()->format('d/m/Y'),
+            ])->render();
+
+
+            // Initialize mPDF with optimized settings for Khmer text
+            $mpdf = new \Mpdf\Mpdf([
+                'mode' => 'utf-8',
+                'format' => 'A4-L',  // Landscape A4
+                'default_font' => 'battambang',  // Good for default text
+
+                'margin_top' => 35,      // space for header
+                'margin_bottom' => 20,   // space for footer
+                'autoScriptToLang' => true,
+                'autoLangToFont' => true,
+                'autoArabic' => true,
+                'useSubstitutions' => false,
+
+                'useOTL' => 0,              // បន្ថែមត្រង់នេះ៖ បិទ OTL ជា Global
+                'simpleTables' => true,      // ជួយឱ្យការ Render តារាងលឿនជាងមុន
+
+                'fontDir' => [public_path('fonts')],
+
+                'fontdata' => [
+                    'battambang' => [
+                        'R' => 'KhmerOSbattambang.ttf',
+                        'useOTL' => 0x80, // ប្រើ 0x80 ដើម្បីឱ្យអក្សរមានជើងស្អាត
+                    ],
+                    'muol' => [
+                        'R' => 'KHMMOOL.TTF',
+                        'useOTL' => 0x00, // ប្តូរពី 0xFF មក 0x00
+                    ],
+                    'tacteng' => [
+                        'R' => 'TACTENG.TTF',
+                        'useOTL' => 0x00,
+                    ],
+                ],
+
+            ]);
+
+            $mpdf->dpi = 300;
+            $mpdf->SetFontSize(12);
+            $mpdf->SetProtection(['print'], '', 'admin123');
+
+            // Add watermark text
+            $mpdf->SetWatermarkText('MCU - សាកលវិទ្យាល័យជាតិមានជ័យ');
+            $mpdf->showWatermarkText = true;
+            $mpdf->watermark_font = 'battambang';
+            $mpdf->watermarkTextAlpha = 0.05;
+
+            // Add watermark image (logo)
+            $logoPath = public_path('img/logo/tra.png');
+            if (file_exists($logoPath)) {
+                $mpdf->watermarkImageAlpha = 0.5;
+                $mpdf->SetWatermarkImage(
+                    $logoPath,
+                    $mpdf->watermarkImageAlpha,
+                    [60, 60],    // [width, height] in mm
+                    [130, 20]    // [x, y] position
+                );
+                $mpdf->showWatermarkImage = true;
+            }
+
+            $mpdf->SetTitle('ពាក្យចុះឈ្មោះសិស្ស');
+
+            // Write HTML with error handling for rendering issues
+            try {
+                $mpdf->WriteHTML($html);
+            } catch (\Exception $e) {
+                \Illuminate\Support\Facades\Log::warning('PDF rendering warning (non-fatal): ' . $e->getMessage());
+                // Continue anyway - some rendering issues are non-fatal
+            }
+
+            return $mpdf->Output(
+                'registration_' . ($applicant->app_no ?? 'document') . '.pdf',
+                'I' // D = download | I = preview
+            );
+
         } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::warning('PDF rendering warning (non-fatal): ' . $e->getMessage());
-            // Continue anyway - some rendering issues are non-fatal
-        }
+            \Illuminate\Support\Facades\Log::error('PDF Download Error: ' . $e->getMessage(), [
+                'applicant_id' => $applicant->id ?? null,
+                'applicant_name' => ($applicant->first_name ?? '') . ' ' . ($applicant->last_name ?? ''),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+                'trace' => $e->getTraceAsString(),
+            ]);
 
-        return $mpdf->Output(
-            'registration_' . ($applicant->app_no ?? 'document') . '.pdf',
-            'I' // D = download | I = preview
-        );
-        
-    } catch (\Exception $e) {
-        \Illuminate\Support\Facades\Log::error('PDF Download Error: ' . $e->getMessage(), [
-            'applicant_id' => $applicant->id ?? null,
-            'applicant_name' => ($applicant->first_name ?? '') . ' ' . ($applicant->last_name ?? ''),
-            'file' => $e->getFile(),
-            'line' => $e->getLine(),
-            'trace' => $e->getTraceAsString(),
-        ]);
-        
-        throw $e;
-    }
-}
-
-/**
- * Validate that applicant has required data for PDF generation
- * 
- * @param Applicant $applicant
- * @throws \Exception
- */
-private function validateApplicantData(Applicant $applicant): void
-{
-    $requiredFields = [
-        'first_name' => 'First name',
-        'last_name' => 'Last name',
-        'gender' => 'Gender',
-        'dob' => 'Date of birth',
-    ];
-
-    foreach ($requiredFields as $field => $label) {
-        if (empty($applicant->{$field})) {
-            throw new \Exception("Applicant is missing required field: {$label}");
+            throw $e;
         }
     }
-}
 
-    
+    /**
+     * Validate that applicant has required data for PDF generation
+     * 
+     * @param Applicant $applicant
+     * @throws \Exception
+     */
+    private function validateApplicantData(Applicant $applicant): void
+    {
+        $requiredFields = [
+            'first_name' => 'First name',
+            'last_name' => 'Last name',
+            'gender' => 'Gender',
+            'dob' => 'Date of birth',
+        ];
+
+        foreach ($requiredFields as $field => $label) {
+            if (empty($applicant->{$field})) {
+                throw new \Exception("Applicant is missing required field: {$label}");
+            }
+        }
+    }
+
+
     // 🔥 KACH (FIXED SAVE FUNCTION)
     public function save(Request $request)
     {
@@ -302,14 +315,28 @@ private function validateApplicantData(Applicant $applicant): void
 
             // --- STEP 1: ACCOUNT & BLANK APPLICANT ---
             if ($step === 0 || $request->filled('email')) {
+                $isTelegram = $request->filled('telegram_id');
+
                 $request->validate([
-                    'email' => ['required', 'email', Rule::unique('users')->ignore($userId)],
-                    'password' => $userId ? 'nullable|min:6' : 'required|min:6',
+                    'email' => [
+                        $isTelegram ? 'nullable' : 'required', 
+                        'email', 
+                        Rule::unique('users')->ignore($userId)
+                    ],
+                    'password' => ($userId || $isTelegram) ? 'nullable|min:6' : 'required|min:6',
                 ]);
-                $tempName = explode('@', $request->email)[0];
-                $userData = ['name' => $tempName, 'email' => $request->email];
+
+                // Generate dummy email for telegram users if email is blank
+                $email = $request->email ?: "tg_{$request->telegram_id}@mcu.edu.kh";
+                $tempName = $request->email ? explode('@', $request->email)[0] : "tg_user_{$request->telegram_id}";
+                
+                $userData = ['name' => $tempName, 'email' => $email];
                 if ($request->filled('password')) {
                     $userData['password'] = Hash::make($request->password);
+                } elseif (!$userId) {
+                    // For new users through Telegram (who don't provide a password)
+                    // We generate a long random password as they will login via Telegram ID anyway
+                    $userData['password'] = Hash::make(Str::random(32));
                 }
 
 
@@ -325,6 +352,40 @@ private function validateApplicantData(Applicant $applicant): void
                 }
 
                 $userId = $user->id;
+
+                // --- Sync Telegram Info (If from Mini App) ---
+                if ($request->filled('telegram_id')) {
+                    // Make sure it's not already linked to another user
+                    $existing = \App\Models\UserInformation\TelegramUser::where('telegram_id', $request->telegram_id)
+                        ->where('user_id', '!=', $userId)->first();
+
+                    if ($existing) {
+                        abort(400, 'Telegram នេះបានភ្ជាប់ជាមួយគណនីផ្សេងរួចហើយ។ សូមប្រើ Telegram ផ្សេង។');
+                    }
+
+                    $telegramUserRecord = \App\Models\UserInformation\TelegramUser::where('user_id', $userId)->first();
+                    $isNewlyLinked = !$telegramUserRecord || $telegramUserRecord->telegram_id != $request->telegram_id;
+
+                    \App\Models\UserInformation\TelegramUser::updateOrCreate(
+                        ['user_id' => $userId],
+                        [
+                            'telegram_id' => $request->telegram_id,
+                            'username' => $request->telegram_username,
+                            'first_name' => $request->telegram_first_name,
+                            'last_name' => $request->telegram_last_name,
+                        ]
+                    );
+
+                    if ($isNewlyLinked) {
+                        $displayName = $user->email ?? $user->name;
+                        SendTelegramNotification::dispatch(
+                            TelegramFluent::make()
+                                ->chat($request->telegram_id)
+                                ->title("✅ ជោគជ័យ - ភ្ជាប់ Telegram")
+                                ->message("អ្នកបានភ្ជាប់គណនី (Email ឬ ឈ្មោះ): {$displayName} ជាមួយ Telegram ដោយជោគជ័យ។")
+                        );
+                    }
+                }
                 $applicant = Applicant::firstOrCreate(
                     ['user_id' => $userId],
                     [
@@ -347,17 +408,28 @@ private function validateApplicantData(Applicant $applicant): void
                 ];
 
                 // Update តែអ្វីដែល User បញ្ជូនមក
-                if ($request->filled('first_name')) $applicantData['first_name'] = $request->first_name;
-                if ($request->filled('last_name')) $applicantData['last_name'] = $request->last_name;
-                if ($request->filled('latin_first_name')) $applicantData['latin_first_name'] = $request->latin_first_name;
-                if ($request->filled('latin_last_name')) $applicantData['latin_last_name'] = $request->latin_last_name;
-                if ($request->filled('job')) $applicantData['job'] = $request->job;
-                if ($request->filled('phone')) $applicantData['phone'] = $request->phone;
-                if ($request->filled('gender')) $applicantData['gender'] = $request->gender;
-                if ($request->filled('dob')) $applicantData['dob'] = $request->dob;
-                if ($request->filled('curriculum_id')) $applicantData['major_pricing_id'] = $request->curriculum_id;
-                if ($request->filled('major_degree_level_id')) $applicantData['major_degree_level_id'] = $request->major_degree_level_id;
-                if ($request->filled('shift_id')) $applicantData['shift_id'] = $request->shift_id;
+                if ($request->filled('first_name'))
+                    $applicantData['first_name'] = $request->first_name;
+                if ($request->filled('last_name'))
+                    $applicantData['last_name'] = $request->last_name;
+                if ($request->filled('latin_first_name'))
+                    $applicantData['latin_first_name'] = $request->latin_first_name;
+                if ($request->filled('latin_last_name'))
+                    $applicantData['latin_last_name'] = $request->latin_last_name;
+                if ($request->filled('job'))
+                    $applicantData['job'] = $request->job;
+                if ($request->filled('phone'))
+                    $applicantData['phone'] = $request->phone;
+                if ($request->filled('gender'))
+                    $applicantData['gender'] = $request->gender;
+                if ($request->filled('dob'))
+                    $applicantData['dob'] = $request->dob;
+                if ($request->filled('curriculum_id'))
+                    $applicantData['major_pricing_id'] = $request->curriculum_id;
+                if ($request->filled('major_degree_level_id'))
+                    $applicantData['major_degree_level_id'] = $request->major_degree_level_id;
+                if ($request->filled('shift_id'))
+                    $applicantData['shift_id'] = $request->shift_id;
 
 
                 // Handle photo upload
@@ -388,25 +460,36 @@ private function validateApplicantData(Applicant $applicant): void
             if ($applicantId && $shouldSaveDetails) {
                 $detailData = [];
 
-                if ($request->filled('father_first_name')) $detailData['father_first_name'] = $request->father_first_name;
-                if ($request->filled('father_last_name')) $detailData['father_last_name'] = $request->father_last_name;
+                if ($request->filled('father_first_name'))
+                    $detailData['father_first_name'] = $request->father_first_name;
+                if ($request->filled('father_last_name'))
+                    $detailData['father_last_name'] = $request->father_last_name;
 
-                if ($request->filled('father_phone')) $detailData['father_phone'] = $request->father_phone;
-                if ($request->filled('father_job')) $detailData['father_job'] = $request->father_job;
+                if ($request->filled('father_phone'))
+                    $detailData['father_phone'] = $request->father_phone;
+                if ($request->filled('father_job'))
+                    $detailData['father_job'] = $request->father_job;
 
 
-                if ($request->filled('mother_first_name')) $detailData['mother_first_name'] = $request->mother_first_name;
-                if ($request->filled('mother_last_name')) $detailData['mother_last_name'] = $request->mother_last_name;
+                if ($request->filled('mother_first_name'))
+                    $detailData['mother_first_name'] = $request->mother_first_name;
+                if ($request->filled('mother_last_name'))
+                    $detailData['mother_last_name'] = $request->mother_last_name;
 
-                if ($request->filled('mother_phone')) $detailData['mother_phone'] = $request->mother_phone;
-                if ($request->filled('mother_job')) $detailData['mother_job'] = $request->mother_job;
+                if ($request->filled('mother_phone'))
+                    $detailData['mother_phone'] = $request->mother_phone;
+                if ($request->filled('mother_job'))
+                    $detailData['mother_job'] = $request->mother_job;
 
 
 
                 // Emergency Contact
-                if ($request->filled('high_school_name')) $detailData['high_school_name'] = $request->high_school_name;
-                if ($request->filled('high_school_year')) $detailData['high_school_year'] = $request->high_school_year;
-                if ($request->filled('diploma_grade')) $detailData['diploma_grade'] = $request->diploma_grade; // a b c d e f
+                if ($request->filled('high_school_name'))
+                    $detailData['high_school_name'] = $request->high_school_name;
+                if ($request->filled('high_school_year'))
+                    $detailData['high_school_year'] = $request->high_school_year;
+                if ($request->filled('diploma_grade'))
+                    $detailData['diploma_grade'] = $request->diploma_grade; // a b c d e f
 
 
                 // High School Diploma Image​ សញ្ញាបត្រ បាក់ឌុប
@@ -425,18 +508,28 @@ private function validateApplicantData(Applicant $applicant): void
 
 
                 //  Place of Birth
-                if ($request->filled('pob_province')) $detailData['pob_province'] = $request->pob_province; 
-                if ($request->filled('pob_district')) $detailData['pob_district'] = $request->pob_district;
-                if ($request->filled('pob_commune')) $detailData['pob_commune'] = $request->pob_commune;
-                if ($request->filled('pob_village')) $detailData['pob_village'] = $request->pob_village;
-                if ($request->filled('pob_address_detail')) $detailData['pob_address_detail'] = $request->pob_address_detail;
+                if ($request->filled('pob_province'))
+                    $detailData['pob_province'] = $request->pob_province;
+                if ($request->filled('pob_district'))
+                    $detailData['pob_district'] = $request->pob_district;
+                if ($request->filled('pob_commune'))
+                    $detailData['pob_commune'] = $request->pob_commune;
+                if ($request->filled('pob_village'))
+                    $detailData['pob_village'] = $request->pob_village;
+                if ($request->filled('pob_address_detail'))
+                    $detailData['pob_address_detail'] = $request->pob_address_detail;
 
                 //  Current address
-                if ($request->filled('current_province')) $detailData['current_province'] = $request->current_province;
-                if ($request->filled('current_district')) $detailData['current_district'] = $request->current_district;
-                if ($request->filled('current_commune')) $detailData['current_commune'] = $request->current_commune;
-                if ($request->filled('current_village')) $detailData['current_village'] = $request->current_village;
-                if ($request->filled('current_address_detail')) $detailData['current_address_detail']   = $request->current_address_detail;
+                if ($request->filled('current_province'))
+                    $detailData['current_province'] = $request->current_province;
+                if ($request->filled('current_district'))
+                    $detailData['current_district'] = $request->current_district;
+                if ($request->filled('current_commune'))
+                    $detailData['current_commune'] = $request->current_commune;
+                if ($request->filled('current_village'))
+                    $detailData['current_village'] = $request->current_village;
+                if ($request->filled('current_address_detail'))
+                    $detailData['current_address_detail'] = $request->current_address_detail;
 
 
 
@@ -448,9 +541,12 @@ private function validateApplicantData(Applicant $applicant): void
                 ];
 
 
-                if ($request->filled('curriculum_id')) $applicantData['major_pricing_id'] = $request->curriculum_id;
-                if ($request->filled('major_degree_level_id')) $applicantData['major_degree_level_id'] = $request->major_degree_level_id;
-                if ($request->filled('shift_id')) $applicantData['shift_id'] = $request->shift_id;
+                if ($request->filled('curriculum_id'))
+                    $applicantData['major_pricing_id'] = $request->curriculum_id;
+                if ($request->filled('major_degree_level_id'))
+                    $applicantData['major_degree_level_id'] = $request->major_degree_level_id;
+                if ($request->filled('shift_id'))
+                    $applicantData['shift_id'] = $request->shift_id;
                 $applicant = Applicant::updateOrCreate(['id' => $applicantId], $applicantData);
 
 
@@ -477,16 +573,16 @@ private function validateApplicantData(Applicant $applicant): void
                         )
                 );
 
-         SendNotification::dispatch(
-    NotificationService::toAdmins()
-        ->title("🎓 ចុះឈ្មោះសិស្សថ្មី")
-        ->subtitle("👤 {$applicant->first_name} {$applicant->last_name} បានចុះឈ្មោះ។")
-        ->icon("🟦")
-        ->tags(["student", "registration", "system"])
-        ->category("student_registration")
-        ->message("👤 {$applicant->first_name} {$applicant->last_name} បានចុះឈ្មោះ។")
-);
-                
+                SendNotification::dispatch(
+                    NotificationService::toAdmins()
+                        ->title("🎓 ចុះឈ្មោះសិស្សថ្មី")
+                        ->subtitle("👤 {$applicant->first_name} {$applicant->last_name} បានចុះឈ្មោះ។")
+                        ->icon("🟦")
+                        ->tags(["student", "registration", "system"])
+                        ->category("student_registration")
+                        ->message("👤 {$applicant->first_name} {$applicant->last_name} បានចុះឈ្មោះ។")
+                );
+
 
 
                 // 🔥 ONLY SEND NOTIFICATIONS WHEN STEP 2 IS COMPLETED
@@ -536,5 +632,24 @@ private function validateApplicantData(Applicant $applicant): void
                 'status' => $step === 2 ? 'pending' : 'draft'
             ]);
         });
+    }
+
+    public function telegramLogin(Request $request)
+    {
+        $telegramId = $request->input('telegram_id');
+        if (!$telegramId)
+            return response()->json(['success' => false]);
+
+        $telegramUser = \App\Models\UserInformation\TelegramUser::with('user')->where('telegram_id', $telegramId)->first();
+
+        if ($telegramUser && $telegramUser->user) {
+            if (!Auth::check() || Auth::id() !== $telegramUser->user_id) {
+                Auth::login($telegramUser->user, true); // true = remember
+                return response()->json(['success' => true]);
+            }
+            return response()->json(['success' => true]); // already logged in
+        }
+
+        return response()->json(['success' => false]);
     }
 }

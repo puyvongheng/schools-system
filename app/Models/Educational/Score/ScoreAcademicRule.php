@@ -5,8 +5,22 @@ namespace App\Models\Educational\Score;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
+use Spatie\Activitylog\Traits\LogsActivity;
+use Spatie\Activitylog\LogOptions;
+
 class ScoreAcademicRule extends Model
 {
+    use LogsActivity;
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly(['min_passing_score', 'max_absence_percent'])
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs()
+            ->useLogName('academic_rule')
+            ->setDescriptionForEvent(fn(string $eventName) => "Academic Rule was {$eventName}.");
+    }
     use HasFactory;
 
     protected $table = 'score_academic_rules';

@@ -1,10 +1,10 @@
 <template>
-    <AuthenticatedLayout header-title="ការគ្រប់គ្រងសេចក្ដីជូនដំណឹង">
+    <AuthenticatedLayout :header-title="t('announcement_management')">
 
 
                 <a-page-header
-        title=" សេចក្ដីជូនដំណឹង"
-        sub-title="ការគ្រប់គ្រងសេចក្ដីជូនដំណឹង"
+        :title="t('announcements')"
+        :sub-title="t('announcement_management')"
         style="padding: 0 0 24px 0;"
       >
         <template #extra>
@@ -24,15 +24,16 @@
                     </template>
                 </a-table-column>
 
-                <a-table-column title="រូបភាព" key="image" :width="100">
+                <a-table-column :title="t('image')" key="image" :width="100">
                     <template #default="{ record }">
                         <a-image :width="60" :height="45" class="rounded shadow-sm object-cover"
-                            :src="record.image ? `/storage/${record.image}` : '/images/placeholder.png'" />
+                            :src="record.image ? `/storage/${record.image}` : '/img/Load_failed.png'" />
+                            
                     </template>
                 </a-table-column>
 
 
-                <a-table-column title="ចំណងជើង" dataIndex="title" key="title" :sorter="true"
+                <a-table-column :title="t('title')" dataIndex="title" key="title" :sorter="true"
                 :width="300"
                     :sortOrder="filters?.sort_field === 'title' ? filters.sort_order : null">
                     <template #default="{ record }">
@@ -42,7 +43,7 @@
                 </a-table-column>
 
 
-                <a-table-column title="ប្រភេទ" dataIndex="type" key="type">
+                <a-table-column :title="t('type')" dataIndex="type" key="type">
                     <template #default="{ record }">
                         <a-tag :color="record.type === 'global' ? 'blue' : 'orange'" class="rounded-full px-3">
                             {{ record.type.toUpperCase() }}
@@ -50,7 +51,7 @@
                     </template>
                 </a-table-column>
 
-                <a-table-column title="ថ្ងៃចេញផ្សាយ" dataIndex="publish_date" key="publish_date">
+                <a-table-column :title="t('publish_date')" dataIndex="publish_date" key="publish_date">
                     <template #default="{ record }">
                         <span class="text-gray-600">
                         
@@ -59,7 +60,7 @@
                     </template>
                 </a-table-column>
 
-                <a-table-column title="សកម្មភាព" key="actions" align="right">
+                <a-table-column :title="t('actions')" key="actions" align="right">
                     <template #default="{ record }">
                         <a-space>
                             <BtnEdit @click="editAnnouncement(record)" />
@@ -69,43 +70,43 @@
                 </a-table-column>
             </a-table>
 
-        <a-modal :title="form.id ? 'កែប្រែសេចក្ដីជូនដំណឹង' : 'បន្ថែមសេចក្ដីជូនដំណឹង'" :visible="isModalVisible"
-            @ok="submitForm" @cancel="closeModal" :confirmLoading="form.processing" okText="រក្សាទុក"
-            cancelText="បោះបង់" :width="650">
+        <a-modal :title="form.id ? t('edit_announcement') : t('add_announcement')" :visible="isModalVisible"
+            @ok="submitForm" @cancel="closeModal" :confirmLoading="form.processing" :okText="t('save')"
+            :cancelText="t('cancel')" :width="650">
             <a-form layout="vertical" class="mt-4">
 
                 <a-row>
              
 
                     <a-col :lg="24">
-                <a-form-item label="ចំណងជើង" required :validate-status="form.errors.title ? 'error' : ''"
+                <a-form-item :label="t('title')" required :validate-status="form.errors.title ? 'error' : ''"
                     :help="form.errors.title">
-                    <a-input v-model:value="form.title" placeholder="បញ្ចូលចំណងជើង..." size="large" />
+                    <a-input v-model:value="form.title" :placeholder="t('ph_enter_title')" size="large" />
                 </a-form-item>
                 </a-col>
                                        <a-col :lg="24">
 
 
-                <a-form-item label="ខ្លឹមសារអត្ថបទ" required :validate-status="form.errors.content ? 'error' : ''"
+                <a-form-item :label="t('content')" required :validate-status="form.errors.content ? 'error' : ''"
                     :help="form.errors.content">
-                    <a-textarea v-model:value="form.content" :rows="6" placeholder="សរសេរខ្លឹមសារនៅទីនេះ..." />
+                    <a-textarea v-model:value="form.content" :rows="6" :placeholder="t('ph_body_content')" />
                 </a-form-item>
                                     </a-col>
 
                                     <a-col :lg="12">
 
 
-                    <a-form-item label="ប្រភេទព័ត៌មាន">
+                    <a-form-item :label="t('info_type')">
                         <a-select v-model:value="form.type" size="large">
-                            <a-select-option value="global">Global (ទូទៅ)</a-select-option>
-                            <a-select-option value="group">Group (តាមក្រុម)</a-select-option>
+                            <a-select-option value="global">{{ t('global_general') }}</a-select-option>
+                            <a-select-option value="group">{{ t('group_by_team') }}</a-select-option>
                         </a-select>
                     </a-form-item>
                     </a-col>
                                         <a-col :lg="12">
 
 
-                    <a-form-item label="ថ្ងៃចេញផ្សាយ">
+                    <a-form-item :label="t('publish_date')">
                         <a-date-picker v-model:value="form.publish_date" style="width:100%" size="large"
                             value-format="YYYY-MM-DD" />
                     </a-form-item>
@@ -115,7 +116,7 @@
 
                                            <a-col :lg="12">
 
-                <a-form-item label="រូបភាពតំណាង">
+                <a-form-item :label="t('featured_image')">
                     <div class="flex flex-col items-center justify-center">
                         <ImageUploader v-model="form.image" :preview="imagePreview" 
                             @optimized="(file) => (form.image = file)" />
@@ -135,9 +136,12 @@
     import { ref } from 'vue'
     import { router, useForm } from '@inertiajs/vue3'
     import { message, Modal } from 'ant-design-vue'
+    import { useI18n } from 'vue-i18n'
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
     import ImageUploader from '@/Pages/ImageUploader.vue'
     import dayjs from 'dayjs'
+
+    const { t } = useI18n()
 
     // Custom Components
     import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue'
@@ -206,7 +210,7 @@
             }, {
                 forceFormData: true,
                 onSuccess: () => {
-                    message.success('កែប្រែបានជោគជ័យ');
+                    message.success(t('msg_updated_successfully'));
                     closeModal();
                 },
                 onError: (err) => Object.assign(form.errors, err),
@@ -219,14 +223,14 @@
 
     const destroy = (id) => {
         Modal.confirm({
-            title: 'តើអ្នកច្បាស់ទេថានឹងលុបទិន្នន័យនេះ?',
-            content: 'រាល់ទិន្នន័យដែលលុបហើយមិនអាចយកមកវិញបានទេ។',
-            okText: 'យល់ព្រមលុប',
+            title: t('msg_confirm_delete'),
+            content: t('msg_delete_warning'),
+            okText: t('ok_delete'),
             okType: 'danger',
-            cancelText: 'បោះបង់',
+            cancelText: t('cancel'),
             onOk() {
                 router.delete(route('announcements.destroy', id), {
-                    onSuccess: () => message.success('លុបទិន្នន័យបានសម្រេច'),
+                    onSuccess: () => message.success(t('msg_deleted')),
                 })
             },
         })

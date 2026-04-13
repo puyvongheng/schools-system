@@ -16,11 +16,11 @@
                 <div class="lz-breadcrumb-inner">
                     <!-- Back button (desktop) -->
                     <button class="lz-back-btn" @click="goBack">
-                        <LeftOutlined />
-                        <span>Back</span>
+                         <LeftOutlined />
+                        <span>{{ t('back') }}</span>
                     </button>
                     <a-breadcrumb separator=">">
-                        <a-breadcrumb-item><a href="/shop">Shop</a></a-breadcrumb-item>
+                        <a-breadcrumb-item><a href="/shop">{{ t('shop') }}</a></a-breadcrumb-item>
                         <a-breadcrumb-item v-if="product.category">
                             <a :href="`/shop?category=${product.category?.id}`">{{ product.category?.name }}</a>
                         </a-breadcrumb-item>
@@ -72,11 +72,11 @@
                             <a-button type="text" size="small" @click="toggleWishlist">
                                 <HeartFilled v-if="wishlisted" style="color:#ff4d4f" />
                                 <HeartOutlined v-else :style="{ color: token.colorTextSecondary }" />
-                                <span :style="{ color: token.colorTextSecondary }">{{ wishlisted ? 'Wishlisted' : 'Wishlist' }}</span>
+                                <span :style="{ color: token.colorTextSecondary }">{{ wishlisted ? t('wishlisted_label') : t('wishlist_label') }}</span>
                             </a-button>
                             <a-button type="text" size="small">
                                 <ShareAltOutlined :style="{ color: token.colorTextSecondary }" />
-                                <span :style="{ color: token.colorTextSecondary }">Share</span>
+                                <span :style="{ color: token.colorTextSecondary }">{{ t('share_label') }}</span>
                             </a-button>
                         </div>
                     </div>
@@ -97,9 +97,9 @@
                         <a-flex align="center" gap="8" class="lz-rating-row">
                             <a-rate :value="4.6" allow-half disabled class="lz-stars" />
                             <span class="lz-rating-val">4.6</span>
-                            <span class="lz-rating-count">(1.2k reviews)</span>
+                            <span class="lz-rating-count">{{ t('reviews_count', { n: '1.2k' }) }}</span>
                             <a-divider type="vertical" />
-                            <span class="lz-sold">Sold: 2.5k</span>
+                            <span class="lz-sold">{{ t('sold_count', { n: '2.5k' }) }}</span>
                         </a-flex>
                     </div>
 
@@ -114,7 +114,7 @@
 
                         <!-- Promotions -->
                         <div class="lz-promotions">
-                            <span class="lz-promo-label" :style="{ color: token.colorTextSecondary }">Promotions</span>
+                            <span class="lz-promo-label" :style="{ color: token.colorTextSecondary }">{{ t('promotions') }}</span>
                             <div class="lz-promo-chips">
                                 <span class="lz-promo-chip">🎁 Spend $5, save $5</span>
                                 <span class="lz-promo-chip">🚀 Free shipping over $20</span>
@@ -126,20 +126,20 @@
 
                     <!-- Delivery -->
                     <div class="lz-meta-row">
-                        <span class="lz-meta-label" :style="{ color: token.colorTextSecondary }">Delivery</span>
+                        <span class="lz-meta-label" :style="{ color: token.colorTextSecondary }">{{ t('delivery') }}</span>
                         <div class="lz-meta-value">
                             <EnvironmentOutlined style="color:#ff4d4f" />
-                            <span :style="{ color: token.colorText }"> Delivered by Seller </span>
+                            <span :style="{ color: token.colorText }"> {{ t('delivered_by_seller') }} </span>
                             <RightOutlined :style="{ color: token.colorTextSecondary, fontSize: '11px' }" />
                         </div>
                     </div>
 
                     <!-- Return & Warranty -->
                     <div class="lz-meta-row mt-2">
-                        <span class="lz-meta-label" :style="{ color: token.colorTextSecondary }">Return &amp; Warranty</span>
+                        <span class="lz-meta-label" :style="{ color: token.colorTextSecondary }">{{ t('return_warranty') }}</span>
                         <div class="lz-meta-value">
                             <SafetyCertificateOutlined style="color:#52c41a" />
-                            <span :style="{ color: token.colorText }"> 100% Authentic · 30 Days Free Return </span>
+                            <span :style="{ color: token.colorText }"> {{ t('authentic_guaranteed') }} · {{ t('free_return_30') }} </span>
                             <RightOutlined :style="{ color: token.colorTextSecondary, fontSize: '11px' }" />
                         </div>
                     </div>
@@ -149,8 +149,8 @@
                     <!-- Variants -->
                     <div v-if="product.variants?.length" class="lz-variants-block">
                         <div class="lz-variants-label">
-                            <span :style="{ color: token.colorTextSecondary }">Options</span>
-                            <span class="lz-variant-selected" :style="{ color: token.colorText }">{{ selectedVariant?.name ?? 'Select an option' }}</span>
+                            <span :style="{ color: token.colorTextSecondary }">{{ t('options_label') }}</span>
+                            <span class="lz-variant-selected" :style="{ color: token.colorText }">{{ selectedVariant?.name ?? t('select_option') }}</span>
                         </div>
                         <div class="lz-variants-grid">
                             <div
@@ -168,7 +168,7 @@
 
                     <!-- Quantity -->
                     <div class="lz-qty-block">
-                        <span class="lz-meta-label" :style="{ color: token.colorTextSecondary }">Quantity</span>
+                        <span class="lz-meta-label" :style="{ color: token.colorTextSecondary }">{{ t('quantity') }}</span>
                         <div class="lz-qty-control">
                             <button class="lz-qty-btn" @click="qty = Math.max(1, qty - 1)">-</button>
                             <input class="lz-qty-input" v-model.number="qty" type="number" min="1" />
@@ -185,7 +185,7 @@
                                 size="large"
                                 class="lz-btn-buynow"
                                 @click="showVariantModal = true"
-                            >Buy Now</a-button>
+                            >{{ t('buy_now') }}</a-button>
                             <a-button
                                 type="primary"
                                 danger
@@ -193,7 +193,7 @@
                                 class="lz-btn-cart"
                                 @click="showVariantModal = true"
                             >
-                                <ShoppingCartOutlined /> Add to Cart
+                                <ShoppingCartOutlined /> {{ t('add_to_cart') }}
                             </a-button>
                             <a-button type="text" shape="circle" @click="toggleFavorite">
                                 <StarFilled v-if="favorited" style="color:#faad14;font-size:20px" />
@@ -214,7 +214,7 @@
 
                     <div v-if="product.variants?.length" class="lz-sticky-variants">
                         <div class="lz-variants-label mb-2">
-                            <span style="font-size:12px;" :style="{ color: token.colorTextSecondary }">Options</span>
+                            <span style="font-size:12px;" :style="{ color: token.colorTextSecondary }">{{ t('options_label') }}</span>
                         </div>
                         <div class="lz-sticky-variants-list">
                             <div
@@ -230,9 +230,9 @@
                     </div>
 
                     <a-flex gap="8" vertical class="mt-3">
-                        <a-button block size="large" class="lz-btn-buynow" @click="showVariantModal = true">Buy Now</a-button>
+                        <a-button block size="large" class="lz-btn-buynow" @click="showVariantModal = true">{{ t('buy_now') }}</a-button>
                         <a-button block type="primary" danger size="large" @click="showVariantModal = true">
-                            <ShoppingCartOutlined /> Add to Cart
+                            <ShoppingCartOutlined /> {{ t('add_to_cart') }}
                         </a-button>
                     </a-flex>
                 </div>
@@ -251,7 +251,7 @@
 
                 <!-- Sponsored Products (left, desktop) -->
                 <div class="lz-sponsored-col" v-if="products.length">
-                    <div class="lz-section-header" :style="{ color: token.colorTextHeading }">Sponsored Products</div>
+                    <div class="lz-section-header" :style="{ color: token.colorTextHeading }">{{ t('sponsored_products') }}</div>
                     <div class="lz-sponsored-grid">
                         <div v-for="p in products.slice(0, 4)" :key="p.id" class="lz-sponsored-card"
                             :style="{ background: isDarkMode ? 'rgba(30,41,59,0.6)' : '#fff', border: `1px solid ${token.colorBorderSecondary}` }">
@@ -278,23 +278,23 @@
                     <div class="lz-tabs-card" :style="{ background: isDarkMode ? 'rgba(30,41,59,0.6)' : '#fff', border: `1px solid ${token.colorBorderSecondary}` }">
                         <a-tabs default-active-key="reviews" size="large"
                             :tabBarStyle="{ fontWeight: '600', padding: '0 24px', marginBottom: 0 }">
-                            <a-tab-pane key="reviews" tab="⭐ Reviews">
+                            <a-tab-pane key="reviews" :tab="'⭐ ' + t('reviews_tab')">
                                 <div class="lz-tab-body">
                                     <comment :productId="product.id" :currentUserId="authUserId" />
                                 </div>
                             </a-tab-pane>
-                            <a-tab-pane key="details" tab="📋 Product Details">
+                            <a-tab-pane key="details" :tab="'📋 ' + t('product_details_tab')">
                                 <div class="lz-tab-body">
                                     <ProductDetailInfo :product="product" />
                                 </div>
                             </a-tab-pane>
-                            <a-tab-pane key="recommend" tab="🔍 Recommendations">
+                            <a-tab-pane key="recommend" :tab="'🔍 ' + t('recommendations_tab')">
                                 <div class="lz-tab-body">
                                     <ProductGrid :products="products" />
                                     <div v-if="hasMore" class="text-center mt-5 pb-4">
                                         <a-button :loading="loading" @click="fetchProducts" shape="round"
                                             :style="{ color: token.colorPrimary, borderColor: token.colorPrimary }">
-                                            Load More
+                                            {{ t('load_more') }}
                                         </a-button>
                                     </div>
                                 </div>
@@ -310,17 +310,17 @@
                 <div class="lz-mobile-icons">
                     <div class="lz-icon-btn" @click="goToShop">
                         <ShopOutlined style="font-size:20px" />
-                        <span>Shop</span>
+                        <span>{{ t('shop') }}</span>
                     </div>
                     <div class="lz-icon-btn" @click="openChat">
                         <MessageOutlined style="font-size:20px" />
-                        <span>Chat</span>
+                        <span>{{ t('chat_label') }}</span>
                     </div>
                 </div>
                 <a-flex gap="8" class="lz-mobile-cta">
-                    <a-button class="lz-btn-buynow flex-1" style="height:44px" @click="showVariantModal = true">Buy Now</a-button>
+                    <a-button class="lz-btn-buynow flex-1" style="height:44px" @click="showVariantModal = true">{{ t('buy_now') }}</a-button>
                     <a-button type="primary" danger class="flex-1" style="height:44px;border-radius:6px;font-weight:700" @click="showVariantModal = true">
-                        Add to Cart
+                        {{ t('add_to_cart') }}
                     </a-button>
                 </a-flex>
             </div>
@@ -342,6 +342,7 @@
 
 <script setup>
 import { useHead } from '@vueuse/head'
+import { useI18n } from 'vue-i18n'
     import Layout from '@/Pages/Ecommerce/layout/Index.vue'
 
 import ProductGallery from '@/Pages/Ecommerce/Product/components/ProductGallery.vue'
@@ -368,6 +369,7 @@ import { isDarkMode } from '@/theme/store/theme'
 
 const { useToken } = theme
 const { token } = useToken()
+const { t } = useI18n()
 const isMobile = ref(window.innerWidth < 768)
 const thumbsTrack = ref(null)
 
@@ -426,8 +428,8 @@ const toggleWishlist = async () => {
         const url = wishlisted.value ? '/wishlist/remove' : '/wishlist/add'
         await axios.post(url, { product_id: product.value.id })
         wishlisted.value = !wishlisted.value
-        message.success(wishlisted.value ? 'Added to wishlist!' : 'Removed from wishlist')
-    } catch { message.error('Please login to use wishlist') }
+        message.success(wishlisted.value ? t('msg_added_to_wishlist') : t('msg_removed_from_wishlist'))
+    } catch { message.error(t('msg_login_wishlist')) }
 }
 
 const toggleFavorite = async () => {
@@ -435,12 +437,12 @@ const toggleFavorite = async () => {
         const url = favorited.value ? '/favorite/remove' : '/favorite/add'
         await axios.post(url, { product_id: product.value.id })
         favorited.value = !favorited.value
-    } catch { message.error('Please login') }
+    } catch { message.error(t('msg_login_required')) }
 }
 
 const goBack = () => window.history.back()
 const goToShop = () => window.location.href = `/shop/${product.value.shop?.slug}`
-const openChat = () => message.info('Chat feature coming soon!')
+const openChat = () => message.info(t('msg_chat_soon'))
 const showDrawer = () => {}
 const handleAddToCart = () => {}
 

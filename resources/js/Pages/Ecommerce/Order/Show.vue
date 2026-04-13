@@ -15,7 +15,9 @@ import {
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
 import axios from "axios";
 import { message } from 'ant-design-vue';
+import { useI18n } from 'vue-i18n';
 
+const { t } = useI18n();
 const { Title, Text } = Typography;
 
 const props = defineProps({
@@ -41,10 +43,10 @@ const confirmOrderStatusChange = () => {
     loading.value = true;
     axios.post(`/admin/orders/${props.order.id}/status`, { status_id: newOrderStatus.value })
         .then(() => {
-            message.success("Order status updated.");
+            message.success(t('msg_order_status_updated'));
             setTimeout(() => location.reload(), 400);
         })
-        .catch(() => message.error("Failed to update status."))
+        .catch(() => message.error(t('msg_failed_update_status')))
         .finally(() => loading.value = false);
 };
 
@@ -53,21 +55,21 @@ const printInvoice = () => {
 };
 
 const contactCustomer = () => {
-    message.info(`Calling customer: ${props.order.shippingAddress?.phone}`);
+    message.info(t('msg_calling_customer', { phone: props.order.shippingAddress?.phone }));
 };
 
 const acceptOrder = () => {
     // Placeholder logic
-    message.success("Order accepted successfully");
+    message.success(t('msg_order_accepted'));
 };
 
 const cancelOrder = () => {
     axios.post(`/orders/${props.order.id}/cancel`)
         .then(() => {
-            message.success("Order cancelled successfully.");
+            message.success(t('msg_order_cancelled'));
             setTimeout(() => location.reload(), 500);
         })
-        .catch(() => message.error("Failed to cancel order."));
+        .catch(() => message.error(t('msg_failed_cancel_order')));
 };
 
 // --- Helpers ---
@@ -79,27 +81,27 @@ const getImageUrl = (path) => {
 
 // --- Table Columns ---
 const itemColumns = [
-    { title: "Product Info", dataIndex: "product", key: "product" },
-    { title: "Price", dataIndex: "price", key: "price", align: 'right' },
-    { title: "Qty", dataIndex: "qty", key: "qty", align: 'center' },
-    { title: "Total", dataIndex: "total", key: "total", align: 'right' },
+    { title: t('product_info_label'), dataIndex: "product", key: "product" },
+    { title: t('price_label'), dataIndex: "price", key: "price", align: 'right' },
+    { title: t('qty_label'), dataIndex: "qty", key: "qty", align: 'center' },
+    { title: t('total_label'), dataIndex: "total", key: "total", align: 'right' },
 ];
 </script>
 
 <template>
-    <AuthenticatedLayout :headerTitle="`Order #${order.id}`">
+    <AuthenticatedLayout :headerTitle="`${t('order_id_label')} ${order.id}`">
         
         <!-- PAGE HEADER -->
         <div class="page-header">
             <div class="header-left">
                 <Title :level="2" style="margin-bottom: 0;">
-                    Order #{{ order.id }}
+                    {{ t('order_id_label') }} {{ order.id }}
                 </Title>
                 <div class="status-wrapper">
-                    <Text type="secondary">Placed on {{ new Date(order.created_at).toLocaleDateString() }}</Text>
+                    <Text type="secondary">{{ t('placed_on', { date: new Date(order.created_at).toLocaleDateString() }) }}</Text>
                     <Divider type="vertical" />
                     <Tag :color="order.order_status?.color || 'blue'">
-                        {{ order.order_status?.label || 'Processing' }}
+                        {{ order.order_status?.label || t('processing_label') }}
                     </Tag>
                 </div>
             </div>
@@ -107,11 +109,11 @@ const itemColumns = [
             <Space class="header-actions">
                 <Button @click="contactCustomer">
                     <template #icon><PhoneOutlined /></template>
-                    Contact
+                    {{ t('contact_customer') }}
                 </Button>
                 <Button type="primary" ghost @click="printInvoice">
                     <template #icon><PrinterOutlined /></template>
-                    Invoice
+                    {{ t('invoice_label') }}
                 </Button>
             </Space>
         </div>
@@ -126,7 +128,7 @@ const itemColumns = [
                     <template #title>
                         <Space>
                             <ShoppingCartOutlined class="icon-primary"/> 
-                            <span>Order Items</span>
+                            <span>{{ t('order_items') }}</span>
                         </Space>
                     </template>
                     
@@ -182,7 +184,7 @@ const itemColumns = [
                             <template #title>
                                 <Space>
                                     <UserOutlined class="icon-primary"/> 
-                                    <span>Customer Details</span>
+                                    <span>{{ t('customer_details_label') }}</span>
                                 </Space>
                             </template>
                             
@@ -190,17 +192,17 @@ const itemColumns = [
                                 <Avatar :size="64" style="background-color: #87d068; margin-bottom: 15px;">
                                     {{ order.user?.name?.charAt(0).toUpperCase() }}
                                 </Avatar>
-                                <Title :level="4" style="margin-bottom: 0">{{ order.user?.name ?? 'Guest' }}</Title>
-                                <Text type="secondary">{{ order.user?.email ?? 'No email provided' }}</Text>
+                                <Title :level="4" style="margin-bottom: 0">{{ order.user?.name ?? t('unknown') }}</Title>
+                                <Text type="secondary">{{ order.user?.email ?? t('no_email_provided') }}</Text>
                             </div>
 
                             <Divider style="margin: 15px 0;" />
 
                             <Descriptions :column="1" size="small">
-                                <Descriptions.Item label="Phone">
+                                <Descriptions.Item :label="t('phone_label')">
                                     {{ order.shippingAddress?.phone ?? '-' }}
                                 </Descriptions.Item>
-                                <Descriptions.Item label="Customer ID">
+                                <Descriptions.Item :label="t('customer_id_label')">
                                     #{{ order.user_id }}
                                 </Descriptions.Item>
                             </Descriptions>
@@ -213,7 +215,7 @@ const itemColumns = [
                             <template #title>
                                 <Space>
                                     <EnvironmentOutlined class="icon-primary"/> 
-                                    <span>Shipping Address</span>
+                                    <span>{{ t('shipping_address_label') }}</span>
                                 </Space>
                             </template>
                             
@@ -230,7 +232,7 @@ const itemColumns = [
                                 </Text>
                             </div>
                             <div v-else class="empty-state">
-                                <Text type="secondary" italic>No shipping address available.</Text>
+                                <Text type="secondary" italic>{{ t('no_shipping_address') }}</Text>
                             </div>
                         </Card>
                     </Col>
@@ -243,14 +245,14 @@ const itemColumns = [
                             <template #title>
                                 <Space>
                                     <CreditCardOutlined class="icon-primary"/> 
-                                    <span>Payment Info</span>
+                                    <span>{{ t('payment_info_label') }}</span>
                                 </Space>
                             </template>
                             <Descriptions :column="1" bordered size="small">
-                                <Descriptions.Item label="Method">
-                                    {{ order.payment?.payment_method?.name ?? 'Cash on Delivery' }}
+                                <Descriptions.Item :label="t('method_label')">
+                                    {{ order.payment?.payment_method?.name ?? t('cod_label') }}
                                 </Descriptions.Item>
-                                <Descriptions.Item label="Status">
+                                <Descriptions.Item :label="t('status_label')">
                                     <Tag :color="order.payment?.status === 'paid' ? 'success' : 'error'">
                                         {{ order.payment?.status?.toUpperCase() ?? 'PENDING' }}
                                     </Tag>
@@ -263,21 +265,21 @@ const itemColumns = [
                             <template #title>
                                 <Space>
                                     <CarOutlined class="icon-primary"/> 
-                                    <span>Shipping Method</span>
+                                    <span>{{ t('shipping_method_label') }}</span>
                                 </Space>
                             </template>
                             <div v-if="order.shipments?.[0]">
                                 <Descriptions :column="1" bordered size="small">
-                                    <Descriptions.Item label="Provider">
-                                        {{ order.shipments[0]?.shipping_method?.name ?? 'Standard' }}
+                                    <Descriptions.Item :label="t('provider_label')">
+                                        {{ order.shipments[0]?.shipping_method?.name ?? t('standard') }}
                                     </Descriptions.Item>
-                                    <Descriptions.Item label="Tracking">
+                                    <Descriptions.Item :label="t('tracking_label')">
                                         <Text copyable>{{ order.shipments[0]?.tracking_number ?? 'N/A' }}</Text>
                                     </Descriptions.Item>
                                 </Descriptions>
                             </div>
                             <div v-else class="empty-state">
-                                <Text type="secondary">No shipment details.</Text>
+                                <Text type="secondary">{{ t('no_shipment_details') }}</Text>
                             </div>
                         </Card>
                     </Col>
@@ -292,11 +294,11 @@ const itemColumns = [
                     <!-- 1. ACTIONS CARD -->
                     <Card class="modern-card action-card" :bordered="false">
                         <template #title>
-                            <Space><SafetyCertificateOutlined /> Management</Space>
+                            <Space><SafetyCertificateOutlined /> {{ t('management_label') }}</Space>
                         </template>
                         
                         <div class="control-group">
-                            <Text strong class="label">Update Status</Text>
+                            <Text strong class="label">{{ t('update_status_label') }}</Text>
                             <div class="input-group">
                                 <Select 
                                     v-model:value="newOrderStatus" 
@@ -307,7 +309,7 @@ const itemColumns = [
                                     </Select.Option>
                                 </Select>
                                 <Button type="primary" :loading="loading" @click="confirmOrderStatusChange" style="margin-top: 8px;" block>
-                                    Update Status
+                                    {{ t('update_status_label') }}
                                 </Button>
                             </div>
                         </div>
@@ -315,15 +317,15 @@ const itemColumns = [
                         <Divider />
 
                         <Space direction="vertical" style="width: 100%">
-                            <Popconfirm title="Accept this order?" @confirm="acceptOrder">
+                            <Popconfirm :title="t('confirm_accept_order')" @confirm="acceptOrder">
                                 <Button block type="dashed" class="btn-success">
-                                    <CheckCircleOutlined /> Accept Order
+                                    <CheckCircleOutlined /> {{ t('accept_order_label') }}
                                 </Button>
                             </Popconfirm>
 
-                            <Popconfirm title="Cancel this order?" ok-type="danger" @confirm="cancelOrder">
+                            <Popconfirm :title="t('confirm_cancel_order')" ok-type="danger" @confirm="cancelOrder">
                                 <Button block danger>
-                                    <CloseCircleOutlined /> Cancel Order
+                                    <CloseCircleOutlined /> {{ t('cancel_order_label') }}
                                 </Button>
                             </Popconfirm>
                         </Space>
@@ -331,25 +333,25 @@ const itemColumns = [
 
                     <!-- 2. TOTAL SUMMARY -->
                     <Card class="modern-card summary-card" :bordered="false">
-                        <Title :level="4" style="margin-bottom: 20px;">Order Summary</Title>
+                        <Title :level="4" style="margin-bottom: 20px;">{{ t('order_summary_label') }}</Title>
                         
                         <div class="summary-row">
-                            <Text>Subtotal</Text>
+                            <Text>{{ t('subtotal_label') }}</Text>
                             <Text>${{ order.total }}</Text>
                         </div>
                         <div class="summary-row">
-                            <Text>Shipping</Text>
+                            <Text>{{ t('shipping') }}</Text>
                             <Text>${{ order.shipments?.[0]?.shipping_method?.price ?? '0.00' }}</Text>
                         </div>
                         <div class="summary-row">
-                            <Text>Tax</Text>
+                            <Text>{{ t('tax_label') }}</Text>
                             <Text>$0.00</Text>
                         </div>
                         
                         <Divider style="margin: 12px 0;" />
                         
                         <div class="total-row">
-                            <Text strong style="font-size: 16px;">Total</Text>
+                            <Text strong style="font-size: 16px;">{{ t('total_label') }}</Text>
                             <Text strong style="font-size: 20px; color: #52c41a;">
                                 ${{ order.total }}
                             </Text>
@@ -359,7 +361,7 @@ const itemColumns = [
                     <!-- 3. TIMELINE -->
                     <Card v-if="order.shipments?.[0]?.logs?.length" class="modern-card" :bordered="false">
                         <template #title>
-                            <Space><HistoryOutlined /> Timeline</Space>
+                            <Space><HistoryOutlined /> {{ t('timeline_label') }}</Space>
                         </template>
                         <Timeline>
                             <Timeline.Item 

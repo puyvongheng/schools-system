@@ -1,255 +1,25 @@
-<template>
-    <AuthenticatedLayout :header-title="$t('វត្តមានសិស្ស (Student Attendance)')">
-  
-            <div class="attendance-container">
-                <!-- TOP HEADER -->
-          
-
-                      <a-page-header
-        title="គ្រប់គ្រងវត្តមានសិស្ស"
-        sub-title="តាមដាន និងកត់ត្រាវត្តមានប្រចាំមុខវិជ្ជា"
-      >
-        <template #extra>
-            <a-space>
-                <a-date-picker v-model:value="form.month" picker="month" format="YYYY-MM" value-format="YYYY-MM" class="modern-datepicker" @change="reload" />
-                <a-space v-if="students.length > 0">
-                    <PdfExporter :pdfUrl="exportPdfUrl">
-                        <template #button-label><span>PDF</span></template>
-                    </PdfExporter>
-                    <PdfExporter :pdfUrl="exportXlsUrl" :show-drawer="false">
-                        <template #button-label><span>Excel</span></template>
-                    </PdfExporter>
-                    <PdfExporter :pdfUrl="exportCsvUrl" :show-drawer="false">
-                        <template #button-label><span>CSV</span></template>
-                    </PdfExporter>
-                </a-space>
-            </a-space>
-        </template>
-      </a-page-header>
-
-
-
-
-                <!-- FILTERS -->
-                <div class="filter-card" :style="{ background: token.colorBgContainer, borderColor: token.colorBorderSecondary }">
-                    <a-form layout="vertical">
-                        <a-row :gutter="16">
-                            <a-col :xs="24" :sm="12" :md="6">
-                                <a-form-item label="ឆ្នាំសិក្សា">
-                                    <a-select v-model:value="filters.academic_year_id" @change="handleYearChange" placeholder="ជ្រើសរើសឆ្នាំសិក្សា" block>
-                                        <a-select-option v-for="y in academicYears" :key="y.id" :value="y.id">{{ y.name }}</a-select-option>
-                                    </a-select>
-                                </a-form-item>
-                            </a-col>
-                            <a-col :xs="24" :sm="12" :md="6">
-                                <a-form-item label="ឆមាស">
-                                    <a-select v-model:value="filters.semester_id" @change="reload" placeholder="ជ្រើសរើសឆមាស" block>
-                                        <a-select-option v-for="s in semesters" :key="s.id" :value="s.id">{{ s.name }}</a-select-option>
-                                    </a-select>
-                                </a-form-item>
-                            </a-col>
-                            <a-col :xs="24" :sm="12" :md="6">
-                                <a-form-item label="ជំនាញ">
-                                    <a-select v-model:value="filters.major_degree_level_id" @change="handleMajorChange" placeholder="ជ្រើសរើសជំនាញ" block>
-                                        <a-select-option v-for="m in majors" :key="m.id" :value="m.id">{{ m.name }}</a-select-option>
-                                    </a-select>
-                                </a-form-item>
-                            </a-col>
-                            <a-col :xs="24" :sm="12" :md="6">
-                                <a-form-item label="វេនសិក្សា">
-                                    <a-select v-model:value="filters.shift_id" @change="reload" placeholder="គ្រប់វេន" allow-clear block>
-                                        <a-select-option v-for="s in shifts" :key="s.id" :value="s.id">{{ s.name_kh || s.name }}</a-select-option>
-                                    </a-select>
-                                </a-form-item>
-                            </a-col>
-                        </a-row>
-                        <a-row :gutter="16">
-                            <a-col :xs="24" :sm="24" :md="12">
-                                <a-form-item label="មុខវិជ្ជា">
-                                    <a-select v-model:value="filters.subject_id" @change="reload" placeholder="ជ្រើសរើសមុខវិជ្ជា" block>
-                                        <a-select-option v-for="s in subjects" :key="s.id" :value="s.id">{{ s.name }}</a-select-option>
-                                    </a-select>
-                                </a-form-item>
-                            </a-col>
-                        </a-row>
-                    </a-form>
-                </div>
-
-
-
-
-
-                
-                     <div class="mb-3 d-flex justify-content-between align-items-center">
-                            <div>
-                                <span style="font-family: 'Moul', sans-serif; color: #1890ff;">ឆ្នាំសិក្សា: </span>
-                                 <span class="fw-bold">
-                                     {{
-                                            academicYears?.find(
-                                            y => String(y.id) === String(filters.academic_year_id)
-                                            )?.name || '............'
-                                        }}
-                                    
-                                </span>
-                                <a-divider type="vertical" />
-
-
-                            <span style="font-family: 'Moul', sans-serif; color: #1890ff;">ឆមាស: </span>
-                                <span class="fw-bold">
-                                     {{
-                                            semesters?.find(
-                                            y => String(y.id) === String(filters.semester_id)
-                                            )?.name || '............'
-                                        }}
-                                    
-                                </span>
-                                <a-divider type="vertical" />
-
-
-                                <span style="font-family: 'Moul', sans-serif; color: #1890ff;">ជំនាញ: </span>
-                                <span class="fw-bold">
-                                     {{
-                                            majors?.find(
-                                            y => String(y.id) === String(filters.major_degree_level_id)
-                                            )?.name || '............'
-                                        }}
-                                    
-                                </span>
-                                <a-divider type="vertical" />
-
-                                <span style="font-family: 'Moul', sans-serif; color: #1890ff;">វេនសិក្សា: </span>
-                                <span class="fw-bold">
-                                     {{
-                                            shifts?.find(
-                                            y => String(y.id) === String(filters.shift_id)
-                                            )?.name || '............'
-                                        }}
-                                    
-                                </span>
-                                <a-divider type="vertical" />
-
-                                <span style="font-family: 'Moul', sans-serif; color: #1890ff;">មុខវិជ្ជា: </span>
-                                <span class="fw-bold">
-                                     {{
-                                            subjects?.find(
-                                            y => String(y.id) === String(filters.subject_id)
-                                            )?.name || '............'
-                                        }}
-                                    
-                                </span>
-                                <a-divider type="vertical" />
-
-
-
-                                
-
-                                
-
-
-                          
-
-                            </div>
-                            
-                        </div>
-
-
-
-
-
-                <!-- ATTENDANCE LIST -->
-                <div v-if="students.length > 0" class="list-card" :style="{ background: token.colorBgContainer, borderColor: token.colorBorderSecondary }">
-                    <div class="list-header" :style="{ borderBottomColor: token.colorBorderSecondary }">
-                        <span class="count-badge" :style="{ background: token.colorInfoBg, color: token.colorInfoText }">{{ students.length }} នាក់</span>
-                        <div class="bulk-actions flex items-center gap-2">
-                            <span v-if="isSaving" class="text-green-600 font-medium">
-                                <a-spin size="small" /> កំពុងរក្សាទុក...
-                            </span>
-                        </div>
-                    </div>
-
-                    <a-table :dataSource="attendanceData" :columns="columns" :pagination="false" class="modern-table" :scroll="{ x: 'max-content' }" size="small" bordered>
-                        <template #bodyCell="{ column, record }">
-                            <template v-if="column.key === 'student'">
-                                <div class="student-info" style="min-width: 250px;">
-                                    <a-avatar :src="record.avatar" size="default" :style="{ background: token.colorFillSecondary }">{{ record.full_name_kh.charAt(0) }}</a-avatar>
-                                    <div class="name-wrap" style="margin-left: 8px;">
-                                        <b class="kh-name" :style="{ color: token.colorTextHeading }">{{ record.full_name_kh }}</b>
-                                        <div class="code" style="font-size: 0.8em;" :style="{ color: token.colorTextDescription }">{{ record.code }}</div>
-                                    </div>
-                                </div>
-                            </template>
-                            
-                            <!-- Total Column -->
-                            <template v-else-if="column.key === 'total'">
-                                <div class="flex flex-col gap-1 text-xs">
-                                    <a-tag color="success" style="margin: 2px 0;">
-                                        វត្តមាន: {{ countStatus(record, 'present') }}
-                                    </a-tag>
-                                    <a-tag color="error" style="margin: 2px 0;">
-                                        អវត្តមាន: {{ countStatus(record, 'absent') }}
-                                    </a-tag>
-                                    <a-tag color="warning" style="margin: 2px 0;">
-                                        យឺត: {{ countStatus(record, 'late') }}
-                                    </a-tag>
-                                    <a-tag color="processing" style="margin: 2px 0;">
-                                        ច្បាប់: {{ countStatus(record, 'excused') }}
-                                    </a-tag>
-                                </div>
-                            </template>
-
-                            <!-- Date Columns -->
-                            <template v-else>
-                                <a-popover trigger="click" placement="bottom">
-                                    <template #content>
-                                        <a-button size="small" type="text" @click="setDayStatus(record, column.key, 'present')">វត្តមាន (P)</a-button><br>
-                                        <a-button size="small" type="text" danger @click="setDayStatus(record, column.key, 'absent')">អវត្តមាន (A)</a-button><br>
-                                        <a-button size="small" type="text" style="color:#faad14" @click="setDayStatus(record, column.key, 'late')">យឺត (L)</a-button><br>
-                                        <a-button size="small" type="text" style="color:#1890ff" @click="setDayStatus(record, column.key, 'excused')">ច្បាប់ (E)</a-button><br>
-                                        <a-divider style="margin: 4px 0" />
-                                        <a-button size="small" type="text" @click="setDayStatus(record, column.key, 'none')">មិនកំណត់</a-button>
-                                    </template>
-                                    <div class="cursor-pointer text-center font-bold p-1 rounded" :class="getStatusClass(record.days[column.key])" style="min-width: 30px;">
-                                        {{ getStatusChar(record.days[column.key]) }}
-                                    </div>
-                                </a-popover>
-                            </template>
-                        </template>
-                    </a-table>
-                </div>
-
-                <div v-else class="empty-state">
-                    <a-empty>
-                        <template #description>
-                            <span v-if="!filters.academic_year_id || !filters.major_degree_level_id">
-                                សូមជ្រើសរើស <strong>ឆ្នាំសិក្សា</strong> និង <strong>ជំនាញ</strong> ដើម្បីមើលបញ្ជីឈ្មោះសិស្ស
-                            </span>
-                            <span v-else>
-                                រកមិនឃើញសិស្សសម្រាប់លក្ខខណ្ឌដែលបានជ្រើស
-                            </span>
-                        </template>
-                    </a-empty>
-                </div>
-            </div>
-    </AuthenticatedLayout>
-</template>
-
 <script setup>
-import { ref, reactive, watch, onMounted, computed } from 'vue'
+import { ref, reactive, computed, watch, h } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { router } from '@inertiajs/vue3'
-import { message } from 'ant-design-vue'
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
-import { SaveOutlined, CalendarOutlined } from '@ant-design/icons-vue'
+import { message, theme } from 'ant-design-vue'
 import dayjs from 'dayjs'
-import { theme } from 'ant-design-vue'
-import { isDarkMode } from '@/theme/store/theme'
+import {
+    SearchOutlined,
+    SaveOutlined,
+    FileTextOutlined
+} from '@ant-design/icons-vue'
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import PdfExporter from '@/Pages/components/PdfExporter.vue'
 
+const { t } = useI18n()
 const { useToken } = theme
 const { token } = useToken()
 
 const props = defineProps({
     students: Array,
     academicYears: Array,
+    generations: Array,
     semesters: Array,
     majors: Array,
     subjects: Array,
@@ -257,206 +27,401 @@ const props = defineProps({
     filters: Object
 })
 
-const getCleanQueryString = () => {
-    const params = new URLSearchParams()
-    if (filters.academic_year_id) params.append('academic_year_id', filters.academic_year_id)
-    if (filters.semester_id)      params.append('semester_id',      filters.semester_id)
-    if (filters.major_degree_level_id) params.append('major_degree_level_id', filters.major_degree_level_id)
-    if (filters.subject_id)       params.append('subject_id',       filters.subject_id)
-    if (filters.shift_id)         params.append('shift_id',         filters.shift_id)
-    if (filters.year_level)       params.append('year_level',       filters.year_level)
-    if (form.month)               params.append('month',            form.month)
-    return params.toString()
-}
-
-const exportPdfUrl = computed(() => `/educational/attendance/export/pdf?${getCleanQueryString()}`)
-const exportXlsUrl = computed(() => `/educational/attendance/export/excle?${getCleanQueryString()}`)
-const exportCsvUrl = computed(() => `/educational/attendance/export/csv?${getCleanQueryString()}`)
-
-const activeTab = ref('list')
-const attendanceData = ref([])
+const localAttendance = ref([])
+const isLoading = ref(false)
 const isSaving = ref(false)
 
 const filters = reactive({
-    academic_year_id: props.filters.academic_year_id ? Number(props.filters.academic_year_id) : null,
-    semester_id:      props.filters.semester_id      ? Number(props.filters.semester_id)      : null,
+    academic_year_id: props.filters.academic_year_id ? Number(props.filters.academic_year_id) : props.academicYears[0]?.id,
+    semester_id: props.filters.semester_id ? Number(props.filters.semester_id) : null,
     major_degree_level_id: props.filters.major_degree_level_id ? Number(props.filters.major_degree_level_id) : null,
-    subject_id:       props.filters.subject_id       ? Number(props.filters.subject_id)       : null,
-    shift_id:         props.filters.shift_id         ? Number(props.filters.shift_id)         : null,
-    year_level:       props.filters.year_level       ? Number(props.filters.year_level)       : null,
-})
-const form = reactive({
-    month: props.filters.month || dayjs().format('YYYY-MM')
-})
-
-onMounted(() => {
-    initAttendanceData()
+    generation_id: props.filters.generation_id ? Number(props.filters.generation_id) : null,
+    subject_id: props.filters.subject_id ? Number(props.filters.subject_id) : null,
+    shift_id: props.filters.shift_id ? Number(props.filters.shift_id) : null,
+    year_level: props.filters.year_level !== undefined ? String(props.filters.year_level) : '',
+    month: props.filters.month || dayjs().format('YYYY-MM'),
+    search: props.filters.search ?? '',
+    session: props.filters.session ? Number(props.filters.session) : 1,
 })
 
-const initAttendanceData = () => {
-    attendanceData.value = props.students.map(s => {
-        const enrollment = s.enrollments && s.enrollments.length > 0 ? s.enrollments[0] : null
-        
-        const daysObj = {}
-        if (s.attendances && s.attendances.length > 0) {
-            s.attendances.forEach(att => {
-                const fDate = dayjs(att.attendance_date).format('YYYY-MM-DD');
-                daysObj[fDate] = att.status;
-            });
-        }
+const maxSessions = 4; // This can be moved to a prop or config later
 
+const initLocalData = () => {
+    localAttendance.value = props.students.map(s => {
+        const enrollment = s.enrollments?.[0] || null
+        const days = {}
+        s.attendances?.forEach(att => {
+            const dateStr = dayjs(att.attendance_date).format('YYYY-MM-DD')
+            if (!days[dateStr]) days[dateStr] = {}
+            days[dateStr][att.session || 1] = {
+                status: att.status,
+                remarks: att.remarks
+            }
+        })
         return {
-            student_id:            s.id,                            // display only
-            student_enrollment_id: enrollment?.id ?? null,          // sent to backend
-            code:             s.code,
-            full_name_kh:     s.user_information?.full_name_kh ?? '—',
-            avatar:           s.user_information?.avatar ? `/storage/${s.user_information.avatar}` : null,
-            days:             daysObj
+            student_id: s.id,
+            student_enrollment_id: enrollment?.id,
+            code: s.code,
+            khmer_name: s.user_information?.full_name_kh || `${s.user_information?.last_name} ${s.user_information?.first_name}`,
+            latin_name: s.user_information?.full_latin_name || `${s.user_information?.latin_last_name} ${s.user_information?.latin_first_name}`,
+            avatar: s.user_information?.avatar,
+            gender: s.user_information?.gender,
+            days: days
         }
     })
 }
 
-// \u2500\u2500\u2500 Watchers \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
-// Deep watch: fires even if Inertia patches the same array reference
-watch(
-    () => props.students,
-    () => { initAttendanceData() },
-    { deep: true }
-)
+watch(() => props.students, initLocalData, { immediate: true, deep: true })
 
-// Since preserveState:false resets component state, re-sync filters from server response
-watch(
-    () => props.filters,
-    (newFilters) => {
-        if (!newFilters) return
-        Object.assign(filters, {
-            academic_year_id: newFilters.academic_year_id ?? null,
-            semester_id:      newFilters.semester_id      ?? null,
-            major_degree_level_id: newFilters.major_degree_level_id ?? null,
-            subject_id:       newFilters.subject_id       ?? null,
-            shift_id:         newFilters.shift_id         ?? null,
-            year_level:       newFilters.year_level       ?? null,
-        })
-        // Keep form.month in sync too
-        if (newFilters.month && newFilters.month !== form.month) {
-            form.month = newFilters.month
-        }
-    },
-    { deep: true }
-)
-
-const reload = (options = {}) => {
-    router.get(
-        route('educational.attendance.index'),
-        { ...filters, month: form.month },
-        {
-            // Don't preserve state for date/subject changes
-            preserveState: false,
-            preserveScroll: true,
-            ...options,
-        }
+const highlightSearch = (text) => {
+    if (!filters.search) return text
+    const search = filters.search.toString().toLowerCase()
+    const content = text.toString()
+    const parts = content.split(new RegExp(`(${search})`, 'gi'))
+    return parts.map((part, i) =>
+        part.toLowerCase() === search
+            ? h('mark', { key: i, style: { backgroundColor: '#ffc069', padding: '0' } }, part)
+            : part
     )
 }
 
-const handleYearChange = () => {
-    filters.semester_id = null
-    reload()
-}
-
-const handleMajorChange = () => {
-    filters.subject_id = null
-    reload()
-}
-
-const setAllStatus = (status) => {
-    attendanceData.value.forEach(row => row.status = status)
-}
-
-let debounceTimer = null;
-const submitAttendance = () => {
-    if (!filters.subject_id) return message.warning('សូមជ្រើសរើសមុខវិជ្ជា')
-    
-    isSaving.value = true
-    
-    if (debounceTimer) clearTimeout(debounceTimer);
-    
-    debounceTimer = setTimeout(() => {
-        router.post(route('educational.attendance.store'), {
-            month: form.month,
-            subject_id: filters.subject_id,
-            attendances: attendanceData.value
-        }, {
-            preserveState: true,
-            preserveScroll: true,
-            onSuccess: () => {
-                isSaving.value = false
-                message.success('បានរក្សាទុក!', 1)
-            },
-            onError: () => {
-                isSaving.value = false
-                message.error('មានបញ្ហាក្នុងការរក្សាទុក')
-            }
-        })
-    }, 800); // Wait 800ms before sending to server to prevent lag
-}
-
-
-
 const columns = computed(() => {
     const cols = [
-        { title: 'ឈ្មោះសិស្ស', key: 'student', fixed: 'left', width: 250 },
-    ];
+        { title: '#', key: 'rowNo', width: 50, align: 'center', fixed: 'left' },
+        { title: t('avatar'), key: 'avatar', width: 60, align: 'center', fixed: 'left' },
+        {
+            title: t('code'),
+            dataIndex: 'code',
+            key: 'code',
+            width: 100,
+            fixed: 'left',
+            customFilterDropdown: true
+        },
+        {
+            title: t('student_name'),
+            key: 'name',
+            width: 200,
+            fixed: 'left',
+            customFilterDropdown: true
+        },
+    ]
 
-    if (!form.month) return cols;
+    const dayCols = []
+    const startOfMonth = dayjs(filters.month, 'YYYY-MM').startOf('month')
+    const daysInMonth = startOfMonth.daysInMonth()
 
-    try {
-        const startObj = dayjs(form.month, 'YYYY-MM').startOf('month');
-        const endObj = startObj.endOf('month');
-        const daysInMonth = endObj.date();
+    for (let i = 1; i <= daysInMonth; i++) {
+        const dateObj = startOfMonth.date(i)
+        const dateStr = dateObj.format('YYYY-MM-DD')
+        const isWeekend = dateObj.day() === 0 || dateObj.day() === 6
+        dayCols.push({
+            title: dateObj.format('D'),
+            key: dateStr,
+            width: 50,
+            align: 'center',
+            className: isWeekend ? 'bg-gray-50' : '',
+        })
+    }
 
-        for (let i = 1; i <= daysInMonth; i++) {
-            const fullDate = startObj.date(i).format('YYYY-MM-DD');
-            const displayDate = startObj.date(i).format('DD/MM');
-            cols.push({
-                title: displayDate,
-                key: fullDate,
-                width: 60,
-                align: 'center'
-            });
+    cols.push({
+        title: dayjs(filters.month).format('MMMM YYYY'),
+        key: 'month_group',
+        children: dayCols,
+        align: 'center',
+    })
+
+    cols.push({
+        title: t('summary'),
+        key: 'summary',
+        width: 150,
+        fixed: 'right',
+        align: 'center'
+    })
+
+    return cols
+})
+
+const setDayStatus = (record, dateKey, session, status) => {
+    if (!record.days[dateKey]) record.days[dateKey] = {}
+    if (!record.days[dateKey][session]) record.days[dateKey][session] = { status: null, remarks: null }
+    record.days[dateKey][session].status = status === 'none' ? null : status
+    saveAttendance(record, dateKey, session)
+}
+
+const setRemarks = (record, dateKey, session) => {
+    const currentRemarks = record.days[dateKey]?.[session]?.remarks || ''
+    const newRemarks = window.prompt(t('remarks'), currentRemarks)
+    if (newRemarks !== null) {
+        if (!record.days[dateKey]) record.days[dateKey] = {}
+        if (!record.days[dateKey][session]) record.days[dateKey][session] = { status: null, remarks: null }
+        record.days[dateKey][session].remarks = newRemarks
+        saveAttendance(record, dateKey, session)
+    }
+}
+
+let debounceTimer = null
+const saveAttendance = (record, dateKey, session) => {
+    isSaving.value = true
+    if (debounceTimer) clearTimeout(debounceTimer)
+    debounceTimer = setTimeout(async () => {
+        try {
+            await router.post(route('educational.attendance.store'), {
+                month: filters.month,
+                subject_id: filters.subject_id,
+                session: session,
+                attendances: localAttendance.value.map(s => ({
+                    student_id: s.student_id,
+                    student_enrollment_id: s.student_enrollment_id,
+                    remarks: s.days[dateKey]?.[session]?.remarks || null,
+                    days: { [dateKey]: s.days[dateKey]?.[session]?.status || 'none' }
+                }))
+            }, {
+                preserveState: true,
+                preserveScroll: true,
+                onSuccess: () => {
+                    isSaving.value = false
+                    message.success({ content: t('msg_save_success'), duration: 1 })
+                },
+                onError: () => {
+                    isSaving.value = false
+                    message.error(t('msg_error_saving'))
+                }
+            })
+        } catch {
+            isSaving.value = false
         }
-    } catch (e) {
-        console.error("Date format error:", e);
-    }
-
-    cols.push({ title: 'សរុប (Total)', key: 'total', width: 120, fixed: 'right' });
-    return cols;
-});
-
-const countStatus = (record, status) => Object.values(record.days).filter(s => s === status).length
-
-const setDayStatus = (record, dateKey, status) => {
-    record.days[dateKey] = status;
-    submitAttendance(); // Auto save on change
+    }, 500)
 }
 
-const getStatusChar = (status) => {
+const reload = () => {
+    isLoading.value = true
+    router.get(route('educational.attendance.index'), filters, {
+        preserveState: true,
+        preserveScroll: true,
+        onFinish: () => (isLoading.value = false),
+    })
+}
+
+const getStatusConfig = (status) => {
     switch (status) {
-        case 'present': return '✓';
-        case 'absent': return 'A';
-        case 'late': return 'L';
-        case 'excused': return 'E';
-        default: return '-';
+        case 'present': return { char: 'P', color: '#22c55e', bg: '#f0fdf4' }
+        case 'absent': return { char: 'A', color: '#ef4444', bg: '#fef2f2' }
+        case 'late': return { char: 'L', color: '#eab308', bg: '#fffbeb' }
+        case 'excused': return { char: 'E', color: '#3b82f6', bg: '#eff6ff' }
+        case 'permission': return { char: 'C', color: '#8b5cf6', bg: '#f5f3ff' }
+        default: return { char: '', color: '#d1d5db', bg: 'transparent' }
     }
 }
 
-const getStatusClass = (status) => {
-    switch (status) {
-        case 'present': return 'text-green-600 bg-green-50';
-        case 'absent': return 'text-red-600 bg-red-50';
-        case 'late': return 'text-yellow-600 bg-yellow-50';
-        case 'excused': return 'text-blue-600 bg-blue-50';
-        default: return 'text-gray-300';
-    }
+const countStatus = (record, status) => {
+    let count = 0
+    Object.values(record.days).forEach(day => {
+        Object.values(day).forEach(s => { if (s?.status === status) count++ })
+    })
+    return count
 }
 
+const exportUrl = (type) => {
+    const params = new URLSearchParams()
+    Object.keys(filters).forEach(k => { if (filters[k]) params.append(k, filters[k]) })
+    return `/educational/attendance/export/${type}?${params.toString()}`
+}
 </script>
+
+<template>
+    <AuthenticatedLayout :header-title="t('attendance_management')">
+        <a-page-header
+            :title="t('attendance_management')"
+            style="padding: 0 0 16px 0"
+        >
+            <template #extra>
+                <a-space wrap>
+                    <a-date-picker
+                        v-model:value="filters.month"
+                        picker="month"
+                        format="YYYY-MM"
+                        value-format="YYYY-MM"
+                        :allow-clear="false"
+                        @change="reload"
+                    />
+                    <div class="flex gap-1" v-if="localAttendance.length > 0">
+                        <PdfExporter :pdfUrl="exportUrl('pdf')">
+                            <template #button-label><span>PDF</span></template>
+                        </PdfExporter>
+                        <PdfExporter :pdfUrl="exportUrl('excle')">
+                            <template #button-label><span>Excel</span></template>
+                        </PdfExporter>
+                    </div>
+                    <span v-if="isSaving" class="text-blue-500 text-xs animate-pulse">
+                        <SaveOutlined /> {{ t('saving') }}...
+                    </span>
+                </a-space>
+            </template>
+        </a-page-header>
+
+        <!-- ── Filter Bar ── -->
+        <a-card size="small" class="mb-4 shadow-sm" :body-style="{ padding: '12px' }">
+            <a-row :gutter="[12, 12]" align="middle">
+                <a-col :xs="24" :sm="12" :md="4">
+                    <div class="filter-label">{{ t('academic_year') }}</div>
+                    <a-select v-model:value="filters.academic_year_id" class="w-full" @change="filters.semester_id = null; reload()">
+                        <a-select-option v-for="y in academicYears" :key="y.id" :value="y.id">{{ y.name }}</a-select-option>
+                    </a-select>
+                </a-col>
+                <a-col :xs="24" :sm="12" :md="3">
+                    <div class="filter-label">{{ t('semester') }}</div>
+                    <a-select v-model:value="filters.semester_id" allow-clear class="w-full" @change="reload">
+                        <a-select-option v-for="s in semesters" :key="s.id" :value="s.id">{{ s.name }}</a-select-option>
+                    </a-select>
+                </a-col>
+                <a-col :xs="24" :sm="12" :md="3">
+                    <div class="filter-label">{{ t('generation') }}</div>
+                    <a-select v-model:value="filters.generation_id" allow-clear class="w-full" @change="reload">
+                        <a-select-option v-for="g in generations" :key="g.id" :value="g.id">{{ g.name }}</a-select-option>
+                    </a-select>
+                </a-col>
+                <a-col :xs="24" :md="6">
+                    <div class="filter-label">{{ t('major') }}</div>
+                    <a-select v-model:value="filters.major_degree_level_id" show-search allow-clear class="w-full" @change="filters.subject_id = null; reload()">
+                        <a-select-option v-for="m in majors" :key="m.id" :value="m.id">{{ m.name }}</a-select-option>
+                    </a-select>
+                </a-col>
+                <a-col :xs="24" :md="4">
+                    <div class="filter-label">{{ t('subject') }}</div>
+                    <a-select v-model:value="filters.subject_id" show-search allow-clear class="w-full" @change="reload">
+                        <a-select-option v-for="s in subjects" :key="s.id" :value="s.id">{{ s.name }}</a-select-option>
+                    </a-select>
+                </a-col>
+                <a-col :xs="12" :md="2">
+                    <div class="filter-label">{{ t('shift') }}</div>
+                    <a-select v-model:value="filters.shift_id" allow-clear class="w-full" @change="reload">
+                        <a-select-option v-for="sh in shifts" :key="sh.id" :value="sh.id">{{ sh.name }}</a-select-option>
+                    </a-select>
+                </a-col>
+                <a-col :xs="12" :md="2">
+                    <div class="filter-label">{{ t('year_level') }}</div>
+                    <a-select v-model:value="filters.year_level" allow-clear class="w-full" @change="reload">
+                         <a-select-option v-for="n in 4" :key="n" :value="String(n)">{{ n }}</a-select-option>
+                    </a-select>
+                </a-col>
+            </a-row>
+        </a-card>
+
+        <a-card :body-style="{ padding: 0 }" class="shadow-sm overflow-hidden rounded-xl">
+            <div v-if="!filters.subject_id" class="p-20 text-center">
+                <a-empty :description="t('msg_select_criteria_to_view_attendance')" />
+            </div>
+            <a-table
+                v-else
+                :columns="columns"
+                :data-source="localAttendance"
+                :loading="isLoading"
+                :pagination="false"
+                row-key="student_id"
+                size="small"
+                bordered
+                :scroll="{ x: 'max-content', y: 'calc(100vh - 350px)' }"
+            >
+                <template #customFilterDropdown="{ setSelectedKeys, selectedKeys, confirm, clearFilters }">
+                    <div class="p-2 flex flex-col gap-2">
+                        <a-input
+                            :placeholder="t('search')"
+                            :value="selectedKeys[0]"
+                            @change="e => setSelectedKeys(e.target.value ? [e.target.value] : [])"
+                            @pressEnter="filters.search = selectedKeys[0]; reload(); confirm()"
+                        />
+                        <div class="flex justify-between">
+                            <a-button type="primary" size="small" @click="filters.search = selectedKeys[0]; reload(); confirm()">{{ t('ok') }}</a-button>
+                            <a-button size="small" @click="filters.search = ''; reload(); clearFilters(); confirm()">{{ t('reset') }}</a-button>
+                        </div>
+                    </div>
+                </template>
+
+                <template #bodyCell="{ column, record, index }">
+                    <template v-if="column.key === 'rowNo'">
+                        <span class="text-xs text-gray-400">{{ index + 1 }}</span>
+                    </template>
+                    <template v-if="column.key === 'avatar'">
+                        <a-avatar :size="32" :src="record.avatar ? `/storage/${record.avatar}` : null" class="border border-gray-100">
+                             {{ record.khmer_name?.charAt(0) }}
+                        </a-avatar>
+                    </template>
+                    <template v-if="column.key === 'code'">
+                        <a-typography-text code class="text-xs">{{ record.code }}</a-typography-text>
+                    </template>
+                    <template v-if="column.key === 'name'">
+                        <div class="flex flex-col leading-tight">
+                            <small class="text-gray-400 uppercase text-[10px]">{{ record.latin_name }}</small>
+                            <span class="font-bold text-sm">{{ highlightSearch(record.khmer_name) }}</span>
+                        </div>
+                    </template>
+
+                    <!-- Summary Column -->
+                    <template v-if="column.key === 'summary'">
+                        <div class="flex gap-1 justify-center flex-wrap">
+                            <a-tag color="success" class="m-0 px-1 text-[9px]">{{ countStatus(record, 'present') }}P</a-tag>
+                            <a-tag color="error" class="m-0 px-1 text-[9px]">{{ countStatus(record, 'absent') }}A</a-tag>
+                            <a-tag color="warning" class="m-0 px-1 text-[9px]">{{ countStatus(record, 'late') }}L</a-tag>
+                            <a-tag color="processing" class="m-0 px-1 text-[9px]">{{ countStatus(record, 'excused') }}E</a-tag>
+                            <a-tag color="purple" class="m-0 px-1 text-[9px]">{{ countStatus(record, 'permission') }}C</a-tag>
+                        </div>
+                    </template>
+
+                    <!-- Date Columns -->
+                    <template v-if="!['rowNo','avatar','code','name','summary'].includes(column.key)">
+                        <a-dropdown :trigger="['click']">
+                            <div class="w-full h-8 flex flex-col gap-[1px] p-[1px] cursor-pointer rounded bg-white hover:bg-gray-100 border border-gray-100">
+                                <div v-for="s in maxSessions" :key="s" 
+                                    class="flex-1 rounded-[1px] relative cursor-help" 
+                                    :title="record.days[column.key]?.[s]?.remarks"
+                                    :style="{ 
+                                        backgroundColor: getStatusConfig(record.days[column.key]?.[s]?.status).bg !== 'transparent' ? getStatusConfig(record.days[column.key]?.[s]?.status).color : '#f1f5f9',
+                                        height: maxSessions > 3 ? '4px' : '6px'
+                                    }"
+                                >
+                                    <div v-if="record.days[column.key]?.[s]?.remarks" class="absolute -top-1 -right-1 w-1.5 h-1.5 bg-red-400 rounded-full border border-white"></div>
+                                </div>
+                            </div>
+                            <template #overlay>
+                                <a-menu>
+                                    <a-sub-menu v-for="s in maxSessions" :key="s" :title="`Session ${s}`">
+                                        <a-menu-item key="present" @click="setDayStatus(record, column.key, s, 'present')" class="text-green-600 font-bold">P - {{ t('present') }}</a-menu-item>
+                                        <a-menu-item key="absent" @click="setDayStatus(record, column.key, s, 'absent')" class="text-red-500 font-bold">A - {{ t('absent') }}</a-menu-item>
+                                        <a-menu-item key="late" @click="setDayStatus(record, column.key, s, 'late')" class="text-yellow-600 font-bold">L - {{ t('late') }}</a-menu-item>
+                                        <a-menu-item key="excused" @click="setDayStatus(record, column.key, s, 'excused')" class="text-blue-500 font-bold">E - {{ t('excused') }}</a-menu-item>
+                                        <a-menu-item key="permission" @click="setDayStatus(record, column.key, s, 'permission')" class="text-purple-600 font-bold">C - ច្បាប់ (Permission)</a-menu-item>
+                                        <a-menu-divider />
+                                        <a-menu-item key="remarks" @click="setRemarks(record, column.key, s)">
+                                            <template #icon><FileTextOutlined /></template>
+                                            {{ t('remarks') }} (សម្គាល់)
+                                        </a-menu-item>
+                                        <a-menu-divider />
+                                        <a-menu-item key="none" @click="setDayStatus(record, column.key, s, 'none')">{{ t('none') }}</a-menu-item>
+                                    </a-sub-menu>
+                                </a-menu>
+                            </template>
+                        </a-dropdown>
+                    </template>
+                </template>
+            </a-table>
+        </a-card>
+    </AuthenticatedLayout>
+</template>
+
+<style scoped>
+:deep(.ant-table-wrapper .ant-table-thead > tr > th) {
+    background: #f8fafc;
+    border-bottom: 2px solid #e2e8f0;
+}
+.filter-label {
+    font-size: 10px;
+    color: #94a3b8;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+    font-weight: 600;
+}
+:deep(.ant-table-wrapper .ant-table-cell) {
+    padding: 2px !important;
+}
+.shadow-sm { box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); }
+</style>

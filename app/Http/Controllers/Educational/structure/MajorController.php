@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Educational\structure;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use App\Models\Educational\{Major,Department,Faculty};
+use App\Models\Educational\Structure\{Major, Department, Faculty};
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
@@ -21,6 +21,13 @@ class MajorController extends Controller
         if ($request->filled('faculty_id')) {
             $query->whereHas('department', function($q) use ($request) {
                 $q->where('faculty_id', $request->faculty_id);
+            });
+        }
+
+        if ($request->filled('search')) {
+            $query->where(function($q) use ($request) {
+                $q->where('name', 'like', '%' . $request->search . '%')
+                  ->orWhere('code', 'like', '%' . $request->search . '%');
             });
         }
 
@@ -56,13 +63,14 @@ class MajorController extends Controller
                 'created_at'  => $a->created_at?->format('d/m/Y H:i'),
             ]);
 
-        return Inertia::render('Educational/Major/Index', [
+        return Inertia::render('Educational/Structure/Major/Index', [
             'majors'      => $majors,
             'departments' => $departments,
             'faculties'   => $faculties,
             'filters'     => $request->only([
                 'faculty_id',
                 'department_id',
+                'search',
                 'sort_field',
                 'sort_order',
             ]),
@@ -95,7 +103,7 @@ class MajorController extends Controller
     // public function create()
     // {
     //     $departments = Department::get();
-    //     return Inertia::render('Educational/Major/Create', [
+    //     return Inertia::render('Educational/Structure/Major/Create', [
     //         'departments' => $departments
     //     ]);
     // }
@@ -122,7 +130,7 @@ class MajorController extends Controller
     // public function edit(Major $major)
     // {
     //     $departments = Department::get();
-    //     return Inertia::render('Educational/Major/Edit', [
+    //     return Inertia::render('Educational/Structure/Major/Edit', [
     //         'major' => $major,
     //         'departments' => $departments
     //     ]);

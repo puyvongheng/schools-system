@@ -6,7 +6,10 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 use App\Models\Educational\Timetable\StudyShift;
 use Illuminate\Database\Eloquent\Model;
-use App\Models\Educational\Semester;
+use App\Models\Educational\Calendar\Semester;
+use App\Models\Educational\Calendar\AcademicYear;
+use App\Models\Educational\MajorDegreeLevel;
+use App\Models\Educational\Structure\Subject;
 use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Activitylog\LogOptions;
 
@@ -27,7 +30,6 @@ class Curriculum extends Model
                 'semester_id',
                 'shift_id',
                 'year_level',
-                'price',
                 'max_students',
                 'group',
                 'is_active',
@@ -58,7 +60,6 @@ class Curriculum extends Model
         'semester_id',
         'shift_id',
         'year_level',
-        'price',        
         'max_students', 
         'group',      
         'is_active',
@@ -77,7 +78,6 @@ class Curriculum extends Model
         'shift_id' => 'integer',
         'year_level' => 'integer',
 
-        'price' => 'decimal:2', 
         'max_students' => 'integer',
         'group' => 'integer',
         'is_active' => 'boolean',
@@ -92,7 +92,7 @@ class Curriculum extends Model
 
     public function generation()
     {
-        return $this->belongsTo(AcademicYear::class);
+        return $this->belongsTo(\App\Models\Educational\Calendar\AcademicYear::class);
     }
     
     // Helper សម្រាប់ឆែកថា តើក្រុមនេះពេញឬនៅ?
@@ -102,24 +102,7 @@ class Curriculum extends Model
         return $this->enrollments()->count() >= $this->max_students;
     }
 
-    public function getTuitionFeeAttribute()
-    {
-        return $this->price;
-    }
 
-    public function setTuitionFeeAttribute($value)
-    {
-        $this->attributes['price'] = $value;
-    }
-
-    public function getFinalFeeAttribute()
-    {
-        $fee = (float) $this->price;
-        if ($this->discount_type === 'percent') {
-            return $fee * (1 - ($this->discount_value / 100));
-        }
-        return max(0, $fee - $this->discount_value);
-    }
 // ២. Scopes: ជួយឱ្យ Query ក្នុង Controller ខ្លី (ឧទាហរណ៍៖ Curriculum::active()->get())
     public function scopeActive($query)
     {
@@ -154,7 +137,7 @@ class Curriculum extends Model
 
     public function academicYear()
     {
-        return $this->belongsTo(AcademicYear::class);
+        return $this->belongsTo(\App\Models\Educational\Calendar\AcademicYear::class);
     }
 
     public function studyShift()
@@ -172,5 +155,15 @@ class Curriculum extends Model
     public function curriculumSubjects()
     {
         return $this->hasMany(CurriculumSubject::class, 'curriculum_id');
+    }
+
+    public function leaders()
+    {
+        return $this->hasMany(CurriculumLeader::class, 'curriculum_id');
+    }
+
+    public function enrollments()
+    {
+        return $this->hasMany(\App\Models\Educational\Student\StudentEnrollment::class, 'curriculum_id');
     }
 }

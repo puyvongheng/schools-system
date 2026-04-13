@@ -16,18 +16,27 @@ class RoleController extends Controller
      */
     public function index(Request $request)
     {
-        // Query Roles with Permissions
-        $roles = Role::with('permissions:id,name')
-            ->orderBy('id', 'desc')
-            ->get()
-            ->map(function ($role) {
-                return [
-                    'id' => $role->id,
-                    'name' => $role->name,
-                    'permissions' => $role->permissions->pluck('name'), // Send only names for lighter payload
-                    'created_at' => $role->created_at,
-                ];
-            });
+        $query = Role::query()->with('permissions:id,name');
+
+        if ($request->filled('search')) {
+            $query->where('name', 'like', "%{$request->search}%");
+        }
+
+        $roles = $query->orderBy('id', 'desc')
+            ->paginate($request->input('per_page', 15))
+            ->withQueryString();
+        
+        // Transform the paginated data to match the expected format if necessary
+        // In this case, we can use the paginated response directly and transform in Vue or here.
+        // Let's keep it simple and use the paginated object.
+        $roles->getCollection()->transform(function ($role) {
+            return [
+                'id' => $role->id,
+                'name' => $role->name,
+                'permissions' => $role->permissions->pluck('name'),
+                'created_at' => $role->created_at,
+            ];
+        });
 
         // Load recent activity logs
         $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'role')
@@ -47,6 +56,7 @@ class RoleController extends Controller
 
         return Inertia::render('Permissions/Roles', [
             'roles' => $roles,
+            'filters' => $request->only(['search']),
             // Send all permissions for the create/edit modal dropdown
             'allPermissions' => Permission::select('id', 'name')->get(),
             'activities'     => $activities,

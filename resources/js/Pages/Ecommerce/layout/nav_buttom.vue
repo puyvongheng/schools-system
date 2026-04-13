@@ -18,7 +18,7 @@
                         <path d="M12 5.69L17 10.19V18H15V12H9V18H7V10.19L12 5.69ZM12 3L2 12H5V20H11V14H13V20H19V12H22L12 3Z" />
                     </svg>
                 </div>
-                <span class="nav-label" :style="{ color: $page.url === '/' ? token.colorPrimary : '#94a3b8' }">Home</span>
+                <span class="nav-label" :style="{ color: $page.url === '/' ? token.colorPrimary : '#94a3b8' }">{{ t('home') }}</span>
             </Link>
 
             <Link href="/ecommerce/profile" class="nav-item" :class="{ 'active': $page.url.startsWith('/profile') }">
@@ -28,7 +28,7 @@
                         <path d="M12 12C14.21 12 16 10.21 16 8S14.21 4 12 4S8 5.79 8 8S9.79 12 12 12ZM12 14C9.33 14 4 15.33 4 18V20H20V18C20 15.33 14.67 14 12 14Z" />
                     </svg>
                 </div>
-                <span class="nav-label" :style="{ color: $page.url.startsWith('/profile') ? token.colorPrimary : '#94a3b8' }">Profile</span>
+                <span class="nav-label" :style="{ color: $page.url.startsWith('/profile') ? token.colorPrimary : '#94a3b8' }">{{ t('profile_label') }}</span>
             </Link>
 
         </nav>
@@ -38,10 +38,12 @@
 <script setup>
 import { theme } from 'ant-design-vue'
 import { Link } from '@inertiajs/vue3'
+import { useI18n } from 'vue-i18n'
 import { isDarkMode } from '@/theme/store/theme'
 
 const { useToken } = theme
 const { token } = useToken()
+const { t } = useI18n()
 </script>
 
 <style scoped>

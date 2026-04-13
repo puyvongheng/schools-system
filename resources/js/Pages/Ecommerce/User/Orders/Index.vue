@@ -15,13 +15,13 @@
                     <a-space size="12" align="center">
                         <a-button size="small" @click="router.visit('/product')" class="ord-back-btn">
                             <template #icon><LeftOutlined /></template>
-                            Back
+                            {{ t('back') }}
                         </a-button>
                         <a-breadcrumb separator=">">
-                            <a-breadcrumb-item><a href="/shop"><ShopOutlined style="margin-right:4px" />Shop</a></a-breadcrumb-item>
-                            <a-breadcrumb-item><a href="/profile"><UserOutlined style="margin-right:4px" />Profile</a></a-breadcrumb-item>
+                            <a-breadcrumb-item><a href="/shop"><ShopOutlined style="margin-right:4px" />{{ t('shop') }}</a></a-breadcrumb-item>
+                            <a-breadcrumb-item><a href="/profile"><UserOutlined style="margin-right:4px" />{{ t('profile_label') }}</a></a-breadcrumb-item>
                             <a-breadcrumb-item>
-                                <ShoppingOutlined style="margin-right:4px" />My Orders
+                                <ShoppingOutlined style="margin-right:4px" />{{ t('my_orders') }}
                                 <a-badge v-if="orders.length > 0" :count="orders.length" color="#ff4d4f" style="margin-left:6px" />
                             </a-breadcrumb-item>
                         </a-breadcrumb>
@@ -39,7 +39,7 @@
                             <template #icon><LeftOutlined :style="{ fontSize: '20px', color: token.colorText }" /></template>
                         </a-button>
                         <div class="flex-1 text-center fw-bold" :style="{ fontSize: '18px', color: token.colorTextHeading }">
-                            My Orders
+                            {{ t('my_orders') }}
                         </div>
                         <a-button type="text" shape="circle" @click="searchVisible = !searchVisible">
                             <template #icon><SearchOutlined :style="{ fontSize: '20px', color: token.colorText }" /></template>
@@ -51,7 +51,7 @@
                         <div v-if="searchVisible" class="px-3 pb-2">
                             <a-input
                                 v-model:value="searchQuery"
-                                placeholder="Search orders..."
+                                :placeholder="t('search_orders')"
                                 allow-clear
                                 :style="{ borderRadius: '20px' }"
                                 @input="filterOrders"
@@ -65,19 +65,19 @@
                     <div class="tabs-wrapper border-top" :style="{ borderTopColor: token.colorBorderSecondary }">
                         <a-tabs v-model:activeKey="activeTab" class="premium-order-tabs" @change="filterOrders" :tabBarStyle="{ marginBottom: 0, padding: '0 12px' }">
                             <a-tab-pane key="ALL">
-                                <template #tab>All <a-badge v-if="tabCounts.ALL" :count="tabCounts.ALL" color="#999" style="margin-left:4px" /></template>
+                                <template #tab>{{ t('all') }} <a-badge v-if="tabCounts.ALL" :count="tabCounts.ALL" color="#999" style="margin-left:4px" /></template>
                             </a-tab-pane>
                             <a-tab-pane key="PENDING">
-                                <template #tab>To Pay <a-badge v-if="tabCounts.PENDING" :count="tabCounts.PENDING" color="#ff4d4f" style="margin-left:4px" /></template>
+                                <template #tab>{{ t('to_pay') }} <a-badge v-if="tabCounts.PENDING" :count="tabCounts.PENDING" color="#ff4d4f" style="margin-left:4px" /></template>
                             </a-tab-pane>
                             <a-tab-pane key="PROCESSING">
-                                <template #tab>To Ship <a-badge v-if="tabCounts.PROCESSING" :count="tabCounts.PROCESSING" color="#1890ff" style="margin-left:4px" /></template>
+                                <template #tab>{{ t('to_ship') }} <a-badge v-if="tabCounts.PROCESSING" :count="tabCounts.PROCESSING" color="#1890ff" style="margin-left:4px" /></template>
                             </a-tab-pane>
                             <a-tab-pane key="SHIPPED">
-                                <template #tab>To Receive <a-badge v-if="tabCounts.SHIPPED" :count="tabCounts.SHIPPED" color="#faad14" style="margin-left:4px" /></template>
+                                <template #tab>{{ t('to_receive') }} <a-badge v-if="tabCounts.SHIPPED" :count="tabCounts.SHIPPED" color="#faad14" style="margin-left:4px" /></template>
                             </a-tab-pane>
                             <a-tab-pane key="COMPLETED">
-                                <template #tab>Completed <a-badge v-if="tabCounts.COMPLETED" :count="tabCounts.COMPLETED" color="#52c41a" style="margin-left:4px" /></template>
+                                <template #tab>{{ t('completed_status') }} <a-badge v-if="tabCounts.COMPLETED" :count="tabCounts.COMPLETED" color="#52c41a" style="margin-left:4px" /></template>
                             </a-tab-pane>
                         </a-tabs>
                     </div>
@@ -87,7 +87,7 @@
                 <div class="ord-search-bar">
                     <a-input
                         v-model:value="searchQuery"
-                        placeholder="Search by order ID or product name..."
+                        :placeholder="t('search_orders_hint')"
                         allow-clear
                         size="large"
                         class="ord-search-input"
@@ -111,11 +111,11 @@
                     <!-- EMPTY STATE -->
                     <div v-else-if="displayedOrders.length === 0" class="empty-state py-16 text-center glass-card rounded-4"
                         :style="{ background: isDarkMode ? 'rgba(30,41,59,0.5)' : 'rgba(255,255,255,0.6)', border: `1px solid ${token.colorBorderSecondary}` }">
-                        <a-empty :description="searchQuery ? `No orders match &quot;${searchQuery}&quot;` : 'No orders yet'" :image-style="{ height: '80px' }">
+                        <a-empty :description="searchQuery ? t('no_orders_match', { query: searchQuery }) : t('no_orders_yet')" :image-style="{ height: '80px' }">
                             <a href="/product">
                                 <a-button type="primary" danger shape="round" size="large">
                                     <template #icon><ShoppingOutlined /></template>
-                                    Shop Now
+                                    {{ t('shop_now') }}
                                 </a-button>
                             </a>
                         </a-empty>
@@ -136,7 +136,7 @@
                                 <div class="d-flex align-items-center gap-2">
                                     <ShopOutlined :style="{ color: token.colorPrimary }" />
                                     <span class="fw-bold" :style="{ color: token.colorTextHeading }">
-                                        {{ order.shop_name || 'Official Store' }}
+                                        {{ order.shop_name || t('official_store') }}
                                     </span>
                                 </div>
                                 <div class="d-flex align-items-center gap-2">
@@ -177,7 +177,7 @@
                                 <!-- +N more items indicator -->
                                 <div v-if="order.items.length > 3" class="more-items" :style="{ color: token.colorTextSecondary }">
                                     <PlusCircleOutlined style="margin-right:4px" />
-                                    {{ order.items.length - 3 }} more item{{ order.items.length - 3 > 1 ? 's' : '' }}
+                                    {{ t('more_items_count', { n: order.items.length - 3 }) }}
                                 </div>
                             </div>
 
@@ -188,10 +188,10 @@
                                     size="small"
                                     :style="{ fontSize: '11px' }"
                                 >
-                                    <a-step title="Ordered" />
-                                    <a-step title="Packed" />
-                                    <a-step title="Shipped" />
-                                    <a-step title="Delivered" />
+                                    <a-step :title="t('ordered_step')" />
+                                    <a-step :title="t('packed_step')" />
+                                    <a-step :title="t('shipped_step')" />
+                                    <a-step :title="t('delivered_step')" />
                                 </a-steps>
                             </div>
 
@@ -205,7 +205,7 @@
                                         <CalendarOutlined style="margin-right:3px" />{{ order.created_at }}
                                     </div>
                                     <div class="d-flex align-items-baseline gap-1 mt-1">
-                                        <span :style="{ fontSize:'12px', color: token.colorTextSecondary }">Total:</span>
+                                        <span :style="{ fontSize:'12px', color: token.colorTextSecondary }">{{ t('total') }}:</span>
                                         <span class="fw-bold" :style="{ fontSize: '18px', color: '#ff4d4f' }">${{ order.grand_total?.toFixed(2) }}</span>
                                     </div>
                                 </div>
@@ -214,7 +214,7 @@
                                 <div class="d-flex gap-2 align-items-center">
 
                                     <!-- ❤️ Like button -->
-                                    <a-tooltip title="Like this order">
+                                    <a-tooltip :title="likedOrders.has(order.id) ? t('msg_removed_from_favourites') : t('msg_added_to_favourites')">
                                         <button class="like-btn" :class="{ liked: likedOrders.has(order.id) }" @click.stop="toggleLike(order.id)">
                                             <HeartFilled v-if="likedOrders.has(order.id)" style="color:#ff4d4f" />
                                             <HeartOutlined v-else />
@@ -222,23 +222,23 @@
                                     </a-tooltip>
 
                                     <!-- ⭐ Rate button (completed only) -->
-                                    <a-tooltip v-if="order.status?.toUpperCase() === 'COMPLETED'" title="Rate order">
+                                    <a-tooltip v-if="order.status?.toUpperCase() === 'COMPLETED'" :title="t('rate_label')">
                                         <a-button size="small" shape="round" @click.stop="openRateModal(order)" :style="{ borderColor: '#faad14', color: '#faad14' }">
                                             <template #icon><StarOutlined /></template>
-                                            Rate
+                                            {{ t('rate_label') }}
                                         </a-button>
                                     </a-tooltip>
 
                                     <!-- Pay Now -->
                                     <a-button v-if="order.status?.toUpperCase() === 'PENDING'" type="primary" danger size="middle" shape="round" @click.stop="router.visit(`/orders/${order.id}`)">
                                         <template #icon><CreditCardOutlined /></template>
-                                        Pay Now
+                                        {{ t('pay_now') }}
                                     </a-button>
 
                                     <!-- View Details -->
                                     <a-button size="middle" shape="round" @click.stop="router.visit(`/orders/${order.id}`)" :style="{ borderColor: token.colorBorder }">
                                         <template #icon><EyeOutlined /></template>
-                                        Details
+                                        {{ t('details_label') }}
                                     </a-button>
                                 </div>
                             </div>
@@ -251,7 +251,7 @@
         <!-- ══ RATE MODAL ══ -->
         <a-modal
             v-model:open="rateModalOpen"
-            title="Rate Your Order"
+            :title="t('rate_order_title')"
             :footer="null"
             centered
             width="420px"
@@ -259,7 +259,7 @@
             <div v-if="ratingOrder" class="rate-modal-body">
                 <div class="text-center mb-4">
                     <div :style="{ color: token.colorTextSecondary, fontSize:'13px' }">Order #{{ ratingOrder.id }}</div>
-                    <div class="fw-bold mt-1" :style="{ color: token.colorTextHeading }">How was your experience?</div>
+                    <div class="fw-bold mt-1" :style="{ color: token.colorTextHeading }">{{ t('how_was_experience') }}</div>
                 </div>
 
                 <!-- Product items -->
@@ -276,7 +276,7 @@
                 <!-- Comment -->
                 <a-textarea
                     v-model:value="ratingComment"
-                    placeholder="Share your thoughts (optional)..."
+                    :placeholder="t('share_thoughts_placeholder')"
                     :rows="3"
                     class="mt-3"
                     :style="{ borderRadius: '8px' }"
@@ -284,7 +284,7 @@
 
                 <a-button type="primary" danger block size="large" shape="round" class="mt-4" @click="submitRating">
                     <template #icon><StarFilled /></template>
-                    Submit Review
+                    {{ t('submit_review') }}
                 </a-button>
             </div>
         </a-modal>
@@ -296,6 +296,7 @@
 import AuthenticatedLayout from '@/Pages/Ecommerce/layout/Index.vue'
 import ShopHeader from '@/Pages/Ecommerce/layout/ShopHeader.vue'
 import { ref, computed, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import axios from 'axios'
 import { theme, message } from 'ant-design-vue'
 import { router } from '@inertiajs/vue3'
@@ -311,6 +312,7 @@ import 'aos/dist/aos.css'
 
 const { useToken } = theme
 const { token } = useToken()
+const { t } = useI18n()
 
 // ── State ────────────────────────────────────────────────────────
 const orders      = ref([])
@@ -343,7 +345,7 @@ onMounted(async () => {
         }
     } catch (e) {
         console.error('Failed to load orders', e)
-        message.error('Could not load orders. Please refresh.')
+        message.error(t('msg_failed_load_orders'))
     } finally {
         loading.value = false
     }
@@ -394,10 +396,10 @@ const toggleLike = (orderId) => {
     const newSet = new Set(likedOrders.value)
     if (newSet.has(orderId)) {
         newSet.delete(orderId)
-        message.success('Removed from favourites')
+        message.success(t('msg_removed_from_favourites'))
     } else {
         newSet.add(orderId)
-        message.success('Added to favourites ❤️')
+        message.success(t('msg_added_to_favourites'))
     }
     likedOrders.value = newSet
 }
@@ -417,10 +419,10 @@ const submitRating = async () => {
             comment:  ratingComment.value,
             ratings:  ratings.value,
         })
-        message.success('Thank you for your review! ⭐')
+        message.success(t('msg_thanks_review'))
         rateModalOpen.value = false
     } catch {
-        message.error('Failed to submit review. Please try again.')
+        message.error(t('msg_failed_submit_review'))
     }
 }
 </script>

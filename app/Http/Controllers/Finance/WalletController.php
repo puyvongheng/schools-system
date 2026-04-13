@@ -1,7 +1,8 @@
 <?php
 namespace App\Http\Controllers\Finance;
 use App\Http\Controllers\Controller;
-use App\Models\{Wallet,Transaction};
+use App\Models\UserInformation\Wallet;
+use App\Models\Payment\Transaction;
 use Illuminate\Http\Request;
 use App\Models\KhqrPayment;
 use App\Services\KHQR\KHQR;

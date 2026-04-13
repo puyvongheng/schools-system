@@ -1,29 +1,55 @@
 <template>
-    <!-- 🟢 Trigger Button -->
-    <a-button type="primary" @click="startGeneration" :loading="isGenerating">
+    <!-- 🟢 Modern Trigger Button -->
+    <a-button 
+        type="primary" 
+        @click="startGeneration" 
+        :loading="isGenerating"
+        :style="buttonStyle"
+        class="modern-trigger-btn"
+    >
         <template #icon>
-            <FilePdfOutlined />
+            <component :is="fileIcon" />
         </template>
-        <slot name="button-label">Export PDF</slot>
+        <slot name="button-label">{{ defaultButtonLabel }}</slot>
     </a-button>
 
-    <!-- 🟡 Progress Modal -->
-    <a-modal v-model:open="isGenerating" :title="modalTitle" :closable="false" :footer="null" centered
-        :maskClosable="false">
-        <div class="text-center py-4">
-            <a-progress type="circle" :percent="progress" :status="progressStatus" :width="80" />
-            <p class="text-center mt-4 text-gray-600 font-medium text-lg">{{ statusText }}</p>
+    <!-- 🟡 Modern Progress Modal -->
+    <a-modal 
+        v-model:open="isGenerating" 
+        :title="dynamicModalTitle" 
+        :closable="false" 
+        :footer="null" 
+        centered
+        :maskClosable="false"
+        wrap-class-name="modern-modal"
+    >
+        <div class="text-center py-6">
+            <a-progress 
+                type="circle" 
+                :percent="progress" 
+                :status="progressStatus" 
+                :width="90"
+                :stroke-color="progressColor"
+            />
+            <p class="text-center mt-5 text-gray-600 font-medium text-lg">{{ statusText }}</p>
         </div>
     </a-modal>
 
-    <!-- 🔵 Preview Drawer -->
-    <a-drawer v-model:open="showDrawerInternal" width="85%" :title="drawerTitle" placement="right"
-        :bodyStyle="{ padding: 0, overflow: 'hidden' }">
-        <!-- ✨ Drawer Header Actions (Download & New Tab) -->
+    <!-- 🔵 Preview Drawer (Only for PDF) -->
+    <a-drawer 
+        v-if="showDrawer"
+        v-model:open="showDrawerInternal" 
+        width="85%" 
+        :title="drawerTitle" 
+        placement="right"
+        :bodyStyle="{ padding: 0, overflow: 'hidden' }"
+        class="modern-drawer"
+    >
+        <!-- ✨ Drawer Header Actions -->
         <template #extra>
-            <a-space>
-                <a-tooltip title="Open in New Tab">
-                    <a-button @click="openInNewTabAction">
+            <a-space size="middle">
+                <a-tooltip title="បើកក្នុង Tab ថ្មី (New Tab)">
+                    <a-button @click="openInNewTabAction" class="action-btn">
                         <template #icon>
                             <ExportOutlined />
                         </template>
@@ -31,8 +57,8 @@
                     </a-button>
                 </a-tooltip>
 
-                <a-tooltip title="Download File">
-                    <a-button type="primary" @click="downloadFileAction">
+                <a-tooltip title="ទាញយកឯកសារ (Download)">
+                    <a-button type="primary" @click="downloadFileAction" :style="buttonStyle" class="action-btn-primary">
                         <template #icon>
                             <DownloadOutlined />
                         </template>
@@ -43,25 +69,31 @@
         </template>
 
         <!-- 📄 PDF Viewer -->
-        <div class="relative w-full h-full bg-gray-50">
-            <a-spin v-if="!pdfBlobUrl" tip="Loading Viewer..." class="absolute inset-0 m-auto" />
+        <div class="relative w-full h-full bg-gray-100">
+            <div v-if="!pdfBlobUrl" class="absolute inset-0 flex flex-col items-center justify-center">
+                <a-spin size="large" />
+                <p class="mt-4 text-gray-500">កំពុងដំណើរការបង្កើតឯកសារ...</p>
+            </div>
 
-            <iframe v-else :src="pdfBlobUrl" style="width: 100%; height: calc(100vh - 55px);"></iframe>
-
+            <iframe 
+                v-else 
+                :src="pdfBlobUrl" 
+                style="width: 100%; height: calc(100vh - 55px); border: none;"
+            ></iframe>
         </div>
     </a-drawer>
 </template>
 
 <script setup>
     import { ref, computed, onUnmounted } from 'vue'
-    import { FilePdfOutlined, DownloadOutlined, ExportOutlined } from '@ant-design/icons-vue'
+    import { FilePdfOutlined, FileExcelOutlined, DownloadOutlined, ExportOutlined } from '@ant-design/icons-vue'
     import { message } from 'ant-design-vue'
 
     const props = defineProps({
         pdfUrl: { type: String, required: true },
-        modalTitle: { type: String, default: 'កំពុងបង្កើត PDF...' },
-        drawerTitle: { type: String, default: 'មើលឯកសារ (Preview)' },
-        showDrawer: { type: Boolean, default: true }, // Logic: If true, opens drawer. If false, downloads directly.
+        modalTitle: { type: String, default: '' },
+        drawerTitle: { type: String, default: 'មើលឯកសារ (Preview PDF)' },
+        showDrawer: { type: Boolean, default: true }, // Logic: If true -> PDF Mode. If false -> Excel Mode (Direct Download).
     })
 
     // State
@@ -69,8 +101,43 @@
     const showDrawerInternal = ref(false)
     const progress = ref(0)
     const statusText = ref('កំពុងរៀបចំទិន្នន័យ...')
-    const pdfBlobUrl = ref(null) // Stores the local Object URL
-    const detectedFileName = ref('document.pdf') // Stores filename from server
+    const pdfBlobUrl = ref(null) 
+    const detectedFileName = ref('document') 
+
+    // Dynamic checks based on "showDrawer" prop
+    const isPdf = computed(() => props.showDrawer)
+    
+    // UI Theme based on file type
+    const buttonStyle = computed(() => {
+        if (isPdf.value) {
+            return {
+                background: 'linear-gradient(135deg, #ff4d4f, #eb2f96)', // Red/Pink for PDF
+                border: 'none',
+                color: 'white',
+                boxShadow: '0 4px 12px rgba(235, 47, 150, 0.3)'
+            }
+        } else {
+            return {
+                background: 'linear-gradient(135deg, #10B981, #059669)', // Emerald Green for Excel
+                border: 'none',
+                color: 'white',
+                boxShadow: '0 4px 12px rgba(16, 185, 129, 0.3)'
+            }
+        }
+    })
+
+    const progressColor = computed(() => {
+        return isPdf.value ? { '0%': '#ff4d4f', '100%': '#eb2f96' } : { '0%': '#10B981', '100%': '#059669' }
+    })
+
+    const fileIcon = computed(() => isPdf.value ? FilePdfOutlined : FileExcelOutlined)
+    
+    const defaultButtonLabel = computed(() => isPdf.value ? 'Export PDF' : 'Export Excel')
+    
+    const dynamicModalTitle = computed(() => {
+        if (props.modalTitle) return props.modalTitle
+        return isPdf.value ? 'កំពុងបង្កើត PDF...' : 'កំពុងបង្កើតឯកសារ Excel...'
+    })
 
     // Computed Status for Progress Bar
     const progressStatus = computed(() => {
@@ -79,7 +146,7 @@
         return 'active'
     })
 
-    // Cleanup memory when component is destroyed
+    // Cleanup memory
     onUnmounted(() => {
         if (pdfBlobUrl.value) {
             window.URL.revokeObjectURL(pdfBlobUrl.value)
@@ -91,7 +158,7 @@
      */
     const startGeneration = async () => {
         if (!props.pdfUrl) {
-            message.error('Invalid URL')
+            message.error('URL មិនត្រឹមត្រូវទេ (Invalid URL)')
             return
         }
 
@@ -99,7 +166,6 @@
         progress.value = 0
         statusText.value = 'កំពុងរៀបចំទិន្នន័យ...'
 
-        // Clean up previous blob
         if (pdfBlobUrl.value) {
             window.URL.revokeObjectURL(pdfBlobUrl.value)
             pdfBlobUrl.value = null
@@ -109,24 +175,28 @@
         const timer = setInterval(() => {
             if (progress.value < 90) {
                 progress.value += Math.floor(Math.random() * 10)
-                if (progress.value > 30) statusText.value = 'កំពុងបង្កើត PDF សូមរង់ចាំ...'
+                if (progress.value > 30) {
+                    statusText.value = isPdf.value ? 'កំពុងបង្កើត PDF សូមរង់ចាំ...' : 'កំពុងបង្កើត Excel សូមរង់ចាំ...'
+                }
                 if (progress.value > 80) statusText.value = 'កំពុងបញ្ចប់...'
             }
         }, 300)
 
         try {
-            // Fetch the File
             const response = await fetch(props.pdfUrl, { cache: 'no-store' })
-
             if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`)
 
             // Extract Filename from Headers
             const disposition = response.headers.get('Content-Disposition')
+            let fallbackExt = isPdf.value ? '.pdf' : '.xlsx'
+            
             if (disposition && disposition.includes('filename=')) {
                 const match = disposition.match(/filename="?([^"]+)"?/)
                 if (match && match[1]) {
                     detectedFileName.value = decodeURIComponent(match[1])
                 }
+            } else {
+                detectedFileName.value = `document_${new Date().getTime()}${fallbackExt}`
             }
 
             // Create Blob URL
@@ -138,34 +208,30 @@
             progress.value = 100
             statusText.value = 'ជោគជ័យ ✅'
 
-            // Wait a moment for UX before switching views
             setTimeout(() => {
                 isGenerating.value = false
-
                 if (props.showDrawer) {
                     showDrawerInternal.value = true
                 } else {
-                    // If drawer is disabled, download immediately
                     downloadFileAction()
                 }
-            }, 500)
+            }, 600)
 
         } catch (error) {
             clearInterval(timer)
-            progress.value = -1 // Error state
+            progress.value = -1 
             statusText.value = 'បរាជ័យ (Failed) ❌'
-            console.error('PDF Generation Error:', error)
-            message.error('Failed to generate PDF')
+            console.error('File Generation Error:', error)
+            message.error('បង្កើតឯកសារបរាជ័យ!')
             setTimeout(() => { isGenerating.value = false }, 2000)
         }
     }
 
     /**
-     * 2. Download Action (Uses the Blob we already fetched)
+     * 2. Download Action
      */
     const downloadFileAction = () => {
         if (!pdfBlobUrl.value) return
-
         const link = document.createElement('a')
         link.href = pdfBlobUrl.value
         link.download = detectedFileName.value
@@ -175,7 +241,7 @@
     }
 
     /**
-     * 3. Open New Tab Action (Uses the Blob we already fetched)
+     * 3. Open New Tab Action
      */
     const openInNewTabAction = () => {
         if (!pdfBlobUrl.value) return
@@ -184,10 +250,45 @@
 </script>
 
 <style scoped>
+    /* Trigger button animations */
+    .modern-trigger-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
 
-    /* Optional: Customize scrollbar if needed */
-    iframe {
-        display: block;
-        background: #f0f2f5;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    .modern-trigger-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15) !important;
+        opacity: 0.95;
+    }
+
+    .modern-trigger-btn:active {
+        transform: translateY(0);
+    }
+
+    /* Modal Styling */
+    :deep(.modern-modal .ant-modal-content) {
+        border-radius: 16px;
+        overflow: hidden;
+    }
+
+    /* Drawer Action Buttons */
+    .action-btn {
+        border-radius: 6px;
+        font-weight: 500;
+    }
+
+    .action-btn-primary {
+        border-radius: 6px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+    }
+    
+    .action-btn-primary:hover {
+        opacity: 0.9;
+        transform: translateY(-1px);
     }
 </style>

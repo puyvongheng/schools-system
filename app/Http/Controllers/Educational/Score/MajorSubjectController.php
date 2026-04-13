@@ -3,7 +3,8 @@
 namespace App\Http\Controllers\Educational\Score;
 
 use App\Http\Controllers\Controller;
-use App\Models\Educational\{Major,Subject,Timetable};
+use App\Models\Educational\Structure\{Major, Subject};
+use App\Models\Educational\Timetable\Timetable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -52,12 +53,12 @@ class MajorSubjectController extends Controller
             })
             ->get(['id', 'name', 'code', 'credit']);
 
-        return Inertia::render('Educational/MajorSubject/Index', [
+        return Inertia::render('Educational/Structure/MajorSubject/Index', [
             'majors' => $majors,
             'selectedMajorId' => (int)$selectedMajorId,
             'curriculum' => $curriculum,
             'unscheduledSubjects' => $unscheduledSubjects,
-            'semesters' => \App\Models\Educational\Semester::all()
+            'semesters' => \App\Models\Educational\Calendar\Semester::all()
         ]);
     }
 
@@ -128,7 +129,7 @@ class MajorSubjectController extends Controller
         // We create a "template" timetable entry. 
         // Usually curriculum needs a reference Academic Year. 
         // Let's use the current or latest one if not provided.
-        $academicYear = \App\Models\Educational\AcademicYear::latest()->first();
+        $academicYear = \App\Models\Educational\Calendar\AcademicYear::latest()->first();
 
         Timetable::updateOrCreate(
             [

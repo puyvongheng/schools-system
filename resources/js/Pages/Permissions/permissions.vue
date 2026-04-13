@@ -1,42 +1,106 @@
 <template>
     <AuthenticatedLayout :header-title="'Permissions'">
+<a-card :bordered="false" class="mb-4">
+  <a-row :gutter="[16, 16]" align="middle" justify="space-between">
+    <a-col :xs="24" :md="10" :lg="8">
+      <!-- External search removed as requested -->
+    </a-col>
 
-        <a-card :bordered="false" class="mb-4">
-            <div class="d-flex justify-content-between align-items-center gap-3">
-
-                <a-input-search v-model:value="search" placeholder="Search permissions..." allow-clear
-                    @search="handleSearch" style="width: 300px" />
-
-                <a-form layout="inline" @submit.prevent="submitCreate" class="d-flex gap-2">
-                    <a-input v-model:value="createForm.name" placeholder="e.g. edit_posts" style="width: 250px" />
-                    <a-button type="primary" html-type="submit" :loading="createForm.processing">
-                        <PlusOutlined /> Add
-                    </a-button>
-                </a-form>
-            </div>
-            <small class="text-danger ms-2" v-if="createForm.errors.name">{{ createForm.errors.name }}</small>
-        </a-card>
+    <a-col :xs="24" :md="14" :lg="12">
+      <a-form layout="inline" @submit.prevent="submitCreate" style="justify-content: flex-end">
+        <a-row :gutter="8" style="width: 100%" justify="end">
+          <a-col flex="auto">
+            <a-form-item :help="createForm.errors.name" :validate-status="createForm.errors.name ? 'error' : ''">
+              <a-input 
+                v-model:value="createForm.name" 
+                placeholder="e.g. edit_posts" 
+                style="width: 250px" 
+              />
+            </a-form-item>
+          </a-col>
+          <a-col flex="none">
+            <a-button type="primary" html-type="submit" :loading="createForm.processing">
+              <PlusOutlined /> Add
+            </a-button>
+          </a-col>
+        </a-row>
+      </a-form>
+    </a-col>
+  </a-row>
+</a-card>
 
         <a-card :bordered="false" :body-style="{ padding: '0' }">
-            <a-table :dataSource="permissions.data" :pagination="paginationConfig" @change="handleTableChange"
+            <a-table :dataSource="permissions.data" :columns="columns" :pagination="paginationConfig" @change="handleTableChange"
                 rowKey="id" size="middle">
 
-                <a-table-column title="#" dataIndex="id" width="80" />
+                <template #headerCell="{ column }">
+                    <span v-if="column.key === 'name' && filters.search" style="color: #1890ff">
+                        {{ column.title }}
+                    </span>
+                </template>
 
-                <a-table-column title="Permission Name" dataIndex="name">
-                    <template #default="{ text }">
-                        <a-typography-text copyable>{{ text }}</a-typography-text>
+                <template #customFilterDropdown="{ setSelectedKeys, selectedKeys, confirm, clearFilters, column }">
+                    <div style="padding: 8px">
+                        <a-input
+                            ref="searchInput"
+                            :placeholder="`Search ${column.title}`"
+                            :value="selectedKeys[0]"
+                            style="width: 188px; margin-bottom: 8px; display: block"
+                            @change="e => setSelectedKeys(e.target.value ? [e.target.value] : [])"
+                            @pressEnter="handleSearchCustom(selectedKeys, confirm, column.dataIndex)"
+                        />
+                        <a-button
+                            type="primary"
+                            size="small"
+                            style="width: 90px; margin-right: 8px"
+                            @click="handleSearchCustom(selectedKeys, confirm, column.dataIndex)"
+                        >
+                            <template #icon><SearchOutlined /></template>
+                            Search
+                        </a-button>
+                        <a-button size="small" style="width: 90px" @click="handleReset(clearFilters, confirm)">
+                            Reset
+                        </a-button>
+                    </div>
+                </template>
+
+                <template #customFilterIcon="{ filtered, column }">
+                    <search-outlined v-if="column.key === 'name'" :style="{ color: filtered ? '#108ee9' : undefined }" />
+                </template>
+
+                <template #bodyCell="{ text, record, column, index }">
+                    <template v-if="column.key === 'index'">
+                        {{ (permissions.current_page - 1) * permissions.per_page + index + 1 }}
                     </template>
-                </a-table-column>
 
-                <a-table-column title="Created At" dataIndex="created_at">
-                    <template #default="{ text }">
+                    <template v-if="column.key === 'name'">
+                        <span v-if="filters.search">
+                            <template
+                                v-for="(fragment, i) in text
+                                    .toString()
+                                    .split(new RegExp(`(?<=${filters.search})|(?=${filters.search})`, 'i'))"
+                            >
+                                <mark
+                                    v-if="fragment.toLowerCase() === filters.search.toLowerCase()"
+                                    :key="i"
+                                    style="background-color: #ffc069; padding: 0px"
+                                >
+                                    {{ fragment }}
+                                </mark>
+                                <template v-else>{{ fragment }}</template>
+                            </template>
+                            <a-typography-text copyable :content="text" style="margin-left: 8px" />
+                        </span>
+                        <template v-else>
+                            <a-typography-text copyable>{{ text }}</a-typography-text>
+                        </template>
+                    </template>
+
+                    <template v-if="column.key === 'created_at'">
                         {{ dayjs(text).format('DD-MMM-YYYY') }}
                     </template>
-                </a-table-column>
 
-                <a-table-column title="Actions" key="action" align="right">
-                    <template #default="{ record }">
+                    <template v-if="column.key === 'action'">
                         <a-space>
                             <BtnEdit @click="openEditModal(record)" />
                             <a-popconfirm title="Delete this permission?" @confirm="deletePermission(record.id)">
@@ -44,7 +108,7 @@
                             </a-popconfirm>
                         </a-space>
                     </template>
-                </a-table-column>
+                </template>
             </a-table>
         </a-card>
 
@@ -66,7 +130,7 @@
     import { useForm, router } from '@inertiajs/vue3';
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
     import { message } from 'ant-design-vue';
-    import { PlusOutlined } from '@ant-design/icons-vue';
+    import { PlusOutlined, SearchOutlined } from '@ant-design/icons-vue';
     import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
     import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
     import dayjs from 'dayjs';
@@ -79,8 +143,32 @@
     });
 
     // 2. State
-    const search = ref(props.filters.search || '');
+    const searchInput = ref(null);
     const editModalVisible = ref(false);
+
+    const columns = computed(() => [
+        {
+            title: '#',
+            key: 'index',
+            width: '80px',
+        },
+        {
+            title: 'Permission Name',
+            dataIndex: 'name',
+            key: 'name',
+            customFilterDropdown: true,
+        },
+        {
+            title: 'Created At',
+            dataIndex: 'created_at',
+            key: 'created_at',
+        },
+        {
+            title: 'Actions',
+            key: 'action',
+            align: 'right',
+        },
+    ])
 
     const createForm = useForm({ name: '' });
     const editForm = useForm({ id: null, name: '' });
@@ -97,15 +185,19 @@
     // 4. Actions
 
     // Search Logic
-    const handleSearch = () => {
-        router.get(route('permissions.index'), { search: search.value }, { preserveState: true, replace: true });
+    const handleSearchCustom = (selectedKeys, confirm, dataIndex) => {
+        confirm();
+        router.get(route('permissions.index'), { search: selectedKeys[0] }, { preserveState: true, replace: true });
     };
-    watch(search, debounce((val) => {
-        router.get(route('permissions.index'), { search: val }, { preserveState: true, replace: true });
-    }, 500));
+
+    const handleReset = (clearFilters, confirm) => {
+        clearFilters();
+        confirm();
+        router.get(route('permissions.index'), { search: null }, { preserveState: true, replace: true });
+    };
 
     const handleTableChange = (pagination) => {
-        router.get(route('permissions.index'), { page: pagination.current, search: search.value }, { preserveState: true });
+        router.get(route('permissions.index'), { page: pagination.current, search: props.filters.search }, { preserveState: true });
     };
 
     // Create

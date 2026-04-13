@@ -1,14 +1,14 @@
 <template>
-    <AuthenticatedLayout :header-title="'🏫 គ្រប់គ្រងសាលា (School Management)'">
+    <AuthenticatedLayout :header-title="'🏫 ' + t('school_management')">
        <!-- Header Section -->
        <div class="mb-3">
             <div class="d-flex gap-2 align-items-center">
                 <!-- 🔍 Search -->
-                <a-input-search v-model:value="searchText" placeholder="ស្វែងរកសាលា ឬ Brand..." allow-clear
+                <a-input-search v-model:value="searchText" :placeholder="t('ph_search_school_brand')" allow-clear
                     style="width: 250px" />
 
                 <!-- 🧩 Brand Filter -->
-                <a-select v-model:value="brandFilter" placeholder="ជ្រើសរើសម៉ាក (Brand)" allow-clear
+                <a-select v-model:value="brandFilter" :placeholder="t('ph_select_brand')" allow-clear
                     style="width: 200px">
                     <a-select-option v-for="brand in brandList" :key="brand.id" :value="brand.id">
                         {{ brand.name }}
@@ -16,9 +16,9 @@
                 </a-select>
 
                 <!-- 🏢 Main Branch Filter -->
-                <a-select v-model:value="mainBranchFilter" placeholder="ជ្រើសរើសសាខា" allow-clear style="width: 180px">
-                    <a-select-option value="main">សាខាមេ</a-select-option>
-                    <a-select-option value="branch">សាខារង</a-select-option>
+                <a-select v-model:value="mainBranchFilter" :placeholder="t('ph_select_branch')" allow-clear style="width: 180px">
+                    <a-select-option value="main">{{ t('main_branch') }}</a-select-option>
+                    <a-select-option value="branch">{{ t('sub_branch') }}</a-select-option>
                 </a-select>
                <BtnCreate @click="openModal()" />
             </div>
@@ -28,18 +28,18 @@
         <!-- Schools Table -->
         <a-table :dataSource="schools" rowKey="id" class="mt-4">
             <a-table-column title="ID" dataIndex="id" key="id" />
-            <a-table-column title="Name" dataIndex="name" key="name" />
-            <a-table-column title="Code" dataIndex="code" key="code" />
-            <a-table-column title="Main Branch" dataIndex="is_main_branch" key="is_main_branch" />
-            <a-table-column title="Address" dataIndex="address" key="address" />
-            <a-table-column title="Phone" dataIndex="phone" key="phone" />
-            <a-table-column title="Email" dataIndex="email" key="email" />
-            <a-table-column title="Brand" key="brand">
+            <a-table-column :title="t('name')" dataIndex="name" key="name" />
+            <a-table-column :title="t('code')" dataIndex="code" key="code" />
+            <a-table-column :title="t('main_branch_label')" dataIndex="is_main_branch" key="is_main_branch" />
+            <a-table-column :title="t('address')" dataIndex="address" key="address" />
+            <a-table-column :title="t('phone')" dataIndex="phone" key="phone" />
+            <a-table-column :title="t('email')" dataIndex="email" key="email" />
+            <a-table-column :title="t('brand')" key="brand">
                 <template #default="{ record }">
-                    {{ record.brand?.name }} - {{ record.brand?.is_verified ? 'Verified' : 'Unverified' }}
+                    {{ record.brand?.name }} - {{ record.brand?.is_verified ? t('verified') : t('unverified') }}
                 </template>
             </a-table-column>
-            <a-table-column title="Actions" key="actions">
+            <a-table-column :title="t('action')" key="actions">
                 <template #default="{ record }">
                     <a-space>
 
@@ -51,15 +51,15 @@
         </a-table>
 
         <!-- Add/Edit School Modal -->
-        <a-modal :title="form.id ? 'Edit School' : 'Add School'" :visible="isModalVisible" @ok="submitForm"
-            @cancel="closeModal" :confirmLoading="loading" okText="Save">
+        <a-modal :title="form.id ? t('edit_school') : t('add_school')" :visible="isModalVisible" @ok="submitForm"
+            @cancel="closeModal" :confirmLoading="loading" :okText="t('save')">
            <a-form layout="vertical">
-               <InputField label="School Name" required v-model="form.name" placeholder="Enter school name" />
-               <InputField label="Address" required v-model="form.address" placeholder="Enter Address" />
-               <InputField label="Phone" required v-model="form.phone" placeholder="Phone" />
-               <InputField label="Email" required v-model="form.email" placeholder="Email" />
-               <InputField label="Website" required v-model="form.website" placeholder="Enter website URL" />
-               <InputField label="Description" required v-model="form.description" placeholder="Enter description " />
+               <InputField :label="t('school_name')" required v-model="form.name" :placeholder="t('ph_enter_school_name')" />
+               <InputField :label="t('address')" required v-model="form.address" :placeholder="t('ph_enter_address')" />
+               <InputField :label="t('phone')" required v-model="form.phone" :placeholder="t('phone')" />
+               <InputField :label="t('email')" required v-model="form.email" :placeholder="t('email')" />
+               <InputField :label="t('website')" required v-model="form.website" :placeholder="t('website')" />
+               <InputField :label="t('description')" required v-model="form.description" :placeholder="t('description')" />
             </a-form>
         </a-modal>
 
@@ -83,6 +83,8 @@
 
     import { reactive, ref } from 'vue'
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+    import { useI18n } from 'vue-i18n'
+    const { t } = useI18n()
     import { message, Modal } from 'ant-design-vue'
     import { router } from '@inertiajs/vue3'
 
@@ -146,14 +148,14 @@
 
         if (form.id) {
             router.put(`/schools/${form.id}`, payload, {
-                onSuccess: () => { message.success('School updated successfully'); closeModal() },
-                onError: (err) => { Object.assign(errors, err); message.error('Failed to update school') },
+                onSuccess: () => { message.success(t('msg_school_updated')); closeModal() },
+                onError: (err) => { Object.assign(errors, err); message.error(t('msg_op_failed')) },
                 onFinish: () => { loading.value = false }
             })
         } else {
             router.post('/schools', payload, {
-                onSuccess: () => { message.success('School added successfully'); closeModal() },
-                onError: (err) => { Object.assign(errors, err); message.error('Failed to add school') },
+                onSuccess: () => { message.success(t('msg_school_added')); closeModal() },
+                onError: (err) => { Object.assign(errors, err); message.error(t('msg_op_failed')) },
                 onFinish: () => { loading.value = false }
             })
         }
@@ -162,11 +164,11 @@
     // Delete school with confirmation
     const deleteSchool = (id) => {
         Modal.confirm({
-            title: 'Are you sure you want to delete this school?',
+            title: t('msg_confirm_delete_school'),
             onOk() {
                 router.delete(`/schools/${id}`, {
-                    onSuccess: () => message.success('School deleted successfully'),
-                    onError: () => message.error('Failed to delete school')
+                    onSuccess: () => message.success(t('msg_school_deleted')),
+                    onError: () => message.error(t('msg_op_failed'))
                 })
             }
         })

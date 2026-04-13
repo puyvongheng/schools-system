@@ -25,9 +25,24 @@ class SendTelegramNotification implements ShouldQueue
      *           ->buttons([['text' => 'Track', 'url' => 'https://example.com/track/1001']])
      *   );
      */
+
+
+    // ព្យាយាមផ្ញើឡើងវិញ ៥ ដងបើបរាជ័យ
+    public $tries = 5;
+
+
+    // រង់ចាំ ៣០ វិនាទី ចាំផ្ញើឡើងវិញ (ការពារ Rate Limit)
+    public function backoff(): int
+    {
+        return 30;
+    }
+
+
+
     public function __construct(
         protected TelegramFluent $telegram
-    ) {}
+    ) {
+    }
 
     /**
      * Execute the job.

@@ -7,18 +7,32 @@
         Card,
         Descriptions,
         Tag,
-        Divider
+        Divider,
+        Drawer
     } from 'ant-design-vue'
+    import { BankOutlined } from '@ant-design/icons-vue'
+    import { useI18n } from 'vue-i18n'
+
+    const { t } = useI18n()
 
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
-    import StudentHistory from './StudentHistory.vue'
-    import StudentTuitionManager from './StudentTuitionManager.vue'
+    // import StudentHistory from './StudentHistory.vue'
+    // import StudentTuitionManager from './StudentTuitionManager.vue'
+    import StudentRegistrationForm from './StudentRegistrationForm.vue'
     import StudentForm from './StudentForm.vue'
 
 
 
 
     import UserInformationForm from '@/Pages/Educational/UserInformation/Form.vue'
+    import TelegramUsersForm from '@/Pages/Educational/UserInformation/telegram_usersForm.vue'
+
+    const selectedTelegramUserInfoId = ref(null)
+    const showTelegramUserDrawer = ref(false)
+    const openTelegramUserForm = (id) => {
+        selectedTelegramUserInfoId.value = id
+        showTelegramUserDrawer.value = true
+    }
 
     const selectedUserInfoId = ref(null)
     const showUserInfoDrawer = ref(false)
@@ -53,7 +67,7 @@
         if (props.student?.id) {
             window.open(`/students/${props.student.id}/profile-pdf`, '_blank')
         } else {
-            message.warning('មិនទាន់មានទិន្នន័យសិស្ស')
+            message.warning(t('msg_no_student_data'))
         }
     }
 
@@ -65,7 +79,7 @@
     const selectedStudent = ref(null)
 
     const modalTitle = computed(() =>
-        formMode.value === 'create' ? 'Create Student' : 'Edit Student'
+        formMode.value === 'create' ? t('add_student') : t('edit_student')
     )
 
     function openEditModal() {
@@ -88,11 +102,11 @@
     const relationLabel = (type) => {
         switch (type) {
             case 'mom':
-                return 'ម្តាយ'
+                return t('mother')
             case 'dad':
-                return 'ឪពុក'
+                return t('father')
             default:
-                return 'ផ្សេងទៀត'
+                return t('other')
         }
     }
 
@@ -164,64 +178,79 @@
         userForm.post(url, {
             preserveScroll: true,
             onSuccess: (page) => {
-                if(page.props.flash?.success) {
+                if (page.props.flash?.success) {
                     message.success(page.props.flash.success)
                     cancelCreateUserModal()
+                } else if (page.props.flash?.error) {
+                    message.error(page.props.flash.error)
                 }
             },
             onError: (errors) => {
-                message.error('មានបញ្ហាក្នុងការបង្កើតគណនី')
+                
+                
+                message.error(t('msg_op_failed'))
             }
         })
     }
 
+    const showRegistrationDrawer = ref(false)
 </script>
 
 <template>
-    <AuthenticatedLayout header-title="ព័ត៌មានផ្ទាល់ខ្លួន">
+    <AuthenticatedLayout :header-title="t('personal_info')">
 
-               <a-drawer v-model:open="showAddressForm" width="520">
+               <a-drawer v-model:open="showAddressForm" width="min(100vw, 520px)">
                     {{ addressId }}
         
                     <AddressForm v-if="addressId" :id="addressId" />
                 </a-drawer>
 
         <!-- Create Parent User Modal -->
-        <a-modal v-model:open="createUserModalVisible" :title="userType === 'student' ? 'បង្កើតគណនីសិស្ស (Create Student Login)' : 'បង្កើតគណនីឪពុកម្តាយ (Create User Login)'" @ok="createUserSubmit" @cancel="cancelCreateUserModal" :confirmLoading="userForm.processing">
+        <a-modal v-model:open="createUserModalVisible" :title="userType === 'student' ? t('create_student_login') : t('create_parent_login')" @ok="createUserSubmit" @cancel="cancelCreateUserModal" :confirmLoading="userForm.processing">
             <a-form layout="vertical">
-                <a-form-item label="អ៊ីមែល (Email)" :validateStatus="userForm.errors.email ? 'error' : ''" :help="userForm.errors.email">
-                    <a-input v-model:value="userForm.email" placeholder="បញ្ចូលអ៊ីមែល" />
+                <a-form-item :label="t('email')" :validateStatus="userForm.errors.email ? 'error' : ''" :help="userForm.errors.email">
+                    <a-input v-model:value="userForm.email" :placeholder="t('ph_enter_email')" />
                 </a-form-item>
-                <a-form-item label="ពាក្យសម្ងាត់ (Password)" :validateStatus="userForm.errors.password ? 'error' : ''" :help="userForm.errors.password">
-                    <a-input-password v-model:value="userForm.password" placeholder="បញ្ចូលពាក្យសម្ងាត់ (យ៉ាងតិច ៦ ខ្ទង់)" />
+                <a-form-item :label="t('password')" :validateStatus="userForm.errors.password ? 'error' : ''" :help="userForm.errors.password">
+                    <a-input-password v-model:value="userForm.password" :placeholder="t('ph_enter_password_min6')" />
                 </a-form-item>
             </a-form>
         </a-modal>
+
+        <!-- Registration Drawer -->
+        <a-drawer v-model:open="showRegistrationDrawer" title="ចុះឈ្មោះសិក្សា និងបង់ប្រាក់ (Registration & Payment)" width="min(100vw, 850px)" destroy-on-close>
+            <StudentRegistrationForm :student-id="student.id" />
+        </a-drawer>
 
       <!-- ACTION BUTTONS -->
 
 
         <!-- EDUCATION MODAL -->
-        <a-drawer v-model:open="showEducationModal" title="ព័ត៌មានការសិក្សា" width="700px" :footer="null"
+        <a-drawer v-model:open="showEducationModal" :title="t('education_info')" width="min(100vw, 700px)" :footer="null"
             destroy-on-close>
             <StudentEducationForm :student-id="student.id" @saved="onEducationSaved" />
         </a-drawer>
 
         <!-- DOCUMENT MODAL -->
-        <a-drawer v-model:open="showDocumentModal" title="ឯកសារសិស្ស" width="700px" :footer="null" destroy-on-close>
+        <a-drawer v-model:open="showDocumentModal" :title="t('student_documents')" width="min(100vw, 700px)" :footer="null" destroy-on-close>
             <StudentEducationDocumentForm :student-id="student.id" @saved="onDocumentSaved" />
         </a-drawer>
         <!-- <pre>{{ student }}</pre> -->
 
-      <a-drawer v-model:open="showUserInfoDrawer" width="520">
+      <a-drawer v-model:open="showUserInfoDrawer" width="min(100vw, 520px)">
             <UserInformationForm v-if="selectedUserInfoId" :user-information-id="selectedUserInfoId" mode="update"
                 @cancel="showUserInfoDrawer = false" @updatesuccess="updatesuccess" />
+        </a-drawer>
+
+        <a-drawer v-model:open="showTelegramUserDrawer" width="min(100vw, 520px)">
+            <TelegramUsersForm v-if="selectedTelegramUserInfoId" :user-information-id="selectedTelegramUserInfoId" mode="update"
+                @cancel="showTelegramUserDrawer = false" @updatesuccess="showTelegramUserDrawer = false" />
         </a-drawer>
 
         
         <!-- ✏️ Edit Draw
          er -->
-        <a-drawer v-model:open="modalVisible" :title="modalTitle" width="800px" destroyOnClose :footer="false">
+        <a-drawer v-model:open="modalVisible" :title="modalTitle" width="min(100vw, 800px)" destroyOnClose :footer="false">
             <StudentForm :student="selectedStudent" :id="student.id" mode="edit" @saved="onSaved"
                 @cancel="closeModal" />
         </a-drawer>
@@ -229,10 +258,14 @@
         <!-- ===================== -->
         <!-- 👤 STUDENT PROFILE -->
         <!-- ===================== -->
-       <Card title="ព័ត៌មានផ្ទាល់ខ្លួន" :bordered="false">
+       <Card :title="t('personal_info')" :bordered="false">
             <template #extra>
                 <a-space>
 
+
+                    <a-button type="primary" size="small" @click="showRegistrationDrawer = true" class="bg-green-600 border-none hover:bg-green-500">
+                        <BankOutlined /> ការចុះឈ្មោះ
+                    </a-button>
 
                     <Link :href="route('educational.transcript.show', student.id)">
                         <a-button type="primary" size="small">
@@ -240,13 +273,12 @@
                         </a-button>
                     </Link>
 
-
-                   <BtnEdit @click="openEditModal" />
+                    <BtnEdit @click="openEditModal" />
                     <a-button type="primary" size="small" @click="printProfile">
                        PDF
                     </a-button>
                 </a-space>
-           </template>
+            </template>
 
 
          <div v-if="student">
@@ -265,44 +297,51 @@
                     <a-col :xs="24" :md="18">
                        <a-tabs v-model:student_info_tap="student_info_tap">
 
-                          <a-tab-pane key="1" tab="ព័ត៌មាន">
-                               <a-card title="ព័ត៌មាន" :bordered="false">
+                          <a-tab-pane key="1" :tab="t('information')">
+                               <a-card :title="t('information')" :bordered="false">
                                     <template #extra>
                                         <BtnEdit @click="openEditUserInformation(student.user_information_id)" />
                                     </template>
 
                                     <a-typography>
                                         <a-typography-title :level="5">
-                                            ព័ត៌មានផ្ទាល់ខ្លួន
+                                            {{ t('personal_info') }}
                                         </a-typography-title>
 
                                         <a-row :gutter="[16, 12]">
                                             <a-col :xs="24" :sm="12">
-                                                <a-typography-text strong>កូដ៖ </a-typography-text>
+                                                <a-typography-text strong>{{ t('code') }}៖ </a-typography-text>
                                                 <a-typography-text :copyable="{ tooltip: true }">{{ student.code || '................' }}</a-typography-text>
                                             </a-col>
 
 
                                             <a-col :xs="24" :sm="12">
-                                                <a-typography-text strong>អ៊ីមែល </a-typography-text>
+                                                <a-typography-text strong>{{ t('email') }} </a-typography-text>
                                                 <span v-if="student?.user_information?.email">
                                                     <a-typography-text :copyable="{ tooltip: true }">{{ student.user_information.email }}</a-typography-text>
                                                 </span>
                                                 <a-button v-else size="small" type="primary" @click="openCreateUserModal(student.user_information_id, 'student')">
-                                                    បង្កើតគណនីចូលប្រើ (Create Login)
+                                                    {{ t('create_login') }}
+                                                </a-button>
+                                            </a-col>
+
+                                            <a-col :xs="24" :sm="12">
+                                                <a-typography-text strong>Telegram: </a-typography-text>
+                                                <a-button size="small" type="dashed" @click="openTelegramUserForm(student.user_information_id)">
+                                                    Telegram ID
                                                 </a-button>
                                             </a-col>
 
 
 
                                             <a-col :xs="24" :sm="12">
-                                                <a-typography-text strong>លេខទូរស័ព្ទ </a-typography-text>
+                                                <a-typography-text strong>{{ t('phone') }} </a-typography-text>
                                                 <a-typography-text :copyable="{ tooltip: true }">{{ profile.phone || '................' }}</a-typography-text>
                                             </a-col>
 
                                             
                                             <a-col :xs="24" :sm="12">
-                                                <a-typography-text strong>ចុះឈ្មោះនៅឆ្នាំ៖ </a-typography-text>
+                                                <a-typography-text strong>{{ t('enrolled_year') }}៖ </a-typography-text>
                                                 <a-typography-text>
                                                     {{ student?.academic_year?.name || '................' }}
                                                 </a-typography-text>
@@ -312,55 +351,55 @@
 
 
                                             <a-col :xs="24" :sm="12">
-                                                <a-typography-text strong>ជំនាន់៖ </a-typography-text>
+                                                <a-typography-text strong>{{ t('generation') }}៖ </a-typography-text>
                                                 <a-typography-text>
                                                     {{ student?.academic_year?.generations || '................' }}
                                                 </a-typography-text>
                                             </a-col>
 
                                             <a-col :xs="24" :sm="12">
-                                                <a-typography-text strong>ភេទ៖ </a-typography-text>
+                                                <a-typography-text strong>{{ t('gender') }}៖ </a-typography-text>
                                                 <a-typography-text>
                                                     {{
                                                         profile?.gender === 'male'
-                                                            ? 'ប្រុស'
+                                                            ? t('male')
                                                     : profile?.gender === 'female'
-                                                    ? 'ស្រី'
-                                                    : 'ផ្សេងទៀត'
+                                                    ? t('female')
+                                                    : t('other')
                                                     }}
                                                 </a-typography-text>
                                             </a-col>
 
                                             <a-col :xs="24" :sm="12">
-                                                <a-typography-text strong>ឈ្មោះ </a-typography-text>
+                                                <a-typography-text strong>{{ t('name') }} </a-typography-text>
                                                 <a-typography-text>
                                                     {{ profile?.full_name || '................' }}
                                                 </a-typography-text>
                                             </a-col>
 
                                             <a-col :xs="24" :sm="12">
-                                                <a-typography-text strong>ឈ្មោះឡាតាំង៖ </a-typography-text>
+                                                <a-typography-text strong>{{ t('latin_name') }}៖ </a-typography-text>
                                                 <a-typography-text>
                                                     {{ profile?.full_latin_name || '................' }}
                                                 </a-typography-text>
                                             </a-col>
 
                                             <a-col :xs="24" :sm="12">
-                                                <a-typography-text strong>ថ្ងៃកំណើត៖ </a-typography-text>
+                                                <a-typography-text strong>{{ t('dob') }}៖ </a-typography-text>
                                                 <a-typography-text>
                                                     {{ profile?.dob || '................' }}
                                                 </a-typography-text>
                                             </a-col>
 
                                             <a-col :xs="24" :sm="12">
-                                                <a-typography-text strong>មុខរបរ៖ </a-typography-text>
+                                                <a-typography-text strong>{{ t('profession') }}៖ </a-typography-text>
                                                 <a-typography-text>
                                                     {{ profile?.profession || '................' }}
                                                 </a-typography-text>
                                             </a-col>
 
                                             <a-col :xs="24">
-                                                <a-typography-text strong>អាសយដ្ឋានកំណើត៖ </a-typography-text>
+                                                <a-typography-text strong>{{ t('birth_address') }}៖ </a-typography-text>
                                                 <a-typography-text>
                                                     {{ birth_address?.address_line1 || '................' }}
 
@@ -370,7 +409,7 @@
                                             </a-col>
 
                                             <a-col :xs="24">
-                                                <a-typography-text strong>អាសយដ្ឋានបច្ចុប្បន្ន៖ </a-typography-text>
+                                                <a-typography-text strong>{{ t('current_address') }}៖ </a-typography-text>
                                                 <a-typography-text>
                                                     {{ current_address?.address_line1 || '................' }}
                                                     <BtnEdit  @click="openAddressForm(current_address?.id)"/>
@@ -389,7 +428,7 @@
                                 
     <a-row :gutter="[16, 16]">
         <a-col :xs="24" :md="12">
-    <a-card :bordered="false" :title="'ម្តាយ'">
+    <a-card :bordered="false" :title="t('mother')">
         <template #extra>
             <a-space>
              <BtnEdit @click="openEditUserInformation(props.mom.id)" />
@@ -398,54 +437,66 @@
         </template>
 
 
-        <p><b>ឈ្មោះ:</b> {{ props.mom?.full_name || '................' }} </p>
-            <p><b>ឈ្មោះឡាតាំង :</b> {{ props.mom?.full_latin_name || '................' }} </p>
+        <p><b>{{ t('name') }}:</b> {{ props.mom?.full_name || '................' }} </p>
+            <p><b>{{ t('latin_name') }} :</b> {{ props.mom?.full_latin_name || '................' }} </p>
                
-            <p><b>ភេទ :</b> {{ props.mom?.gender || '................' }}</p>
-            <p><b>មុខរបរ :</b> {{ props.mom?.profession || '................' }}</p>
-            <p><b>ថ្ងៃខែឆ្នាំកំណើត:</b> {{ props.mom?.date_of_birth || '................' }}</p>
+            <p><b>{{ t('gender') }} :</b> {{ props.mom?.gender ? t(props.mom.gender) : '................' }}</p>
+            <p><b>{{ t('profession') }} :</b> {{ props.mom?.profession || '................' }}</p>
+            <p><b>{{ t('dob') }}:</b> {{ props.mom?.date_of_birth || '................' }}</p>
 
 
 
-        <p><b>ទូរស័ព្ទ :</b> <a-typography-text :copyable="{ tooltip: true }">{{ props.mom?.phone || '................' }}</a-typography-text></p>
+        <p><b>{{ t('phone') }} :</b> <a-typography-text :copyable="{ tooltip: true }">{{ props.mom?.phone || '................' }}</a-typography-text></p>
 
         <p>
-            <b>គណនី :</b> 
+            <b>{{ t('account') }} :</b> 
             <span v-if="props.mom?.user?.email">
                 <a-typography-text :copyable="{ tooltip: true }">{{ props.mom.user.email }}</a-typography-text>
             </span>
             <a-button v-else-if="props.mom?.id" size="small" type="primary" @click="openCreateUserModal(props.mom.id)">
-                Create User Login
+                {{ t('create_login') }}
             </a-button>
             <span v-else>................</span>
+        </p>
+        <p>
+            <b>Telegram :</b> 
+            <a-button v-if="props.mom?.id" size="small" type="dashed" @click="openTelegramUserForm(props.mom.id)">
+                Telegram ID
+            </a-button>
         </p>
 
     </a-card>
     </a-col>
     <a-col :xs="24" :md="12">
-    <a-card :bordered="false" :title="'ឪពុក'">
+    <a-card :bordered="false" :title="t('father')">
         <template #extra>
             <a-space>
              <BtnEdit @click="openEditUserInformation(props.dad.id)" />
             </a-space>
         </template>
 
-        <p><b>ឈ្មោះ:</b> {{ props.dad?.full_name || '................' }} </p>
-        <p><b>ឈ្មោះឡាតាំង :</b> {{ props.dad?.full_latin_name || '................' }} </p>
-        <p><b>ភេទ :</b> {{ props.dad?.gender || '................' }}</p>
-        <p><b>មុខរបរ :</b> {{ props.dad?.profession || '................' }}</p>
-        <p><b>ថ្ងៃខែឆ្នាំកំណើត:</b> {{ props.dad?.date_of_birth || '................' }}</p>
-        <p><b>ទូរស័ព្ទ :</b> <a-typography-text :copyable="{ tooltip: true }">{{ props.dad?.phone || '................' }}</a-typography-text></p>
+        <p><b>{{ t('name') }}:</b> {{ props.dad?.full_name || '................' }} </p>
+        <p><b>{{ t('latin_name') }} :</b> {{ props.dad?.full_latin_name || '................' }} </p>
+        <p><b>{{ t('gender') }} :</b> {{ props.dad?.gender ? t(props.dad.gender) : '................' }}</p>
+        <p><b>{{ t('profession') }} :</b> {{ props.dad?.profession || '................' }}</p>
+        <p><b>{{ t('dob') }}:</b> {{ props.dad?.date_of_birth || '................' }}</p>
+        <p><b>{{ t('phone') }} :</b> <a-typography-text :copyable="{ tooltip: true }">{{ props.dad?.phone || '................' }}</a-typography-text></p>
 
         <p>
-            <b>គណនី :</b> 
+            <b>{{ t('account') }} :</b> 
             <span v-if="props.dad?.user?.email">
                 <a-typography-text :copyable="{ tooltip: true }">{{ props.dad.user.email }}</a-typography-text>
             </span>
             <a-button v-else-if="props.dad?.id" size="small" type="primary" @click="openCreateUserModal(props.dad.id)">
-                Create User Login
+                {{ t('create_login') }}
             </a-button>
             <span v-else>................</span>
+        </p>
+        <p>
+            <b>Telegram :</b> 
+            <a-button v-if="props.dad?.id" size="small" type="dashed" @click="openTelegramUserForm(props.dad.id)">
+                Telegram ID
+            </a-button>
         </p>
      
 
@@ -459,10 +510,10 @@
 
 
 
-                            <a-tab-pane key="2" tab="ប្រវត្តិសិក្សា">
+                            <a-tab-pane key="2" :tab="t('academic_history')">
 
 
-                             <a-card title="ប្រវត្តិសិក្សា" :bordered="false">
+                             <a-card :title="t('academic_history')" :bordered="false">
                                    <template #extra>
 
                                       <BtnEdit @click="showEducationModal = true" />
@@ -471,27 +522,27 @@
 
 
                                         <a-typography-title :level="5">
-                                            ព័ត៌មានការសិក្សា
+                                            {{ t('education_info') }}
                                         </a-typography-title>
 
                                         <div class="grid grid-cols-2 gap-4">
 
                                           <a-typography-paragraph>
-                                                <a-typography-text strong>វិទ្យាល័យ៖ </a-typography-text>
+                                                <a-typography-text strong>{{ t('high_school') }}៖ </a-typography-text>
                                                 <a-typography-text>
                                                     {{ student?.education?.high_school_name || '................' }}
                                                </a-typography-text>
                                             </a-typography-paragraph>
 
                                           <a-typography-paragraph>
-                                                <a-typography-text strong>ឆ្នាំបញ្ចប់៖ </a-typography-text>
+                                                <a-typography-text strong>{{ t('graduation_year') }}៖ </a-typography-text>
                                                 <a-typography-text>
                                                     {{ student?.education?.high_school_year || '................' }}
                                                </a-typography-text>
                                             </a-typography-paragraph>
 
                                           <a-typography-paragraph>
-                                                <a-typography-text strong>និទ្ទេស៖ </a-typography-text>
+                                                <a-typography-text strong>{{ t('grade') }}៖ </a-typography-text>
                                                 <a-typography-text>
                                                     {{ student?.education?.diploma_grade || '................' }}
                                                </a-typography-text>
@@ -501,7 +552,7 @@
                                </a-card>
 
 
-                                <a-card title="ឯកសារ" :bordered="false">
+                                <a-card :title="t('documents')" :bordered="false">
                                     <template #extra>
 
                                         <BtnEdit @click="showDocumentModal = true" />
@@ -509,28 +560,28 @@
 
                                  </template>
                                         <a-typography-title :level="5">
-                                            ឯកសារ
+                                            {{ t('documents') }}
                                         </a-typography-title>
 
                                         <div class="grid grid-cols-2 gap-6">
 
                                           <!-- Diploma -->
                                             <div>
-                                                <a-typography-text strong>សញ្ញាបត្រ</a-typography-text>
+                                                <a-typography-text strong>{{ t('diploma') }}</a-typography-text>
 
                                               <div class="mt-2">
                                                     <a-image v-if="student?.document?.high_school_diploma_image"
                                                         :src="`/storage/${student.document.high_school_diploma_image}`"
                                                        width="200" />
                                                     <a-typography-text v-else type="secondary">
-                                                        មិនទាន់ upload
+                                                        {{ t('not_uploaded') }}
                                                    </a-typography-text>
                                                 </div>
                                             </div>
 
                                           <!-- ID Card -->
                                             <div>
-                                                <a-typography-text strong>អត្តសញ្ញាណប័ណ្ណ</a-typography-text>
+                                                <a-typography-text strong>{{ t('id_card') }}</a-typography-text>
 
                                               <div class="mt-2">
                                                     <a-image v-if="student?.document?.identity_card_photo"
@@ -584,17 +635,21 @@
             <!-- 📑 TABS -->
             <!-- ===================== -->
             <a-tabs v-model:activeKey="activeKey">
-                <a-tab-pane key="1" tab="ប្រវត្តិសិក្សា">
+                <!-- <a-tab-pane key="1" :tab="t('academic_history')">
                     <StudentHistory :id="student.id" />
                 </a-tab-pane>
-               <a-tab-pane key="2" tab="ចុះឈ្មោះ & បង់ប្រាក់">
+                <a-tab-pane key="2" :tab="t('registration_and_payment')">
                     <StudentTuitionManager :id="student.id" />
+                </a-tab-pane> -->
+                
+               <a-tab-pane key="3" tab="Financial Flow (Registration New)">
+                    <StudentRegistrationForm :student-id="student.id" />
                 </a-tab-pane>
             </a-tabs>
    
-           <Divider />
+            <Divider />
             <div class="text-center text-gray-500 text-sm">
-                កែប្រែចុងក្រោយ៖ {{ student.created_at }}
+                {{ t('last_modified') }}៖ {{ student.created_at }}
            </div>
         </div>
        </Card>

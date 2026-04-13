@@ -12,16 +12,24 @@ class UserSubscription extends Model
 
     protected $table = 'user_subscriptions';
     protected $fillable = [
-        'user_id', 'plan_id', 'license_key',
-        'starts_at', 'expires_at', 'status', 'billing_cycle',
-        'paid_amount', 'payment_method', 'transaction_ref',
-        'meta', 'auto_renew'
+        'user_id',
+        'plan_id',
+        'license_key',
+        'starts_at',
+        'expires_at',
+        'status',
+        'billing_cycle',
+        'paid_amount',
+        'payment_method',
+        'transaction_ref',
+        'meta',
+        'auto_renew'
     ];
 
     protected $casts = [
-        'starts_at'  => 'datetime',
+        'starts_at' => 'datetime',
         'expires_at' => 'datetime',
-        'meta'       => 'array',
+        'meta' => 'array',
         'auto_renew' => 'boolean',
     ];
 
@@ -47,7 +55,8 @@ class UserSubscription extends Model
 
     public function daysLeft(): int
     {
-        if (!$this->expires_at) return 9999;
+        if (!$this->expires_at)
+            return 9999;
         return max(0, now()->diffInDays($this->expires_at, false));
     }
 }

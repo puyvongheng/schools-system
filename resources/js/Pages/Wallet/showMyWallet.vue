@@ -34,9 +34,9 @@
     <Topup v-if="showTopup"  @success="refreshBalance" />
    </a-model> -->
 
-   <a-modal v-model:open="isTopupVisible" :footer="null" title="Top Up Wallet" class="w-100" destroyOnClose>
+   <a-drawer v-model:open="isTopupVisible" :footer="null" title="Top Up Wallet" width="min(100vw, 900px)" destroyOnClose>
         <Topup v-if="showTopup" @success="handleTopupSuccess" />
-    </a-modal>
+    </a-drawer>
     
 
 </template>

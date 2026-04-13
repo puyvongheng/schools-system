@@ -9,7 +9,7 @@
     />
     <label for="toggle-theme" class="switch-track">
       <!-- The 3D Floating Button -->
-      <div class="switch-button">
+      <div class="switch-button  shadow-md ">
         <!-- Sun Icon (Visible in Light Mode) -->
         <svg class="icon icon-sun" viewBox="0 0 24 24">
           <circle cx="12" cy="12" r="5" fill="currentColor"/>
@@ -93,6 +93,11 @@ const isMobile = false;
   height: 14px;
   position: absolute;
   transition: all 0.4s ease;
+
+   width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
 }
 
 /* Light Mode Styling (Default) */

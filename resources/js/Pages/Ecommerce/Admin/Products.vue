@@ -2,14 +2,14 @@
     <AuthenticatedLayout>
 
         <!-- Header -->
-        <a-page-header title="Products" class="mb-4" />
+        <a-page-header :title="t('products')" class="mb-4" />
 
         <!-- Actions -->
         <a-card class="mb-4">
             <a-space wrap>
                 <BtnCreate @click="showCreateModal = true" />
 
-                <a-input-search v-model:value="search" placeholder="Search product name..." allow-clear
+                <a-input-search v-model:value="search" :placeholder="t('search_product')" allow-clear
                     style="width: 260px" @search="doSearch" />
             </a-space>
         </a-card>
@@ -35,7 +35,7 @@
                         <a-space>
                             <BtnEdit @click="openDetail(record.id)" />
 
-                            <a-popconfirm title="Delete this product?" ok-text="Yes" cancel-text="No"
+                            <a-popconfirm :title="t('msg_confirm_delete_product')" :ok-text="t('yes')" :cancel-text="t('no')"
                                 @confirm="deleteProduct(record.id)">
                                 <BtnDelete />
                             </a-popconfirm>
@@ -47,7 +47,7 @@
         </a-card>
 
         <!-- CREATE DRAWER -->
-        <a-drawer v-model:open="showCreateModal" title="Create Product" width="90%" :footer="null">
+        <a-drawer v-model:open="showCreateModal" :title="t('create_product')" width="90%" :footer="null">
             <CreateProductForm @created="refreshProducts" @close="showCreateModal = false" />
         </a-drawer>
 
@@ -55,9 +55,10 @@
 </template>
 
 <script setup>
-    import { ref } from 'vue'
+    import { ref, computed } from 'vue'
     import { router } from '@inertiajs/vue3'
     import { message } from 'ant-design-vue'
+    import { useI18n } from 'vue-i18n'
 import CreateProductForm from './CreateForm.vue';
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 
@@ -77,19 +78,21 @@ import CreateProductForm from './CreateForm.vue';
         }
     })
 
+    const { t } = useI18n()
+
     /* ================= STATE ================= */
     const showCreateModal = ref(false)
     const search = ref(props.filters.search || '')
 
     /* ================= TABLE ================= */
-    const columns = [
-        { title: 'ID', dataIndex: 'id', key: 'id', width: 60 },
-        { title: 'Image', key: 'image', width: 80 },
-        { title: 'Name', dataIndex: 'name', key: 'name' },
-        { title: 'Category', dataIndex: 'category_name', key: 'category_name' },
-        { title: 'Price', key: 'price', width: 100 },
-        { title: 'Actions', key: 'actions', width: 140 }
-    ]
+    const columns = computed(() => [
+        { title: t('id'), dataIndex: 'id', key: 'id', width: 60 },
+        { title: t('image_label'), key: 'image', width: 80 },
+        { title: t('name'), dataIndex: 'name', key: 'name' },
+        { title: t('category'), dataIndex: 'category_name', key: 'category_name' },
+        { title: t('price'), key: 'price', width: 100 },
+        { title: t('actions'), key: 'actions', width: 140 }
+    ])
 
     /* ================= ACTIONS ================= */
     const doSearch = () => {
@@ -115,11 +118,11 @@ import CreateProductForm from './CreateForm.vue';
     const deleteProduct = (id) => {
         router.delete(`/api/products/${id}`, {
             onSuccess: () => {
-                message.success('Product deleted')
+                message.success(t('msg_product_deleted'))
                 router.reload({ only: ['products'] })
             },
             onError: () => {
-                message.error('Delete failed')
+                message.error(t('msg_delete_failed'))
             }
         })
     }

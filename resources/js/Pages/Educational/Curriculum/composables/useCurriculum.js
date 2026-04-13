@@ -82,7 +82,6 @@ export const curriculumModal = reactive({
         semester_id: null,
         generation_id: null,
         name: '',
-        price: null,
         max_students: null,
         group: '',
     },
@@ -99,7 +98,6 @@ export function showCurriculumModal(cur = null) {
             semester_id: cur.semester_id,
             generation_id: cur.generation_id,
             name: cur.name,
-            price: cur.price,
             max_students: cur.max_students,
             group: cur.group,
         }
@@ -112,7 +110,6 @@ export function showCurriculumModal(cur = null) {
             generation_id: Number(_props.filters?.generation_id) || null,
             year_level: Number(_props.filters?.year_level) || 1,
             name: '',
-            price: null,
             max_students: null,
             group: '',
         }
@@ -256,7 +253,7 @@ export function handleAddSubjectSubmit() {
 export const cloneModal = reactive({
     visible: false, loading: false,
     source: null,
-    form: { year_level: 1, academic_year_id: null, semester_id: null, shift_id: null, generation_id: null, name: '', copy_subjects: true, price: null, max_students: null, group: '' },
+    form: { year_level: 1, academic_year_id: null, semester_id: null, shift_id: null, generation_id: null, name: '', copy_subjects: true, max_students: null, group: '' },
 })
 
 export function openCloneModal(cur) {
@@ -269,7 +266,6 @@ export function openCloneModal(cur) {
         generation_id: cur.generation_id,
         name: cur.name + ' (Copy)',
         copy_subjects: true,
-        price: cur.price,
         max_students: cur.max_students,
         group: cur.group,
     }
@@ -298,7 +294,7 @@ export function handleCloneSubmit() {
 }
 
 /* ─── Bulk Insert Modal ───────────────────────────────────── */
-const newBulkRow = () => ({ year_level: 1, semester_id: null, name: '', price: null, max_students: null, group: '' })
+const newBulkRow = () => ({ year_level: 1, semester_id: null, name: '', max_students: null, group: '' })
 
 export const bulkModal = reactive({
     visible: false, loading: false,

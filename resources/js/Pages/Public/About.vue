@@ -366,7 +366,7 @@
 
 <script setup>
 import { Head } from '@inertiajs/vue3'
-import Master from '@/Layouts/Pub/Master.vue'
+import Master from '@/Layouts/Public/Master.vue'
 import Footer from '@/Layouts/Footer.vue'
 import {
     ThunderboltOutlined, BulbOutlined, GlobalOutlined,

@@ -10,6 +10,9 @@ import {
     ShoppingOutlined, InfoCircleOutlined, DatabaseOutlined
 } from '@ant-design/icons-vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import { useI18n } from 'vue-i18n';
+
+const { t } = useI18n();
 
 const props = defineProps({
     product: Object
@@ -35,22 +38,22 @@ const showStockModal = (variant) => {
 const handleAddStock = () => {
     stockForm.post(`/admin/products/${props.product.id}/add-stock`, {
         onSuccess: () => {
-            message.success('Stock updated successfully');
+            message.success(t('msg_stock_updated_successfully'));
             isModalVisible.value = false;
         },
         onError: (err) => {
             console.error(err);
-            message.error('Failed to update stock');
+            message.error(t('msg_failed_update_stock'));
         }
     });
 };
 
 const columns = [
-    { title: 'SKU', dataIndex: 'sku', key: 'sku' },
-    { title: 'Variant', key: 'variant_name' },
-    { title: 'Current Stock', dataIndex: 'stock', key: 'stock' },
-    { title: 'Price', dataIndex: 'price', key: 'price' },
-    { title: 'Action', key: 'action' }
+    { title: t('sku_label'), dataIndex: 'sku', key: 'sku' },
+    { title: t('variant_label'), key: 'variant_name' },
+    { title: t('current_stock_label'), dataIndex: 'stock', key: 'stock' },
+    { title: t('price_label'), dataIndex: 'price', key: 'price' },
+    { title: t('action_label'), key: 'action' }
 ];
 
 const getVariantDisplay = (variant) => {
@@ -58,20 +61,20 @@ const getVariantDisplay = (variant) => {
     if (values && values.length > 0) {
         return values.map(av => av.value).join(' / ');
     }
-    return variant.variant_name || 'Default Product';
+    return variant.variant_name || t('default_product_label');
 };
 </script>
 
 <template>
-    <AuthenticatedLayout header-title="Product Details">
+    <AuthenticatedLayout :header-title="t('product_details_title')">
         <div class="p-6 max-w-7xl mx-auto">
             <!-- Header with Back Button -->
     
 
 
      <a-page-header
-        title=" Products"
-        sub-title='{{  product.name }}'
+        :title="t('products')"
+        :sub-title='product.name'
         style="padding: 0 0 24px 0;"
       >
         <template #extra>
@@ -83,7 +86,7 @@ const getVariantDisplay = (variant) => {
           <Link :href="route('admin.stock-logs.index', { product_id: product.id })">
                         <a-button shape="round">
                             <template #icon><HistoryOutlined /></template>
-                            History
+                            {{ t('stock_history') }}
                         </a-button>
                     </Link>
 
@@ -110,16 +113,16 @@ const getVariantDisplay = (variant) => {
                             />
                         </div>
                         <div class="p-4">
-                            <Descriptions title="Product Info" :column="1" size="small">
-                                <Descriptions.Item label="Category">
-                                    <Tag color="blue">{{ product.category?.name || 'N/A' }}</Tag>
+                            <Descriptions :title="t('product_information')" :column="1" size="small">
+                                <Descriptions.Item :label="t('category_label')">
+                                    <Tag color="blue">{{ product.category?.name || t('unknown') }}</Tag>
                                 </Descriptions.Item>
-                                <Descriptions.Item label="Base Price">
+                                <Descriptions.Item :label="t('base_price')">
                                     <span class="font-bold text-lg">${{ product.price }}</span>
                                 </Descriptions.Item>
-                                <Descriptions.Item label="Total Stock">
+                                <Descriptions.Item :label="t('total_stock')">
                                     <Tag :color="product.variants.reduce((acc, v) => acc + (Number(v.stock) || 0), 0) > 10 ? 'green' : 'orange'">
-                                        {{ product.variants.reduce((acc, v) => acc + (Number(v.stock) || 0), 0) }} Units
+                                        {{ product.variants.reduce((acc, v) => acc + (Number(v.stock) || 0), 0) }} {{ t('units_label') }}
                                     </Tag>
                                 </Descriptions.Item>
                             </Descriptions>
@@ -128,9 +131,9 @@ const getVariantDisplay = (variant) => {
 
                     </a-col>
                     <a-col :lg="12">
-                      <Card title="Description" class="border-0 shadow-sm rounded-xl">
+                      <Card :title="t('product_description')" class="border-0 shadow-sm rounded-xl">
                         <div class="text-secondary whitespace-pre-wrap">
-                            {{ product.description || 'No description available.' }}
+                            {{ product.description || t('no_description_available') }}
                         </div>
                     </Card>
 
@@ -141,7 +144,7 @@ const getVariantDisplay = (variant) => {
             
                 <!-- Right: Variants & Stock Management -->
                 <div class="lg:col-span-2">
-                    <Card class="border-0 shadow-sm rounded-xl" title="Inventory & Variants">
+                    <Card class="border-0 shadow-sm rounded-xl" :title="t('inventory_variants_label')">
                         <template #extra>
                             <DatabaseOutlined class="text-primary text-lg" />
                         </template>
@@ -169,7 +172,7 @@ const getVariantDisplay = (variant) => {
                                 <template v-else-if="column.key === 'action'">
                                     <a-button type="primary" ghost size="small" @click="showStockModal(record)">
                                         <template #icon><PlusOutlined /></template>
-                                        Add Stock
+                                        {{ t('add_update_stock') }}
                                     </a-button>
                                 </template>
                             </template>
@@ -184,21 +187,21 @@ const getVariantDisplay = (variant) => {
         <!-- Stock Management Modal -->
         <Modal 
             v-model:visible="isModalVisible" 
-            title="Add Inventory Stock" 
+            :title="t('add_inventory_stock')" 
             @ok="handleAddStock"
             :confirmLoading="stockForm.processing"
             centered
         >
             <div v-if="selectedVariant" class="mb-4 p-4 bg-slate-50 rounded-lg">
-                <div class="text-xs text-secondary uppercase font-bold tracking-wider mb-1">Target Variant</div>
+                <div class="text-xs text-secondary uppercase font-bold tracking-wider mb-1">{{ t('target_variant_label') }}</div>
                 <div class="text-base font-bold text-slate-800">
                     {{ selectedVariant.sku }} - {{ getVariantDisplay(selectedVariant) }}
                 </div>
-                <div class="text-sm text-secondary mt-1">Current Stock: {{ selectedVariant.stock }}</div>
+                <div class="text-sm text-secondary mt-1">{{ t('current_stock_label') }}: {{ selectedVariant.stock }}</div>
             </div>
 
             <Form layout="vertical">
-                <Form.Item label="Addition Quantity" required>
+                <Form.Item :label="t('addition_quantity')" required>
                     <InputNumber 
                         v-model:value="stockForm.quantity" 
                         :min="1" 
@@ -206,10 +209,10 @@ const getVariantDisplay = (variant) => {
                         size="large"
                     />
                 </Form.Item>
-                <Form.Item label="Reason / Notes">
+                <Form.Item :label="t('reason_notes_label')">
                     <Input.TextArea 
                         v-model:value="stockForm.reason" 
-                        placeholder="e.g. Weekly Restock, Inventory Correction..." 
+                        :placeholder="t('reason_notes_ph')" 
                         :rows="3"
                     />
                 </Form.Item>

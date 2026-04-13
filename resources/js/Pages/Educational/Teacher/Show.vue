@@ -1,6 +1,6 @@
 <template>
-    <AuthenticatedLayout :header-title="'ប្រវត្តិគ្រូ៖ ' + teacher.user_information?.full_name">
-        <a-card title="ព័ត៌មានគ្រូបង្រៀន" :bordered="false">
+    <AuthenticatedLayout :header-title="t('teacher_profile') + '៖ ' + teacher.user_information?.full_name">
+        <a-card :title="t('teacher_info')" :bordered="false">
             <template #extra>
                 <BtnEdit @click="openEditUserInformation(teacher.user_information_id)" />
             </template>
@@ -23,41 +23,41 @@
                 <a-col :xs="24" :md="18">
                     <a-tabs default-active-key="info">
                         <!-- INFO -->
-                        <a-tab-pane key="info" tab="ព័ត៌មានទូទៅ">
+                        <a-tab-pane key="info" :tab="t('general_info')">
                             <a-typography>
                                 <a-typography-paragraph>
-                                    <strong>កូដគ្រូ:</strong> {{ teacher.code || '................' }}
+                                    <strong>{{ t('teacher_code') }}:</strong> {{ teacher.code || '................' }}
                                 </a-typography-paragraph>
 
                                 <a-typography-paragraph>
-                                    <strong>តួនាទី:</strong>
+                                    <strong>{{ t('position') }}:</strong>
                                     <a-tag color="blue">
-                                        {{ getPositionLabel(teacher.position) }}
+                                        {{ t(teacher.position) }}
                                     </a-tag>
                                 </a-typography-paragraph>
 
                                 <a-typography-paragraph>
-                                    <strong>ឈ្មោះពេញ:</strong>
+                                    <strong>{{ t('full_name_kh') }}:</strong>
                                     {{ teacher.user_information?.full_name || '................' }}
                                 </a-typography-paragraph>
 
                                 <a-typography-paragraph>
-                                    <strong>ឈ្មោះពេញ (អង់គ្លេស):</strong>
+                                    <strong>{{ t('full_name_en') }}:</strong>
                                     {{ teacher.user_information?.full_latin_name || '................' }}
                                 </a-typography-paragraph>
 
                                 <a-typography-paragraph>
-                                    <strong>ភេទ:</strong>
-                                    {{ getGenderLabel(teacher.user_information?.gender || '................') }}
+                                    <strong>{{ t('gender') }}:</strong>
+                                    {{ t(teacher.user_information?.gender) }}
                                 </a-typography-paragraph>
 
                                 <a-typography-paragraph>
-                                    <strong>ថ្ងៃខែឆ្នាំកំណើត:</strong>
+                                    <strong>{{ t('dob') }}:</strong>
                                     {{ teacher.user_information?.dob || '................'}}
                                 </a-typography-paragraph>
 
                                 <a-typography-paragraph>
-                                    <strong>មុខរបរ:</strong>
+                                    <strong>{{ t('job') }}:</strong>
                                     {{ teacher.user_information?.profession || '................'}}
                                 </a-typography-paragraph>
                        
@@ -67,7 +67,7 @@
 
                        
 
-                                <p><b>ទូរស័ព្ទ :</b> <a-typography-text :copyable="{ tooltip: true }">    {{ teacher.user_information?.phone || '................' }}</a-typography-text></p>
+                                <p><b>{{ t('phone') }} :</b> <a-typography-text :copyable="{ tooltip: true }">    {{ teacher.user_information?.phone || '................' }}</a-typography-text></p>
 
 
 
@@ -77,7 +77,7 @@
   
         <a-typography-paragraph>
             <!-- You can combine parts of the address for a more readable line -->
-            <strong>អាសយដ្ឋានពេញលេញ:</strong>
+            <strong>{{ t('full_address') }}:</strong>
             {{ (teacher.user_information?.current_address.address_line1) }}
 
                         <BtnEdit  @click="openAddressForm(teacher.user_information?.current_address?.id)"/>
@@ -87,7 +87,7 @@
 
   
         <a-typography-paragraph>
-            <strong>អាសយដ្ឋានពេញលេញ:</strong>
+            <strong>{{ t('full_address') }}:</strong>
             {{ (teacher.user_information?.birth_address.address_line1) }}
 
             <BtnEdit  @click="openAddressForm(teacher.user_information?.birth_address?.id)"/>
@@ -103,10 +103,10 @@
                         </a-tab-pane>
 
                         <!-- SUBJECTS -->
-                        <a-tab-pane key="subjects" tab="មុខវិជ្ជាបង្រៀន">
+                        <a-tab-pane key="subjects" :tab="t('taught_subjects')">
                             <div class="mb-3 text-right">
                                 <a-button type="primary" @click="openAssignSubjects">
-                                    កំណត់មុខវិជ្ជា
+                                    {{ t('assign_taught_subjects') }}
                                 </a-button>
                             </div>
 
@@ -116,14 +116,14 @@
                                 </a-tag>
                             </div>
 
-                            <a-empty v-else description="មិនមានមុខវិជ្ជាបង្រៀន" />
+                            <a-empty v-else :description="t('no_taught_subjects')" />
                         </a-tab-pane>
 
                         <!-- SCHEDULE -->
-                        <a-tab-pane key="schedule" tab="កាលវិភាគបង្រៀន">
+                        <a-tab-pane key="schedule" :tab="t('teaching_schedule')">
                             <a-table :data-source="teacher.time_slots" :columns="scheduleColumns" size="small"
                                 pagination="false" />
-                            <a-empty v-if="!teacher.time_slots?.length" description="មិនមានកាលវិភាគ" />
+                            <a-empty v-if="!teacher.time_slots?.length" :description="t('no_schedule')" />
                         </a-tab-pane>
                     </a-tabs>
                 </a-col>
@@ -131,14 +131,14 @@
         </a-card>
 
         <!-- EDIT USER INFO -->
-        <a-drawer v-model:open="showUserInfoDrawer" width="520">
+        <a-drawer v-model:open="showUserInfoDrawer" width="min(100vw, 520px)">
             <UserInformationForm v-if="selectedUserInfoId" :user-information-id="selectedUserInfoId" mode="update"
                 @cancel="showUserInfoDrawer = false" @updatesuccess="showUserInfoDrawer = false" />
         </a-drawer>
 
         <!-- ASSIGN SUBJECT MODAL -->
-        <a-modal v-model:open="showAssignSubjectModal" title="កំណត់មុខវិជ្ជាបង្រៀន" width="600"
-            @ok="saveAssignedSubjects">
+        <a-modal v-model:open="showAssignSubjectModal" :title="t('assign_taught_subjects')" width="600"
+            @ok="saveAssignedSubjects" :ok-text="t('save')" :cancel-text="t('cancel')">
             <a-list :data-source="allSubjects" bordered>
                 <template #renderItem="{ item }">
                     <a-list-item>
@@ -159,7 +159,7 @@
 
         <TeacherTeachingForm :teacher-id="teacher.id" />
 
-        <a-drawer v-model:open="showAddressForm" width="520">
+        <a-drawer v-model:open="showAddressForm" width="min(100vw, 520px)">
             {{ addressId }}
 
             <AddressForm v-if="addressId" :id="addressId" />
@@ -179,6 +179,7 @@
     import { ref } from 'vue'
     import axios from 'axios'
     import { message } from 'ant-design-vue'
+    import { useI18n } from 'vue-i18n'
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
     import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue'
     import UserInformationForm from '@/Pages/Educational/UserInformation/Form.vue'
@@ -187,6 +188,8 @@
         teacher: Object,
 
     })
+
+    const { t } = useI18n()
 
     import AddressForm from '@/Pages/Educational/UserInformation/AddressForm.vue'
 
@@ -240,11 +243,11 @@
                 route('teachers.assign-subjects', props.teacher.id),
                 { subject_ids: subjectIds }
             )
-            message.success('កំណត់មុខវិជ្ជារួចរាល់')
+            message.success(t('msg_op_success'))
             showAssignSubjectModal.value = false
             window.location.reload()
         } catch {
-            message.error('បរាជ័យក្នុងការកំណត់មុខវិជ្ជា')
+            message.error(t('msg_op_failed'))
         }
     }
 
@@ -262,9 +265,9 @@
     }[p] ?? '-')
 
     const scheduleColumns = [
-        { title: 'ថ្ងៃ', dataIndex: 'day_of_week' },
-        { title: 'ចាប់ពី', dataIndex: 'start_time' },
-        { title: 'ដល់', dataIndex: 'end_time' },
+        { title: t('day'), dataIndex: 'day_of_week' },
+        { title: t('from'), dataIndex: 'start_time' },
+        { title: t('to'), dataIndex: 'end_time' },
     ]
 
 

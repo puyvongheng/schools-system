@@ -5,21 +5,20 @@ namespace App\Http\Controllers\Educational\PublicRegister;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
-use App\Models\Educational\{
+use App\Models\Educational\Curriculum;
+use App\Models\Educational\Structure\{Major, DegreeLevel};
+use App\Models\Educational\Calendar\AcademicYear;
+use App\Models\Educational\Student\{
     Student,
-    AcademicYear,
-    Curriculum,
-    StudentRegister,
     StudentEducation,
     StudentDocument,
-    Major,
-    DegreeLevel,
     StudentEnrollment,
     StudentPayment,
+    StudentRegistration,
 };
 use App\Models\Educational\PublicRegister\Applicant;
 use App\Models\Educational\Timetable\StudyShift;
-use App\Models\{Address, UserInformation};
+use App\Models\UserInformation\{UserInformation, Address};
 use Illuminate\Support\Facades\{Storage,DB};
 use Illuminate\Database\Eloquent\Builder;
 use App\Helpers\FileHelper;
@@ -31,9 +30,12 @@ class AdminApplicantController extends Controller
         $query->when($request->filled('search'), function ($q) use ($request) {
             $search = $request->search;
             $q->where(function ($subQ) use ($search) {
-                $subQ->where('full_name_kh', 'like', "%{$search}%")
-                    ->orWhere('full_name_en', 'like', "%{$search}%")
+                $subQ->where('first_name', 'like', "%{$search}%")
+                    ->orWhere('last_name', 'like', "%{$search}%")
+                    ->orWhere('latin_first_name', 'like', "%{$search}%")
+                    ->orWhere('latin_last_name', 'like', "%{$search}%")
                     ->orWhere('app_no', 'like', "%{$search}%")
+                    ->orWhere('phone', 'like', "%{$search}%")
                     ->orWhereHas('user', fn($u) => $u->where('email', 'like', "%{$search}%"))
                     ->orWhereHas('details', function ($d) use ($search) {
                         $d->where('father_phone', 'like', "%{$search}%")
@@ -200,28 +202,57 @@ class AdminApplicantController extends Controller
                         ]
                     );
 
+                    // --- ASSIGN ROLE 'Student' ---
+                    if ($applicant->user && !$applicant->user->hasRole('Student')) {
+                        $applicant->user->assignRole('Student');
+                    }
+
                     if ($applicant->major_pricing_id) {
-                        $studentEnrollment = StudentEnrollment::firstOrCreate(
+                        $curriculum = Curriculum::find($applicant->major_pricing_id);
+                        $mdl = $applicant->majorDegreeLevel;
+
+                        // 🔍 Find correct fee from tuition_fees table
+                        $tuitionFeeRecord = \App\Models\Educational\TuitionFee::where([
+                            'major_degree_level_id' => $mdl?->id,
+                            'academic_year_id'      => $academicYear->id,
+                            'year_level'            => $curriculum?->year_level,
+                        ])->first();
+
+                        $baseFee = (float) ($tuitionFeeRecord ? $tuitionFeeRecord->fee_amount : ($curriculum?->price ?? $mdl?->tuition_fee ?? 0));
+                        
+                        // Calculate final fee with discount if any
+                        $discount = (float) ($curriculum?->discount_value ?? 0);
+                        $finalFee = $curriculum?->discount_type === 'percent' 
+                            ? ($baseFee - ($baseFee * $discount / 100))
+                            : ($baseFee - $discount);
+
+                        // Create Student Registration (Financial Record)
+                        $registration = StudentRegistration::updateOrCreate(
+                            [
+                                'student_id'            => $student->id,
+                                'academic_year_id'      => $academicYear->id,
+                                'major_degree_level_id' => $mdl?->id,
+                                'year_level'            => $curriculum?->year_level ?? 1,
+                            ],
+                            [
+                                'total_fee'       => $baseFee,
+                                'discount_amount' => $curriculum?->discount_type === 'percent' ? ($baseFee * $discount / 100) : $discount,
+                                'final_fee'       => $finalFee,
+                                'status'          => 'pending',
+                            ]
+                        );
+
+                        // Link Enrollment to Registration
+                        $studentEnrollment = StudentEnrollment::updateOrCreate(
                             [
                                 'student_id'       => $student->id,
                                 'curriculum_id'    => $applicant->major_pricing_id,
                             ],
                             [
-                                'status'            => 'active',
-                            ]
-                        );
-
-                        $curriculum   = Curriculum::find($applicant->major_pricing_id);
-                        $tuition_fee  = $curriculum?->price ?? 0;
-
-                        StudentRegister::firstOrCreate(
-                            [
-                                'student_id'            => $student->id,
-                                'student_enrollment_id' => $studentEnrollment->id,
-                            ],
-                            [
-                                'tuition_fee' => $tuition_fee,
-                                'status'      => 'registered',
+                                'student_registration_id' => $registration->id,
+                                'academic_year_id'        => $academicYear->id,
+                                'semester_id'             => $curriculum?->semester_id,
+                                'status'                  => 'active',
                             ]
                         );
                     }

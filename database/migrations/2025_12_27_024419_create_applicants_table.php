@@ -4,16 +4,15 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration
-{
+return new class extends Migration {
 
     // សម្រាប់ដាក់ពាក្យចូលរៀន តាមអនឡាញ
-   
+
     public function up(): void
     {
-       
+
         Schema::create('applicants', function (Blueprint $table) {
-            $table->id(); 
+            $table->id();
             $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete()->after('id');
             $table->string('app_no', 50)->unique()->comment('លេខពាក្យ');
 
@@ -24,12 +23,10 @@ return new class extends Migration
             $table->string('last_name')->nullable()->comment('នាម');
 
 
-            $table->string('latin_first_name')->nullable()  ->comment('ឈ្មោះជាភាសាអង់គ្លេស');
+            $table->string('latin_first_name')->nullable()->comment('ឈ្មោះជាភាសាអង់គ្លេស');
             $table->string('latin_last_name')->nullable()->comment('នាមជាភាសាអង់គ្លេស');
 
             $table->string('job')->nullable()->comment('មុខរបរ');
-
-
 
             $table->enum('gender', ['male', 'female'])->nullable()->comment('ភេទ');
             $table->date('dob')->nullable()->comment('ថ្ងៃខែឆ្នាំកំណើត');
@@ -49,33 +46,26 @@ return new class extends Migration
 
             $table->text('note')->nullable()->comment('ហេតុផល');
 
-            $table->enum('status', ['draft',    'pending', 'verified', 'admitted', 'rejected'])->default('pending')->comment('ស្ថានភាព');
+            $table->enum('status', ['draft', 'pending', 'verified', 'admitted', 'rejected'])->default('pending')->comment('ស្ថានភាព');
 
             $table->timestamps();
         });
 
-        // ===============================
-        // 2️⃣ Applicant Details
-        // ===============================
+
         Schema::create('applicant_details', function (Blueprint $table) {
             $table->id();
             $table->foreignId('applicant_id')->constrained('applicants')->cascadeOnDelete();
-
             // Parent info--------------mather and father----------
             $table->string('father_first_name')->nullable()->comment('ឈ្មោះឪពុក');
             $table->string('father_last_name')->nullable()->comment('នាមឪពុក');
             $table->string('father_phone')->nullable()->comment('លេខទូរស័ព្ទឪពុក');
             $table->string('father_job')->nullable()->comment('មុខរបរឪពុក');
 
-
             $table->string('mother_first_name')->nullable()->comment('ឈ្មោះម្ដាយ');
             $table->string('mother_last_name')->nullable()->comment('នាមម្ដាយ');
             $table->string('mother_phone')->nullable()->comment('លេខទូរស័ព្ទម្ដាយ');
             $table->string('mother_job')->nullable()->comment('មុខរបរម្ដាយ');
-
-            
             // $table->string('emergency_phone')->comment('លេខទូរស័ព្ទអាសន្ន');
-
             // Education info
             $table->string('high_school_name')->nullable()->comment('ឈ្មោះវិទ្យាល័យ');
             $table->year('high_school_year')->nullable()->comment('ឆ្នាំបញ្ចប់បាក់ឌុប');
@@ -105,7 +95,7 @@ return new class extends Migration
             $table->timestamps();
         });
 
-     
+
         Schema::create('applicant_payments', function (Blueprint $table) {
             $table->id();
             $table->foreignId('applicant_id')->constrained('applicants')->cascadeOnDelete();
@@ -120,7 +110,7 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        
+
     }
 
     /**

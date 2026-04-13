@@ -2,11 +2,11 @@
     <AuthenticatedLayout>
 
         <!-- 🌟 PAGE HEADER -->
-        <a-page-header class="site-page-header mb-4" :title="product.name || 'Edit Product'"
-            sub-title="Manage product details, variants, and stock" @back="() => router.visit('/indexadmin')">
+        <a-page-header class="site-page-header mb-4" :title="product.name || t('edit_product')"
+            :sub-title="t('manage_product_details')" @back="() => router.visit('/indexadmin')">
             <template #extra>
                 <a-button key="1" type="primary" @click="router.visit('/indexadmin')">
-                    Back to List
+                    {{ t('back_to_list') }}
                 </a-button>
             </template>
         </a-page-header>
@@ -18,30 +18,30 @@
                     <!-- =====================================================
                          TAB 1 — PRODUCT INFORMATION
                     ====================================================== -->
-                    <a-tab-pane key="1" tab="Product Information">
+                    <a-tab-pane key="1" :tab="t('product_information')">
                         <a-form layout="vertical" @finish="updateProduct">
                             <a-row :gutter="24">
                                 <!-- LEFT COLUMN: DETAILS -->
                                 <a-col :xs="24" :md="16">
                                     <a-row :gutter="16">
                                         <a-col :span="12">
-                                            <a-form-item label="Product Name" required>
+                                            <a-form-item :label="t('product_name_label')" required>
                                                 <a-input v-model:value="form.name" size="large" />
                                             </a-form-item>
                                         </a-col>
                                         <a-col :span="12">
-                                            <a-form-item label="Slug (URL Friendly)">
+                                            <a-form-item :label="t('slug_url_friendly')">
                                                 <a-input v-model:value="form.slug" size="large" />
                                             </a-form-item>
                                         </a-col>
                                         <a-col :span="24">
-                                            <a-form-item label="Description">
+                                            <a-form-item :label="t('description')">
                                                 <a-textarea v-model:value="form.description" :rows="6" show-count
                                                     :maxlength="1000" />
                                             </a-form-item>
                                         </a-col>
                                         <a-col :span="12">
-                                            <a-form-item label="Base Price ($)" required>
+                                            <a-form-item :label="t('base_price')" required>
                                                 <a-input-number v-model:value="form.price" :min="0" class="w-full"
                                                     size="large" :precision="2" />
                                             </a-form-item>
@@ -51,11 +51,11 @@
 
                                 <!-- RIGHT COLUMN: IMAGE -->
                                 <a-col :xs="24" :md="8">
-                                    <a-card title="Product Image" size="small" class="bg-gray-50">
+                                    <a-card :title="t('product_thumbnail')" size="small" class="bg-gray-50">
                                         <a-form-item class="mb-0 text-center">
                                             <a-radio-group v-model:value="imageMode" button-style="solid" class="mb-3">
-                                                <a-radio-button value="upload">Upload</a-radio-button>
-                                                <a-radio-button value="url">External URL</a-radio-button>
+                                                <a-radio-button value="upload">{{ t('upload') }}</a-radio-button>
+                                                <a-radio-button value="url">{{ t('external_url') }}</a-radio-button>
                                             </a-radio-group>
 
                                             <!-- UPLOAD MODE -->
@@ -67,7 +67,7 @@
                                                         class="w-full h-full object-cover rounded" />
                                                     <div v-else>
                                                         <plus-outlined />
-                                                        <div class="mt-2">Upload</div>
+                                                        <div class="mt-2">{{ t('upload') }}</div>
                                                     </div>
                                                 </a-upload>
                                             </div>
@@ -90,8 +90,7 @@
 
                             <a-divider />
                             <div class="text-right">
-                                <a-button type="primary" html-type="submit" size="large" :loading="loading">Save
-                                    Changes</a-button>
+                                <a-button type="primary" html-type="submit" size="large" :loading="loading">{{ t('save_changes') }}</a-button>
                             </div>
                         </a-form>
                     </a-tab-pane>
@@ -99,11 +98,11 @@
                     <!-- =====================================================
                          TAB 2 — PRODUCT VARIANTS
                     ====================================================== -->
-                    <a-tab-pane key="2" tab="Variants">
+                    <a-tab-pane key="2" :tab="t('product_variants')">
                         <div class="flex justify-between items-center mb-4">
-                            <h3 class="font-bold text-lg m-0">Manage Variants</h3>
+                            <h3 class="font-bold text-lg m-0">{{ t('manage_variants') }}</h3>
                             <a-button type="primary" @click="openVariantModal()">
-                                <plus-outlined /> Add Variant
+                                <plus-outlined /> {{ t('add_variant') }}
                             </a-button>
                         </div>
 
@@ -116,10 +115,10 @@
                                 </template>
                                 <template v-if="column.key === 'actions'">
                                     <a-space>
-                                        <a-button type="link" size="small" @click="editVariant(record)">Edit</a-button>
-                                        <a-popconfirm title="Are you sure you want to delete this variant?"
-                                            ok-text="Yes" cancel-text="No" @confirm="deleteVariant(record.id)">
-                                            <a-button type="link" danger size="small">Delete</a-button>
+                                        <a-button type="link" size="small" @click="editVariant(record)">{{ t('edit') }}</a-button>
+                                        <a-popconfirm :title="t('msg_confirm_delete_variant')"
+                                            :ok-text="t('yes')" :cancel-text="t('no')" @confirm="deleteVariant(record.id)">
+                                            <a-button type="link" danger size="small">{{ t('delete') }}</a-button>
                                         </a-popconfirm>
                                     </a-space>
                                 </template>
@@ -130,12 +129,12 @@
                     <!-- =====================================================
                          TAB 3 — STOCK MANAGEMENT
                     ====================================================== -->
-                    <a-tab-pane key="3" tab="Stock Control">
+                    <a-tab-pane key="3" :tab="t('stock_control')">
                         <a-row :gutter="24">
                             <!-- STOCK LIST -->
                             <a-col :xs="24" :lg="14">
                                 <div class="flex justify-between items-center mb-4">
-                                    <h3 class="font-bold text-lg m-0">Current Stock Levels</h3>
+                                    <h3 class="font-bold text-lg m-0">{{ t('current_stock_levels') }}</h3>
                                 </div>
                                 <a-table :columns="stockColumns" :data-source="flatStocks" row-key="id" bordered
                                     size="middle" :scroll="{ x: 600 }">
@@ -151,7 +150,7 @@
                                                 <a-button type="text" size="small" @click="editStock(record)">
                                                     <edit-outlined class="text-blue-500" />
                                                 </a-button>
-                                                <a-popconfirm title="Delete stock entry?"
+                                                <a-popconfirm :title="t('msg_confirm_delete_stock')"
                                                     @confirm="deleteStock(record.id)">
                                                     <a-button type="text" size="small" danger>
                                                         <delete-outlined />
@@ -165,11 +164,11 @@
 
                             <!-- ADD/EDIT STOCK FORM -->
                             <a-col :xs="24" :lg="10">
-                                <a-card title="Add / Update Stock" class="bg-gray-50 border-t-4 border-blue-500">
+                                <a-card :title="t('add_update_stock')" class="bg-gray-50 border-t-4 border-blue-500">
                                     <a-form layout="vertical">
-                                        <a-form-item label="Select Variant" required>
+                                        <a-form-item :label="t('select_variant')" required>
                                             <a-select v-model:value="stockForm.product_variant_id"
-                                                placeholder="Choose a variant" size="large">
+                                                :placeholder="t('choose_variant')" size="large">
                                                 <a-select-option v-for="v in variants" :key="v.id" :value="v.id">
                                                     {{ v.variant_name }}
                                                 </a-select-option>
@@ -178,13 +177,13 @@
 
                                         <a-row :gutter="16">
                                             <a-col :span="12">
-                                                <a-form-item label="Quantity" required>
+                                                <a-form-item :label="t('quantity')" required>
                                                     <a-input-number v-model:value="stockForm.quantity" :min="1"
                                                         class="w-full" size="large" />
                                                 </a-form-item>
                                             </a-col>
                                             <a-col :span="12">
-                                                <a-form-item label="Cost Price ($)" required>
+                                                <a-form-item :label="t('cost_price_label')" required>
                                                     <a-input-number v-model:value="stockForm.cost_price" :min="0"
                                                         class="w-full" size="large" />
                                                 </a-form-item>
@@ -193,13 +192,13 @@
 
                                         <a-row :gutter="16">
                                             <a-col :span="12">
-                                                <a-form-item label="Wholesale Price">
+                                                <a-form-item :label="t('wholesale_price')">
                                                     <a-input-number v-model:value="stockForm.wholesale_price" :min="0"
                                                         class="w-full" />
                                                 </a-form-item>
                                             </a-col>
                                             <a-col :span="12">
-                                                <a-form-item label="Retail Price">
+                                                <a-form-item :label="t('retail_price_label')">
                                                     <a-input-number v-model:value="stockForm.retail_price" :min="0"
                                                         class="w-full" />
                                                 </a-form-item>
@@ -208,11 +207,11 @@
 
                                         <a-button type="primary" block size="large" @click="submitStock"
                                             :loading="loading">
-                                            <save-outlined /> Save Stock Entry
+                                            <save-outlined /> {{ t('save_stock_entry') }}
                                         </a-button>
                                         <a-button v-if="stockForm.id" type="dashed" block class="mt-2"
                                             @click="resetStockForm">
-                                            Cancel Edit
+                                            {{ t('cancel_edit') }}
                                         </a-button>
                                     </a-form>
                                 </a-card>
@@ -229,16 +228,16 @@
         ================================ -->
 
         <!-- VARIANT MODAL -->
-        <a-modal v-model:open="variantModal.visible" :title="variantModal.title" @ok="submitVariant"
+        <a-modal v-model:open="variantModal.visible" :title="variantModal.isEdit ? t('edit_category') : t('add_variant')" @ok="submitVariant"
             :confirm-loading="loading">
             <a-form layout="vertical">
-                <a-form-item label="Variant Name (e.g. Size/Color)" required>
+                <a-form-item :label="t('variant_name_hint')" required>
                     <a-input v-model:value="variantForm.variant_name" placeholder="Red / XL" />
                 </a-form-item>
-                <a-form-item label="Price Adjustment (Optional)">
+                <a-form-item :label="t('price_adjustment')">
                     <a-input-number v-model:value="variantForm.price" :min="0" class="w-full" />
                 </a-form-item>
-                <a-form-item label="Initial Stock Level" required>
+                <a-form-item :label="t('initial_stock_level')" required>
                     <a-input-number v-model:value="variantForm.stock" :min="0" class="w-full" />
                 </a-form-item>
             </a-form>
@@ -249,6 +248,7 @@
 
 <script setup>
     import { ref, computed, onMounted } from 'vue'
+    import { useI18n } from 'vue-i18n'
     import axios from 'axios'
     import { router } from '@inertiajs/vue3'
     import { message } from 'ant-design-vue'
@@ -262,6 +262,8 @@
         DeleteOutlined,
         SaveOutlined
     } from '@ant-design/icons-vue'
+
+    const { t } = useI18n()
 
     const props = defineProps({
         product: Object,
@@ -296,11 +298,11 @@
     const beforeUpload = (file) => {
         const isJpgOrPng = file.type === 'image/jpeg' || file.type === 'image/png';
         if (!isJpgOrPng) {
-            message.error('You can only upload JPG/PNG file!');
+            message.error(t('msg_upload_jpg_png'));
         }
         const isLt2M = file.size / 1024 / 1024 < 2;
         if (!isLt2M) {
-            message.error('Image must smaller than 2MB!');
+            message.error(t('msg_image_size_small'));
         }
         return isJpgOrPng && isLt2M;
     };
@@ -310,7 +312,7 @@
             // Assuming your backend returns { path: 'path/to/img', url: 'full/url' }
             form.value.image = info.file.response.path
             previewImage.value = info.file.response.url
-            message.success("Image uploaded successfully")
+            message.success(t('msg_image_uploaded'))
         }
     }
 
@@ -324,10 +326,10 @@
             }
 
             await axios.put(`/api/products/${props.product.id}`, payload)
-            message.success("Product updated successfully!")
+            message.success(t('msg_product_updated'))
         } catch (err) {
             console.error(err)
-            message.error("Failed to update product.")
+            message.error(t('msg_product_update_failed'))
         } finally {
             loading.value = false
         }
@@ -341,10 +343,10 @@
 
     const variantColumns = [
         { title: "ID", dataIndex: "id", key: "id", width: 60 },
-        { title: "Variant Name", dataIndex: "variant_name", key: "variant_name" },
-        { title: "Price", key: "price" },
-        { title: "Current Stock", dataIndex: "stock", key: "stock" },
-        { title: "Actions", key: "actions", width: 150 }
+        { title: t('variant_label'), dataIndex: "variant_name", key: "variant_name" },
+        { title: t('price_label_no_cap'), key: "price" },
+        { title: t('stock_status'), dataIndex: "stock", key: "stock" },
+        { title: t('action_label'), key: "actions", width: 150 }
     ]
 
     const openVariantModal = (v = null) => {
@@ -367,11 +369,11 @@
 
         try {
             await axios[method](url, variantForm.value)
-            message.success("Variant saved!")
+            message.success(t('msg_variant_saved'))
             variantModal.value.visible = false
             router.reload({ only: ['variants'] })
         } catch (err) {
-            message.error("Failed to save variant.")
+            message.error(t('msg_save_variant_failed'))
         } finally {
             loading.value = false
         }
@@ -380,10 +382,10 @@
     const deleteVariant = async (id) => {
         try {
             await axios.delete(`/api/products/${props.product.id}/variants/${id}`)
-            message.success("Variant deleted!")
+            message.success(t('variant_deleted'))
             router.reload({ only: ['variants'] })
         } catch (err) {
-            message.error("Failed to delete variant.")
+            message.error(t('msg_delete_failed'))
         }
     }
 
@@ -405,11 +407,11 @@
     })
 
     const stockColumns = [
-        { title: "Variant", key: "variant" },
-        { title: "Qty", dataIndex: "quantity", key: "quantity" },
-        { title: "Cost", key: "cost_price" },
-        { title: "Retail", dataIndex: "retail_price", key: "retail_price" },
-        { title: "Actions", key: "actions", width: 100 }
+        { title: t('variant_label'), key: "variant" },
+        { title: t('qty_label'), dataIndex: "quantity", key: "quantity" },
+        { title: t('cost_label'), key: "cost_price" },
+        { title: t('retail_label'), dataIndex: "retail_price", key: "retail_price" },
+        { title: t('action_label'), key: "actions", width: 100 }
     ]
 
     const stockForm = ref({
@@ -446,11 +448,11 @@
 
         try {
             await axios[method](url, stockForm.value)
-            message.success("Stock updated!")
+            message.success(t('msg_stock_updated'))
             resetStockForm()
             router.reload({ only: ['variants', 'stocks'] }) // Reload necessary data
         } catch (err) {
-            message.error("Failed to save stock.")
+            message.error(t('msg_save_stock_failed'))
         } finally {
             loading.value = false
         }
@@ -459,10 +461,10 @@
     const deleteStock = async (id) => {
         try {
             await axios.delete(`/api/products_Stock/${props.product.id}/stocks/${id}`)
-            message.success("Stock record removed.")
+            message.success(t('msg_stock_removed'))
             router.reload({ only: ['variants', 'stocks'] })
         } catch (err) {
-            message.error("Failed to delete stock.")
+            message.error(t('msg_delete_failed'))
         }
     }
 </script>

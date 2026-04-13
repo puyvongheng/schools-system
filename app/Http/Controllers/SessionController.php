@@ -5,6 +5,8 @@ use Illuminate\Http\Request;
 use Jenssegers\Agent\Agent;
 use Laravel\Sanctum\PersonalAccessToken;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Inertia;
+
 class SessionController extends Controller
 {
     public function index()
@@ -22,21 +24,17 @@ class SessionController extends Controller
            
                 $session->location = $this->getLocationFromIp($session->ip_address);
                 $session->agent_info = $this->parseUserAgent($session->user_agent);
+                $session->last_active_human = \Carbon\Carbon::createFromTimestamp($session->last_activity)->diffForHumans();
+                $session->is_current_device = $session->id === request()->session()->getId();
             } catch (\Exception $e) {
                 $session->decoded_payload = null;
                 $session->previous_url = null;
             }
-
         }
 
-
-
-        
-
-        return response()->json($sessions
-
-       
-    );
+        return Inertia::render('Profile/MySessions', [
+            'sessions' => $sessions
+        ]);
     }
 
 
@@ -371,11 +369,16 @@ class SessionController extends Controller
     }
 
 
-    // បើចង់ clear all sessions
-    public function clearAll()
+    /**
+     * Terminate all other sessions for the user.
+     */
+    public function clearAll(Request $request)
     {
-        Session::truncate();
-        return response()->json(['message' => 'All sessions cleared']);
+        Session::where('user_id', $request->user()->id)
+            ->where('id', '!=', $request->session()->getId())
+            ->delete();
+
+        return response()->json(['message' => 'Other sessions cleared']);
     }
 
 

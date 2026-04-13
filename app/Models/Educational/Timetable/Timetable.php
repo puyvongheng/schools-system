@@ -4,11 +4,13 @@ namespace App\Models\Educational\Timetable;
 
 use App\Models\Educational\RoomManagement\Room;
 use Illuminate\Database\Eloquent\Model;
-use App\Models\Educational\Subject;
+use App\Models\Educational\Structure\Subject;
 use App\Models\Educational\Teacher\Teacher;
 use App\Models\Educational\MajorDegreeLevel;
-use App\Models\Educational\AcademicYear;
-use App\Models\Educational\Semester;
+use App\Models\Educational\Calendar\AcademicYear;
+use App\Models\Educational\Calendar\Semester;
+use App\Models\Educational\Timetable\StudyShift;
+
 class Timetable extends Model
 {
     protected $table = 'timetables';
@@ -82,6 +84,11 @@ class Timetable extends Model
     public function semester()
     {
         return $this->belongsTo(Semester::class);
+    }
+
+    public function shift()
+    {
+        return $this->belongsTo(StudyShift::class, 'shift_id');
     }
 
     /**

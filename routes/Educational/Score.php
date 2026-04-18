@@ -7,7 +7,6 @@ Route::resource('educational/score/score-types', ScoreTypeController::class);
 Route::get('/educational/scores/json', [ScoreController::class, 'getScoreSheetJson'])->name('educational.scores.json');
 
 Route::prefix('educational')->name('educational.')->middleware(['auth'])->group(function () {
-    Route::get('/scores/dashboard', [ScoreController::class, 'dashboard'])->name('scores.dashboard');
     Route::get('/scores', [ScoreController::class, 'index'])->name('scores.index');
     Route::post('/scores/upsert', [ScoreController::class, 'upsert'])->name('scores.upsert');
     Route::get('/scores/pdf', [ScoreController::class, 'pdf'])->name('scores.pdf');
@@ -15,7 +14,11 @@ Route::prefix('educational')->name('educational.')->middleware(['auth'])->group(
     Route::get('/scores/major-total', [MajorTotalScoreController::class, 'index'])->name('scores.major-total.index');
 
     Route::get('/scores/major-total/yearly', [MajorTotalScoreController::class, 'yearlyIndex'])->name('scores.major-total.yearly');
+    Route::get('/scores/major-total/yearly/all', [MajorTotalScoreController::class, 'yearlyAllIndex'])->name('scores.major-total.yearly.all');
     Route::get('/scores/major-total/yearly/pdf', [MajorTotalScoreController::class, 'yearlyPdf'])->name('scores.major-total.yearly.pdf');
+
+    // 🌟 Multi-year summary (Year 1, 2, 3, 4 compare)
+    Route::get('/scores/major-total/all-years', [MajorTotalScoreController::class, 'allYearsIndex'])->name('scores.major-total.all-years');
 
     Route::get('/scores/major-total/pdf', [MajorTotalScoreController::class, 'pdf'])->name('scores.major-total.pdf');
 

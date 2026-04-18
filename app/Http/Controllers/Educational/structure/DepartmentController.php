@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Educational\Structure\{Department, Faculty};
 use Inertia\Inertia;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 
 
@@ -59,17 +59,22 @@ class DepartmentController extends Controller
                 'created_at'  => $a->created_at?->format('d/m/Y H:i'),
             ]);
 
-        return Inertia::render('Educational/Structure/Department/Index', [
-            'departments' => $departments,
-            'faculties'   => $faculties,
-            'filters'     => $request->only([
-                'faculty_id',
-                'search',
-                'sort_field',
-                'sort_order',
-            ]),
-            'activities'  => $activities,
-        ]);
+        try {
+            return Inertia::render('Educational/Structure/Department/Index', [
+                'departments' => $departments,
+                'faculties'   => $faculties,
+                'filters'     => $request->only([
+                    'faculty_id',
+                    'search',
+                    'sort_field',
+                    'sort_order',
+                ]),
+                'activities'  => $activities,
+            ]);
+        } catch (\Exception $e) {
+            Log::error("Error loading department index: " . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
+            return back()->with('error', 'មានបញ្ហាក្នុងការទាញយកទិន្នន័យ ❌');
+        }
     }
 
 
@@ -89,9 +94,21 @@ class DepartmentController extends Controller
             'faculty_id' => 'required|exists:faculties,id',
         ]);
 
-        Department::create($validated);
+        try {
+            $exists = Department::where('name', $validated['name'])
+                ->where('faculty_id', $validated['faculty_id'])
+                ->exists();
+                
+            if ($exists) {
+                return redirect()->back()->with('error', 'ដេប៉ាតឺម៉ង់នេះមានរួចហើយនៅក្នុងមហាវិទ្យាល័យនេះ ⚠️');
+            }
 
-        return redirect()->back()->with('success', 'Department created successfully.');
+            Department::create($validated);
+            return redirect()->back()->with('success', 'បានបង្កើតជោគជ័យ ✅');
+        } catch (\Exception $e) {
+            Log::error("Failed to store department: " . $e->getMessage(), ['request' => $request->all()]);
+            return redirect()->back()->with('error', 'បរាជ័យក្នុងការបង្កើត ❌');
+        }
     }
 
     public function update(Request $request, Department $department)
@@ -108,15 +125,33 @@ class DepartmentController extends Controller
             'faculty_id' => 'required|exists:faculties,id',
         ]);
 
-        $department->update($validated);
+        try {
+            $exists = Department::where('name', $validated['name'])
+                ->where('faculty_id', $validated['faculty_id'])
+                ->where('id', '!=', $department->id)
+                ->exists();
 
-        return redirect()->back()->with('success', 'Department updated successfully!');
+            if ($exists) {
+                return redirect()->back()->with('error', 'ឈ្មោះដេប៉ាតឺម៉ង់នេះមានរួចហើយនៅក្នុងមហាវិទ្យាល័យនេះ ⚠️');
+            }
+
+            $department->update($validated);
+            return redirect()->back()->with('success', 'បានធ្វើបច្ចុប្បន្នភាពជោគជ័យ ✅');
+        } catch (\Exception $e) {
+            Log::error("Failed to update department: " . $e->getMessage(), ['department_id' => $department->id, 'request' => $request->all()]);
+            return redirect()->back()->with('error', 'បរាជ័យក្នុងការធ្វើបច្ចុប្បន្នភាព ❌');
+        }
     }
 
     public function destroy(Department $department)
     {
-        $department->delete();
-        return redirect()->back()->with('success', 'Department deleted successfully.');
+        try {
+            $department->delete();
+            return redirect()->back()->with('success', 'បានលុបដោយជោគជ័យ ✅');
+        } catch (\Exception $e) {
+            Log::error("Failed to delete department: " . $e->getMessage(), ['department_id' => $department->id]);
+            return redirect()->back()->with('error', 'បរាជ័យក្នុងការលុប ❌');
+        }
     }
 
     public function departmentsByFaculty($facultyId)

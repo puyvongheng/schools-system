@@ -5,7 +5,7 @@
     <a-tab-pane key="/majors" :tab="t('majors')" />
     <a-tab-pane key="/major-degree-levels" :tab="t('major_degree_levels')" />
     <a-tab-pane key="/educational/subjects" :tab="t('subjects')" />
-    <a-tab-pane key="/major-pricings" :tab="t('pricing')" />
+
 
     <a-tab-pane key="/educational/curriculums" >
       <template #tab>

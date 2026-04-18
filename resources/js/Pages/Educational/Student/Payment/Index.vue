@@ -20,7 +20,9 @@ import {
   DollarOutlined,
   UploadOutlined,
   SaveOutlined,
-  EyeOutlined
+  EyeOutlined,
+  FilterOutlined,
+  InfoCircleOutlined
 } from '@ant-design/icons-vue'
 import PdfExporter from '@/Pages/components/PdfExporter.vue'
 import dayjs from 'dayjs'
@@ -48,8 +50,40 @@ const state = reactive({
         year_level: props.filters.year_level ? Number(props.filters.year_level) : null,
         payment_method_id: props.filters.payment_method_id ? Number(props.filters.payment_method_id) : null,
         dates: props.filters.from_date ? [dayjs(props.filters.from_date), dayjs(props.filters.to_date)] : [],
+        sort_field: props.filters.sort_field || 'id',
+        sort_order: props.filters.sort_order || 'descend',
     }
 })
+
+const columns = computed(() => [
+    { title: 'ID', dataIndex: 'id', key: 'id', sorter: true, width: 80, customFilterDropdown: true },
+    { title: t('avatar'), key: 'avatar', width: 70 },
+    { title: 'Student', key: 'student_code', width: 120, customFilterDropdown: true },
+    { title: t('name'), key: 'name', sorter: true, customFilterDropdown: true },
+    { title: t('gender'), key: 'gender', width: 80 },
+    { title: 'Major', key: 'major', customFilterDropdown: true },
+    { title: 'Degree', key: 'degree_level', customFilterDropdown: true },
+    { title: 'Year', key: 'year_level', customFilterDropdown: true, width: 100 },
+    { title: 'Ref', key: 'transaction_ref', width: 140, customFilterDropdown: true },
+    { title: 'Method', key: 'payment_method_id', width: 140, customFilterDropdown: true },
+    { title: 'Receipt', key: 'receipt_image', width: 80 },
+    { title: 'Fee', key: 'amount_due', width: 100 },
+    { title: 'Paid', key: 'amount_paid', width: 120 },
+    { title: 'Balance', key: 'balance', width: 120, sorter: true },
+    { 
+        title: 'Status', 
+        key: 'payment_status', 
+        width: 130,
+        customFilterDropdown: true,
+    },
+    { 
+        title: 'Verify', 
+        key: 'verify_status', 
+        width: 130,
+        customFilterDropdown: true,
+    },
+    { title: 'Action', key: 'action', fixed: 'right', width: 180, align: 'center' }
+])
 
 const createPaymentVisible = ref(false)
 const payVisible = ref(false)
@@ -98,8 +132,8 @@ const getCleanQueryString = () => {
     if (state.filters.degree_level_id) params.append('degree_level_id', state.filters.degree_level_id)
     if (state.filters.year_level) params.append('year_level', state.filters.year_level)
     if (state.filters.payment_method_id) params.append('payment_method_id', state.filters.payment_method_id)
-    if (state.filters.dates?.[0]) params.append('from_date', state.filters.dates[0].format('YYYY-MM-DD'))
-    if (state.filters.dates?.[1]) params.append('to_date', state.filters.dates[1].format('YYYY-MM-DD'))
+    if (state.filters.dates?.[0]) params.append('from_date', dayjs(state.filters.dates[0]).format('YYYY-MM-DD'))
+    if (state.filters.dates?.[1]) params.append('to_date', dayjs(state.filters.dates[1]).format('YYYY-MM-DD'))
     return params.toString()
 }
 
@@ -128,8 +162,8 @@ const updateTable = (params = {}) => {
         from_date: state.filters.dates?.[0]?.format('YYYY-MM-DD'),
         to_date: state.filters.dates?.[1]?.format('YYYY-MM-DD'),
         per_page: props.payments.per_page,
-        sort_field: props.filters.sort_field,
-        sort_order: props.filters.sort_order,
+        sort_field: state.filters.sort_field,
+        sort_order: state.filters.sort_order,
         ...params
     }, {
         preserveState: true,
@@ -140,13 +174,38 @@ const updateTable = (params = {}) => {
 
 const handleSearch = () => updateTable({ page: 1 })
 
-const handleTableChange = (pagination, filters, sorter) => {
+const handleTableChange = (pagination, tableFilters, sorter) => {
+    state.filters.payment_status = tableFilters.payment_status ? tableFilters.payment_status[0] : null
+    state.filters.verify_status = tableFilters.verify_status ? tableFilters.verify_status[0] : null
+    
     updateTable({
         page: pagination.current,
         per_page: pagination.pageSize,
         sort_field: sorter.field,
         sort_order: sorter.order
     })
+}
+
+const handleFilterSearch = (confirm) => {
+    confirm()
+    updateTable({ page: 1 })
+}
+
+const resetAllFilters = () => {
+    state.filters = {
+        search: '',
+        payment_status: null,
+        verify_status: null,
+        due_status: null,
+        major_id: null,
+        degree_level_id: null,
+        year_level: null,
+        payment_method_id: null,
+        dates: [],
+        sort_field: 'id',
+        sort_order: 'descend',
+    }
+    updateTable({ page: 1 })
 }
 
 const printInvoice = (id) => {
@@ -208,7 +267,6 @@ const uploadGlobalReceipt = async (file, record) => {
             headers: { 'Content-Type': 'multipart/form-data' }
         })
         message.success('បានអាប់ឡូតរូបភាពរួចរាល់!')
-        // Ideally we should refresh the specific record image URL, but for simplicity:
         router.reload({ preserveScroll: true })
     } catch (e) {
         message.error('បរាជ័យក្នុងការអាប់ឡូត')
@@ -219,386 +277,328 @@ const uploadGlobalReceipt = async (file, record) => {
 
 <template>
     <AuthenticatedLayout header-title="Student Payments Management">
-        
+        <a-page-header class="responsive-header" style="padding: 0 0 16px 0;">
+            <template #title>គ្រប់គ្រងការបង់ប្រាកសិស្ស</template>
+            <template #subTitle>Student Payments</template>
+            <template #extra>
+                <a-space wrap>
+                    <a-button type="primary" @click="createPaymentVisible = true">
+                        <template #icon><DollarOutlined /></template>
+                        បង់កើតការបង់ប្រាកថ្មី
+                    </a-button>
 
-     
+                    <PdfExporter :pdfUrl="exportPdfUrl">
+                        <template #button-label><span>PDF</span></template>
+                    </PdfExporter>
+                    <PdfExporter :pdfUrl="exportXlsUrl" :show-drawer="false">
+                        <template #button-label><span>XLS</span></template>
+                    </PdfExporter>
 
-
-        <a-form layout="inline" >
-            <a-row :gutter="[12, 12]" class="w-full">
-                <!-- Search -->
-                <a-col :xs="24" :sm="12" :lg="6">    
-                    <a-input v-model:value="state.filters.search" placeholder="Search student name, code..." allow-clear @pressEnter="handleSearch" class="w-full rounded-md">
-                        <template #prefix><SearchOutlined class="text-blue-500" /></template>
-                    </a-input>
-                </a-col>
-
-                <!-- Academic Filters -->
-                <a-col :xs="12" :sm="6" :lg="3">
-                    <a-select v-model:value="state.filters.major_id" placeholder="ជំនាញ (Major)" class="w-full" allow-clear @change="handleSearch">
-                        <a-select-option v-for="m in options?.majors || []" :key="m.id" :value="m.id">{{ m.name }}</a-select-option>
-                    </a-select>
-                </a-col>
-                <a-col :xs="12" :sm="6" :lg="3">
-                    <a-select v-model:value="state.filters.degree_level_id" placeholder="កម្រិត (Degree)" class="w-full" allow-clear @change="handleSearch">
-                        <a-select-option v-for="d in options?.degreeLevels || []" :key="d.id" :value="d.id">{{ d.name }}</a-select-option>
-                    </a-select>
-                </a-col>
-                <a-col :xs="12" :sm="6" :lg="3">
-                    <a-select v-model:value="state.filters.year_level" placeholder="ឆ្នាំទី (Year)" class="w-full" allow-clear @change="handleSearch">
-                        <a-select-option :value="1">ឆ្នាំទី 1</a-select-option>
-                        <a-select-option :value="2">ឆ្នាំទី 2</a-select-option>
-                        <a-select-option :value="3">ឆ្នាំទី 3</a-select-option>
-                        <a-select-option :value="4">ឆ្នាំទី 4</a-select-option>
-                    </a-select>
-                </a-col>
-
-                <!-- Payment Status Filters -->
-                <a-col :xs="12" :sm="6" :lg="3">
-                    <a-select v-model:value="state.filters.payment_status" placeholder="Payment Status" class="w-full" allow-clear @change="handleSearch">
-                        <a-select-option value="paid">បានបង់</a-select-option>
-                        <a-select-option value="partial">បង់ខ្លះ</a-select-option>
-                        <a-select-option value="pending">មិនទាន់បង់</a-select-option>
-                    </a-select>
-                </a-col>
-                <a-col :xs="12" :sm="6" :lg="3">
-                    <a-select v-model:value="state.filters.payment_method_id" placeholder="Payment Method" class="w-full" allow-clear @change="handleSearch">
-                        <a-select-option v-for="pm in options?.paymentMethods || []" :key="pm.id" :value="pm.id">{{ pm.name }}</a-select-option>
-                    </a-select>
-                </a-col>
-                <a-col :xs="12" :sm="6" :lg="3">
-                    <a-select v-model:value="state.filters.verify_status" placeholder="Verify Status" class="w-full" allow-clear @change="handleSearch">
-                        <a-select-option value="pending">មិនទាន់ផ្ទៀង</a-select-option>
-                        <a-select-option value="verified">ផ្ទៀងហើយ</a-select-option>
-                        <a-select-option value="rejected">បដិសេធ</a-select-option>
-                    </a-select>
-                </a-col>
-
-                <!-- Dates -->
-                <a-col :xs="24" :sm="12" :lg="6">
-                    <a-range-picker v-model:value="state.filters.dates" @change="handleSearch" class="w-full rounded-md" />
-                </a-col>
-                
-                <!-- Exports -->
-                <a-col :xs="24" :sm="24" :lg="24" class="text-right mt-2 flex justify-end">
-                    <a-space wrap>
-
-                        
- 
-            <a-button type="primary" @click="createPaymentVisible = true" >
-                <DollarOutlined /> បង្កើតការបង់ប្រាក់ថ្មី (Create New Payment)
-            </a-button>
-                        <PdfExporter :pdfUrl="exportPdfUrl">
-                            <template #button-label><span>PDF</span></template>
-                        </PdfExporter>
-                        <PdfExporter :pdfUrl="exportXlsUrl" :show-drawer="false">
-                            <template #button-label><span>XLS</span></template>
-                        </PdfExporter>
-                        
- 
-
-                        <a-popover  trigger="hover">
-    <!-- Trigger Button -->
-    <a-button type="primary" ghost>
-        របាយការណ៍ហិរញ្ញវត្ថុ (Fin. Reports) <DownOutlined />
-    </a-button>
-
-    <!-- Popover Content -->
-    <template #content>
-        <div style="display: flex; flex-direction: column; gap: 8px; min-width: 200px;">
-            
-            <PdfExporter :pdfUrl="exportSummaryMajorUrl">
-                <template #button-label>Major</template>
-            </PdfExporter>
-            
-            <PdfExporter :pdfUrl="exportTaxReportUrl">
-                <template #button-label>ប្រកាសពន្ធ</template>
-            </PdfExporter>
-
-            <a-divider style="margin: 4px 0;" />
-            
-            <PdfExporter :pdfUrl="exportCollectionDailyUrl">
-                <template #button-label>ការប្រមូលប្រាក់ប្រចាំថ្ងៃ</template>
-            </PdfExporter>
-
-            <PdfExporter :pdfUrl="exportCollectionMonthlyUrl">
-                <template #button-label>ការប្រមូលប្រាក់ប្រចាំខែ</template>
-            </PdfExporter>
-
-            <a-divider style="margin: 4px 0;" />
-
-            <PdfExporter :pdfUrl="exportStatusPaidUrl">
-                <template #button-label>សិស្សបង់រួច</template>
-            </PdfExporter>
-
-            <PdfExporter :pdfUrl="exportStatusUnpaidUrl">
-                <template #button-label>សិស្សជំពាក់</template>
-            </PdfExporter>
-
-            <PdfExporter :pdfUrl="exportOverdueUrl">
-                <template #button-label>សិស្សហួសកាលកំណត់</template>
-            </PdfExporter>
-
-            <PdfExporter :pdfUrl="exportSemesterUrl">
-                <template #button-label>តាមឆមាស</template>
-            </PdfExporter>
-
-        </div>
-    </template>
-</a-popover>
-
-
-                    </a-space>
-                </a-col>
-            </a-row>
-        </a-form>
-        <br>
-
-        <div class="mb-3 d-flex justify-content-between align-items-center">
-            <div>
-                <span style="font-family: 'Moul', sans-serif; color: #1890ff;">Payment Status: </span>
-                <span class="fw-bold">{{ state.filters.payment_status || '............' }}</span>
-                <a-divider type="vertical" />
-                <span style="font-family: 'Moul', sans-serif; color: #1890ff;">Verify Status: </span>
-                <span class="fw-bold">{{ state.filters.verify_status || '............' }}</span>
-                <a-divider type="vertical" v-if="state.filters.dates && state.filters.dates.length" />
-                <span style="font-family: 'Moul', sans-serif; color: #1890ff;" v-if="state.filters.dates && state.filters.dates.length">Dates: </span>
-                <span class="fw-bold" v-if="state.filters.dates && state.filters.dates.length">
-                    {{ dayjs(state.filters.dates[0]).format('YYYY-MM-DD') }} - {{ dayjs(state.filters.dates[1]).format('YYYY-MM-DD') }}
-                </span>
-            </div>
-        </div>
+                    <a-popover trigger="hover">
+                        <a-button type="primary" ghost>
+                            របាយការណ់ហិរញ្ញវត្ថ
+                            <DownOutlined />
+                        </a-button>
+                        <template #content>
+                            <div style="display: flex; flex-direction: column; gap: 8px; min-width: 200px;">
+                                <PdfExporter :pdfUrl="exportSummaryMajorUrl">
+                                    <template #button-label>Major</template>
+                                </PdfExporter>
+                                <PdfExporter :pdfUrl="exportTaxReportUrl">
+                                    <template #button-label>ប្រកាសពន្ធ</template>
+                                </PdfExporter>
+                                <a-divider style="margin: 4px 0;" />
+                                <PdfExporter :pdfUrl="exportCollectionDailyUrl">
+                                    <template #button-label>ការប្រមូលប្រាកប្រចាថ្ង័</template>
+                                </PdfExporter>
+                                <PdfExporter :pdfUrl="exportCollectionMonthlyUrl">
+                                    <template #button-label>ការប្រមូលប្រាកប្រចាខែ</template>
+                                </PdfExporter>
+                                <a-divider style="margin: 4px 0;" />
+                                <PdfExporter :pdfUrl="exportStatusPaidUrl">
+                                    <template #button-label>សិស្សបង់រួច</template>
+                                </PdfExporter>
+                                <PdfExporter :pdfUrl="exportStatusUnpaidUrl">
+                                    <template #button-label>សិស្សជោមពាក់</template>
+                                </PdfExporter>
+                                <PdfExporter :pdfUrl="exportOverdueUrl">
+                                    <template #button-label>សិស្សហួសកាលកំណត់</template>
+                                </PdfExporter>
+                                <PdfExporter :pdfUrl="exportSemesterUrl">
+                                    <template #button-label>តាមថមាស</template>
+                                </PdfExporter>
+                            </div>
+                        </template>
+                    </a-popover>
+                </a-space>
+            </template>
+        </a-page-header>
 
         <a-table
-                    :scroll="{ x: 'max-content' }"
+            :scroll="{ x: 'max-content' }"
+            :data-source="payments.data" 
+            :columns="columns"
+            bordered 
+            :pagination="{
+                current: payments.current_page,
+                total: payments.total,
+                pageSize: payments.per_page,
+                showSizeChanger: true,
+                showTotal: (total) => `Total ${total} records`
+            }" 
+            @change="handleTableChange" 
+            row-key="id" 
+            size="small"
+        >
+            <template #customFilterDropdown="{ setSelectedKeys, selectedKeys, confirm, clearFilters, column }">
+                <div style="padding: 8px">
+                    <template v-if="column.key === 'id'">
+                        <div class="mb-2 text-xs font-bold text-gray-500 uppercase">Payment Date Range</div>
+                        <a-range-picker
+                            v-model:value="state.filters.dates"
+                            style="width: 250px; margin-bottom: 8px; display: block"
+                            @change="handleFilterSearch(confirm)"
+                        />
+                        <a-button type="link" size="small" @click="resetAllFilters">Reset All</a-button>
+                    </template>
 
-         :data-source="payments.data" bordered :pagination="{
-            current: payments.current_page,
-            total: payments.total,
-            pageSize: payments.per_page,
-            showSizeChanger: true,
-            showTotal: (total) => `Total ${total} records`
-        }" @change="handleTableChange" row-key="id" size="middle">
-            <a-table-column title="id" data-index="id" key="id" :sorter="true" />
+                    <template v-if="column.key === 'student_code' || column.key === 'name'">
+                        <a-input
+                            placeholder="ស្វែងរកឈ្មោះ ឬកូដ..."
+                            v-model:value="state.filters.search"
+                            style="width: 200px; margin-bottom: 8px; display: block"
+                            @pressEnter="handleFilterSearch(confirm)"
+                        />
+                        <a-row :gutter="8">
+                            <a-col :span="12">
+                                <a-button type="primary" size="small" block @click="handleFilterSearch(confirm)">
+                                    <SearchOutlined /> Search
+                                </a-button>
+                            </a-col>
+                            <a-col :span="12">
+                                <a-button size="small" block @click="resetAllFilters">Reset</a-button>
+                            </a-col>
+                        </a-row>
+                    </template>
 
+                    <!-- Ref Search -->
+                    <template v-if="column.key === 'transaction_ref'">
+                        <a-input
+                            placeholder="ស្វែងរកលេខយោង..."
+                            v-model:value="state.filters.search"
+                            style="width: 200px; margin-bottom: 8px; display: block"
+                            @pressEnter="handleFilterSearch(confirm)"
+                        />
+                        <a-button type="primary" size="small" style="width: 90px; margin-right: 8px" @click="handleFilterSearch(confirm)">
+                            Search
+                        </a-button>
+                        <a-button size="small" style="width: 90px" @click="resetAllFilters">Reset</a-button>
+                    </template>
 
+                    <!-- Status Selection -->
+                    <template v-if="column.key === 'payment_status'">
+                        <a-select
+                            v-model:value="state.filters.payment_status"
+                            placeholder="ជ្រើសរើសស្ថានភាព"
+                            class="w-[200px] mb-2 block"
+                            allow-clear
+                            @change="handleFilterSearch(confirm)"
+                        >
+                            <a-select-option value="paid">✅ បានបង់</a-select-option>
+                            <a-select-option value="partial">🟠 បង់ខ្លះ</a-select-option>
+                            <a-select-option value="pending">⏳ ជំពាក់</a-select-option>
+                        </a-select>
+                    </template>
 
+                    <!-- Verify Selection -->
+                    <template v-if="column.key === 'verify_status'">
+                        <a-select
+                            v-model:value="state.filters.verify_status"
+                            placeholder="ជ្រើសរើសការផ្ទៀងផ្ទាត់"
+                            class="w-[200px] mb-2 block"
+                            allow-clear
+                            @change="handleFilterSearch(confirm)"
+                        >
+                            <a-select-option value="pending">🔵 មិនទាន់ផ្ទៀង</a-select-option>
+                            <a-select-option value="verified">🟢 ផ្ទៀងហើយ</a-select-option>
+                            <a-select-option value="rejected">🔴 បដិសេធ</a-select-option>
+                        </a-select>
+                    </template>
 
-            
-            <a-table-column :title="$t('avatar')" key="avatar">
-               <template #default="{ record }">
-                   <a-image v-if="record.student?.user_information?.avatar" :src="`/storage/${record.student?.user_information?.avatar}`"
-                        :preview="{
-                            src: `/storage/${record.student?.user_information?.avatar}`
-                        }" :width="46" :height="46" style="border-radius: 30%; object-fit: cover; aspect-ratio: 1/1;">
+                    <template v-if="['major', 'degree_level', 'year_level', 'payment_method_id'].includes(column.key)">
+                        <a-select
+                            v-if="column.key === 'major'"
+                            v-model:value="state.filters.major_id"
+                            placeholder="ជ្រើសរើសជំនាញ"
+                            class="w-[200px] mb-2 block"
+                            allow-clear
+                            @change="handleFilterSearch(confirm)"
+                        >
+                            <a-select-option v-for="m in options?.majors || []" :key="m.id" :value="m.id">{{ m.name }}</a-select-option>
+                        </a-select>
 
-                     <template #placeholder>
-                           <a-avatar :size="46" shape="square">
-                                <template #icon>
-                                    {{ record.student?.user_information?.first_name?.charAt(0) }}
-                                </template>
-                            </a-avatar>
+                        <a-select
+                            v-if="column.key === 'degree_level'"
+                            v-model:value="state.filters.degree_level_id"
+                            placeholder="ជ្រើសរើសកម្រិត"
+                            class="w-[200px] mb-2 block"
+                            allow-clear
+                            @change="handleFilterSearch(confirm)"
+                        >
+                            <a-select-option v-for="d in options?.degreeLevels || []" :key="d.id" :value="d.id">{{ d.name }}</a-select-option>
+                        </a-select>
+
+                        <a-select
+                            v-if="column.key === 'year_level'"
+                            v-model:value="state.filters.year_level"
+                            placeholder="ជ្រើសរើសឆ្នាំទី"
+                            class="w-[200px] mb-2 block"
+                            allow-clear
+                            @change="handleFilterSearch(confirm)"
+                        >
+                            <a-select-option :value="1">ឆ្នាំទី 1</a-select-option>
+                            <a-select-option :value="2">ឆ្នាំទី 2</a-select-option>
+                            <a-select-option :value="3">ឆ្នាំទី 3</a-select-option>
+                            <a-select-option :value="4">ឆ្នាំទី 4</a-select-option>
+                        </a-select>
+
+                        <a-select
+                            v-if="column.key === 'payment_method_id'"
+                            v-model:value="state.filters.payment_method_id"
+                            placeholder="ជ្រើសរើសវិធីសាស្ត្រ"
+                            class="w-[200px] mb-2 block"
+                            allow-clear
+                            @change="handleFilterSearch(confirm)"
+                        >
+                            <a-select-option v-for="pm in options?.paymentMethods || []" :key="pm.id" :value="pm.id">{{ pm.name }}</a-select-option>
+                        </a-select>
+                    </template>
+                </div>
+            </template>
+
+            <template #customFilterIcon="{ filtered, column }">
+                <search-outlined v-if="['student_code', 'name', 'transaction_ref'].includes(column.key)" :style="{ color: filtered || (column.key === 'transaction_ref' && state.filters.search) ? '#108ee9' : undefined }" />
+                <calendar-outlined v-else-if="column.key === 'id'" :style="{ color: state.filters.dates?.length ? '#108ee9' : undefined }" />
+                <filter-outlined v-else-if="['major', 'degree_level', 'year_level', 'payment_method_id', 'payment_status', 'verify_status'].includes(column.key)" :style="{ color: filtered || state.filters[column.key] ? '#108ee9' : undefined }" />
+            </template>
+
+            <template #bodyCell="{ column, record }">
+                <template v-if="column.key === 'avatar'">
+                    <a-image v-if="record.student?.user_information?.avatar" :src="`/storage/${record.student?.user_information?.avatar}`"
+                        :preview="{ src: `/storage/${record.student?.user_information?.avatar}` }" :width="40" :height="40" 
+                        style="border-radius: 8px; object-fit: cover; aspect-ratio: 1/1;">
+                        <template #placeholder>
+                            <a-avatar :size="40" shape="square">{{ record.student?.user_information?.first_name?.charAt(0) }}</a-avatar>
                         </template>
                     </a-image>
-
-
-                  <a-avatar v-if="!record.student?.user_information?.avatar" :size="46" :src="record.student?.user_information?.avatar
-                        ? `/storage/${record.student?.user_information.avatar}`
-                        : null" shape="square">
-                        <template #icon>
-                            {{ record.student?.user_information?.first_name?.charAt(0) }}
-                        </template>
-                    </a-avatar>
+                    <a-avatar v-else :size="40" shape="square">{{ record.student?.user_information?.first_name?.charAt(0) }}</a-avatar>
                 </template>
-            </a-table-column>
 
-            <a-table-column title="Student" key="student">
-                <template #default="{ record }">
-                    <Link :href="'/students/' + record.student?.id">
-                
-                     {{ record.student?.code }}
+                <template v-if="column.key === 'student_code'">
+                    <Link :href="'/students/' + record.student?.id" class="font-bold text-blue-600">
+                        {{ record.student?.code }}
                     </Link>
-
-                
                 </template>
-            </a-table-column>
 
-              
-            <a-table-column :title="t('gender')"
-            :filters="[
-                { text: t('male'), value: 'male' },
-                { text: t('female'), value: 'female' },
-                { text: t('other'), value: 'other' }
-            ]" :filter-multiple="false" :filtered-value="filters.gender ? [filters.gender] : null"
-
-            >
-                <template #default="{ record }">{{ record.student?.user_information ? t(record.student?.user_information.gender) : '...' }}</template>
-            </a-table-column>
-
-
-   
-
-             <a-table-column :title="$t('name')" dataIndex="name" key="name" :sorter="true" :sort-order="filters.sort_field === 'name' ? filters.sort_order : null" >
-               <template #default="{ record }">
-                   {{ record.student?.user_information?.first_name }} {{ record.student?.user_information?.last_name }}
+                <template v-if="column.key === 'name'">
+                    <div class="flex flex-col">
+                        <span class="font-medium">{{ record.student?.user_information?.first_name }} {{ record.student?.user_information?.last_name }}</span>
+                        <small class="text-gray-400" v-if="record.student?.user_information?.dob">
+                            <calendar-outlined /> {{ dayjs(record.student?.user_information?.dob).format('DD-MMM-YYYY') }}
+                        </small>
+                    </div>
                 </template>
-            </a-table-column>
 
-
-
-
-      
-
-
-
-
-
-
-                    <a-table-column title="ថ្ងៃខែឆ្នាំកំណើត" key="dob">
-                    <template #header>
-                        <span><calendar-outlined /> ថ្ងៃខែឆ្នាំកំណើត</span>
-                    </template>
-                    
-                    <template #default="{ record }">
-                        <span v-if="record.student?.user_information?.dob">
-                        <!-- បង្ហាញជាទម្រង់ DD-MMM-YYYY -->
-                        {{ dayjs(record.student?.user_information?.dob).format('DD-MMM-YYYY') }}
-                        </span>
-                        <span v-else class="text-gray-400">
-                            ............
-                        </span>
-                    </template>
-                    </a-table-column>
-
-
-            <a-table-column title="Major" key="major">
-                <template #default="{ record }">
-                    {{ record.enrollment?.curriculum?.major_degree_level?.major?.name }}
-               
+                <template v-if="column.key === 'gender'">
+                    <a-tag :color="record.student?.user_information?.gender === 'female' ? 'pink' : 'blue'">
+                        {{ record.student?.user_information ? t(record.student?.user_information.gender) : '...' }}
+                    </a-tag>
                 </template>
-            </a-table-column>
-            
-            
-            <a-table-column title="Degree" key="degree_level">
-                <template #default="{ record }">
-                    {{ record.enrollment?.curriculum?.major_degree_level?.degree_level?.name }}
+
+                <template v-if="column.key === 'major'">
+                    <span class="text-xs">{{ record.enrollment?.curriculum?.major_degree_level?.major?.name || '-' }}</span>
                 </template>
-            </a-table-column>
 
-
-            <a-table-column title="Year" key="year_level">
-                <template #default="{ record }">
-                    <a-tag color="blue">ឆ្នាំទី {{ record.enrollment?.curriculum?.year_level }}</a-tag>
+                <template v-if="column.key === 'degree_level'">
+                    <span class="text-xs">{{ record.enrollment?.curriculum?.major_degree_level?.degree_level?.name || '-' }}</span>
                 </template>
-            </a-table-column>
 
-
-            <a-table-column title="Ref" key="transaction_ref">
-                <template #default="{ record }">
-                    <a-input v-model:value="record.transaction_ref" size="small" @pressEnter="saveGlobalPayment(record)" @blur="saveGlobalPayment(record)" />
+                <template v-if="column.key === 'year_level'">
+                    <a-tag color="blue">ឆ្នាំទី {{ record.enrollment?.curriculum?.year_level || '-' }}</a-tag>
                 </template>
-            </a-table-column>
 
+                <template v-if="column.key === 'transaction_ref'">
+                    <a-input v-model:value="record.transaction_ref" size="small" class="text-xs" @pressEnter="saveGlobalPayment(record)" @blur="saveGlobalPayment(record)" />
+                </template>
 
-
-            <a-table-column title="Payment Method" key="payment_method_id">
-                <template #default="{ record }">
+                <template v-if="column.key === 'payment_method_id'">
                     <a-select v-model:value="record.payment_method_id" size="small" style="width: 100%" @change="saveGlobalPayment(record)">
                         <a-select-option v-for="pm in options?.paymentMethods || []" :key="pm.id" :value="pm.id">
                             <div class="flex items-center gap-1">
-                                <a-avatar v-if="pm.icon" :src="pm.icon" :size="18" />
-                                <span>{{ pm.name }}</span>
+                                <a-avatar v-if="pm.icon" :src="pm.icon" :size="14" />
+                                <span class="text-[10px]">{{ pm.name }}</span>
                             </div>
                         </a-select-option>
                     </a-select>
                 </template>
-            </a-table-column>
 
-            <a-table-column title="Receipt" key="receipt_image" width="160">
-                <template #default="{ record }">
+                <template v-if="column.key === 'receipt_image'">
                     <div class="flex items-center gap-2">
-                        <a-image v-if="record.receipt_image" :src="`/storage/${record.receipt_image}`" :preview="{ src: `/storage/${record.receipt_image}` }" style=" width: 42px; height: 42px; object-ratio: cover; border-radius: 4px;" />
+                        <a-image v-if="record.receipt_image" :src="`/storage/${record.receipt_image}`" :preview="{ src: `/storage/${record.receipt_image}` }" 
+                            style="width: 32px; height: 32px; object-fit: cover; border-radius: 4px;" />
                         <a-upload :before-upload="(file) => uploadGlobalReceipt(file, record)" :show-upload-list="false">
-                            <a-button size="small" shape="circle"><UploadOutlined /></a-button>
+                            <a-button size="small" type="text"><UploadOutlined /></a-button>
                         </a-upload>
                     </div>
                 </template>
-            </a-table-column>
 
-            <a-table-column title="Fee" key="amount_due">
-                <template #default="{ record }">
-                    <span class="text-xs text-gray-400">សរុប: {{ formatNumber(record.registration?.final_fee || record.amount_due) }}</span>
+                <template v-if="column.key === 'amount_due'">
+                    <span class="text-xs font-medium">{{ formatNumber(record.registration?.final_fee || record.amount_due) }}</span>
                 </template>
-            </a-table-column>
 
-            <a-table-column title="Paid" key="amount_paid" :sorter="true">
-                <template #default="{ record }">
-                    <span class="font-bold text-blue-600">
-                        បានបង់សរុប: {{ formatNumber((record.registration?.final_fee || record.amount_due) - (record.registration?.balance || record.balance)) }}
+                <template v-if="column.key === 'amount_paid'">
+                    <span class="font-bold text-blue-600 text-xs">
+                        {{ formatNumber((record.registration?.final_fee || record.amount_due) - (record.registration?.balance || record.balance)) }}
                     </span>
                 </template>
-            </a-table-column>
 
-            <a-table-column title="Balance" key="balance" :sorter="true">
-                <template #default="{ record }">
-                    <span :style="{ color: getBalanceColor(record) }" class="font-bold">
-                        នៅសល់: {{ formatNumber(record.registration?.balance || record.balance) }}
+                <template v-if="column.key === 'balance'">
+                    <span :style="{ color: getBalanceColor(record) }" class="font-bold text-xs">
+                        {{ formatNumber(record.registration?.balance || record.balance) }}
                     </span>
                 </template>
-            </a-table-column>
 
-            <a-table-column title="Status" key="status">
-                <template #default="{ record }">
+                <template v-if="column.key === 'payment_status'">
                     <a-select v-model:value="record.payment_status" size="small" style="width: 100%" @change="saveGlobalPayment(record)">
-                        <a-select-option value="paid">✅ បានបង់</a-select-option>
-                        <a-select-option value="partial">🟠 បង់ខ្លះ</a-select-option>
-                        <a-select-option value="pending">⏳ ជំពាក់</a-select-option>
+                        <a-select-option value="paid"><span class="text-[10px]">✅ បានបង់</span></a-select-option>
+                        <a-select-option value="partial"><span class="text-[10px]">🟠 បង់ខ្លះ</span></a-select-option>
+                        <a-select-option value="pending"><span class="text-[10px]">⏳ ជំពាក់</span></a-select-option>
                     </a-select>
                 </template>
-            </a-table-column>
 
-            <a-table-column title="Remarks" key="remarks">
-                <template #default="{ record }">
-                    <a-typography-paragraph v-model:content="record.remarks" editable @endEdit="saveGlobalPayment(record)" style="margin-bottom: 0" />
+                <template v-if="column.key === 'verify_status'">
+                    <a-select v-model:value="record.verify_status" size="small" style="width: 100%" @change="updateVerifyStatus(record.id, record.verify_status)">
+                        <a-select-option value="pending"><a-tag size="small" color="blue" class="text-[10px]">មិនទាន់ផ្ទៀង</a-tag></a-select-option>
+                        <a-select-option value="verified"><a-tag size="small" color="green" class="text-[10px]">ផ្ទៀងហើយ</a-tag></a-select-option>
+                        <a-select-option value="rejected"><a-tag size="small" color="red" class="text-[10px]">បដិសេធ</a-tag></a-select-option>
+                    </a-select>
                 </template>
-            </a-table-column>
-            <a-table-column title="Action" key="action" align="center">
-                <template #default="{ record }">
-                    <a-space>
-                        <CanPermission :can="['edit_studentpayments']">
-                            <a-select v-if="can('edit_studentpayments')" v-model:value="record.verify_status" size="small" style="width: 100%" :class="getStatusColor(record.verify_status)" @change="updateVerifyStatus(record.id, record.verify_status)">
-                                <a-select-option value="pending">
-                                    <a-tag color="blue"> មិនទាន់ផ្ទៀង</a-tag></a-select-option>
-                                <a-select-option value="verified">
-                                    <a-tag color="green">ផ្ទៀងហើយ</a-tag></a-select-option>
-                                <a-select-option value="rejected">
-                                    <a-tag color="red"> បដិសេធ</a-tag></a-select-option>
-                            </a-select>
-                        </CanPermission>
 
-                        <a-tooltip title="បង់លុយបន្ថែម (Pay)">
+                <template v-if="column.key === 'action'">
+                    <a-space size="small">
+                        <a-tooltip title="Pay">
                             <a-button v-if="record.balance > 0" size="small" type="primary" @click="handleOpenPay(record)">
-                                <DollarOutlined /> បង់លុយ
+                                <DollarOutlined />
                             </a-button>
                         </a-tooltip>
-
-                        <a-tooltip title="មើលលម្អិត (Detail)">
-                            <a-button size="small" type="text" style="color: #1890ff" @click="handleShowDetail(record)"><InfoCircleOutlined /></a-button>
-                        </a-tooltip>
-
-                        <a-tooltip title="មើលលម្អិត (Payment Detail)">
-                            <a-button size="small" type="text" style="color: #722ed1" @click="router.get(`/studentpayments/${record.id}`)"><EyeOutlined /></a-button>
-                        </a-tooltip>
-
-                        <a-tooltip title="Print Invoice">
-                            <a-button size="small" type="primary" ghost @click="printInvoice(record.id)"><PrinterOutlined /></a-button>
-                        </a-tooltip>
+                        <a-button size="small" type="text" style="color: #1890ff" @click="handleShowDetail(record)"><FileTextOutlined /></a-button>
+                        <a-button size="small" type="text" style="color: #722ed1" @click="router.get(`/studentpayments/${record.id}`)"><EyeOutlined /></a-button>
+                        <a-button size="small" type="primary" ghost @click="printInvoice(record.id)"><PrinterOutlined /></a-button>
                     </a-space>
                 </template>
-            </a-table-column>
+            </template>
         </a-table>
 
-        <!-- Create New Payment Modal -->
         <a-modal v-model:open="createPaymentVisible" title="បង្កើតការបង់ប្រាក់ថ្មី (Create New Payment)" :footer="null" destroyOnClose width="600px">
             <div class="py-8 text-center flex flex-col items-center justify-center">
                 <div class="bg-gray-50 rounded-full h-24 w-24 flex items-center justify-center mb-4 border-2 border-dashed border-gray-200">
@@ -606,7 +606,6 @@ const uploadGlobalReceipt = async (file, record) => {
                 </div>
                 <h3 class="text-lg font-bold text-gray-700">ស្វែងរកសិស្សដើម្បីបង់ប្រាក់</h3>
                 <p class="text-gray-500 mb-6">សូមវាយបញ្ចូលកូដសិស្ស ឬឈ្មោះមានក្នុងប្រព័ន្ធ ដើម្បីដំណើរការបង់ប្រាក់ចាប់ផ្តើម។</p>
-                
                 <a-input-search
                     placeholder="វាយបញ្ចូលកូដសិស្ស ឬឈ្មោះ..."
                     enter-button="ស្វែងរកចូលបង់ប្រាក់"
@@ -618,7 +617,6 @@ const uploadGlobalReceipt = async (file, record) => {
             </div>
         </a-modal>
 
-        <!-- Pay Modal -->
         <PaymentModal 
             v-model:open="payVisible" 
             :register-id="selectedRegToPay" 
@@ -626,7 +624,6 @@ const uploadGlobalReceipt = async (file, record) => {
             @success="updateTable"
         />
 
-        <!-- Payment Detail Modal -->
         <a-modal v-model:open="detailVisible" width="600px" :footer="null" centered>
             <template #title>
                 <div class="flex items-center gap-2 text-blue-600">
@@ -634,7 +631,6 @@ const uploadGlobalReceipt = async (file, record) => {
                 </div>
             </template>
             <div v-if="selectedPaymentDetail" class="p-2">
-                <!-- Student Info Header -->
                 <div class="flex items-center gap-4 p-4 bg-blue-50 rounded-lg mb-6">
                     <a-avatar :src="selectedPaymentDetail.student?.user_information?.avatar" :size="64" />
                     <div>
@@ -642,8 +638,6 @@ const uploadGlobalReceipt = async (file, record) => {
                         <a-tag color="blue">{{ selectedPaymentDetail.student?.code }}</a-tag>
                     </div>
                 </div>
-
-                <!-- Academic Info -->
                 <div class="grid grid-cols-2 gap-4 mb-6">
                     <div class="p-3 border rounded-lg">
                         <div class="text-gray-400 text-xs mb-1">ជំនាញ</div>
@@ -654,8 +648,6 @@ const uploadGlobalReceipt = async (file, record) => {
                         <div class="font-medium">{{ selectedPaymentDetail.enrollment?.curriculum?.academic_year?.name }}</div>
                     </div>
                 </div>
-
-                <!-- Financial Summary -->
                 <div class="bg-gray-50 p-4 rounded-lg mb-6 border border-dashed">
                     <div class="flex justify-between mb-2">
                         <span class="text-gray-500">តម្លៃសរុប (Fee)</span>
@@ -673,8 +665,6 @@ const uploadGlobalReceipt = async (file, record) => {
                         </span>
                     </div>
                 </div>
-
-                <!-- Latest Payment Content -->
                 <div class="space-y-3">
                     <div class="flex justify-between">
                         <span class="text-gray-400">កាលបរិច្ឆេទ</span>
@@ -696,33 +686,30 @@ const uploadGlobalReceipt = async (file, record) => {
                         {{ selectedPaymentDetail.remarks }}
                     </div>
                 </div>
-
-                <!-- Receipt Preview -->
                 <div v-if="selectedPaymentDetail.receipt_image" class="mt-6 text-center">
                     <a-divider>វិក្កយបត្រ (Receipt)</a-divider>
                     <a-image :src="`/storage/${selectedPaymentDetail.receipt_image}`" class="rounded-lg shadow-sm" style="max-height: 200px" />
                 </div>
             </div>
         </a-modal>
-
     </AuthenticatedLayout>
 </template>
 
 <style scoped>
-.rich-card {
-    border-radius: 12px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-    transition: all 0.3s ease;
+.responsive-header :deep(.ant-page-header-heading) {
+    flex-wrap: wrap;
 }
-.rich-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
-}
-.overflow-y-auto::-webkit-scrollbar {
-    width: 4px;
-}
-.overflow-y-auto::-webkit-scrollbar-thumb {
-    background: #e2e8f0;
-    border-radius: 10px;
+@media (max-width: 576px) {
+  .responsive-header :deep(.ant-page-header-heading) {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra) {
+    margin-top: 16px;
+    width: 100%;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra .ant-space) {
+    width: 100%;
+  }
 }
 </style>

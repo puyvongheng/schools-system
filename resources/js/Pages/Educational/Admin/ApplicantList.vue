@@ -263,21 +263,26 @@
 
 <template>
     <AuthenticatedLayout>
-        <div class="mb-4">
-            <!-- External filters removed as requested -->
-            <a-space>
-                <BtnCreate @click="router.visit(route('admin.applicants.create'))" />
-                <PdfExporter :pdfUrl="exportPdfUrl">
-                    <template #button-label><span>{{ $t('pdf') }}</span></template>
-                </PdfExporter>
-                <PdfExporter :pdfUrl="exportXlsUrl" :show-drawer="false">
-                    <template #button-label><span>{{ $t('xls') }}</span></template>
-                </PdfExporter>
-                <a-button @click="resetFilters">
-                    <ReloadOutlined /> Reset
-                </a-button>
-            </a-space>
-        </div>
+        <a-page-header
+            :title="$t('applicant_list')"
+            class="responsive-header"
+            style="padding: 0 0 16px 0"
+        >
+            <template #extra>
+                <a-space wrap>
+                    <BtnCreate @click="router.visit(route('admin.applicants.create'))" />
+                    <PdfExporter :pdfUrl="exportPdfUrl">
+                        <template #button-label><span>{{ $t('pdf') }}</span></template>
+                    </PdfExporter>
+                    <PdfExporter :pdfUrl="exportXlsUrl" :show-drawer="false">
+                        <template #button-label><span>{{ $t('xls') }}</span></template>
+                    </PdfExporter>
+                    <a-button @click="resetFilters">
+                        <ReloadOutlined /> Reset
+                    </a-button>
+                </a-space>
+            </template>
+        </a-page-header>
 
             
                     <!-- Header Summary section removed for cleaner look, as values are now seen in filters -->
@@ -472,4 +477,20 @@
             </a-table>
     </AuthenticatedLayout>
 </template>
+
+<style scoped>
+@media (max-width: 576px) {
+  .responsive-header :deep(.ant-page-header-heading) {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra) {
+    margin-top: 16px;
+    width: 100%;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra .ant-space) {
+    width: 100%;
+  }
+}
+</style>
 

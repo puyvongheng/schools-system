@@ -65,7 +65,7 @@ class StudentAttendanceController extends Controller
     public function index(Request $request)
     {
         $academicYears = AcademicYear::orderBy('name', 'desc')->get(['id', 'name', 'generations']);
-        $majors = \App\Models\Educational\MajorDegreeLevel::with(['major:id,name', 'degreeLevel:id,name'])
+        $majors = \App\Models\Educational\Structure\MajorDegreeLevel::with(['major:id,name', 'degreeLevel:id,name'])
             ->get()
             ->map(fn($mdl) => [
                 'id' => $mdl->id,
@@ -118,19 +118,70 @@ class StudentAttendanceController extends Controller
                 ])
                 ->orderBy('code')
                 ->get();
+
+            // Fetch teacher attendances for the same period and criteria
+            $teacherAttendances = \App\Models\Educational\Teacher\TeacherAttendance::whereYear('attendance_date', $year)
+                ->whereMonth('attendance_date', $monthNum)
+                ->where([
+                    'major_degree_level_id' => $request->major_degree_level_id,
+                    'academic_year_id' => $request->academic_year_id,
+                    'subject_id' => $request->subject_id
+                ])
+                ->get();
+        }
+
+        $sessionProgress = null;
+        if ($request->academic_year_id && $request->major_degree_level_id && $request->subject_id) {
+            $curriculum = \App\Models\Educational\Curriculum\Curriculum::where([
+                'academic_year_id' => $request->academic_year_id,
+                'major_degree_level_id' => $request->major_degree_level_id,
+                'semester_id' => $request->semester_id,
+                'shift_id' => $request->shift_id,
+                'year_level' => $request->year_level,
+                'generation_id' => $request->generation_id,
+            ])->first();
+
+            if ($curriculum) {
+                $curriculumSubject = \App\Models\Educational\Curriculum\CurriculumSubject::where([
+                    'curriculum_id' => $curriculum->id,
+                    'subject_id' => $request->subject_id,
+                ])->first();
+
+                if ($curriculumSubject && $curriculumSubject->sessions > 0) {
+                    $recordedSessions = StudentAttendance::where([
+                        'subject_id' => $request->subject_id
+                    ])
+                    ->whereIn('student_id', $students->pluck('id'))
+                    ->select('attendance_date', 'session')
+                    ->groupBy('attendance_date', 'session')
+                    ->get()
+                    ->count();
+
+                    $sessionProgress = [
+                        'total' => $curriculumSubject->sessions,
+                        'recorded' => $recordedSessions,
+                        'remaining' => max(0, $curriculumSubject->sessions - $recordedSessions),
+                        'is_complete' => $recordedSessions >= $curriculumSubject->sessions
+                    ];
+                }
+            }
         }
 
         $semesters = $request->academic_year_id
+
             ? Semester::where('academic_year_id', $request->academic_year_id)->select('id', 'name')->get()
             : [];
 
         $subjects = $request->major_degree_level_id
-            ? \App\Models\Educational\Structure\Subject::where('major_id', \App\Models\Educational\MajorDegreeLevel::find($request->major_degree_level_id)?->major_id)->select('id', 'name')->get()
+            ? \App\Models\Educational\Structure\Subject::where('major_id', \App\Models\Educational\Structure\MajorDegreeLevel::find($request->major_degree_level_id)?->major_id)->select('id', 'name')->get()
             : [];
 
         return Inertia::render('Educational/Attendance/Index', [
             'students' => $students,
+            'teacherAttendances' => $teacherAttendances ?? [],
+            'sessionProgress' => $sessionProgress,
             'academicYears' => $academicYears,
+
             'generations' => $academicYears,
             'semesters' => $semesters,
             'majors' => $majors,
@@ -268,7 +319,7 @@ class StudentAttendanceController extends Controller
                     }
                 ])->orderBy('code')->get();
 
-        $mdl = \App\Models\Educational\MajorDegreeLevel::with(['major.department.faculty', 'degreeLevel'])->find($request->major_degree_level_id);
+        $mdl = \App\Models\Educational\Structure\MajorDegreeLevel::with(['major.department.faculty', 'degreeLevel'])->find($request->major_degree_level_id);
         return [
             'students' => $students,
             'filters' => $request->all(),

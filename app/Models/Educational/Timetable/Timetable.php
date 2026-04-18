@@ -6,7 +6,7 @@ use App\Models\Educational\RoomManagement\Room;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\Educational\Structure\Subject;
 use App\Models\Educational\Teacher\Teacher;
-use App\Models\Educational\MajorDegreeLevel;
+use App\Models\Educational\Structure\MajorDegreeLevel;
 use App\Models\Educational\Calendar\AcademicYear;
 use App\Models\Educational\Calendar\Semester;
 use App\Models\Educational\Timetable\StudyShift;

@@ -3,12 +3,13 @@
 
 
                 <a-page-header
+        class="responsive-header"
         :title="t('announcements')"
         :sub-title="t('announcement_management')"
         style="padding: 0 0 24px 0;"
       >
         <template #extra>
-          <a-space>
+          <a-space wrap>
             <BtnCreate @click="openModal" />
 
           </a-space>
@@ -236,3 +237,19 @@
         })
     }
 </script>
+
+<style scoped>
+@media (max-width: 576px) {
+  .responsive-header :deep(.ant-page-header-heading) {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra) {
+    margin-top: 16px;
+    width: 100%;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra .ant-space) {
+    width: 100%;
+  }
+}
+</style>

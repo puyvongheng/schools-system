@@ -15,7 +15,6 @@ import axios from 'axios';
 const props = defineProps({
   products: Object,
   categories: Array,
-  shops: Array,
   attributes: Array,
   error: String,
   myShops: Array,
@@ -67,6 +66,8 @@ const form = reactive({
   store_id: null,
   image: null,
   gallery: [], // Multiple product images
+  product_type: 'physical', // physical, digital, course, account
+  product_metadata: {}, // Stores links, course info, or account platform
   has_variants: false,
   variants: [],
   option_images: {}, // Map optionId -> File
@@ -151,7 +152,8 @@ const resetForm = () => {
   Object.assign(form, {
     id: null, name: '', description: '', price: 0, qty: 0,
     category_id: null, store_id: null, image: null, 
-    gallery: [], has_variants: false, variants: [],
+    gallery: [], product_type: 'physical', product_metadata: {},
+    has_variants: false, variants: [],
     option_images: {},
     ingredients: []
   });
@@ -599,7 +601,23 @@ const destroy = (id) => {
                     key="name" 
                     :sorter="true"
                     :sort-order="filters.sortField === 'name' ? filters.sortOrder : null"
-                />
+                >
+                    <template #default="{ record, text }">
+                        <div class="d-flex flex-column">
+                            <span class="fw-bold">{{ text }}</span>
+                            <div class="mt-1">
+                                <a-tag v-if="record.product_type === 'digital'" color="cyan" size="small">Digital</a-tag>
+                                <a-tag v-else-if="record.product_type === 'course'" color="purple" size="small">Course</a-tag>
+                                <a-tag v-else-if="record.product_type === 'account'" color="orange" size="small">Account</a-tag>
+                                <a-tag v-else color="default" size="small">Physical</a-tag>
+                                
+                                <a-tag v-if="record.product_metadata?.platform" color="blue" size="small" class="ms-1">
+                                    {{ record.product_metadata.platform.toUpperCase() }}
+                                </a-tag>
+                            </div>
+                        </div>
+                    </template>
+                </a-table-column>
 
                 <a-table-column 
                     :title="t('category_label')" 
@@ -619,11 +637,6 @@ const destroy = (id) => {
 
 
 
-                <a-table-column :title="t('store_label')" dataIndex="shop.name" key="shop" >
-                  <template #default="{ record }">
-                    {{ record.shop.name }}
-                  </template>
-                </a-table-column> 
 
                 <a-table-column 
                     :title="t('price_label')" 
@@ -734,19 +747,23 @@ const destroy = (id) => {
               </a-form-item>
            </a-col>
 
-           <a-col :xs="24" :md="12" :lg="4">
-
-              <a-form-item :label="t('store_vendor_label')">
-                <a-select 
-                  v-model:value="form.store_id" 
-                  :placeholder="t('select_option')"
-                  size="large"
-                >
-                  <a-select-option v-for="s in shops" :key="s.id" :value="s.id">
-                    {{ s.name }}
-                  </a-select-option>
-                </a-select>
-              </a-form-item>  
+           <a-col :xs="24" :md="24" :lg="24">
+              <a-form-item label="Product Mode" required>
+                <a-radio-group v-model:value="form.product_type" button-style="solid" size="large" class="w-100 product-mode-selector">
+                    <a-radio-button value="physical" class="flex-grow-1 text-center">
+                        <ShopOutlined /> Physical Product
+                    </a-radio-button>
+                    <a-radio-button value="digital" class="flex-grow-1 text-center">
+                        <thunderbolt-outlined /> Digital Asset
+                    </a-radio-button>
+                    <a-radio-button value="course" class="flex-grow-1 text-center">
+                        <GlobalOutlined /> Online Course
+                    </a-radio-button>
+                    <a-radio-button value="account" class="flex-grow-1 text-center">
+                        <UserOutlined /> Account Service
+                    </a-radio-button>
+                </a-radio-group>
+              </a-form-item>
            </a-col>
 
            <a-col :xs="24" :md="12" :lg="4">
@@ -814,6 +831,60 @@ const destroy = (id) => {
 
 
           </a-row>
+
+          <div v-if="form.product_type !== 'physical'" class="digital-config-panel bg-light p-4 rounded-4 mb-4 border shadow-sm">
+              <div class="d-flex align-items-center gap-2 mb-3">
+                  <ThunderboltOutlined class="text-primary" />
+                  <h4 class="m-0 fw-bold">Digital Configuration</h4>
+              </div>
+
+              <!-- Course Fields -->
+              <div v-if="form.product_type === 'course'">
+                  <a-row :gutter="16">
+                      <a-col :span="12">
+                          <a-form-item label="Course Link (YouTube/Vimeo/Google Drive)">
+                              <a-input v-model:value="form.product_metadata.course_link" placeholder="Enter URL" />
+                          </a-form-item>
+                      </a-col>
+                      <a-col :span="12">
+                          <a-form-item label="Total Duration (e.g. 10 hours)">
+                              <a-input v-model:value="form.product_metadata.duration" placeholder="e.g. 12 hours" />
+                          </a-form-item>
+                      </a-col>
+                  </a-row>
+              </div>
+
+              <!-- Account Fields -->
+              <div v-if="form.product_type === 'account'">
+                  <a-row :gutter="16">
+                      <a-col :span="12">
+                          <a-form-item label="Platform">
+                              <a-select v-model:value="form.product_metadata.platform" placeholder="Select Platform">
+                                  <a-select-option value="gmail">Gmail</a-select-option>
+                                  <a-select-option value="facebook">Facebook</a-select-option>
+                                  <a-select-option value="tiktok">TikTok</a-select-option>
+                                  <a-select-option value="youtube">YouTube</a-select-option>
+                                  <a-select-option value="capcut">CapCut</a-select-option>
+                                  <a-select-option value="canva">Canva</a-select-option>
+                                  <a-select-option value="other">Other Service</a-select-option>
+                              </a-select>
+                          </a-form-item>
+                      </a-col>
+                      <a-col :span="12">
+                          <a-form-item label="Service Type">
+                              <a-input v-model:value="form.product_metadata.service_type" placeholder="e.g. Premium / Business" />
+                          </a-form-item>
+                      </a-col>
+                  </a-row>
+              </div>
+
+              <!-- General Digital -->
+              <div v-if="form.product_type === 'digital'">
+                  <a-form-item label="Direct Download Link / Resource URL">
+                      <a-input v-model:value="form.product_metadata.download_url" placeholder="Enter URL" />
+                  </a-form-item>
+              </div>
+          </div>
 
      
 
@@ -1262,3 +1333,16 @@ const destroy = (id) => {
 }
 </style>
 
+
+<style scoped>
+.product-mode-selector :deep(.ant-radio-button-wrapper) {
+    height: 50px;
+    line-height: 48px;
+    font-weight: 600;
+}
+.product-mode-selector :deep(.ant-radio-button-wrapper-checked) {
+    background: #1890ff !important;
+    color: white !important;
+    border-color: #1890ff !important;
+}
+</style>

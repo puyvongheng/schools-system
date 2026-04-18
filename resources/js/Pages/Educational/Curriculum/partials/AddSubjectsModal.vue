@@ -57,7 +57,9 @@
                                     {{ sub.code }} • {{ sub.credit }} CR
                                 </a-typography-text>
                                 <a-tag v-if="isAlreadyInCurriculum(sub.id)" color="green" style="margin-left:6px; font-size:10px">{{ t('already_exists') }}</a-tag>
+                                <a-tag v-if="isSubInTimetable(sub.id)" color="blue" style="margin-left:6px; font-size:10px">In Timetable</a-tag>
                             </a-checkbox>
+
 
                             <a-tag
                                 v-if="isChecked(sub.id)"
@@ -91,18 +93,63 @@
                         >{{ t('clear_all') }}</a-button>
                     </template>
 
-                    <div style="max-height:380px; overflow-y:auto;">
+                    <div style="max-height:450px; overflow-y:auto; padding-right: 8px;">
                         <div
                             v-for="sel in addSubjectModal.selected" :key="sel.id"
-                            style="display:flex; align-items:center; justify-content:space-between; padding:4px 0; border-bottom:1px solid #f0f0f0"
+                            style="padding: 12px 0; border-bottom: 1px solid #f0f0f0;"
                         >
-                            <div>
-                                <div style="font-size:12px; font-weight:500">{{ sel.name }}</div>
-                                <a-tag :color="sel.is_required ? 'blue' : 'default'" style="font-size:10px; cursor:pointer" @click="toggleRequired(sel.id)">
-                                    {{ sel.is_required ? t('required') : t('optional') }}
-                                </a-tag>
+                            <div style="display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 8px;">
+                                <div style="flex: 1;">
+                                    <div style="font-size: 13px; font-weight: 600; color: #1890ff;">{{ sel.name }}</div>
+                                    <div style="font-size: 11px; color: #8c8c8c;">{{ sel.code }}</div>
+                                </div>
+                                <a-button type="text" danger size="small" @click="toggleSubject(sel)" style="margin-top: -4px;">✕</a-button>
                             </div>
-                            <a-button type="text" danger size="small" @click="toggleSubject(sel)">✕</a-button>
+
+                            <a-row :gutter="[8, 8]">
+                                <a-col :span="8">
+                                    <div style="font-size: 10px; color: #8c8c8c; margin-bottom: 2px;">{{ t('credits') }}</div>
+                                    <a-input-number v-model:value="sel.credit" size="small" style="width: 100%;" :min="0" />
+                                </a-col>
+                                <a-col :span="8">
+                                    <div style="font-size: 10px; color: #8c8c8c; margin-bottom: 2px;">{{ t('hours') }}</div>
+                                    <a-input-number v-model:value="sel.hours" size="small" style="width: 100%;" :min="0" />
+                                </a-col>
+                                <a-col :span="8">
+                                    <div style="font-size: 10px; color: #8c8c8c; margin-bottom: 2px;">{{ t('sessions') }}</div>
+                                    <a-input-number v-model:value="sel.sessions" size="small" style="width: 100%;" :min="0" />
+                                </a-col>
+                                <a-col :span="24">
+                                    <div style="font-size: 10px; color: #8c8c8c; margin-bottom: 2px;">{{ t('teacher') }}</div>
+                                    <a-select
+                                        v-model:value="sel.teacher_id"
+                                        size="small"
+                                        show-search
+                                        option-filter-prop="label"
+                                        allow-clear
+                                        :placeholder="t('select_teacher')"
+                                        style="width: 100%;"
+                                    >
+                                        <a-select-option 
+                                            v-for="t in filteredTeachers(sel.id)" 
+                                            :key="t.id" 
+                                            :value="t.id" 
+                                            :label="t.user_information?.first_name + ' ' + t.user_information?.last_name"
+                                        >
+                                           <div style="display: flex; justify-content: space-between; align-items: center;">
+                                                <span>{{ t.user_information?.first_name }} {{ t.user_information?.last_name }}</span>
+                                                <a-tag v-if="isTeacherInTimetableForSub(sel.id, t.id)" color="blue" size="small" style="font-size: 10px;">Scheduled</a-tag>
+                                           </div>
+                                        </a-select-option>
+
+                                    </a-select>
+                                </a-col>
+                                <a-col :span="24">
+                                    <a-checkbox v-model:checked="sel.is_required" style="font-size: 11px;">
+                                        {{ t('required') }}
+                                    </a-checkbox>
+                                </a-col>
+                            </a-row>
                         </div>
                         <a-empty v-if="addSubjectModal.selected.length === 0" :description="t('msg_not_selected_yet')" style="padding:16px 0" />
                     </div>
@@ -124,7 +171,12 @@ import {
     toggleSubject, toggleRequired, toggleGroup, isGroupAllSelected,
 } from '../composables/useCurriculum.js'
 
-const props = defineProps({ subjects: Array })
+const props = defineProps({ 
+    subjects: Array,
+    teachers: { type: Array, default: () => [] },
+    timetableEntries: { type: Array, default: () => [] },
+})
+
 
 const subjectGroups = computed(() => {
     const map = {}
@@ -145,4 +197,38 @@ const filteredSubjectGroups = computed(() => {
         )}))
         .filter(g => g.subjects.length > 0)
 })
+const filteredTeachers = (subjectId) => {
+    if (!subjectId) return props.teachers
+    return props.teachers.filter(t => 
+        t.subjects?.some(s => s.id === subjectId)
+    )
+}
+
+const isSubInTimetable = (subjectId) => {
+    const cur = addSubjectModal.curriculum;
+    if (!cur) return false;
+    return props.timetableEntries.some(t => 
+        t.academic_year_id === cur.academic_year_id &&
+        t.semester_id === cur.semester_id &&
+        t.shift_id === cur.shift_id &&
+        t.major_degree_level_id === cur.major_degree_level_id &&
+        t.year_level === cur.year_level &&
+        t.subject_id === subjectId
+    );
+};
+
+const isTeacherInTimetableForSub = (subjectId, teacherId) => {
+    const cur = addSubjectModal.curriculum;
+    if (!cur || !teacherId) return false;
+    return props.timetableEntries.some(t => 
+        t.academic_year_id === cur.academic_year_id &&
+        t.semester_id === cur.semester_id &&
+        t.shift_id === cur.shift_id &&
+        t.major_degree_level_id === cur.major_degree_level_id &&
+        t.year_level === cur.year_level &&
+        t.subject_id === subjectId &&
+        t.teacher_id === teacherId
+    );
+};
+
 </script>

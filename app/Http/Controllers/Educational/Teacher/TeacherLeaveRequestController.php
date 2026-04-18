@@ -8,7 +8,7 @@ use App\Models\Educational\Teacher\TeacherLeaveApproval;
 use App\Models\Educational\Teacher\Teacher;
 use App\Models\Educational\Timetable\Timetable;
 use App\Models\Educational\Student\StudentEnrollment;
-use App\Models\Educational\Curriculum;
+use App\Models\Educational\Curriculum\Curriculum;
 use App\Models\UserInformation\TelegramUser;
 use App\Services\Notification\TelegramFluent;
 use Illuminate\Http\Request;

@@ -1,8 +1,6 @@
 <template>
     <AuthenticatedLayout :header-title="t('my_transcript')">
-        <div class="p-4 sm:p-6 lg:p-8">
-            <a-card :bordered="true" style="margin-bottom: 24px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
-                <a-page-header class="responsive-page-header" :title="t('academic_operation_summary')">
+        <a-page-header class="responsive-header" :title="t('academic_operation_summary')">
                     <template #tags>
                         <a-tag color="blue">{{ t('active_student') }}</a-tag>
                     </template>
@@ -41,7 +39,8 @@
                         </a-descriptions-item>
                     </a-descriptions>
                 </a-page-header>
-            </a-card>
+
+
 
             <a-row :gutter="[24, 24]">
                 <a-col :xs="24" :lg="16">
@@ -51,6 +50,9 @@
                         </template>
                         <a-timeline mode="left" style="padding-top: 20px;">
                             <template v-for="yearGroup in academic_history" :key="yearGroup.year">
+
+
+
                                 <a-timeline-item v-for="semester in yearGroup.semesters" :key="semester.semester_name" color="blue">
                                     <a-card size="small" :bordered="true" hoverable class="responsive-timeline-card" style="margin-bottom: 16px; border-radius: 8px;">
                                         <template #title>
@@ -103,6 +105,7 @@
                         <a-typography-title :level="4" style="margin-top: 0; margin-bottom: 20px;">
                             📈 {{ t('annual_summary') }}
                         </a-typography-title>
+
 
                         <a-space direction="vertical" style="width: 100%;" size="middle">
                             <a-card v-for="year in academic_history" :key="'summary-' + year.year" hoverable
@@ -170,7 +173,6 @@
                     </a-table>
                 </div>
             </a-modal>
-        </div>
     </AuthenticatedLayout>
 </template>
 
@@ -230,12 +232,12 @@ const getGradeTagColor = (grade) => {
 }
 
 @media (max-width: 576px) {
-    :deep(.ant-page-header-heading) {
+    .responsive-header :deep(.ant-page-header-heading) {
         flex-direction: column;
         align-items: flex-start;
         gap: 12px;
     }
-    :deep(.ant-page-header-heading-extra) {
+    .responsive-header :deep(.ant-page-header-heading-extra) {
         margin: 0;
         width: 100%;
         display: flex;

@@ -11,6 +11,8 @@ use App\Models\Educational\Student\{
     StudentEducation,
     StudentEnrollment,
 };
+use App\Models\Educational\Scholarship\Scholarship;
+use App\Models\Educational\Scholarship\StudentScholarship;
 use App\Models\Educational\Timetable\StudyShift;
 use Illuminate\Http\Request;
 use App\Models\UserInformation\UserInformation;
@@ -428,6 +430,10 @@ class StudentController extends Controller
                 'mom' => $userInfo?->mom,
                 'dad' => $userInfo?->dad,
 
+                'scholarships' => StudentScholarship::where('student_id', $student->id)->with(['scholarship', 'verifier', 'majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel'])->get(),
+                'allScholarships' => Scholarship::where('is_active', true)->get(),
+                'majorDegreeLevels' => \App\Models\Educational\Structure\MajorDegreeLevel::with('major', 'degreeLevel')->get(),
+
                 'can_edit_parents' => auth()->user()->role === 'admin', // ✅ Only admin
 
                 // 'parents' => $parents,
@@ -444,70 +450,91 @@ class StudentController extends Controller
         }
     }
 
-
-
     public function createParentUser(Request $request, $user_information_id)
     {
         $request->validate([
             'email' => 'required|email',
-            'password' => 'required|min:6'
+            'password' => 'nullable|min:6'
         ]);
 
         try {
             DB::beginTransaction();
-            $userInfo = UserInformation::findOrFail($user_information_id);
 
-            if ($userInfo->user_id) {
-                return redirect()->back()->with('error', 'គណនីបានប្រើពីមុនមកហើយ');
+            // 1. Base record from route
+            $inputUserInfo = UserInformation::findOrFail($user_information_id);
+
+            if ($inputUserInfo->user_id) {
+                return redirect()->back()->with('error', 'គណនីនេះបានភ្ជាប់រួចហើយ');
             }
 
+            // 2. Find or create user
+            $user = User::where('email', $request->email)->first();
 
-
-
-            $user = \App\Models\User::where('email', $request->email)->first();
-
-            if ($user) {
-
-                if (!Hash::check($request->password, $user->password)) {
-                    throw ValidationException::withMessages([
-                        'email' => 'Email ឬ password មិនត្រឹមត្រូវ email has already been taken'
-                    ]);
-                }
-
-                // If user exists, check password
-                if (!\Illuminate\Support\Facades\Hash::check($request->password, $user->password)) {
-                    return redirect()->back()->withErrors(['email' => 'The email has already been taken.']);
-                }
-                // Password matches, link the user
-            } else {
-                // Create new user
-                $user = \App\Models\User::create([
-                    'name' => $userInfo->full_name ?? 'Parent User',
+            if (!$user) {
+                $user = User::create([
+                    'name' => $inputUserInfo->full_name ?? 'Parent User',
                     'email' => $request->email,
-                    'password' => \Illuminate\Support\Facades\Hash::make($request->password),
+                    'password' => Hash::make($request->password),
                 ]);
             }
 
-            // Check if user is already linked to ANOTHER UserInformation record
-            if ($user->userInformation && $user->userInformation->id !== $userInfo->id) {
-                return redirect()->back()->with('error', 'គណនីនេះត្រូវបានភ្ជាប់ទៅកាន់ព័ត៌មានផ្សេងរួចហើយ (This email is already linked to another profile)');
+            // 3. Always reload canonical UserInformation
+            $canonicalInfo = $user->userInformation;
+
+            // 4. If no canonical record → attach input
+            if (!$canonicalInfo) {
+                $inputUserInfo->update([
+                    'user_id' => $user->id
+                ]);
+
+                $canonicalInfo = $inputUserInfo;
             }
 
-            $user->assignRole('Parent');
-            $userInfo->update(['user_id' => $user->id]);
+            // 5. If different record → merge safely
+            if ($canonicalInfo->id !== $inputUserInfo->id) {
+                $this->mergeParentInformation($inputUserInfo, $canonicalInfo);
+            }
+
+            // 6. Ensure role
+            if (!$user->hasRole('Parent')) {
+                $user->assignRole('Parent');
+            }
 
             DB::commit();
 
-            return redirect()->back()->with('success', 'បានភ្ជាប់គណនីជោគជ័យ។ Email: ' . $request->email);
+            return redirect()->back()->with(
+                'success',
+                'បានភ្ជាប់គណនីជោគជ័យ: ' . $request->email
+            );
+
         } catch (\Exception $e) {
             DB::rollBack();
-            Log::error('❌ Create Parent User Error', ['message' => $e->getMessage()]);
-            if (str_contains($e->getMessage(), '1062 Duplicate entry')) {
-                return redirect()->back()->with('error', 'គណនីនេះត្រូវបានភ្ជាប់ទៅកាន់ព័ត៌មានផ្សេងរួចហើយ (This email is already linked to another profile)');
-            }
-            return redirect()->back()->with('error', 'មានបញ្ហាក្នុងការបង្កើតគណនី: ' . $e->getMessage());
+
+            Log::error('Create Parent User Error', [
+                'message' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ]);
+
+            return redirect()->back()->with('error', $e->getMessage());
         }
     }
+
+    private function mergeParentInformation($oldInfo, $canonicalInfo)
+    {
+        // Move all child relationships safely
+        UserInformation::where('mom_user_information_id', $oldInfo->id)
+            ->update(['mom_user_information_id' => $canonicalInfo->id]);
+
+        UserInformation::where('dad_user_information_id', $oldInfo->id)
+            ->update(['dad_user_information_id' => $canonicalInfo->id]);
+
+        // Mark instead of delete (safe history tracking)
+        $oldInfo->update([
+            'merged_to' => $canonicalInfo->id
+        ]);
+    }
+
+
 
 
     public function createStudentUser(Request $request, $user_information_id)
@@ -528,27 +555,34 @@ class StudentController extends Controller
             $user = \App\Models\User::where('email', $request->email)->first();
 
             if ($user) {
-                // If user exists, check password
-                if (!\Illuminate\Support\Facades\Hash::check($request->password, $user->password)) {
-                    return redirect()->back()->withErrors(['email' => 'The email has already been taken.']);
+                // Verify password
+                if (!Hash::check($request->password, $user->password)) {
+                    throw ValidationException::withMessages([
+                        'email' => 'Email ឬ password មិនត្រឹមត្រូវ'
+                    ]);
                 }
-                // Password matches, link the user
+
+                // MERGE LOGIC: Link student record to the existing profile if necessary
+                $existingInfo = $user->userInformation;
+                if ($existingInfo && $existingInfo->id !== $userInfo->id) {
+                    Student::where('user_information_id', $userInfo->id)
+                        ->update(['user_information_id' => $existingInfo->id]);
+
+                    $userInfo->delete();
+                    $userInfo = $existingInfo;
+                } else {
+                    $userInfo->update(['user_id' => $user->id]);
+                }
             } else {
-                // Create new user
                 $user = \App\Models\User::create([
                     'name' => $userInfo->full_name ?? 'Student User',
                     'email' => $request->email,
                     'password' => \Illuminate\Support\Facades\Hash::make($request->password),
                 ]);
-            }
-
-            // Check if user is already linked to ANOTHER UserInformation record
-            if ($user->userInformation && $user->userInformation->id !== $userInfo->id) {
-                return redirect()->back()->with('error', 'គណនីនេះត្រូវបានភ្ជាប់ទៅកាន់ព័ត៌មានផ្សេងរួចហើយ (This email is already linked to another profile)');
+                $userInfo->update(['user_id' => $user->id]);
             }
 
             $user->assignRole('Student');
-            $userInfo->update(['user_id' => $user->id]);
 
             DB::commit();
 
@@ -556,9 +590,6 @@ class StudentController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error('❌ Create Student User Error', ['message' => $e->getMessage()]);
-            if (str_contains($e->getMessage(), '1062 Duplicate entry')) {
-                return redirect()->back()->with('error', 'គណនីនេះត្រូវបានភ្ជាប់ទៅកាន់ព័ត៌មានផ្សេងរួចហើយ (This email is already linked to another profile)');
-            }
             return redirect()->back()->with('error', 'មានបញ្ហាក្នុងការបង្កើតគណនី: ' . $e->getMessage());
         }
     }
@@ -935,13 +966,13 @@ class StudentController extends Controller
         }
 
         $student = $user->student;
-        
+
         // Financial Stats
         $registrations = \App\Models\Educational\Student\StudentRegistration::where('student_id', $student->id)->get();
         $totalPaid = \App\Models\Educational\Student\StudentPayment::where('student_id', $student->id)
             ->where('verify_status', 'verified')
             ->sum('amount_paid');
-        
+
         $totalFinalFee = $registrations->sum('final_fee');
         $totalDebt = max(0, $totalFinalFee - $totalPaid);
 

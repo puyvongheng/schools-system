@@ -16,13 +16,6 @@ class AcademicYear extends Model
 {
     use HasFactory, SoftDeletes, Prunable, LogsActivity;
 
-    /**
-     * Get the prunable model query.
-     */
-    public function prunable()
-    {
-        return static::where('deleted_at', '<=', now()->subDays(30));
-    }
 
     protected $fillable = [
         'name',
@@ -33,12 +26,22 @@ class AcademicYear extends Model
     ];
 
     protected $casts = [
-        'name'       => 'string',
-        'generations'=> 'integer',
+        'name' => 'string',
+        'generations' => 'integer',
         'start_date' => 'date',
-        'end_date'   => 'date',
-        'status'     => 'boolean',
+        'end_date' => 'date',
+        'status' => 'boolean',
     ];
+
+
+
+    /**
+     * Get the prunable model query.
+     */
+    public function prunable()
+    {
+        return static::where('deleted_at', '<=', now()->subDays(30));
+    }
 
     // ───────────────────────────────────────────────
     // Spatie Activity Log Configuration
@@ -52,11 +55,11 @@ class AcademicYear extends Model
             ->dontSubmitEmptyLogs()    // skip logging if nothing changed
             ->useLogName('academic_year')
             ->setDescriptionForEvent(fn(string $eventName) => match ($eventName) {
-                'created'  => "Academic Year \"{$this->name}\" was created.",
-                'updated'  => "Academic Year \"{$this->name}\" was updated.",
-                'deleted'  => "Academic Year \"{$this->name}\" was moved to trash.",
+                'created' => "Academic Year \"{$this->name}\" was created.",
+                'updated' => "Academic Year \"{$this->name}\" was updated.",
+                'deleted' => "Academic Year \"{$this->name}\" was moved to trash.",
                 'restored' => "Academic Year \"{$this->name}\" was restored.",
-                default    => "Academic Year \"{$this->name}\" triggered {$eventName}.",
+                default => "Academic Year \"{$this->name}\" triggered {$eventName}.",
             });
     }
 
@@ -125,7 +128,7 @@ class AcademicYear extends Model
             if (!empty($filters['search'])) {
                 $search = $filters['search'];
                 $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('generations', 'like', "%{$search}%");
+                    ->orWhere('generations', 'like', "%{$search}%");
             }
         })->when($filters['sort_field'] ?? null, function ($q, $field) use ($filters) {
             $allowedSorts = ['name', 'generations', 'start_date', 'end_date', 'created_at', 'status'];

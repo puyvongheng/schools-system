@@ -18,7 +18,7 @@
 
             <div class="checkout-body px-3 py-4 pb-32">
                 <!-- 📍 ADDRESS SECTION -->
-                <section class="mb-6">
+                <section class="mb-6" v-if="!isAllDigital">
                     <div class="section-title d-flex justify-content-between align-items-center mb-3">
                         <span class="fw-bold d-flex align-items-center gap-2">
                             <EnvironmentOutlined class="text-danger" /> {{ t('delivery_address') }}
@@ -38,6 +38,18 @@
                     </div>
                     <div v-else class="text-center py-4 border rounded-3 dashed">
                         <a-button type="link" danger @click="$inertia.visit('/ShippingAddress')">+ {{ t('add_shipping_address') }}</a-button>
+                    </div>
+                </section>
+
+                <!-- 🌐 DIGITAL INFO SECTION -->
+                <section class="mb-6" v-else>
+                    <div class="p-3 rounded-3 border bg-info-subtle border-info">
+                        <div class="d-flex align-items-center gap-2 mb-1 fw-bold text-info">
+                            <CloudDownloadOutlined /> {{ t('digital_delivery_label') }}
+                        </div>
+                        <div class="text-secondary" style="font-size: 13px;">
+                            {{ t('digital_order_msg') }}
+                        </div>
                     </div>
                 </section>
 
@@ -85,15 +97,20 @@
                             <div 
                                 v-for="method in paymentMethods" 
                                 :key="method.id" 
-                                class="payment-item p-3 border rounded-3 cursor-pointer transition"
-                                :class="{ 'active-method border-primary bg-primary-subtle': payment_method_id === method.id }"
-                                @click="payment_method_id = method.id"
+                                class="payment-item p-3 border rounded-3 transition"
+                                :class="{ 
+                                    'active-method border-primary bg-primary-subtle': payment_method_id === method.id,
+                                    'opacity-50 cursor-not-allowed grayscale': method.disabled,
+                                    'cursor-pointer': !method.disabled
+                                }"
+                                @click="!method.disabled && (payment_method_id = method.id)"
                             >
-                                <a-radio :value="method.id">
+                                <a-radio :value="method.id" :disabled="method.disabled">
                                     <span class="ms-2 fw-medium d-flex align-items-center gap-2">
                                         <component :is="method.icon" :style="{ color: method.color }" />
                                         {{ method.label }}
                                         <span v-if="method.id === 4" class="text-secondary fw-normal">(${{ wallet.balance }})</span>
+                                        <a-tag v-if="method.disabled" color="default" style="font-size: 10px;">{{ t('not_available') }}</a-tag>
                                     </span>
                                 </a-radio>
                             </div>
@@ -140,6 +157,23 @@
                             {{ payment_method_id === 5 ? t('optional_pickup') : t('required_bank') }}
                         </div>
                     </div>
+                </section>
+
+                <a-divider />
+
+                <!-- 📝 REMARKS SECTION -->
+                <section class="mb-6">
+                    <div class="section-title mb-3 fw-bold d-flex align-items-center gap-2">
+                        <EditOutlined class="text-warning" /> {{ t('order_remarks') }}
+                    </div>
+                    <a-textarea 
+                        v-model:value="remarks" 
+                        :placeholder="t('remarks_placeholder')" 
+                        :rows="3" 
+                        show-count 
+                        :maxlength="200" 
+                        class="rounded-3"
+                    />
                 </section>
 
                 <!-- 🧾 ORDER BILL -->
@@ -198,7 +232,7 @@
         CreditCardOutlined, WalletOutlined, EnvironmentOutlined, 
         DollarOutlined, CopyOutlined, ShopOutlined, CheckOutlined,
         PlusOutlined, UploadOutlined, FileImageOutlined, LeftOutlined,
-        EllipsisOutlined
+        EllipsisOutlined, CloudDownloadOutlined, EditOutlined
     } from '@ant-design/icons-vue';
 
     const props = defineProps({
@@ -239,15 +273,29 @@
 
     const total = computed(() => cartItems.value.reduce((sum, i) => sum + i.qty * i.price, 0));
 
+    const isAllDigital = computed(() => {
+        return cartItems.value.length > 0 && cartItems.value.every(i => i.product_type === 'digital');
+    });
+
+    const hasDigital = computed(() => {
+        return cartItems.value.some(i => i.product_type === 'digital');
+    });
+
     const payment_method_id = ref(1);
 
     const paymentMethods = computed(() => [
-        { id: 1, label: t('cod_label'), icon: DollarOutlined, color: '#52c41a' },
+        { id: 1, label: t('cod_label'), icon: DollarOutlined, color: '#52c41a', disabled: hasDigital.value },
         { id: 2, label: t('aba_label'), icon: CheckOutlined, color: '#00579c' },
         { id: 3, label: t('wing_label'), icon: CheckOutlined, color: '#9bc33b' },
         { id: 4, label: t('wallet_label'), icon: WalletOutlined, color: '#ff4d4f' },
-        { id: 5, label: t('pickup_label'), icon: ShopOutlined, color: '#faad14' },
+        { id: 5, label: t('pickup_label'), icon: ShopOutlined, color: '#faad14', disabled: hasDigital.value },
     ]);
+
+    const remarks = ref('');
+    const paymentFlow = computed(() => {
+        // If it's bank transfer or wallet, it's pre-pay. COD is on-delivery.
+        return [2, 3, 4].includes(payment_method_id.value) ? 'pre-pay' : 'on-delivery';
+    });
 
     const bankDetails = {
         2: { name: 'ABA Bank', acc_name: 'KOYKOY ONLINE', acc_num: '001 002 003', qr: 'https://upload.wikimedia.org/wikipedia/commons/d/d0/QR_code_for_mobile_English_Wikipedia.svg', color: '#00579c' },
@@ -268,7 +316,7 @@
 
     const loading = ref(false);
     const submitOrder = () => {
-        if (!selectedAddressId.value) return notification.error({ message: t('msg_address_missing') });
+        if (!selectedAddressId.value && !isAllDigital.value) return notification.error({ message: t('msg_address_missing') });
         if ([2, 3].includes(payment_method_id.value) && fileList.value.length === 0) {
             return notification.warning({ message: t('msg_receipt_required'), description: t('msg_upload_screenshot') });
         }
@@ -281,6 +329,8 @@
         formData.append('payment_method_id', payment_method_id.value);
         formData.append('address_id', selectedAddressId.value);
         formData.append('items', JSON.stringify(cartItems.value.map(i => ({ variant_id: i.variant_id, qty: i.qty }))));
+        formData.append('remarks', remarks.value);
+        formData.append('payment_flow', paymentFlow.value);
         if (fileList.value.length) formData.append('payment_proof', fileList.value[0]);
 
         axios.post("/createOrder", formData, { headers: { 'Content-Type': 'multipart/form-data' } })

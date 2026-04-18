@@ -39,7 +39,6 @@ const timeSlots = computed(() => {
     const slots = page.props.timeSlots || [];
     return slots.map((s) => ({
         ...s,
-        label: s.label?.trim() || '',
         session_day: s.session_day?.trim() || '',
         session_time_start: s.session_time_start?.trim() || '',
         session_time_end: s.session_time_end?.trim() || '',
@@ -72,7 +71,6 @@ const form = ref({
     id: null,
     shift_id: null,
     school_id: null,
-    label: "",
     session_day: "",
     session_time_start: null,
     session_time_end: null,
@@ -85,7 +83,6 @@ const openCreate = () => {
         id: null,
         shift_id: null,
         school_id: null,
-        label: "",
         session_day: "Mon",
         session_time_start: null,
         session_time_end: null,
@@ -100,7 +97,6 @@ const openCreateFromGrid = (timeRange, day) => {
     const [start, end] = timeRange.split(" - ");
     form.value = {
         id: null,
-        label: "",
         shift_id: null,
         school_id: null,
         session_day: day,
@@ -116,7 +112,6 @@ const openCreateFromGrid = (timeRange, day) => {
 const openEdit = (slot) => {
     form.value = {
         id: slot.id,
-        label: slot.label,
         session_day: slot.session_day,
         shift_id: slot.shift_id ?? slot.shift?.id ?? null,
         school_id: slot.school_id ?? slot.school?.id ?? null,
@@ -203,6 +198,22 @@ const eventTagClass = (event) => {
 
 <template>
     <AuthenticatedLayout :header-title="t('timetable')">
+        <a-page-header
+            :title="t('timetable')"
+            class="responsive-header"
+            style="padding: 0 0 16px 0"
+        >
+            <template #extra>
+                <a-space wrap>
+                    <BtnCreate @click="openCreate" />
+                    <a-button @click="activityDrawer = true">
+                        <template #icon><HistoryOutlined /></template>
+                        {{ t('activity') }}
+                    </a-button>
+                </a-space>
+            </template>
+        </a-page-header>
+
         <div class="table-responsive">
             <table class="w-full border text-sm">
                 <thead>
@@ -230,10 +241,7 @@ const eventTagClass = (event) => {
                             <td v-if="row.days[d]" class="border p-2 min-w-[150px]">
                                 <div class="flex justify-between items-center  p-2 rounded shadow-sm">
                                     <div class="text-left">
-                                        <div class="font-bold text-blue-700">{{ row.days[d].label }}</div>
-                                        <div class="text-xs text-gray-500">
-                                            {{ row.days[d].shift?.name || "" }}
-                                        </div>
+                                        <div class="font-bold text-blue-700">{{ row.days[d].shift?.name || "No Shift" }}</div>
                                     </div>
                                     <div class="flex flex-col gap-1">
                                         <BtnEdit size="small" @click="openEdit(row.days[d])" />
@@ -256,21 +264,10 @@ const eventTagClass = (event) => {
             </table>
         </div>
 
-        <div class="mt-4 flex gap-2">
-            <BtnCreate @click="openCreate" />
-            <a-button @click="activityDrawer = true">
-                <template #icon><HistoryOutlined /></template>
-                {{ t('activity') }}
-            </a-button>
-        </div>
-
         <!-- ==================== CREATE MODAL ==================== -->
         <a-modal v-model:open="isCreateModal" :title="t('create_time_slot')" :ok-text="t('create')" @ok="submitCreate">
             <a-form layout="vertical" class="mt-4">
                 <a-flex wrap="wrap" gap="middle">
-                    <a-form-item :label="t('label')" :help="errors.label" :validate-status="errors.label ? 'error' : ''">
-                        <a-input v-model:value="form.label" placeholder="e.g. M1" style="width: 120px;" />
-                    </a-form-item>
 
                     <a-form-item :label="t('day')" :help="errors.session_day" :validate-status="errors.session_day ? 'error' : ''">
                         <a-select v-model:value="form.session_day" style="width: 120px;">
@@ -305,9 +302,6 @@ const eventTagClass = (event) => {
         <a-modal v-model:open="isEditModal" :title="t('edit_time_slot')" :ok-text="t('update')" @ok="submitUpdate">
             <a-form layout="vertical" class="mt-4">
                 <a-flex wrap="wrap" gap="middle">
-                    <a-form-item :label="t('label')" :help="errors.label" :validate-status="errors.label ? 'error' : ''">
-                        <a-input v-model:value="form.label" style="width: 120px;" />
-                    </a-form-item>
 
                     <a-form-item :label="t('day')" :help="errors.session_day" :validate-status="errors.session_day ? 'error' : ''">
                         <a-select v-model:value="form.session_day" style="width: 120px;">
@@ -444,4 +438,18 @@ table {
 .activity-tag-updated  { background: #e6f4ff; color: #1677ff; border-color: #91caff; }
 .activity-tag-deleted  { background: #fff2f0; color: #ff4d4f; border-color: #ffccc7; }
 .activity-tag-default  { background: #f5f5f5; color: #595959; border-color: #d9d9d9; }
+
+@media (max-width: 576px) {
+  .responsive-header :deep(.ant-page-header-heading) {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra) {
+    margin-top: 16px;
+    width: 100%;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra .ant-space) {
+    width: 100%;
+  }
+}
 </style>

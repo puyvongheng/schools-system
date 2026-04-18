@@ -1,35 +1,64 @@
 <template>
-    <AuthenticatedLayout header-title="កំណត់ប្រភេទអាហារូបករណ៍ (Scholarship Settings)">
-        <div class="p-4 bg-white rounded-lg shadow-sm">
-            <div class="mb-4 flex justify-between">
-                <h3 class="text-lg font-bold">តារាងឈ្មោះអាហារូបករណ៍</h3>
-                <a-button type="primary" @click="openCreate">
-                    <template #icon><PlusOutlined /></template>
-                    បន្ថែមប្រភេទថ្មី
-                </a-button>
-            </div>
+    <AuthenticatedLayout :header-title="t('scholarship_settings')">
+        <a-page-header
+            class="responsive-header"
+            style="padding: 0 0 24px 0;"
+        >
+            <template #title>
+                កំណត់ប្រភេទអាហារូបករណ៍
+            </template>
+            <template #subTitle>
+                Scholarship Settings
+            </template>
+            <template #extra>
+                <a-space wrap>
+                    <a-popover placement="bottomRight" trigger="click">
+                        <template #content>
+                            <a-checkbox-group v-model:value="selectedColumns" style="display: flex; flex-direction: column; gap: 8px;">
+                                <a-checkbox v-for="col in columnOptions" :key="col.value" :value="col.value">
+                                    {{ col.label }}
+                                </a-checkbox>
+                            </a-checkbox-group>
+                        </template>
+                        <a-button>
+                            <template #icon><SettingOutlined /></template>
+                            បង្ហាញជួរឈរ
+                        </a-button>
+                    </a-popover>
+                    <a-button type="primary" @click="openCreate">
+                        <template #icon><PlusOutlined /></template>
+                        បន្ថែមប្រភេទថ្មី
+                    </a-button>
+                </a-space>
+            </template>
+        </a-page-header>
 
-            <a-table :data-source="scholarships" row-key="id" bordered>
-                <a-table-column title="ឈ្មោះអាហារូបករណ៍" dataIndex="name" key="name" />
-                <a-table-column title="ភាគរយបញ្ចុះតម្លៃ" key="discount">
+            <a-table :data-source="scholarships" row-key="id" bordered :scroll="{ x: 'max-content' }">
+                <a-table-column v-if="selectedColumns.includes('name')" title="ឈ្មោះអាហារូបករណ៍" dataIndex="name" key="name" />
+                <a-table-column v-if="selectedColumns.includes('discount')" title="ភាគរយបញ្ចុះតម្លៃ" key="discount">
                     <template #default="{ record }">
                         <span class="font-bold text-blue-600">{{ record.discount_percent }}%</span>
                     </template>
                 </a-table-column>
-                <a-table-column title="ចំនួនឆមាស" dataIndex="valid_semesters" key="semesters" />
-                <a-table-column title="លក្ខខណ្ឌ GPA" key="gpa">
+                <a-table-column v-if="selectedColumns.includes('semesters')" title="ចំនួនឆមាស" dataIndex="valid_semesters" key="semesters" />
+                <a-table-column v-if="selectedColumns.includes('gpa')" title="លក្ខខណ្ឌ GPA" key="gpa">
                     <template #default="{ record }">
                         {{ record.min_gpa_required || 'មិនមាន' }}
                     </template>
                 </a-table-column>
-                <a-table-column title="ស្ថានភាព" key="status">
+                <a-table-column v-if="selectedColumns.includes('description')" title="ពណ៌នា" dataIndex="description" key="description">
+                    <template #default="{ record }">
+                        <span style="white-space: pre-wrap; max-width: 300px; display: inline-block;">{{ record.description || 'មិនមាន' }}</span>
+                    </template>
+                </a-table-column>
+                <a-table-column v-if="selectedColumns.includes('status')" title="ស្ថានភាព" key="status">
                     <template #default="{ record }">
                         <a-tag :color="record.is_active ? 'green' : 'red'">
                             {{ record.is_active ? 'សកម្ម' : 'មិនសកម្ម' }}
                         </a-tag>
                     </template>
                 </a-table-column>
-                <a-table-column title="សកម្មភាព" key="actions">
+                <a-table-column v-if="selectedColumns.includes('actions')" title="សកម្មភាព" key="actions">
                     <template #default="{ record }">
                         <a-space>
                             <a-button type="link" size="small" @click="editScholarship(record)">កែប្រែ</a-button>
@@ -40,7 +69,6 @@
                     </template>
                 </a-table-column>
             </a-table>
-        </div>
 
         <a-modal v-model:open="showModal" :title="isEdit ? 'កែប្រែអាហារូបករណ៍' : 'បន្ថែមអាហារូបករណ៍ថ្មី'" @ok="submitForm">
             <a-form layout="vertical">
@@ -73,13 +101,25 @@
 import { ref } from 'vue';
 import { useForm, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import { PlusOutlined } from '@ant-design/icons-vue';
+import { PlusOutlined, SettingOutlined } from '@ant-design/icons-vue';
 import { message } from 'ant-design-vue';
 
 const props = defineProps({ scholarships: Array });
 const showModal = ref(false);
 const isEdit = ref(false);
 const editId = ref(null);
+
+const columnOptions = [
+    { label: 'ឈ្មោះអាហារូបករណ៍', value: 'name' },
+    { label: 'ភាគរយបញ្ចុះតម្លៃ', value: 'discount' },
+    { label: 'ចំនួនឆមាស', value: 'semesters' },
+    { label: 'លក្ខខណ្ឌ GPA', value: 'gpa' },
+    { label: 'ពណ៌នា', value: 'description' },
+    { label: 'ស្ថានភាព', value: 'status' },
+    { label: 'សកម្មភាព', value: 'actions' },
+];
+
+const selectedColumns = ref(['name', 'discount', 'semesters', 'gpa', 'status', 'actions']);
 
 const form = useForm({
     name: '',
@@ -126,3 +166,19 @@ const deleteScholarship = (id) => {
     });
 };
 </script>
+
+<style scoped>
+@media (max-width: 576px) {
+  .responsive-header :deep(.ant-page-header-heading) {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra) {
+    margin-top: 16px;
+    width: 100%;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra .ant-space) {
+    width: 100%;
+  }
+}
+</style>

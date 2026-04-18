@@ -1,24 +1,34 @@
 <template>
+    <div class="registration-history-container">
         <a-divider>ប្រវត្តិរួចរាល់ (Registration History)</a-divider>
+        
+        <!-- Desktop Table View -->
+        <div class="hidden md:block">
             <a-table 
                 :data-source="flattenedHistory" 
                 :columns="historyColumns" 
                 size="small" 
                 :pagination="false"
                 bordered
+                :scroll="{ x: 900 }"
             >
-
                 <template #bodyCell="{ column, record }">
                     <template v-if="column.key === 'major'">
-                        {{ record.major_degree_level?.major?.name }} 
-                        <span class="text-xs text-gray-400">({{ record.major_degree_level?.degree_level?.name }})</span>
-
-
-
+                        <a-space direction="vertical" :size="0">
+                            <a-typography-text strong>{{ record.major_degree_level?.major?.name }}</a-typography-text>
+                            <a-typography-text type="secondary" class="text-xs">
+                                ({{ record.major_degree_level?.degree_level?.name }})
+                            </a-typography-text>
+                            <a-tag v-if="record.scholarship_percentage > 0" color="pink" class="mt-1">
+                                <template #icon><GiftOutlined /></template>
+                                អាហារូបករណ៍ {{ record.scholarship_percentage }}%
+                            </a-tag>
+                        </a-space>
                     </template>
                     <template v-else-if="column.key === 'year'">
-                         <a-tag color="blue">ឆ្នាំទី {{ record.year_level }}</a-tag>
+                        {{ record.year_level }}
                     </template>
+
                     <template v-else-if="column.key === 'enrollment'">
                         <div class="flex items-center gap-2">
                             <template v-if="record._enroll">
@@ -29,13 +39,13 @@
                                     closable 
                                     @close="(e) => { e.stopPropagation(); handleRemoveEnroll(record, record._enroll) }"
                                 >
-                                    {{ record._enroll.curriculum?.name || 'Class' }} 
+                                    ឆមាស {{ record._enroll.curriculum?.semester?.name }}
                                     <span class="text-xs opacity-70">({{ record._enroll.curriculum?.study_shift?.name || 'Shift' }})</span>
                                 </a-tag>
                             </template>
-                            <template v-else>
-                                <span class="text-gray-400 text-xs italic">មិនទាន់មានថ្នាក់</span>
-                            </template>
+                            <a-typography-text v-else type="secondary" class="text-xs italic">
+                                មិនទាន់មានថ្នាក់
+                            </a-typography-text>
 
                             <a-button v-if="record._is_first" type="dashed" size="small" @click="handleOpenEnroll(record)" class="ml-auto">
                                 <template #icon><PlusOutlined /></template>
@@ -43,6 +53,7 @@
                             </a-button>
                         </div>
                     </template>
+
                     <template v-else-if="column.key === 'status'">
                         <a-select v-model:value="record.status" size="small" style="width: 120px" @change="updateReg(record)">
                             <a-select-option value="pending">Pending</a-select-option>
@@ -52,11 +63,15 @@
                     </template>
                     <template v-else-if="column.key === 'fee'">
                         <div class="flex flex-col">
-                            <span class="text-xs text-gray-500">សរុប: <strong>{{ formatNumber(record.final_fee) }}</strong></span>
-                            <span class="text-xs text-blue-600">បានបង់សរុប: <strong>{{ formatNumber(record.final_fee - record.balance) }}</strong></span>
-                            <span :class="['font-bold', record.balance > 0 ? 'text-red-500' : 'text-green-500']">
+                            <a-typography-text type="secondary" class="text-xs">
+                                សរុប: <strong>{{ formatNumber(record.final_fee) }}</strong>
+                            </a-typography-text>
+                            <a-typography-text type="success" class="text-xs">
+                                បង់រួច: <strong>{{ formatNumber(record.final_fee - record.balance) }}</strong>
+                            </a-typography-text>
+                            <a-typography-text :type="record.balance > 0 ? 'danger' : 'success'" strong>
                                 នៅសល់: {{ formatNumber(record.balance) }}
-                            </span>
+                            </a-typography-text>
                         </div>
                     </template>
                     <template v-else-if="column.key === 'remarks'">
@@ -88,9 +103,89 @@
                     </template>
                 </template>
             </a-table>
+        </div>
+
+        <!-- Mobile Card View -->
+        <div class="block md:hidden">
+            <div v-for="record in props.history" :key="record.id" class="mobile-reg-card mb-4 p-4 border rounded-lg bg-white shadow-sm">
+                <div class="flex justify-between items-start mb-3">
+                    <div>
+                        <div class="font-bold text-lg text-blue-600">
+                            {{ record.major_degree_level?.major?.name }}
+                        </div>
+                        <div class="text-sm text-gray-400">
+                            {{ record.academic_year?.name }} | ឆ្នាំទី {{ record.year_level }}
+                        </div>
+                    </div>
+                    <a-tag :color="record.status === 'paid' ? 'success' : record.status === 'partially_paid' ? 'processing' : 'warning'">
+                        {{ record.status.toUpperCase() }}
+                    </a-tag>
+                </div>
+
+                <div class="space-y-2 mb-3">
+                    <div class="flex justify-between items-center text-sm">
+                        <a-typography-text type="secondary">តម្លៃត្រូវបង់:</a-typography-text>
+                        <a-typography-text strong>{{ formatNumber(record.final_fee) }}</a-typography-text>
+                    </div>
+                    <div class="flex justify-between items-center text-sm">
+                        <a-typography-text type="secondary">បានបង់រួច:</a-typography-text>
+                        <a-typography-text type="success" strong>{{ formatNumber(record.final_fee - record.balance) }}</a-typography-text>
+                    </div>
+                    <div class="flex justify-between items-center text-sm">
+                        <a-typography-text type="secondary">នៅសល់:</a-typography-text>
+                        <a-typography-text :type="record.balance > 0 ? 'danger' : 'success'" strong>
+                            {{ formatNumber(record.balance) }}
+                        </a-typography-text>
+                    </div>
+                </div>
+
+                <div class="mb-3 border-t pt-3">
+                    <div class="text-xs text-gray-500 mb-1">ថ្នាក់សិក្សា (Enrollment)</div>
+                    <div class="flex flex-wrap gap-2">
+                        <template v-if="record.enrollments?.length">
+                            <a-tag 
+                                v-for="en in record.enrollments" 
+                                :key="en.id"
+                                color="blue" 
+                                class="cursor-pointer hover:opacity-80" 
+                                @click="showEnrollDetail(en)"
+                                closable 
+                                @close="(e) => { e.stopPropagation(); handleRemoveEnroll(record, en) }"
+                            >
+                                {{ en.curriculum?.name || 'Class' }} 
+                            </a-tag>
+                        </template>
+                        <span v-else class="text-gray-400 text-xs italic">មិនទាន់មានថ្នាក់</span>
+                        
+                        <a-button type="dashed" size="small" @click="handleOpenEnroll(record)" class="ml-auto">
+                            <template #icon><PlusOutlined /></template>
+                            ចាត់ថ្នាក់
+                        </a-button>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-2 border-t pt-3 mt-3">
+                    <a-button size="small" type="primary" @click="$emit('open-payment', record)">
+                        <template #icon><DollarOutlined /></template> បង់ប្រាក់
+                    </a-button>
+                    <a-button size="small" @click="showRegDetail(record)">
+                        <template #icon><InfoCircleOutlined /></template>
+                    </a-button>
+                    <a-button size="small" @click="showPaymentHistory(record)">
+                        <template #icon><EyeOutlined /></template>
+                    </a-button>
+                    <a-popconfirm title="តើអ្នកពិតជាចង់លុបមែនទេ?" @confirm="deleteReg(record.id)">
+                        <a-button size="small" danger>
+                            <template #icon><DeleteOutlined /></template>
+                        </a-button>
+                    </a-popconfirm>
+                </div>
+            </div>
+        </div>
+    </div>
 
         <!-- Registration Detail Modal -->
-        <a-modal v-model:open="detailVisible" width="500px" :footer="null" :closable="true" centered>
+        <a-modal v-model:open="detailVisible" :width="detailWidth" :footer="null" :closable="true" centered>
             <template #title>
                 <div class="flex items-center gap-2 text-blue-600">
                     <InfoCircleOutlined /> <span>ព័ត៌មានលម្អិតនៃកិច្ចសន្យា</span>
@@ -115,7 +210,11 @@
                     <span class="value font-bold">${{ selectedRegDetail.total_fee }}</span>
                 </div>
                 <div class="detail-row">
-                    <span class="label text-orange-500">បញ្ចុះតម្លៃ (Discount)</span>
+                    <span class="label text-pink-600">អាហារូបករណ៍ (Scholarship)</span>
+                    <span class="value text-pink-600 font-bold">{{ selectedRegDetail.scholarship_percentage }}%</span>
+                </div>
+                <div class="detail-row">
+                    <span class="label text-orange-500">បញ្ចុះតម្លៃបន្ថែម (Discount)</span>
                     <span class="value text-orange-500">-${{ selectedRegDetail.discount_amount }}</span>
                 </div>
                 <div class="detail-row total-row">
@@ -127,68 +226,79 @@
                     <span class="label">ស្ថានភាព (Status)</span>
                     <span class="value">
                          <a-tag :color="selectedRegDetail.status === 'paid' ? 'success' : 'warning'">
-                            {{ selectedRegDetail.status.toUpperCase() }}
+                            {{ selectedRegDetail.status?.toUpperCase() }}
                         </a-tag>
                     </span>
                 </div>
                 <div class="detail-row">
                     <span class="label text-xs">ថ្ងៃចុះឈ្មោះ</span>
-                    <span class="value text-xs text-gray-400">{{ new Date(selectedRegDetail.created_at).toLocaleString() }}</span>
+                    <span class="value text-xs text-gray-400">{{ selectedRegDetail.created_at ? new Date(selectedRegDetail.created_at).toLocaleString() : '' }}</span>
                 </div>
             </div>
         </a-modal>
 
         <!-- Payment History Modal -->
-        <a-modal v-model:open="historyVisible" title="ប្រវត្តិការបង់ប្រាក់" :footer="null" width="1050px">
-            <a-table :data-source="selectedReg?.payments || []" :columns="paymentColumns" size="small" :pagination="false">
-                <template #bodyCell="{ column, record }">
-                    <template v-if="column.key === 'amount'">
-                        <span class="text-green-600 font-bold">${{ record.amount_paid }}</span>
+        <a-modal v-model:open="historyVisible" title="ប្រវត្តិការបង់ប្រាក់" :footer="null" :width="fullWidth" centered>
+            <div class="overflow-x-auto">
+                <a-table 
+                    :data-source="selectedReg?.payments || []" 
+                    :columns="paymentColumns" 
+                    size="small" 
+                    :pagination="false"
+                    :scroll="{ x: 800 }"
+                >
+                    <template #bodyCell="{ column, record }">
+                        <template v-if="column.key === 'amount'">
+                            <span class="text-green-600 font-bold">${{ record.amount_paid }}</span>
+                        </template>
+                        <template v-else-if="column.key === 'method'">
+                            <a-select v-model:value="record.payment_method" size="small" style="min-width: 130px" @change="savePayment(record)">
+                                <a-select-option v-for="pm in paymentMethods" :key="pm.id" :value="pm.name">
+                                    <div class="flex items-center gap-1">
+                                        <a-avatar v-if="pm.icon" :src="pm.icon" :size="16" />
+                                        <span>{{ pm.name }}</span>
+                                    </div>
+                                </a-select-option>
+                            </a-select>
+                        </template>
+                        
+                        <template v-else-if="column.key === 'ref'">
+                            <a-input v-model:value="record.transaction_ref" size="small" @pressEnter="savePayment(record)" @blur="savePayment(record)" placeholder="..." />
+                        </template>
+                        <template v-else-if="column.key === 'receipt'">
+                            <div class="flex items-center gap-2">
+                                <a-image v-if="record.receipt_image" :width="40" :src="record.receipt_image.startsWith('http') ? record.receipt_image : '/storage/' + record.receipt_image" />
+                                <a-upload name="receipt" :show-upload-list="false" :before-upload="(file) => uploadNewReceipt(file, record)">
+                                    <a-button size="small" type="link"><UploadOutlined /></a-button>
+                                </a-upload>
+                            </div>
+                        </template>
+                        <template v-else-if="column.key === 'verify'">
+                            <a-select v-model:value="record.verify_status" size="small" style="min-width: 110px" @change="savePayment(record)">
+                                <a-select-option value="pending">⏳ Pending</a-select-option>
+                                <a-select-option value="verified">✅ Verified</a-select-option>
+                                <a-select-option value="rejected">❌ Rejected</a-select-option>
+                            </a-select>
+                        </template>
+                        <template v-else-if="column.key === 'remarks'">
+                            <a-input v-model:value="record.remarks" size="small" @pressEnter="savePayment(record)" @blur="savePayment(record)" />
+                        </template>
                     </template>
-                    <template v-else-if="column.key === 'method'">
-                        <a-select v-model:value="record.payment_method" size="small" style="width: 130px" @change="savePayment(record)">
-                            <a-select-option v-for="pm in paymentMethods" :key="pm.id" :value="pm.name">
-                                <div class="flex items-center gap-1">
-                                    <a-avatar v-if="pm.icon" :src="pm.icon" :size="16" />
-                                    <span>{{ pm.name }}</span>
-                                </div>
-                            </a-select-option>
-                        </a-select>
-                    </template>
-                    
-                    <template v-else-if="column.key === 'ref'">
-                        <a-input v-model:value="record.transaction_ref" size="small" @pressEnter="savePayment(record)" @blur="savePayment(record)" placeholder="..." />
-                    </template>
-                    <template v-else-if="column.key === 'receipt'">
-                        <div class="flex items-center gap-2">
-                            <a-image v-if="record.receipt_image" :width="40" :src="record.receipt_image.startsWith('http') ? record.receipt_image : '/storage/' + record.receipt_image" />
-                            <a-upload name="receipt" :show-upload-list="false" :before-upload="(file) => uploadNewReceipt(file, record)">
-                                <a-button size="small" type="link"><UploadOutlined /></a-button>
-                            </a-upload>
-                        </div>
-                    </template>
-                    <template v-else-if="column.key === 'verify'">
-                        <a-select v-model:value="record.verify_status" size="small" style="width: 110px" @change="savePayment(record)">
-                            <a-select-option value="pending">⏳ Pending</a-select-option>
-                            <a-select-option value="verified">✅ Verified</a-select-option>
-                            <a-select-option value="rejected">❌ Rejected</a-select-option>
-                        </a-select>
-                    </template>
-                    <template v-else-if="column.key === 'remarks'">
-                        <a-input v-model:value="record.remarks" size="small" @pressEnter="savePayment(record)" @blur="savePayment(record)" />
-                    </template>
-                </template>
-            </a-table>
+                </a-table>
+            </div>
             <div class="mt-4 text-right font-bold" v-if="selectedReg">
-                សរុបបង់រួច: <span class="text-blue-600">${{ selectedReg.final_fee - selectedReg.balance }}</span> / តម្លៃសរុប: ${{ selectedReg.final_fee }}
+                <a-typography-text type="secondary">សរុបបង់រួច: </a-typography-text>
+                <a-typography-text type="success" strong>${{ selectedReg.final_fee - selectedReg.balance }}</a-typography-text>
+                <a-typography-text type="secondary"> / តម្លៃសរុប: </a-typography-text>
+                <a-typography-text strong>${{ selectedReg.final_fee }}</a-typography-text>
             </div>
         </a-modal>
 
         <!-- Enrollment Selection Modal -->
-        <a-modal v-model:open="enrollVisible" title="ជ្រើសរើសថ្នាក់សិក្សា (Select Class)" @ok="submitEnrollment" :confirmLoading="loadingEnroll" width="650px">
+        <a-modal v-model:open="enrollVisible" title="ជ្រើសរើសថ្នាក់សិក្សា (Select Class)" @ok="submitEnrollment" :confirmLoading="loadingEnroll" :width="modalWidth" centered>
             <div class="mb-4" v-if="selectedRegEnroll">
                 <div class="p-3 bg-blue-50 border border-blue-100 rounded mb-4">
-                    <div class="flex justify-between">
+                    <div class="flex flex-col sm:flex-row justify-between gap-2">
                         <span>ឆ្នាំសិក្សា: <strong>{{ selectedRegEnroll.academic_year?.name }}</strong></span>
                         <span>ជំនាញ: <strong>{{ selectedRegEnroll.major_degree_level?.major?.name }}</strong></span>
                     </div>
@@ -198,7 +308,7 @@
                     <a-form-item label="រើសថ្នាក់ដែលត្រូវចូលរៀន (Available Classes)">
                         <a-select v-model:value="enrollForm.curriculum_id" placeholder="-- សូមជ្រើសរើសថ្នាក់ --" size="large" style="width: 100%">
                             <a-select-option v-for="cls in availableClasses" :key="cls.id" :value="cls.id">
-                                <div class="flex flex-col">
+                                <div class="flex flex-col whitespace-normal">
                                     <span class="font-bold">{{ cls.name }} (ឆ្នាំទី {{ cls.year_level }})</span>
                                     <span class="text-xs text-gray-500">
                                         វេន: {{ cls.study_shift?.name }} | ឆមាស: {{ cls.semester?.name }} | [{{ cls.max_students }} នាក់] | Group: {{ cls.group }}
@@ -215,9 +325,11 @@
         </a-modal>
 
         <!-- Enrollment Detail Modal -->
-        <a-modal v-model:open="enrollDetailVisible" title="ព័ត៌មានថ្នាក់សិក្សា" :footer="null" width="500px">
+        <a-modal v-model:open="enrollDetailVisible" title="ព័ត៌មានថ្នាក់សិក្សា" :footer="null" :width="detailWidth" centered>
             <div v-if="selectedEnroll" class="detail-container">
-                <div class="p-4">
+
+
+                <div class="p-2 sm:p-4">
                     <a-table 
                         :data-source="[
                             { key: 'name', label: 'ឈ្មោះថ្នាក់', value: selectedEnroll.curriculum?.name, isBold: true },
@@ -227,17 +339,18 @@
                             { key: 'status', label: 'ស្ថានភាព', isStatus: true }
                         ]"
                         :columns="[
-                            { dataIndex: 'label', key: 'label', width: '150px' },
+                            { dataIndex: 'label', key: 'label', width: '30%' },
                             { dataIndex: 'value', key: 'value' }
                         ]"
                         :pagination="false"
                         :showHeader="false"
                         bordered
-                        size="middle"
+                        size="small"
                     >
                         <template #bodyCell="{ column, record }">
+
                             <template v-if="column.key === 'label'">
-                                <span class="text-gray-500">{{ record.label }}</span>
+                                <span class="text-gray-500 text-xs sm:text-sm">{{ record.label }}</span>
                             </template>
                             <template v-else-if="column.key === 'value'">
                                 <template v-if="record.isStatus">
@@ -257,20 +370,20 @@
                                     <span class="font-bold text-blue-700">{{ record.value }}</span>
                                 </template>
                                 <template v-else>
-                                    {{ record.value }}
+                                    <span class="text-xs sm:text-sm">{{ record.value }}</span>
                                 </template>
                             </template>
                         </template>
                     </a-table>
                     
-                    <div class="mt-6 flex justify-between gap-3 p-2 bg-gray-50 rounded-lg">
+                    <div class="mt-6 flex flex-col sm:flex-row justify-between gap-3 p-2 bg-gray-50 rounded-lg">
                         <a-button type="primary" @click="goToCurriculum(selectedEnroll.curriculum_id)">
-                            <EyeOutlined /> មើលព័ត៌មានលម្អិតថ្នាក់
+                            <template #icon><EyeOutlined /></template> មើលថ្នាក់
                         </a-button>
                         
                         <a-popconfirm title="តើអ្នកចង់ដកសិស្សចេញពីថ្នាក់នេះមែនទេ?" @confirm="removeEnrollment(selectedEnroll.id)">
                             <a-button danger ghost>
-                                <DeleteOutlined /> ដកថ្នាក់ចេញ
+                                <template #icon><DeleteOutlined /></template> ដកថ្នាក់ចេញ
                             </a-button>
                         </a-popconfirm>
                     </div>
@@ -278,11 +391,10 @@
             </div>
         </a-modal>
 
-
 </template>
 
 <script setup>
-import { ref, reactive, computed } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import { message } from 'ant-design-vue'
 import axios from 'axios'
 import { 
@@ -291,7 +403,8 @@ import {
     DollarOutlined, 
     EyeOutlined, 
     InfoCircleOutlined, 
-    UploadOutlined 
+    UploadOutlined,
+    GiftOutlined
 } from '@ant-design/icons-vue'
 
 const props = defineProps({
@@ -301,6 +414,18 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['refresh', 'open-payment'])
+
+// Responsive Window Width Logic
+const windowWidth = ref(window.innerWidth)
+const updateWidth = () => {
+    windowWidth.value = window.innerWidth
+}
+onMounted(() => window.addEventListener('resize', updateWidth))
+onUnmounted(() => window.removeEventListener('resize', updateWidth))
+
+const modalWidth = computed(() => windowWidth.value > 768 ? '650px' : '95%')
+const detailWidth = computed(() => windowWidth.value > 768 ? '500px' : '95%')
+const fullWidth = computed(() => windowWidth.value > 1024 ? '1050px' : '95%')
 
 const historyColumns = [
     { 
@@ -347,13 +472,13 @@ const historyColumns = [
 
 
 const paymentColumns = [
-    { title: 'កាលបរិច្ឆេទ', dataIndex: 'payment_date', key: 'date' },
-    { title: 'ចំនួនទឹកប្រាក់', key: 'amount' },
-    { title: 'វិធីសាស្ត្រ', dataIndex: 'payment_method', key: 'method' },
-    { title: 'លេខយោង', dataIndex: 'transaction_ref', key: 'ref' },
-    { title: 'វិក្កយបត្រ', key: 'receipt' },
-    { title: 'ស្ថានភាព', key: 'verify' },
-    { title: 'ចំណាំ', dataIndex: 'remarks', key: 'remarks' }
+    { title: 'កាលបរិច្ឆេទ', dataIndex: 'payment_date', key: 'date', width: 120 },
+    { title: 'ចំនួនទឹកប្រាក់', key: 'amount', width: 100 },
+    { title: 'វិធីសាស្ត្រ', dataIndex: 'payment_method', key: 'method', width: 150 },
+    { title: 'លេខយោង', dataIndex: 'transaction_ref', key: 'ref', width: 120 },
+    { title: 'វិក្កយបត្រ', key: 'receipt', width: 100 },
+    { title: 'ស្ថានភាព', key: 'verify', width: 130 },
+    { title: 'ចំណាំ', dataIndex: 'remarks', key: 'remarks', width: 150 }
 ]
 
 const flattenedHistory = computed(() => {
@@ -447,9 +572,12 @@ const handleOpenEnroll = async (record) => {
             params: {
                 academic_year_id: record.academic_year_id,
                 major_degree_level_id: record.major_degree_level_id,
+                year_level: record.year_level,
+                registration_id: record.id,
                 student_id: props.studentId
             }
         })
+
         availableClasses.value = res.data
     } catch (e) {
         message.error('មិនអាចទាញយកបញ្ជីថ្នាក់បានទេ')
@@ -539,4 +667,70 @@ const formatNumber = (num) => {
     }).format(num || 0)
 }
 </script>
+
+<style scoped>
+.detail-table-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.detail-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 0;
+}
+
+.detail-row .label {
+    color: #8c8c8c;
+    font-size: 0.9em;
+}
+
+.detail-row .value {
+    text-align: right;
+}
+
+.total-row {
+    padding-top: 8px;
+}
+
+@media (max-width: 768px) {
+    .detail-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+    }
+    .detail-row .value {
+        text-align: left;
+        width: 100%;
+    }
+    
+    .mobile-reg-card {
+        transition: transform 0.2s;
+    }
+    .mobile-reg-card:active {
+        transform: scale(0.98);
+    }
+}
+
+/* Tailwind-like utilities if they don't exist in global space */
+.hidden { display: none; }
+.block { display: block; }
+.flex { display: flex; }
+.flex-col { flex-direction: column; }
+.items-center { align-items: center; }
+.justify-between { justify-content: space-between; }
+.gap-2 { gap: 0.5rem; }
+.mb-4 { margin-bottom: 1rem; }
+.p-4 { padding: 1rem; }
+.rounded-lg { border-radius: 0.5rem; }
+.bg-white { background-color: #ffffff; }
+.shadow-sm { box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); }
+
+@media (min-width: 768px) {
+    .md\:block { display: block; }
+    .md\:hidden { display: none; }
+}
+</style>
 

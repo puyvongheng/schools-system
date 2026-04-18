@@ -6,7 +6,7 @@ use Illuminate\Console\Command;
 use App\Models\Educational\Timetable\Timetable;
 use App\Models\Educational\Timetable\TimeSlot;
 use App\Models\Educational\Student\StudentEnrollment;
-use App\Models\Educational\Curriculum;
+use App\Models\Educational\Curriculum\Curriculum;
 use App\Jobs\SendTelegramNotification;
 use App\Services\Notification\TelegramFluent;
 use Carbon\Carbon;

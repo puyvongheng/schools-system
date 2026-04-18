@@ -57,8 +57,45 @@ const subjects = computed(() => props.data?.all_subjects || [])
 
 const detailVisible = ref(false)
 const selectedAnnouncement = ref(null)
+const viewType = ref('calendar') // Switchable: 'list' | 'calendar'
 const showAllTimetable = ref(false)
 
+const calendarValue = ref(dayjs())
+const classDetailVisible = ref(false)
+const selectedClass = ref(null)
+const dayDetailVisible = ref(false)
+const selectedDayClasses = ref([])
+const selectedDayName = ref('')
+
+const showClassDetail = (item) => {
+    selectedClass.value = item;
+    classDetailVisible.value = true;
+};
+
+const showDayDetail = (current) => {
+    const list = getListData(current);
+    if (list.length === 0) return;
+    
+    selectedDayName.value = current.format('dddd, DD MMM YYYY');
+    selectedDayClasses.value = list.map(i => i.originalItem);
+    dayDetailVisible.value = true;
+};
+
+const getListData = (current) => {
+    const dayName = current.format('ddd'); // 'Mon', 'Tue', etc.
+    const list = props.data?.timetables || [];
+    return list
+        .filter(item => item.time_slot?.session_day === dayName)
+        .map(item => ({
+            type: 'processing',
+            content: `${item.subject?.name} (${item.time_slot?.session_time_start})`,
+            originalItem: item
+        }));
+};
+
+const getMonthData = (current) => {
+    return null;
+};
 // Formatting Helpers
 const showDetail = (item) => {
     selectedAnnouncement.value = item
@@ -73,7 +110,7 @@ const formatDate = (date) => {
     return { text: pubDate.format('DD MMM YYYY'), color: 'default' };
 }
 
-// Timetable Logic
+// Timetable List Logic
 const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const todayStr = days[new Date().getDay()];
 const tomorrowStr = days[(new Date().getDay() + 1) % 7];
@@ -102,10 +139,12 @@ const sortedTimetables = computed(() => {
 });
 
 const translateDay = (dayEn) => {
-    // We map keys directly to our i18n keys
+    if (!dayEn) return '';
     const lowerDay = dayEn.toLowerCase();
     return t(lowerDay);
 };
+
+
 </script>
 
 <template>
@@ -227,25 +266,59 @@ const translateDay = (dayEn) => {
                             </a-row>
                         </a-card>
 
-                        <!-- Timetable -->
-                        <a-card :bordered="false" class="glass-card section-card">
+                        <!-- Timetable Section -->
+                        <a-card :bordered="false" class="glass-card section-card" :class="{ 'calendar-card': viewType === 'calendar' }">
                             <template #title>
-                                <div class="card-header-title"><ClockCircleOutlined /> {{ $t('timetable') }}</div>
+                                <div class="card-header-title">
+                                    <ClockCircleOutlined v-if="viewType === 'list'" />
+                                    <CalendarOutlined v-else />
+                                    {{ viewType === 'list' ? $t('timetable') : 'កាលវិភាគសិក្សាទម្រង់ Calendar' }}
+                                </div>
                             </template>
                             <template #extra>
                                 <a-space>
-                                    <a-button type="link" size="small" @click="showAllTimetable = !showAllTimetable">
-                                        {{ showAllTimetable ? $t('show_less') : $t('show_all') }}
-                                    </a-button>
+                                    <a-radio-group v-model:value="viewType" button-style="solid" size="small">
+                                        <a-radio-button value="list">កាលវិភាគសិក្សា</a-radio-button>
+                                        <a-radio-button value="calendar">Calendar</a-radio-button>
+                                    </a-radio-group>
+                                    
+                                    <template v-if="viewType === 'list'">
+                                        <a-button type="link" size="small" @click="showAllTimetable = !showAllTimetable">
+                                            {{ showAllTimetable ? $t('show_less') : $t('show_all') }}
+                                        </a-button>
+                                    </template>
+
                                     <Link href="/myTimetables">
                                         <a-button type="primary" size="small" shape="round">
-                                             <CalendarOutlined /> {{ $t('my_timetable') }}
+                                             {{ $t('my_timetable') }}
                                         </a-button>
                                     </Link>
                                 </a-space>
                             </template>
 
-                            <div class="schedule-timeline">
+                            <div v-if="viewType === 'calendar'" class="calendar-wrapper-inner">
+                                <a-calendar v-model:value="calendarValue">
+                                    <template #dateCellRender="{ current }">
+                                        <div class="date-cell-clickable" @click="showDayDetail(current)">
+                                            <ul class="events">
+                                                <li v-for="item in getListData(current)" :key="item.content" @click.stop="showClassDetail(item.originalItem)">
+                                                    <div class="calendar-event-link">
+                                                        <a-badge :status="item.type" :text="item.content" />
+                                                    </div>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                    </template>
+                                    <template #monthCellRender="{ current }">
+                                        <div v-if="getMonthData(current)" class="notes-month">
+                                            <section>{{ getMonthData(current) }}</section>
+                                            <span>Backlog number</span>
+                                        </div>
+                                    </template>
+                                </a-calendar>
+                            </div>
+
+                            <div v-else class="schedule-timeline">
                                 <a-empty v-if="sortedTimetables.length === 0" :description="$t('no_schedule_found')" />
                                 <div 
                                     v-for="(item, idx) in sortedTimetables" 
@@ -307,6 +380,37 @@ const translateDay = (dayEn) => {
                         <h2 class="mt-4">{{ selectedAnnouncement.title }}</h2>
                         <a-divider />
                         <p class="modal-text">{{ selectedAnnouncement.content }}</p>
+                    </div>
+                </div>
+            </a-modal>
+ 
+            <!-- Class Detail Modal -->
+            <a-modal v-model:visible="classDetailVisible" :title="$t('class_detail') || 'ព័ត៌មានលម្អិតនៃកម្មវិធីសិក្សា'" :footer="null" centered width="500px">
+                <div v-if="selectedClass" class="class-detail-modal">
+                    <div class="detail-hero">
+                        <div class="hero-icon-wrapper">
+                            <BookOutlined class="hero-icon" />
+                        </div>
+                        <h3>{{ selectedClass.subject?.name }}</h3>
+                    </div>
+                    <a-descriptions :column="1" bordered class="mt-4">
+                        <a-descriptions-item :label="$t('teacher')">
+                            <span class="font-bold">{{ selectedClass.teacher?.user_information?.full_name || selectedClass.teacher?.full_name }}</span>
+                        </a-descriptions-item>
+                        <a-descriptions-item :label="$t('room')">
+                            <a-tag color="blue">{{ selectedClass.room?.name }}</a-tag>
+                        </a-descriptions-item>
+                        <a-descriptions-item :label="$t('day')">
+                            {{ translateDay(selectedClass.time_slot?.session_day) }}
+                        </a-descriptions-item>
+                        <a-descriptions-item :label="$t('time')">
+                            <ClockCircleOutlined class="mr-1" /> {{ selectedClass.time_slot?.session_time_start }} - {{ selectedClass.time_slot?.session_time_end }}
+                        </a-descriptions-item>
+                    </a-descriptions>
+                    <div class="mt-6">
+                         <a-button type="primary" size="large" shape="round" block @click="classDetailVisible = false">
+                            {{ $t('close') || 'បិទ' }}
+                        </a-button>
                     </div>
                 </div>
             </a-modal>
@@ -470,8 +574,8 @@ const translateDay = (dayEn) => {
 .sub-grade-tag.success { background: #f6ffed; color: #52c41a; border: 1px solid #b7eb8f; }
 .sub-grade-tag.error { background: #fff1f0; color: #f5222d; border: 1px solid #ffa39e; }
 .sub-grade-tag.default { background: #f0f2f5; color: #8c8c8c; border: 1px solid #d9d9d9; }
-
-/* Timetable timeline */
+ 
+/* Timetable List Styles */
 .schedule-item {
     display: flex;
     padding: 15px;
@@ -493,6 +597,66 @@ const translateDay = (dayEn) => {
 .info-col { flex: 1; }
 .subject-name { font-weight: 700; font-size: 1rem; color: v-bind('token.colorTextHeading'); }
 .teacher-name { font-size: 0.85rem; color: v-bind('token.colorTextSecondary'); }
+
+/* Calendar Styles */
+.calendar-card {
+    min-height: 500px;
+}
+.calendar-wrapper-inner :deep(.ant-picker-calendar-header) {
+    padding: 12px 0;
+}
+.events {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.events :deep(.ant-badge-status-text) {
+    font-size: 11px;
+    color: v-bind('token.colorTextSecondary');
+}
+.calendar-event-link {
+    cursor: pointer;
+    transition: all 0.2s;
+    padding: 2px 4px;
+    border-radius: 4px;
+}
+.calendar-event-link:hover {
+    background: v-bind('token.colorFillTertiary');
+}
+.notes-month {
+  text-align: center;
+}
+.notes-month section {
+  font-size: 24px;
+}
+
+/* Class Detail Modal Styling */
+.class-detail-modal .detail-hero {
+    text-align: center;
+    padding: 20px 0;
+    background: v-bind('token.colorPrimaryBg');
+    border-radius: 12px;
+    margin-bottom: 20px;
+}
+.class-detail-modal .hero-icon-wrapper {
+    width: 60px;
+    height: 60px;
+    background: v-bind('token.colorPrimary');
+    color: #fff;
+    font-size: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    margin: 0 auto 12px;
+    box-shadow: 0 4px 15px v-bind('token.colorPrimaryHover');
+}
+.class-detail-modal h3 {
+    margin: 0;
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: v-bind('token.colorTextHeading');
+}
 
 /* Announcements */
 .ann-item-premium {

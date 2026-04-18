@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Educational\Student;
 
 use App\Http\Controllers\Controller;
-use App\Models\Educational\Curriculum;
+use App\Models\Educational\Curriculum\Curriculum;
 use App\Models\Educational\Student\StudentRegistration;
 use App\Models\Educational\Student\StudentEnrollment;
 use Illuminate\Http\Request;

@@ -60,7 +60,13 @@ width: 100%;
                         </p>
                         
                         <p style="font-size: 12px; margin-top: 5px;">
-                            ជំនាន់ទី {{ $filters['generation_name'] ?? '........' }} ឆ្នាំទី {{ $filters['year_level'] ?? '........' }} {{ $filters['faculty_name'] ?? '........' }} ឆ្នាំសិក្សា {{ $filters['academic_year_name'] ?? '........' }}
+                            @if(!empty($filters['teacher_name']))
+                                សាស្ត្រាចារ្យ: {{ $filters['teacher_name'] }} ឆ្នាំសិក្សា {{ $filters['academic_year_name'] ?? '........' }}
+                            @elseif(!empty($filters['room_name']))
+                                បន្ទប់សិក្សា: {{ $filters['room_name'] }} ឆ្នាំសិក្សា {{ $filters['academic_year_name'] ?? '........' }}
+                            @else
+                                ជំនាន់ទី {{ $filters['generation_name'] ?? '........' }} ឆ្នាំទី {{ $filters['year_level'] ?? '........' }} {{ $filters['faculty_name'] ?? '........' }} ឆ្នាំសិក្សា {{ $filters['academic_year_name'] ?? '........' }}
+                            @endif
                         </p>
 
                         <p style="font-size: 11px; margin-top: 5px;">
@@ -141,12 +147,15 @@ foreach ($grouped as $time => $row) {
                         @if(!empty($days['days'][$day]))
                                         @foreach($days['days'][$day] as $item)
                                             <div style="margin-bottom: 8px; @if(!$loop->last) border-bottom: 0.5pt dashed #ccc; padding-bottom: 5px; @endif">
+                                                
+                                                @if(!empty($filters['show_details']))
                                                 <div style="font-size: 8pt; font-weight: bold; color: #1890ff;">
                                                     Gen: {{ $item['generation_name'] ?? '-' }} | Year: {{ $item['year_level'] ?? '-' }}
                                                 </div>
                                                 <div style="font-size: 8pt; font-weight: bold; margin-bottom: 3px;">
                                                     {{ $item['major_name'] ?? '-' }} ({{ $item['degree_level_name'] ?? '-' }})
                                                 </div>
+                                                @endif
                                                 <table style="width: 100%; font-size: 8pt; border: none !important;">
                                                     <tr style="border: none !important;">
                                                         <td style="width: 45px; color: #666; border: none !important; padding: 0;">Sub:</td>

@@ -4,7 +4,7 @@ namespace App\Models\Educational\Structure;
 
 use Illuminate\Database\Eloquent\Model;
 
-use App\Models\Educational\{MajorDegreeLevel, TuitionFee};
+use App\Models\Educational\TuitionFee;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 

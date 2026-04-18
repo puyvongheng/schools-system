@@ -5,12 +5,11 @@
         <a-page-header
             :title="t('teachers')"
             :sub-title="t('manage_teacher_staff')"
+            class="responsive-header"
             style="padding: 0 0 16px 0;"
         >
-     
-        </a-page-header>
-
-              <a-space wrap     class="mb-3">
+            <template #extra>
+                <a-space wrap class="mb-3 md:mb-0">
                     <BtnCreate @click="openAddModal" :title="t('add_teacher')" />
 
                     <PdfExporter :pdfUrl="exportPdfUrl">
@@ -25,7 +24,7 @@
                         <template #button-label><span>CSV</span></template>
                     </PdfExporter>
 
-                    <a-divider type="vertical" />
+                    <a-divider type="vertical" class="hidden md:inline-block" />
 
                     <Link :href="route('teachers.subject.index')">
                         <a-button type="primary" ghost>
@@ -39,8 +38,10 @@
                         </a-button>
                     </Link>
                 </a-space>
+            </template>
+        </a-page-header>
 
-
+        
 
         <!-- ── Bulk-delete alert ── -->
         <a-alert
@@ -562,3 +563,19 @@ const handleBulkDelete = () => {
     });
 };
 </script>
+
+<style scoped>
+@media (max-width: 576px) {
+  .responsive-header :deep(.ant-page-header-heading) {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra) {
+    margin-top: 16px;
+    width: 100%;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra .ant-space) {
+    width: 100%;
+  }
+}
+</style>

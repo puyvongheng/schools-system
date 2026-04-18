@@ -54,7 +54,7 @@ class TeacherAttendance extends Model
 
     public function majorDegreeLevel()
     {
-        return $this->belongsTo(\App\Models\Educational\MajorDegreeLevel::class, 'major_degree_level_id');
+        return $this->belongsTo(\App\Models\Educational\Structure\MajorDegreeLevel::class, 'major_degree_level_id');
     }
 
     public function semester()

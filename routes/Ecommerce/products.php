@@ -13,6 +13,11 @@ Route::get('/watermark/{filename}', [ProductController::class, 'watermark'])
     ->name('watermark')
     ->middleware('signed');
 
+// Reviews
+Route::get('/products/{id}/reviews', [ProductReviewController::class, 'productReviews']);
+Route::get('/products/{id}/review-eligibility', [ProductReviewController::class, 'checkEligibility']);
+Route::post('/products/reviews', [ProductReviewController::class, 'store'])->middleware('auth');
+
 // Create product page (Inertia)
 Route::get('/products/create', function () {
     return Inertia::render('Ecommerce/Admin/Create');

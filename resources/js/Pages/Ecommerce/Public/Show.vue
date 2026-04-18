@@ -89,17 +89,17 @@
                     <div class="lz-title-block">
                         <div v-if="product.shop" class="lz-brand-row">
                             <a-tag color="error" style="font-size:11px;font-weight:700;border-radius:3px;">LazMall</a-tag>
-                            <span class="lz-brand-name">{{ product.shop?.name }}</span>
+                            <a :href="`/shops/${product.shop?.slug}`" class="lz-brand-name">{{ product.shop?.name }}</a>
                         </div>
                         <h1 class="lz-product-title" :style="{ color: token.colorTextHeading }">{{ product.name }}</h1>
 
                         <!-- Rating Row -->
                         <a-flex align="center" gap="8" class="lz-rating-row">
-                            <a-rate :value="4.6" allow-half disabled class="lz-stars" />
-                            <span class="lz-rating-val">4.6</span>
-                            <span class="lz-rating-count">{{ t('reviews_count', { n: '1.2k' }) }}</span>
+                            <a-rate :value="product.averageRating || 0" allow-half disabled class="lz-stars" />
+                            <span class="lz-rating-val">{{ (product.averageRating || 0).toFixed(1) }}</span>
+                            <span class="lz-rating-count">{{ product.reviewCount || 0 }} {{ t('reviews_label') }}</span>
                             <a-divider type="vertical" />
-                            <span class="lz-sold">{{ t('sold_count', { n: '2.5k' }) }}</span>
+                            <span class="lz-sold">{{ formatNumber(product.salesCount || 0) }} {{ t('sold_label') }}</span>
                         </a-flex>
                     </div>
 
@@ -113,11 +113,12 @@
                         </div>
 
                         <!-- Promotions -->
-                        <div class="lz-promotions">
+                        <div v-if="product.product_metadata?.promotions" class="lz-promotions">
                             <span class="lz-promo-label" :style="{ color: token.colorTextSecondary }">{{ t('promotions') }}</span>
                             <div class="lz-promo-chips">
-                                <span class="lz-promo-chip">🎁 Spend $5, save $5</span>
-                                <span class="lz-promo-chip">🚀 Free shipping over $20</span>
+                                <span v-for="(promo, idx) in product.product_metadata.promotions.split(',')" :key="idx" class="lz-promo-chip">
+                                    {{ promo.trim() }}
+                                </span>
                             </div>
                         </div>
                     </div>
@@ -129,7 +130,10 @@
                         <span class="lz-meta-label" :style="{ color: token.colorTextSecondary }">{{ t('delivery') }}</span>
                         <div class="lz-meta-value">
                             <EnvironmentOutlined style="color:#ff4d4f" />
-                            <span :style="{ color: token.colorText }"> {{ t('delivered_by_seller') }} </span>
+                            <span :style="{ color: token.colorText }"> 
+                                {{ product.product_metadata?.delivery_method || t('delivered_by_seller') }} 
+                                <span v-if="product.product_metadata?.delivery_time" class="opacity-60 ms-1">({{ product.product_metadata.delivery_time }})</span>
+                            </span>
                             <RightOutlined :style="{ color: token.colorTextSecondary, fontSize: '11px' }" />
                         </div>
                     </div>
@@ -139,7 +143,10 @@
                         <span class="lz-meta-label" :style="{ color: token.colorTextSecondary }">{{ t('return_warranty') }}</span>
                         <div class="lz-meta-value">
                             <SafetyCertificateOutlined style="color:#52c41a" />
-                            <span :style="{ color: token.colorText }"> {{ t('authentic_guaranteed') }} · {{ t('free_return_30') }} </span>
+                            <span :style="{ color: token.colorText }"> 
+                                {{ product.product_metadata?.warranty || t('authentic_guaranteed') }} 
+                                <span v-if="product.product_metadata?.return_policy" class="opacity-60 ms-1">· {{ product.product_metadata.return_policy }}</span>
+                            </span>
                             <RightOutlined :style="{ color: token.colorTextSecondary, fontSize: '11px' }" />
                         </div>
                     </div>
@@ -184,14 +191,14 @@
                             <a-button
                                 size="large"
                                 class="lz-btn-buynow"
-                                @click="showVariantModal = true"
+                                @click="openSelectionModal('buy')"
                             >{{ t('buy_now') }}</a-button>
                             <a-button
                                 type="primary"
                                 danger
                                 size="large"
                                 class="lz-btn-cart"
-                                @click="showVariantModal = true"
+                                @click="openSelectionModal('cart')"
                             >
                                 <ShoppingCartOutlined /> {{ t('add_to_cart') }}
                             </a-button>
@@ -230,8 +237,8 @@
                     </div>
 
                     <a-flex gap="8" vertical class="mt-3">
-                        <a-button block size="large" class="lz-btn-buynow" @click="showVariantModal = true">{{ t('buy_now') }}</a-button>
-                        <a-button block type="primary" danger size="large" @click="showVariantModal = true">
+                        <a-button block size="large" class="lz-btn-buynow" @click="openSelectionModal('buy')">{{ t('buy_now') }}</a-button>
+                        <a-button block type="primary" danger size="large" @click="openSelectionModal('cart')">
                             <ShoppingCartOutlined /> {{ t('add_to_cart') }}
                         </a-button>
                     </a-flex>
@@ -318,15 +325,15 @@
                     </div>
                 </div>
                 <a-flex gap="8" class="lz-mobile-cta">
-                    <a-button class="lz-btn-buynow flex-1" style="height:44px" @click="showVariantModal = true">{{ t('buy_now') }}</a-button>
-                    <a-button type="primary" danger class="flex-1" style="height:44px;border-radius:6px;font-weight:700" @click="showVariantModal = true">
+                    <a-button class="lz-btn-buynow flex-1" style="height:44px" @click="openSelectionModal('buy')">{{ t('buy_now') }}</a-button>
+                    <a-button type="primary" danger class="flex-1" style="height:44px;border-radius:6px;font-weight:700" @click="openSelectionModal('cart')">
                         {{ t('add_to_cart') }}
                     </a-button>
                 </a-flex>
             </div>
 
             <!-- ── MODALS ─────────────────────────────────────── -->
-            <VariantModal :product="product" :open="showVariantModal" @close="showVariantModal = false" @addToCart="handleAddToCart" />
+            <VariantModal :product="product" :open="showVariantModal" :mode="modalMode" @close="showVariantModal = false" @added="handleAddToCart" />
             <CartDrawer />
 
             <!-- Floating Cart -->
@@ -387,6 +394,7 @@ const favorited = ref(props.isFavorited)
 const selectedVariant = ref(props.product.variants?.[0] ?? null)
 const qty = ref(1)
 const showVariantModal = ref(false)
+const modalMode = ref('cart') // 'cart' or 'buy'
 const products = ref([])
 const page = ref(1)
 const loading = ref(false)
@@ -413,6 +421,12 @@ const calculateDiscount = computed(() => {
     }
     return 0
 })
+
+const formatNumber = (num) => {
+    if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M'
+    if (num >= 1000) return (num / 1000).toFixed(1) + 'K'
+    return num
+}
 
 const displayOriginalPrice = computed(() => {
     if (product.value.original_price) return product.value.original_price
@@ -441,10 +455,22 @@ const toggleFavorite = async () => {
 }
 
 const goBack = () => window.history.back()
-const goToShop = () => window.location.href = `/shop/${product.value.shop?.slug}`
+const goToShop = () => window.location.href = `/shops/${product.value.shop?.slug}`
 const openChat = () => message.info(t('msg_chat_soon'))
+
+const openSelectionModal = (mode) => {
+    modalMode.value = mode
+    showVariantModal.value = true
+}
+
 const showDrawer = () => {}
-const handleAddToCart = () => {}
+
+const handleAddToCart = (data) => {
+    // If it was a 'buy' mode, the modal already handles redirection usually, 
+    // but we can enforce it here if needed.
+    // At the very least, refresh cart count.
+    message.success(t('msg_added_to_cart'))
+}
 
 const fetchProducts = async () => {
     if (loading.value || !hasMore.value) return
@@ -675,6 +701,12 @@ useHead({
     font-size: 13px;
     font-weight: 600;
     color: #1890ff;
+    text-decoration: none;
+    transition: all 0.2s;
+}
+.lz-brand-name:hover {
+    color: #40a9ff;
+    text-decoration: underline;
 }
 .lz-product-title {
     font-size: 18px;

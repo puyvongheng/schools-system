@@ -35,44 +35,63 @@ class OrderController extends Controller
                 'payment_method_id' => 'nullable|integer'
             ]);
 
-            $subtotal = 0;
+            // 1. Group items by shop_id
+            $shopGroups = [];
             foreach ($validated['items'] as $item) {
-                $variant = \App\Models\Ecommerce\Products\ProductVariant::find($item['variant_id']);
-                if (!$variant) {
-                    Log::error("Variant not found during createOrder", ["variant_id" => $item['variant_id'], "user_id" => $user->id]);
-                    return response()->json(['success' => false, 'message' => 'Variant not found.'], 404);
+                $variant = \App\Models\Ecommerce\Products\ProductVariant::with('product')->find($item['variant_id']);
+                if (!$variant) continue;
+                $shopId = $variant->product->shop_id;
+                if (!isset($shopGroups[$shopId])) $shopGroups[$shopId] = [];
+                $shopGroups[$shopId][] = [
+                    'item' => $item,
+                    'variant' => $variant
+                ];
+            }
+
+            $createdOrders = [];
+            
+            // 2. Create one order per shop
+            foreach ($shopGroups as $shopId => $groupItems) {
+                $subtotal = 0;
+                foreach ($groupItems as $g) {
+                    $subtotal += $g['variant']->price * $g['item']['qty'];
                 }
-                $subtotal += $variant->price * $item['qty'];
-            }
 
-            $shippingFee = 0;
-            $grandTotal = $subtotal + $shippingFee;
+                $shippingFee = 0;
+                $grandTotal = $subtotal + $shippingFee;
 
-            $order = Order::create([
-                'user_id'           => $user->id,
-                'order_status_id'   => 1, // pending
-                'subtotal'          => $subtotal,
-                'shipping_fee'      => $shippingFee,
-                'grand_total'       => $grandTotal,
-                'total'             => $grandTotal,
-                'payment_method_id' => $request->payment_method_id ?? 1,
-            ]);
-
-            foreach ($validated['items'] as $item) {
-                $variant = \App\Models\Ecommerce\Products\ProductVariant::find($item['variant_id']);
-                $order->items()->create([
-                    'product_variant_id' => $item['variant_id'],
-                    'quantity'           => $item['qty'],
-                    'price'              => $variant->price,
+                $order = Order::create([
+                    'user_id'           => $user->id,
+                    'shop_id'           => $shopId,
+                    'order_status_id'   => 1, // pending
+                    'subtotal'          => $subtotal,
+                    'shipping_fee'      => $shippingFee,
+                    'grand_total'       => $grandTotal,
+                    'total'             => $grandTotal,
+                    'payment_method_id' => $request->payment_method_id ?? 1,
+                    'remarks'           => $request->remarks,
+                    'payment_flow'      => $request->payment_flow ?? 'on-delivery',
                 ]);
+
+                foreach ($groupItems as $g) {
+                    $order->items()->create([
+                        'product_id'         => $g['variant']->product_id,
+                        'product_variant_id' => $g['item']['variant_id'],
+                        'quantity'           => $g['item']['qty'],
+                        'price'              => $g['variant']->price,
+                    ]);
+                }
+                
+                $createdOrders[] = $order->id;
             }
 
-            Log::info("Order created successfully", ["order_id" => $order->id, "user_id" => $user->id]);
+            Log::info("Order(s) created successfully", ["order_ids" => $createdOrders, "user_id" => $user->id]);
 
             return response()->json([
                 'success' => true,
                 'message' => 'Order created successfully',
-                'order_id' => $order->id,
+                'order_id' => $createdOrders[0] ?? null,
+                'order_ids' => $createdOrders
             ]);
         } catch (\Throwable $e) {
             Log::error("createOrder error", [

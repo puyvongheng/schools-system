@@ -7,8 +7,10 @@ import dayjs from 'dayjs'
 import {
     SearchOutlined,
     SaveOutlined,
-    FileTextOutlined
+    FileTextOutlined,
+    UserOutlined
 } from '@ant-design/icons-vue'
+
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import PdfExporter from '@/Pages/components/PdfExporter.vue'
 
@@ -24,8 +26,12 @@ const props = defineProps({
     majors: Array,
     subjects: Array,
     shifts: Array,
+    teacherAttendances: Array,
+    sessionProgress: Object,
     filters: Object
 })
+
+
 
 const localAttendance = ref([])
 const isLoading = ref(false)
@@ -42,6 +48,39 @@ const filters = reactive({
     month: props.filters.month || dayjs().format('YYYY-MM'),
     search: props.filters.search ?? '',
     session: props.filters.session ? Number(props.filters.session) : 1,
+})
+
+// ── Filter select options (antdv `options` prop format) ──────────────────
+const academicYearOptions = computed(() =>
+    props.academicYears?.map(y => ({ value: y.id, label: y.name })) ?? []
+)
+const semesterOptions = computed(() =>
+    props.semesters?.map(s => ({ value: s.id, label: s.name })) ?? []
+)
+const generationOptions = computed(() =>
+    props.generations?.map(g => ({ value: g.id, label: g.generations })) ?? []
+)
+const majorOptions = computed(() =>
+    props.majors?.map(m => ({ value: m.id, label: m.name })) ?? []
+)
+const subjectOptions = computed(() =>
+    props.subjects?.map(s => ({ value: s.id, label: s.name })) ?? []
+)
+const shiftOptions = computed(() =>
+    props.shifts?.map(sh => ({ value: sh.id, label: sh.name })) ?? []
+)
+const yearLevelOptions = computed(() =>
+    [1, 2, 3, 4].map(n => ({ value: String(n), label: String(n) }))
+)
+
+const allFiltersSelected = computed(() => {
+    return !!filters.academic_year_id && 
+           !!filters.semester_id && 
+           !!filters.generation_id && 
+           !!filters.major_degree_level_id && 
+           !!filters.subject_id && 
+           !!filters.shift_id && 
+           !!filters.year_level;
 })
 
 const maxSessions = 4; // This can be moved to a prop or config later
@@ -66,6 +105,7 @@ const initLocalData = () => {
             latin_name: s.user_information?.full_latin_name || `${s.user_information?.latin_last_name} ${s.user_information?.latin_first_name}`,
             avatar: s.user_information?.avatar,
             gender: s.user_information?.gender,
+            dob: s.user_information?.dob,
             days: days
         }
     })
@@ -87,22 +127,34 @@ const highlightSearch = (text) => {
 
 const columns = computed(() => {
     const cols = [
-        { title: '#', key: 'rowNo', width: 50, align: 'center', fixed: 'left' },
-        { title: t('avatar'), key: 'avatar', width: 60, align: 'center', fixed: 'left' },
+        { title: '#', key: 'rowNo', align: 'center', fixed: 'left' },
+        { title: t('avatar'), key: 'avatar', align: 'center',},
         {
             title: t('code'),
             dataIndex: 'code',
             key: 'code',
-            width: 100,
-            fixed: 'left',
+                        fixed: 'left',
+
+
             customFilterDropdown: true
         },
         {
             title: t('student_name'),
             key: 'name',
             width: 200,
-            fixed: 'left',
             customFilterDropdown: true
+        },
+        {
+            title: t('gender'),
+            key: 'gender',
+            width: 80,
+            align: 'center'
+        },
+        {
+            title: t('dob'),
+            key: 'dob',
+            width: 100,
+            align: 'center'
         },
     ]
 
@@ -114,14 +166,26 @@ const columns = computed(() => {
         const dateObj = startOfMonth.date(i)
         const dateStr = dateObj.format('YYYY-MM-DD')
         const isWeekend = dateObj.day() === 0 || dateObj.day() === 6
+        
+        // Check if teacher was present for this day and current session
+        const teacherRec = props.teacherAttendances?.find(ta => 
+            dayjs(ta.attendance_date).isSame(dateObj, 'day')
+        )
+
         dayCols.push({
-            title: dateObj.format('D'),
+            title: () => h('div', { class: 'flex flex-col items-center' }, [
+                h('span', dateObj.format('D')),
+                teacherRec 
+                    ? h('div', { class: 'w-2 h-2 rounded-full bg-green-500 mt-1', title: 'Teacher Present: ' + teacherRec.lesson_content }) 
+                    : h('div', { class: 'w-2 h-2 rounded-full bg-red-400 mt-1', title: 'No Teacher Record' })
+            ]),
             key: dateStr,
             width: 50,
             align: 'center',
             className: isWeekend ? 'bg-gray-50' : '',
         })
     }
+
 
     cols.push({
         title: dayjs(filters.month).format('MMMM YYYY'),
@@ -133,7 +197,6 @@ const columns = computed(() => {
     cols.push({
         title: t('summary'),
         key: 'summary',
-        width: 150,
         fixed: 'right',
         align: 'center'
     })
@@ -202,16 +265,32 @@ const reload = () => {
     })
 }
 
-const getStatusConfig = (status) => {
-    switch (status) {
-        case 'present': return { char: 'P', color: '#22c55e', bg: '#f0fdf4' }
-        case 'absent': return { char: 'A', color: '#ef4444', bg: '#fef2f2' }
-        case 'late': return { char: 'L', color: '#eab308', bg: '#fffbeb' }
-        case 'excused': return { char: 'E', color: '#3b82f6', bg: '#eff6ff' }
-        case 'permission': return { char: 'C', color: '#8b5cf6', bg: '#f5f3ff' }
-        default: return { char: '', color: '#d1d5db', bg: 'transparent' }
-    }
+const getTeacherStatusForDate = (dateKey, session) => {
+    return props.teacherAttendances?.find(ta => 
+        dayjs(ta.attendance_date).format('YYYY-MM-DD') === dateKey &&
+        (!ta.session || ta.session == session)
+    )
 }
+
+const getStatusConfig = (status, dateKey, session) => {
+    let config = { char: '', color: '#d1d5db', bg: 'transparent', warning: false }
+    
+    switch (status) {
+        case 'present': config = { char: 'P', color: '#22c55e', bg: '#f0fdf4' }; break
+        case 'absent': config = { char: 'A', color: '#ef4444', bg: '#fef2f2' }; break
+        case 'late': config = { char: 'L', color: '#eab308', bg: '#fffbeb' }; break
+        case 'excused': config = { char: 'E', color: '#3b82f6', bg: '#eff6ff' }; break
+        case 'permission': config = { char: 'C', color: '#8b5cf6', bg: '#f5f3ff' }; break
+    }
+
+    // Logical cross-check: If student is absent but teacher is also missing
+    if (status === 'absent' && !getTeacherStatusForDate(dateKey, session)) {
+        config.warning = true
+    }
+
+    return config
+}
+
 
 const countStatus = (record, status) => {
     let count = 0
@@ -226,6 +305,11 @@ const exportUrl = (type) => {
     Object.keys(filters).forEach(k => { if (filters[k]) params.append(k, filters[k]) })
     return `/educational/attendance/export/${type}?${params.toString()}`
 }
+
+const goToTeacherAttendance = () => {
+    router.get(route('educational.teacher.attendance.index'), filters)
+}
+
 </script>
 
 <template>
@@ -234,7 +318,24 @@ const exportUrl = (type) => {
             :title="t('attendance_management')"
             style="padding: 0 0 16px 0"
         >
+            <template #subTitle v-if="sessionProgress">
+                <a-space>
+                    <a-tag :color="sessionProgress.is_complete ? 'success' : 'orange'">
+                        {{ sessionProgress.recorded }} / {{ sessionProgress.total }} {{ t('sessions') || 'Sessions' }}
+                    </a-tag>
+                    <span class="text-xs font-bold" :class="sessionProgress.is_complete ? 'text-green-600' : 'text-orange-500'">
+                        {{ sessionProgress.is_complete ? 'គ្រប់ហើយ' : `នៅសល់ ${sessionProgress.remaining} ទៀត` }}
+                    </span>
+                    <a-progress 
+                        :percent="Math.round((sessionProgress.recorded / sessionProgress.total) * 100)" 
+                        size="small" 
+                        style="width: 100px"
+                        :status="sessionProgress.is_complete ? 'success' : 'active'" 
+                    />
+                </a-space>
+            </template>
             <template #extra>
+
                 <a-space wrap>
                     <a-date-picker
                         v-model:value="filters.month"
@@ -245,6 +346,10 @@ const exportUrl = (type) => {
                         @change="reload"
                     />
                     <div class="flex gap-1" v-if="localAttendance.length > 0">
+                        <a-button type="dashed" @click="goToTeacherAttendance">
+                            <template #icon><UserOutlined /></template>
+                            {{ t('teacher_attendance') }}
+                        </a-button>
                         <PdfExporter :pdfUrl="exportUrl('pdf')">
                             <template #button-label><span>PDF</span></template>
                         </PdfExporter>
@@ -252,6 +357,7 @@ const exportUrl = (type) => {
                             <template #button-label><span>Excel</span></template>
                         </PdfExporter>
                     </div>
+
                     <span v-if="isSaving" class="text-blue-500 text-xs animate-pulse">
                         <SaveOutlined /> {{ t('saving') }}...
                     </span>
@@ -260,57 +366,139 @@ const exportUrl = (type) => {
         </a-page-header>
 
         <!-- ── Filter Bar ── -->
-        <a-card size="small" class="mb-4 shadow-sm" :body-style="{ padding: '12px' }">
-            <a-row :gutter="[12, 12]" align="middle">
-                <a-col :xs="24" :sm="12" :md="4">
-                    <div class="filter-label">{{ t('academic_year') }}</div>
-                    <a-select v-model:value="filters.academic_year_id" class="w-full" @change="filters.semester_id = null; reload()">
-                        <a-select-option v-for="y in academicYears" :key="y.id" :value="y.id">{{ y.name }}</a-select-option>
-                    </a-select>
-                </a-col>
-                <a-col :xs="24" :sm="12" :md="3">
-                    <div class="filter-label">{{ t('semester') }}</div>
-                    <a-select v-model:value="filters.semester_id" allow-clear class="w-full" @change="reload">
-                        <a-select-option v-for="s in semesters" :key="s.id" :value="s.id">{{ s.name }}</a-select-option>
-                    </a-select>
-                </a-col>
-                <a-col :xs="24" :sm="12" :md="3">
-                    <div class="filter-label">{{ t('generation') }}</div>
-                    <a-select v-model:value="filters.generation_id" allow-clear class="w-full" @change="reload">
-                        <a-select-option v-for="g in generations" :key="g.id" :value="g.id">{{ g.name }}</a-select-option>
-                    </a-select>
-                </a-col>
-                <a-col :xs="24" :md="6">
-                    <div class="filter-label">{{ t('major') }}</div>
-                    <a-select v-model:value="filters.major_degree_level_id" show-search allow-clear class="w-full" @change="filters.subject_id = null; reload()">
-                        <a-select-option v-for="m in majors" :key="m.id" :value="m.id">{{ m.name }}</a-select-option>
-                    </a-select>
-                </a-col>
-                <a-col :xs="24" :md="4">
-                    <div class="filter-label">{{ t('subject') }}</div>
-                    <a-select v-model:value="filters.subject_id" show-search allow-clear class="w-full" @change="reload">
-                        <a-select-option v-for="s in subjects" :key="s.id" :value="s.id">{{ s.name }}</a-select-option>
-                    </a-select>
-                </a-col>
-                <a-col :xs="12" :md="2">
-                    <div class="filter-label">{{ t('shift') }}</div>
-                    <a-select v-model:value="filters.shift_id" allow-clear class="w-full" @change="reload">
-                        <a-select-option v-for="sh in shifts" :key="sh.id" :value="sh.id">{{ sh.name }}</a-select-option>
-                    </a-select>
-                </a-col>
-                <a-col :xs="12" :md="2">
-                    <div class="filter-label">{{ t('year_level') }}</div>
-                    <a-select v-model:value="filters.year_level" allow-clear class="w-full" @change="reload">
-                         <a-select-option v-for="n in 4" :key="n" :value="String(n)">{{ n }}</a-select-option>
-                    </a-select>
-                </a-col>
-            </a-row>
+        <a-card class="filter-card">
+            <a-form layout="vertical" :colon="false" class="filter-form">
+                <a-row :gutter="[12, 8]" align="bottom">
+                    <!-- Academic Year -->
+                    <a-col :xs="24" :sm="12" :md="4">
+                        <a-form-item :label="t('academic_year')">
+                            <a-select
+                                v-model:value="filters.academic_year_id"
+                                :options="academicYearOptions"
+                                :allow-clear="false"
+                                option-filter-prop="label"
+                                class="w-full"
+                                @change="() => { filters.semester_id = null; reload() }"
+                            />
+                        </a-form-item>
+                    </a-col>
+
+                    <!-- Semester -->
+                    <a-col :xs="24" :sm="12" :md="3">
+                        <a-form-item :label="t('semester')">
+                            <a-select
+                                v-model:value="filters.semester_id"
+                                :options="semesterOptions"
+                                allow-clear
+                                :placeholder="t('all')"
+                                option-filter-prop="label"
+                                class="w-full"
+                                @change="reload"
+                            />
+                        </a-form-item>
+                    </a-col>
+
+                    <!-- Generation -->
+                    <a-col :xs="24" :sm="12" :md="3">
+                        <a-form-item :label="t('generation')">
+                            <a-select
+                                v-model:value="filters.generation_id"
+                                :options="generationOptions"
+                                allow-clear
+                                :placeholder="t('all')"
+                                option-filter-prop="label"
+                                class="w-full"
+                                @change="reload"
+                            />
+                        </a-form-item>
+                    </a-col>
+
+                    <!-- Major -->
+                    <a-col :xs="24" :md="5">
+                        <a-form-item :label="t('major')">
+                            <a-select
+                                v-model:value="filters.major_degree_level_id"
+                                :options="majorOptions"
+                                show-search
+                                allow-clear
+                                :placeholder="t('all')"
+                                option-filter-prop="label"
+                                class="w-full"
+                                @change="() => { filters.subject_id = null; reload() }"
+                            />
+                        </a-form-item>
+                    </a-col>
+
+                    <!-- Subject -->
+                    <a-col :xs="24" :md="4">
+                        <a-form-item :label="t('subject')">
+                            <a-select
+                                v-model:value="filters.subject_id"
+                                :options="subjectOptions"
+                                show-search
+                                allow-clear
+                                :placeholder="t('all')"
+                                option-filter-prop="label"
+                                class="w-full"
+                                @change="reload"
+                            />
+                        </a-form-item>
+                    </a-col>
+
+                    <!-- Shift -->
+                    <a-col :xs="12" :md="2">
+                        <a-form-item :label="t('shift')">
+                            <a-select
+                                v-model:value="filters.shift_id"
+                                :options="shiftOptions"
+                                allow-clear
+                                :placeholder="t('all')"
+                                option-filter-prop="label"
+                                class="w-full"
+                                @change="reload"
+                            />
+                        </a-form-item>
+                    </a-col>
+
+                    <!-- Year Level -->
+                    <a-col :xs="12" :md="2">
+                        <a-form-item :label="t('year_level')">
+                            <a-select
+                                v-model:value="filters.year_level"
+                                :options="yearLevelOptions"
+                                allow-clear
+                                :placeholder="t('all')"
+                                class="w-full"
+                                @change="reload"
+                            />
+                        </a-form-item>
+                    </a-col>
+
+                    <!-- Search -->
+                    <a-col :xs="24" :md="4">
+                        <a-form-item :label="t('search')">
+                            <a-input-search
+                                v-model:value="filters.search"
+                                :placeholder="t('search')"
+                                allow-clear
+                                @search="reload"
+                                @pressEnter="reload"
+                            >
+                                <template #prefix>
+                                    <SearchOutlined class="text-gray-400" />
+                                </template>
+                            </a-input-search>
+                        </a-form-item>
+                    </a-col>
+                </a-row>
+            </a-form>
         </a-card>
 
-        <a-card :body-style="{ padding: 0 }" class="shadow-sm overflow-hidden rounded-xl">
-            <div v-if="!filters.subject_id" class="p-20 text-center">
-                <a-empty :description="t('msg_select_criteria_to_view_attendance')" />
+            <div v-if="!allFiltersSelected" class="p-20 text-center">
+                <a-empty :description="t('msg_select_all_criteria_to_view_attendance')" />
             </div>
+
+            
             <a-table
                 v-else
                 :columns="columns"
@@ -320,7 +508,7 @@ const exportUrl = (type) => {
                 row-key="student_id"
                 size="small"
                 bordered
-                :scroll="{ x: 'max-content', y: 'calc(100vh - 350px)' }"
+                :scroll="{ x: 'max-content' }"
             >
                 <template #customFilterDropdown="{ setSelectedKeys, selectedKeys, confirm, clearFilters }">
                     <div class="p-2 flex flex-col gap-2">
@@ -341,19 +529,51 @@ const exportUrl = (type) => {
                     <template v-if="column.key === 'rowNo'">
                         <span class="text-xs text-gray-400">{{ index + 1 }}</span>
                     </template>
-                    <template v-if="column.key === 'avatar'">
-                        <a-avatar :size="32" :src="record.avatar ? `/storage/${record.avatar}` : null" class="border border-gray-100">
-                             {{ record.khmer_name?.charAt(0) }}
+                <template v-if="column.key === 'avatar'">
+
+               
+                        <a-image 
+                    v-if="record.avatar" 
+                    :src="`/storage/${record.avatar}`"
+                    :preview="{ src: `/storage/${record.avatar}` }" 
+                    :width="46" :height="46" 
+                    style="border-radius: 30%; object-fit: cover; aspect-ratio: 1/1;"
+                    >
+                    <template #placeholder>
+                        <a-avatar :size="46" shape="square">
+                        {{ record?.first_name?.charAt(0) || 'U' }}
                         </a-avatar>
                     </template>
+                    </a-image>
+
+                    <a-avatar 
+                    v-else 
+                    :size="46" 
+                    shape="square"
+                    >
+                    <template #icon>
+                        {{ record?.first_name?.charAt(0) || 'U' }}
+                    </template>
+                    </a-avatar>
+        </template>
+
+
+
                     <template v-if="column.key === 'code'">
-                        <a-typography-text code class="text-xs">{{ record.code }}</a-typography-text>
+
+                  {{ record.code }}
                     </template>
                     <template v-if="column.key === 'name'">
                         <div class="flex flex-col leading-tight">
                             <small class="text-gray-400 uppercase text-[10px]">{{ record.latin_name }}</small>
                             <span class="font-bold text-sm">{{ highlightSearch(record.khmer_name) }}</span>
                         </div>
+                    </template>
+                    <template v-if="column.key === 'gender'">
+                        <span class="text-xs">{{ record.gender ? t(record.gender.toLowerCase()) : '-' }}</span>
+                    </template>
+                    <template v-if="column.key === 'dob'">
+                        <span class="text-xs">{{ record.dob || '-' }}</span>
                     </template>
 
                     <!-- Summary Column -->
@@ -368,17 +588,19 @@ const exportUrl = (type) => {
                     </template>
 
                     <!-- Date Columns -->
-                    <template v-if="!['rowNo','avatar','code','name','summary'].includes(column.key)">
+                    <template v-if="!['rowNo','avatar','code','name','summary', 'gender', 'dob'].includes(column.key)">
                         <a-dropdown :trigger="['click']">
                             <div class="w-full h-8 flex flex-col gap-[1px] p-[1px] cursor-pointer rounded bg-white hover:bg-gray-100 border border-gray-100">
                                 <div v-for="s in maxSessions" :key="s" 
                                     class="flex-1 rounded-[1px] relative cursor-help" 
-                                    :title="record.days[column.key]?.[s]?.remarks"
+                                    :title="getStatusConfig(record.days[column.key]?.[s]?.status, column.key, s).warning ? 'Warning: Teacher was also absent' : record.days[column.key]?.[s]?.remarks"
+                                    :class="{ 'warning-pulse': getStatusConfig(record.days[column.key]?.[s]?.status, column.key, s).warning }"
                                     :style="{ 
-                                        backgroundColor: getStatusConfig(record.days[column.key]?.[s]?.status).bg !== 'transparent' ? getStatusConfig(record.days[column.key]?.[s]?.status).color : '#f1f5f9',
+                                        backgroundColor: getStatusConfig(record.days[column.key]?.[s]?.status, column.key, s).bg !== 'transparent' ? getStatusConfig(record.days[column.key]?.[s]?.status, column.key, s).color : '#f1f5f9',
                                         height: maxSessions > 3 ? '4px' : '6px'
                                     }"
                                 >
+
                                     <div v-if="record.days[column.key]?.[s]?.remarks" class="absolute -top-1 -right-1 w-1.5 h-1.5 bg-red-400 rounded-full border border-white"></div>
                                 </div>
                             </div>
@@ -404,24 +626,20 @@ const exportUrl = (type) => {
                     </template>
                 </template>
             </a-table>
-        </a-card>
     </AuthenticatedLayout>
 </template>
 
 <style scoped>
-:deep(.ant-table-wrapper .ant-table-thead > tr > th) {
-    background: #f8fafc;
-    border-bottom: 2px solid #e2e8f0;
-}
-.filter-label {
-    font-size: 10px;
-    color: #94a3b8;
-    text-transform: uppercase;
-    margin-bottom: 4px;
-    font-weight: 600;
-}
-:deep(.ant-table-wrapper .ant-table-cell) {
-    padding: 2px !important;
-}
+
 .shadow-sm { box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); }
+
+@keyframes pulse-red {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; background-color: #fca5a5; }
+}
+.warning-pulse {
+    animation: pulse-red 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    border: 1px solid #ef4444;
+}
 </style>
+

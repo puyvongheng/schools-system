@@ -3,104 +3,77 @@
 namespace App\Http\Controllers\Educational\RoomManagement;
 
 use App\Http\Controllers\Controller;
-use App\Models\Educational\RoomManagement\{Room,Floor};
 use Illuminate\Http\Request;
+use App\Models\Educational\RoomManagement\Room;
 use Inertia\Inertia;
+use Illuminate\Support\Facades\Log;
 
 class RoomController extends Controller
 {
-    public function index($floorId)
+    public function index(Request $request)
     {
-        $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'room')
-            ->with('causer')
-            ->latest()
-            ->take(20)
-            ->get()
-            ->map(fn($a) => [
-                'id'          => $a->id,
-                'description' => $a->description,
-                'event'       => $a->event,
-                'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
-                'subject_id'  => $a->subject_id,
-                'properties'  => $a->properties,
-                'created_at'  => $a->created_at?->format('d/m/Y H:i'),
-            ]);
+        $query = Room::query();
+
+        if ($request->filled('search')) {
+            $query->where('name', 'like', '%' . $request->search . '%');
+        }
+
+        // 🔃 Sorting
+        if ($request->filled('sort_field') && $request->filled('sort_order')) {
+            $allowedSorts = ['id', 'name', 'created_at'];
+            $field = in_array($request->sort_field, $allowedSorts) ? $request->sort_field : 'id';
+            $order = $request->sort_order === 'ascend' ? 'asc' : 'desc';
+            $query->orderBy($field, $order);
+        } else {
+            $query->orderBy('id', 'desc');
+        }
+
+        $rooms = $query->paginate(10)->withQueryString();
 
         return Inertia::render('Educational/RoomManagement/Rooms/Index', [
-            'floor' => Floor::findOrFail($floorId),
-            'rooms' => Room::where('floor_id', $floorId)->get(),
-            'activities' => $activities,
+            'rooms' => $rooms,
+            'filters' => $request->only(['search', 'sort_field', 'sort_order']),
         ]);
     }
 
     public function store(Request $request)
     {
         $request->validate([
-            'floor_id' => 'required|exists:floors,id',
-            'name' => 'required|string',
-            'x' => 'nullable|integer',
-            'y' => 'nullable|integer',
-            'width' => 'required|integer',
-            'height' => 'required|integer',
+            'name' => 'required|string|max:255|unique:rooms,name',
         ]);
-        Room::create($request->all());
-        return back()->with('success', 'Room created.');
+
+        try {
+            Room::create($request->all());
+            return redirect()->back()->with('success', 'បានបង្កើតបន្ទប់ជោគជ័យ ✅');
+        } catch (\Exception $e) {
+            Log::error("Failed to store room: " . $e->getMessage());
+            return redirect()->back()->with('error', 'បរាជ័យក្នុងការបង្កើតបន្ទប់ ❌');
+        }
     }
 
     public function update(Request $request, Room $room)
     {
-        $room->update($request->all());
-        return back()->with('success', 'Room updated.');
+        $request->validate([
+            'name' => 'required|string|max:255|unique:rooms,name,' . $room->id,
+        ]);
+
+        try {
+            $room->update($request->all());
+            return redirect()->back()->with('success', 'បានធ្វើបច្ចុប្បន្នភាពបន្ទប់ជោគជ័យ ✅');
+        } catch (\Exception $e) {
+            Log::error("Failed to update room: " . $e->getMessage());
+            return redirect()->back()->with('error', 'បរាជ័យក្នុងការធ្វើបច្ចុប្បន្នភាពបន្ទប់ ❌');
+        }
     }
 
     public function destroy(Room $room)
     {
-        $room->delete();
-        return back()->with('success', 'Room deleted.');
-    }
-
-    public function designCanvas($id)
-    {
-        $room = Room::with('items')->findOrFail($id);
-        
-        return inertia('Educational/RoomManagement/Rooms/Canvas', [
-            'room' => $room,
-            'items' => $room->items()->with('itemType')->get()->map(function ($i) {
-                return [
-                    'id' => $i->id,
-                    'room_id' => $i->room_id,
-                    'item_type_id' => $i->item_type_id,
-                    'type_name' => $i->itemType->name ?? '',
-                    'icon' => $i->itemType->icon ?? null,
-                    'x' => $i->x,
-                    'y' => $i->y,
-                    'width' => $i->width,
-                    'height' => $i->height,
-                    'rotation' => $i->rotation,
-                    'code' => $i->code,
-                ];
-            }),
-            'item_types' => \App\Models\Educational\RoomManagement\ItemType::all(),
-        ]);
-    }
-
-    public function items(Request $request)
-    {
-        return \App\Models\Educational\RoomManagement\RoomItem::with(['room', 'itemType'])
-            ->when($request->room_id, fn($q) => $q->where('room_id', $request->room_id))
-            ->get()
-            ->map(fn($i) => [
-                'id' => $i->id,
-                'room_id' => $i->room_id,
-                'room' => ['name' => $i->room->name],
-                'item_type_id' => $i->item_type_id,
-                'type_name' => $i->itemType->name ?? '',
-                'code' => $i->code,
-                'x' => $i->x,
-                'y' => $i->y,
-                'width' => $i->width,
-                'height' => $i->height,
-                'rotation' => $i->rotation,
-            ]);
+        try {
+            $room->delete();
+            return redirect()->back()->with('success', 'បានលុបបន្ទប់ជោគជ័យ ✅');
+        } catch (\Exception $e) {
+            Log::error("Failed to delete room: " . $e->getMessage());
+            return redirect()->back()->with('error', 'បរាជ័យក្នុងការលុបបន្ទប់ ❌');
+        }
     }
 }

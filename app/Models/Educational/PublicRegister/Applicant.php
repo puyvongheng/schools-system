@@ -2,7 +2,7 @@
 
 namespace App\Models\Educational\PublicRegister;
 
-use App\Models\Educational\Curriculum;
+use App\Models\Educational\Curriculum\Curriculum;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -58,7 +58,7 @@ class Applicant extends Model
     {
         return $this->belongsTo(
             Curriculum::class,
-            'major_pricing_id'
+            'curriculum_id'
         );
     }
 
@@ -77,7 +77,7 @@ class Applicant extends Model
 
     public function majorDegreeLevel()
     {
-        return $this->belongsTo(\App\Models\Educational\MajorDegreeLevel::class, 'major_degree_level_id');
+        return $this->belongsTo(\App\Models\Educational\Structure\MajorDegreeLevel::class, 'major_degree_level_id');
     }
 
     public function shift()

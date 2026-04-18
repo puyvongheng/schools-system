@@ -170,7 +170,6 @@ const rawMenuData = computed(() => [
         label: t('menu.score'),
         icon: 'TrophyOutlined',
         children: [
-          { key: '/educational/scores/dashboard', href: '/educational/scores/dashboard', label: t('menu.score_dashboard'), icon: 'TrophyOutlined', badge: { count: 'Dev', color: 'cyan' } },
           { key: '/educational/score/score-types', href: '/educational/score/score-types', label: t('menu.score_types'), icon: 'TrophyOutlined', badge: { count: 'Dev', color: 'cyan' } },
           { key: '/educational/scores/settings/Academic Rules', href: '/educational/scores/settings/Academic Rules', label: t('academic_rules'), icon: 'SafetyOutlined', badge: { count: 'Dev', color: 'cyan' } },
           { key: '/educational/scores/settings/Grade Settings', href: '/educational/scores/settings/Grade Settings', label: t('grade_settings'), icon: 'TrophyOutlined', badge: { count: 'Dev', color: 'cyan' } },
@@ -198,15 +197,16 @@ const rawMenuData = computed(() => [
         ],
       },
       { key: '/academic-years', href: '/academic-years', label: t('menu.academic_years'), icon: 'calendar-check' },
-      { key: '/educational/room-management/buildings', href: '/educational/room-management/buildings', label: t('menu.room_management'), icon: 'HomeOutlined' },
+      { key: '/rooms', href: '/rooms', label: t('menu.rooms'), icon: 'HomeOutlined' },
       {
         key: 'programs',
         label: t('menu.programs'),
         icon: 'AppstoreOutlined',
         children: [
-          { key: '/major-pricings', href: '/major-pricings', label: t('menu.major_pricing_list'), icon: 'tags' },
+
           { key: '/educational/structure/tuition-fees', href: '/educational/structure/tuition-fees', label: 'តម្លៃសិក្សាគោល (Tuition Fees)', icon: 'dollar-sign' },
           { key: '/educational/scholarships/settings', href: '/educational/scholarships/settings', label: 'ប្រភេទអាហារូបករណ៍', icon: 'award' },
+          { key: '/educational/scholarships/candidates', href: '/educational/scholarships/candidates', label: 'បេក្ខជនអាហារូបករណ៍ (Pre-Student)', icon: 'user-plus' },
           { key: '/educational/scholarships/claims', href: '/educational/scholarships/claims', label: 'ការស្នើសុំ និងបញ្ជាក់ (Claims)', icon: 'user-check' },
           { key: '/faculties', href: '/faculties', label: t('menu.faculties'), icon: 'book-open' },
           { key: '/departments', href: '/departments', label: t('menu.departments'), icon: 'book-open' },
@@ -227,6 +227,7 @@ const rawMenuData = computed(() => [
     can: ['manage_shop'],
     badge: { count: 'Dev', color: 'cyan' },
     children: [
+      { key: '/shops/management', href: '/shops/management', label: 'Shops Management', icon: 'GlobalOutlined', roles: ['Admin', 'Super-Admin'], badge: { count: 'All', color: 'blue' } },
       { key: '/categoriespage', href: '/categoriespage', label: t('menu.categories'), icon: 'layer-group', badge: { count: 'Dev', color: 'cyan' } },
       { key: '/admin/pos', href: '/admin/pos', label: t('menu.pos'), icon: 'layer-group', badge: { count: 'Dev', color: 'cyan' } },
       { key: '/product', href: '/product', label: t('public'), icon: 'earth-americas', badge: { count: 'Dev', color: 'cyan' } },

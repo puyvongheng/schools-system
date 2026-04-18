@@ -80,7 +80,6 @@ class ProductController extends Controller
         return Inertia::render('Ecommerce/Admin/Product/Index', [
             'products'   => $products,
             'categories' => Category::whereNull('parent_id')->with('childrenRecursive')->get(),
-            'shops'      => $myShops, // Only show accessible shops
             'attributes' => Attribute::with('values')->where('shop_id', $shopId)->get(),
             'ingredients_list' => Ingredient::all(),
             'shop_id'    => $shopId,
@@ -136,7 +135,17 @@ class ProductController extends Controller
             }
         }
 
-        $data = $request->only(['name', 'description', 'price', 'category_id', 'shop_id']);
+        $shopId = session('active_shop_id');
+        if (!$shopId) {
+            return back()->withErrors(['shop_id' => 'No active shop selected. Please select a shop first.']);
+        }
+
+        $data = $request->only(['name', 'description', 'price', 'category_id', 'product_type']);
+        $data['shop_id'] = $shopId;
+        
+        if ($request->has('product_metadata')) {
+            $data['product_metadata'] = is_string($request->product_metadata) ? json_decode($request->product_metadata, true) : $request->product_metadata;
+        }
         
         if ($request->hasFile('image')) {
             $data['image'] = $request->file('image')->store('products', 'public');
@@ -152,6 +161,9 @@ class ProductController extends Controller
             }
         }
         $data['slug'] = $slug;
+
+        // Generate Base SKU
+        $data['sku'] = strtoupper(Str::slug($request->name)) . '-' . time() . '-' . rand(10, 99);
 
         // Handle Option Images (Attribute Swatches)
         $optionImagePaths = [];
@@ -226,7 +238,15 @@ class ProductController extends Controller
             }
         }
 
-        $data = $request->only(['name', 'description', 'price', 'category_id', 'shop_id']);
+        $shopId = session('active_shop_id');
+        $data = $request->only(['name', 'description', 'price', 'category_id', 'product_type']);
+        if ($shopId) {
+            $data['shop_id'] = $shopId;
+        }
+
+        if ($request->has('product_metadata')) {
+            $data['product_metadata'] = is_string($request->product_metadata) ? json_decode($request->product_metadata, true) : $request->product_metadata;
+        }
 
         if ($request->hasFile('image')) {
             $data['image'] = $request->file('image')->store('products', 'public');
@@ -336,6 +356,8 @@ class ProductController extends Controller
             $variant->update(['stock' => $newStock]);
 
             StockLog::create([
+                'stockable_id' => $variant->id,
+                'stockable_type' => get_class($variant),
                 'product_variant_id' => $variant->id,
                 'user_id' => auth()->id(),
                 'type' => 'add',
@@ -375,6 +397,8 @@ class ProductController extends Controller
         }
 
         StockLog::create([
+            'stockable_id' => $variant->id,
+            'stockable_type' => get_class($variant),
             'product_variant_id' => $variant->id,
             'user_id'   => auth()->id(),
             'type'      => 'add',

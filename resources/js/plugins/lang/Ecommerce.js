@@ -417,5 +417,20 @@ export default {
     confirm_accept_order: { en: 'Accept this order?', km: 'ទទួលយកការបញ្ជាទិញនេះ?' },
     confirm_cancel_order: { en: 'Cancel this order?', km: 'បោះបង់ការបញ្ជាទិញនេះ?' },
     tax_label: { en: 'Tax', km: 'ពន្ធ' },
-    timeline_label: { en: 'Timeline', km: 'កាលវិភាគ' }
+    timeline_label: { en: 'Timeline', km: 'កាលវិភាគ' },
+
+    // Big Ecommerce Upgrades
+    order_remarks: { en: 'Order Remarks', km: 'ចំណាំការបញ្ជាទិញ' },
+    remarks_placeholder: { en: 'e.g., No spicy, leave at front door...', km: 'ឧ. មិនហិល, ទុកនៅមាត់ទ្វារ...' },
+    product_type: { en: 'Product Type', km: 'ប្រភេទផលិតផល' },
+    physical_type: { en: 'Physical', km: 'ទំនិញជាក់ស្តែង' },
+    digital_type: { en: 'Digital', km: 'ទំនិញឌីជីថល' },
+    food_cooking_type: { en: 'Food / Cooking', km: 'អាហារ / ការចម្អិន' },
+    prep_time_minutes: { en: 'Prep Time (Minutes)', km: 'រយៈពេលរៀបចំ (នាទី)' },
+    download_link: { en: 'Download Link', km: 'តំណទាញយក' },
+    digital_delivery_label: { en: 'Digital Delivery', km: 'ការដឹកជញ្ជូនឌីជីថល' },
+    digital_order_msg: { en: 'This order contains only digital items. No physical shipping is required.', km: 'ការបញ្ជាទិញនេះមានតែទំនិញឌីជីថលប៉ុណ្ណោះ។ មិនតម្រូវឱ្យមានការដឹកជញ្ជូនជាក់ស្តែងទេ។' },
+    not_available: { en: 'Not Available', km: 'មិនមាន' },
+    mall_label: { en: 'Mall', km: 'ម៉ល' },
+    is_mall_store: { en: 'Official/Mall Store', km: 'ហាងផ្លូវការ/Mall' },
 };

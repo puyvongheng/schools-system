@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Educational\Structure\{Major, Department, Faculty};
 use Illuminate\Validation\Rule;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\{Auth, Log};
 use Inertia\Inertia;
 
 class MajorController extends Controller
@@ -15,19 +15,19 @@ class MajorController extends Controller
     {
         $departments = Department::get();
         $faculties = Faculty::get();
-      
+
         $query = Major::with(['department.faculty'])->whereHas('department.faculty');
 
         if ($request->filled('faculty_id')) {
-            $query->whereHas('department', function($q) use ($request) {
+            $query->whereHas('department', function ($q) use ($request) {
                 $q->where('faculty_id', $request->faculty_id);
             });
         }
 
         if ($request->filled('search')) {
-            $query->where(function($q) use ($request) {
+            $query->where(function ($q) use ($request) {
                 $q->where('name', 'like', '%' . $request->search . '%')
-                  ->orWhere('code', 'like', '%' . $request->search . '%');
+                    ->orWhere('code', 'like', '%' . $request->search . '%');
             });
         }
 
@@ -38,7 +38,7 @@ class MajorController extends Controller
         // 🔃 Sorting
         if ($request->filled('sort_field') && $request->filled('sort_order')) {
             $allowedSorts = ['name', 'duration_years', 'created_at'];
-            $field = in_array($request->sort_field, $allowedSorts)? $request->sort_field: 'created_at';
+            $field = in_array($request->sort_field, $allowedSorts) ? $request->sort_field : 'created_at';
             $order = $request->sort_order === 'ascend' ? 'asc' : 'desc';
 
             $query->orderBy($field, $order);
@@ -54,65 +54,36 @@ class MajorController extends Controller
             ->take(20)
             ->get()
             ->map(fn($a) => [
-                'id'          => $a->id,
+                'id' => $a->id,
                 'description' => $a->description,
-                'event'       => $a->event,
+                'event' => $a->event,
                 'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
-                'subject_id'  => $a->subject_id,
-                'properties'  => $a->properties,
-                'created_at'  => $a->created_at?->format('d/m/Y H:i'),
+                'subject_id' => $a->subject_id,
+                'properties' => $a->properties,
+                'created_at' => $a->created_at?->format('d/m/Y H:i'),
             ]);
 
         return Inertia::render('Educational/Structure/Major/Index', [
-            'majors'      => $majors,
+            'majors' => $majors,
             'departments' => $departments,
-            'faculties'   => $faculties,
-            'filters'     => $request->only([
+            'faculties' => $faculties,
+            'filters' => $request->only([
                 'faculty_id',
                 'department_id',
                 'search',
                 'sort_field',
                 'sort_order',
             ]),
-            'activities'  => $activities,
+            'activities' => $activities,
         ]);
     }
 
 
-    // public function index_json(Request $request)
-    // {
-    //     try {
-
-    //         $query = Major::with(['department.faculty']);
-    //         if ($request->has('department_id') && $request->department_id) {
-    //             $query->where('department_id', $request->department_id);
-    //         }
-    //         $majors = $query->get();
-    //         return response()->json([
-    //             'success' => true,
-    //             'message' => 'Majors retrieved successfully.',
-    //             'data' => $majors
-    //         ]);
-    //     } catch (\Exception $e) {
-    //         return response()->json([
-    //             'success' => false,
-    //             'message' => 'Failed to load majors: ' . $e->getMessage()
-    //         ], 500);
-    //     }
-    // }
-    // public function create()
-    // {
-    //     $departments = Department::get();
-    //     return Inertia::render('Educational/Structure/Major/Create', [
-    //         'departments' => $departments
-    //     ]);
-    // }
-
     // Store new major
     public function store(Request $request)
     {
-        $request->validate([
-     'name' => [
+        $validated = $request->validate([
+            'name' => [
                 'required',
                 'string',
                 'max:255',
@@ -120,27 +91,31 @@ class MajorController extends Controller
                     return $query->where('department_id', $request->department_id);
                 }),
             ],
-                        'department_id' => 'required|exists:departments,id',
+            'department_id' => 'required|exists:departments,id',
         ]);
-        Major::create($request->all());
-        return redirect()->route('majors.index')->with('success', 'Major created successfully.');
+
+        try {
+            $exists = Major::where('name', $validated['name'])
+                ->where('department_id', $validated['department_id'])
+                ->exists();
+
+            if ($exists) {
+                return redirect()->back()->with('error', 'ជំនាញនេះមានរួចហើយនៅក្នុងដេប៉ាតឺម៉ង់នេះ ⚠️');
+            }
+
+            Major::create($request->all());
+            return redirect()->route('majors.index')->with('success', 'បានបង្កើតជោគជ័យ ✅');
+        } catch (\Exception $e) {
+            Log::error("Failed to store major: " . $e->getMessage(), ['request' => $request->all()]);
+            return redirect()->back()->with('error', 'បរាជ័យក្នុងការបង្កើត ❌');
+        }
     }
 
-    // Show edit form
-    // public function edit(Major $major)
-    // {
-    //     $departments = Department::get();
-    //     return Inertia::render('Educational/Structure/Major/Edit', [
-    //         'major' => $major,
-    //         'departments' => $departments
-    //     ]);
-    // }
 
     // Update major
     public function update(Request $request, Major $major)
     {
-
-        $request->validate([
+        $validated = $request->validate([
             'name' => [
                 'required',
                 'string',
@@ -151,14 +126,34 @@ class MajorController extends Controller
             ],
             'department_id' => 'required|exists:departments,id',
         ]);
-        $major->update($request->all());
-        return redirect()->route('majors.index')->with('success', 'Major updated successfully.');
+
+        try {
+            $exists = Major::where('name', $validated['name'])
+                ->where('department_id', $validated['department_id'])
+                ->where('id', '!=', $major->id)
+                ->exists();
+
+            if ($exists) {
+                return redirect()->back()->with('error', 'ឈ្មោះជំនាញនេះមានរួចហើយនៅក្នុងដេប៉ាតឺម៉ង់នេះ ⚠️');
+            }
+
+            $major->update($request->all());
+            return redirect()->route('majors.index')->with('success', 'បានធ្វើបច្ចុប្បន្នភាពជោគជ័យ ✅');
+        } catch (\Exception $e) {
+            Log::error("Failed to update major: " . $e->getMessage(), ['id' => $major->id, 'request' => $request->all()]);
+            return redirect()->back()->with('error', 'បរាជ័យក្នុងការធ្វើបច្ចុប្បន្នភាព ❌');
+        }
     }
 
     // Delete major
     public function destroy(Major $major)
     {
-        $major->delete();
-        return redirect()->route('majors.index')->with('success', 'Major deleted successfully.');
+        try {
+            $major->delete();
+            return redirect()->route('majors.index')->with('success', 'បានលុបដោយជោគជ័យ ✅');
+        } catch (\Exception $e) {
+            Log::error("Failed to delete major: " . $e->getMessage(), ['id' => $major->id]);
+            return redirect()->back()->with('error', 'បរាជ័យក្នុងការលុប ❌');
+        }
     }
 }

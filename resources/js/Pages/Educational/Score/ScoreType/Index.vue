@@ -1,22 +1,20 @@
 <template>
-    <AuthenticatedLayout :header-title="t('score_types_settings')">
-            <a-card :bordered="false" >
-                <!-- Header Section -->
-                <template #title>
-                        <a-typography-title :level="2">
-                            {{ t('score_types_settings_title') }}
-                        </a-typography-title>
-                    
-                </template>
-
-                    <a-space>
-                        <BtnCreate @click="openCreate"  />
-                        <a-button @click="activityDrawer = true">
-                            <template #icon><HistoryOutlined /></template>
-                            {{ t('activity') }}
-                        </a-button>
-                    </a-space>
-            </a-card>
+    <AuthenticatedLayout>
+        <a-page-header
+            :title="t('score_types_settings_title')"
+            class="responsive-header"
+            style="padding: 0 0 16px 0"
+        >
+            <template #extra>
+                <a-space wrap>
+                    <BtnCreate @click="openCreate" />
+                    <a-button @click="activityDrawer = true">
+                        <template #icon><HistoryOutlined /></template>
+                        {{ t('activity') }}
+                    </a-button>
+                </a-space>
+            </template>
+        </a-page-header>
 
                 <!-- Data Table -->
                 <a-table 
@@ -32,13 +30,8 @@
                     </template>
 
                     <template #bodyCell="{ column, record }">
-                        <!-- School Column -->
-                        <template v-if="column.dataIndex === 'school'">
-                            <a-tag color="blue">{{ record.school?.name ?? t('general') }}</a-tag>
-                        </template>
-
-                        <template v-if="column.dataIndex === 'weight'">
-                            <a-progress :percent="record.weight" size="small" :stroke-color="token.colorPrimary" />
+                        <template v-if="column.dataIndex === 'min_score'">
+                            <a-tag color="warning">{{ record.min_score }}</a-tag>
                         </template>
 
                         <!-- Action Buttons -->
@@ -54,6 +47,20 @@
                                 </a-popconfirm>
                             </a-space>
                         </template>
+                    </template>
+                    <template #summary>
+                        <a-table-summary-row class="bg-gray-50">
+                            <a-table-summary-cell :index="0" :col-span="2" class="text-right">
+                                <span class="font-moul text-[11px]">{{ t('total') }}</span>
+                            </a-table-summary-cell>
+                            <a-table-summary-cell :index="2" align="center">
+                                <a-typography-text strong class="text-blue-600">{{ totalMaxScore }}</a-typography-text>
+                            </a-table-summary-cell>
+                            <a-table-summary-cell :index="3" align="center">
+                                <span class="font-moul text-[11px]">—</span>
+                            </a-table-summary-cell>
+                            <a-table-summary-cell :index="4" />
+                        </a-table-summary-row>
                     </template>
                 </a-table>
 
@@ -72,8 +79,8 @@
                             </a-form-item>
                         </a-col>
                         <a-col :span="12">
-                            <a-form-item :label="t('weight_percent_desc')" required>
-                                <a-input-number v-model:value="form.weight" class="w-full" :min="0" :max="100" />
+                            <a-form-item :label="t('min_score') || 'Min Score'" required>
+                                <a-input-number v-model:value="form.min_score" class="w-full" :min="0" />
                             </a-form-item>
                         </a-col>
                     </a-row>
@@ -169,12 +176,18 @@ onMounted(() => {
 
 // Table columns
 const columns = computed(() => [
+    { title: 'ID', dataIndex: "id", width: 70, align: 'center' },
     { title: t('name'), dataIndex: "name" },
     { title: t('max_score'), dataIndex: "max_score", align: 'center' },
-    { title: t('weight_percent'), dataIndex: "weight",align: 'center' },
-    { title: t('school'), dataIndex: "school", align: 'center' },
+    { title: t('min_score') || 'Min Score', dataIndex: "min_score", align: 'center' },
     { title: t('action'), dataIndex: "actions", align: 'center' },
 ]);
+
+// Computed Totals
+const totalMaxScore = computed(() => {
+    return props.score_types.reduce((sum, item) => sum + Number(item.max_score || 0), 0)
+})
+
 
 // Modal states
 const modalOpen = ref(false);
@@ -186,7 +199,7 @@ const editingId = ref(null);
 const form = useForm({
     name: "",
     max_score: 100,
-    weight: 0,
+    min_score: 50,
     school_id: null,
 });
 
@@ -202,7 +215,7 @@ function openEdit(record) {
     editingId.value = record.id;
     form.name = record.name;
     form.max_score = record.max_score;
-    form.weight = record.weight;
+    form.min_score = record.min_score;
     form.school_id = record.school_id;
     modalOpen.value = true;
 }
@@ -257,5 +270,19 @@ const eventTagClass = (event) => {
 .activity-tag-updated  { background: #e6f4ff; color: #1677ff; border-color: #91caff; }
 .activity-tag-deleted  { background: #fff2f0; color: #ff4d4f; border-color: #ffccc7; }
 .activity-tag-default  { background: #f5f5f5; color: #595959; border-color: #d9d9d9; }
+
+@media (max-width: 576px) {
+  .responsive-header :deep(.ant-page-header-heading) {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra) {
+    margin-top: 16px;
+    width: 100%;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra .ant-space) {
+    width: 100%;
+  }
+}
 </style>
 

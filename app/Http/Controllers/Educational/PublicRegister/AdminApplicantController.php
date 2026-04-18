@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Educational\PublicRegister;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
-use App\Models\Educational\Curriculum;
+use App\Models\Educational\Curriculum\Curriculum;
 use App\Models\Educational\Structure\{Major, DegreeLevel};
 use App\Models\Educational\Calendar\AcademicYear;
 use App\Models\Educational\Student\{
@@ -131,8 +131,8 @@ class AdminApplicantController extends Controller
                 if ($request->status === 'verified' && $applicant->status !== ' ') {
 
                     // Decrement available seats
-                    if ($applicant->major_pricing_id) {
-                        $curriculum = Curriculum::lockForUpdate()->find($applicant->major_pricing_id);
+                    if ($applicant->curriculum_id) {
+                        $curriculum = Curriculum::lockForUpdate()->find($applicant->curriculum_id);
 
                         if ($curriculum) {
                             if ($curriculum->max_students <= 0) {
@@ -207,8 +207,8 @@ class AdminApplicantController extends Controller
                         $applicant->user->assignRole('Student');
                     }
 
-                    if ($applicant->major_pricing_id) {
-                        $curriculum = Curriculum::find($applicant->major_pricing_id);
+                    if ($applicant->curriculum_id) {
+                        $curriculum = Curriculum::find($applicant->curriculum_id);
                         $mdl = $applicant->majorDegreeLevel;
 
                         // 🔍 Find correct fee from tuition_fees table
@@ -246,7 +246,7 @@ class AdminApplicantController extends Controller
                         $studentEnrollment = StudentEnrollment::updateOrCreate(
                             [
                                 'student_id'       => $student->id,
-                                'curriculum_id'    => $applicant->major_pricing_id,
+                                'curriculum_id'    => $applicant->curriculum_id,
                             ],
                             [
                                 'student_registration_id' => $registration->id,

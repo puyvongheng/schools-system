@@ -1,7 +1,7 @@
 <template>
     <AuthenticatedLayout header-title="Structure Visualizer">
         <div class="visualizer-container">
-            <a-page-header style="padding: 0 0 24px 0;">
+            <a-page-header class="responsive-header" style="padding: 0 0 24px 0;">
                 <template #title>
                     <span class="gradient-text">Academic Structure Visualizer</span>
                 </template>
@@ -12,13 +12,54 @@
                     <a-space>
                         <a-button type="primary" @click="expandAll">Expand All</a-button>
                         <a-button @click="collapseAll">Collapse All</a-button>
+                        <a-divider type="vertical" />
+                        <a-button-group>
+                            <a-button @click="zoomOut"><MinusOutlined /></a-button>
+                            <a-button @click="resetZoom">Reset</a-button>
+                            <a-button @click="zoomIn"><PlusOutlined /></a-button>
+                        </a-button-group>
                     </a-space>
                 </template>
             </a-page-header>
 
-            <div class="diagram-scroller" ref="diagramRef">
-                <div class="structure-tree">
+
+            <a-card size="small" class="mb-4">
+                <a-row :gutter="16">
+                    <a-col :span="6">
+                        <a-select
+                            v-model:value="filters.academic_year_id"
+                            placeholder="Select Academic Year"
+                            class="w-full"
+                            allow-clear
+                            @change="handleYearChange"
+                        >
+                            <a-select-option v-for="year in dropdowns.academicYears" :key="year.id" :value="year.id">
+                                {{ year.name }}
+                            </a-select-option>
+                        </a-select>
+                    </a-col>
+                    <a-col :span="6">
+                        <a-select
+                            v-model:value="filters.semester_id"
+                            placeholder="Select Semester"
+                            class="w-full"
+                            allow-clear
+                            :disabled="!filters.academic_year_id"
+                            @change="reload"
+                        >
+                            <a-select-option v-for="sem in dropdowns.semesters" :key="sem.id" :value="sem.id">
+                                {{ sem.name }}
+                            </a-select-option>
+                        </a-select>
+                    </a-col>
+                </a-row>
+            </a-card>
+
+            <div class="diagram-viewport" ref="diagramViewport">
+
+                <div class="structure-tree" ref="diagramTree">
                     <!-- Global Start Node -->
+
                     <div class="node-root">
                         <div class="node-card university-card">
                             <div class="node-icon"><BankOutlined /></div>
@@ -73,11 +114,12 @@
                                                         <div class="detail-section">
                                                             <strong>Degree Levels:</strong>
                                                             <div class="tag-group">
-                                                                <a-tag v-if="major.major_degree_level || major.majorDegreeLevel" color="blue">
-                                                                    {{ (major.major_degree_level || major.majorDegreeLevel)?.degree_level?.name || (major.major_degree_level || major.majorDegreeLevel)?.degreeLevel?.name }}
+                                                                <a-tag v-for="mdl in (major.majorDegreeLevels || [])" :key="mdl.id" color="blue">
+                                                                    {{ mdl.degreeLevel?.name }}
                                                                 </a-tag>
-                                                                <span v-else class="empty-text">None</span>
+                                                                <span v-if="!major.majorDegreeLevels?.length" class="empty-text">None</span>
                                                             </div>
+
                                                         </div>
                                                         <div class="detail-section">
                                                             <strong>Subjects:</strong>
@@ -110,22 +152,50 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
+import { router } from '@inertiajs/vue3'
+
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import { 
     BankOutlined, 
     DownOutlined, 
     RightOutlined, 
     ExperimentOutlined,
-    GlobalOutlined
+    GlobalOutlined,
+    PlusOutlined,
+    MinusOutlined,
+    FullscreenOutlined
 } from '@ant-design/icons-vue'
+
 import Panzoom from '@panzoom/panzoom'
 
 const props = defineProps({
-    faculties: Array
+    faculties: Array,
+    dropdowns: Object,
+    filters: Object
 })
 
+const filters = reactive({
+    academic_year_id: props.filters.academic_year_id ? Number(props.filters.academic_year_id) : null,
+    semester_id: props.filters.semester_id ? Number(props.filters.semester_id) : null
+})
+
+const reload = () => {
+    router.get(route('structure-diagram.index'), filters, {
+        preserveState: true,
+        preserveScroll: true
+    })
+}
+
+const handleYearChange = () => {
+    filters.semester_id = null
+    reload()
+}
+
+
 const collapsedNodes = reactive(new Set())
-const diagramRef = ref(null)
+const diagramViewport = ref(null)
+const diagramTree = ref(null)
+let panzoomInstance = null
 
 const isCollapsed = (id, type) => collapsedNodes.has(`${type}_${id}`)
 
@@ -151,17 +221,29 @@ const collapseAll = () => {
     })
 }
 
+const zoomIn = () => panzoomInstance?.zoomIn()
+const zoomOut = () => panzoomInstance?.zoomOut()
+const resetZoom = () => panzoomInstance?.reset()
+
 onMounted(() => {
-    if (diagramRef.value) {
-        // We initialize panzoom on the inner tree if we want zoom functionality
-        // But for a hierarchy, a clean scrollable view is often better on web
-        // Panzoom(diagramRef.value, {
-        //     maxScale: 2,
-        //     minScale: 0.5,
-        //     contain: 'outside'
-        // })
+    if (diagramTree.value) {
+        panzoomInstance = Panzoom(diagramTree.value, {
+            maxScale: 3,
+            minScale: 0.1,
+            canvas: true,
+            contain: 'outside'
+        })
+        
+        // Enabling mouse wheel zoom
+        diagramViewport.value.addEventListener('wheel', (event) => {
+            if (!event.ctrlKey) return 
+            event.preventDefault()
+            panzoomInstance.zoomWithWheel(event)
+        }, { passive: false })
+
     }
 })
+
 </script>
 
 <style scoped>
@@ -178,20 +260,31 @@ onMounted(() => {
     font-weight: 800;
 }
 
-.diagram-scroller {
-    overflow-x: auto;
-    padding: 20px;
-    background: white;
+.diagram-viewport {
+    height: 75vh;
+    width: 100%;
+    overflow: hidden;
+    background: #ffffff;
+    background-image: radial-gradient(#d1d1d1 1px, transparent 1px);
+    background-size: 40px 40px;
     border-radius: 12px;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+    box-shadow: inset 0 2px 10px rgba(0,0,0,0.05);
+    position: relative;
+    cursor: grab;
+    border: 1px solid #e8e8e8;
+}
+
+.diagram-viewport:active {
+    cursor: grabbing;
 }
 
 .structure-tree {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    min-width: fit-content;
+    display: inline-block;
+    padding: 100px;
+    min-width: 100%;
+    transform-origin: 0 0;
 }
+
 
 /* Node Styles */
 .node-card {
@@ -349,5 +442,19 @@ onMounted(() => {
     .faculties-container { flex-direction: column; align-items: flex-start; }
     .node-connector.vertical { left: 0; width: 2px; height: 100%; top: -40px; }
     .faculty-branch { padding-left: 40px; align-items: flex-start; }
+}
+
+@media (max-width: 576px) {
+  .responsive-header :deep(.ant-page-header-heading) {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra) {
+    margin-top: 16px;
+    width: 100%;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra .ant-space) {
+    width: 100%;
+  }
 }
 </style>

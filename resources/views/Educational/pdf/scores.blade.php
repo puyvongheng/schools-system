@@ -115,14 +115,16 @@
                 <th width="30">ល.រ</th>
                 <th width="80">អត្តលេខ</th>
                 <th width="180">គោត្តនាម និងនាម</th>
-                <th width="50">ភេទ</th>
+                <th width="30">ភេទ</th>
+                <th width="80">ថ្ងៃខែឆ្នាំកំណើត</th>
                 @foreach($scoreTypes as $type)
                     <th>
                         {{ $type->name }}<br>
-                        <small>({{ $type->weight }}%)</small>
+                        <small>({{ (int)$type->max_score }})</small>
                     </th>
                 @endforeach
-                <th width="70" class="total-cell">សរុប (100%)</th>
+                <th width="70" class="total-cell">សរុប</th>
+                <th width="40">និទ្ទេស</th>
                 <th width="60">ចំណាត់ថ្នាក់</th>
             </tr>
         </thead>
@@ -133,12 +135,14 @@
                     <td style="font-family: 'battambang'; font-size: 10px;">{{ $s['code'] }}</td>
                     <td class="text-left" style="padding-left: 10px;">{{ $s['name'] }}</td>
                     <td>{{ $s['gender'] }}</td>
-
+                    <td>{{ $s['dob'] ? date('d/m/Y', strtotime($s['dob'])) : '—' }}</td>
+                    
                     @foreach($scoreTypes as $type)
                         <td style="font-weight: bold;">{{ $s['type_' . $type->id] ?? '0' }}</td>
                     @endforeach
 
                     <td class="total-cell">{{ $s['total'] }}</td>
+                    <td style="font-weight: bold;">{{ $s['grade'] }}</td>
                     <td style="font-weight: bold;">{{ $s['rank'] }}</td>
                 </tr>
             @endforeach

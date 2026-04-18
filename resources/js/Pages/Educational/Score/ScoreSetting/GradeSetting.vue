@@ -127,35 +127,30 @@ const eventTagClass = (event) => {
 </script>
 
 <template>
-    <AuthenticatedLayout :header-title="t('grade_settings')">
-        <a-card :bordered="false" class="glass-card">
-            <template #title>
-                <div class="flex flex-col lg:flex-row justify-between lg:items-center gap-4 w-full">
-                    <div>
-                        <div class="flex items-center gap-2">
-                            <TrophyOutlined class="text-amber-500 text-xl" />
-                            <a-typography-title :level="3" class="m-0 font-moul" style="font-size: 1.25rem;">{{ t('grade_settings') }}</a-typography-title>
-                        </div>
-                        <div class="text-xs text-gray-400 mt-1 whitespace-normal leading-tight">{{ t('grade_settings_subtitle') }}</div>
-                    </div>
-                    <div class="flex flex-col sm:flex-row flex-wrap gap-3 items-stretch sm:items-center w-full lg:w-auto mt-2 lg:mt-0">
-                        <a-select v-model:value="selectedYear" class="w-full sm:w-auto min-w-[150px]" :placeholder="t('select_year')">
-                            <a-select-option v-for="y in academicYears" :key="y.id" :value="y.id">
-                                {{ y.name }}
-                            </a-select-option>
-                        </a-select>
-                        <a-button :loading="seeding" @click="seedDefaults" type="primary" shape="round" class="w-full sm:w-auto transition-transform hover:-translate-y-0.5 text-white" style="background:linear-gradient(135deg,#f59e0b,#d97706);border:none;box-shadow:0 4px 6px -1px rgba(245,158,11,.3);">
-                            <ThunderboltOutlined /> {{ t('auto_seed_grades') }}
-                        </a-button>
-                        <BtnCreate @click="openCreateGrade" class="w-full sm:w-auto" />
-                        <a-button @click="activityDrawer = true">
-                            <template #icon><HistoryOutlined /></template>
-                            {{ t('activity') }}
-                        </a-button>
-                    </div>
+    <AuthenticatedLayout>
+        <a-page-header
+            :title="t('grade_settings')"
+            class="responsive-header"
+            style="padding: 0 0 16px 0"
+        >
+            <template #extra>
+                <div class="flex flex-col sm:flex-row flex-wrap gap-3 items-stretch sm:items-center w-full lg:w-auto">
+                    <a-select v-model:value="selectedYear" class="w-full sm:w-auto min-w-[150px]" :placeholder="t('select_year')">
+                        <a-select-option v-for="y in academicYears" :key="y.id" :value="y.id">
+                            {{ y.name }}
+                        </a-select-option>
+                    </a-select>
+                    <a-button :loading="seeding" @click="seedDefaults" type="primary" shape="round" class="w-full sm:w-auto transition-transform hover:-translate-y-0.5 text-white" style="background:linear-gradient(135deg,#f59e0b,#d97706);border:none;box-shadow:0 4px 6px -1px rgba(245,158,11,.3);">
+                        <ThunderboltOutlined /> {{ t('auto_seed_grades') }}
+                    </a-button>
+                    <BtnCreate @click="openCreateGrade" class="w-full sm:w-auto" />
+                    <a-button @click="activityDrawer = true">
+                        <template #icon><HistoryOutlined /></template>
+                        {{ t('activity') }}
+                    </a-button>
                 </div>
             </template>
-                    </a-card>
+        </a-page-header>
 
             <!-- Grade Visual Cards -->
             <div class="grade-cards mb-4" v-if="filteredGrades.length">
@@ -320,6 +315,19 @@ const eventTagClass = (event) => {
 </template>
 
 <style scoped>
+@media (max-width: 576px) {
+  .responsive-header :deep(.ant-page-header-heading) {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra) {
+    margin-top: 16px;
+    width: 100%;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra .ant-space) {
+    width: 100%;
+  }
+}
 .glass-card {
     backdrop-filter: blur(20px);
     border-radius: 20px;

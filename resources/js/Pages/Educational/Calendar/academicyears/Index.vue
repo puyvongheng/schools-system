@@ -5,6 +5,20 @@
 .activity-tag-deleted  { background: #fff2f0; color: #ff4d4f; border-color: #ffccc7; }
 .activity-tag-restored { background: #fff7e6; color: #fa8c16; border-color: #ffd591; }
 .activity-tag-default  { background: #f5f5f5; color: #595959; border-color: #d9d9d9; }
+
+@media (max-width: 576px) {
+  .responsive-header :deep(.ant-page-header-heading) {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra) {
+    margin-top: 16px;
+    width: 100%;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra .ant-space) {
+    width: 100%;
+  }
+}
 </style>
 
 <template>
@@ -13,35 +27,34 @@
         <Head :title="t('academic_years')" />
 
         <!-- ── TOOLBAR ── -->
-        <a-row :gutter="[16, 16]" align="middle" class="mb-4">
+        <a-page-header
+            :title="t('academic_years')"
+            class="responsive-header"
+            style="padding: 0 0 16px 0"
+        >
+            <template #extra>
+                <a-space wrap>
+                    <BtnCreate @click="openModal()" />
 
-            <!-- External search removed as requested -->
+                    <a-upload
+                        name="file"
+                        :show-upload-list="false"
+                        :customRequest="handleImport"
+                        accept=".csv"
+                    >
+                        <a-button type="dashed">
+                            <template #icon><UploadOutlined /></template>
+                            {{ t('import_csv') }}
+                        </a-button>
+                    </a-upload>
 
-            <a-col :xs="24" :sm="12" :md="10">
-                <BtnCreate @click="openModal()" />
+                    <a-switch
+                        v-model:checked="trashedFilter"
+                        :checked-children="t('trash')"
+                        :un-checked-children="t('no_trash')"
+                        @change="handleTrashToggle"
+                    />
 
-                <a-upload
-                    name="file"
-                    :show-upload-list="false"
-                    :customRequest="handleImport"
-                    accept=".csv"
-                >
-                    <a-button type="dashed">
-                        <template #icon><UploadOutlined /></template>
-                        {{ t('import_csv') }}
-                    </a-button>
-                </a-upload>
-
-                <a-switch
-                    v-model:checked="trashedFilter"
-                    :checked-children="t('trash')"
-                    :un-checked-children="t('no_trash')"
-                    @change="handleTrashToggle"
-                />
-            </a-col>
-
-            <a-col :xs="24" :md="8">
-                <a-space>
                     <PdfExporter :pdfUrl="exportPdfUrl">
                         <template #button-label><span>PDF</span></template>
                     </PdfExporter>
@@ -54,7 +67,6 @@
                         <template #button-label><span>CSV</span></template>
                     </PdfExporter>
 
-                    <!-- Activity Log button -->
                     <a-tooltip :title="t('activity_log')">
                         <a-button type="default" @click="activityDrawer = true">
                             <template #icon><HistoryOutlined /></template>
@@ -62,9 +74,8 @@
                         </a-button>
                     </a-tooltip>
                 </a-space>
-            </a-col>
-
-        </a-row>
+            </template>
+        </a-page-header>
 
         <!-- ── TABLE ── -->
         <a-table

@@ -1,6 +1,8 @@
 <template>
     <AuthenticatedLayout :header-title="t('student_transcript')">
 
+
+
                 <a-card :bordered="true" style="margin-bottom: 24px; border-radius: 8px;">
                     <a-page-header class="responsive-page-header" :title="t('academic_operation_summary')">
 
@@ -66,7 +68,7 @@
                                             <template #title>
                                                 <a-space wrap align="center">
                                                     <a-tag color="cyan" style="margin-bottom: 4px;">{{ yearGroup.year }}</a-tag>
-                                                    <span style="white-space: normal; line-height: 1.2; display: inline-block; margin-bottom: 4px;">{{ semester.semester_name }}</span>
+                                                   {{ semester.semester_name }}
                                                 </a-space>
                                             </template>
 

@@ -1,20 +1,36 @@
 <template>
-    <AuthenticatedLayout header-title="គ្រប់គ្រងការស្នើសុំអាហារូបករណ៍ (Claims & Verification)">
-        <div class="p-4 bg-white rounded-lg shadow-sm">
-            <div class="mb-4 flex flex-wrap gap-4 items-end">
-                <div class="w-64">
-                    <label class="block mb-1 text-sm">ចម្រាញ់តាមស្ថានភាព</label>
-                    <a-select v-model:value="filterStatus" placeholder="ជ្រើសរើស status" style="width: 100%" allow-clear @change="handleFilter">
-                        <a-select-option value="pending">Pending</a-select-option>
-                        <a-select-option value="active">Active</a-select-option>
-                        <a-select-option value="revoked">Revoked</a-select-option>
-                    </a-select>
-                </div>
-                <a-button type="primary" @click="showAddModal = true">
-                    <template #icon><PlusOutlined /></template>
-                    ចុះឈ្មោះអាហារូបករណ៍ឱ្យនិស្សិត
-                </a-button>
+    <AuthenticatedLayout :header-title="t('claims_verification')">
+        <a-page-header
+            class="responsive-header"
+            style="padding: 0 0 24px 0;"
+        >
+            <template #title>
+                គ្រប់គ្រងការស្នើសុំអាហារូបករណ៍
+            </template>
+            <template #subTitle>
+                Claims & Verification
+            </template>
+            <template #extra>
+                <a-space wrap>
+                    <a-button type="primary" @click="showAddModal = true">
+                        <template #icon><PlusOutlined /></template>
+                        ចុះឈ្មោះអាហារូបករណ៍ឱ្យនិស្សិត
+                    </a-button>
+                </a-space>
+            </template>
+        </a-page-header>
+
+        <!-- 🔍 Filter Section -->
+        <div class="mb-4 flex flex-wrap gap-4 items-end">
+            <div class="w-64">
+                <label class="block mb-1 text-sm">ចម្រាញ់តាមស្ថានភាព</label>
+                <a-select v-model:value="filterStatus" placeholder="ជ្រើសរើស status" style="width: 100%" allow-clear @change="handleFilter">
+                    <a-select-option value="pending">Pending</a-select-option>
+                    <a-select-option value="active">Active</a-select-option>
+                    <a-select-option value="revoked">Revoked</a-select-option>
+                </a-select>
             </div>
+        </div>
 
             <a-table :data-source="claims.data" row-key="id" bordered :pagination="false">
                 <a-table-column title="និស្សិត" key="student">
@@ -57,7 +73,6 @@
             <div class="mt-4 flex justify-end">
                 <a-pagination v-model:current="claims.current_page" :total="claims.total" :page-size="claims.per_page" @change="handlePageChange" />
             </div>
-        </div>
 
         <!-- 🧾 Verify Modal -->
         <a-modal v-model:open="showVerifyModal" title="Verify Scholarship Claim" @ok="submitVerify">
@@ -173,3 +188,19 @@ const filterOption = (input, option) => {
     return option.children[0].toLowerCase().indexOf(input.toLowerCase()) >= 0;
 };
 </script>
+
+<style scoped>
+@media (max-width: 576px) {
+  .responsive-header :deep(.ant-page-header-heading) {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra) {
+    margin-top: 16px;
+    width: 100%;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra .ant-space) {
+    width: 100%;
+  }
+}
+</style>

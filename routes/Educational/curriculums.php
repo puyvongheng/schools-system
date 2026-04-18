@@ -13,12 +13,13 @@ Route::prefix('educational')->name('educational.')->middleware(['auth'])->group(
     Route::get('/curriculums/excel', [CurriculumController::class, 'excel'])->name('curriculums.excel');
     Route::get('/curriculums/zip', [CurriculumController::class, 'zip'])->name('curriculums.zip');
     Route::resource('curriculums', CurriculumController::class);
-    Route::post('curriculums/{curriculum}/add-subject',    [CurriculumController::class, 'addSubject'])->name('curriculums.add-subject');
+    Route::post('curriculums/{curriculum}/add-subject', [CurriculumController::class, 'addSubject'])->name('curriculums.add-subject');
+    Route::put('curriculums/{curriculum}/update-subject/{subjectId}', [CurriculumController::class, 'updateSubject'])->name('curriculums.update-subject');
     Route::delete('curriculums/{curriculum}/remove-subject/{subjectId}', [CurriculumController::class, 'removeSubject'])->name('curriculums.remove-subject');
     // Clone / Duplicate a curriculum (with all its subjects)
-    Route::post('curriculums/{curriculum}/clone',          [CurriculumController::class, 'clone'])->name('curriculums.clone');
+    Route::post('curriculums/{curriculum}/clone', [CurriculumController::class, 'clone'])->name('curriculums.clone');
     // Bulk Insert: create multiple curriculum blocks in a single form submission
-    Route::post('curriculums/bulk',                        [CurriculumController::class, 'bulkStore'])->name('curriculums.bulk');
+    Route::post('curriculums/bulk', [CurriculumController::class, 'bulkStore'])->name('curriculums.bulk');
 
     // Curriculum Leaders
     Route::post('curriculums/{curriculum}/leaders', [\App\Http\Controllers\Educational\Structure\CurriculumLeaderController::class, 'store'])->name('curriculums.leaders.store');

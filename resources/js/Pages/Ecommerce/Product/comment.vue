@@ -41,21 +41,20 @@
             </div>
         </a-card>
 
-        <!-- ✍️ 2. WRITE REVIEW FORM -->
-        <a-card class="write-review-card" :bordered="false">
+        <!-- ✍️ 2. WRITE REVIEW FORM (Only if eligible) -->
+        <a-card v-if="eligibility.can_review" class="write-review-card" :bordered="false">
             <div class="form-layout">
                 <a-avatar :src="userAvatar" size="large" />
                 <div class="form-content">
                     <div class="rating-input">
                         <span>Your Rating:</span>
-                        <a-rate v-model:value="newComment.rating" allow-half />
+                        <a-rate v-model:value="newComment.rating" />
                     </div>
 
-                    <a-mentions 
+                    <a-textarea 
                         v-model:value="newComment.text" 
                         rows="3" 
-                        :options="mentionOptions"
-                        placeholder="Share your experience with this product... (Type @ to mention)" 
+                        placeholder="Share your experience with this product..." 
                         class="review-textarea"
                     />
 
@@ -75,12 +74,25 @@
                     </div>
 
                     <div class="form-actions">
-                        <a-button type="primary" @click="submitComment" :disabled="!newComment.rating">
+                        <a-button type="primary" @click="submitComment" :disabled="!newComment.rating" :loading="submitting">
                             Submit Review
                         </a-button>
                     </div>
                 </div>
             </div>
+        </a-card>
+
+        <!-- 🚫 NOT ELIGIBLE BOX -->
+        <a-card v-else class="not-eligible-card" :bordered="false">
+            <a-result
+                status="info"
+                :title="eligibility.kh_reason || 'ទាល់តែបានទិញពីមុនទើបអាច Rating បាន'"
+                sub-title="Only customers who have purchased this product can leave a review."
+            >
+                <template #icon>
+                    <lock-outlined style="color: #faad14" />
+                </template>
+            </a-result>
         </a-card>
 
         <!-- 💬 3. COMMENT LIST -->
@@ -194,7 +206,7 @@
 import { ref, computed, onMounted } from "vue";
 import { 
     LikeOutlined, LikeFilled, CameraOutlined, 
-    CheckCircleFilled, MoreOutlined 
+    CheckCircleFilled, MoreOutlined, LockOutlined 
 } from "@ant-design/icons-vue";
 import { message } from "ant-design-vue";
 import axios from "axios";
@@ -218,32 +230,39 @@ const mentionOptions = ref([
 // -------------------------
 const currentFilter = ref('all');
 const comments = ref([]);
+const eligibility = ref({ can_review: false, reason: '', kh_reason: '' });
+const submitting = ref(false);
 
 onMounted(() => {
     fetchReviews();
+    checkEligibility();
 });
+
+const checkEligibility = async () => {
+    try {
+        const res = await axios.get(`/products/${props.productId}/review-eligibility`);
+        eligibility.value = res.data;
+    } catch (e) {
+        eligibility.value = { can_review: false, reason: 'unauthorized' };
+    }
+};
 
 const fetchReviews = async () => {
     try {
-        const res = await axios.get(`/reviews/${props.productId}`);
-        comments.value = res.data.map(r => ({
+        const res = await axios.get(`/products/${props.productId}/reviews`);
+        const raw = res.data.data || [];
+        comments.value = raw.map(r => ({
             id: r.id,
             user: r.user?.name || "Anonymous",
-            avatar: `https://ui-avatars.com/api/?name=${r.user?.name}&background=random`,
+            avatar: r.user?.profile_photo_url || `https://ui-avatars.com/api/?name=${r.user?.name}&background=random`,
             rating: r.rating,
-            verified: true,
+            verified: r.is_verified_purchase,
             text: r.comment,
-            time: r.created_at, 
-            images: r.images.map(img => `/storage/${img.image_path}`),
-            likes: r.likes.length,
-            action: r.likes.some(l => l.user_id === props.currentUserId) ? 'liked' : null,
-            replies: r.replies.map(reply => ({
-                id: reply.id,
-                user: reply.user?.name || "Anonymous",
-                text: reply.reply,
-                time: reply.created_at,
-                isSeller: reply.is_seller
-            }))
+            time: new Date(r.created_at).toLocaleDateString(), 
+            images: r.images ? JSON.parse(r.images) : [],
+            likes: 0,
+            action: null,
+            replies: []
         }));
     } catch (error) {
         console.error(error);
@@ -282,29 +301,33 @@ const formatMentions = (text) => {
 const newComment = ref({ text: "", rating: 5, images: [] });
 const submitComment = async () => {
     if (!newComment.value.rating) return message.warning("Please select a rating");
-    if (!newComment.value.text) return message.warning("Please write a comment");
-
+    
+    submitting.value = true;
     const formData = new FormData();
     formData.append("product_id", props.productId);
     formData.append("rating", newComment.value.rating);
-    formData.append("comment", newComment.value.text);
+    formData.append("comment", newComment.value.text || '');
 
-    newComment.value.images.forEach((file) => {
-        formData.append("images[]", file.originFileObj);
-    });
-
+    // Note: Image upload logic needs backend integration with file storage
+    // For now, we'll just handle the text/rating
+    
     try {
-        const res = await axios.post("/reviews", formData, {
-            headers: { "Content-Type": "multipart/form-data" }
+        const res = await axios.post("/products/reviews", {
+            product_id: props.productId,
+            rating: newComment.value.rating,
+            comment: newComment.value.text
         });
         
         message.success("Review posted!");
         fetchReviews(); // Refresh list
+        checkEligibility(); // Refresh eligibility (now it should be false because already reviewed)
         
         // Reset
         newComment.value = { text: "", rating: 5, images: [] };
     } catch (error) {
-        message.error("Failed to post review. Please login.");
+        message.error(error.response?.data?.message || "Failed to post review.");
+    } finally {
+        submitting.value = false;
     }
 };
 
@@ -376,6 +399,13 @@ const deleteComment = (id) => {
     margin: 0 auto;
     font-family: 'Inter', sans-serif;
     color: #333;
+}
+
+.not-eligible-card {
+    border-radius: 12px;
+    margin-bottom: 24px;
+    background: v-bind('isDarkMode ? "rgba(30,41,59,0.3)" : "#fafafa"') !important;
+    border: 1px dashed #ddd !important;
 }
 
 /* 📊 Summary Card */

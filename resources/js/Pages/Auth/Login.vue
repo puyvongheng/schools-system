@@ -43,6 +43,7 @@ const handleAutoLogin = async () => {
     }
 }
 
+
 onMounted(() => {
     if (document.getElementById('telegram-web-app-js') === null) {
         const script = document.createElement('script')
@@ -85,6 +86,7 @@ const submit = () => {
         <!-- Top Actions (Theme Switcher) -->
         <div class="top-actions">
             <Theme />
+
         </div>
 
         <div class="login-container">

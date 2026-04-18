@@ -19,6 +19,8 @@ export const filterForm = reactive({
     year_level: null,
     shift_id: null,
     generation_id: null,
+    show_subjects: false,
+    show_tuition_fees: false,
 })
 
 export function initFilters(filters, selectedMajorId, academicYears) {
@@ -28,6 +30,8 @@ export function initFilters(filters, selectedMajorId, academicYears) {
     filterForm.year_level = filters?.year_level ? parseInt(filters.year_level) : null
     filterForm.shift_id = filters?.shift_id ? parseInt(filters.shift_id) : null
     filterForm.generation_id = filters?.generation_id ? parseInt(filters.generation_id) : null
+    filterForm.show_subjects = filters?.show_subjects === 'true' || filters?.show_subjects === true
+    filterForm.show_tuition_fees = filters?.show_tuition_fees === 'true' || filters?.show_tuition_fees === true
 }
 
 export function applyFilters() {
@@ -48,6 +52,8 @@ export function resetFilters() {
     filterForm.semester_id = null
     filterForm.shift_id = null
     filterForm.generation_id = null
+    filterForm.show_subjects = false
+    filterForm.show_tuition_fees = false
     applyFilters()
 }
 
@@ -201,12 +207,28 @@ export const getSelected = (id) => addSubjectModal.selected.find(s => s.id === i
 export function toggleSubject(sub) {
     const idx = addSubjectModal.selected.findIndex(s => s.id === sub.id)
     if (idx >= 0) addSubjectModal.selected.splice(idx, 1)
-    else addSubjectModal.selected.push({ id: sub.id, name: sub.name, code: sub.code, credit: sub.credit, is_required: true })
+    else addSubjectModal.selected.push({
+        id: sub.id,
+        name: sub.name,
+        code: sub.code,
+        credit: sub.credit || 0,
+        hours: sub.hours || 0,
+        sessions: sub.sessions || 0,
+        teacher_id: null,
+        is_required: true
+    })
 }
 
 export function toggleRequired(id) {
     const sel = getSelected(id)
     if (sel) sel.is_required = !sel.is_required
+}
+
+export function updateSubjectPivot(curId, subId, data) {
+    router.put(route('educational.curriculums.update-subject', [curId, subId]), data, {
+        onSuccess: () => message.success('Updated successfully'),
+        onError: () => message.error('Failed to update'),
+    })
 }
 
 export function isGroupAllSelected(group) {

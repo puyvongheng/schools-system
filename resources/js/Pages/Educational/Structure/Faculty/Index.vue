@@ -4,6 +4,20 @@
 .activity-tag-deleted  { background: #fff2f0; color: #ff4d4f; border-color: #ffccc7; }
 .activity-tag-restored { background: #fff7e6; color: #fa8c16; border-color: #ffd591; }
 .activity-tag-default  { background: #f5f5f5; color: #595959; border-color: #d9d9d9; }
+
+@media (max-width: 576px) {
+  .responsive-header :deep(.ant-page-header-heading) {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra) {
+    margin-top: 16px;
+    width: 100%;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra .ant-space) {
+    width: 100%;
+  }
+}
 </style>
 
 <template>
@@ -15,10 +29,11 @@
 <a-page-header
     :title="t('faculties')"
     :sub-title="t('faculties')"
+    class="responsive-header"
     style="padding: 0 0 24px 0;"
 >
     <template #extra>
-        <a-space>
+        <a-space wrap>
             <BtnCreate @click="openModal" />
             
             <!-- Activity Log button -->

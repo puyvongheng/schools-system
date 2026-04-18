@@ -37,8 +37,19 @@ class ShopController extends Controller
 
     public function showBySlug($slug)
     {
+        // Try finding by slug first
         $shop = Shop::where('slug', $slug)
-            ->firstOrFail();
+            ->withCount('followers')
+            ->first();
+
+        // Fallback: If not found and slug is numeric, try finding by ID
+        if (!$shop && is_numeric($slug)) {
+            $shop = Shop::withCount('followers')->find($slug);
+        }
+
+        if (!$shop) {
+            abort(404, 'Shop not found');
+        }
 
         $products = Product::with('category')
             ->where('shop_id', $shop->id)
@@ -47,6 +58,31 @@ class ShopController extends Controller
         return Inertia::render('Ecommerce/Shops/ViewShop', [
             'shop' => $shop,
             'products' => $products,
+            'is_followed' => $shop->isFollowedBy(auth()->user()),
+        ]);
+    }
+
+    public function toggleFollow(Request $request, $id)
+    {
+        if (!auth()->check()) {
+            return response()->json(['error' => 'Login required'], 401);
+        }
+
+        $shop = Shop::findOrFail($id);
+        $user = auth()->user();
+
+        if ($shop->followers()->where('user_id', $user->id)->exists()) {
+            $shop->followers()->detach($user->id);
+            $followed = false;
+        } else {
+            $shop->followers()->attach($user->id);
+            $followed = true;
+        }
+
+        return response()->json([
+            'success' => true,
+            'is_followed' => $followed,
+            'follower_count' => $shop->followers()->count()
         ]);
     }
 
@@ -58,19 +94,24 @@ class ShopController extends Controller
     {
         $user = Auth::user();
 
-        // យក shop ដែល user ជាម្ចាស់ ឬជា employee
-        $shops = Shop::where('user_id', $user->id)
-            ->orWhereHas('employees', function ($q) use ($user) {
-                $q->where('user_id', $user->id);
-            })
-            ->get();
+        // 🟢 If Admin, they see ALL shops (System Controller logic)
+        if ($user->hasRole('Admin')) {
+            $shops = Shop::all();
+        } else {
+            // Standard user takes shops where they are owner or employee
+            $shops = Shop::where('user_id', $user->id)
+                ->orWhereHas('employees', function ($q) use ($user) {
+                    $q->where('user_id', $user->id);
+                })
+                ->get();
+        }
 
-        // 🟢 ទាញ shop_id ដែលកំពុងសកម្មពី session
         $activeShopId = session('active_shop_id');
 
-        // 🟢 បន្ថែម flag is_active ទៅក្នុង shop list
         $shops->transform(function ($shop) use ($activeShopId) {
             $shop->is_active = $shop->id == $activeShopId;
+            // Add system store flag for UI
+            $shop->is_system = $shop->isSystemStore();
             return $shop;
         });
 
@@ -91,20 +132,31 @@ class ShopController extends Controller
 
         $user = Auth::user();
 
+        // 🟢 Determine owner (Admins can create System Stores with user_id = null)
+        $ownerId = ($user->hasRole('Admin') && $request->system_store) ? null : $user->id;
+
+        // 🛑 Enforce 1 User = 1 Shop (unless Admin or creating a System Store)
+        if ($ownerId && !$user->hasRole('Admin') && $user->shop()->exists()) {
+            return response()->json([
+                'error' => 'Restriction: 1 User, 1 Shop.',
+                'message' => 'You already have an existing shop.'
+            ], 422);
+        }
+
         $shop = Shop::create([
             'name' => $request->name,
             'slug' => Str::slug($request->name),
-            'user_id' => $user->id,
-            'is_verified' => false,
+            'user_id' => $ownerId,
+            'status' => 'active',
+            'shop_type' => 'standard'
         ]);
 
-        // បន្ថែមជា employee ជា owner
+        // Add as employee with owner role
         $shop->employees()->create([
             'user_id' => $user->id,
             'role' => 'owner',
         ]);
 
-        // កំណត់ជា shop សកម្ម
         session(['active_shop_id' => $shop->id]);
 
         return response()->json([
@@ -127,11 +179,13 @@ class ShopController extends Controller
 
             if (!$shop) {
                 $shop = new Shop();
-                $shop->user_id = $user->id;
-                $isNewShop = true; // flag for message
+                // Admin can create a "System Store" by not assigning user_id or assigning it explicitly
+                $shop->user_id = $request->system_store ? null : $user->id;
+                $isNewShop = true;
             } else {
-                // ✅ Check ownership or employee access
+                // ✅ Check ownership or employee access OR is Admin
                 $hasAccess =
+                    $user->hasRole('Admin') ||
                     $shop->user_id === $user->id ||
                     $shop->employees()->where('user_id', $user->id)->exists();
 
@@ -143,6 +197,8 @@ class ShopController extends Controller
             // 🟩 Validate input
             $request->validate([
                 'name' => 'required|string|max:255',
+                'slug' => 'nullable|string|max:255',
+                'shop_type' => 'nullable|in:standard,mall',
                 'description' => 'nullable|string',
                 'status' => 'in:active,inactive',
                 'logo' => 'nullable|image|max:5120',
@@ -168,7 +224,18 @@ class ShopController extends Controller
             // 📝 Fill fields
             if ($request->filled('name')) {
                 $shop->name = $request->name;
-                $shop->slug = Str::slug($request->name);
+                // Only auto-generate slug if not explicitly provided
+                if (!$request->filled('slug')) {
+                    $shop->slug = Str::slug($request->name);
+                }
+            }
+
+            if ($request->filled('slug')) {
+                $shop->slug = Str::slug($request->slug);
+            }
+
+            if ($request->filled('shop_type')) {
+                $shop->shop_type = $request->shop_type;
             }
 
             $shop->description = $request->description ?? $shop->description;
@@ -217,8 +284,9 @@ class ShopController extends Controller
             $user = auth()->user();
             $shopId = $request->shop_id;
 
-            // ✅ ត្រួតពិនិត្យទាំងជា owner និងជា employee
+            // ✅ Admin has access to EVERY shop (System Controller logic)
             $hasAccess =
+                $user->hasRole('Admin') ||
                 $user->shops()->where('id', $shopId)->exists() ||
                 \App\Models\Ecommerce\Employee::where('user_id', $user->id)
                 ->where('shop_id', $shopId)

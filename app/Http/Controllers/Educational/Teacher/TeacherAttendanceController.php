@@ -16,17 +16,17 @@ class TeacherAttendanceController extends Controller
 {
     public function index(Request $request)
     {
-        $query = TeacherAttendance::with(['teacher.userInformation', 'subject', 'majorDegreeLevel.major', 'semester', 'generation', 'academicYear', 'shift']);
-
         $filters = $request->all();
         if (empty($filters['month'])) {
             $filters['month'] = now()->format('Y-m');
             $request->merge(['month' => $filters['month']]);
         }
-        
+
+        $query = TeacherAttendance::with(['teacher.userInformation', 'subject', 'majorDegreeLevel.major', 'semester', 'generation', 'academicYear', 'shift']);
+
         $date = Carbon::parse($filters['month']);
         $query->whereMonth('attendance_date', $date->month)
-              ->whereYear('attendance_date', $date->year);
+            ->whereYear('attendance_date', $date->year);
 
         if ($request->teacher_id) {
             $query->where('teacher_id', $request->teacher_id);
@@ -52,31 +52,92 @@ class TeacherAttendanceController extends Controller
             $query->where('generation_id', $request->generation_id);
         }
 
-        if ($request->search) {
-            $search = $request->search;
-            $query->where(function($q) use ($search) {
-                $q->where('lesson_content', 'like', "%{$search}%")
-                  ->orWhereHas('teacher.userInformation', function($sq) use ($search) {
-                      $sq->where('first_name', 'like', "%{$search}%")
-                        ->orWhere('last_name', 'like', "%{$search}%")
-                        ->orWhere('latin_first_name', 'like', "%{$search}%")
-                        ->orWhere('latin_last_name', 'like', "%{$search}%");
-                  });
-            });
+        if ($request->subject_id) {
+            $query->where('subject_id', $request->subject_id);
         }
 
+        if ($request->search) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('lesson_content', 'like', "%{$search}%")
+                    ->orWhereHas('teacher.userInformation', function ($sq) use ($search) {
+                        $sq->where('first_name', 'like', "%{$search}%")
+                            ->orWhere('last_name', 'like', "%{$search}%")
+                            ->orWhere('latin_first_name', 'like', "%{$search}%")
+                            ->orWhere('latin_last_name', 'like', "%{$search}%");
+                    });
+            });
+        }
         $attendances = $query->orderBy('attendance_date', 'asc')->get();
+
+        $sessionProgress = null;
+        if ($request->academic_year_id && $request->major_degree_level_id && $request->subject_id) {
+            $curriculum = \App\Models\Educational\Curriculum\Curriculum::where([
+                'academic_year_id' => $request->academic_year_id,
+                'major_degree_level_id' => $request->major_degree_level_id,
+                'semester_id' => $request->semester_id,
+                'shift_id' => $request->shift_id,
+                'year_level' => $request->year_level,
+                'generation_id' => $request->generation_id,
+            ])->first();
+
+            if ($curriculum) {
+                $curriculumSubject = \App\Models\Educational\Curriculum\CurriculumSubject::where([
+                    'curriculum_id' => $curriculum->id,
+                    'subject_id' => $request->subject_id,
+                ])->first();
+
+                if ($curriculumSubject && $curriculumSubject->sessions > 0) {
+                    $recordedSessions = TeacherAttendance::where([
+                        'subject_id' => $request->subject_id,
+                        'major_degree_level_id' => $request->major_degree_level_id,
+                        'academic_year_id' => $request->academic_year_id,
+                        'semester_id' => $request->semester_id,
+                        'shift_id' => $request->shift_id,
+                    ])->count();
+
+                    $sessionProgress = [
+                        'total' => $curriculumSubject->sessions,
+                        'recorded' => $recordedSessions,
+                        'remaining' => max(0, $curriculumSubject->sessions - $recordedSessions),
+                        'is_complete' => $recordedSessions >= $curriculumSubject->sessions
+                    ];
+                }
+            }
+        }
+
+        $semesters = $request->academic_year_id
+            ? Semester::where('academic_year_id', $request->academic_year_id)->orderBy('name')->get()
+            : collect();
+
+        $subjects = Subject::query()
+            ->when($request->teacher_id, function($q, $v) {
+                $q->whereHas('teachers', fn($sq) => $sq->where('teachers.id', $v));
+            })
+            ->get();
 
         return Inertia::render('Educational/Teacher/Attendance/Index', [
             'attendances' => $attendances,
             'teachers'    => Teacher::with('userInformation')->get(),
-            'subjects'    => Subject::all(),
-            'majors'      => \App\Models\Educational\MajorDegreeLevel::with(['major', 'degreeLevel'])->get(),
-            'semesters'   => Semester::all(),
+            'subjects'    => $subjects,
+            'majors'      => \App\Models\Educational\Structure\MajorDegreeLevel::with(['major', 'degreeLevel'])->get(),
+            'semesters'   => $semesters,
             'academicYears' => AcademicYear::orderBy('name', 'desc')->get(['id', 'name', 'generations']),
             'generations' => AcademicYear::orderBy('name', 'desc')->get(['id', 'name', 'generations']),
             'shifts'      => \App\Models\Educational\Timetable\StudyShift::all(),
-            'filters'     => $filters,
+            'sessionProgress' => $sessionProgress,
+            'filters'     => [
+                'teacher_id'           => $request->teacher_id ? (int)$request->teacher_id : null,
+                'academic_year_id'     => $request->academic_year_id ? (int)$request->academic_year_id : null,
+                'semester_id'          => $request->semester_id ? (int)$request->semester_id : null,
+                'major_degree_level_id'=> $request->major_degree_level_id ? (int)$request->major_degree_level_id : null,
+                'shift_id'             => $request->shift_id ? (int)$request->shift_id : null,
+                'generation_id'        => $request->generation_id ? (int)$request->generation_id : null,
+                'subject_id'           => $request->subject_id ? (int)$request->subject_id : null,
+                'year_level'           => $request->year_level ? (int)$request->year_level : null,
+                'month'                => $filters['month'],
+                'search'               => $request->search ?? '',
+            ],
         ]);
     }
 

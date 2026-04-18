@@ -22,8 +22,12 @@ class Product extends Model
         'price',
         'category_id',
         'product_type',
+        'product_metadata',
         'shop_id',
-        'sku'
+        'sku',
+        'salesCount',
+        'averageRating',
+        'reviewCount'
     ];
 
     protected $casts = [
@@ -35,6 +39,7 @@ class Product extends Model
         'price' => 'decimal:2',
         'category_id' => 'integer',
         'product_type' => 'string',
+        'product_metadata' => 'array',
         'shop_id' => 'integer',
         'sku' => 'string',
     ];

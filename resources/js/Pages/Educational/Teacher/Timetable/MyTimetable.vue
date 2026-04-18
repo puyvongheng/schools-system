@@ -1,36 +1,29 @@
 <template>
     <AuthenticatedLayout :header-title="t('my_timetable')">
-        <a-card :bordered="false">
-  <!-- Header -->
-  <a-space align="center" size="large">
-    <!-- Teacher Code -->
-
-    <!-- Teacher Info -->
-
-  </a-space>
-
-  <!-- Context Info -->
-  <a-space
-    v-if="currentAY"
-    wrap
-    size="middle"
-    style="margin-top: 16px"
-  >
-    <!-- Academic Year -->
-    <a-space>
-      <span>{{ t('academic_year') }}:</span>
-      <a-tag color="blue">{{ currentAY.name }}</a-tag>
-    </a-space>
-
-    <!-- Semester -->
-    <a-space v-if="currentAY.last_semester">
-      <span>{{ t('semester') }}:</span>
-      <a-tag color="green">
-        {{ currentAY.last_semester.name }}
-      </a-tag>
-    </a-space>
-  </a-space>
-</a-card>
+        <a-page-header
+            class="responsive-header"
+            :title="teacher.name"
+            style="padding: 0 0 24px 0;"
+        >
+            <template #subTitle>
+                {{ t('teacher_timetable_subtitle') || 'Teacher Schedule' }}
+            </template>
+            <template #tags>
+                <a-tag :color="token.colorPrimary" style="font-weight: bold;">{{ teacher.code }}</a-tag>
+            </template>
+            <template #extra>
+                <a-space wrap v-if="currentAY">
+                    <div class="context-item">
+                        <span class="label">{{ t('academic_year') }}:</span>
+                        <a-tag color="blue" class="m-0">{{ currentAY.name }}</a-tag>
+                    </div>
+                    <div class="context-item" v-if="currentAY.last_semester">
+                        <span class="label">{{ t('semester') }}:</span>
+                        <a-tag color="green" class="m-0">{{ currentAY.last_semester.name }}</a-tag>
+                    </div>
+                </a-space>
+            </template>
+        </a-page-header>
 
 
 
@@ -228,9 +221,17 @@ const getRandomColor = (str) => {
     height: 100%;
 }
 
-@media (max-width: 768px) {
-    .info-card {
-        text-align: center;
-    }
+@media (max-width: 576px) {
+  .responsive-header :deep(.ant-page-header-heading) {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra) {
+    margin-top: 16px;
+    width: 100%;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra .ant-space) {
+    width: 100%;
+  }
 }
 </style>

@@ -44,21 +44,32 @@
                                     </div>
                                 </a-col>
                                 
-                                <a-col :xs="24" :sm="18" :md="14" :lg="15">
+                                 <a-col :xs="24" :sm="18" :md="14" :lg="15">
                                     <div class="shop-name-section text-center text-sm-start pb-2">
                                         <h1 class="shop-title mb-0" :style="{ color: isDarkMode ? '#fff' : token.colorTextHeading }">
                                             {{ shop?.name || 'Loading...' }}
+                                            <a-tag v-if="!shop?.user_id" color="blue" class="ms-2 px-3 rounded-pill fw-bold" style="font-size: 11px; vertical-align: middle;">OFFICE</a-tag>
                                             <SafetyCertificateFilled v-if="shop?.is_verified" class="text-primary fs-5" />
                                         </h1>
                                         <div class="text-secondary small mt-1 d-flex justify-content-center justify-content-sm-start align-items-center gap-3" :style="{ color: token.colorTextDescription }">
                                             <span><StarFilled :style="{ color: '#faad14' }" /> 4.9 (1.2k)</span>
-                                            <span><b :style="{ color: token.colorText }">2.5k</b> Followers</span>
+                                            <span><b :style="{ color: token.colorText }">{{ localFollowerCount }}</b> Followers</span>
                                         </div>
                                     </div>
                                 </a-col>
 
                                 <a-col :xs="24" :md="5" :lg="5" class="text-center text-md-end pb-2">
-                                     <a-button type="primary" danger shape="round" size="large" class="fw-bold px-5 premium-follow-btn w-100 w-md-auto">Follow</a-button>
+                                     <a-button 
+                                        :type="localIsFollowed ? 'default' : 'primary'" 
+                                        :danger="!localIsFollowed"
+                                        shape="round" 
+                                        size="large" 
+                                        class="fw-bold px-5 premium-follow-btn w-100 w-md-auto"
+                                        :loading="followLoading"
+                                        @click="handleToggleFollow"
+                                     >
+                                        {{ localIsFollowed ? 'Following' : 'Follow' }}
+                                     </a-button>
                                 </a-col>
                             </a-row>
                         </div>
@@ -120,7 +131,9 @@
 
 <script setup>
     import { ref, onMounted } from "vue"
-    import { theme } from "ant-design-vue"
+    import { theme, message } from "ant-design-vue"
+    import { useI18n } from 'vue-i18n'
+    import axios from 'axios'
     import AuthenticatedLayout from '@/Pages/Ecommerce/layout/Index.vue'
     import ProductGrid from "@/Pages/Ecommerce/Product/components/ProductGrid.vue"
     import { Head } from '@inertiajs/vue3'
@@ -135,19 +148,46 @@
     const props = defineProps({
         shop: Object,
         products: Array,
+        is_followed: Boolean,
     })
 
     const shop = ref(props.shop || {})
     const products = ref(props.products || [])
     const activeTab = ref("products")
     const activeFilter = ref("all")
+    const localIsFollowed = ref(props.is_followed)
+    const localFollowerCount = ref(props.shop?.followers_count || 0)
+    const followLoading = ref(false)
 
     const { useToken } = theme
     const { token } = useToken()
+    const { t } = useI18n()
 
     const formatDate = (date) => {
         if (!date) return "N/A";
         return new Date(date).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    };
+
+    const handleToggleFollow = async () => {
+        followLoading.value = true;
+        try {
+            const res = await axios.post(`/shops/${shop.value.id}/follow`);
+            localIsFollowed.value = res.data.is_followed;
+            localFollowerCount.value = res.data.follower_count;
+            if (localIsFollowed.value) {
+                message.success('You are now following ' + shop.value.name);
+            } else {
+                message.info('Unfollowed ' + shop.value.name);
+            }
+        } catch (err) {
+            if (err.response?.status === 401) {
+                message.warning('Please log in to follow shops.');
+            } else {
+                message.error('Operation failed.');
+            }
+        } finally {
+            followLoading.value = false;
+        }
     };
 
     onMounted(() => {

@@ -1,5 +1,34 @@
 <template>
     <AuthenticatedLayout :header-title="t('my_attendance')">
+        <a-page-header
+            class="responsive-header"
+            :title="student.name"
+            style="padding: 0 0 24px 0;"
+        >
+            <template #subTitle>
+                {{ t('attendance_summary_for') }} {{ monthValue.format('MMMM YYYY') }}
+            </template>
+            <template #tags>
+                <a-tag color="blue" style="font-weight: bold;">{{ student.code }}</a-tag>
+            </template>
+            <template #extra>
+                <a-space wrap>
+                    <div class="filter-item">
+                        <span class="filter-label">{{ t('month') }}:</span>
+                        <a-date-picker v-model:value="monthValue" picker="month" format="YYYY-MM" @change="handleFilterChange" :allowClear="false" />
+                    </div>
+                    <div class="filter-item">
+                        <span class="filter-label">{{ t('subject') }}:</span>
+                        <a-select v-model:value="form.subject_id" style="min-width: 180px" :placeholder="t('all_subjects')" @change="handleFilterChange" allowClear>
+                            <a-select-option v-for="sub in subjects" :key="sub.id" :value="sub.id">
+                                {{ sub.name }}
+                            </a-select-option>
+                        </a-select>
+                    </div>
+                </a-space>
+            </template>
+        </a-page-header>
+
         <div class="p-4 sm:p-6 lg:p-8">
             <!-- 📊 Summary Statistics -->
             <a-row :gutter="[16, 16]" style="margin-bottom: 24px;">
@@ -32,24 +61,6 @@
                     </a-card>
                 </a-col>
             </a-row>
-
-            <!-- 🔍 Filters -->
-            <a-card :bordered="false" style="margin-bottom: 24px; border-radius: 12px;" class="shadow-sm">
-                <a-space wrap size="middle">
-                    <div class="filter-item">
-                        <span class="filter-label">{{ t('select_month') }}:</span>
-                        <a-date-picker v-model:value="monthValue" picker="month" format="YYYY-MM" @change="handleFilterChange" :allowClear="false" />
-                    </div>
-                    <div class="filter-item">
-                        <span class="filter-label">{{ t('subject') }}:</span>
-                        <a-select v-model:value="form.subject_id" style="min-width: 200px" placeholder="All Subjects" @change="handleFilterChange" allowClear>
-                            <a-select-option v-for="sub in subjects" :key="sub.id" :value="sub.id">
-                                {{ sub.name }}
-                            </a-select-option>
-                        </a-select>
-                    </div>
-                </a-space>
-            </a-card>
 
             <!-- 📋 Attendance History -->
             <a-card :bordered="false" style="border-radius: 12px;" class="shadow-sm">
@@ -166,5 +177,19 @@ const getStatusColor = (status) => {
     text-align: center;
     border-radius: 4px;
     font-weight: 500;
+}
+
+@media (max-width: 576px) {
+  .responsive-header :deep(.ant-page-header-heading) {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra) {
+    margin-top: 16px;
+    width: 100%;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra .ant-space) {
+    width: 100%;
+  }
 }
 </style>

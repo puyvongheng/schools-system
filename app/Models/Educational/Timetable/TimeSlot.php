@@ -15,15 +15,15 @@ class TimeSlot extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['label', 'shift_id', 'session_day', 'session_time_start', 'session_time_end', 'is_active'])
+            ->logOnly(['shift_id', 'session_day', 'session_time_start', 'session_time_end', 'is_active'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
             ->useLogName('time_slot')
             ->setDescriptionForEvent(fn(string $eventName) => match ($eventName) {
-                'created' => "Time Slot \"{$this->label}\" was created.",
-                'updated' => "Time Slot \"{$this->label}\" was updated.",
-                'deleted' => "Time Slot \"{$this->label}\" was deleted.",
-                default   => "Time Slot \"{$this->label}\" triggered {$eventName}.",
+                'created' => "Time Slot \"{$this->session_time_start}-{$this->session_time_end}\" was created.",
+                'updated' => "Time Slot \"{$this->session_time_start}-{$this->session_time_end}\" was updated.",
+                'deleted' => "Time Slot \"{$this->session_time_start}-{$this->session_time_end}\" was deleted.",
+                default   => "Time Slot \"{$this->session_time_start}-{$this->session_time_end}\" triggered {$eventName}.",
             });
     }
 
@@ -32,7 +32,6 @@ class TimeSlot extends Model
     protected $fillable = [
         'shift_id',
         'slot_type',
-        'label',
         'session_time_start',
         'session_time_end',
         'session_day',
@@ -42,7 +41,6 @@ class TimeSlot extends Model
     protected $casts = [
         'shift_id' => 'integer',
         'slot_type' => 'string',
-        'label' => 'string',
         'session_time_start' => 'string',
         'session_time_end' => 'string',
         'session_day' => 'string',

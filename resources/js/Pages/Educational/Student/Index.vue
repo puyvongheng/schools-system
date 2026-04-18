@@ -42,56 +42,36 @@
         end_date: props.filters.end_date || '',
         sort_field: props.filters.sort_field || '',
         sort_order: props.filters.sort_order || '',
-        // ✅ បន្ថែមថ្មីត្រង់នេះ
         degree_level_id: props.filters.degree_level_id ? Number(props.filters.degree_level_id) : null,
         major_id: props.filters.major_id ? Number(props.filters.major_id) : null,
-
         academic_year_id: props.filters.academic_year_id ? Number(props.filters.academic_year_id) : null,
-
-        semesters_id: props.filters.semesters_id ? Number(props.filters.semesters_id)   : null,
+        semesters_id: props.filters.semesters_id ? Number(props.filters.semesters_id) : null,
         generation_id: props.filters.generation_id ? Number(props.filters.generation_id) : null,
-
         school_id: props.filters.school_id ? Number(props.filters.school_id) : null,
-
         shifts_id: props.filters.shifts_id ? Number(props.filters.shifts_id) : null,
         address_show_details: props.filters.address_show_details ? Number(props.filters.address_show_details) : 0,
         mom_show_details: props.filters.mom_show_details ? Number(props.filters.mom_show_details) : 0,
         dad_show_details: props.filters.dad_show_details ? Number(props.filters.dad_show_details) : 0,
         major_show_details: props.filters.major_show_details ? Number(props.filters.major_show_details) : 0,
-        year_level:props.filters.year_level?.toString() ? Number(props.filters.year_level)?.toString() : null,
+        year_level: props.filters.year_level?.toString() ? Number(props.filters.year_level)?.toString() : null,
         per_page: props.filters.per_page ? Number(props.filters.per_page) : 10,
     })
 
     const applyFilter = () => {
         router.get(
             route('students.index'),
-            {
-                ...filters,
-            },
-            {
-                preserveState: true,
-                preserveScroll: true,
-            }
+            { ...filters },
+            { preserveState: true, preserveScroll: true }
         )
     }
 
-    watch(() => filters.search, () => {
-        applyFilter()
-    })
-    watch(() => filters.academic_year_id, async (newYearId) => {
+    watch(() => filters.academic_year_id, () => {
+        filters.semesters_id = null
         router.get(
             route('students.index'),
-            {
-                ...filters,
-            },
-            {
-                preserveState: true,   // រក្សា state របស់ page
-                preserveScroll: true,  // រក្សា scroll position
-                replace: true,         // ប្ដូរ URL ដោយមិន push history ថ្មី
-            }
-
+            { ...filters },
+            { preserveState: true, preserveScroll: true, replace: true }
         )
-        filters.semesters_id = null
     })
 
     const updateVerification = async (id, status) => {
@@ -347,6 +327,30 @@ const selectedNames = computed(() => ({
     degreeLevel: findNameById(props.dropdowns?.degree_levels, filters.degree_level_id, 'name'),
 }))
 
+const searchInput = ref(null)
+
+// ── Column-level search (same pattern as Teacher/Index.vue) ──────
+const handleSearch = (selectedKeys, confirm) => {
+    confirm()
+    filters.search = selectedKeys[0] ?? ''
+    router.get(
+        route('students.index'),
+        { ...filters, search: selectedKeys[0] ?? null },
+        { preserveState: true, preserveScroll: true }
+    )
+}
+
+const handleReset = (clearFilters, confirm) => {
+    clearFilters()
+    confirm()
+    filters.search = ''
+    router.get(
+        route('students.index'),
+        { ...filters, search: null },
+        { preserveState: true, preserveScroll: true }
+    )
+}
+
 </script>
 
 <style scoped>
@@ -403,6 +407,21 @@ const selectedNames = computed(() => ({
         animation: pulse-green 2s infinite;
         /* The glowing animation */
     }
+
+
+    @media (max-width: 576px) {
+  .responsive-header :deep(.ant-page-header-heading) {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra) {
+    margin-top: 16px;
+    width: 100%;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra .ant-space) {
+    width: 100%;
+  }
+}
 </style>
 
 
@@ -413,68 +432,42 @@ const selectedNames = computed(() => ({
     <AuthenticatedLayout :header-title="t('manage_students')">
 
 
-      <div class="mb-3">
+        <a-page-header
+            class="responsive-header"
+            style="padding: 0 0 24px 0;"
+        >
+            <template #title>
+                គ្រប់គ្រងសិស្ស
+            </template>
+            <template #subTitle>
+                Manage Students
+            </template>
+            <template #extra>
+                <a-space wrap>
+              
+                    <a-button @click="showDrawer">
+                        <template #icon><FilterOutlined /></template>
+                        {{ t('advanced_filter') }}
+                    </a-button>
 
-            <a-row :gutter="[16, 16]" align="middle">
+                    <a-button type="primary" @click="openCreateModal">
+                        <template #icon><PlusOutlined /></template>
+                        {{ t('add_student') }}
+                    </a-button>
 
-                
-                <a-col :xs="24" :md="10" :lg="6">
-                    <a-input v-model:value="filters.search" allow-clear :placeholder="t('search_student_ph')"
-                        @pressEnter="applyFilter">
-                        <template #prefix>
-                            <SearchOutlined />
-                        </template>
-                    </a-input>
-                </a-col>
+                               <PdfExporter :pdfUrl="exportPdfUrl" class="w-full">
+                                <template #button-label ><span >{{ $t('pdf') }}</span></template>
+                            </PdfExporter>
 
-                <a-col :xs="24" :md="14" class="text-right">
-                    <a-space wrap>
-                            <a-select v-model:value="filters.per_page" @change="applyFilter" style="width: 110px" class="rows-selector">
-                                <a-select-option :value="10">10 {{ t('rows') }}</a-select-option>
-                                <a-select-option :value="20">20 {{ t('rows') }}</a-select-option>
-                                <a-select-option :value="50">50 {{ t('rows') }}</a-select-option>
-                                <a-select-option :value="100">100 {{ t('rows') }}</a-select-option>
-                            </a-select>
+                            <PdfExporter :pdfUrl="exportXlsUrl" :show-drawer="false">
+                                <template #button-label><span>{{ $t('xls') }}</span></template>
+                            </PdfExporter>
 
-                            <a-button @click="showDrawer">
-                                <template #icon>
-                                    <FilterOutlined />
-                                </template>
-                                {{ t('advanced_filter') }}
-                            </a-button>
-
-
-                        <a-button type="primary" @click="openCreateModal">
-                            <template #icon>
-                                <PlusOutlined />
-                            </template>
-                            {{ t('add_student') }}
-                        </a-button>
-
-                        <Link href="/students_explorer">
-                            <a-button type="default" size="small">{{ t('explorer') }}</a-button>
-                            </Link>
-                            <Link href="/admin/applicants">
-                            <a-button type="default" size="small">{{ t('applicants') }}</a-button>
-                            </Link>
-                            <Link href="/studentpayments">
-                            <a-button type="default" size="small">{{ t('payments') }}</a-button>
-                            </Link>
                             
-                            <Link :href="`/timetables?academic_years_id=${filters.academic_year_id}&semester_id=${filters.semester_id}&major_degree_level_id=${filters.major_degree_level_id}&shift_id=${filters.shift_id}&year_level=${filters.year_level}`">
-                                    <a-button  type="default" size="small" block style="text-align: left;">{{ t('teaching_schedule') }}</a-button>
-                                </Link>
-                        
-                                <Link :href="`/educational/attendance?academic_year_id=${filters.academic_year_id}`">
-                                    <a-button type="default" size="small" block style="text-align: left;">{{ t('attendance') }}</a-button>
-                                </Link>
-                                <Link :href="`/educational/scores?academic_year_id=${filters.academic_year_id}`">
-                                    <a-button  type="default" size="small" block style="text-align: left;">{{ t('scores') }}</a-button>
-                                </Link>
-                    </a-space>
-                </a-col>
-            </a-row>
-       </div>
+
+                </a-space>
+            </template>
+        </a-page-header>
         <a-drawer v-model:open="modalVisible" :title="modalTitle" width="min(100vw, 900px)"destroyOnClose :footer="false">
             <StudentForm :student="selectedStudent" :mode="formMode" @saved="onSaved" @cancel="closeModal"
                 @createsuccess="handleSaved" @updatesuccess="applyFilter" />
@@ -723,15 +716,7 @@ const selectedNames = computed(() => ({
                         
                        <a-flex wrap="wrap" gap="small">   
 
-                            <PdfExporter :pdfUrl="exportPdfUrl" class="w-full">
-                                <template #button-label ><span >{{ $t('pdf') }}</span></template>
-                            </PdfExporter>
-
-                            <PdfExporter :pdfUrl="exportXlsUrl" :show-drawer="false">
-                                <template #button-label><span>{{ $t('xls') }}</span></template>
-                            </PdfExporter>
-
-                            
+                 
                             <a-divider type="vertical" />
 
 
@@ -839,16 +824,53 @@ const selectedNames = computed(() => ({
 
 
 
-        <a-table :data-source="studentsList" 
-        :pagination="paginationConfig"
-        @change="handleTableChange"
-row-key="id"
+        <a-table
+            :data-source="studentsList"
+            :pagination="paginationConfig"
+            @change="handleTableChange"
+            row-key="id"
+            bordered
+            size="small"
+            :row-selection="rowSelection"
+            :scroll="{ x: 'max-content' }"
+        >
+            <!-- 🔍 Custom Search Dropdown (Code / Name) — same as Teacher/Index.vue -->
+            <template #customFilterDropdown="{ setSelectedKeys, selectedKeys, confirm, clearFilters, column }">
+                <div style="padding: 8px">
+                    <a-input
+                        ref="searchInput"
+                        :placeholder="t('search_student_ph')"
+                        :value="selectedKeys[0]"
+                        style="width: 210px; margin-bottom: 8px; display: block"
+                        @change="e => setSelectedKeys(e.target.value ? [e.target.value] : [])"
+                        @pressEnter="handleSearch(selectedKeys, confirm)"
+                    />
+                    <a-button
+                        type="primary"
+                        size="small"
+                        style="width: 90px; margin-right: 8px"
+                        @click="handleSearch(selectedKeys, confirm)"
+                    >
+                        <template #icon><SearchOutlined /></template>
+                        {{ t('search') }}
+                    </a-button>
+                    <a-button size="small" style="width: 90px" @click="handleReset(clearFilters, confirm)">
+                        {{ t('reset') }}
+                    </a-button>
+                </div>
+            </template>
 
-         bordered size="small"
-:row-selection="rowSelection" :scroll="{ x: 'max-content' }">
+            <!-- Filter Icon -->
+            <template #customFilterIcon="{ filtered }">
+                <search-outlined :style="{ color: filtered ? '#108ee9' : undefined }" />
+            </template>
 
-
-
+            <!-- Blue column title when filter is active -->
+            <template #headerCell="{ column }">
+                <span v-if="(column.key === 'code' || column.key === 'name') && filters.search" style="color: #1890ff">
+                    {{ column.title }}
+                </span>
+            </template>
 
             <a-table-column :title="$t('avatar')" key="avatar">
                <template #default="{ record }">
@@ -938,13 +960,28 @@ row-key="id"
             </a-table-column>
 
 
-            <a-table-column :title="$t('code')" dataIndex="code" key="code" 
-              :sorter="true" :sort-order="filters.sort_field === 'code' ? filters.sort_order : null" />
 
+            <a-table-column
+                :title="$t('code')"
+                dataIndex="code"
+                key="code"
+                :sorter="true"
+                :sort-order="filters.sort_field === 'code' ? filters.sort_order : null"
+                :custom-filter-dropdown="true"
+                :filtered-value="filters.search ? [filters.search] : null"
+            />
 
-            <a-table-column :title="$t('name')" dataIndex="name" key="name" :sorter="true" :sort-order="filters.sort_field === 'name' ? filters.sort_order : null" >
-               <template #default="{ record }">
-                   {{ record.user_information.first_name }} {{ record.user_information.last_name }}
+            <a-table-column
+                :title="$t('name')"
+                dataIndex="name"
+                key="name"
+                :sorter="true"
+                :sort-order="filters.sort_field === 'name' ? filters.sort_order : null"
+                :custom-filter-dropdown="true"
+                :filtered-value="filters.search ? [filters.search] : null"
+            >
+                <template #default="{ record }">
+                    {{ record.user_information.first_name }} {{ record.user_information.last_name }}
                 </template>
             </a-table-column>
 

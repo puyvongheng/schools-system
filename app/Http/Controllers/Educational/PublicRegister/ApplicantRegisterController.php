@@ -44,7 +44,7 @@ class ApplicantRegisterController extends Controller
         $userData = null;
         $currentStep = 0;
         $shifts = StudyShift::all();
-        $majorDegreeLevels = \App\Models\Educational\MajorDegreeLevel::all();
+        $majorDegreeLevels = \App\Models\Educational\Structure\MajorDegreeLevel::all();
 
 
         $latestAcademicYear = \App\Models\Educational\Calendar\AcademicYear::where('status', true)->orderByDesc('id')->first();
@@ -53,7 +53,7 @@ class ApplicantRegisterController extends Controller
 
         $curriculums = collect();
         if ($latestAcademicYear) {
-            $curriculums = \App\Models\Educational\Curriculum::with([
+            $curriculums = \App\Models\Educational\Curriculum\Curriculum::with([
                 'academicYear',
                 'semester',
                 'studyShift',
@@ -95,7 +95,7 @@ class ApplicantRegisterController extends Controller
                 'gender' => $applicant?->gender,
                 'dob' => $applicant?->dob,
                 'major_degree_level_id' => $applicant?->major_degree_level_id ?? $majorDegreeLevels->first()->id,
-                'major_pricing_id' => $applicant?->major_pricing_id,
+                'curriculum_id' => $applicant?->curriculum_id,
 
                 'shift_id' => $applicant?->shift_id ?? 1,
 
@@ -319,8 +319,8 @@ class ApplicantRegisterController extends Controller
 
                 $request->validate([
                     'email' => [
-                        $isTelegram ? 'nullable' : 'required', 
-                        'email', 
+                        $isTelegram ? 'nullable' : 'required',
+                        'email',
                         Rule::unique('users')->ignore($userId)
                     ],
                     'password' => ($userId || $isTelegram) ? 'nullable|min:6' : 'required|min:6',
@@ -329,7 +329,7 @@ class ApplicantRegisterController extends Controller
                 // Generate dummy email for telegram users if email is blank
                 $email = $request->email ?: "tg_{$request->telegram_id}@mcu.edu.kh";
                 $tempName = $request->email ? explode('@', $request->email)[0] : "tg_user_{$request->telegram_id}";
-                
+
                 $userData = ['name' => $tempName, 'email' => $email];
                 if ($request->filled('password')) {
                     $userData['password'] = Hash::make($request->password);
@@ -425,7 +425,7 @@ class ApplicantRegisterController extends Controller
                 if ($request->filled('dob'))
                     $applicantData['dob'] = $request->dob;
                 if ($request->filled('curriculum_id'))
-                    $applicantData['major_pricing_id'] = $request->curriculum_id;
+                    $applicantData['curriculum_id'] = $request->curriculum_id;
                 if ($request->filled('major_degree_level_id'))
                     $applicantData['major_degree_level_id'] = $request->major_degree_level_id;
                 if ($request->filled('shift_id'))
@@ -542,7 +542,7 @@ class ApplicantRegisterController extends Controller
 
 
                 if ($request->filled('curriculum_id'))
-                    $applicantData['major_pricing_id'] = $request->curriculum_id;
+                    $applicantData['curriculum_id'] = $request->curriculum_id;
                 if ($request->filled('major_degree_level_id'))
                     $applicantData['major_degree_level_id'] = $request->major_degree_level_id;
                 if ($request->filled('shift_id'))

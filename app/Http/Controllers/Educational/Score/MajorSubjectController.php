@@ -121,7 +121,7 @@ class MajorSubjectController extends Controller
         ]);
 
         // Find MajorDegreeLevel for this major
-        $mdl = \App\Models\Educational\MajorDegreeLevel::where('major_id', $request->major_id)->first();
+        $mdl = \App\Models\Educational\Structure\MajorDegreeLevel::where('major_id', $request->major_id)->first();
         if (!$mdl) {
             return back()->with('error', 'Major configuration (Degree Level) not found.');
         }

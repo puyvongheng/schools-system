@@ -1,3 +1,4 @@
+
 <template>
     <Layout>
         <div class="digital-detail-wrapper py-12 px-4 modern-bg" data-aos="fade-up">
@@ -107,7 +108,7 @@
                                         <div class="avatar-group flex -space-x-3">
                                             <img v-for="i in 4" :key="i" :src="`https://api.dicebear.com/7.x/avataaars/svg?seed=${i}`" class="w-10 h-10 rounded-full border-2 border-white shadow-sm" />
                                         </div>
-                                        <span class="text-sm font-bold text-primary">Over 2,400+ users purchased this</span>
+                                        <span class="text-sm font-bold text-primary">Over {{ formatNumber(product.salesCount || 0) }}+ users purchased this</span>
                                     </div>
                                 </div>
                             </div>
@@ -198,6 +199,12 @@ const props = defineProps({
     product: Object,
     isPurchased: Boolean
 });
+
+const formatNumber = (num) => {
+    if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M'
+    if (num >= 1000) return (num / 1000).toFixed(1) + 'K'
+    return num
+}
 
 // Determine if the product is 1:1 Stock (License/Accounts) 
 // based on hypothetical category keys or naming conventions

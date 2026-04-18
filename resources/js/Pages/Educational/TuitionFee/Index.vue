@@ -1,38 +1,17 @@
 <template>
-    <AuthenticatedLayout header-title="គ្រប់គ្រងតម្លៃសិក្សាគោល (Tuition Fees)">
-            <!-- 🔍 Filter Section -->
-            <div class="mb-4 flex flex-wrap gap-4 items-end">
-                <div class="w-full sm:w-48">
-                    <label class="block mb-1 text-sm font-medium">ឆ្នាំសិក្សា</label>
-                    <a-select v-model:value="filterForm.academic_year_id" style="width: 100%" placeholder="ជ្រើសរើសឆ្នាំសិក្សា" allow-clear @change="handleFilter">
-                        <a-select-option v-for="year in academicYears" :key="year.id" :value="year.id">
-                            {{ year.name }}
-                        </a-select-option>
-                    </a-select>
-                </div>
-                <div class="w-full sm:w-48">
-                    <label class="block mb-1 text-sm font-medium">ជំនាញ</label>
-                    <a-select v-model:value="filterForm.major_id" style="width: 100%" placeholder="ជ្រើសរើសជំនាញ" allow-clear @change="handleFilter">
-                        <a-select-option v-for="major in majors" :key="major.id" :value="major.id">
-                            {{ major.name }}
-                        </a-select-option>
-                    </a-select>
-                </div>
-                <div class="w-full sm:w-48">
-                    <label class="block mb-1 text-sm font-medium">កម្រិតសិក្សា</label>
-                    <a-select v-model:value="filterForm.degree_level_id" style="width: 100%" placeholder="ជ្រើសរើសកម្រិត" allow-clear @change="handleFilter">
-                        <a-select-option v-for="level in degreeLevels" :key="level.id" :value="level.id">
-                            {{ level.name }}
-                        </a-select-option>
-                    </a-select>
-                </div>
-                <div class="w-full sm:w-32">
-                    <label class="block mb-1 text-sm font-medium">ឆ្នាំទី</label>
-                    <a-select v-model:value="filterForm.year_level" style="width: 100%" placeholder="ឆ្នាំទី" allow-clear @change="handleFilter">
-                        <a-select-option v-for="n in 6" :key="n" :value="n">ឆ្នាំទី {{ n }}</a-select-option>
-                    </a-select>
-                </div>
-                <div class="flex gap-2">
+    <AuthenticatedLayout :header-title="t('tuition_fees')">
+        <a-page-header
+            class="responsive-header"
+            style="padding: 0 0 24px 0;"
+        >
+            <template #title>
+                គ្រប់គ្រងតម្លៃសិក្សាគោល
+            </template>
+            <template #subTitle>
+                Tuition Fees
+            </template>
+            <template #extra>
+                <a-space wrap>
                     <a-button type="primary" @click="openCreate">
                         <template #icon><PlusOutlined /></template>
                         បន្ថែមតម្លៃសិក្សា
@@ -41,7 +20,6 @@
                         <template #icon><CopyOutlined /></template>
                         ចម្លងពីឆ្នាំចាស់
                     </a-button>
-                    <a-button @click="resetFilters">Reset</a-button>
 
                     <a-tooltip title="កំណត់ហេតុសកម្មភាព">
                         <a-button @click="activityDrawer = true">
@@ -49,75 +27,181 @@
                             សកម្មភាព
                         </a-button>
                     </a-tooltip>
-                </div>
-            </div>
+                </a-space>
+            </template>
+        </a-page-header>
 
-            <!-- 📊 Table Section -->
-            <a-table :data-source="tuitionFees.data" :loading="isLoading" row-key="id" bordered :pagination="false" @change="handleTableChange">
-                <a-table-column title="#" data-index="id" key="id" :sorter="true" :sort-order="filters.sortField === 'id' && filters.sortOrder">
-                    <template #default="{ index }">{{ index + 1 }}</template>
-                </a-table-column>
-                <a-table-column title="ឆ្នាំសិក្សា" data-index="academic_year_id" key="academic_year_id" :sorter="true" :sort-order="filters.sortField === 'academic_year_id' && filters.sortOrder" :filters="academicYears.map(y => ({ text: y.name, value: y.id }))">
-                    <template #default="{ record }">{{ record.academic_year?.name }}</template>
-                </a-table-column>
-                <a-table-column title="ជំនាញ" data-index="major_id" key="major_id" :sorter="true" :sort-order="filters.sortField === 'major_id' && filters.sortOrder" :filters="majors.map(m => ({ text: m.name, value: m.id }))">
-                    <template #default="{ record }">{{ record.major_degree_level?.major?.name }}</template>
-                </a-table-column>
-                <a-table-column title="កម្រិត" data-index="degree_level_id" key="degree_level_id" :sorter="true" :sort-order="filters.sortField === 'degree_level_id' && filters.sortOrder" :filters="degreeLevels.map(d => ({ text: d.name, value: d.id }))">
-                    <template #default="{ record }">{{ record.major_degree_level?.degree_level?.name }}</template>
-                </a-table-column>
-                <a-table-column title="ឆ្នាំទី" dataIndex="year_level" key="year_level" :sorter="true" :sort-order="filters.sortField === 'year_level' && filters.sortOrder" :filters="[1, 2, 3, 4].map(n => ({ text: 'ឆ្នាំទី ' + n, value: n }))" />
-                <a-table-column title="ចំនួនសិស្ស" key="students_count" align="center" :sorter="true" :sort-order="filters.sortField === 'students_count' && filters.sortOrder">
-                    <template #default="{ record }">
-                        <a-tag color="blue" class="font-bold">
-                            {{ record.students_count || 0 }} នាក់
-                        </a-tag>
-                    </template>
-                </a-table-column>
-                <a-table-column title="តម្លៃសិក្សា" data-index="fee_amount" key="fee_amount" :sorter="true" :sort-order="filters.sortField === 'fee_amount' && filters.sortOrder">
-                    <template #default="{ record }">
-                        <span class="text-blue-600 font-bold">${{ Number(record.fee_amount).toFixed(2) }}</span>
-                    </template>
-                </a-table-column>
-                <a-table-column title="សម្គាល់" dataIndex="description" key="description" :sorter="true" :sort-order="filters.sortField === 'description' && filters.sortOrder" />
-                <a-table-column title="ស្ថានភាព" data-index="is_active" key="is_active" :sorter="true" :sort-order="filters.sortField === 'is_active' && filters.sortOrder">
-                    <template #default="{ record }">
-                        <a-tag :color="record.is_active ? 'green' : 'red'">
-                            {{ record.is_active ? 'សកម្ម' : 'អសកម្ម' }}
-                        </a-tag>
-                    </template>
-                </a-table-column>
-                <a-table-column title="សកម្មភាព" key="actions">
-                    <template #default="{ record }">
-                        <a-space>
-                            <Link :href="route('educational.structure.tuition-fees.show', record.id)">
-                         
+        <!-- 🔍 Filter Section -->
+        <a-card class="mb-4 shadow-sm" :body-style="{ padding: '16px' }">
+            <a-form layout="vertical">
+                <a-row :gutter="[16, 16]" align="bottom">
+                    <a-col :xs="24" :sm="12" :md="6" :lg="5">
+                        <a-form-item label="ឆ្នាំសិក្សា" class="mb-0">
+                            <a-select 
+                                v-model:value="filterForm.academic_year_id" 
+                                style="width: 100%" 
+                                placeholder="ជ្រើសរើសឆ្នាំសិក្សា" 
+                                allow-clear 
+                                show-search
+                                option-filter-prop="label"
+                                @change="handleFilter"
+                            >
+                                <a-select-option v-for="year in academicYears" :key="year.id" :value="year.id" :label="year.name">
+                                    {{ year.name }}
+                                </a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+                    <a-col :xs="24" :sm="12" :md="6" :lg="5">
+                        <a-form-item label="ជំនាញ" class="mb-0">
+                            <a-select 
+                                v-model:value="filterForm.major_id" 
+                                style="width: 100%" 
+                                placeholder="ជ្រើសរើសជំនាញ" 
+                                allow-clear 
+                                show-search
+                                option-filter-prop="label"
+                                @change="handleFilter"
+                            >
+                                <a-select-option v-for="major in majors" :key="major.id" :value="major.id" :label="major.name">
+                                    {{ major.name }}
+                                </a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+                    <a-col :xs="24" :sm="12" :md="6" :lg="4">
+                        <a-form-item label="កម្រិតសិក្សា" class="mb-0">
+                            <a-select 
+                                v-model:value="filterForm.degree_level_id" 
+                                style="width: 100%" 
+                                placeholder="ជ្រើសរើសកម្រិត" 
+                                allow-clear 
+                                show-search
+                                option-filter-prop="label"
+                                @change="handleFilter"
+                            >
+                                <a-select-option v-for="level in degreeLevels" :key="level.id" :value="level.id" :label="level.name">
+                                    {{ level.name }}
+                                </a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+                    <a-col :xs="24" :sm="12" :md="4" :lg="3">
+                        <a-form-item label="ឆ្នាំទី" class="mb-0">
+                            <a-select 
+                                v-model:value="filterForm.year_level" 
+                                style="width: 100%" 
+                                placeholder="ឆ្នាំទី" 
+                                allow-clear 
+                                @change="handleFilter"
+                            >
+                                <a-select-option v-for="n in 6" :key="n" :value="n">ឆ្នាំទី {{ n }}</a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+                    <a-col :xs="24" :sm="12" :md="4" :lg="3">
+                        <a-form-item label="បង្ហាញកម្មវិធីសិក្សា" class="mb-0">
+                            <a-switch v-model:checked="showCurriculums" checked-children="បើក" un-checked-children="បិទ" />
+                        </a-form-item>
+                    </a-col>
+                    <a-col :xs="24" :sm="12" :md="4" :lg="4">
+                        <a-button @click="resetFilters" block>
+                            <template #icon><ReloadOutlined /></template>
+                            កំណត់ឡើងវិញ
+                        </a-button>
+                    </a-col>
+                </a-row>
+            </a-form>
+        </a-card>
 
-                                <BtnView/>
-                            </Link>
-                        
-                            <BtnEdit @click="editFee(record)"/>
-                            <a-popconfirm title="តើអ្នកពិតជាចង់លុបទិន្នន័យនេះមែនទេ?" ok-text="បាទ/ចាស" cancel-text="ទេ" @confirm="deleteFee(record.id)">
-                             <BtnDelete/>
-                            </a-popconfirm>
-                        </a-space>
-                    </template>
-                </a-table-column>
-            </a-table>
+        <!-- 📊 Table Section -->
+        <a-table :data-source="tuitionFees.data" :loading="isLoading" row-key="id" bordered :pagination="false" @change="handleTableChange">
+            <a-table-column title="#" data-index="id" key="id" width="50px">
+                <template #default="{ index }">{{ index + 1 }}</template>
+            </a-table-column>
+            
+            <a-table-column title="ឆ្នាំសិក្សា" data-index="academic_year_id" key="academic_year_id" :sorter="true" :sort-order="filters.sortField === 'academic_year_id' && filters.sortOrder" :filters="academicYears.map(y => ({ text: y.name, value: y.id }))" :custom-cell="(record, index) => ({ rowSpan: getRowSpan('academic_year_id', index) })">
+                <template #default="{ record }">{{ record.academic_year?.name }}</template>
+            </a-table-column>
+            
+            <a-table-column title="ជំនាញ" data-index="major_id" key="major_id" :sorter="true" :sort-order="filters.sortField === 'major_id' && filters.sortOrder" :filters="majors.map(m => ({ text: m.name, value: m.id }))" :custom-cell="(record, index) => ({ rowSpan: getRowSpan('major_id', index) })">
+                <template #default="{ record }">{{ record.major_degree_level?.major?.name }}</template>
+            </a-table-column>
+            
+            <a-table-column title="កម្រិត" data-index="degree_level_id" key="degree_level_id" :sorter="true" :sort-order="filters.sortField === 'degree_level_id' && filters.sortOrder" :filters="degreeLevels.map(d => ({ text: d.name, value: d.id }))">
+                <template #default="{ record }">{{ record.major_degree_level?.degree_level?.name }}</template>
+            </a-table-column>
+            
+            <a-table-column title="ឆ្នាំទី" dataIndex="year_level" key="year_level" :sorter="true" :sort-order="filters.sortField === 'year_level' && filters.sortOrder" :filters="[1, 2, 3, 4, 5, 6].map(n => ({ text: 'ឆ្នាំទី ' + n, value: n }))" />
+            
+            <a-table-column v-if="showCurriculums" title="កម្មវិធីសិក្សាពាក់ព័ន្ធ" key="associated_curriculums">
+                <template #default="{ record }">
+                    <div v-if="record.curriculums && record.curriculums.length > 0">
+                        <div v-for="(group, sem) in groupCurriculums(record.curriculums)" :key="sem" class="mb-2 last:mb-0 pb-1 border-b last:border-0 border-gray-100">
+                            <div class="text-[10px] text-gray-400 font-bold uppercase mb-1">{{ sem }}</div>
+                            <a-space wrap :size="[4, 4]">
+                                <a-tag v-for="cur in group" :key="cur.id" color="cyan" class="m-0 text-[11px]">
+                                    {{ cur.study_shift?.name_kh || cur.study_shift?.name || 'N/A' }}
+                                </a-tag>
+                            </a-space>
+                        </div>
+                    </div>
+                    <span v-else class="text-gray-300 italic text-xs">មិនមាន</span>
+                </template>
+            </a-table-column>
 
-            <!-- 📄 Pagination -->
-            <div class="mt-4 flex justify-end" v-if="tuitionFees.links">
-                <a-pagination
-                    v-model:current="tuitionFees.current_page"
-                    :total="tuitionFees.total"
-                    :page-size="tuitionFees.per_page"
-                    @change="handlePageChange"
-                    show-less-items
-                />
-            </div>
+            <a-table-column title="ចំនួនសិស្ស" key="students_count" align="center" :sorter="true" :sort-order="filters.sortField === 'students_count' && filters.sortOrder">
+                <template #default="{ record }">
+                    <a-tag color="blue" class="font-bold">
+                        {{ record.students_count || 0 }} នាក់
+                    </a-tag>
+                </template>
+            </a-table-column>
+
+            <a-table-column title="តម្លៃសិក្សា" data-index="fee_amount" key="fee_amount" :sorter="true" :sort-order="filters.sortField === 'fee_amount' && filters.sortOrder">
+                <template #default="{ record }">
+                    <span class="text-blue-600 font-bold">${{ Number(record.fee_amount).toFixed(2) }}</span>
+                </template>
+            </a-table-column>
+
+            <a-table-column title="សម្គាល់" dataIndex="description" key="description" :sorter="true" :sort-order="filters.sortField === 'description' && filters.sortOrder" />
+
+            <a-table-column title="ស្ថានភាព" data-index="is_active" key="is_active" :sorter="true" :sort-order="filters.sortField === 'is_active' && filters.sortOrder">
+                <template #default="{ record }">
+                    <a-tag :color="record.is_active ? 'green' : 'red'">
+                        {{ record.is_active ? 'សកម្ម' : 'អសកម្ម' }}
+                    </a-tag>
+                </template>
+            </a-table-column>
+
+            <a-table-column title="សកម្មភាព" key="actions">
+                <template #default="{ record }">
+                    <a-space>
+                        <Link :href="route('educational.structure.tuition-fees.show', record.id)">
+                            <BtnView/>
+                        </Link>
+                        <BtnEdit @click="editFee(record)"/>
+                        <a-popconfirm title="តើអ្នកពិតជាចង់លុបទិន្នន័យនេះមែនទេ?" ok-text="បាទ/ចាស" cancel-text="ទេ" @confirm="deleteFee(record.id)">
+                            <BtnDelete/>
+                        </a-popconfirm>
+                    </a-space>
+                </template>
+            </a-table-column>
+        </a-table>
+
+        <!-- 📄 Pagination -->
+        <div class="mt-4 flex justify-end" v-if="tuitionFees.links">
+            <a-pagination
+                v-model:current="tuitionFees.current_page"
+                :total="tuitionFees.total"
+                :page-size="tuitionFees.per_page"
+                @change="handlePageChange"
+                show-less-items
+            />
+        </div>
 
         <!-- 📝 Create/Edit Modal -->
-        <a-modal v-model:open="showModal" :title="isEdit ? 'កែប្រែតម្លៃសិក្សា' : 'បន្ថែមតម្លៃសិក្សានոր'" @ok="submitForm" :confirm-loading="form.processing" width="600px">
+        <a-modal v-model:open="showModal" :title="isEdit ? 'កែប្រែតម្លៃសិក្សា' : 'បន្ថែមតម្លៃសិក្សានোর'" @ok="submitForm" :confirm-loading="form.processing" width="600px">
             <a-form layout="vertical">
                 <a-row :gutter="[16, 8]">
                     <a-col :span="24" :md="12">
@@ -275,9 +359,13 @@ import {
     HistoryOutlined,
     PlusCircleOutlined,
     SwapOutlined,
+    ReloadOutlined,
+    SearchOutlined,
 } from '@ant-design/icons-vue';
 import { message } from 'ant-design-vue';
 import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
+import BtnView from '@/Pages/components/buttons/BtnView.vue';
+import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
 
 const props = defineProps({
     tuitionFees: Object,
@@ -293,10 +381,13 @@ const isLoading = ref(false);
 const showModal = ref(false);
 const showCloneModal = ref(false);
 const activityDrawer = ref(false);
+const showCurriculums = ref(false);
 const isEdit = ref(false);
 const editId = ref(false);
 const missingFees = ref([]);
 const isChecking = ref(false);
+
+const t = (key) => key; // Dummy translation function if not provided globally
 
 onMounted(() => {
     const params = new URLSearchParams(window.location.search);
@@ -456,6 +547,56 @@ const deleteFee = (id) => {
     });
 };
 
+// ── Table UI Helpers ──────────────────────────────────────
+const getRowSpan = (column, index) => {
+    const data = props.tuitionFees.data;
+    if (!data || data.length === 0) return 1;
+
+    const isSameAsPrev = (idx, col) => {
+        if (idx === 0) return false;
+        if (col === 'academic_year_id') {
+            return data[idx].academic_year_id === data[idx - 1].academic_year_id;
+        }
+        if (col === 'major_id') {
+            return (
+                data[idx].academic_year_id === data[idx - 1].academic_year_id &&
+                data[idx].major_degree_level?.major?.id === data[idx - 1].major_degree_level?.major?.id
+            );
+        }
+        return false;
+    };
+
+    if (isSameAsPrev(index, column)) return 0;
+
+    let span = 1;
+    for (let i = index + 1; i < data.length; i++) {
+        if (column === 'academic_year_id') {
+            if (data[i].academic_year_id === data[index].academic_year_id) span++;
+            else break;
+        } else if (column === 'major_id') {
+            if (
+                data[i].academic_year_id === data[index].academic_year_id &&
+                data[i].major_degree_level?.major?.id === data[index].major_degree_level?.major?.id
+            ) {
+                span++;
+            } else break;
+        } else {
+            break;
+        }
+    }
+    return span;
+};
+
+const groupCurriculums = (curriculums) => {
+    if (!curriculums) return {};
+    return curriculums.reduce((acc, cur) => {
+        const sem = cur.semester?.name || 'ទូទៅ';
+        if (!acc[sem]) acc[sem] = [];
+        acc[sem].push(cur);
+        return acc;
+    }, {});
+};
+
 // ── Activity Log helpers ───────────────────────────────────
 const timelineColor = (event) => {
     const map = { created: 'green', updated: 'blue', deleted: 'red' }
@@ -486,4 +627,18 @@ const eventTagClass = (event) => {
 .activity-tag-updated  { background: #e6f4ff; color: #1677ff; border-color: #91caff; }
 .activity-tag-deleted  { background: #fff2f0; color: #ff4d4f; border-color: #ffccc7; }
 .activity-tag-default  { background: #f5f5f5; color: #595959; border-color: #d9d9d9; }
+
+@media (max-width: 576px) {
+  .responsive-header :deep(.ant-page-header-heading) {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra) {
+    margin-top: 16px;
+    width: 100%;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra .ant-space) {
+    width: 100%;
+  }
+}
 </style>

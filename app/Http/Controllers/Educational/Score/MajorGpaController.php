@@ -61,8 +61,7 @@ class MajorGpaController extends Controller
                         // គណនាពិន្ទុ Weighted សម្រាប់សិស្សម្នាក់ៗ
                         $totalWeighted = 0;
                         foreach ($stScores as $sc) {
-                            $weight = $scoreTypes[$sc->score_type_id]->weight ?? 0;
-                            $totalWeighted += $sc->score * ($weight / 100);
+                            $totalWeighted += $sc->score;
                         }
 
                         $finalScore = round($totalWeighted, 2);

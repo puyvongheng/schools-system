@@ -144,7 +144,7 @@
     }
 
     const visitShop = (shop) => {
-        router.visit(`/shops/${shop.id}`)
+        router.visit(`/shops/${shop.slug}`)
     }
 
     const handleSearch = () => {

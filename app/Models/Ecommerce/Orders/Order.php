@@ -24,6 +24,8 @@ class Order extends Model
         'shipping',
         'tax',
         'total',
+        'remarks',
+        'payment_flow'
     ];
 
     protected $casts = [
@@ -38,6 +40,8 @@ class Order extends Model
         'shipping' => 'decimal:2',
         'tax' => 'decimal:2',
         'total' => 'decimal:2',
+        'remarks' => 'string',
+        'payment_flow' => 'string',
     ];
 
 

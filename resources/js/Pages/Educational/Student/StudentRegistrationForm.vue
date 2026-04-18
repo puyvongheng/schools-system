@@ -14,6 +14,7 @@
             :major-degree-levels="majorDegreeLevels"
             :payment-methods="allPaymentMethods"
             :loading="loadingReg"
+            :active-scholarship="activeScholarship"
             @submit="submitRegistration"
             @change-fee="fetchTuitionFee"
             @calculate-fee="calculateFinalFee"
@@ -43,7 +44,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, computed } from 'vue'
 import { message } from 'ant-design-vue'
 import axios from 'axios'
 import { BankOutlined } from '@ant-design/icons-vue'
@@ -54,7 +55,8 @@ import RegistrationPaymentModal from './components/RegistrationPaymentModal.vue'
 import RegistrationHistoryStep from './components/RegistrationHistoryStep.vue'
 
 const props = defineProps({
-    studentId: { type: Number, required: true }
+    studentId: { type: Number, required: true },
+    scholarships: { type: Array, default: () => [] }
 })
 
 const loadingReg = ref(false)
@@ -71,7 +73,7 @@ const regForm = reactive({
     major_degree_level_id: null,
     year_level: 1,
     base_fee: 0,
-    discount_percentage: 0,
+    scholarship_percentage: 0,
     discount_amount: 0,
     final_fee: 0,
     // Instant Payment Option
@@ -98,6 +100,14 @@ const openPaymentModal = (record) => {
     paymentForm.amount_paid = record.balance
     paymentModalVisible.value = true
 }
+
+const activeScholarship = computed(() => {
+    if (!regForm.major_degree_level_id) return null;
+    return props.scholarships.find(s => 
+        s.status === 'active' && 
+        (!s.major_degree_level_id || s.major_degree_level_id === regForm.major_degree_level_id)
+    )
+})
 
 const fetchHistory = async () => {
     try {
@@ -149,6 +159,15 @@ const fetchTuitionFee = async () => {
         const res = await axios.get('/educational/tuition-fees/lookup', { params: regForm })
         if(res.data && res.data.success) {
             regForm.base_fee = Number(res.data.fee)
+            
+            // Auto-apply scholarship if exists
+            if (activeScholarship.value) {
+                regForm.scholarship_percentage = Number(activeScholarship.value.scholarship?.discount_percent || 0)
+                message.info(`បានអនុវត្តអាហារូបករណ៍ ${activeScholarship.value.scholarship?.name} (${regForm.scholarship_percentage}%)`)
+            } else {
+                regForm.scholarship_percentage = 0
+            }
+
             if(regForm.base_fee === 0) {
                 message.warning('រកមិនឃើញតម្លៃសិក្សាសម្រាប់ជំនាញ និងឆ្នាំសិក្សានេះទេ!')
             }
@@ -161,8 +180,8 @@ const fetchTuitionFee = async () => {
 
 const calculateFinalFee = () => {
     let discount = regForm.discount_amount || 0;
-    if(regForm.discount_percentage) {
-        discount = regForm.base_fee * (regForm.discount_percentage / 100);
+    if(regForm.scholarship_percentage) {
+        discount = regForm.base_fee * (regForm.scholarship_percentage / 100);
     }
     regForm.final_fee = Math.max(0, regForm.base_fee - discount);
 }

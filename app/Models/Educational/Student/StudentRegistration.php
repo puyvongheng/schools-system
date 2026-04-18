@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Models\Educational\Structure\{Major, DegreeLevel};
 use App\Models\Educational\Calendar\AcademicYear;
-use App\Models\Educational\MajorDegreeLevel;
+use App\Models\Educational\Structure\MajorDegreeLevel;
 
 class StudentRegistration extends Model
 {

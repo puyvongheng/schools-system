@@ -10,7 +10,9 @@ class StockLog extends Model
     use HasFactory;
 
     protected $fillable = [
-        'product_variant_id',
+        'stockable_id',
+        'stockable_type',
+        'product_variant_id', // Kept for backward compatibility
         'user_id',
         'type',
         'quantity',
@@ -20,6 +22,8 @@ class StockLog extends Model
     ];
 
     protected $casts = [
+        'stockable_id' => 'integer',
+        'stockable_type' => 'string',
         'product_variant_id' => 'integer',
         'user_id' => 'integer',
         'type' => 'string',
@@ -28,6 +32,11 @@ class StockLog extends Model
         'new_stock' => 'integer',
         'reason' => 'string',
     ];
+
+    public function stockable()
+    {
+        return $this->morphTo();
+    }
 
     public function variant()
     {

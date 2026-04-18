@@ -34,7 +34,7 @@ class ScoreTypeController extends Controller
         $data = $request->validate([
             'name'      => 'required|string',
             'max_score' => 'required|numeric',
-            'weight'    => 'required|numeric',
+            'min_score' => 'required|numeric',
         ]);
         ScoreType::create($data);
         return back()->with('success', 'Score type created');
@@ -44,7 +44,7 @@ class ScoreTypeController extends Controller
         $data = $request->validate([
             'name'      => 'required|string',
             'max_score' => 'required|numeric',
-            'weight'    => 'required|numeric',
+            'min_score' => 'required|numeric',
         ]);
         $scoreType->update($data);
         return back()->with('success', 'Score type updated');

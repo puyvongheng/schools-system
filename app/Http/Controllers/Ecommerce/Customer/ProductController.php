@@ -154,7 +154,16 @@ class ProductController extends Controller
                 ->exists();
         }
 
-        return Inertia::render('Ecommerce/Public/Show', [
+        $view = 'Ecommerce/Public/Show'; // Default for physical/food
+        if ($product->product_type === 'course') {
+            $view = 'Ecommerce/Public/CourseDetail';
+        } elseif ($product->product_type === 'digital' || $product->product_type === 'print_on_demand') {
+            $view = 'Ecommerce/Public/DigitalDetail';
+        } elseif ($product->product_type === 'account') {
+            $view = 'Ecommerce/Public/AccountDetail';
+        }
+
+        return Inertia::render($view, [
             'product' => $product,
             'shop' => $product->shop,
             'isWishlisted' => $isWishlisted,

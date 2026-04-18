@@ -7,7 +7,7 @@
     import { useI18n } from 'vue-i18n'
 
     const { t } = useI18n()
-    import { MoreOutlined } from '@ant-design/icons-vue';
+    import { MoreOutlined, BookOutlined, DollarOutlined } from '@ant-design/icons-vue';
 
 
   import CanPermission from '@/Pages/Permissions/CanPermission.vue'
@@ -36,14 +36,82 @@
     const generations = computed(() => props.options.generations); 
     const academic_years = computed(() => props.options.academic_years);
     const subjects = computed(() => props.options.subjects);
+    const curriculum_subjects = computed(() => props.options.curriculum_subjects || []);
 
-    const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+    const isCurriculumSubject = (subjectId) => {
+        return curriculum_subjects.value.some(cs => cs.subject_id === subjectId);
+    };
+
+    const isCurriculumTeacherForSubject = (subjectId, teacherId) => {
+        return curriculum_subjects.value.some(cs => cs.subject_id === subjectId && cs.teacher_id === teacherId);
+    };
+
+    const getCurriculumTeacher = (subjectId) => {
+        const found = curriculum_subjects.value.find(cs => cs.subject_id === subjectId);
+        return found ? found.teacher_id : null;
+    };
+
+    const sortedSubjects = computed(() => {
+        const csIds = curriculum_subjects.value.map(c => c.subject_id);
+        return [...subjects.value].sort((a, b) => {
+            const aIn = csIds.includes(a.id);
+            const bIn = csIds.includes(b.id);
+            if (aIn && !bIn) return -1;
+            if (!aIn && bIn) return 1;
+            return 0;
+        });
+    });
+
+    const sortedTeachers = computed(() => {
+        const selectedSubjectId = form.subject_id;
+        const curriculumTeacherId = getCurriculumTeacher(selectedSubjectId);
+        return [...teachers.value].sort((a, b) => {
+            if (a.id === curriculumTeacherId) return -1;
+            if (b.id === curriculumTeacherId) return 1;
+            return 0;
+        });
+    });
+
+
+
+
+
+    const days = computed(() => {
+        if (!props.timeSlots || props.timeSlots.length === 0) {
+            return ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+        }
+
+        const standardOrder = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+
+
+
+        
+        const existingDays = [...new Set(props.timeSlots.map(ts => ts.session_day))];
+
+        // Filter standard list to keep only what exists in timeSlots
+        const matched = standardOrder.filter(d => 
+            existingDays.some(ex => ex.toLowerCase().includes(d.toLowerCase()))
+        );
+
+        if (matched.length > 0) return matched;
+        
+        // Final fallback: return whatever we found, sorted to match standard order if possible
+        return existingDays.sort((a, b) => {
+            const getRank = (day) => {
+                const idx = standardOrder.findIndex(s => day.toLowerCase().includes(s.toLowerCase()));
+                return idx === -1 ? 99 : idx;
+            }
+            return getRank(a) - getRank(b);
+        });
+    });
 
     // Convert backend → table rows
     const tableRows = computed(() => {
         return Object.values(grouped.value).map((row) => {
             const result = { time: row.time };
-            days.forEach((d) => (result[d] = row.days[d] ?? null));
+
+            days.value.forEach((d) => (result[d] = row.days[d] ?? null));
             return result;
         });
     });
@@ -71,32 +139,36 @@
 
 
 
-    const openCreate = (timeRange, day) => {
+    const openCreate = (timeRange, day, initialData = null) => {
         form.reset();      // Reset ទិន្នន័យចាស់ចោល
         form.clearErrors(); // Clear error ពណ៌ក្រហមចោល
 
         form.id = null;
-        form.major_degree_level_id = props.filters?.major_degree_level_id ? Number(props.filters.major_degree_level_id) : null;
+        
+        // 1. Fill from global filters (default)
+        form.academic_year_id = filter.academic_years_id;
+        form.major_degree_level_id = filter.major_degree_level_id;
+        form.semester_id = filter.semester_id;
+        form.generation_id = filter.generation_id;
+        form.year_level = filter.year_level;
+        form.shift_id = filter.shift_id;
+        form.teacher_id = filter.teacher_id;
+        form.room_id = filter.room_id;
+        form.subject_id = filter.subject_id;
 
+        // 2. Overwrite from initialData (e.g. if adding a shared slot from an existing record)
+        if (initialData) {
+            form.major_degree_level_id = initialData.major_degree_level_id || form.major_degree_level_id;
+            form.academic_year_id = initialData.academic_year_id || form.academic_year_id;
+            form.subject_id = initialData.subject_id || form.subject_id;
+            form.teacher_id = initialData.teacher_id || form.teacher_id;
+            form.room_id = initialData.room_id || form.room_id;
+            form.semester_id = initialData.semester_id || form.semester_id;
+            form.year_level = initialData.year_level || form.year_level;
+            form.generation_id = initialData.generation_id || form.generation_id;
+            form.shift_id = initialData.shift_id || form.shift_id;
+        }
 
-
-        form.academic_year_id = props.filters?.academic_year_id != null ? Number(props.filters.academic_year_id) : null;
-
-        form.subject_id = null; // You may want to set default subject later
-
-
-        // NEW fields
-        form.year_level = props.filters?.year_level != null ? props.filters.year_level : null;
-        form.generation_id = props.filters?.generation_id != null ? Number(props.filters.generation_id) : null;
-
-        form.shift_id =props.filters?.shift_id !=null? Number(props.filters?.shift_id):null
-
-        form.teacher_id = props.filters?.teacher_id ? Number(props.filters.teacher_id) : null;
-
-
-
-        form.room_id = props.filters?.room_id ? Number(props.filters.room_id) : null;
-        form.semester_id = props.filters?.semester_id ? Number(props.filters.semester_id) : null;
         form.time_slots_id = null;
 
         // រក TimeSlot ID
@@ -111,8 +183,8 @@
         isCreateModal.value = true;
     };
 
-    const openCreateFromGrid = (timeRange, day) => {
-        openCreate(timeRange, day);
+    const openCreateFromGrid = (timeRange, day, item = null) => {
+        openCreate(timeRange, day, item);
     };
 
     // ៤. កែ openEdit (Assign ចូលផ្ទាល់ដូចគ្នា)
@@ -120,11 +192,17 @@
         form.clearErrors();
         form.id = slot.id;
         
-
+        form.major_degree_level_id = slot.major_degree_level_id;
+        form.academic_year_id = slot.academic_year_id;
+        form.subject_id = slot.subject_id;
         form.teacher_id = slot.teacher_id;
         form.room_id = slot.room_id;
         form.semester_id = slot.semester_id;
         form.time_slots_id = slot.time_slots_id;
+        form.year_level = slot.year_level;
+        form.generation_id = slot.generation_id;
+        form.shift_id = slot.shift_id;
+
         isEditModal.value = true;
     };
 
@@ -138,9 +216,7 @@
                 message.success(t('msg_created_successfully'));
                 isCreateModal.value = false;
             },
-            onError: () => {
-                // មិនបាច់សរសេរអីទេ Inertia បោះចូល form.errors ស្វ័យប្រវត្តិ
-
+            onError: (errors) => {
                 const firstError = Object.values(errors)[0];
                 message.error(firstError || "មានបញ្ហាកើតឡើង");
             }
@@ -149,14 +225,18 @@
 
 
     const submitUpdate = () => {
-        axios.put(`/timetables/${form.value.id}`, form.value)
+        axios.put(`/timetables/${form.id}`, form)
             .then(() => {
                 message.success(t('msg_updated_successfully'));
                 isEditModal.value = false;
                 applyFilter()
             })
-            .catch(() => {
-                message.error(t('msg_update_failed'));
+            .catch((error) => {
+                if (error.response && error.response.data && error.response.data.message) {
+                    message.error(error.response.data.message);
+                } else {
+                    message.error(t('msg_update_failed'));
+                }
             });
     };
 
@@ -209,6 +289,7 @@
         time_slots_id: props.filters?.time_slots_id != null ? Number(props.filters.time_slots_id) : null,
         show_shared: props.filters?.show_shared === 'true' || props.filters?.show_shared === true,
         show_details: props.filters?.show_details === 'true' || props.filters?.show_details === true,
+        show_all_time_slots: props.filters?.show_all_time_slots === 'true' || props.filters?.show_all_time_slots === true,
     });
 
 
@@ -252,6 +333,7 @@
     watch(() => filter.teacher_id, () => applyFilter());
     watch(() => filter.show_shared, () => applyFilter());
     watch(() => filter.show_details, () => applyFilter());
+    watch(() => filter.show_all_time_slots, () => applyFilter());
 
 
 
@@ -331,6 +413,25 @@
     const csvUrl = computed(() => {
         const qs = getCleanQueryString();
         return `/timetables/export/csv?${qs}`;
+    });
+
+    const curriculumUrl = computed(() => {
+        const params = new URLSearchParams();
+        if (filter.academic_years_id) params.append('academic_year_id', filter.academic_years_id);
+        if (filter.generation_id) params.append('generation_id', filter.generation_id);
+        if (filter.semester_id) params.append('semester_id', filter.semester_id);
+        if (filter.shift_id) params.append('shift_id', filter.shift_id);
+        if (filter.major_degree_level_id) params.append('major_degree_level_id', filter.major_degree_level_id);
+        if (filter.year_level) params.append('year_level', filter.year_level);
+        return `/educational/curriculums?${params.toString()}`;
+    });
+
+    const tuitionFeeUrl = computed(() => {
+        const params = new URLSearchParams();
+        if (filter.academic_years_id) params.append('academic_year_id', filter.academic_years_id);
+        if (filter.major_degree_level_id) params.append('major_degree_level_id', filter.major_degree_level_id);
+        if (filter.year_level) params.append('year_level', filter.year_level);
+        return `/educational/structure/tuition-fees?${params.toString()}`;
     });
 
     const openPdf = () => {
@@ -413,6 +514,47 @@ const selectedNames = computed(() => ({
 <template>
     <AuthenticatedLayout :header-title="t('timetable')">
 
+
+        <a-page-header
+            class="responsive-header"
+            style="padding: 0 0 16px 0;"
+        >
+            <template #title>
+                គ្រប់គ្រងតារាងពេលវេលា
+            </template>
+            <template #subTitle>
+                Timetable
+            </template>
+            <template #extra>
+                <a-space wrap>
+                    <Link :href="curriculumUrl">
+                        <a-button type="dashed">
+                            <template #icon><BookOutlined /></template>
+                            {{ t('curriculum') }}
+                        </a-button>
+                    </Link>
+                    <Link :href="tuitionFeeUrl">
+                        <a-button type="dashed">
+                            <template #icon><DollarOutlined /></template>
+                            {{ t('tuition_fee') }}
+                        </a-button>
+                    </Link>
+
+         
+
+ 
+                    <PdfExporter :pdfUrl="pdfUrl" :enable-copy-url="true">
+                        <template #button-label><span>PDF</span></template>
+                    </PdfExporter>
+                    <PdfExporter :pdfUrl="xlsUrl" :show-drawer="false">
+                        <template #button-label><span>Excel</span></template>
+                    </PdfExporter>
+                    <PdfExporter :pdfUrl="csvUrl" :show-drawer="false">
+                        <template #button-label><span>CSV</span></template>
+                    </PdfExporter>
+                </a-space>
+            </template>
+        </a-page-header>
 
      <div class="mb-3">
 
@@ -536,34 +678,20 @@ const selectedNames = computed(() => ({
                                 <a-switch v-model:checked="filter.show_details" />
                             </a-form-item>
                         </a-col>
+
+                        <a-col :xs="12" :sm="12" :md="12" :lg="3">
+                            <a-form-item :label="t('show_all_time_slots')">
+                                <a-switch v-model:checked="filter.show_all_time_slots" />
+                            </a-form-item>
+                        </a-col>
                         </a-row>
 
                 <!-- BUTTONS -->
                <a-form-item label=" ">
                         <a-flex wrap="wrap" gap="small">
-                    <a-button type="primary"  html-type="submit">{{ t('apply') }}</a-button>
+                    <!-- <a-button type="primary"  html-type="submit">{{ t('apply') }}</a-button>
                     <a-button @click="resetFilter">{{ t('reset') }}</a-button>
-                    <a-space>
-                        <PdfExporter :pdfUrl="pdfUrl">
-                            <template #button-label><span>PDF</span></template>
-                        </PdfExporter>
-                        
-
-                          <PdfExporter :pdfUrl="pdfUrl"  :show-drawer="false">
-                            <template #button-label><span>PDF</span></template>
-                        </PdfExporter>
-
-
-                        <PdfExporter :pdfUrl="xlsUrl" :show-drawer="false">
-                            <template #button-label><span>Excel</span></template>
-                        </PdfExporter>
-
-                        <PdfExporter :pdfUrl="csvUrl" :show-drawer="false">
-                            <template #button-label><span>CSV</span></template>
-                        </PdfExporter>
-                    </a-space>
-
-                   
+    -->
 
                     </a-flex>
 
@@ -686,15 +814,21 @@ const selectedNames = computed(() => ({
                                     <table style="width: 100%; font-size: 11px; border-collapse: separate; border-spacing: 0 2px;"> 
                                         <tr>
                                             <td style="width: 70px; color: #888;">{{ t('subject') }} : </td>
-                                            <td style="font-weight: 600; color: #333;">{{ item.subject }}</td>
+                                            <td style="font-weight: 600; color: #333;">
+                                                <Link :href="`/educational/subjects/${item.subject_id}`" class="hover:underline">{{ item.subject }}</Link>
+                                            </td>
                                         </tr>   
                                         <tr>
                                             <td style="color: #888;">{{ t('teacher') }} : </td>
-                                            <td style="color: #2c7ef2; font-weight: 500;">{{ item.teacher }}</td>
+                                            <td style="color: #2c7ef2; font-weight: 500;">
+                                                <Link :href="`/teachers/${item.teacher_id}`" class="hover:underline" style="color: inherit;">{{ item.teacher }}</Link>
+                                            </td>
                                         </tr>   
                                         <tr>
                                             <td style="color: #888;">{{ t('room') }} : </td>
-                                            <td style="color: #ff4d4f; font-weight: 500;">{{ item.room }}</td>
+                                            <td style="color: #ff4d4f; font-weight: 500;">
+                                                <Link :href="`/rooms/${item.room_id}`" class="hover:underline" style="color: inherit;">{{ item.room }}</Link>
+                                            </td>
                                         </tr>   
                                     </table>  
 
@@ -718,7 +852,7 @@ const selectedNames = computed(() => ({
                                                     <a-divider style="margin: 4px 0;" />
                                                             
                                                     <CanPermission :can="['create_timetables']">     
-                                                        <a-button size="small" type="primary" ghost @click="openCreateFromGrid(r.time, d)">{{ t('add') }}</a-button>
+                                                        <a-button size="small" type="primary" ghost @click="openCreateFromGrid(r.time, d, item)">{{ t('add') }}</a-button>
                                                     </CanPermission>
                                                     
                                                     <CanPermission :can="['edit_timetables']">     
@@ -854,24 +988,36 @@ const selectedNames = computed(() => ({
                          :validate-status="form.errors.subject_id ? 'error' : ''"
                             :help="form.errors.subject_id" required name="subject_id"
                              >
-                            <a-select v-model:value="form.subject_id"    allow-clear   >
-                                <a-select-option v-for="sub in subjects" :key="sub.id" :value="sub.id">
-                                    {{ sub.name }}
+                            <a-select v-model:value="form.subject_id" allow-clear show-search option-filter-prop="label">
+                                <a-select-option v-for="sub in sortedSubjects" :key="sub.id" :value="sub.id" :label="sub.name">
+                                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                                        <span :style="{ fontWeight: isCurriculumSubject(sub.id) ? 'bold' : 'normal', color: isCurriculumSubject(sub.id) ? '#1890ff' : 'inherit' }">
+                                            {{ sub.name }}
+                                        </span>
+                                        <a-tag v-if="isCurriculumSubject(sub.id)" color="green" style="font-size: 10px;">Office Subject</a-tag>
+                                    </div>
                                 </a-select-option>
                             </a-select>
                         </a-form-item>
+
                         </a-col>
 
                         <a-col :span="12">                  
 
                         <a-form-item :label="t('teacher')" :validate-status="form.errors.teacher_id ? 'error' : ''"
                             :help="form.errors.teacher_id" required name="teacher_id" >
-                            <a-select v-model:value="form.teacher_id" allow-clear   >
-                                <a-select-option v-for="t in teachers" :key="t.id" :value="t.id">
-                                    {{ t.name }}
+                            <a-select v-model:value="form.teacher_id" allow-clear show-search option-filter-prop="label">
+                                <a-select-option v-for="t in sortedTeachers" :key="t.id" :value="t.id" :label="t.name">
+                                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                                        <span :style="{ fontWeight: isCurriculumTeacherForSubject(form.subject_id, t.id) ? 'bold' : 'normal', color: isCurriculumTeacherForSubject(form.subject_id, t.id) ? '#52c41a' : 'inherit' }">
+                                            {{ t.name }}
+                                        </span>
+                                        <a-tag v-if="isCurriculumTeacherForSubject(form.subject_id, t.id)" color="orange" style="font-size: 10px;">Office Teacher</a-tag>
+                                    </div>
                                 </a-select-option>
                             </a-select>
                         </a-form-item>
+
                         </a-col>
 
                         <a-col :span="12">                  
@@ -989,24 +1135,36 @@ const selectedNames = computed(() => ({
                     <a-col :xs="24" :md="12" :lg="6">   
                     <a-form-item label="Subject" required :validate-status="form.errors.subject_id ? 'error' : ''"
                         :help="form.errors.subject_id">
-                        <a-select v-model:value="form.subject_id"   allow-clear >
-                            <a-select-option v-for="sub in subjects" :key="sub.id" :value="sub.id">
-                                {{ sub.name }}
+                        <a-select v-model:value="form.subject_id" allow-clear show-search option-filter-prop="label">
+                            <a-select-option v-for="sub in sortedSubjects" :key="sub.id" :value="sub.id" :label="sub.name">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <span :style="{ fontWeight: isCurriculumSubject(sub.id) ? 'bold' : 'normal', color: isCurriculumSubject(sub.id) ? '#1890ff' : 'inherit' }">
+                                        {{ sub.name }}
+                                    </span>
+                                    <a-tag v-if="isCurriculumSubject(sub.id)" color="green" style="font-size: 10px;">Office Subject</a-tag>
+                                </div>
                             </a-select-option>
                         </a-select>
                     </a-form-item>
+
                     </a-col>
                     
 
                    <a-col :xs="24" :md="12" :lg="12">   
   
                 <a-form-item label="Teacher">
-                    <a-select v-model:value="form.teacher_id"  allow-clear  >
-                        <a-select-option v-for="t in teachers" :key="t.id" :value="t.id">
-                            {{ t.name }}
+                    <a-select v-model:value="form.teacher_id" allow-clear show-search option-filter-prop="label">
+                        <a-select-option v-for="t in sortedTeachers" :key="t.id" :value="t.id" :label="t.name">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <span :style="{ fontWeight: isCurriculumTeacherForSubject(form.subject_id, t.id) ? 'bold' : 'normal', color: isCurriculumTeacherForSubject(form.subject_id, t.id) ? '#52c41a' : 'inherit' }">
+                                    {{ t.name }}
+                                </span>
+                                <a-tag v-if="isCurriculumTeacherForSubject(form.subject_id, t.id)" color="orange" style="font-size: 10px;">Office Teacher</a-tag>
+                            </div>
                         </a-select-option>
                     </a-select>
                 </a-form-item>
+
                 </a-col>
 
                 <a-col :xs="24" :md="12" :lg="12">   
@@ -1069,4 +1227,22 @@ const selectedNames = computed(() => ({
   text-align: left;
   font-size: 12px;
 }
+
+@media (max-width: 576px) {
+  .responsive-header :deep(.ant-page-header-heading) {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra) {
+    margin-top: 16px;
+    width: 100%;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra .ant-space) {
+    width: 100%;
+  }
+}
+
+
+
+
 </style>

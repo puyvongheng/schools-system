@@ -4,7 +4,7 @@ namespace App\Models\Educational;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use App\Models\Educational\Structure\{Major, DegreeLevel};
+use App\Models\Educational\Structure\{Major, DegreeLevel, MajorDegreeLevel};
 use App\Models\Educational\Calendar\AcademicYear;
 
 use Spatie\Activitylog\Traits\LogsActivity;
@@ -85,5 +85,15 @@ class TuitionFee extends Model
     public function scopeActive($query)
     {
         return $query->where('is_active', true);
+    }
+
+    /**
+     * Get associated curriculums for this tuition fee structure.
+     * Note: Filter by academic_year_id and year_level should be done manually or via constrained eager loading
+     * because Laravel doesn't support multi-column relationships natively in eager load queries.
+     */
+    public function curriculums()
+    {
+        return $this->hasMany(\App\Models\Educational\Curriculum\Curriculum::class, 'major_degree_level_id', 'major_degree_level_id');
     }
 }

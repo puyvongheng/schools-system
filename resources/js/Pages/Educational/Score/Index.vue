@@ -7,7 +7,6 @@ import { message, theme } from 'ant-design-vue'
 import {
     SearchOutlined,
     PlusOutlined,
-    DashboardOutlined,
     SettingOutlined,
     TableOutlined,
     ReloadOutlined,
@@ -15,6 +14,7 @@ import {
     UserOutlined,
     NumberOutlined,
     FilterOutlined,
+    TrophyOutlined,
 } from '@ant-design/icons-vue'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import PdfExporter from '@/Pages/components/PdfExporter.vue'
@@ -28,6 +28,7 @@ const props = defineProps({
     dropdowns: Object,
     filters: Object,
     score_types: Array,
+    grade_settings: Array,
 })
 
 const localStudents = ref([...props.data])
@@ -101,18 +102,34 @@ const columns = computed(() => {
             sorter: true,
             customFilterDropdown: true
         },
+        {
+            title: t('gender') || 'Sex',
+            dataIndex: 'gender',
+            key: 'gender',
+            width: 80,
+            align: 'center',
+            sorter: true,
+        },
+        {
+            title: t('dob') || 'DOB',
+            dataIndex: 'dob',
+            key: 'dob',
+            width: 120,
+            align: 'center',
+            sorter: true,
+        },
     ]
 
     // Dynamic Score Type Columns
     props.dropdowns.scoreTypes.forEach((st, idx) => {
         cols.push({
-            title: st.name,
+            title: `${st.name} (${Math.round(st.max_score)})`,
             key: `type_${st.id}`,
             dataIndex: `type_${st.id}`,
             isScore: true,
             typeId: st.id,
             maxScore: st.max_score,
-            weight: st.weight,
+            minScore: st.min_score,
             width: 120,
             align: 'center',
             sorter: true,
@@ -127,6 +144,14 @@ const columns = computed(() => {
         width: 130,
         align: 'center',
         sorter: true,
+        fixed: 'right'
+    })
+
+    cols.push({
+        title: t('grade') || 'Grade',
+        key: 'grade',
+        width: 100,
+        align: 'center',
         fixed: 'right'
     })
 
@@ -172,26 +197,32 @@ const applyLocalSort = () => {
     })
 }
 
-// ── Score Helpers ─────────────────────────────────
-const scoreColorClass = (val, maxScore) => {
-    if (val == null || val === '' || val === 0 || maxScore <= 0) return 'sc-empty'
+const scoreColorClass = (val, maxScore, minScore) => {
+    if (val == null || val === '' || val === 0) return 'sc-empty'
+    if (minScore > 0 && val < minScore) return 'sc-fail'
+    if (maxScore <= 0) return 'sc-good'
     const pct = (val / maxScore) * 100
-    if (pct >= 100) return 'sc-full'
     if (pct >= 90) return 'sc-high'
     if (pct >= 75) return 'sc-good'
     if (pct >= 50) return 'sc-warn'
     return 'sc-fail'
 }
 
-const weightedContrib = (val, weight) => {
-    if (!val || !weight) return '0.00'
-    return (val * (weight / 100)).toFixed(2)
+const resolveGradeInfo = (score) => {
+    if (!props.grade_settings) return { grade: '—', is_passing: false }
+    const s = Number(score)
+    // Find the first grade range that matches the score
+    const g = props.grade_settings.find(gs => s >= Number(gs.min_score) && s <= Number(gs.max_score))
+    return g || { grade: '—', is_passing: false }
 }
+
 
 const recalc = (record) => {
     let total = 0
     props.dropdowns.scoreTypes.forEach(st => {
-        total += (record[`type_${st.id}`]?.value ?? 0) * (st.weight / 100)
+        const val = record[`type_${st.id}`]?.value ?? 0
+        record[`type_${st.id}`].is_passing = val >= (st.min_score ?? 0)
+        total += val
     })
     record.total = Math.round(total * 100) / 100
     // Recalc ranks locally
@@ -266,6 +297,7 @@ const navKey = (e, row, col) => {
     <AuthenticatedLayout :header-title="t('student_grading')">
         <a-page-header
             :title="t('student_grading')"
+            class="responsive-header"
             style="padding: 0 0 16px 0"
         >
             <template #subTitle>
@@ -275,8 +307,8 @@ const navKey = (e, row, col) => {
             </template>
             <template #extra>
                 <a-space wrap>
-                    <Link href="/educational/scores/dashboard">
-                        <a-button><DashboardOutlined /> {{ t('dashboard') }}</a-button>
+                    <Link href="/educational/scores/settings/Grade Settings">
+                        <a-button><TrophyOutlined /> {{ t('grade_settings') }}</a-button>
                     </Link>
                     <a-dropdown :trigger="['click']">
                         <a-button><SettingOutlined /> {{ t('settings') }}</a-button>
@@ -287,9 +319,6 @@ const navKey = (e, row, col) => {
                                 </a-menu-item>
                                 <a-menu-item>
                                     <Link href="/educational/scores/settings/Academic Rules">{{ t('academic_rules') }}</Link>
-                                </a-menu-item>
-                                <a-menu-item>
-                                    <Link href="/educational/scores/settings/Grade Settings">{{ t('grade_settings') }}</Link>
                                 </a-menu-item>
                                 <a-menu-item>
                                     <Link href="/educational/transcript">{{ t('score_transcript') }}</Link>
@@ -392,10 +421,9 @@ const navKey = (e, row, col) => {
             >
                 <template #headerCell="{ column }">
                     <template v-if="column.isScore">
-                        <a-tooltip :title="`${t('weight')}: ${column.weight}% | Max: ${column.maxScore}`">
+                        <a-tooltip :title="`Max: ${column.maxScore}`">
                             <div class="flex flex-col items-center leading-tight">
                                 <span class="text-[11px] font-bold">{{ column.title }}</span>
-                                <span class="text-[9px] text-gray-400">{{ column.weight }}%</span>
                             </div>
                         </a-tooltip>
                     </template>
@@ -442,10 +470,21 @@ const navKey = (e, row, col) => {
                             <span class="font-bold text-sm">{{ highlightSearch(record.khmer_name) }}</span>
                         </div>
                     </template>
+                    <template v-if="column.key === 'gender'">
+                        <a-tag :color="record.gender === 'ស្រី' || record.gender === 'Female' ? 'pink' : 'blue'" class="m-0 border-none font-bold">
+                            {{ record.gender }}
+                        </a-tag>
+                    </template>
+
+                    <template v-if="column.key === 'dob'">
+                        <span class="text-xs font-medium text-gray-600">
+                             {{ record.dob ? new Date(record.dob).toLocaleDateString('en-GB') : '—' }}
+                        </span>
+                    </template>
 
                     <template v-if="column.isScore">
                         <div
-                            :class="scoreColorClass(record[`type_${column.typeId}`]?.value, column.maxScore)"
+                            :class="scoreColorClass(record[`type_${column.typeId}`]?.value, column.maxScore, column.minScore)"
                         >
                             <a-input-number
                                 v-model:value="record[`type_${column.typeId}`].value"
@@ -458,7 +497,7 @@ const navKey = (e, row, col) => {
                                 @blur="handleSave(record, column.typeId)"
                                 @keydown="e => navKey(e, index, column.colIdx)"
                             />
-                        
+                            <div class="text-[9px] text-gray-400 mt-[-2px]">min: {{ Math.round(column.minScore) }}</div>
                         </div>
                     </template>
 
@@ -472,6 +511,29 @@ const navKey = (e, row, col) => {
                             </span>
                         </div>
                     </template>
+
+                    <template v-if="column.key === 'grade'">
+                        <div class="flex flex-col items-center">
+                            <a-tag 
+                                :color="resolveGradeInfo(record.total).is_passing ? 'success' : 'error'"
+                                class="font-bold text-sm px-3"
+                            >
+                                {{ resolveGradeInfo(record.total).grade }}
+                            </a-tag>
+                        </div>
+                    </template>
+                </template>
+
+                <template #footer v-if="grade_settings?.length">
+                    <div class="flex items-center gap-4 py-1">
+                        <span class="text-xs font-bold text-gray-500 uppercase">{{ t('grade_settings') }}:</span>
+                        <div class="flex flex-wrap gap-2">
+                            <a-tag v-for="g in grade_settings" :key="g.id" :color="g.is_passing ? 'blue' : 'red'">
+                                <span class="font-bold">{{ g.grade }}:</span>
+                                {{ Number(g.min_score) }}-{{ Number(g.max_score) }}%
+                            </a-tag>
+                        </div>
+                    </div>
                 </template>
             </a-table>
     </AuthenticatedLayout>
@@ -479,6 +541,19 @@ const navKey = (e, row, col) => {
 
 <style scoped>
 
+@media (max-width: 576px) {
+  .responsive-header :deep(.ant-page-header-heading) {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra) {
+    margin-top: 16px;
+    width: 100%;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra .ant-space) {
+    width: 100%;
+  }
+}
 
 /* Colors based on tiers */
 .sc-full :deep(input) { color: #15803d; }

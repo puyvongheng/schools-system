@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, reactive } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useForm, router, usePage } from '@inertiajs/vue3';
 import { message } from 'ant-design-vue';
@@ -13,11 +13,12 @@ import {
     EditOutlined,
     DeleteOutlined,
     SwapOutlined,
+    SearchOutlined,
 } from '@ant-design/icons-vue';
-import dayjs from 'dayjs';
 
 const props = defineProps({
-    studyShifts: Array,
+    studyShifts: Object,
+    filters: Object,
     activities: { type: Array, default: () => [] },
 });
 
@@ -28,22 +29,55 @@ const isCreateModal = ref(false);
 const isEditModal = ref(false);
 const activityDrawer = ref(false);
 
+const state = reactive({
+    filters: {
+        search: props.filters.search || '',
+        sort_field: props.filters.sort_field || 'id',
+        sort_order: props.filters.sort_order || 'descend',
+    }
+});
+
 const form = useForm({
     id: null,
     name: '',
-    start_time: null,
-    end_time: null,
-    is_weekend: false
 });
 
-// Table columns
+const handleFilterSearch = (confirm) => {
+    confirm();
+    router.get(route('study-shifts.index'), {
+        search: state.filters.search,
+        per_page: props.studyShifts.per_page,
+    }, {
+        preserveState: true,
+        replace: true,
+    });
+};
+
+const resetAllFilters = () => {
+    state.filters.search = '';
+    router.get(route('study-shifts.index'), {}, {
+        preserveState: true,
+        replace: true,
+    });
+};
+
+const handleTableChange = (pagination, tableFilters, sorter) => {
+    router.get(route('study-shifts.index'), {
+        search: state.filters.search,
+        page: pagination.current,
+        per_page: pagination.pageSize,
+        sort_field: sorter.field,
+        sort_order: sorter.order,
+    }, {
+        preserveState: true,
+        replace: true,
+    });
+};
+
 const columns = computed(() => [
-    { title: t('id'), dataIndex: 'id', key: 'id', width: 80 },
-    { title: t('name'), dataIndex: 'name', key: 'name' },
-    { title: t('start_time'), dataIndex: 'start_time', key: 'start_time' },
-    { title: t('end_time'), dataIndex: 'end_time', key: 'end_time' },
-    { title: t('weekend'), dataIndex: 'is_weekend', key: 'is_weekend' },
-    { title: t('actions'), key: 'actions', align: 'center' }
+    { title: t('id'), dataIndex: 'id', key: 'id', width: 80, sorter: true },
+    { title: t('name'), dataIndex: 'name', key: 'name', sorter: true, customFilterDropdown: true },
+    { title: t('actions'), key: 'actions', align: 'center', width: 120 }
 ]);
 
 const openCreate = () => {
@@ -55,19 +89,12 @@ const openEdit = (record) => {
     form.reset();
     form.id = record.id;
     form.name = record.name;
-    form.start_time = record.start_time ? dayjs(record.start_time, 'HH:mm') : null;
-    form.end_time = record.end_time ? dayjs(record.end_time, 'HH:mm') : null;
-    form.is_weekend = !!record.is_weekend;
     
     isEditModal.value = true;
 };
 
 const submitCreate = () => {
-    form.transform((data) => ({
-        ...data,
-        start_time: data.start_time ? dayjs(data.start_time).format('HH:mm') : null,
-        end_time: data.end_time ? dayjs(data.end_time).format('HH:mm') : null,
-    })).post(route('study-shifts.store'), {
+    form.post(route('study-shifts.store'), {
         onSuccess: () => {
             message.success(t('msg_shift_created'));
             isCreateModal.value = false;
@@ -79,11 +106,7 @@ const submitCreate = () => {
 };
 
 const submitUpdate = () => {
-    form.transform((data) => ({
-        ...data,
-        start_time: data.start_time ? dayjs(data.start_time).format('HH:mm') : null,
-        end_time: data.end_time ? dayjs(data.end_time).format('HH:mm') : null,
-    })).put(route('study-shifts.update', form.id), {
+    form.put(route('study-shifts.update', form.id), {
         onSuccess: () => {
             message.success(t('msg_shift_updated'));
             isEditModal.value = false;
@@ -131,29 +154,88 @@ const eventTagClass = (event) => {
 .activity-tag-updated  { background: #e6f4ff; color: #1677ff; border-color: #91caff; }
 .activity-tag-deleted  { background: #fff2f0; color: #ff4d4f; border-color: #ffccc7; }
 .activity-tag-default  { background: #f5f5f5; color: #595959; border-color: #d9d9d9; }
+
+@media (max-width: 576px) {
+  .responsive-header :deep(.ant-page-header-heading) {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra) {
+    margin-top: 16px;
+    width: 100%;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra .ant-space) {
+    width: 100%;
+  }
+}
 </style>
 
 <template>
     <AuthenticatedLayout :header-title="t('study_shifts')">
-        <a-space class="mb-4">
-            <BtnCreate @click="openCreate" />
-            
-            <a-tooltip :title="t('activity_log')">
-                <a-button type="default" @click="activityDrawer = true">
-                    <template #icon><HistoryOutlined /></template>
-                    {{ t('activity') }}
-                </a-button>
-            </a-tooltip>
-        </a-space>
+        <a-page-header
+            :title="t('study_shifts')"
+            class="responsive-header"
+            style="padding: 0 0 16px 0"
+        >
+            <template #extra>
+                <a-space wrap>
+                    <BtnCreate @click="openCreate" />
+                    
+                    <a-tooltip :title="t('activity_log')">
+                        <a-button type="default" @click="activityDrawer = true">
+                            <template #icon><HistoryOutlined /></template>
+                            {{ t('activity') }}
+                        </a-button>
+                    </a-tooltip>
+                </a-space>
+            </template>
+        </a-page-header>
 
-          <a-table :dataSource="studyShifts" :columns="columns" rowKey="id" :pagination="false" bordered
-            :scroll="{ x: 'max-content' }">
+          <a-table 
+            :dataSource="studyShifts.data" 
+            :columns="columns" 
+            rowKey="id" 
+            bordered
+            :pagination="{
+                current: studyShifts.current_page,
+                total: studyShifts.total,
+                pageSize: studyShifts.per_page,
+                showSizeChanger: true,
+                showTotal: (total) => `Total ${total} records`
+            }"
+            @change="handleTableChange"
+            :scroll="{ x: 'max-content' }"
+          >
+                <template #customFilterDropdown="{ setSelectedKeys, selectedKeys, confirm, clearFilters, column }">
+                    <div style="padding: 8px">
+                        <a-input
+                            :placeholder="`Search ${column.title}`"
+                            v-model:value="state.filters.search"
+                            style="width: 188px; margin-bottom: 8px; display: block"
+                            @pressEnter="handleFilterSearch(confirm)"
+                        />
+                        <a-space>
+                            <a-button
+                                type="primary"
+                                size="small"
+                                style="width: 90px"
+                                @click="handleFilterSearch(confirm)"
+                            >
+                                <template #icon><SearchOutlined /></template>
+                                Search
+                            </a-button>
+                            <a-button size="small" style="width: 90px" @click="resetAllFilters">
+                                Reset
+                            </a-button>
+                        </a-space>
+                    </div>
+                </template>
+
+                <template #customFilterIcon="{ filtered }">
+                    <search-outlined :style="{ color: filtered ? '#108ee9' : undefined }" />
+                </template>
+
                 <template #bodyCell="{ column, record }">
-                    <template v-if="column.key === 'is_weekend'">
-                        <a-tag :color="record.is_weekend ? 'red' : 'green'">
-                            {{ record.is_weekend ? t('yes') : t('no') }}
-                        </a-tag>
-                    </template>
                     <template v-if="column.key === 'actions'">
                         <a-space>
                             <BtnEdit @click="openEdit(record)" />
@@ -172,23 +254,6 @@ const eventTagClass = (event) => {
                 <a-form-item :label="t('shift_name')" :help="form.errors.name" :validate-status="form.errors.name ? 'error' : ''">
                     <a-input v-model:value="form.name" :placeholder="t('ph_shift')" />
                 </a-form-item>
-                
-                <a-row :gutter="16">
-                    <a-col :span="12">
-                        <a-form-item :label="t('start_time')" :help="form.errors.start_time" :validate-status="form.errors.start_time ? 'error' : ''">
-                            <a-time-picker v-model:value="form.start_time" format="HH:mm" class="w-full" />
-                        </a-form-item>
-                    </a-col>
-                    <a-col :span="12">
-                        <a-form-item :label="t('end_time')" :help="form.errors.end_time" :validate-status="form.errors.end_time ? 'error' : ''">
-                            <a-time-picker v-model:value="form.end_time" format="HH:mm" class="w-full" />
-                        </a-form-item>
-                    </a-col>
-                </a-row>
-
-                <a-form-item :label="t('is_weekend')">
-                    <a-switch v-model:checked="form.is_weekend" />
-                </a-form-item>
             </a-form>
         </a-modal>
 
@@ -197,23 +262,6 @@ const eventTagClass = (event) => {
             <a-form layout="vertical">
                 <a-form-item :label="t('shift_name')" :help="form.errors.name" :validate-status="form.errors.name ? 'error' : ''">
                     <a-input v-model:value="form.name" />
-                </a-form-item>
-                
-                <a-row :gutter="16">
-                    <a-col :span="12">
-                        <a-form-item :label="t('start_time')" :help="form.errors.start_time" :validate-status="form.errors.start_time ? 'error' : ''">
-                            <a-time-picker v-model:value="form.start_time" format="HH:mm" class="w-full" />
-                        </a-form-item>
-                    </a-col>
-                    <a-col :span="12">
-                        <a-form-item :label="t('end_time')" :help="form.errors.end_time" :validate-status="form.errors.end_time ? 'error' : ''">
-                            <a-time-picker v-model:value="form.end_time" format="HH:mm" class="w-full" />
-                        </a-form-item>
-                    </a-col>
-                </a-row>
-
-                <a-form-item :label="t('is_weekend')">
-                    <a-switch v-model:checked="form.is_weekend" />
                 </a-form-item>
             </a-form>
         </a-modal>

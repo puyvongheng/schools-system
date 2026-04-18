@@ -43,4 +43,15 @@ Route::get('/students/{student}/documents', [StudentDocumentController::class, '
 Route::put('/students/{student}/documents', [StudentDocumentController::class, 'update'])->middleware('permission:edit_student');
 Route::get('students_explorer', [StudentExplorerController::class, 'explorer'])->name('students.explorer')->middleware('permission:view_student');
 
+// Student Scholarships
+Route::post('/students/{student}/scholarships', [\App\Http\Controllers\Educational\Student\StudentScholarshipController::class, 'store'])->name('educational.student-scholarships.store')->middleware('permission:edit_student');
+Route::put('/student-scholarships/{studentScholarship}', [\App\Http\Controllers\Educational\Student\StudentScholarshipController::class, 'update'])->name('educational.student-scholarships.update')->middleware('permission:edit_student');
+Route::delete('/student-scholarships/{studentScholarship}', [\App\Http\Controllers\Educational\Student\StudentScholarshipController::class, 'destroy'])->name('educational.student-scholarships.destroy')->middleware('permission:edit_student');
+
+// Student Promotion
+Route::get('/educational/student-promotion', [\App\Http\Controllers\Educational\Student\StudentPromotionController::class, 'index'])->name('educational.student-promotion.index')->middleware('permission:edit_student');
+Route::post('/educational/student-promotion/promote', [\App\Http\Controllers\Educational\Student\StudentPromotionController::class, 'promote'])->name('educational.student-promotion.promote')->middleware('permission:edit_student');
+Route::get('/educational/student-promotion/progress', [\App\Http\Controllers\Educational\Student\StudentPromotionController::class, 'getProgress'])->name('educational.student-promotion.progress')->middleware('permission:edit_student');
+
+
 

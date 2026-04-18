@@ -179,7 +179,12 @@
                             </a-col>
                             <a-col :xs="12" :sm="12" :md="6" :lg="3">
                                 <a-form-item :label="t('show_subjects')">
-                                    <a-switch v-model:checked="showSubjects" :checked-children="t('show')" :un-checked-children="t('hide')" />
+                                    <a-switch v-model:checked="filterForm.show_subjects" :checked-children="t('show')" :un-checked-children="t('hide')" @change="applyFilters" />
+                                </a-form-item>
+                            </a-col>
+                            <a-col :xs="12" :sm="12" :md="6" :lg="3">
+                                <a-form-item label="បង្ហាញតម្លៃសិក្សា">
+                                    <a-switch v-model:checked="filterForm.show_tuition_fees" checked-children="បង្ហាញ" un-checked-children="លាក់" @change="applyFilters" />
                                 </a-form-item>
                             </a-col>
                         </a-row>
@@ -203,7 +208,7 @@
                             </template>
                         </a-table-column>
 
-                        <!-- 1b. ជំនាន់ -->
+                        <!-- 2. ជំនាន់ -->
                         <a-table-column key="generation" :title="t('generation')"
                             :customCell="cellProps('generation_id')">
                             <template #default="{ record }">
@@ -211,19 +216,21 @@
                             </template>
                         </a-table-column>
 
-                        <!-- 2. ឆមាស -->
-                        <a-table-column key="semester" :title="t('semester')"
-                            :customCell="cellProps('semester_id')">
-                            <template #default="{ record }">
-                                <a-tag color="cyan">{{ record.semester?.name || 'N/A' }}</a-tag>
-                            </template>
-                        </a-table-column>
-
                         <!-- 3. ឆ្នាំ -->
-                        <a-table-column key="year_level" :title="t('year')" :width="'70px'"
+                        <a-table-column key="year_level" :title="t('year')" :width="'120px'"
                             :customCell="cellProps('year_level')">
                             <template #default="{ record }">
-                                <a-tag color="blue">{{ t(`year_${record.year_level}`) }}</a-tag>
+                                <a-space direction="vertical" :size="2">
+                                    <a-tag color="blue">{{ t(`year_${record.year_level}`) }}</a-tag>
+                                    <div v-if="filterForm.show_tuition_fees && record.tuition_fee_amount !== null">
+                                        <Link :href="route('educational.structure.tuition-fees.index', { academic_year_id: record.academic_year_id, major_id: record.major_degree_level?.major?.id, year_level: record.year_level })">
+                                            <a-tag color="green" class="cursor-pointer hover:opacity-80 m-0" style="font-size: 10px;">
+                                                ${{ Number(record.tuition_fee_amount).toFixed(2) }}
+                                            </a-tag>
+                                        </Link>
+                                    </div>
+                                    <span v-else-if="filterForm.show_tuition_fees" class="text-gray-300 italic text-[10px]">គ្មានការកំណត់</span>
+                                </a-space>
                             </template>
                         </a-table-column>
 
@@ -231,15 +238,13 @@
                         <a-table-column key="major" :title="t('major')"
                             :customCell="cellProps('major_degree_level_id')">
                             <template #default="{ record }">
-
-                                <pre></pre>
                                 <div style="font-size:12px; font-weight:600;">
                                     {{ record.major_degree_level?.major?.name || record.name || 'N/A' }}
                                 </div>
                             </template>
                         </a-table-column>
 
-                        <!-- 4b. កម្រិតជំនាញ -->
+                        <!-- 5. កម្រិតជំនាញ -->
                         <a-table-column key="degree_level" :title="t('major_degree_level')"
                             :customCell="cellProps('major_degree_level_id')">
                             <template #default="{ record }">
@@ -249,8 +254,15 @@
                             </template>
                         </a-table-column>
 
+                        <!-- 6. ឆមាស -->
+                        <a-table-column key="semester" :title="t('semester')"
+                            :customCell="cellProps('semester_id')">
+                            <template #default="{ record }">
+                                <a-tag color="cyan">{{ record.semester?.name || 'N/A' }}</a-tag>
+                            </template>
+                        </a-table-column>
 
-                        <!-- 5. វេន -->
+                        <!-- 7. វេន -->
                         <a-table-column key="study_shift" :title="t('shift')"
                             :customCell="cellProps('shift_id')">
                             <template #default="{ record }">
@@ -258,14 +270,14 @@
                             </template>
                         </a-table-column>
 
-                        <!-- 6. ក្រុម -->
+                        <!-- 8. ក្រុម -->
                         <a-table-column key="group" :title="t('group')">
                             <template #default="{ record }">
                                 <span>{{ record.group || 'N/A' }}</span>
                             </template>
                         </a-table-column>
 
-                        <!-- 7. អតិបរមា -->
+                        <!-- 9. អតិបរមា -->
                         <a-table-column key="details" :title="t('max_students_label')">
                             <template #default="{ record }">
                                 <div style="font-size: 11px;">
@@ -275,24 +287,42 @@
                         </a-table-column>
 
                         <!-- Subjects column -->
-                        <a-table-column v-if="showSubjects" key="subjects" :title="t('subject')" :width="'38%'">
+                        <a-table-column v-if="filterForm.show_subjects" key="subjects" :title="t('subject')" :width="'38%'">
                             <template #default="{ record }">
                                 <a-list size="small" :data-source="record.subjects || []" bordered>
                                     <template #renderItem="{ item }">
-                                        <a-list-item>
-                                            <a-row style="width:100%" justify="space-between" align="middle">
-                                                <a-col>
-                                                    <span>{{ item.name }}</span>
-                                                    <a-typography-text type="secondary" style="margin-left:4px; font-size:11px">
-                                                        ({{ item.pivot?.is_required ? t('required') : t('optional') }})
-                                                    </a-typography-text>
-                                                </a-col>
-                                                <a-col>
-                                                    <a-button type="text" danger size="small" @click="handleRemoveSubject(record, item)">
-                                                        ✕
-                                                    </a-button>
-                                                </a-col>
-                                            </a-row>
+                                        <a-list-item style="padding: 4px 8px;">
+                                            <div style="width: 100%;">
+                                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                                                    <span style="font-weight: 600;">{{ item.name }}</span>
+                                                    <a-tag :color="item.pivot?.is_required ? 'blue' : 'default'" size="small" style="font-size: 10px; margin: 0;">
+                                                        {{ item.pivot?.is_required ? t('required') : t('optional') }}
+                                                    </a-tag>
+                                                </div>
+                                                
+                                                <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #8c8c8c;">
+                                                    <a-space :size="8">
+                                                        <span><strong>CR:</strong> {{ item.pivot?.credit || 0 }}</span>
+                                                        <a-divider type="vertical" />
+                                                        <span><strong>Hrs:</strong> {{ item.pivot?.hours || 0 }}</span>
+                                                        <a-divider type="vertical" />
+                                                        <span><strong>Sess:</strong> {{ item.pivot?.sessions || 0 }}</span>
+                                                    </a-space>
+                                                    
+                                                    <div v-if="item.pivot?.teacher" style="display: flex; align-items: center; gap: 4px;">
+                                                        <UserOutlined style="font-size: 10px;" />
+                                                        <span>{{ item.pivot.teacher.user_information?.first_name }}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <template #actions>
+                                                <a-button type="text" size="small" @click="editSubjectPivot(record, item)" style="padding: 0; height: auto;">
+                                                    <template #icon><EditOutlined /></template>
+                                                </a-button>
+                                                <a-button type="text" danger size="small" @click="handleRemoveSubject(record, item)" style="padding: 0; height: auto;">
+                                                    ✕
+                                                </a-button>
+                                            </template>
                                         </a-list-item>
                                     </template>
                                 </a-list>
@@ -366,7 +396,8 @@
             :selected-major-id="selectedMajorId"
         />
 
-        <AddSubjectsModal :subjects="subjects" />
+        <AddSubjectsModal :subjects="subjects" :teachers="teachers" :timetable-entries="timetableEntries" />
+
 
         <CloneModal
             :academic-years="academicYears"
@@ -481,13 +512,70 @@
         >
             <BatchEnrollment :curriculums="curriculums" />
         </a-modal>
+
+        <!-- Edit Subject Pivot Modal -->
+        <a-modal
+            v-model:open="editPivotModal.visible"
+            :title="t('edit_subject_details')"
+            @ok="handleUpdatePivot"
+            :confirm-loading="updatingPivot"
+        >
+            <a-form layout="vertical">
+                <a-form-item :label="t('subject')">
+                    <a-input :value="editPivotModal.subject?.name" disabled />
+                </a-form-item>
+                <a-row :gutter="16">
+                    <a-col :span="8">
+                        <a-form-item :label="t('credits')">
+                            <a-input-number v-model:value="editPivotModal.form.credit" style="width:100%" />
+                        </a-form-item>
+                    </a-col>
+                    <a-col :span="8">
+                        <a-form-item :label="t('hours')">
+                            <a-input-number v-model:value="editPivotModal.form.hours" style="width:100%" />
+                        </a-form-item>
+                    </a-col>
+                    <a-col :span="8">
+                        <a-form-item :label="t('sessions')">
+                            <a-input-number v-model:value="editPivotModal.form.sessions" style="width:100%" />
+                        </a-form-item>
+                    </a-col>
+                </a-row>
+                <a-form-item :label="t('teacher')">
+                    <a-select
+                        v-model:value="editPivotModal.form.teacher_id"
+                        show-search
+                        option-filter-prop="label"
+                        allow-clear
+                        :placeholder="t('select_teacher')"
+                    >
+                        <a-select-option 
+                            v-for="t in filteredTeachers(editPivotModal.subject?.id)" 
+                            :key="t.id" 
+                            :value="t.id" 
+                            :label="t.user_information?.first_name + ' ' + t.user_information?.last_name"
+                        >
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <span>{{ t.user_information?.first_name }} {{ t.user_information?.last_name }} ({{ t.code }})</span>
+                                <a-tag v-if="isTeacherInTimetableForSub(editPivotModal.subject?.id, t.id)" color="blue" size="small" style="font-size: 10px;">Scheduled</a-tag>
+                            </div>
+                        </a-select-option>
+
+                    </a-select>
+                </a-form-item>
+                <a-form-item>
+                    <a-checkbox v-model:checked="editPivotModal.form.is_required">
+                        {{ t('required_subject') }}
+                    </a-checkbox>
+                </a-form-item>
+            </a-form>
+        </a-modal>
     </AuthenticatedLayout>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 const { t } = useI18n()
-const showSubjects = ref(true)
 import { Link } from '@inertiajs/vue3'
 import { message } from 'ant-design-vue'
 import { useI18n } from 'vue-i18n'
@@ -574,7 +662,10 @@ const props = defineProps({
     filters:           { type: Object, default: () => ({}) },
     headerTitle:       { type: String, default: 'Curriculum Management' },
     activities:        { type: Array,  default: () => [] },
+    teachers:          { type: Array,  default: () => [] },
+    timetableEntries:  { type: Array,  default: () => [] },
 })
+
 
 // Share props with composable (needed for route calls inside composable)
 setProps(props)
@@ -619,8 +710,8 @@ const eventTagClass = (event) => {
 }
 
 // ─── Grouped table: sort + rowSpan ────────────────────────────
-// The 5 nesting keys in order: outer → inner
-const GROUP_KEYS = ['academic_year_id', 'generation_id', 'semester_id', 'year_level', 'major_degree_level_id', 'shift_id']
+// The outer → inner hierarchy for cell merging
+const GROUP_KEYS = ['academic_year_id', 'generation_id', 'year_level', 'major_degree_level_id', 'semester_id', 'shift_id']
 
 // Sort curricula by the group keys so equal values are adjacent
 const sortedCurriculums = computed(() => {
@@ -672,4 +763,69 @@ const rowSpans = computed(() => {
 function cellProps(key) {
     return (_record, rowIndex) => ({ rowSpan: rowSpans.value[rowIndex]?.[key] ?? 1 })
 }
+
+/* ─── Edit Subject Pivot ─────────────────────────────────── */
+const editPivotModal = reactive({
+    visible: false,
+    curriculumId: null,
+    subject: null,
+    form: {
+        credit: 0,
+        hours: 0,
+        sessions: 0,
+        teacher_id: null,
+        is_required: true,
+    }
+})
+const updatingPivot = ref(false)
+
+const editSubjectPivot = (curriculum, subject) => {
+    editPivotModal.curriculumId = curriculum.id
+    editPivotModal.subject = subject
+    editPivotModal.form = {
+        credit: subject.pivot.credit,
+        hours: subject.pivot.hours,
+        sessions: subject.pivot.sessions,
+        teacher_id: subject.pivot.teacher_id,
+        is_required: subject.pivot.is_required,
+    }
+    editPivotModal.visible = true
+}
+
+const handleUpdatePivot = () => {
+    updatingPivot.value = true
+    router.put(route('educational.curriculums.update-subject', [editPivotModal.curriculumId, editPivotModal.subject.id]), editPivotModal.form, {
+        onSuccess: () => {
+            editPivotModal.visible = false
+            updatingPivot.value = false
+            message.success(t('updated_successfully'))
+        },
+        onError: () => {
+            updatingPivot.value = false
+            message.error(t('failed_to_update'))
+        }
+    })
+}
+
+const filteredTeachers = (subjectId) => {
+    if (!subjectId) return props.teachers
+    return props.teachers.filter(t => 
+        t.subjects?.some(s => s.id === subjectId)
+    )
+}
+
+const isTeacherInTimetableForSub = (subjectId, teacherId) => {
+    const cur = props.curriculums.find(c => c.id === editPivotModal.curriculumId);
+    if (!cur || !teacherId) return false;
+    return props.timetableEntries.some(t => 
+        t.academic_year_id === cur.academic_year_id &&
+        t.semester_id === cur.semester_id &&
+        t.shift_id === cur.shift_id &&
+        t.major_degree_level_id === cur.major_degree_level_id &&
+        t.year_level === cur.year_level &&
+        t.subject_id === subjectId &&
+        t.teacher_id === teacherId
+    );
+};
 </script>
+

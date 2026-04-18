@@ -20,6 +20,7 @@
     // import StudentTuitionManager from './StudentTuitionManager.vue'
     import StudentRegistrationForm from './StudentRegistrationForm.vue'
     import StudentForm from './StudentForm.vue'
+    import StudentScholarshipManager from './StudentScholarshipManager.vue'
 
 
 
@@ -53,6 +54,8 @@
         current_address: Object,
         parents: Array,
         scholarships: Array,
+        allScholarships: Array,
+        majorDegreeLevels: Array,
         timeline: Array,
         mom: Object,
         dad: Object,
@@ -285,7 +288,7 @@
 
 
             <!-- 👤 Basic Info -->
-               <a-row :gutter="[16, 16]">
+               <a-row :gutter="[10,10]">
 
                     <a-col :xs="24" :md="6" align="center">
                        <a-image style="object-fit: cover" :src="profile?.avatar
@@ -425,84 +428,85 @@
 
 
 
-                                
-    <a-row :gutter="[16, 16]">
-        <a-col :xs="24" :md="12">
-    <a-card :bordered="false" :title="t('mother')">
-        <template #extra>
-            <a-space>
-             <BtnEdit @click="openEditUserInformation(props.mom.id)" />
-                <!-- <BtnDelete /> -->
-            </a-space>
-        </template>
+                                <br>
+                                                        
+                            <a-row :gutter="[10,10]">
+                                <a-col :xs="24" :md="12">
+                            <a-card :bordered="false" :title="t('mother')">
+                                <template #extra>
+                                    <a-space>
+                                    <BtnEdit @click="openEditUserInformation(props.mom.id)" />
+                                        <!-- <BtnDelete /> -->
+                                    </a-space>
+                                </template>
 
 
-        <p><b>{{ t('name') }}:</b> {{ props.mom?.full_name || '................' }} </p>
-            <p><b>{{ t('latin_name') }} :</b> {{ props.mom?.full_latin_name || '................' }} </p>
-               
-            <p><b>{{ t('gender') }} :</b> {{ props.mom?.gender ? t(props.mom.gender) : '................' }}</p>
-            <p><b>{{ t('profession') }} :</b> {{ props.mom?.profession || '................' }}</p>
-            <p><b>{{ t('dob') }}:</b> {{ props.mom?.date_of_birth || '................' }}</p>
+                                <p><b>{{ t('name') }}:</b> {{ props.mom?.full_name || '................' }} </p>
+                                    <p><b>{{ t('latin_name') }} :</b> {{ props.mom?.full_latin_name || '................' }} </p>
+                                    
+                                    <p><b>{{ t('gender') }} :</b> {{ props.mom?.gender ? t(props.mom.gender) : '................' }}</p>
+                                    <p><b>{{ t('profession') }} :</b> {{ props.mom?.profession || '................' }}</p>
+                                    <p><b>{{ t('dob') }}:</b> {{ props.mom?.date_of_birth || '................' }}</p>
 
+                                <p><b>{{ t('phone') }} :</b> <a-typography-text :copyable="{ tooltip: true }">{{ props.mom?.phone || '................' }}</a-typography-text></p>
 
+                                <p>
+                                    <b>{{ t('account') }} :</b> 
+                                    <span v-if="props.mom?.user?.email">
+                                        <a-typography-text :copyable="{ tooltip: true }">{{ props.mom.user.email }}</a-typography-text>
+                                    </span>
+                                    <a-button v-else-if="props.mom?.id" size="small" type="primary" @click="openCreateUserModal(props.mom.id)">
+                                        {{ t('create_login') }}
+                                    </a-button>
+                                    <span v-else>................</span>
+                                </p>
+                                <p>
+                                    <b>Telegram :</b> 
+                                    <a-button v-if="props.mom?.id" size="small" type="dashed" @click="openTelegramUserForm(props.mom.id)">
+                                        Telegram ID
+                                    </a-button>
+                                </p>
 
-        <p><b>{{ t('phone') }} :</b> <a-typography-text :copyable="{ tooltip: true }">{{ props.mom?.phone || '................' }}</a-typography-text></p>
+                            </a-card>
+                            </a-col>
 
-        <p>
-            <b>{{ t('account') }} :</b> 
-            <span v-if="props.mom?.user?.email">
-                <a-typography-text :copyable="{ tooltip: true }">{{ props.mom.user.email }}</a-typography-text>
-            </span>
-            <a-button v-else-if="props.mom?.id" size="small" type="primary" @click="openCreateUserModal(props.mom.id)">
-                {{ t('create_login') }}
-            </a-button>
-            <span v-else>................</span>
-        </p>
-        <p>
-            <b>Telegram :</b> 
-            <a-button v-if="props.mom?.id" size="small" type="dashed" @click="openTelegramUserForm(props.mom.id)">
-                Telegram ID
-            </a-button>
-        </p>
+                            <a-col :xs="24" :md="12">
+                            <a-card :bordered="false" :title="t('father')">
+                                <template #extra>
+                                    <a-space>
+                                    <BtnEdit @click="openEditUserInformation(props.dad.id)" />
+                                    </a-space>
+                                </template>
 
-    </a-card>
-    </a-col>
-    <a-col :xs="24" :md="12">
-    <a-card :bordered="false" :title="t('father')">
-        <template #extra>
-            <a-space>
-             <BtnEdit @click="openEditUserInformation(props.dad.id)" />
-            </a-space>
-        </template>
+                                <p><b>{{ t('name') }}:</b> {{ props.dad?.full_name || '................' }} </p>
+                                <p><b>{{ t('latin_name') }} :</b> {{ props.dad?.full_latin_name || '................' }} </p>
+                                <p><b>{{ t('gender') }} :</b> {{ props.dad?.gender ? t(props.dad.gender) : '................' }}</p>
+                                <p><b>{{ t('profession') }} :</b> {{ props.dad?.profession || '................' }}</p>
+                                <p><b>{{ t('dob') }}:</b> {{ props.dad?.date_of_birth || '................' }}</p>
+                                <p><b>{{ t('phone') }} :</b> <a-typography-text :copyable="{ tooltip: true }">{{ props.dad?.phone || '................' }}</a-typography-text></p>
 
-        <p><b>{{ t('name') }}:</b> {{ props.dad?.full_name || '................' }} </p>
-        <p><b>{{ t('latin_name') }} :</b> {{ props.dad?.full_latin_name || '................' }} </p>
-        <p><b>{{ t('gender') }} :</b> {{ props.dad?.gender ? t(props.dad.gender) : '................' }}</p>
-        <p><b>{{ t('profession') }} :</b> {{ props.dad?.profession || '................' }}</p>
-        <p><b>{{ t('dob') }}:</b> {{ props.dad?.date_of_birth || '................' }}</p>
-        <p><b>{{ t('phone') }} :</b> <a-typography-text :copyable="{ tooltip: true }">{{ props.dad?.phone || '................' }}</a-typography-text></p>
+                                <p>
+                                    <b>{{ t('account') }} :</b> 
+                                    <span v-if="props.dad?.user?.email">
+                                        <a-typography-text :copyable="{ tooltip: true }">{{ props.dad.user.email }}</a-typography-text>
+                                    </span>
+                                    <a-button v-else-if="props.dad?.id" size="small" type="primary" @click="openCreateUserModal(props.dad.id)">
+                                        {{ t('create_login') }}
+                                    </a-button>
+                                    <span v-else>................</span>
+                                </p>
+                                <p>
+                                    <b>Telegram :</b> 
+                                    <a-button v-if="props.dad?.id" size="small" type="dashed" @click="openTelegramUserForm(props.dad.id)">
+                                        Telegram ID
+                                    </a-button>
+                                </p>
+                            
 
-        <p>
-            <b>{{ t('account') }} :</b> 
-            <span v-if="props.dad?.user?.email">
-                <a-typography-text :copyable="{ tooltip: true }">{{ props.dad.user.email }}</a-typography-text>
-            </span>
-            <a-button v-else-if="props.dad?.id" size="small" type="primary" @click="openCreateUserModal(props.dad.id)">
-                {{ t('create_login') }}
-            </a-button>
-            <span v-else>................</span>
-        </p>
-        <p>
-            <b>Telegram :</b> 
-            <a-button v-if="props.dad?.id" size="small" type="dashed" @click="openTelegramUserForm(props.dad.id)">
-                Telegram ID
-            </a-button>
-        </p>
-     
+                            </a-card>
+                            </a-col>
+                            </a-row>
 
-    </a-card>
-    </a-col>
-    </a-row>
 
 
                            </a-tab-pane>
@@ -605,32 +609,13 @@
 
 
 
-                         <!-- <a-tab-pane key="4" tab="ឪពុកម្តាយ">
-                               <span v-if="parents?.length" title="ព័ត៌មានឪពុកម្តាយ" :bordered="false">
-                                    <a-row :gutter="[16, 16]">
-                                        <a-col v-for="(p, i) in parents" :key="i" :xs="24" :md="12">
-                                           <a-card :bordered="false" :title="relationLabel(p.type)">
-                                                <template #extra>
-                                                   <a-space>
-
-                                                            <BtnEdit
-                                                            @click="openEditUserInformation(p.user_information.id)" />
-                                                    </a-space>
-                                                </template>
-                                                <p><b>ឈ្មោះ:</b> {{ p.user_information?.full_name || '-' }}</p>
-                                                <p><b>ទូរស័ព្ទ:</b> {{ p.user_information?.phone || '-' }}</p>
-                                               {{ p.type }}
-                                           </a-card>
-                                        </a-col>
-                                    </a-row>
-                               </span>
-                            </a-tab-pane> -->
 
 
                       </a-tabs>
                     </a-col>
                </a-row>
-   
+
+             
            <!-- ===================== -->
             <!-- 📑 TABS -->
             <!-- ===================== -->
@@ -642,8 +627,17 @@
                     <StudentTuitionManager :id="student.id" />
                 </a-tab-pane> -->
                 
-               <a-tab-pane key="3" tab="Financial Flow (Registration New)">
-                    <StudentRegistrationForm :student-id="student.id" />
+                 <a-tab-pane key="1" tab="Financial Flow (Registration New)">
+                    <StudentRegistrationForm :student-id="student.id" :scholarships="scholarships" />
+                </a-tab-pane>
+
+                <a-tab-pane key="2" :tab="t('scholarships')">
+                    <StudentScholarshipManager 
+                        :student-id="student.id" 
+                        :scholarships="scholarships" 
+                        :all-scholarships="allScholarships" 
+                        :major-degree-levels="majorDegreeLevels"
+                    />
                 </a-tab-pane>
             </a-tabs>
    
@@ -653,5 +647,7 @@
            </div>
         </div>
        </Card>
+
+
     </AuthenticatedLayout>
 </template>

@@ -1,31 +1,32 @@
 <template>
     <AuthenticatedLayout :header-title="t('my_timetables')">
+        <a-page-header
+            class="responsive-header"
+            :title="student.name"
+            style="padding: 0 0 24px 0;"
+        >
+            <template #subTitle>
+                {{ enrollment?.curriculum?.major_degree_level?.major?.name }} 
+                ({{ enrollment?.curriculum?.year_level }} / {{ enrollment?.curriculum?.semester?.name }})
+            </template>
+            <template #tags>
+                <a-tag :color="token.colorPrimary" style="font-weight: bold;">{{ student.code }}</a-tag>
+            </template>
+            <template #extra>
+                <a-space wrap v-if="currentAY">
+                    <div class="context-item">
+                        <span class="label">{{ t('academic_year') }}:</span>
+                        <a-tag color="blue" class="m-0">{{ currentAY.name }}</a-tag>
+                    </div>
+                    <div class="context-item" v-if="enrollment?.curriculum?.semester">
+                        <span class="label">{{ t('semester') }}:</span>
+                        <a-tag color="green" class="m-0">{{ enrollment?.curriculum?.semester?.name }}</a-tag>
+                    </div>
+                </a-space>
+            </template>
+        </a-page-header>
+
         <div class="p-4 sm:p-6 lg:p-8">
-            <!-- ℹ️ Enrollment Information -->
-            <a-card :bordered="false" class="info-card shadow-sm mb-6" :style="{ background: token.colorBgContainer }">
-                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                    <div class="flex items-center gap-6">
-                        <div class="code-badge" :style="{ background: token.colorPrimary, color: '#fff' }">{{ student.code }}</div>
-                        <div>
-                            <h2 class="student-name" :style="{ color: token.colorTextHeading }">{{ student.name }}</h2>
-                            <p class="curriculum-info" :style="{ color: token.colorTextDescription }">
-                                {{ enrollment?.curriculum?.major_degree_level?.major?.name }} 
-                                ({{ enrollment?.curriculum?.year_level }} / {{ enrollment?.curriculum?.semester?.name }})
-                            </p>
-                        </div>
-                    </div>
-                    <div class="flex flex-wrap gap-4" v-if="currentAY">
-                        <div class="context-item">
-                            <span class="label">{{ t('academic_year') }}:</span>
-                            <a-tag color="blue" class="m-0">{{ currentAY.name }}</a-tag>
-                        </div>
-                        <div class="context-item" v-if="enrollment?.curriculum?.semester">
-                            <span class="label">{{ t('semester') }}:</span>
-                            <a-tag color="green" class="m-0">{{ enrollment?.curriculum?.semester?.name }}</a-tag>
-                        </div>
-                    </div>
-                </div>
-            </a-card>
 
             <!-- 📅 Timetable Grid -->
             <a-card :bordered="false" style="border-radius: 16px;" class="shadow-sm timetable-card" :style="{ background: token.colorBgContainer }">
@@ -227,9 +228,17 @@ const getRandomColor = (str) => {
     height: 100%;
 }
 
-@media (max-width: 768px) {
-    .info-card {
-        text-align: center;
-    }
+@media (max-width: 576px) {
+  .responsive-header :deep(.ant-page-header-heading) {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra) {
+    margin-top: 16px;
+    width: 100%;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra .ant-space) {
+    width: 100%;
+  }
 }
 </style>

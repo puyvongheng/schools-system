@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Educational\Structure\Faculty;
 use Inertia\Inertia;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 
 
 class FacultyController extends Controller
@@ -53,11 +53,16 @@ class FacultyController extends Controller
                 'created_at'  => $a->created_at?->format('d/m/Y H:i'),
             ]);
 
-        return Inertia::render('Educational/Structure/Faculty/Index', [
-            'faculties' => $faculties,
-            'filters' => $request->only(['search', 'sort_field', 'sort_order']),
-            'activities' => $activities,
-        ]);
+        try {
+            return Inertia::render('Educational/Structure/Faculty/Index', [
+                'faculties' => $faculties,
+                'filters' => $request->only(['search', 'sort_field', 'sort_order']),
+                'activities' => $activities,
+            ]);
+        } catch (\Exception $e) {
+            Log::error("Error loading faculty index: " . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
+            return back()->with('error', 'មានបញ្ហាក្នុងការទាញយកទិន្នន័យ ❌');
+        }
     }
 
 
@@ -74,9 +79,20 @@ class FacultyController extends Controller
             'name' => 'required|string|max:255|unique:faculties,name', // Added unique rule
         ]);
 
-        $data = $request->all();
-        Faculty::create($data);
-        return redirect()->route('faculties.index')->with('success', 'Faculty created successfully.');
+        try {
+            $data = $request->all();
+
+            $exists = Faculty::where('name', $data['name'])->exists();
+            if ($exists) {
+                 return redirect()->back()->with('error', 'មហាវិទ្យាល័យនេះមានរួចហើយ ⚠️');
+            }
+
+            Faculty::create($data);
+            return redirect()->route('faculties.index')->with('success', 'បានបង្កើតជោគជ័យ ✅');
+        } catch (\Exception $e) {
+            Log::error("Failed to store faculty: " . $e->getMessage(), ['request' => $request->all()]);
+            return redirect()->route('faculties.index')->with('error', 'បរាជ័យក្នុងការបង្កើត ❌');
+        }
     }
 
 
@@ -94,15 +110,34 @@ class FacultyController extends Controller
         $request->validate([
             'name' => 'required|string|max:255|unique:faculties,name,' . $faculty->id,
         ]);
-        $faculty->update($request->all());
-        return redirect()->route('faculties.index')->with('success', 'Faculty updated successfully.');
+        try {
+            $data = $request->all();
+
+            $exists = Faculty::where('name', $data['name'])
+                ->where('id', '!=', $faculty->id)
+                ->exists();
+            if ($exists) {
+                 return redirect()->back()->with('error', 'ឈ្មោះមហាវិទ្យាល័យនេះមានរួចហើយ ⚠️');
+            }
+
+            $faculty->update($data);
+            return redirect()->route('faculties.index')->with('success', 'បានធ្វើបច្ចុប្បន្នភាពជោគជ័យ ✅');
+        } catch (\Exception $e) {
+            Log::error("Failed to update faculty: " . $e->getMessage(), ['faculty_id' => $faculty->id, 'request' => $request->all()]);
+            return redirect()->route('faculties.index')->with('error', 'បរាជ័យក្នុងការធ្វើបច្ចុប្បន្នភាព ❌');
+        }
     }
 
     // Delete faculty
     public function destroy(Faculty $faculty)
     {
-        $faculty->delete();
-        return redirect()->route('faculties.index')->with('success', 'Faculty deleted successfully.');
+        try {
+            $faculty->delete();
+            return redirect()->route('faculties.index')->with('success', 'បានលុបដោយជោគជ័យ ✅');
+        } catch (\Exception $e) {
+            Log::error("Failed to delete faculty: " . $e->getMessage(), ['faculty_id' => $faculty->id]);
+            return redirect()->route('faculties.index')->with('error', 'បរាជ័យក្នុងការលុប ❌');
+        }
     }
 
 

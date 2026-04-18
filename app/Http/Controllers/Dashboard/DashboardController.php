@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Dashboard;
 
 use App\Http\Controllers\Controller;
 use App\Models\Educational\RoomManagement\Room;
-use App\Models\Educational\{MajorDegreeLevel};
+use App\Models\Educational\Structure\MajorDegreeLevel;
 use App\Models\Educational\Student\{Student, StudentPayment};
 
 use App\Models\Educational\Teacher\Teacher;
@@ -211,7 +211,7 @@ class DashboardController extends Controller
         $shiftId = $request->input('shift_id');
         $majorId = $request->input('major_id');
 
-        $query = \App\Models\Educational\Curriculum::with([
+        $query = \App\Models\Educational\Curriculum\Curriculum::with([
             'majorDegreeLevel.major', 
             'majorDegreeLevel.degreeLevel',
             'academicYear',
@@ -284,7 +284,7 @@ class DashboardController extends Controller
         $semesterId = $request->input('semester_id');
         $shiftId = $request->input('shift_id');
 
-        $query = \App\Models\Educational\Curriculum::with([
+        $query = \App\Models\Educational\Curriculum\Curriculum::with([
             'majorDegreeLevel.major', 
             'majorDegreeLevel.degreeLevel',
             'academicYear',

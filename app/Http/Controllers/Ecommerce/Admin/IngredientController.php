@@ -68,4 +68,33 @@ class IngredientController extends Controller
     {
         return response()->json(Ingredient::all());
     }
+
+    public function addStock(Request $request, $id)
+    {
+        $request->validate([
+            'quantity' => 'required|numeric',
+            'reason' => 'nullable|string',
+        ]);
+
+        $ingredient = Ingredient::findOrFail($id);
+        $oldStock = $ingredient->stock_quantity;
+        $newStock = $oldStock + $request->quantity;
+
+        \DB::transaction(function () use ($ingredient, $request, $oldStock, $newStock) {
+            $ingredient->update(['stock_quantity' => $newStock]);
+
+            \App\Models\Ecommerce\Products\StockLog::create([
+                'stockable_id' => $ingredient->id,
+                'stockable_type' => get_class($ingredient),
+                'user_id' => auth()->id(),
+                'type' => 'add',
+                'quantity' => $request->quantity,
+                'old_stock' => $oldStock,
+                'new_stock' => $newStock,
+                'reason' => $request->reason ?? 'Ingredient Stock Addition',
+            ]);
+        });
+
+        return back()->with('success', 'Ingredient stock added successfully');
+    }
 }

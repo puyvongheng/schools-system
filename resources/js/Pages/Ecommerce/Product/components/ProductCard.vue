@@ -34,8 +34,9 @@
         <!-- 2. INFO SECTION -->
         <div class="card-info">
             <div class="product-name" :title="props.product.name">
-                <img src="https://img.lazcdn.com/us/lazgcp/b22f4136-5e54-461f-9d87-37c012f6ffbc_ALL-204-52.png"
-                    class="title-badge" alt="badge" />
+                <img v-if="props.product.shop?.shop_type === 'mall'" 
+                    src="https://img.lazcdn.com/us/lazgcp/b22f4136-5e54-461f-9d87-37c012f6ffbc_ALL-204-52.png"
+                    class="title-badge" alt="mall-badge" />
                 {{ props.product.name }}
             </div>
 

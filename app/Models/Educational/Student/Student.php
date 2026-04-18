@@ -4,17 +4,61 @@ namespace App\Models\Educational\Student;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
 
 use App\Models\User;
 use App\Models\UserInformation\UserInformation;
 use App\Models\Educational\Score\Score;
+use App\Models\Educational\Scholarship\Scholarship;
+use App\Models\Educational\Scholarship\ScholarshipCandidate;
+use App\Models\Educational\Scholarship\StudentScholarship;
 use App\Models\Educational\Calendar\AcademicYear;
 
 class Student extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
+
+    protected static function booted()
+    {
+        static::created(function ($student) {
+            $student->loadMissing('userInformation');
+            $userInfo = $student->userInformation;
+
+            if ($userInfo) {
+                $candidate = ScholarshipCandidate::where('first_name', $userInfo->first_name)
+                    ->where('last_name', $userInfo->last_name)
+                    ->where('latin_first_name', $userInfo->latin_first_name)
+                    ->where('latin_last_name', $userInfo->latin_last_name)
+                    ->where('gender', $userInfo->gender)
+                    ->whereDate('dob', $userInfo->dob)
+                    ->where('phone', $userInfo->phone)
+                    ->where('is_claimed', false)
+                    ->first();
+
+                if ($candidate) {
+                    // Link scholarship to student
+                    StudentScholarship::create([
+                        'student_id' => $student->id,
+                        'scholarship_id' => $candidate->scholarship_id,
+                        'major_degree_level_id' => $candidate->major_degree_level_id,
+                        'status' => 'active',
+                        'verified_by' => auth()->id() ?? 1,
+                        'verified_at' => now(),
+                        'remark' => 'បានគ្រីមពីបេក្ខភាពអាហារូបករណ៍ (ស្វ័យប្រវត្តិ)',
+                    ]);
+
+                    // Mark candidate as claimed
+                    $candidate->update([
+                        'is_claimed' => true,
+                        'claimed_at' => now(),
+                        'claimed_by_student_id' => $student->id
+                    ]);
+                }
+            }
+        });
+    }
 
     protected $table = 'students';
 
@@ -139,10 +183,42 @@ class Student extends Model
     {
         $userInfo = UserInformation::createForUser($user->id, $userInfoData);
 
-        return self::create(array_merge($stusenData, [
+        $student = self::create(array_merge($stusenData, [
             'user_information_id' => $userInfo->id,
-            //  'user_id' => $user->id,
         ]));
+
+        // Check for Scholarship Candidate matching personal info
+        $candidate = ScholarshipCandidate::where('first_name', $userInfo->first_name)
+            ->where('last_name', $userInfo->last_name)
+            ->where('latin_first_name', $userInfo->latin_first_name)
+            ->where('latin_last_name', $userInfo->latin_last_name)
+            ->where('gender', $userInfo->gender)
+            ->whereDate('dob', $userInfo->dob)
+            ->where('phone', $userInfo->phone)
+            ->where('is_claimed', false)
+            ->first();
+
+        if ($candidate) {
+            // Link scholarship to student
+            StudentScholarship::create([
+                'student_id' => $student->id,
+                'scholarship_id' => $candidate->scholarship_id,
+                'major_degree_level_id' => $candidate->major_degree_level_id,
+                'status' => 'active',
+                'verified_by' => auth()->id() ?? 1,
+                'verified_at' => now(),
+                'remark' => 'បានគ្រីមពីបេក្ខភាពអាហារូបករណ៍ (ស្វ័យប្រវត្តិ)',
+            ]);
+
+            // Mark candidate as claimed
+            $candidate->update([
+                'is_claimed' => true,
+                'claimed_at' => now(),
+                'claimed_by_student_id' => $student->id
+            ]);
+        }
+
+        return $student;
     }
 
 

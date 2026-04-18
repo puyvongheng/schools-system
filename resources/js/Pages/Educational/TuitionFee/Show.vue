@@ -3,12 +3,13 @@
         <div class="tuition-detail-container">
             <!-- Header Section -->
             <a-page-header
-                class="detail-header"
+                class="detail-header responsive-header"
                 @back="() => $inertia.visit(route('educational.structure.tuition-fees.index'))"
                 :title="tuitionFee.major_degree_level?.major?.name"
                 :sub-title="`${tuitionFee.major_degree_level?.degree_level?.name} - ឆ្នាំទី ${tuitionFee.year_level}`"
             >
-                    <a-space size="middle">
+                <template #extra>
+                    <a-space size="middle" wrap>
                         <div class="fee-display">
                             <span class="fee-label">តម្លៃសិក្សាសរុប:</span>
                             <span class="fee-amount">${{ Number(tuitionFee.fee_amount).toLocaleString(undefined, {minimumFractionDigits: 2}) }}</span>
@@ -20,6 +21,7 @@
                             <EditOutlined /> កែសម្រួល
                         </a-button>
                     </a-space>
+                </template>
             </a-page-header>
 
             <!-- Main Info Cards -->
@@ -318,5 +320,24 @@ const studentColumns = [
 
 :deep(.ant-descriptions-title) {
     font-weight: 700;
+}
+
+@media (max-width: 576px) {
+  .responsive-header :deep(.ant-page-header-heading) {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra) {
+    margin-top: 16px;
+    width: 100%;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra .ant-space) {
+    width: 100%;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .fee-display {
+    align-items: flex-start;
+  }
 }
 </style>

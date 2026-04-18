@@ -30,7 +30,6 @@ const onCancel = () => {
 
 <template>
     <AuthenticatedLayout :header-title="pageTitle">
-
         <!-- ===== Breadcrumb ===== -->
         <div class="px-6 pt-4">
             <a-breadcrumb>
@@ -43,14 +42,9 @@ const onCancel = () => {
                 </a-breadcrumb-item>
             </a-breadcrumb>
         </div>
-
-        
             <a-button @click="onCancel">
                 ← Back to List
             </a-button>
-
-
-
         <!-- ===== Form (reuse existing StudentForm component) ===== -->
         <div class="px-6 pb-10">
             <StudentForm

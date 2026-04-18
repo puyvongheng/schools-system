@@ -17,7 +17,7 @@ class StudyShift extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['name', 'start_time', 'end_time', 'is_weekend'])
+            ->logOnly(['name'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
             ->useLogName('study_shift')
@@ -38,16 +38,10 @@ class StudyShift extends Model
 
     protected $fillable = [
         'name',
-        'start_time',
-        'end_time',
-        'is_weekend',
     ];
 
     protected $casts = [
         'name' => 'string',
-        'start_time' => 'string',
-        'end_time' => 'string',
-        'is_weekend' => 'boolean',
     ];
 
     public function enrollments()

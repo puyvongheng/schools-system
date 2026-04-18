@@ -63,23 +63,48 @@
                             </a-col>
                         </a-row>
 
-                        <!-- Row 2: Price, Stock, SKU -->
+                        <!-- Row 2: Price, Stock, SKU, Type -->
                         <a-row :gutter="16">
-                            <a-col :xs="24" :md="8">
+                            <a-col :xs="24" :md="6">
                                 <a-form-item :label="t('base_price')" required>
                                     <a-input-number v-model:value="product.price" :min="0" class="w-full"
                                         size="large" />
                                 </a-form-item>
                             </a-col>
-                            <a-col :xs="24" :md="8">
+                            <a-col :xs="24" :md="6">
                                 <a-form-item :label="t('total_stock')">
                                     <a-input-number v-model:value="product.stock" :min="0" class="w-full"
                                         size="large" />
                                 </a-form-item>
                             </a-col>
-                            <a-col :xs="24" :md="8">
+                            <a-col :xs="24" :md="6">
                                 <a-form-item :label="t('sku_code')">
                                     <a-input v-model:value="product.sku" :placeholder="t('auto_if_empty')" size="large" />
+                                </a-form-item>
+                            </a-col>
+                            <a-col :xs="24" :md="6">
+                                <a-form-item :label="t('product_type')">
+                                    <a-select v-model:value="product.product_type" size="large">
+                                        <a-select-option value="physical">{{ t('physical_type') }}</a-select-option>
+                                        <a-select-option value="digital">{{ t('digital_type') }}</a-select-option>
+                                        <a-select-option value="food">{{ t('food_cooking_type') }}</a-select-option>
+                                    </a-select>
+                                </a-form-item>
+                            </a-col>
+                        </a-row>
+
+                        <!-- TYPE SPECIFIC METADATA -->
+                        <a-row :gutter="16" v-if="product.product_type === 'food'">
+                            <a-col :span="24">
+                                <a-form-item :label="t('prep_time_minutes')">
+                                    <a-input-number v-model:value="product.product_metadata.prep_time" :min="0" class="w-full" />
+                                </a-form-item>
+                            </a-col>
+                        </a-row>
+                        <a-row :gutter="16" v-if="product.product_type === 'digital'">
+                            <a-col :span="24">
+                                <a-form-item :label="t('download_link')">
+                                    <a-input v-model:value="product.product_metadata.download_url" placeholder="https://..." />
                                 </a-form-item>
                             </a-col>
                         </a-row>
@@ -205,6 +230,8 @@
         stock: 0,
         sku: '',
         description: '',
+        product_type: 'physical',
+        product_metadata: { prep_time: '', download_url: '' },
         imageType: 'upload', // 'upload' or 'url'
         imageFile: null,     // For file upload
         imageUrl: '',        // For external URL
@@ -278,6 +305,8 @@
         formData.append('stock', product.value.stock);
         formData.append('description', product.value.description || '');
         formData.append('sku', product.value.sku || '');
+        formData.append('product_type', product.value.product_type);
+        formData.append('product_metadata', JSON.stringify(product.value.product_metadata));
 
         // Handle Main Image (File vs URL)
         if (product.value.imageType === 'upload' && product.value.imageFile) {
@@ -311,6 +340,7 @@
             // Reset Form
             product.value = {
                 name: '', category_id: null, price: 0, stock: 0, description: '',
+                product_type: 'physical', product_metadata: { prep_time: '', download_url: '' },
                 imageType: 'upload', imageFile: null, imageUrl: ''
             };
             variants.value = [];

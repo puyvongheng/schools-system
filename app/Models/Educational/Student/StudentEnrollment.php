@@ -4,7 +4,9 @@ namespace App\Models\Educational\Student;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use App\Models\Educational\{MajorDegreeLevel, Curriculum, TuitionFee};
+use App\Models\Educational\Structure\MajorDegreeLevel;
+use App\Models\Educational\Curriculum\Curriculum;
+use App\Models\Educational\TuitionFee;
 use App\Models\Educational\Calendar\{AcademicYear, Semester};
 
 class StudentEnrollment extends Model
@@ -30,6 +32,8 @@ class StudentEnrollment extends Model
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
     ];
+
+    protected $appends = ['academic_year', 'major', 'shift'];
 
     public function registration()
     {

@@ -1,5 +1,5 @@
 <?php
-use App\Http\Controllers\Educational\Dms\DormitoryController;
+use App\Http\Controllers\Dms\DormitoryController;
 use Illuminate\Support\Facades\Route;
 Route::middleware(['web', 'auth'])->prefix('educational/dms')->name('educational.dms.')->group(function () {
     Route::get('/', [DormitoryController::class, 'index'])->name('index')->middleware('role:Admin');

@@ -174,8 +174,11 @@
                 :disabled="totalQuantity === 0"
                 @click="handleSubmit"
             >
-                <template #icon><ShoppingCartOutlined /></template>
-                Confirm & Add to Cart
+                <template #icon>
+                    <ShoppingCartOutlined v-if="mode === 'cart'" />
+                    <ThunderboltOutlined v-else />
+                </template>
+                {{ mode === 'cart' ? 'Confirm & Add to Cart' : 'Proceed to Checkout' }}
             </a-button>
         </div>
 
@@ -186,10 +189,14 @@
     import { ref, computed, watch, onMounted, onUnmounted } from "vue";
     import axios from "axios";
     import { message } from "ant-design-vue";
-    import { CloseOutlined, ShoppingCartOutlined } from '@ant-design/icons-vue';
-    import { usePage } from '@inertiajs/vue3';
+    import { CloseOutlined, ShoppingCartOutlined, ThunderboltOutlined } from '@ant-design/icons-vue';
+    import { usePage, router } from '@inertiajs/vue3';
 
-    const props = defineProps({ product: Object, open: Boolean });
+    const props = defineProps({ 
+        product: Object, 
+        open: Boolean,
+        mode: { type: String, default: 'cart' } // 'cart' or 'buy'
+    });
     const emit = defineEmits(["close", "added"]);
 
     const productData    = ref(null);
@@ -247,18 +254,58 @@
         if (!page.props.auth?.user) { window.location.href = '/login'; return; }
         loadingSubmit.value = true;
         try {
+            let addedVariantId = null;
             if (hasVariants.value) {
                 const items = productData.value.variants
                     .filter(v => quantities.value[v.id] > 0)
                     .map(v => ({ variant_id: v.id, qty: quantities.value[v.id] }));
                 for (const item of items) await axios.post("/cart/add", item);
             } else {
-                await axios.post("/cart/add", { product_id: productData.value.id, qty: singleQty.value });
+                const res = await axios.post("/cart/add", { product_id: productData.value.id, qty: singleQty.value });
+                addedVariantId = res.data.variant_id;
             }
-            message.success("Added to Cart! 🛒");
-            emit("added");
+            
+            emit("added", { mode: props.mode });
             emit("close");
-        } catch (e) { message.error("Error adding to cart"); }
+
+            if (props.mode === 'buy') {
+                // Construct items for checkout
+                let checkoutItems = [];
+                if (hasVariants.value) {
+                    checkoutItems = productData.value.variants
+                        .filter(v => quantities.value[v.id] > 0)
+                        .map(v => ({
+                            variant_id: v.id,
+                            qty: quantities.value[v.id],
+                            name: productData.value.name,
+                            price: Number(v.price),
+                            image: imageSrc(v.images?.[0]?.image_path) || imageSrc(productData.value.image),
+                            variant: v.variant_name,
+                            product_type: productData.value.product_type,
+                            shop_id: productData.value.shop?.id,
+                            shop_name: productData.value.shop?.name
+                        }));
+                } else {
+                    checkoutItems = [{
+                        variant_id: addedVariantId || (productData.value.variants?.[0]?.id || productData.value.id),
+                        qty: singleQty.value,
+                        name: productData.value.name,
+                        price: Number(productData.value.price),
+                        image: imageSrc(productData.value.image),
+                        variant: 'Default',
+                        product_type: productData.value.product_type,
+                        shop_id: productData.value.shop?.id,
+                        shop_name: productData.value.shop?.name
+                    }];
+                }
+                router.post('/checkout', { items: checkoutItems });
+            } else {
+                message.success("Added to Cart! 🛒");
+            }
+        } catch (e) { 
+            console.error(e);
+            message.error("Error adding to cart"); 
+        }
         loadingSubmit.value = false;
     };
 </script>

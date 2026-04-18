@@ -4,20 +4,32 @@
 .activity-tag-deleted  { background: #fff2f0; color: #ff4d4f; border-color: #ffccc7; }
 .activity-tag-restored { background: #fff7e6; color: #fa8c16; border-color: #ffd591; }
 .activity-tag-default  { background: #f5f5f5; color: #595959; border-color: #d9d9d9; }
+
+@media (max-width: 576px) {
+  .responsive-header :deep(.ant-page-header-heading) {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra) {
+    margin-top: 16px;
+    width: 100%;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra .ant-space) {
+    width: 100%;
+  }
+}
 </style>
 
 <template>
     <AuthenticatedLayout>
         <AcademicYears />
 
-  
-<div class="mb-4">
-    <a-row :gutter="[16, 16]" align="middle">
-        
-        <!-- External filters removed as requested -->
-
-        <a-col :xs="24" :md="12" :lg="14">
-            <div class="flex flex-wrap justify-between items-center gap-2">
+        <a-page-header
+            :title="t('semester')"
+            class="responsive-header"
+            style="padding: 0 0 16px 0"
+        >
+            <template #extra>
                 <a-space wrap>
                     <BtnCreate @click="openModal()" />
 
@@ -33,10 +45,6 @@
                         </a-button>
                     </a-upload>
 
-             
-                </a-space>
-
-                <a-space>
                     <PdfExporter :pdfUrl="exportPdfUrl">
                         <template #button-label><span>PDF</span></template>
                     </PdfExporter>
@@ -49,7 +57,6 @@
                         <template #button-label><span>CSV</span></template>
                     </PdfExporter>
 
-                    <!-- Activity Log button -->
                     <a-tooltip :title="t('activity_log')">
                         <a-button type="default" @click="activityDrawer = true">
                             <template #icon><HistoryOutlined /></template>
@@ -57,11 +64,8 @@
                         </a-button>
                     </a-tooltip>
                 </a-space>
-            </div>
-        </a-col>
-    </a-row>
-</div>
-
+            </template>
+        </a-page-header>
         <!-- TABLE -->
         <a-table :dataSource="semesters.data" :columns="columns" :pagination="false" rowKey="id" :loading="isLoading"
         :scroll="{ x: 'max-content' }"

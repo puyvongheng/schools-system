@@ -72,7 +72,7 @@ class StudentRegistrationController extends Controller
 
             $filters = [
                 'academic_years' => AcademicYear::select('id', 'name')->orderBy('id', 'desc')->get(),
-                'major_degree_levels' => \App\Models\Educational\MajorDegreeLevel::with(['major', 'degreeLevel'])->get(),
+                'major_degree_levels' => \App\Models\Educational\Structure\MajorDegreeLevel::with(['major', 'degreeLevel'])->get(),
                 'shifts' => StudyShift::select('id', 'name')->get(),
                 'statuses' => ['pending', 'registered', 'active', 'graduated', 'dropped', 'transferred', 'suspended'],
             ];
@@ -487,8 +487,11 @@ class StudentRegistrationController extends Controller
             'academic_year_id' => 'required',
             'major_degree_level_id' => 'required',
             'base_fee' => 'required|numeric',
+            'scholarship_percentage' => 'nullable|numeric',
             'final_fee' => 'required|numeric',
-            'discount_amount' => 'nullable|numeric'
+            'discount_amount' => 'nullable|numeric',
+            'year_level' => 'nullable|integer',
+            'remarks' => 'nullable|string',
         ]);
 
         try {
@@ -496,10 +499,13 @@ class StudentRegistrationController extends Controller
                 'student_id' => $validated['student_id'],
                 'academic_year_id' => $validated['academic_year_id'],
                 'major_degree_level_id' => $validated['major_degree_level_id'],
+                'year_level' => $validated['year_level'] ?? 1,
                 'total_fee' => $validated['base_fee'],
                 'discount_amount' => $validated['discount_amount'] ?? 0,
+                'scholarship_percentage' => $validated['scholarship_percentage'] ?? 0,
                 'final_fee' => $validated['final_fee'],
                 'status' => 'pending',
+                'remarks' => $validated['remarks'] ?? null,
             ]);
 
             return response()->json([
@@ -606,7 +612,9 @@ class StudentRegistrationController extends Controller
             'majorDegreeLevel.degreeLevel',
             'academicYear',
             'payments',
-            'enrollments.curriculum'
+            'enrollments.curriculum.studyShift',
+            'enrollments.academicYear',
+            'enrollments.semester'
         ]);
 
         if ($request->filled('search')) {
@@ -645,7 +653,7 @@ class StudentRegistrationController extends Controller
             'total' => $paginated->total(),
             'filters' => [
                 'academic_years' => \App\Models\Educational\Calendar\AcademicYear::all(['id', 'name']),
-                'major_degree_levels' => \App\Models\Educational\MajorDegreeLevel::with(['major', 'degreeLevel'])->get(),
+                'major_degree_levels' => \App\Models\Educational\Structure\MajorDegreeLevel::with(['major', 'degreeLevel'])->get(),
             ]
         ]);
     }
@@ -719,28 +727,34 @@ class StudentRegistrationController extends Controller
 
         try {
             $reg = \App\Models\Educational\Student\StudentRegistration::findOrFail($validated['registration_id']);
-            $cur = \App\Models\Educational\Curriculum::findOrFail($validated['curriculum_id']);
+            $cur = \App\Models\Educational\Curriculum\Curriculum::findOrFail($validated['curriculum_id']);
 
-            $enrollment = \App\Models\Educational\Student\StudentEnrollment::create([
-                'student_id' => $reg->student_id,
-                'student_registration_id' => $reg->id,
-                'academic_year_id' => $reg->academic_year_id,
-                // 'major_id' is not in fillable of StudentEnrollment, it uses curriculum_id
-                'curriculum_id' => $cur->id,
-                'semester_id' => $cur->semester_id,
-                'enrollment_date' => now(), // Add if exists in db or just status
-                'status' => 'active',
-            ]);
+            // Using updateOrCreate ensures we don't have duplicate enrollment records for same student/class
+            $enrollment = \App\Models\Educational\Student\StudentEnrollment::updateOrCreate(
+                [
+                    'student_id'    => $reg->student_id,
+                    'curriculum_id' => $cur->id
+                ],
+                [
+                    'student_registration_id' => $reg->id,
+                    'academic_year_id'        => $reg->academic_year_id,
+                    'semester_id'             => $cur->semester_id,
+                    'status'                  => 'active',
+                    // 'enrollment_date' => now(), // only if migrating/tracking date specifically
+                ]
+            );
 
-            return response()->json(['success' => true, 'message' => 'បានបញ្ចូលសិស្សទៅក្នុងថ្នាក់ជោគជ័យ']);
+            return response()->json(['success' => true, 'message' => 'បានបញ្ចូលសិស្សទៅក្នុងថ្នាក់ជោគជ័យ ✅']);
         } catch (\Exception $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
         }
     }
 
+
     public function getAvailableClasses(Request $request)
     {
-        $query = \App\Models\Educational\Curriculum::with(['studyShift', 'semester']);
+        $query = \App\Models\Educational\Curriculum\Curriculum::with(['studyShift', 'semester'])
+            ->where('is_active', true);
         
         if ($request->filled('academic_year_id')) {
             $query->where('academic_year_id', $request->academic_year_id);
@@ -750,15 +764,27 @@ class StudentRegistrationController extends Controller
             $query->where('major_degree_level_id', $request->major_degree_level_id);
         }
 
+        if ($request->filled('year_level')) {
+            $query->where('year_level', $request->year_level);
+        }
+
         if ($request->filled('student_id')) {
             $studentId = $request->student_id;
-            $query->whereDoesntHave('enrollments', function($q) use ($studentId) {
+            $regId = $request->registration_id;
+
+            // If we have a specific registration, don't show curriculums the student is ALREADY enrolled in FOR THIS REGISTRATION
+            // If No registration_id, we can show curriculums they aren't in yet.
+            $query->whereDoesntHave('enrollments', function($q) use ($studentId, $regId) {
                 $q->where('student_id', $studentId);
+                if ($regId) {
+                    $q->where('student_registration_id', $regId);
+                }
             });
         }
 
-        return response()->json($query->get());
+        return response()->json($query->orderBy('year_level')->latest()->get());
     }
+
 
     public function removeEnrollment($id)
     {
@@ -781,7 +807,7 @@ class StudentRegistrationController extends Controller
 
         try {
             DB::beginTransaction();
-            $cur = \App\Models\Educational\Curriculum::findOrFail($validated['curriculum_id']);
+            $cur = \App\Models\Educational\Curriculum\Curriculum::findOrFail($validated['curriculum_id']);
             $count = 0;
             $errors = [];
 

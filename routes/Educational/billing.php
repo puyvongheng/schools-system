@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Educational\StudentBillingController;
+use App\Http\Controllers\Educational\Student\StudentBillingController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('educational/billing')->name('educational.billing.')->middleware(['auth', 'role:Admin|Accountant'])->group(function () {

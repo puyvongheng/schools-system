@@ -19,7 +19,7 @@
                 <a-divider />
 
                 <!-- 🧩 2. SPECIFICATIONS (Using a-descriptions) -->
-                <div class="section-box">
+                <div v-if="displaySpecs.length > 0" class="section-box">
                     <a-typography-title :level="4">
                         <AppstoreOutlined :style="{ color: token.colorPrimary }" /> Specifications
                     </a-typography-title>
@@ -31,10 +31,10 @@
                     </a-descriptions>
                 </div>
 
-                <a-divider />
+                <a-divider v-if="displaySpecs.length > 0" />
 
                 <!-- 📦 3. WHAT'S IN THE BOX -->
-                <div class="section-box">
+                <div v-if="boxContents.length > 0" class="section-box">
                     <a-typography-title :level="4">
                         <InboxOutlined :style="{ color: token.colorPrimary }" /> What's in the Box
                     </a-typography-title>
@@ -49,7 +49,7 @@
                     </a-space>
                 </div>
 
-                <a-divider />
+                <a-divider v-if="boxContents.length > 0" />
 
                 <!-- 🌿 Ingredients Section -->
                 <div v-if="product.ingredients && product.ingredients.length > 0" class="section-box mb-8">
@@ -154,25 +154,35 @@
 
     const displaySpecs = computed(() => {
         const p = props.product || {};
-        return [
-            { label: "Category", value: p.category?.name || "Electronics" },
-            { label: "Brand", value: p.brand || "Sony" },
-            { label: "Model", value: "WH-1000XM5" },
-            { label: "Connectivity", value: "Bluetooth 5.3" },
-            { label: "Battery Life", value: "30 Hours" },
-            { label: "Weight", value: p.weight ? `${p.weight}kg` : "0.25kg" },
-            { label: "Warranty", value: "1 Year Official" },
+        const specs = [
+            { label: "Category", value: p.category?.name || "Uncategorized" },
+            { label: "SKU", value: p.sku || "N/A" },
         ];
+
+        // Add metadata specs if they exist
+        if (p.product_metadata) {
+            Object.entries(p.product_metadata).forEach(([key, value]) => {
+                if (value && typeof value !== 'object') {
+                    const label = key.charAt(0).toUpperCase() + key.slice(1).replace(/_/g, ' ');
+                    specs.push({ label, value });
+                }
+            });
+        }
+
+        if (p.weight) specs.push({ label: "Weight", value: `${p.weight}kg` });
+
+        return specs;
     });
 
-    const boxContents = ref(["Headphones", "USB-C Cable", "3.5mm Cable", "Carrying Case", "Reference Guide"]);
+    const boxContents = computed(() => {
+        if (props.product.product_metadata?.box_contents) {
+            return props.product.product_metadata.box_contents.split(',').map(s => s.trim());
+        }
+        return [];
+    });
 
-    // Fake data for demo
-    const fakeDesc = `<p><strong>Immerse yourself.</strong> Industry-leading noise cancellation blocks out the world.</p><ul><li>Pro-level ANC</li><li>30hr Battery</li></ul>`;
-    const fakeImages = ["https://images.unsplash.com/photo-1505740420928-5e560c06d30e?q=80&w=1000&auto=format&fit=crop"];
-
-    const displayDescription = computed(() => props.product.description || fakeDesc);
-    const displayImages = computed(() => props.product.description_images?.length ? props.product.description_images : fakeImages);
+    const displayDescription = computed(() => props.product.description || "No description available for this product.");
+    const displayImages = computed(() => props.product.gallery?.length ? props.product.gallery.map(img => img.startsWith('http') ? img : `/storage/${img}`) : []);
 
     const isExpanded = ref(false);
     const toggleExpand = () => isExpanded.value = !isExpanded.value;

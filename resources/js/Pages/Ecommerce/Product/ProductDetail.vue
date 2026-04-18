@@ -46,6 +46,27 @@
                                                     size="large" :precision="2" />
                                             </a-form-item>
                                         </a-col>
+                                        <a-col :span="12">
+                                            <a-form-item :label="t('product_type')">
+                                                <a-select v-model:value="form.product_type" size="large">
+                                                    <a-select-option value="physical">{{ t('physical_type') }}</a-select-option>
+                                                    <a-select-option value="digital">{{ t('digital_type') }}</a-select-option>
+                                                    <a-select-option value="food">{{ t('food_cooking_type') }}</a-select-option>
+                                                </a-select>
+                                            </a-form-item>
+                                        </a-col>
+
+                                        <!-- TYPE SPECIFIC METADATA -->
+                                        <a-col :span="24" v-if="form.product_type === 'food'">
+                                            <a-form-item :label="t('prep_time_minutes')">
+                                                <a-input-number v-model:value="form.product_metadata.prep_time" :min="0" class="w-full" />
+                                            </a-form-item>
+                                        </a-col>
+                                        <a-col :span="24" v-if="form.product_type === 'digital'">
+                                            <a-form-item :label="t('download_link')">
+                                                <a-input v-model:value="form.product_metadata.download_url" placeholder="https://..." />
+                                            </a-form-item>
+                                        </a-col>
                                     </a-row>
                                 </a-col>
 
@@ -283,6 +304,8 @@
         slug: props.product.slug,
         description: props.product.description,
         price: props.product.price,
+        product_type: props.product.product_type || 'physical',
+        product_metadata: props.product.product_metadata || { prep_time: '', download_url: '' },
         image: null,      // For file upload
         image_url: props.product.image && props.product.image.startsWith('http') ? props.product.image : '' // For URL
     })

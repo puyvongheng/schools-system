@@ -16,69 +16,8 @@
         <a-row :gutter="[24, 24]">
             <!-- ─── Curriculum Overview ────────────────────────────── -->
             <a-col :xs="24" :lg="8">
-                <a-card class="detail-card" :bordered="false">
-                    <div class="card-header">
-                        <div class="icon-box">
-                            <BookOutlined />
-                        </div>
-                        <div class="header-text">
-                            <TypographyTitle :level="4" style="margin: 0;">{{ curriculum.name }}</TypographyTitle>
-                            <a-tag :color="curriculum.is_active ? 'green' : 'red'">
-                                {{ curriculum.is_active ? t('active') : t('inactive') }}
-                            </a-tag>
-                        </div>
-                    </div>
-
-                    <a-divider style="margin: 16px 0;" />
-
-                    <div class="info-grid">
-                        <div class="info-item">
-                            <span class="label"><BankOutlined class="info-icon" /> {{ t('major') }}</span>
-                            <span class="value">{{ curriculum.major_degree_level?.major?.name || 'N/A' }}</span>
-                        </div>
-                        <div class="info-item">
-                            <span class="label"><TrophyOutlined class="info-icon" /> {{ t('degree_level') }}</span>
-                            <span class="value">
-                                <a-tag color="blue" style="margin:0">{{ curriculum.major_degree_level?.degree_level?.name || 'N/A' }}</a-tag>
-                            </span>
-                        </div>
-                        <div class="info-item">
-                            <span class="label"><CalendarOutlined class="info-icon" /> {{ t('academic_year') }}</span>
-                            <span class="value">{{ curriculum.academic_year?.name || 'N/A' }}</span>
-                        </div>
-                        <div class="info-item">
-                            <span class="label"><ClockCircleOutlined class="info-icon" /> {{ t('semester') }}</span>
-                            <span class="value">{{ curriculum.semester?.name || 'N/A' }}</span>
-                        </div>
-                        <div class="info-item">
-                            <span class="label"><AppstoreOutlined class="info-icon" /> {{ t('year_level') }}</span>
-                            <span class="value">
-                                <a-tag color="cyan" style="margin:0">{{ t('year') }} {{ curriculum.year_level }}</a-tag>
-                            </span>
-                        </div>
-                        <div class="info-item">
-                            <span class="label"><AimOutlined class="info-icon" /> {{ t('study_shift') }}</span>
-                            <span class="value">{{ curriculum.study_shift?.name || 'N/A' }}</span>
-                        </div>
-                        <div class="info-item">
-                            <span class="label"><IdcardOutlined class="info-icon" /> {{ t('group') }}</span>
-                            <span class="value">{{ curriculum.group || 'N/A' }}</span>
-                        </div>
-
-                        <div class="info-item style-capacity">
-                            <span class="label"><UsergroupAddOutlined class="info-icon" /> {{ t('capacity') }}</span>
-                            <span class="value">
-                                <a-progress :percent="students.length > 0 ? Math.min(100, Math.round((students.length / (curriculum.max_students || 1)) * 100)) : 0" 
-                                    size="small" :show-info="false" style="width: 60px; margin-right: 8px;" />
-                                {{ students.length }} / {{ curriculum.max_students || '∞' }}
-                            </span>
-                        </div>
-                    </div>
-
-                  
-                </a-card>
+                <OverviewCard :curriculum="curriculum" :students-count="students.length" />
             </a-col>
-
 
             <!-- ─── Subjects & Students Tabs ──────────────────────── -->
             <a-col :xs="24" :lg="16">
@@ -86,72 +25,21 @@
                     <a-tabs v-model:activeKey="activeTab">
                         <!-- Subjects Tab -->
                         <a-tab-pane key="subjects" :tab="t('subject')">
-                            <template #tab>
-                                <span><ReadOutlined /> {{ t('subject') }} ({{ curriculum.subjects?.length || 0 }})</span>
-                            </template>
-                            <a-table 
-                                :data-source="curriculum.subjects" 
-                                :columns="subjectColumns" 
-                                :pagination="false"
-                                size="middle"
-                                :scroll="{ x: 'max-content' }"
-                            >
-                                <template #bodyCell="{ column, record }">
-                                    <template v-if="column.key === 'type'">
-                                        <a-tag :color="record.pivot?.is_required ? 'blue' : 'orange'">
-                                            {{ record.pivot?.is_required ? t('required') : t('optional') }}
-                                        </a-tag>
-                                    </template>
-                                </template>
-                            </a-table>
+                            <SubjectsTab 
+                                :subjects="curriculum.subjects" 
+                                :common-filters="commonFilters"
+                                @add-subject="handleOpenAddSubject(null, curriculum)"
+                                @edit-subject="editSubjectPivot"
+                                @remove-subject="sub => handleRemoveSubject(curriculum, sub)"
+                            />
                         </a-tab-pane>
-          
-
 
                         <!-- Students Tab -->
                         <a-tab-pane key="students">
                             <template #tab>
                                 <span><TeamOutlined /> {{ t('student') }} ({{ students.length }})</span>
                             </template>
-                            
-                            <!-- Action Bar Above Table -->
-                            <div style="display: flex; justify-content: flex-end; margin-bottom: 16px;">
-                                <a-button type="primary" size="middle" @click="openBatchModal" style="border-radius: 8px; box-shadow: 0 4px 10px rgba(24, 144, 255, 0.2);">
-                                    <template #icon><UsergroupAddOutlined /></template>
-                                    {{ t('batch_enrollment') }}
-                                </a-button>
-                            </div>
-
-                            <a-table 
-                                :data-source="students" 
-                                :columns="studentColumns" 
-                                :pagination="{ pageSize: 10 }"
-                                size="middle"
-                                :scroll="{ x: 'max-content' }"
-                            >
-                                <template #bodyCell="{ column, record }">
-                                    <template v-if="column.key === 'avatar'">
-                                        <a-avatar :size="40" shape="square" class="bg-blue-100 text-blue-500">
-                                            <template #icon><UserOutlined /></template>
-                                            {{ record.user_information?.first_name?.charAt(0) }}
-                                        </a-avatar>
-                                    </template>
-                                    <template v-if="column.key === 'first_name'">
-                                        <div style="font-weight: 600; font-size: 13px;">{{ record.user_information?.first_name }}</div>
-                                    </template>
-                                    <template v-if="column.key === 'last_name'">
-                                        <div style="font-weight: 600; font-size: 13px;">{{ record.user_information?.last_name }}</div>
-                                    </template>
-                                    <template v-if="column.key === 'dob'">
-                                        {{ formatDob(record.user_information?.dob) }}
-                                    </template>
-                                    <template v-if="column.key === 'action'">
-                                        <Link :href="`/educational/students/${record.id}`">
-                                            <a-button type="text" size="small">{{ t('view') }}</a-button>
-                                        </Link>
-                                    </template>
-                                </template>
-                            </a-table>
+                            <StudentsTab :curriculum="curriculum" :students="students" />
                         </a-tab-pane>
 
                         <!-- Leaders Tab -->
@@ -159,73 +47,13 @@
                             <template #tab>
                                 <span><StarOutlined /> {{ t('class_leader') }} ({{ curriculum.leaders?.length || 0 }})</span>
                             </template>
-
-                            <!-- Add Leader Form -->
-                            <a-card size="small" style="margin-bottom: 16px; background: #fafafa;">
-                                <div v-if="students.length === 0" style="margin-bottom: 12px;">
-                                    <a-alert :message="t('no_students_to_assign_leader')" type="warning" show-icon />
-                                </div>
-                                <a-form layout="inline" @finish="assignLeader">
-                                    <a-form-item :label="t('select_student')">
-                                        <a-select v-model:value="newLeader.student_id" show-search option-filter-prop="label" style="width: 320px" :placeholder="t('select_student_ph')" :disabled="students.length === 0">
-                                            <a-select-option v-for="stu in students" :key="stu.id" :value="stu.id" :label="`${stu.user_information?.first_name} ${stu.user_information?.last_name}`">
-                                                <a-space>
-                                                    <a-avatar :size="24" :src="stu.user_information?.avatar ? `/storage/${stu.user_information.avatar}` : null" shape="square">
-                                                        <template #icon><UserOutlined /></template>
-                                                        {{ stu.user_information?.first_name?.charAt(0) }}
-                                                    </a-avatar>
-                                                    {{ stu.user_information?.first_name }} {{ stu.user_information?.last_name }} ({{ stu.code }})
-                                                </a-space>
-                                            </a-select-option>
-                                        </a-select>
-                                    </a-form-item>
-                                    <a-form-item :label="t('role')">
-                                        <a-select v-model:value="newLeader.role" style="width: 160px" :placeholder="t('select_role')" :disabled="students.length === 0">
-                                            <a-select-option value="monitor">{{ t('monitor') }}</a-select-option>
-                                            <a-select-option value="vice_monitor">{{ t('vice_monitor') }}</a-select-option>
-                                        </a-select>
-                                    </a-form-item>
-                                    <a-form-item>
-                                        <a-button type="primary" html-type="submit" :loading="assigningLeader" :disabled="!newLeader.student_id || !newLeader.role || students.length === 0">
-                                            {{ t('assign') }}
-                                        </a-button>
-                                    </a-form-item>
-                                </a-form>
-                            </a-card>
-
-                            <a-table 
-                                :data-source="curriculum.leaders" 
-                                :columns="leaderColumns" 
-                                :pagination="false"
-                                size="middle"
-                            >
-                                <template #bodyCell="{ column, record }">
-                                    <template v-if="column.key === 'student'">
-                                        <a-space>
-                                            <a-avatar :size="32" shape="square" class="bg-blue-100 text-blue-500">
-                                                <template #icon><UserOutlined /></template>
-                                                {{ record.student?.user_information?.first_name?.charAt(0) }}
-                                            </a-avatar>
-                                            <div style="font-weight: 500;">
-                                                {{ record.student?.user_information?.first_name }} {{ record.student?.user_information?.last_name }}
-                                            </div>
-                                        </a-space>
-                                    </template>
-                                    <template v-if="column.key === 'role'">
-                                        <a-tag :color="record.role === 'monitor' ? 'gold' : 'blue'">
-                                            {{ record.role === 'monitor' ? t('monitor') : t('vice_monitor') }}
-                                        </a-tag>
-                                    </template>
-                                    <template v-if="column.key === 'is_active'">
-                                        <a-switch :checked="record.is_active" @change="toggleLeaderStatus(record)" size="small" />
-                                    </template>
-                                    <template v-if="column.key === 'action'">
-                                        <a-popconfirm :title="t('confirm_delete')" @confirm="removeLeader(record)">
-                                            <a-button type="text" danger size="small"><DeleteOutlined /></a-button>
-                                        </a-popconfirm>
-                                    </template>
-                                </template>
-                            </a-table>
+                            <LeadersTab 
+                                :curriculum-id="curriculum.id"
+                                :leaders="curriculum.leaders" 
+                                :students="students" 
+                                @remove="removeLeader"
+                                @toggle-status="toggleLeaderStatus"
+                            />
                         </a-tab-pane>
                     </a-tabs>
                 </a-card>
@@ -277,6 +105,67 @@
                 </template>
             </a-table>
         </a-modal>
+
+        <!-- Edit Subject Pivot Modal -->
+        <a-modal
+            v-model:visible="editPivotModal.visible"
+            :title="t('edit_subject_details')"
+            @ok="handleUpdatePivot"
+            :confirm-loading="updatingPivot"
+        >
+            <a-form layout="vertical">
+                <a-form-item :label="t('subject')">
+                    <a-input :value="editPivotModal.subject?.name" disabled />
+                </a-form-item>
+                <a-row :gutter="16">
+                    <a-col :span="8">
+                        <a-form-item :label="t('credits')">
+                            <a-input-number v-model:value="editPivotModal.form.credit" style="width:100%" />
+                        </a-form-item>
+                    </a-col>
+                    <a-col :span="8">
+                        <a-form-item :label="t('hours')">
+                            <a-input-number v-model:value="editPivotModal.form.hours" style="width:100%" />
+                        </a-form-item>
+                    </a-col>
+                    <a-col :span="8">
+                        <a-form-item :label="t('sessions')">
+                            <a-input-number v-model:value="editPivotModal.form.sessions" style="width:100%" />
+                        </a-form-item>
+                    </a-col>
+                </a-row>
+                <a-form-item :label="t('teacher')">
+                    <a-select
+                        v-model:value="editPivotModal.form.teacher_id"
+                        show-search
+                        option-filter-prop="label"
+                        allow-clear
+                        :placeholder="t('select_teacher')"
+                    >
+                        <a-select-option 
+                            v-for="t in filteredTeachers(editPivotModal.subject?.id)" 
+                            :key="t.id" 
+                            :value="t.id" 
+                            :label="t.user_information?.first_name + ' ' + t.user_information?.last_name"
+                        >
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <span>{{ t.user_information?.first_name }} {{ t.user_information?.last_name }} ({{ t.code }})</span>
+                                <a-tag v-if="isTeacherInTimetableForSub(editPivotModal.subject?.id, t.id)" color="blue" size="small" style="font-size: 10px;">Scheduled</a-tag>
+                            </div>
+                        </a-select-option>
+
+                    </a-select>
+                </a-form-item>
+                <a-form-item>
+                    <a-checkbox v-model:checked="editPivotModal.form.is_required">
+                        {{ t('required_subject') }}
+                    </a-checkbox>
+                </a-form-item>
+            </a-form>
+        </a-modal>
+
+        <AddSubjectsModal :subjects="allSubjects" :teachers="teachers" :timetable-entries="timetableEntries" />
+
     </AuthenticatedLayout>
 </template>
 
@@ -323,128 +212,31 @@ import {
     StarOutlined
 } from '@ant-design/icons-vue'
 import { TypographyTitle } from 'ant-design-vue'
+import CurriculumFormModal from './partials/CurriculumFormModal.vue'
+import AddSubjectsModal    from './partials/AddSubjectsModal.vue'
+import { handleOpenAddSubject, handleRemoveSubject } from './composables/useCurriculum.js'
+
+// Partial Components
+import OverviewCard from './partials/OverviewCard.vue'
+import SubjectsTab  from './partials/SubjectsTab.vue'
+import StudentsTab  from './partials/StudentsTab.vue'
+import LeadersTab   from './partials/LeadersTab.vue'
 
 const props = defineProps({
     curriculum: Object,
     students: Array,
+    teachers: { type: Array, default: () => [] },
+    allSubjects: { type: Array,  default: () => [] },
+    timetableEntries: { type: Array, default: () => [] },
+    commonFilters: { type: String, default: '' },
 })
+
 
 const activeTab = ref('subjects')
 
-const subjectColumns = [
-    { title: t('code'), dataIndex: 'code', key: 'code', width: 100 },
-    { title: t('name'), dataIndex: 'name', key: 'name' },
-    { title: t('credits'), dataIndex: 'credit', key: 'credit', width: 80 },
-    { title: t('type'), key: 'type', width: 100 },
-]
 
-const studentColumns = [
-    { title: t('avatar'), key: 'avatar', width: 70, align: 'center' },
-    { title: t('first_name'), dataIndex: ['user_information', 'first_name'], key: 'first_name' },
-    { title: t('last_name'), dataIndex: ['user_information', 'last_name'], key: 'last_name' },
-    { title: t('gender'), dataIndex: ['user_information', 'gender'], key: 'gender', align: 'center', width: 80 },
-    { title: t('dob'), key: 'dob', align: 'center', width: 120 },
-    { title: t('phone'), dataIndex: ['user_information', 'phone'], key: 'phone' },
-    { title: t('action'), key: 'action', width: 80, align: 'center' },
-]
+// Leaders management moved to LeadersTab component.
 
-const formatDob = (dob) => {
-    if (!dob) return 'N/A';
-    try {
-        const date = new Date(dob);
-        return date.toLocaleDateString('km-KH', { day: '2-digit', month: '2-digit', year: 'numeric' });
-    } catch (e) { return dob; }
-}
-
-const leaderColumns = [
-    { title: t('student'), key: 'student' },
-    { title: t('role'), key: 'role' },
-    { title: t('status'), key: 'is_active', width: 80, align: 'center' },
-    { title: t('action'), key: 'action', width: 60, align: 'center' },
-]
-
-const newLeader = reactive({
-    student_id: null,
-    role: null,
-})
-const assigningLeader = ref(false)
-
-// --- Batch Enrollment State ---
-const batchModalVisible = ref(false)
-const batchLoading = ref(false)
-const batchSubmitting = ref(false)
-const eligibleStudents = ref([])
-const selectedStudentIds = ref([])
-
-const eligibleColumns = [
-    { title: t('student'), key: 'student' },
-    { title: t('gender'), dataIndex: 'gender', key: 'gender', align: 'center', width: 80 },
-    { title: t('dob'), dataIndex: 'dob', key: 'dob', align: 'center', width: 120 },
-    { title: t('payment_status'), key: 'status', align: 'center' },
-    { title: t('balance'), dataIndex: 'balance', key: 'balance', align: 'right' },
-]
-
-const openBatchModal = async () => {
-    batchModalVisible.value = true
-    batchLoading.value = true
-    selectedStudentIds.value = []
-    
-    try {
-        const response = await axios.get(`/educational/batch-enrollment/eligible/${props.curriculum.id}`)
-        if (response.data.success) {
-            eligibleStudents.value = response.data.data
-        }
-    } catch (error) {
-        message.error(t('error_fetching_data'))
-    } finally {
-        batchLoading.value = false
-    }
-}
-
-const onBatchSelectChange = (keys) => {
-    selectedStudentIds.value = keys
-}
-
-const submitBatchEnrollment = async () => {
-    if (selectedStudentIds.value.length === 0) {
-        message.warning(t('please_select_students'))
-        return
-    }
-
-    batchSubmitting.value = true
-    try {
-        const response = await axios.post('/educational/batch-enrollment/store', {
-            curriculum_id: props.curriculum.id,
-            student_ids: selectedStudentIds.value
-        })
-
-        if (response.data.success) {
-            message.success(response.data.message)
-            batchModalVisible.value = false
-            // Refresh page data
-            router.reload({ only: ['students'] })
-        }
-    } catch (error) {
-        const msg = error.response?.data?.message || t('error')
-        message.error(msg)
-    } finally {
-        batchSubmitting.value = false
-    }
-}
-
-const assignLeader = () => {
-    assigningLeader.value = true
-    router.post(route('educational.curriculums.leaders.store', props.curriculum.id), newLeader, {
-        onSuccess: () => {
-            newLeader.student_id = null
-            newLeader.role = null
-            assigningLeader.value = false
-        },
-        onError: () => {
-            assigningLeader.value = false
-        }
-    })
-}
 
 const removeLeader = (leader) => {
     router.delete(route('educational.curriculums.leaders.destroy', leader.id), {
@@ -457,6 +249,64 @@ const toggleLeaderStatus = (leader) => {
         preserveScroll: true
     })
 }
+
+// --- Edit Subject Pivot ---
+const editPivotModal = reactive({
+    visible: false,
+    subject: null,
+    form: {
+        credit: 0,
+        hours: 0,
+        sessions: 0,
+        teacher_id: null,
+        is_required: true,
+    }
+})
+const updatingPivot = ref(false)
+
+const editSubjectPivot = (record) => {
+    editPivotModal.subject = record
+    editPivotModal.form = {
+        credit: record.pivot.credit,
+        hours: record.pivot.hours,
+        sessions: record.pivot.sessions,
+        teacher_id: record.pivot.teacher_id,
+        is_required: record.pivot.is_required,
+    }
+    editPivotModal.visible = true
+}
+
+const handleUpdatePivot = () => {
+    updatingPivot.value = true
+    router.put(route('educational.curriculums.update-subject', [props.curriculum.id, editPivotModal.subject.id]), editPivotModal.form, {
+        onSuccess: () => {
+            editPivotModal.visible = false
+            updatingPivot.value = false
+            message.success(t('updated_successfully'))
+        },
+        onError: () => {
+            updatingPivot.value = false
+            message.error(t('failed_to_update'))
+        }
+    })
+}
+
+const filteredTeachers = (subjectId) => {
+    if (!subjectId) return props.teachers
+    return props.teachers.filter(t => 
+        t.subjects?.some(s => s.id === subjectId)
+    )
+}
+
+const isTeacherInTimetableForSub = (subjectId, teacherId) => {
+    if (!teacherId) return false;
+    return props.timetableEntries.some(t => 
+        t.subject_id === subjectId &&
+        t.teacher_id === teacherId
+    );
+};
+
+
 </script>
 
 <style scoped>

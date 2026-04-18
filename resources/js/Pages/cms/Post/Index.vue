@@ -3,12 +3,13 @@
 
     <!-- HEADER -->
     <a-page-header
+      class="responsive-header"
       :title="t('cms_posts')"
       :sub-title="t('manage_news_articles')"
       style="padding: 0 0 24px 0;"
     >
       <template #extra>
-        <a-space>
+        <a-space wrap>
           <a-button type="primary" @click="goToCreate">
             <template #icon><PlusOutlined /></template>
             {{ t('new_post') }}
@@ -343,3 +344,19 @@ const deletePost = async (id) => {
   }
 };
 </script>
+
+<style scoped>
+@media (max-width: 576px) {
+  .responsive-header :deep(.ant-page-header-heading) {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra) {
+    margin-top: 16px;
+    width: 100%;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra .ant-space) {
+    width: 100%;
+  }
+}
+</style>

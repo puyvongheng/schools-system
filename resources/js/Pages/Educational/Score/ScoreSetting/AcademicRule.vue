@@ -85,27 +85,22 @@ const eventTagClass = (event) => {
 </script>
 
 <template>
-    <AuthenticatedLayout :header-title="t('academic_rules')">
-        <a-card :bordered="false" class="glass-card mb-6">
-            <template #title>
-                <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-4 w-full">
-                    <div>
-                        <div class="flex items-center gap-2">
-                            <SafetyOutlined class="text-indigo-500 text-xl" />
-                            <a-typography-title :level="3" class="m-0 font-moul" style="font-size: 1.25rem;">{{ t('academic_rules') }}</a-typography-title>
-                        </div>
-                        <div class="text-xs text-gray-400 mt-1 whitespace-normal leading-tight">{{ t('academic_rules_subtitle') }}</div>
-                    </div>
-                    <div class="flex items-center gap-2 mt-2 sm:mt-0">
-                        <BtnCreate @click="openCreateRule" class="w-full sm:w-auto" />
-                        <a-button @click="activityDrawer = true">
-                            <template #icon><HistoryOutlined /></template>
-                            {{ t('activity') }}
-                        </a-button>
-                    </div>
-                </div>
+    <AuthenticatedLayout>
+        <a-page-header
+            :title="t('academic_rules')"
+            class="responsive-header"
+            style="padding: 0 0 16px 0"
+        >
+            <template #extra>
+                <a-space wrap>
+                    <BtnCreate @click="openCreateRule" />
+                    <a-button @click="activityDrawer = true">
+                        <template #icon><HistoryOutlined /></template>
+                        {{ t('activity') }}
+                    </a-button>
+                </a-space>
             </template>
-        </a-card>
+        </a-page-header>
 
             <a-table :data-source="rules" :columns="ruleCols" row-key="id"
                 bordered class="premium-table" :pagination="{ pageSize: 5 }" :scroll="{ x: 'max-content' }">
@@ -203,6 +198,19 @@ const eventTagClass = (event) => {
 </template>
 
 <style scoped>
+@media (max-width: 576px) {
+  .responsive-header :deep(.ant-page-header-heading) {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra) {
+    margin-top: 16px;
+    width: 100%;
+  }
+  .responsive-header :deep(.ant-page-header-heading-extra .ant-space) {
+    width: 100%;
+  }
+}
 .glass-card {
     backdrop-filter: blur(20px);
     border-radius: 20px;

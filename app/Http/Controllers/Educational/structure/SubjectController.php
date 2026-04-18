@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\Log;
 
 class SubjectController extends Controller
 {
@@ -78,16 +79,21 @@ class SubjectController extends Controller
                 'created_at'  => $a->created_at?->format('d/m/Y H:i'),
             ]);
 
-        return Inertia::render('Educational/Structure/Subject/Index', [
-            'subjects'    => $subjects,
-            'majors'      => Major::get(),
-            'departments' => Department::get(),
-            'faculties'   => Faculty::get(),
-            'degreeLevels'=> DegreeLevel::get(),
-            'teachers'    => Teacher::with('userInformation')->get(),
-            'filters'     => $request->only(['search', 'faculty_id', 'department_id', 'major_id', 'degree_level_id', 'teacher_id', 'sort_field', 'sort_order']),
-            'activities'  => $activities,
-        ]);
+        try {
+            return Inertia::render('Educational/Structure/Subject/Index', [
+                'subjects'    => $subjects,
+                'majors'      => Major::get(),
+                'departments' => Department::get(),
+                'faculties'   => Faculty::get(),
+                'degreeLevels'=> DegreeLevel::get(),
+                'teachers'    => Teacher::with('userInformation')->get(),
+                'filters'     => $request->only(['search', 'faculty_id', 'department_id', 'major_id', 'degree_level_id', 'teacher_id', 'sort_field', 'sort_order']),
+                'activities'  => $activities,
+            ]);
+        } catch (\Exception $e) {
+            Log::error("Error loading subject index: " . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
+            return back()->with('error', 'មានបញ្ហាក្នុងការទាញយកទិន្នន័យ ❌');
+        }
     }
 
 
@@ -98,9 +104,16 @@ class SubjectController extends Controller
             'teacher_ids.*' => 'exists:teachers,id',
         ]);
 
-        $subject->teachers()->sync($request->teacher_ids);
-
-        return back()->with('success', 'Teachers assigned successfully');
+        try {
+            $subject->teachers()->sync($request->teacher_ids);
+            return back()->with('success', 'Teachers assigned successfully');
+        } catch (\Exception $e) {
+            Log::error("Failed to assign teachers to subject: " . $e->getMessage(), [
+                'subject_id' => $subject->id,
+                'teacher_ids' => $request->teacher_ids
+            ]);
+            return back()->with('error', 'បរាជ័យក្នុងការចាត់តាំងគ្រូ ❌');
+        }
     }
 
 
@@ -139,8 +152,30 @@ class SubjectController extends Controller
             
 
         ]);
-        Subject::create($request->all());
-        return back()->with('success', 'Subject created successfully');
+        try {
+            $exists = Subject::where('name', $request->name)
+                ->where('major_id', $request->major_id)
+                ->exists();
+
+            if ($exists) {
+                return back()->with('error', 'មុខវិជ្ជានេះមានរួចហើយនៅក្នុងជំនាញនេះ ⚠️');
+            }
+
+            if ($request->code) {
+                $codeExists = Subject::where('code', $request->code)
+                    ->where('major_id', $request->major_id)
+                    ->exists();
+                if ($codeExists) {
+                    return back()->with('error', 'កូដមុខវិជ្ជានេះមានរួចហើយនៅក្នុងជំនាញនេះ ⚠️');
+                }
+            }
+
+            Subject::create($request->all());
+            return back()->with('success', 'មុខវិជ្ជាត្រូវបានបង្កើតដោយជោគជ័យ ✅');
+        } catch (\Exception $e) {
+            Log::error("Failed to create subject: " . $e->getMessage(), ['request' => $request->all()]);
+            return back()->with('error', 'បរាជ័យក្នុងការបង្កើតមុខវិជ្ជា ❌');
+        }
     }
     
 
@@ -175,11 +210,30 @@ class SubjectController extends Controller
         ]);
 
         try {
+            $exists = Subject::where('name', $validated['name'])
+                ->where('major_id', $request->major_id)
+                ->where('id', '!=', $subject->id)
+                ->exists();
+
+            if ($exists) {
+                return back()->with('error', 'ឈ្មោះមុខវិជ្ជានេះមានរួចហើយនៅក្នុងជំនាញនេះ ⚠️');
+            }
+
+            if (isset($validated['code']) && $validated['code']) {
+                $codeExists = Subject::where('code', $validated['code'])
+                    ->where('major_id', $request->major_id)
+                    ->where('id', '!=', $subject->id)
+                    ->exists();
+                if ($codeExists) {
+                    return back()->with('error', 'កូដមុខវិជ្ជានេះមានរួចហើយនៅក្នុងជំនាញនេះ ⚠️');
+                }
+            }
+
             $subject->update($validated); // Use $validated array
-            return back()->with('success', 'Subject updated successfully');
+            return back()->with('success', 'មុខវិជ្ជាត្រូវបានធ្វើបច្ចុប្បន្នភាពដោយជោគជ័យ ✅');
         } catch (\Exception $e) {
-            \Log::error("Failed to update subject: " . $e->getMessage(), ['subject_id' => $subject->id, 'request' => $request->all()]);
-            return back()->with('error', 'Failed to update subject.');
+            Log::error("Failed to update subject: " . $e->getMessage(), ['subject_id' => $subject->id, 'request' => $request->all()]);
+            return back()->with('error', 'បរាជ័យក្នុងការធ្វើបច្ចុប្បន្នភាពមុខវិជ្ជា ❌');
         }
     }
 
@@ -188,8 +242,12 @@ class SubjectController extends Controller
 
     public function destroy(Subject $subject)
     {
-        $subject->delete();
-
-        return back()->with('success', 'Subject deleted successfully');
+        try {
+            $subject->delete();
+            return back()->with('success', 'មុខវិជ្ជាត្រូវបានលុបដោយជោគជ័យ ✅');
+        } catch (\Exception $e) {
+            Log::error("Failed to delete subject: " . $e->getMessage(), ['subject_id' => $subject->id]);
+            return back()->with('error', 'បរាជ័យក្នុងការលុបមុខវិជ្ជា ❌');
+        }
     }
 }

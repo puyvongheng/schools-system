@@ -8,6 +8,8 @@ import {
     FileSearchOutlined
 } from '@ant-design/icons-vue';
 import { ref, computed } from 'vue';
+import { Link } from '@inertiajs/vue3'
+import PageHeader from '@/Pages/components/PageHeader.vue';
 import VueApexCharts from 'vue3-apexcharts';
 
 const props = defineProps({
@@ -25,7 +27,7 @@ const applyFilter = () => {
 // --- Error Chart (Donut) ---
 const errorOptions = computed(() => ({
     chart: { type: 'donut' },
-    labels: props.distribution.map(i => i.type),
+    labels: Array.isArray(props.distribution) ? props.distribution.map(i => i.type) : [],
     colors: ['#ff4d4f', '#faad14', '#1890ff', '#8c8c8c'],
     legend: { position: 'right' },
     plotOptions: { 
@@ -37,14 +39,14 @@ const errorOptions = computed(() => ({
                     total: { 
                         show: true, 
                         label: 'Total Errors',
-                        formatter: () => props.logs.total
+                        formatter: () => props.logs?.total || 0
                     } 
                 } 
             } 
         } 
     }
 }));
-const errorSeries = computed(() => props.distribution.map(i => i.value));
+const errorSeries = computed(() => Array.isArray(props.distribution) ? props.distribution.map(i => i.value) : []);
 
 const getLevelColor = (level) => {
     switch (level) {
@@ -64,16 +66,18 @@ const columns = [
 
 <template>
     <a-config-provider>
-        <Head title="Error Intelligence & Analysis" />
-
-        <a-page-header
+        <PageHeader
             title="Error Intelligence Analysis"
             sub-title="In-depth diagnostic view of your system's error logs."
-            :ghost="false"
-            @back="() => $inertia.visit(route('system.control'))"
         >
             <template #extra>
                 <a-space>
+                    <Link :href="route('system.control')">
+                        <a-button type="default">
+                            <template #icon><ArrowLeftOutlined /></template>
+                            Back
+                        </a-button>
+                    </Link>
                     <a-select v-model:value="filterLevel" placeholder="Filter by Level" style="width: 150px" @change="applyFilter" allowClear>
                         <a-select-option value="ERROR">ERROR</a-select-option>
                         <a-select-option value="WARNING">WARNING</a-select-option>
@@ -86,7 +90,7 @@ const columns = [
                     </a-button>
                 </a-space>
             </template>
-        </a-page-header>
+        </PageHeader>
 
         <div style="padding: 24px">
             <a-row :gutter="[24, 24]">

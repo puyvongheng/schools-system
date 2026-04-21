@@ -54,14 +54,17 @@ class ProfileController extends Controller
                     'id' => $session->id,
                     'ip_address' => $session->ip_address,
                     'is_current_device' => $session->id === $request->session()->getId(),
-                    'agent' => [
+                    'agent_info' => [
                         'is_desktop' => $agent->isDesktop(),
                         'platform' => $agent->platform(),
                         'browser' => $agent->browser(),
                         'device' => $agent->device(),
                     ],
-                    'location' => $locationString,
-                    'last_active' => \Carbon\Carbon::createFromTimestamp($session->last_activity)->diffForHumans(),
+                    'location' => [
+                        'city' => $location['city'] ?? 'Unknown',
+                        'country' => $location['country'] ?? 'Unknown',
+                    ],
+                    'last_active_human' => \Carbon\Carbon::createFromTimestamp($session->last_activity)->diffForHumans(),
                 ];
             });
 

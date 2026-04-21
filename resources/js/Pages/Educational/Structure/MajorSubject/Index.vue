@@ -19,7 +19,7 @@
                                         <span class="sidebar-subtitle">{{ t('manage_major_subjects') }}</span>
                                     </div>
                                 </div>
-                                <a-tooltip :title="t('add_new_subject')">
+                                <a-tooltip :title="t('add_new_subject')" v-if="hasPermission('create_structure')">
                                     <a-button type="primary" class="add-btn-main" @click="showSubjectModal()">
                                         <template #icon><PlusOutlined /></template>
                                     </a-button>
@@ -79,20 +79,20 @@
                                             </div>
                                         </div>
                                         <div class="item-actions">
-                                            <a-dropdown :trigger="['click']">
+                                             <a-dropdown :trigger="['click']" v-if="hasPermission(['edit_structure', 'delete_structure'])">
                                                 <a-button type="text" size="small" class="action-trigger">
                                                     <template #icon><MoreOutlined /></template>
                                                 </a-button>
                                                 <template #overlay>
                                                     <a-menu class="modern-dropdown">
-                                                        <a-menu-item key="assign" @click="showAssignModal(sub)">
+                                                        <a-menu-item key="assign" @click="showAssignModal(sub)" v-if="hasPermission('edit_structure')">
                                                             <template #icon><ExportOutlined /></template> {{ t('assign_to_semester') }}
                                                         </a-menu-item>
-                                                        <a-menu-item key="edit" @click="showSubjectModal(sub)">
+                                                        <a-menu-item key="edit" @click="showSubjectModal(sub)" v-if="hasPermission('edit_structure')">
                                                             <template #icon><EditOutlined /></template> {{ t('edit_subject') }}
                                                         </a-menu-item>
-                                                        <a-menu-divider />
-                                                        <a-menu-item key="delete" @click="handleDeleteSubject(sub)" danger>
+                                                        <a-menu-divider v-if="hasPermission('edit_structure') && hasPermission('delete_structure')" />
+                                                        <a-menu-item key="delete" @click="handleDeleteSubject(sub)" v-if="hasPermission('delete_structure')" danger>
                                                             <template #icon><DeleteOutlined /></template> {{ t('delete') }}
                                                         </a-menu-item>
                                                     </a-menu>
@@ -148,8 +148,8 @@
                                                     <span class="sem-subtitle">{{ t('academic_segment') }}</span>
                                                 </div>
                                             </div>
-                                            <div class="header-actions">
-                                                <a-tooltip :title="t('ph_add_subject_to_semester')">
+                                             <div class="header-actions">
+                                                <a-tooltip :title="t('ph_add_subject_to_semester')" v-if="hasPermission('create_structure')">
                                                     <a-button type="primary" size="small" shape="circle" class="quick-add-btn" @click="showQuickAddModal(yearLevel, semesterItem.id)">
                                                         <template #icon><PlusOutlined /></template>
                                                     </a-button>
@@ -173,17 +173,17 @@
                                                             </div>
                                                         </div>
                                                     </div>
-                                                    <div class="subject-right">
-                                                        <a-dropdown :trigger="['click']">
+                                                     <div class="subject-right">
+                                                        <a-dropdown :trigger="['click']" v-if="hasPermission(['edit_structure', 'delete_structure'])">
                                                             <a-button type="text" class="sub-more-btn">
                                                                 <template #icon><EllipsisOutlined /></template>
                                                             </a-button>
                                                             <template #overlay>
                                                                 <a-menu class="modern-dropdown">
-                                                                    <a-menu-item key="edit" @click="showSubjectModal({id: sub.id, name: sub.subject_name, code: sub.subject_code, credit: sub.credit})">
+                                                                    <a-menu-item key="edit" @click="showSubjectModal({id: sub.id, name: sub.subject_name, code: sub.subject_code, credit: sub.credit})" v-if="hasPermission('edit_structure')">
                                                                         <template #icon><EditOutlined /></template> Edit
                                                                     </a-menu-item>
-                                                                    <a-menu-item key="unassign" @click="handleUnassign(sub, yearLevel, semesterItem.name)" danger>
+                                                                    <a-menu-item key="unassign" @click="handleUnassign(sub, yearLevel, semesterItem.name)" v-if="hasPermission('delete_structure')" danger>
                                                                         <template #icon><MinusCircleOutlined /></template> Remove
                                                                     </a-menu-item>
                                                                 </a-menu>
@@ -312,6 +312,9 @@ import {
     SearchOutlined,
     FileAddOutlined
 } from '@ant-design/icons-vue'
+import { usePermission } from '@/Pages/Permissions/usePermission'
+
+const { hasPermission } = usePermission()
 import AOS from 'aos'
 import 'aos/dist/aos.css'
 

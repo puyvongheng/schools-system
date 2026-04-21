@@ -23,7 +23,7 @@ function handleClick() {
     <Space>
         <Button :type="type" :size="size" @click="handleClick">
             <template #icon><PlusOutlined /></template>
-            {{ text || t('buttons.create') }}
+            {{ text || t('create') }}
         </Button>
     </Space>
 </template>

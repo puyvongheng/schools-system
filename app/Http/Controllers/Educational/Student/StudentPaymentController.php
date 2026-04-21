@@ -29,6 +29,8 @@ class StudentPaymentController extends Controller
                 'enrollment.curriculum.majorDegreeLevel.major:id,name',
                 'enrollment.curriculum.majorDegreeLevel.degreeLevel:id,name',
                 'enrollment.curriculum.academicYear:id,name',
+                'enrollment.curriculum.generation:id,name',
+                'enrollment.curriculum.studyShift:id,name',
                 'paymentMethod:id,name,icon',
                 'enrollment',
                 'enrollment.curriculum',
@@ -80,6 +82,16 @@ class StudentPaymentController extends Controller
                   });
             });
         }
+ 
+        // Sorting
+        $sortField = $request->input('sort_field', 'registrations_sum_final_fee');
+        $sortOrder = $request->input('sort_order', 'descend') === 'ascend' ? 'asc' : 'desc';
+
+        if ($sortField === 'balance') {
+            $query->orderByRaw('(COALESCE(registrations_sum_final_fee, 0) - COALESCE(payments_sum_amount_paid, 0)) ' . $sortOrder);
+        } else {
+            $query->orderBy($sortField, $sortOrder);
+        }
 
         $debts = $query->paginate($request->input('per_page', 20))->withQueryString();
 
@@ -95,9 +107,30 @@ class StudentPaymentController extends Controller
             return clone $student; 
         });
 
+        // Summary calculations for the footer
+        $allDebtorsForSummary = (clone $query)->get();
+        $debtSummary = [
+            'total' => $allDebtorsForSummary->count(),
+            'total_balance' => $allDebtorsForSummary->sum(fn($s) => max(0, (float)$s->registrations_sum_final_fee - (float)$s->payments_sum_amount_paid)),
+            'by_year' => $allDebtorsForSummary->groupBy(fn($s) => $s->latestEnrollment?->curriculum?->academicYear?->name ?? 'N/A')
+                ->map(fn($group) => $group->count()),
+            'by_major' => $allDebtorsForSummary->groupBy(fn($s) => $s->latestEnrollment?->curriculum?->majorDegreeLevel?->major?->name ?? 'N/A')
+                ->map(fn($group) => $group->count()),
+            'by_level' => $allDebtorsForSummary->groupBy(fn($s) => $s->latestEnrollment?->curriculum?->year_level ?? 'N/A')
+                ->map(fn($group) => "ឆ្នាំទី " . $group->count()), // Changed to keep format simple
+        ];
+        // Re-format by_level for clarity
+        $debtSummary['by_level'] = $allDebtorsForSummary->groupBy(fn($s) => $s->latestEnrollment?->curriculum?->year_level ?? 'N/A')
+            ->map(fn($group) => $group->count());
+
         return Inertia::render('Educational/Student/Payment/DebtList', [
             'debts' => $debts,
+            'debtSummary' => $debtSummary,
             'filters' => $request->all(),
+            'options' => [
+                'majors' => \App\Models\Educational\Structure\Major::select('id', 'name')->get(),
+                'degreeLevels' => \App\Models\Educational\Structure\DegreeLevel::select('id', 'name')->get(),
+            ]
         ]);
     }
 
@@ -505,8 +538,8 @@ $groupedData = StudentPayment::filter($request->all())
             'student.latestEnrollment.curriculum.studyShift',
             'enrollment.curriculum.majorDegreeLevel.major',
             'enrollment.curriculum.academicYear',
+            'enrollment.curriculum.studyShift',
             'enrollment.generation',
-            'enrollment.shift',
             'paymentMethod',
             'registration.majorDegreeLevel.major',
             'registration.majorDegreeLevel.degreeLevel',

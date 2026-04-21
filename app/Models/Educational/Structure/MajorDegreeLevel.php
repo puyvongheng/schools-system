@@ -37,11 +37,11 @@ class MajorDegreeLevel extends Model
             ->dontSubmitEmptyLogs()
             ->useLogName('majordegreelevel')
             ->setDescriptionForEvent(fn(string $eventName) => match ($eventName) {
-                'created'  => "Major Degree Level was created.",
-                'updated'  => "Major Degree Level was updated.",
-                'deleted'  => "Major Degree Level was deleted.",
+                'created' => "Major Degree Level was created.",
+                'updated' => "Major Degree Level was updated.",
+                'deleted' => "Major Degree Level was deleted.",
                 'restored' => "Major Degree Level was restored.",
-                default    => "Major Degree Level triggered {$eventName}.",
+                default => "Major Degree Level triggered {$eventName}.",
             });
     }
 

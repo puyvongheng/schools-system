@@ -1,38 +1,22 @@
 <template>
     <AuthenticatedLayout :header-title="t('tuition_fees')">
-        <a-page-header
-            class="responsive-header"
-            style="padding: 0 0 24px 0;"
+        <PageHeader 
+            :title="'គ្រប់គ្រងតម្លៃសិក្សាគោល'"
+            :sub-title="'Tuition Fees'"
         >
-            <template #title>
-                គ្រប់គ្រងតម្លៃសិក្សាគោល
-            </template>
-            <template #subTitle>
-                Tuition Fees
-            </template>
             <template #extra>
-                <a-space wrap>
-                    <a-button type="primary" @click="openCreate">
-                        <template #icon><PlusOutlined /></template>
-                        បន្ថែមតម្លៃសិក្សា
-                    </a-button>
-                    <a-button type="dashed" @click="openClone">
-                        <template #icon><CopyOutlined /></template>
-                        ចម្លងពីឆ្នាំចាស់
-                    </a-button>
+   
+                <BtnCreate @click="openCreate" v-if="hasPermission('create_tuitionfees')"/>
+                <a-button type="dashed" @click="openClone" v-if="hasPermission('create_tuitionfees')">
+                    <template #icon><CopyOutlined /></template>
+                    ចម្លងពីឆ្នាំចាស់
+                </a-button>
 
-                    <a-tooltip title="កំណត់ហេតុសកម្មភាព">
-                        <a-button @click="activityDrawer = true">
-                            <template #icon><HistoryOutlined /></template>
-                            សកម្មភាព
-                        </a-button>
-                    </a-tooltip>
-                </a-space>
+                <BtnActivity @click="activityDrawer = true" />
             </template>
-        </a-page-header>
+        </PageHeader>
 
         <!-- 🔍 Filter Section -->
-        <a-card class="mb-4 shadow-sm" :body-style="{ padding: '16px' }">
             <a-form layout="vertical">
                 <a-row :gutter="[16, 16]" align="bottom">
                     <a-col :xs="24" :sm="12" :md="6" :lg="5">
@@ -112,10 +96,10 @@
                     </a-col>
                 </a-row>
             </a-form>
-        </a-card>
 
+            <br>
         <!-- 📊 Table Section -->
-        <a-table :data-source="tuitionFees.data" :loading="isLoading" row-key="id" bordered :pagination="false" @change="handleTableChange">
+        <a-table :data-source="tuitionFees.data" :loading="isLoading" row-key="id" bordered :pagination="paginationConfig" @change="handleTableChange">
             <a-table-column title="#" data-index="id" key="id" width="50px">
                 <template #default="{ index }">{{ index + 1 }}</template>
             </a-table-column>
@@ -174,14 +158,14 @@
                 </template>
             </a-table-column>
 
-            <a-table-column title="សកម្មភាព" key="actions">
+            <a-table-column title="សកម្មភាព" key="actions" v-if="hasPermission(['view_tuitionfees', 'edit_tuitionfees', 'delete_tuitionfees'])">
                 <template #default="{ record }">
                     <a-space>
-                        <Link :href="route('educational.structure.tuition-fees.show', record.id)">
+                        <Link :href="route('educational.structure.tuition-fees.show', record.id)" v-if="hasPermission('view_tuitionfees')">
                             <BtnView/>
                         </Link>
-                        <BtnEdit @click="editFee(record)"/>
-                        <a-popconfirm title="តើអ្នកពិតជាចង់លុបទិន្នន័យនេះមែនទេ?" ok-text="បាទ/ចាស" cancel-text="ទេ" @confirm="deleteFee(record.id)">
+                        <BtnEdit @click="editFee(record)" v-if="hasPermission('edit_tuitionfees')"/>
+                        <a-popconfirm v-if="hasPermission('delete_tuitionfees')" title="តើអ្នកពិតជាចង់លុបទិន្នន័យនេះមែនទេ?" ok-text="បាទ/ចាស" cancel-text="ទេ" @confirm="deleteFee(record.id)">
                             <BtnDelete/>
                         </a-popconfirm>
                     </a-space>
@@ -189,16 +173,7 @@
             </a-table-column>
         </a-table>
 
-        <!-- 📄 Pagination -->
-        <div class="mt-4 flex justify-end" v-if="tuitionFees.links">
-            <a-pagination
-                v-model:current="tuitionFees.current_page"
-                :total="tuitionFees.total"
-                :page-size="tuitionFees.per_page"
-                @change="handlePageChange"
-                show-less-items
-            />
-        </div>
+
 
         <!-- 📝 Create/Edit Modal -->
         <a-modal v-model:open="showModal" :title="isEdit ? 'កែប្រែតម្លៃសិក្សា' : 'បន្ថែមតម្លៃសិក្សានোর'" @ok="submitForm" :confirm-loading="form.processing" width="600px">
@@ -299,73 +274,32 @@
             width="min(100vw, 600px)"
             v-model:open="activityDrawer"
         >
-            <a-empty v-if="!activities || activities.length === 0" description="មិនទាន់មានសកម្មភាពណាមួយត្រូវបានកត់ត្រាឡើយ។" />
-
-            <a-timeline v-else>
-                <a-timeline-item
-                    v-for="act in activities"
-                    :key="act.id"
-                    :color="timelineColor(act.event)"
-                >
-                    <template #dot>
-                        <component :is="eventIcon(act.event)" style="font-size: 14px;" />
-                    </template>
-
-                    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
-                        <div>
-                            <a-tag :class="eventTagClass(act.event)" style="border-radius:4px; margin-bottom:4px; text-transform:capitalize;">
-                                {{ act.event || 'action' }}
-                            </a-tag>
-                            <p style="margin:0; font-size:13px;">{{ act.description }}</p>
-                            <p style="margin:2px 0 0; font-size:11px; color:#8c8c8c;">
-                                ដោយ <strong>{{ act.causer_name }}</strong>
-                            </p>
-
-                            <!-- Changed properties -->
-                            <div v-if="act.properties?.attributes || act.properties?.old" style="margin-top:6px;">
-                                <a-descriptions size="small" bordered :column="1" style="font-size:11px;">
-                                    <a-descriptions-item
-                                        v-for="(val, key) in act.properties?.attributes"
-                                        :key="key"
-                                        :label="key"
-                                    >
-                                        <span style="color:#ff4d4f; text-decoration:line-through; margin-right:4px;">
-                                            {{ act.properties?.old?.[key] ?? '—' }}
-                                        </span>
-                                        <span style="color:#52c41a;">{{ val }}</span>
-                                    </a-descriptions-item>
-                                </a-descriptions>
-                            </div>
-                        </div>
-                        <span style="font-size:11px; color:#8c8c8c; white-space:nowrap; margin-left:8px;">{{ act.created_at }}</span>
-                    </div>
-                </a-timeline-item>
-            </a-timeline>
+            <ActivityTimeline :activities="activities" :empty-text="t('no_activity')" />
         </a-drawer>
     </AuthenticatedLayout>
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive, onMounted, h, computed, watch } from 'vue';
 import { router, useForm, Link } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import PageHeader from '@/Pages/components/PageHeader.vue';
 import { 
     PlusOutlined, 
-    EditOutlined, 
-    DeleteOutlined, 
-    EyeOutlined, 
+
     CopyOutlined, 
     ArrowDownOutlined,
-    HistoryOutlined,
-    PlusCircleOutlined,
-    SwapOutlined,
     ReloadOutlined,
-    SearchOutlined,
 } from '@ant-design/icons-vue';
 import { message } from 'ant-design-vue';
 import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
 import BtnView from '@/Pages/components/buttons/BtnView.vue';
 import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
+import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue';
+import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue';
+import { usePermission } from '@/Pages/Permissions/usePermission';
+
+const { hasPermission } = usePermission();
 
 const props = defineProps({
     tuitionFees: Object,
@@ -427,6 +361,7 @@ const filterForm = reactive({
     degree_level_id: props.filters.degree_level_id || null,
     sortField: props.filters.sortField || null,
     sortOrder: props.filters.sortOrder || null,
+    per_page: props.filters.per_page ? Number(props.filters.per_page) : 10,
 });
 
 const form = useForm({
@@ -461,31 +396,64 @@ const resetFilters = () => {
     handleFilter();
 };
 
-const handleTableChange = (pagination, filters, sorter) => {
-    filterForm.sortField = sorter.field;
-    filterForm.sortOrder = sorter.order;
-    
-    // Sync table filters with our filterForm
-    if (filters.academic_year_id) {
-        filterForm.academic_year_id = filters.academic_year_id[0] || null;
-    }
-    if (filters.major_id) {
-        filterForm.major_id = filters.major_id[0] || null;
-    }
-    if (filters.degree_level_id) {
-        filterForm.degree_level_id = filters.degree_level_id[0] || null;
-    }
-    if (filters.year_level) {
-        filterForm.year_level = filters.year_level[0] || null;
-    }
-    
-    handleFilter();
-};
+const paginationConfig = reactive({
+    current: props.tuitionFees?.current_page || 1,
+    pageSize: props.tuitionFees?.per_page || 10,
+    total: props.tuitionFees?.total || 0,
+    showSizeChanger: true,
+    pageSizeOptions: ['10', '20', '50', '100'],
+    showTotal: (total) => {
+        return h('div', { class: 'custom-total-text' }, [
+            h('span', 'សរុបបច្ចុប្បន្ន: '),
+            h('b', { style: 'color: #1890ff' }, total),
+            h('span', ' | ពេញលេញ: '),
+            h('b', { style: 'color: #722ed1' }, props.tuitionFees?.total || 0),
+        ]);
+    },
+});
 
-const handlePageChange = (page) => {
-    router.get(route('educational.structure.tuition-fees.index'), { ...filterForm, page }, {
-        preserveState: true,
-    });
+watch(() => props.tuitionFees, (newVal) => {
+    if (newVal) {
+        paginationConfig.current = newVal.current_page;
+        paginationConfig.pageSize = newVal.per_page;
+        paginationConfig.total = newVal.total;
+    }
+}, { immediate: true });
+
+const handleTableChange = (pagination, tableFilters, sorter) => {
+    // 1. Update pagination values
+    paginationConfig.current = pagination.current;
+    paginationConfig.pageSize = pagination.pageSize;
+
+    // 2. Update sorting
+    if (sorter && sorter.field && sorter.order) {
+        filterForm.sortField = sorter.field;
+        filterForm.sortOrder = sorter.order;
+    } else {
+        filterForm.sortField = null;
+        filterForm.sortOrder = null;
+    }
+
+    // 3. Update filters from table if any
+    if (tableFilters.academic_year_id) {
+        filterForm.academic_year_id = tableFilters.academic_year_id[0] || null;
+    }
+    if (tableFilters.major_id) {
+        filterForm.major_id = tableFilters.major_id[0] || null;
+    }
+    if (tableFilters.degree_level_id) {
+        filterForm.degree_level_id = tableFilters.degree_level_id[0] || null;
+    }
+    if (tableFilters.year_level) {
+        filterForm.year_level = tableFilters.year_level[0] || null;
+    }
+
+    // 4. Reload data
+    router.get(
+        route('educational.structure.tuition-fees.index'),
+        { ...filterForm, page: pagination.current, per_page: pagination.pageSize },
+        { preserveState: true, replace: true }
+    );
 };
 
 const openCreate = () => {
@@ -597,48 +565,6 @@ const groupCurriculums = (curriculums) => {
     }, {});
 };
 
-// ── Activity Log helpers ───────────────────────────────────
-const timelineColor = (event) => {
-    const map = { created: 'green', updated: 'blue', deleted: 'red' }
-    return map[event] ?? 'gray'
-}
-
-const eventIcon = (event) => {
-    const map = {
-        created: PlusCircleOutlined,
-        updated: EditOutlined,
-        deleted: DeleteOutlined,
-    }
-    return map[event] ?? SwapOutlined
-}
-
-const eventTagClass = (event) => {
-    const map = {
-        created: 'activity-tag-created',
-        updated: 'activity-tag-updated',
-        deleted: 'activity-tag-deleted',
-    }
-    return map[event] ?? 'activity-tag-default'
-}
 </script>
 
-<style scoped>
-.activity-tag-created  { background: #f6ffed; color: #52c41a; border-color: #b7eb8f; }
-.activity-tag-updated  { background: #e6f4ff; color: #1677ff; border-color: #91caff; }
-.activity-tag-deleted  { background: #fff2f0; color: #ff4d4f; border-color: #ffccc7; }
-.activity-tag-default  { background: #f5f5f5; color: #595959; border-color: #d9d9d9; }
 
-@media (max-width: 576px) {
-  .responsive-header :deep(.ant-page-header-heading) {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .responsive-header :deep(.ant-page-header-heading-extra) {
-    margin-top: 16px;
-    width: 100%;
-  }
-  .responsive-header :deep(.ant-page-header-heading-extra .ant-space) {
-    width: 100%;
-  }
-}
-</style>

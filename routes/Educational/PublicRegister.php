@@ -8,6 +8,7 @@ Route::post('/public-register/telegram-login', [ApplicantRegisterController::cla
 Route::middleware(['auth', 'verified' /* Add 'admin' middleware here */])->prefix('admin/applicants')->name('admin.applicants.')->group(function () {
     Route::get('/', [AdminApplicantController::class, 'index'])->name('index');
     Route::get('/{id}', [AdminApplicantController::class, 'show'])->name('show');
+    Route::put('/{id}', [AdminApplicantController::class, 'update'])->name('update');
     Route::post('/{id}/status', [AdminApplicantController::class, 'updateStatus'])->name('update-status');
     Route::delete('/{id}', [AdminApplicantController::class, 'destroy'])->name('destroy');
 });

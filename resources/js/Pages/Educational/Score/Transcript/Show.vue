@@ -3,56 +3,51 @@
 
 
 
-                <a-card :bordered="true" style="margin-bottom: 24px; border-radius: 8px;">
-                    <a-page-header class="responsive-page-header" :title="t('academic_operation_summary')">
+        <PageHeader :title="t('academic_operation_summary')">
+            <template #extra>
+                <a-space wrap style="justify-content: flex-end;">
+                    <Link :href="route('educational.transcript.index')">
+                        <a-button type="default">
+                            <template #icon><RollbackOutlined /></template>
+                            {{ t('back') }}
+                        </a-button>
+                    </Link>
 
+                    <a-button type="primary" style="background-color: #52c41a; border-color: #52c41a;" @click="downloadPdf">
+                        <template #icon><FilePdfOutlined /></template>
+                        {{ t('download_pdf') }}
+                    </a-button>
+                </a-space>
+            </template>
+        </PageHeader>
 
-                        <template #tags>
-                            <a-tag color="blue">{{ t('active_student') }}</a-tag>
-                        </template>
-                        <template #extra>
-                            <a-space wrap style="justify-content: flex-end;">
-                                <Link :href="route('educational.transcript.index')">
-                                    <a-button type="default">
-                                        <template #icon><RollbackOutlined /></template>
-                                        {{ t('back') }}
-                                    </a-button>
-                                </Link>
+        <a-card :bordered="false" style="margin-bottom: 24px; border-radius: 8px;">
+            <a-descriptions size="small" :column="{ xs: 1, sm: 2, md: 3, lg: 3 }">
+                <a-descriptions-item :label="t('student_name')">
+                    <strong>{{ student.name }}</strong>
+                </a-descriptions-item>
+                <a-descriptions-item :label="t('student_id')">
+                    <a-typography-text copyable>{{ student.code }}</a-typography-text>
+                </a-descriptions-item>
+                <a-descriptions-item :label="t('major')">
+                    <span style="color: #1890ff;">{{ student.major }}</span>
+                </a-descriptions-item>
 
-                                <a-button type="primary" style="background-color: #52c41a; border-color: #52c41a;" @click="downloadPdf">
-                                    <template #icon><FilePdfOutlined /></template>
-                                    {{ t('download_pdf') }}
-                                </a-button>
-                            </a-space>
-                        </template>
+                <a-descriptions-item :label="t('degree')">
+                    <span style="color: #1890ff;">{{ student.degree }}</span>
+                </a-descriptions-item>
+                <a-descriptions-item :label="t('faculty')">
+                    <span style="color: #1890ff;">{{ student.faculty }}</span>
+                </a-descriptions-item>
 
-                        <a-descriptions size="small" :column="{ xs: 1, sm: 2, md: 3, lg: 3 }">
-                            <a-descriptions-item :label="t('student_name')">
-                                <strong>{{ student.name }}</strong>
-                            </a-descriptions-item>
-                            <a-descriptions-item :label="t('student_id')">
-                                <a-typography-text copyable>{{ student.code }}</a-typography-text>
-                            </a-descriptions-item>
-                            <a-descriptions-item :label="t('major')">
-                                <span style="color: #1890ff;">{{ student.major }}</span>
-                            </a-descriptions-item>
-
-                            <a-descriptions-item :label="t('degree')">
-                                <span style="color: #1890ff;">{{ student.degree }}</span>
-                            </a-descriptions-item>
-                            <a-descriptions-item :label="t('faculty')">
-                                <span style="color: #1890ff;">{{ student.faculty }}</span>
-                            </a-descriptions-item>
-
-                            <a-descriptions-item :label="t('enrollment_year')">
-                                <span style="color: #1890ff;">{{ student.year }}</span>
-                            </a-descriptions-item>
-                            <a-descriptions-item :label="t('generation')">
-                                <span style="color: #1890ff;">{{ student.generation }}</span>
-                            </a-descriptions-item>
-                        </a-descriptions>
-                    </a-page-header>
-                </a-card>
+                <a-descriptions-item :label="t('enrollment_year')">
+                    <span style="color: #1890ff;">{{ student.year }}</span>
+                </a-descriptions-item>
+                <a-descriptions-item :label="t('generation')">
+                    <span style="color: #1890ff;">{{ student.generation }}</span>
+                </a-descriptions-item>
+            </a-descriptions>
+        </a-card>
 
 
                 <a-row :gutter="24">
@@ -192,6 +187,7 @@
 
 <script setup>
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+    import PageHeader from '@/Pages/components/PageHeader.vue';
     import { ref, computed } from 'vue';
     import { useI18n } from 'vue-i18n'
     const { t } = useI18n()
@@ -241,22 +237,7 @@
 </script>
 
 <style scoped>
-@media (max-width: 576px) {
-    /* Make page header wrap correctly */
-    :deep(.ant-page-header-heading) {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 12px;
-    }
-    :deep(.ant-page-header-heading-extra) {
-        margin: 0;
-        width: 100%;
-        display: flex;
-        justify-content: flex-start;
-    }
-    :deep(.ant-space-item) {
-        margin-bottom: 8px;
-    }
+
 
     /* Timeline card header wrapping */
     :deep(.responsive-timeline-card .ant-card-head-wrapper) {
@@ -285,5 +266,4 @@
         max-width: 100%;
         overflow-x: auto;
     }
-}
 </style>

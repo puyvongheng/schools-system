@@ -1,7 +1,7 @@
 <script setup>
     import { ref } from 'vue'
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
-    import StudentRegistrationForm from '@/Pages/Educational/Student/StudentRegistrationForm.vue'
+    import StudentSelfRegistration from './StudentSelfRegistration.vue'
     import { 
         WalletOutlined, 
         DollarCircleOutlined, 
@@ -27,6 +27,12 @@
     // Modal state
     const showTuitionModal = ref(false)
     const showPaymentDrawer = ref(false)
+    const selectedTab = ref('new')
+
+    const openRegistration = (tab = 'new') => {
+        selectedTab.value = tab
+        showTuitionModal.value = true
+    }
 
     const formatCurrency = (val) => {
         return new Intl.NumberFormat('en-US', {
@@ -51,10 +57,16 @@
                 
                 <a-col :xs="24" :md="10" class="flex md:justify-end">
                     <a-space size="middle" class="flex-wrap justify-center">
-                        <a-button type="primary" size="large" shape="round" @click="showTuitionModal = true" 
+                        <a-button type="primary" size="large" shape="round" @click="openRegistration('new')" 
                                    class="!h-12 !px-8 !bg-slate-900 !border-none !font-bold shadow-lg shadow-slate-200">
                             <template #icon><ReadOutlined class="text-blue-400 mr-2" /></template>
                             ចុះឈ្មោះសិក្សាថ្មី
+                        </a-button>
+
+                        <a-button type="default" size="large" shape="round" @click="openRegistration('history')"
+                                   class="!h-12 !px-8 !border-slate-200 !font-bold hover:!border-blue-500">
+                            <template #icon><HistoryOutlined class="text-slate-400 mr-2" /></template>
+                            ប្រវត្តិសិក្សា
                         </a-button>
                         
                         <a-button type="primary" size="large" shape="round" @click="showPaymentDrawer = true" 
@@ -102,7 +114,7 @@
 
                     <!-- Total Paid -->
                     <a-col :xs="24" :md="8">
-                        <a-card :bordered="true" class="financial-card paid !rounded-[28px]">
+                        <a-card :bordered="true" class="financial-card paid !rounded-[28px] cursor-pointer hover:scale-[1.02] transition-transform" @click="openRegistration('history')">
                             <a-statistic
                                 :value="financials.total_paid"
                                 :precision="2"
@@ -111,7 +123,10 @@
                                 class="custom-stat"
                             >
                                 <template #title>
-                                    <a-typography-text type="secondary" strong class="text-[11px] uppercase block mb-1">លុយបានបង់សរុប</a-typography-text>
+                                    <div class="flex justify-between items-center w-full">
+                                        <a-typography-text type="secondary" strong class="text-[11px] uppercase block mb-1">លុយបានបង់សរុប</a-typography-text>
+                                        <a-typography-text class="text-[10px] text-blue-500 font-bold">ចុចមើលលម្អិត</a-typography-text>
+                                    </div>
                                 </template>
                                 <template #suffix>
                                     <div class="icon-box-stat bg-green-100 text-green-600">
@@ -131,7 +146,7 @@
 
                     <!-- Total Debt -->
                     <a-col :xs="24" :md="8">
-                        <a-card :bordered="true" class="financial-card debt !rounded-[28px]">
+                        <a-card :bordered="true" class="financial-card debt !rounded-[28px] cursor-pointer hover:scale-[1.02] transition-transform" @click="openRegistration('history')">
                             <a-statistic
                                 :value="financials.total_debt"
                                 :precision="2"
@@ -140,7 +155,10 @@
                                 class="custom-stat"
                             >
                                 <template #title>
-                                    <a-typography-text type="secondary" strong class="text-[11px] uppercase block mb-1">លុយជំពាក់សរុប</a-typography-text>
+                                    <div class="flex justify-between items-center w-full">
+                                        <a-typography-text type="secondary" strong class="text-[11px] uppercase block mb-1">លុយជំពាក់សរុប</a-typography-text>
+                                        <a-typography-text class="text-[10px] text-blue-500 font-bold">ចុចមើលលម្អិត</a-typography-text>
+                                    </div>
                                 </template>
                                 <template #suffix>
                                     <div class="icon-box-stat bg-red-50 text-red-500">
@@ -212,7 +230,13 @@
                         <a-typography-text strong>ចុះឈ្មោះចូលរៀន</a-typography-text>
                     </div>
                 </template>
-                <StudentRegistrationForm :student-id="student.id" />
+                <StudentSelfRegistration 
+                    :student-id="student.id" 
+                    :scholarships="student.scholarships" 
+                    :initial-tab="selectedTab"
+                    :wallet-balance="financials.wallet_balance"
+                    @success="showTuitionModal = false" 
+                />
             </a-modal>
 
 
@@ -230,7 +254,12 @@
                             អ្នកអាចប្រើ Wallet ដើម្បីបង់ប្រាក់បានយ៉ាងឆាប់រហ័ស
                         </a-typography-text>
                     </div>
-                    <StudentRegistrationForm :student-id="student.id" />
+                    <StudentSelfRegistration 
+                        :student-id="student.id" 
+                        :scholarships="student.scholarships" 
+                        :wallet-balance="financials.wallet_balance"
+                        @success="showPaymentDrawer = false" 
+                    />
                 </div>
             </a-drawer>
     </AuthenticatedLayout>

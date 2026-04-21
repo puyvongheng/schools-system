@@ -22,10 +22,6 @@ const telegramUser = computed(() => props.record?.telegram_user);
         <Head title="Telegram Sync" />
 
         <div class="telegram-page">
-            <h2 class="page-title">
-                <SendOutlined /> Telegram ID
-            </h2>
-
             <!-- Status Card -->
             <a-card :bordered="false" class="settings-card mb-4">
                 <div class="sync-status">

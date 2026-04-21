@@ -1,7 +1,6 @@
 <script setup>
     import { ref, computed } from 'vue'
-    import { Inertia } from '@inertiajs/inertia'
-    import { useForm } from '@inertiajs/vue3'
+    import { router, useForm, Link } from '@inertiajs/vue3'
     import {
         message,
         Card,
@@ -10,12 +9,15 @@
         Divider,
         Drawer
     } from 'ant-design-vue'
-    import { BankOutlined } from '@ant-design/icons-vue'
+    import { BankOutlined, HistoryOutlined } from '@ant-design/icons-vue'
     import { useI18n } from 'vue-i18n'
+    import { usePermission } from '@/Pages/Permissions/usePermission'
 
     const { t } = useI18n()
+    const { hasPermission } = usePermission()
 
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+    import PageHeader from '@/Pages/components/PageHeader.vue'
     // import StudentHistory from './StudentHistory.vue'
     // import StudentTuitionManager from './StudentTuitionManager.vue'
     import StudentRegistrationForm from './StudentRegistrationForm.vue'
@@ -97,7 +99,7 @@
 
     function onSaved() {
         modalVisible.value = false
-        Inertia.reload({
+        router.reload({
             only: ['student', 'profile', 'parents', 'scholarships', 'timeline'],
         })
     }
@@ -126,11 +128,7 @@
         showDocumentModal.value = false
     }
 
-    import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
-    import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
-    import BtnView from '@/Pages/components/buttons/BtnView.vue';
-    import { Popup } from 'leaflet'
-
+ 
 
 
     import AddressForm from '@/Pages/Educational/UserInformation/AddressForm.vue'
@@ -177,6 +175,11 @@
         const url = userType.value === 'student'
             ? `/students/${creatingUserFor.value}/create-user`
             : `/students/parents/${creatingUserFor.value}/create-user`;
+
+        if (!hasPermission('edit_student')) {
+            message.error(t('msg_permission_denied'));
+            return;
+        }
 
         userForm.post(url, {
             preserveScroll: true,
@@ -261,27 +264,25 @@
         <!-- ===================== -->
         <!-- 👤 STUDENT PROFILE -->
         <!-- ===================== -->
-       <Card :title="t('personal_info')" :bordered="false">
+        <PageHeader :title="t('personal_info')">
             <template #extra>
                 <a-space>
-
-
-                    <a-button type="primary" size="small" @click="showRegistrationDrawer = true" class="bg-green-600 border-none hover:bg-green-500">
+                    <a-button v-if="hasPermission('edit_student')" type="primary" size="small" @click="showRegistrationDrawer = true" class="bg-green-600 border-none hover:bg-green-500">
                         <BankOutlined /> ការចុះឈ្មោះ
                     </a-button>
-
-                    <Link :href="route('educational.transcript.show', student.id)">
+                    <Link :href="route('educational.transcript.show', student.id)" v-if="hasPermission('view_student')">
                         <a-button type="primary" size="small">
                             Transcript
                         </a-button>
                     </Link>
-
-                    <BtnEdit @click="openEditModal" />
-                    <a-button type="primary" size="small" @click="printProfile">
+                    <BtnEdit @click="openEditModal" v-if="hasPermission('edit_student')" />
+                    <a-button type="primary" size="small" @click="printProfile" v-if="hasPermission('view_student')">
                        PDF
                     </a-button>
                 </a-space>
             </template>
+        </PageHeader>
+
 
 
          <div v-if="student">
@@ -301,9 +302,9 @@
                        <a-tabs v-model:student_info_tap="student_info_tap">
 
                           <a-tab-pane key="1" :tab="t('information')">
-                               <a-card :title="t('information')" :bordered="false">
+                               <a-card :title="t('information')" :bordered="false" >
                                     <template #extra>
-                                        <BtnEdit @click="openEditUserInformation(student.user_information_id)" />
+                                        <BtnEdit @click="openEditUserInformation(student.user_information_id)" v-if="hasPermission('edit_student')" />
                                     </template>
 
                                     <a-typography>
@@ -323,7 +324,7 @@
                                                 <span v-if="student?.user_information?.email">
                                                     <a-typography-text :copyable="{ tooltip: true }">{{ student.user_information.email }}</a-typography-text>
                                                 </span>
-                                                <a-button v-else size="small" type="primary" @click="openCreateUserModal(student.user_information_id, 'student')">
+                                                <a-button v-if="!student?.user_information?.email && hasPermission('edit_student')" size="small" type="primary" @click="openCreateUserModal(student.user_information_id, 'student')">
                                                     {{ t('create_login') }}
                                                 </a-button>
                                             </a-col>
@@ -406,7 +407,7 @@
                                                 <a-typography-text>
                                                     {{ birth_address?.address_line1 || '................' }}
 
-                                                    <BtnEdit  @click="openAddressForm(birth_address?.id)"/>
+                                                    <BtnEdit  @click="openAddressForm(birth_address?.id)" v-if="hasPermission('edit_student')" />
 
                                                 </a-typography-text>
                                             </a-col>
@@ -415,7 +416,7 @@
                                                 <a-typography-text strong>{{ t('current_address') }}៖ </a-typography-text>
                                                 <a-typography-text>
                                                     {{ current_address?.address_line1 || '................' }}
-                                                    <BtnEdit  @click="openAddressForm(current_address?.id)"/>
+                                                    <BtnEdit  @click="openAddressForm(current_address?.id)" v-if="hasPermission('edit_student')" />
                                                 </a-typography-text>
                                             </a-col>
 
@@ -435,7 +436,8 @@
                             <a-card :bordered="false" :title="t('mother')">
                                 <template #extra>
                                     <a-space>
-                                    <BtnEdit @click="openEditUserInformation(props.mom.id)" />
+                                    <BtnEdit @click="openEditUserInformation(props.mom.id)" v-if="hasPermission('edit_student')" />
+                                        <!-- <BtnEdit @click="openEditUserInformation(props.mom.id)" /> -->
                                         <!-- <BtnDelete /> -->
                                     </a-space>
                                 </template>
@@ -455,7 +457,7 @@
                                     <span v-if="props.mom?.user?.email">
                                         <a-typography-text :copyable="{ tooltip: true }">{{ props.mom.user.email }}</a-typography-text>
                                     </span>
-                                    <a-button v-else-if="props.mom?.id" size="small" type="primary" @click="openCreateUserModal(props.mom.id)">
+                                    <a-button v-else-if="props.mom?.id && hasPermission('edit_student')" size="small" type="primary" @click="openCreateUserModal(props.mom.id)">
                                         {{ t('create_login') }}
                                     </a-button>
                                     <span v-else>................</span>
@@ -474,7 +476,7 @@
                             <a-card :bordered="false" :title="t('father')">
                                 <template #extra>
                                     <a-space>
-                                    <BtnEdit @click="openEditUserInformation(props.dad.id)" />
+                                    <BtnEdit @click="openEditUserInformation(props.dad.id)" v-if="hasPermission('edit_student')" />
                                     </a-space>
                                 </template>
 
@@ -490,7 +492,7 @@
                                     <span v-if="props.dad?.user?.email">
                                         <a-typography-text :copyable="{ tooltip: true }">{{ props.dad.user.email }}</a-typography-text>
                                     </span>
-                                    <a-button v-else-if="props.dad?.id" size="small" type="primary" @click="openCreateUserModal(props.dad.id)">
+                                    <a-button v-else-if="props.dad?.id && hasPermission('edit_student')" size="small" type="primary" @click="openCreateUserModal(props.dad.id)">
                                         {{ t('create_login') }}
                                     </a-button>
                                     <span v-else>................</span>
@@ -517,10 +519,10 @@
                             <a-tab-pane key="2" :tab="t('academic_history')">
 
 
-                             <a-card :title="t('academic_history')" :bordered="false">
+                             <a-card :title="t('academic_history')" :bordered="false" >
                                    <template #extra>
 
-                                      <BtnEdit @click="showEducationModal = true" />
+                                      <BtnEdit @click="showEducationModal = true" v-if="hasPermission('edit_student')" />
 
                                     </template>
 
@@ -555,70 +557,56 @@
                                         </div>
                                </a-card>
 
+<a-card :title="t('documents')" :bordered="false">
+  <template #extra>
+    <BtnEdit @click="showDocumentModal = true" v-if="hasPermission('edit_student')" />
+  </template>
 
-                                <a-card :title="t('documents')" :bordered="false">
-                                    <template #extra>
-
-                                        <BtnEdit @click="showDocumentModal = true" />
 
 
-                                 </template>
-                                        <a-typography-title :level="5">
-                                            {{ t('documents') }}
-                                        </a-typography-title>
+  <a-row :gutter="[24, 24]">
+    
+    <a-col :xs="24" :sm="24" :md="12">
+      <div>
+        <a-typography-text strong>{{ t('diploma') }}</a-typography-text>
+        <div class="mt-2">
+          <a-image 
+            v-if="student?.document?.high_school_diploma_image"
+            :src="`/storage/${student.document.high_school_diploma_image}`"
+            style="width: 200px;" 
+          />
+          <a-typography-text v-else type="secondary">
+            {{ t('not_uploaded') }}
+          </a-typography-text>
+        </div>
+      </div>
+    </a-col>
 
-                                        <div class="grid grid-cols-2 gap-6">
+    <a-col :xs="24" :sm="24" :md="12">
+      <div>
+        <a-typography-text strong>{{ t('id_card') }}</a-typography-text>
+        <div class="mt-2">
+          <a-image 
+            v-if="student?.document?.identity_card_photo"
+            :src="`/storage/${student.document.identity_card_photo}`"
+            style="width: 200px;"  
+          />
+          <a-typography-text v-else type="secondary">
+            {{ t('not_uploaded') }}
+          </a-typography-text>
+        </div>
+      </div>
+    </a-col>
 
-                                          <!-- Diploma -->
-                                            <div>
-                                                <a-typography-text strong>{{ t('diploma') }}</a-typography-text>
-
-                                              <div class="mt-2">
-                                                    <a-image v-if="student?.document?.high_school_diploma_image"
-                                                        :src="`/storage/${student.document.high_school_diploma_image}`"
-                                                       width="200" />
-                                                    <a-typography-text v-else type="secondary">
-                                                        {{ t('not_uploaded') }}
-                                                   </a-typography-text>
-                                                </div>
-                                            </div>
-
-                                          <!-- ID Card -->
-                                            <div>
-                                                <a-typography-text strong>{{ t('id_card') }}</a-typography-text>
-
-                                              <div class="mt-2">
-                                                    <a-image v-if="student?.document?.identity_card_photo"
-                                                        :src="`/storage/${student.document.identity_card_photo}`"
-                                                       width="200" />
-                                                    <a-typography-text v-else type="secondary">
-                                                        មិនទាន់ upload
-                                                   </a-typography-text>
-                                                </div>
-                                            </div>
-
-                                      </div>
-
-                              </a-card>
-
+  </a-row>
+</a-card>
 
                           </a-tab-pane>
-
-
-
-
-
-
-
-
                       </a-tabs>
                     </a-col>
                </a-row>
 
-             
-           <!-- ===================== -->
-            <!-- 📑 TABS -->
-            <!-- ===================== -->
+  
             <a-tabs v-model:activeKey="activeKey">
                 <!-- <a-tab-pane key="1" :tab="t('academic_history')">
                     <StudentHistory :id="student.id" />
@@ -646,7 +634,6 @@
                 {{ t('last_modified') }}៖ {{ student.created_at }}
            </div>
         </div>
-       </Card>
 
 
     </AuthenticatedLayout>

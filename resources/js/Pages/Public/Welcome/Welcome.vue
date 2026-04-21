@@ -5,15 +5,12 @@
 
 
     <Master>
-        <div class="welcome-container" :style="{ background: token.colorBgLayout }">
             <!-- Dynamic Background elements -->
-            <div class="glow-orb orb-1" :style="{ background: isDarkMode ? 'rgba(59, 130, 246, 0.08)' : 'rgba(59, 130, 246, 0.15)' }"></div>
-            <div class="glow-orb orb-2" :style="{ background: isDarkMode ? 'rgba(139, 92, 246, 0.06)' : 'rgba(139, 92, 246, 0.1)' }"></div>
-
-            <!-- Full-width Carousel Hero -->
+     <!-- Full-width Carousel Hero -->
             <section class="hero-wrapper">
                 <HeroCarousel />
             </section>
+
 
             <!-- Features Section -->
             <FeaturesSection />
@@ -23,7 +20,6 @@
 
             <!-- Stats Banner -->
             <Banner />
-        </div>
         
 
    
@@ -53,7 +49,7 @@
   </div>
   
   <div v-else class="p-4 text-gray-400">
-    កំពុងរង់ចាំទិន្នន័យពី Telegram...
+     Telegram...
   </div>
 
 

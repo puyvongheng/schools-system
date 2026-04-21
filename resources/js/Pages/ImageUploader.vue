@@ -80,10 +80,10 @@
         aspectRatio: { type: String, default: '9:11' },
         modelValue: { type: [File, String, null], default: null },
         preview: { type: String, default: '' },
-          // 🆕 new props for server deletion
         recordId: { type: [Number, String, null], default: null }, // student ID or other
         deleteUrl: { type: String, default: '' }, // endpoint to call delete
-        deleteFromServer: { type: Boolean, default: false } // toggle
+        deleteFromServer: { type: Boolean, default: false }, // toggle
+        outputFormat: { type: String, default: 'image/webp' }
     })
 
 
@@ -117,11 +117,12 @@
     async function optimizeAndPreview(file) {
         isLoading.value = true
         const optimizer = new OptimizeImage({
-            aspectRatio: props.aspectRatio,  // កាត់តាមទំហំសម្រាប់រូបលិខិតឆ្លងដែន
+            aspectRatio: props.aspectRatio,
             maxWidth: props.maxWidth,
             maxHeight: props.maxHeight,
             quality: props.quality,
-            namePrefix: 'image'
+            namePrefix: 'image',
+            outputFormat: props.outputFormat
         })
 
         const optimizedBlob = await optimizer.optimize(file)
@@ -228,6 +229,7 @@
     .preview-wrapper {
         position: relative;
         width: 100%;
+        height: 100px;
         border-radius: 12px;
         overflow: hidden;
     }

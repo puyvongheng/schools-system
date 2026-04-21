@@ -1,28 +1,26 @@
 <template>
     <AuthenticatedLayout :header-title="t_title">
-        <div class="tuition-detail-container">
-            <!-- Header Section -->
-            <a-page-header
-                class="detail-header responsive-header"
-                @back="() => $inertia.visit(route('educational.structure.tuition-fees.index'))"
-                :title="tuitionFee.major_degree_level?.major?.name"
-                :sub-title="`${tuitionFee.major_degree_level?.degree_level?.name} - ឆ្នាំទី ${tuitionFee.year_level}`"
-            >
-                <template #extra>
-                    <a-space size="middle" wrap>
-                        <div class="fee-display">
-                            <span class="fee-label">តម្លៃសិក្សាសរុប:</span>
-                            <span class="fee-amount">${{ Number(tuitionFee.fee_amount).toLocaleString(undefined, {minimumFractionDigits: 2}) }}</span>
-                        </div>
-                        <a-tag :color="tuitionFee.is_active ? 'green' : 'red'" class="status-tag">
-                            {{ tuitionFee.is_active ? 'កំពុងប្រើប្រាស់ (Active)' : 'ផ្អាក (Inactive)' }}
-                        </a-tag>
-                        <a-button type="primary" ghost @click="() => $inertia.visit(route('educational.structure.tuition-fees.index', { edit: tuitionFee.id }))">
-                            <EditOutlined /> កែសម្រួល
-                        </a-button>
-                    </a-space>
-                </template>
-            </a-page-header>
+        <!-- Header Section -->
+        <PageHeader 
+            :title="tuitionFee.major_degree_level?.major?.name"
+            :sub-title="`${tuitionFee.major_degree_level?.degree_level?.name} - ឆ្នាំទី ${tuitionFee.year_level}`"
+        >
+            <template #extra>
+                <div class="fee-display">
+                    <span class="fee-label">តម្លៃសិក្សាសរុប:</span>
+                    <span class="fee-amount">${{ Number(tuitionFee.fee_amount).toLocaleString(undefined, {minimumFractionDigits: 2}) }}</span>
+                </div>
+                <a-tag :color="tuitionFee.is_active ? 'green' : 'red'" class="status-tag">
+                    {{ tuitionFee.is_active ? 'កំពុងប្រើប្រាស់ (Active)' : 'ផ្អាក (Inactive)' }}
+                </a-tag>
+                <a-button type="primary" ghost @click="() => $inertia.visit(route('educational.structure.tuition-fees.index', { edit: tuitionFee.id }))">
+                    <EditOutlined /> កែសម្រួល
+                </a-button>
+                <a-button @click="() => $inertia.visit(route('educational.structure.tuition-fees.index'))">
+                    <ArrowLeftOutlined /> ត្រឡប់ក្រោយ
+                </a-button>
+            </template>
+        </PageHeader>
 
             <!-- Main Info Cards -->
             <a-row :gutter="[16, 16]">
@@ -190,13 +188,6 @@
                 </a-col>
             </a-row>
 
-            <!-- Bottom Action -->
-            <div class="footer-actions">
-                <a-button @click="() => $inertia.visit(route('educational.structure.tuition-fees.index'))">
-                    <ArrowLeftOutlined /> ត្រឡប់ក្រោយ
-                </a-button>
-            </div>
-        </div>
     </AuthenticatedLayout>
 </template>
 
@@ -204,6 +195,7 @@
 import { computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import PageHeader from '@/Pages/components/PageHeader.vue';
 import { 
     ArrowLeftOutlined, BookOutlined, TeamOutlined, UserOutlined, 
     TrophyOutlined, CheckCircleOutlined, ExclamationCircleOutlined, EyeOutlined,
@@ -245,99 +237,3 @@ const studentColumns = [
     { title: 'សកម្មភាព', key: 'action', align: 'center' },
 ];
 </script>
-
-<style scoped>
-.tuition-detail-container {
-    padding: 24px;
-    min-height: 100vh;
-}
-
-.detail-header {
-    border-radius: 8px;
-    margin-bottom: 24px;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
-}
-
-.info-card {
-    border-radius: 8px;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
-}
-
-.stat-card {
-    border-radius: 8px;
-    transition: transform 0.3s;
-}
-
-.stat-card:hover {
-    transform: translateY(-2px);
-}
-
-.blue-border { border-left: 4px solid #1890ff; }
-.gold-border { border-left: 4px solid #faad14; }
-.green-border { border-left: 4px solid #52c41a; }
-
-.fee-display {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-}
-
-.fee-label {
-    font-size: 12px;
-    color: #8c8c8c;
-}
-
-.fee-amount {
-    font-size: 22px;
-    font-weight: 700;
-    color: #1890ff;
-}
-
-.status-tag {
-    margin: 0;
-    padding: 4px 12px;
-}
-
-.avatar-khmer {
-    background-color: #e6f7ff;
-    color: #1890ff;
-    font-weight: bold;
-}
-
-.footer-actions {
-    margin-top: 24px;
-    padding-bottom: 24px;
-}
-
-.text-muted {
-    color: #bfbfbf;
-}
-
-:deep(.ant-card-head-title) {
-    font-weight: 700;
-    color: #262626;
-}
-
-:deep(.ant-descriptions-title) {
-    font-weight: 700;
-}
-
-@media (max-width: 576px) {
-  .responsive-header :deep(.ant-page-header-heading) {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .responsive-header :deep(.ant-page-header-heading-extra) {
-    margin-top: 16px;
-    width: 100%;
-  }
-  .responsive-header :deep(.ant-page-header-heading-extra .ant-space) {
-    width: 100%;
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .fee-display {
-    align-items: flex-start;
-  }
-}
-</style>

@@ -1,33 +1,67 @@
 <template>
-    <section class="features-section">
-        <div class="content-limit">
+        <a-layout-content class="content-limit">
             <!-- Section Header -->
-            <div class="features-header">
-                <div class="header-eyebrow" :style="{ color: token.colorPrimary }">
+            <a-flex vertical align="center" class="features-header">
+                <a-typography-text 
+                    class="header-eyebrow" 
+                    :style="{ color: token.colorPrimary }"
+                >
                     {{ t('welcome.discover_potential') }}
-                </div>
-                <h2 class="features-heading" :style="{ color: token.colorTextHeading }">{{ t('welcome.why_choose_nmu') }}</h2>
+                </a-typography-text>
+                <a-typography-title 
+                    :level="2" 
+                    class="features-heading"
+                >
+                    {{ t('welcome.why_choose_nmu') }}
+                </a-typography-title>
                 <div class="header-accent" :style="{ background: token.colorPrimary }"></div>
-            </div>
+            </a-flex>
 
             <!-- Features Grid -->
             <a-row :gutter="[32, 32]">
                 <a-col v-for="(feat, idx) in features" :key="idx" :xs="24" :sm="12" :lg="8">
-                    <FeatureCard
-                        :title="feat.title"
-                        :desc="feat.desc"
-                        :color="feat.color"
-                        :style="{ animationDelay: `${idx * 100}ms` }"
-                        class="feature-entrance"
+                    <a-card 
+                        hoverable 
+                        class="feature-card feature-entrance"
+                        :style="{ 
+                            animationDelay: `${idx * 100}ms`,
+                            background: token.colorBgContainer,
+                            borderRadius: '24px'
+                        }"
                     >
-                        <template #icon>
-                            <component :is="feat.icon" />
-                        </template>
-                    </FeatureCard>
+                        <!-- Top Accent Line -->
+                        <div class="card-accent" :style="{ background: feat.color }"></div>
+                        
+                        <div class="card-body-content">
+                            <!-- Icon Box -->
+                            <a-flex align="center" justify="center" class="icon-wrapper" :style="{ background: `${feat.color}15`, color: feat.color }">
+                                <component :is="feat.icon" />
+                            </a-flex>
+
+                            <!-- Text Content -->
+                            <a-typography-title :level="4" class="feature-title">
+                                {{ feat.title }}
+                            </a-typography-title>
+                            
+                            <a-typography-paragraph 
+                                class="feature-desc"
+                                :style="{ color: token.colorTextDescription }"
+                            >
+                                {{ feat.desc }}
+                            </a-typography-paragraph>
+
+                            <!-- Action Footer -->
+                            <a-flex align="center" gap="8" class="card-action">
+                                <a-button type="link" :style="{ color: feat.color, padding: 0 }">
+                                    <span class="action-text">ស្វែងយល់បន្ថែម</span>
+                                    <ArrowRightOutlined class="action-arrow" />
+                                </a-button>
+                            </a-flex>
+                        </div>
+                    </a-card>
                 </a-col>
             </a-row>
-        </div>
-    </section>
+        </a-layout-content>
 </template>
 
 <script setup>
@@ -37,9 +71,9 @@ import {
     TeamOutlined, 
     LaptopOutlined, 
     RocketOutlined, 
-    RiseOutlined 
+    RiseOutlined,
+    ArrowRightOutlined
 } from '@ant-design/icons-vue'
-import FeatureCard from './FeatureCard.vue'
 import { theme } from 'ant-design-vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -91,6 +125,7 @@ const features = computed(() => [
 <style scoped>
 .features-section {
     padding: 100px 0;
+    background: transparent !important;
 }
 
 .content-limit {
@@ -100,11 +135,7 @@ const features = computed(() => [
 }
 
 .features-header {
-    text-align: center;
     margin-bottom: 60px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
 }
 
 .header-eyebrow {
@@ -113,12 +144,12 @@ const features = computed(() => [
     text-transform: uppercase;
     letter-spacing: 2px;
     margin-bottom: 12px;
+    display: block;
 }
 
 .features-heading {
-    font-size: 36px;
-    font-weight: 800;
-    margin-bottom: 20px;
+    margin-bottom: 20px !important;
+    font-weight: 800 !important;
 }
 
 .header-accent {
@@ -127,6 +158,75 @@ const features = computed(() => [
     border-radius: 4px;
 }
 
+/* Card Styling */
+.feature-card {
+    border: none;
+    overflow: hidden;
+    height: 100%;
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) !important;
+    position: relative;
+}
+
+.feature-card:hover {
+    transform: translateY(-10px);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08) !important;
+}
+
+.card-accent {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 4px;
+    opacity: 0.6;
+}
+
+.card-body-content {
+    padding: 16px 8px;
+}
+
+.icon-wrapper {
+    width: 64px;
+    height: 64px;
+    border-radius: 18px;
+    font-size: 28px;
+    margin-bottom: 24px;
+    transition: transform 0.4s ease;
+}
+
+.feature-card:hover .icon-wrapper {
+    transform: scale(1.1) rotate(5deg);
+}
+
+.feature-title {
+    margin-bottom: 16px !important;
+    font-weight: 700 !important;
+}
+
+.feature-desc {
+    font-size: 15px !important;
+    line-height: 1.7 !important;
+    margin-bottom: 24px !important;
+}
+
+.card-action {
+    margin-top: auto;
+}
+
+.action-text {
+    font-weight: 700;
+}
+
+.action-arrow {
+    transition: transform 0.2s ease;
+    margin-left: 4px;
+}
+
+.feature-card:hover .action-arrow {
+    transform: translateX(4px);
+}
+
+/* Entrance Animation */
 .feature-entrance {
     animation: slideUp 0.6s ease both;
 }
@@ -139,6 +239,7 @@ const features = computed(() => [
 @media (max-width: 768px) {
     .features-section { padding: 60px 0; }
     .content-limit { padding: 0 20px; }
-    .features-heading { font-size: 28px; }
 }
 </style>
+
+

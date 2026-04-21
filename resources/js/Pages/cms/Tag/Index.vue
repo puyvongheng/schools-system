@@ -1,11 +1,11 @@
 <template>
   <AuthenticatedLayout title="CMS - Tags">
       
-      <a-page-header title="Tags" sub-title="Manage content tags">
+      <PageHeader title="Tags" sub-title="Manage content tags">
         <template #extra>
           <BtnCreate  @click="showModal()"/>
         </template>
-      </a-page-header>
+      </PageHeader>
 
         <a-table :columns="columns" :data-source="items" :pagination="{ pageSize: 20 }">
           <template #bodyCell="{ column, record }">
@@ -37,6 +37,7 @@
 
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import PageHeader from '@/Pages/components/PageHeader.vue';
 import { reactive } from 'vue';
 import { useForm, router } from '@inertiajs/vue3';
 import { message } from 'ant-design-vue';

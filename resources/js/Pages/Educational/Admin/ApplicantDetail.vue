@@ -10,15 +10,49 @@
             CloseCircleOutlined,
             ExclamationCircleOutlined,
             ArrowLeftOutlined,
-            MessageOutlined
+            MessageOutlined,
+            EditOutlined
         } from '@ant-design/icons-vue';
         import dayjs from 'dayjs';
 
         const props = defineProps({
-            applicant: Object
+            applicant: Object,
+            dropdowns: Object
         });
 
         const activeTab = ref('personal');
+        const editModalVisible = ref(false);
+
+        import { useForm } from '@inertiajs/vue3';
+        const editForm = useForm({
+            first_name: props.applicant.first_name,
+            last_name: props.applicant.last_name,
+            latin_first_name: props.applicant.latin_first_name,
+            latin_last_name: props.applicant.latin_last_name,
+            gender: props.applicant.gender,
+            dob: props.applicant.dob,
+            phone: props.applicant.phone,
+            job: props.applicant.job,
+            shift_id: props.applicant.shift_id,
+            year_level: props.applicant.year_level || 1,
+            major_degree_level_id: props.applicant.major_degree_level_id,
+        });
+
+        const handleEdit = () => {
+            editModalVisible.value = true;
+        };
+
+        const submitEdit = () => {
+            editForm.put(route('admin.applicants.update', props.applicant.id), {
+                onSuccess: () => {
+                    editModalVisible.value = false;
+                    message.success('Applicant updated successfully');
+                },
+                onError: () => {
+                    message.error('Failed to update applicant');
+                }
+            });
+        };
 
         // 1. Color Logic
         const statusColor = computed(() => {
@@ -171,8 +205,11 @@
                     </a-space>
                 </a-space>
                 
+                <a-button type="primary" @click="handleEdit">
+                    <template #icon><EditOutlined /></template>
+                    {{ $t('Edit Applicant') || 'កែសម្រួលព័ត៌មាន' }}
+                </a-button>
 
-            
                 </div>
 
                 <a-row :gutter="24">
@@ -464,6 +501,17 @@
                                         </a-typography-text>
                                     </a-col>
 
+                                    <!-- Year Level -->
+                                    <a-col :xs="24" :md="12">
+                                        <a-typography-text type="secondary">
+                                            {{ $t('year_level') }}
+                                        </a-typography-text>
+                                        <br />
+                                        <a-typography-text strong>
+                                            {{ applicant.year_level ? 'ឆ្នាំទី ' + applicant.year_level : '................' }}
+                                        </a-typography-text>
+                                    </a-col>
+
                                     <!-- Major & Degree -->
                                     <a-col :xs="24">
                                         <a-typography-text type="secondary">
@@ -506,4 +554,97 @@
                 </a-row>
 
         </AuthenticatedLayout>
+
+        <!-- Edit Modal -->
+        <a-modal v-model:open="editModalVisible" title="កែសម្រួលព័ត៌មានអ្នកដាក់ពាក្យ" @ok="submitEdit" :confirmLoading="editForm.processing" width="700px">
+            <a-form layout="vertical">
+                <a-row :gutter="16">
+                    <a-col :span="12">
+                        <a-form-item label="នាមត្រកូល (KH)">
+                            <a-input v-model:value="editForm.first_name" />
+                        </a-form-item>
+                    </a-col>
+                    <a-col :span="12">
+                        <a-form-item label="នាមខ្លួន (KH)">
+                            <a-input v-model:value="editForm.last_name" />
+                        </a-form-item>
+                    </a-col>
+                </a-row>
+
+                <a-row :gutter="16">
+                    <a-col :span="12">
+                        <a-form-item label="First Name (EN)">
+                            <a-input v-model:value="editForm.latin_first_name" />
+                        </a-form-item>
+                    </a-col>
+                    <a-col :span="12">
+                        <a-form-item label="Last Name (EN)">
+                            <a-input v-model:value="editForm.latin_last_name" />
+                        </a-form-item>
+                    </a-col>
+                </a-row>
+
+                <a-row :gutter="16">
+                    <a-col :span="12">
+                        <a-form-item label="ភេទ">
+                            <a-select v-model:value="editForm.gender" style="width: 100%">
+                                <a-select-option value="ស្រី">ស្រី</a-select-option>
+                                <a-select-option value="ប្រុស">ប្រុស</a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+                    <a-col :span="12">
+                        <a-form-item label="ថ្ងៃខែឆ្នាំកំណើត">
+                            <a-input type="date" v-model:value="editForm.dob" style="width: 100%" />
+                        </a-form-item>
+                    </a-col>
+                </a-row>
+
+                <a-row :gutter="16">
+                    <a-col :span="12">
+                        <a-form-item label="លេខទូរស័ព្ទ">
+                            <a-input v-model:value="editForm.phone" />
+                        </a-form-item>
+                    </a-col>
+                    <a-col :span="12">
+                        <a-form-item label="អាជីព">
+                            <a-input v-model:value="editForm.job" />
+                        </a-form-item>
+                    </a-col>
+                </a-row>
+
+                <a-row :gutter="16" v-if="dropdowns">
+                    <a-col :span="24">
+                        <a-form-item label="ជំនាញ និងកម្រិតសិក្សា">
+                            <a-select v-model:value="editForm.major_degree_level_id" show-search option-filter-prop="label" style="width: 100%">
+                                <a-select-option v-for="mdl in dropdowns.majorDegreeLevels" :key="mdl.id" :value="mdl.id" :label="`${mdl.major?.name} - ${mdl.degree_level?.name}`">
+                                    {{ mdl.major?.name }} - {{ mdl.degree_level?.name }}
+                                </a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+                    <a-col :span="12">
+                        <a-form-item label="វេនសិក្សា">
+                            <a-select v-model:value="editForm.shift_id" style="width: 100%">
+                                <a-select-option v-for="sh in dropdowns.shifts" :key="sh.id" :value="sh.id">
+                                    {{ sh.name }}
+                                </a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+                    <a-col :span="12">
+                        <a-form-item label="ឆ្នាំទី (Year Level)">
+                            <a-select v-model:value="editForm.year_level" style="width: 100%">
+                                <a-select-option :value="1">ឆ្នាំទី ១</a-select-option>
+                                <a-select-option :value="2">ឆ្នាំទី ២</a-select-option>
+                                <a-select-option :value="3">ឆ្នាំទី ៣</a-select-option>
+                                <a-select-option :value="4">ឆ្នាំទី ៤</a-select-option>
+                                <a-select-option :value="5">ឆ្នាំទី ៥</a-select-option>
+                                <a-select-option :value="6">ឆ្នាំទី ៦</a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+                </a-row>
+            </a-form>
+        </a-modal>
     </template>

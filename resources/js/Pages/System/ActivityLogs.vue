@@ -9,6 +9,7 @@ import {
     EyeOutlined
 } from '@ant-design/icons-vue';
 import { ref } from 'vue';
+import PageHeader from '@/Pages/components/PageHeader.vue';
 
 const props = defineProps({
     logs: Object
@@ -34,21 +35,25 @@ const showDetails = (record) => {
 
 <template>
     <a-config-provider>
-        <Head title="System Activity Logs" />
-
-        <a-page-header
+        <PageHeader
             title="System Activity History"
             sub-title="Detailed audit logs of who did what within the system."
-            :ghost="false"
-            @back="() => $inertia.visit(route('system.control'))"
         >
             <template #extra>
-                <a-button type="primary" @click="$inertia.reload()">
-                    <template #icon><HistoryOutlined /></template>
-                    Refresh
-                </a-button>
+                <a-space>
+                    <Link :href="route('system.control')">
+                        <a-button type="default">
+                            <template #icon><ArrowLeftOutlined /></template>
+                            Back
+                        </a-button>
+                    </Link>
+                    <a-button type="primary" @click="$inertia.reload()">
+                        <template #icon><HistoryOutlined /></template>
+                        Refresh
+                    </a-button>
+                </a-space>
             </template>
-        </a-page-header>
+        </PageHeader>
 
         <div style="padding: 24px">
             <a-card :bordered="false">

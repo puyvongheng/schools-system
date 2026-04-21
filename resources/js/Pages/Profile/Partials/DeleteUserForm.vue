@@ -40,18 +40,11 @@
 </script>
 
 <template>
-    <!-- Use a specific 'danger-card' class -->
-    <div class="glass-card danger-card">
-        <div class="card-header">
-            <h2 class="card-title text-red-600">{{ $t('delete_account') }}</h2>
-            <p class="card-subtitle">
-                {{ $t('delete_account_desc') }}
-            </p>
-        </div>
-
+    <div class="delete-account-section">
         <a-button type="primary" danger size="large" @click="confirmUserDeletion" class="delete-btn">
             {{ $t('delete_account') }}
         </a-button>
+
 
         <!-- Modal -->
         <a-modal v-model:open="confirmingUserDeletion" :title="$t('confirm_account_delete')"

@@ -1,33 +1,23 @@
 <template>
     <AuthenticatedLayout :header-title="'Permissions'">
-<a-card :bordered="false" class="mb-4">
-  <a-row :gutter="[16, 16]" align="middle" justify="space-between">
-    <a-col :xs="24" :md="10" :lg="8">
-      <!-- External search removed as requested -->
-    </a-col>
-
-    <a-col :xs="24" :md="14" :lg="12">
-      <a-form layout="inline" @submit.prevent="submitCreate" style="justify-content: flex-end">
-        <a-row :gutter="8" style="width: 100%" justify="end">
-          <a-col flex="auto">
-            <a-form-item :help="createForm.errors.name" :validate-status="createForm.errors.name ? 'error' : ''">
-              <a-input 
-                v-model:value="createForm.name" 
-                placeholder="e.g. edit_posts" 
-                style="width: 250px" 
-              />
-            </a-form-item>
-          </a-col>
-          <a-col flex="none">
-            <a-button type="primary" html-type="submit" :loading="createForm.processing">
-              <PlusOutlined /> Add
-            </a-button>
-          </a-col>
-        </a-row>
-      </a-form>
-    </a-col>
-  </a-row>
-</a-card>
+        <PageHeader title="Permissions" sub-title="Manage access control nodes for the system.">
+            <template #extra>
+                <a-form layout="inline" @submit.prevent="submitCreate">
+                    <a-space>
+                        <a-form-item :help="createForm.errors.name" :validate-status="createForm.errors.name ? 'error' : ''" style="margin-bottom: 0;">
+                            <a-input 
+                                v-model:value="createForm.name" 
+                                placeholder="e.g. edit_posts" 
+                                style="width: 200px" 
+                            />
+                        </a-form-item>
+            
+                        <BtnCreate html-type="submit" :loading="createForm.processing"/>
+                   
+                    </a-space>
+                </a-form>
+            </template>
+        </PageHeader>
 
         <a-card :bordered="false" :body-style="{ padding: '0' }">
             <a-table :dataSource="permissions.data" :columns="columns" :pagination="paginationConfig" @change="handleTableChange"
@@ -129,6 +119,7 @@
     import { ref, watch, computed } from 'vue';
     import { useForm, router } from '@inertiajs/vue3';
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import PageHeader from '@/Pages/components/PageHeader.vue';
     import { message } from 'ant-design-vue';
     import { PlusOutlined, SearchOutlined } from '@ant-design/icons-vue';
     import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';

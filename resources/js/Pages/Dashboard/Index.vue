@@ -297,8 +297,8 @@ const financialSummaryChartSeries = computed(() => {
 
 <template>
     <AuthenticatedLayout :header-title="$t('Dashboard')">
-
-      <a-card :bordered="false">
+        <transition name="page-header" appear>
+      <a-card :bordered="false" class="dashboard-header-card">
   <a-row justify="space-between" align="middle">
     
     <!-- LEFT: Title + Subtitle -->
@@ -366,41 +366,46 @@ const financialSummaryChartSeries = computed(() => {
 
   </a-row>
 </a-card>
+        </transition>
 
 <br>
 
             <!-- STATS GRID -->
             <a-row :gutter="[24, 24]" >
                 <a-col v-for="(stat, i) in stats" :key="i" :xs="24" :sm="12" :lg="6">
-                    <a-card 
-                        v-memo="[stat.value, isDarkMode]" 
-                        class="modern-antd-stat-card" 
-                        :bordered="true"
-                        :body-style="{ padding: '24px', position: 'relative', overflow: 'hidden' }"
-                    >
-                        <div class="card-bg-overlay" :style="{ background: stat.bg }"></div>
-                        <div class="card-main-content">
-                            <a-flex justify="space-between" align="center" class="mb-4">
-                                <div class="stat-icon-wrapper" :style="{ color: stat.color, background: `${stat.color}15` }">
-                                    <component :is="stat.icon" />
+                    <transition name="stat-card" appear>
+                        <a-card 
+                            v-memo="[stat.value, isDarkMode]" 
+                            class="modern-antd-stat-card" 
+                            :bordered="true"
+                            :body-style="{ padding: '24px', position: 'relative', overflow: 'hidden' }"
+                            :style="{ transitionDelay: `${i * 100}ms` }"
+                        >
+                            <div class="card-bg-overlay" :style="{ background: stat.bg }"></div>
+                            <div class="card-main-content">
+                                <a-flex justify="space-between" align="center" class="mb-4">
+                                    <div class="stat-icon-wrapper" :style="{ color: stat.color, background: `${stat.color}15` }">
+                                        <component :is="stat.icon" />
+                                    </div>
+                                    <a-tag :color="stat.color === '#ef4444' ? 'error' : 'success'" class="trend-pill">
+                                        <ArrowUpOutlined v-if="stat.trend.includes('%')" /> {{ stat.trend }}
+                                    </a-tag>
+                                </a-flex>
+                                <a-typography-text type="secondary" class="stat-label-text">{{ stat.title }}</a-typography-text>
+                                <div class="stat-value-container">
+                                    <a-typography-title :level="2" class="m-0 stat-number">{{ stat.value }}</a-typography-title>
+                                    <a-typography-text v-if="stat.suffix" type="secondary" class="stat-suffix-text">{{ stat.suffix }}</a-typography-text>
                                 </div>
-                                <a-tag :color="stat.color === '#ef4444' ? 'error' : 'success'" class="trend-pill">
-                                    <ArrowUpOutlined v-if="stat.trend.includes('%')" /> {{ stat.trend }}
-                                </a-tag>
-                            </a-flex>
-                            <a-typography-text type="secondary" class="stat-label-text">{{ stat.title }}</a-typography-text>
-                            <div class="stat-value-container">
-                                <a-typography-title :level="2" class="m-0 stat-number">{{ stat.value }}</a-typography-title>
-                                <a-typography-text v-if="stat.suffix" type="secondary" class="stat-suffix-text">{{ stat.suffix }}</a-typography-text>
                             </div>
-                        </div>
-                    </a-card>
+                        </a-card>
+                    </transition>
                 </a-col>
             </a-row>
 
             
 
             <!-- CHARTS SECTION -->
+            <transition name="fade-up" appear>
             <a-row :gutter="[24, 24]" class="mt-8">
                 <!-- Main Analytics -->
                 <a-col :xs="24" :lg="16">
@@ -462,9 +467,11 @@ const financialSummaryChartSeries = computed(() => {
                     </a-space>
                 </a-col>
             </a-row>
+            </transition>
 
             <!-- DATA TABLES SECTION -->
-            <a-row :gutter="[24, 24]" class="mt-8">
+            <transition name="fade-up" appear>
+            <a-row :gutter="[24, 24]" class="mt-8" style="transition-delay: 200ms;">
                 <a-col :xs="24" :lg="12">
                     <a-card :bordered="false" class="dashboard-table-card">
                         <template #title>
@@ -499,6 +506,7 @@ const financialSummaryChartSeries = computed(() => {
                     </a-card>
                 </a-col>
             </a-row>
+            </transition>
     </AuthenticatedLayout>
 </template>
 
@@ -595,4 +603,41 @@ const financialSummaryChartSeries = computed(() => {
     gap: 12px;
     box-shadow: 0 2px 6px rgba(0,0,0,0.03);
 }
+
+/* ══════════════════════════════════════════
+   VUE ANIMATIONS
+   ══════════════════════════════════════════ */
+
+/* Page Header animation */
+.page-header-enter-active {
+    transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.page-header-enter-from {
+    opacity: 0;
+    transform: translateY(-20px);
+}
+
+/* Stat Card animation */
+.stat-card-enter-active {
+    transition: all 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.stat-card-enter-from {
+    opacity: 0;
+    transform: translateY(30px) scale(0.9);
+}
+
+/* Fade Up animation */
+.fade-up-enter-active {
+    transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.fade-up-enter-from {
+    opacity: 0;
+    transform: translateY(40px);
+}
+
+.dashboard-header-card {
+    border-radius: 24px !important;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.03) !important;
+}
+
 </style>

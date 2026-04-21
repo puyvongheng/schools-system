@@ -1,21 +1,20 @@
 <template>
     <AuthenticatedLayout :header-title="t('teacher_teaching_time_control')">
-        <a-page-header
+        <PageHeader
             :title="t('teacher_teaching_time_control')"
             :sub-title="t('easily_assign_teaching_times_to_teachers')"
-            style="padding: 0 0 16px 0;"
-        />
-
-        <a-card>
-            <div class="mb-4 flex flex-wrap gap-4">
+        >
+            <template #extra>
                 <a-input-search
                     v-model:value="searchTerm"
                     :placeholder="t('search_teacher')"
                     style="width: 300px"
                     @search="handleSearch"
                 />
-            </div>
+            </template>
+        </PageHeader>
 
+        <a-card>
             <a-table
                 :columns="columns"
                 :data-source="teachers.data"
@@ -26,8 +25,8 @@
                 size="small"
                 row-key="id"
             >
-            
                 <template #bodyCell="{ column, record }">
+
                     <template v-if="column.key === 'name'">
                         <a-avatar size="small" :src="record.user_information?.avatar ? `/storage/${record.user_information.avatar}` : null" class="mr-2">
                             {{ record.user_information?.first_name?.charAt(0) }}
@@ -81,6 +80,7 @@ import { ref, computed } from 'vue'
 import { router } from '@inertiajs/vue3'
 import { useI18n } from 'vue-i18n'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import PageHeader from '@/Pages/components/PageHeader.vue'
 import TeacherTeachingTimeSwitch from './TeacherTeachingTimeSwitch.vue'
 import { ClockCircleOutlined } from '@ant-design/icons-vue'
 

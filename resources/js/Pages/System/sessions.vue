@@ -1,6 +1,22 @@
 <template>
     <AuthenticatedLayout :header-title="'Master Session Control'">
 
+        <PageHeader title="Master Session Control" sub-title="Administrative view of all active system sessions.">
+            <template #extra>
+                <a-space>
+                    <a-button @click="fetchSessions" :loading="loading">
+                        <ReloadOutlined /> Refresh
+                    </a-button>
+
+                    <a-popconfirm title="Revoke selected sessions?" :disabled="!hasSelected"
+                        @confirm="bulkRevoke">
+                        <a-button type="primary" danger :disabled="!hasSelected" :loading="bulkLoading">
+                            <DeleteOutlined /> Revoke Selected ({{ selectedRowKeys.length }})
+                        </a-button>
+                    </a-popconfirm>
+                </a-space>
+            </template>
+        </PageHeader>
 
                 <!-- 📊 Admin Stats Bar -->
                 <a-row :gutter="16" class="mb-4">
@@ -33,20 +49,6 @@
                                     <SearchOutlined class="text-muted" />
                                 </template>
                             </a-input>
-                        </div>
-
-                        <!-- Actions -->
-                        <div class="d-flex gap-2">
-                            <a-button @click="fetchSessions" :loading="loading">
-                                <ReloadOutlined /> Refresh
-                            </a-button>
-
-                            <a-popconfirm title="Revoke selected sessions?" :disabled="!hasSelected"
-                                @confirm="bulkRevoke">
-                                <a-button type="primary" danger :disabled="!hasSelected" :loading="bulkLoading">
-                                    <DeleteOutlined /> Revoke Selected ({{ selectedRowKeys.length }})
-                                </a-button>
-                            </a-popconfirm>
                         </div>
                     </div>
                 </div>
@@ -145,6 +147,7 @@
     import axios from 'axios';
     import { theme, message } from 'ant-design-vue';
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+    import PageHeader from '@/Pages/components/PageHeader.vue';
     import dayjs from 'dayjs';
     import relativeTime from 'dayjs/plugin/relativeTime';
 

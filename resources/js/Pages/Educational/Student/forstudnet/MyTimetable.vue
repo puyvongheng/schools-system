@@ -1,5 +1,6 @@
 <template>
     <AuthenticatedLayout :header-title="t('my_timetables')">
+        <transition name="page-header" appear>
         <a-page-header
             class="responsive-header"
             :title="student.name"
@@ -25,9 +26,10 @@
                 </a-space>
             </template>
         </a-page-header>
+        </transition>
 
         <div class="p-4 sm:p-6 lg:p-8">
-
+            <transition name="fade-up" appear>
             <!-- 📅 Timetable Grid -->
             <a-card :bordered="false" style="border-radius: 16px;" class="shadow-sm timetable-card" :style="{ background: token.colorBgContainer }">
                 <template #title>
@@ -47,8 +49,8 @@
                                 </th>
                             </tr>
                         </thead>
-                        <tbody>
-                            <tr v-for="(row, timeKey) in grouped" :key="timeKey">
+                        <transition-group name="stagger-list" tag="tbody" appear>
+                            <tr v-for="(row, timeKey, index) in grouped" :key="timeKey" :style="{ transitionDelay: `${index * 50}ms` }">
                                 <td class="time-cell" :style="{ background: token.colorFillQuaternary }">{{ timeKey }}</td>
                                 <td v-for="day in daysOfWeek" :key="day" class="slot-cell">
                                     <div v-if="row.days[day]" class="subject-card" :style="{ borderLeftColor: getRandomColor(row.days[day].subject) }">
@@ -64,7 +66,7 @@
                                     <div v-else class="empty-slot">-</div>
                                 </td>
                             </tr>
-                        </tbody>
+                        </transition-group>
                     </table>
                 </div>
 
@@ -72,6 +74,7 @@
                     <a-empty :description="message || t('no_timetable_found_for_your_current_enrollment')" />
                 </div>
             </a-card>
+            </transition>
         </div>
     </AuthenticatedLayout>
 </template>
@@ -240,5 +243,39 @@ const getRandomColor = (str) => {
   .responsive-header :deep(.ant-page-header-heading-extra .ant-space) {
     width: 100%;
   }
+}
+
+/* ══════════════════════════════════════════
+   VUE ANIMATIONS
+   ══════════════════════════════════════════ */
+
+/* Page Header animation */
+.page-header-enter-active {
+    transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.page-header-enter-from {
+    opacity: 0;
+    transform: translateY(-20px);
+}
+
+/* Stagger List animation */
+.stagger-list-enter-active {
+    transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.stagger-list-enter-from {
+    opacity: 0;
+    transform: translateX(-30px);
+}
+.stagger-list-move {
+    transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Fade Up animation */
+.fade-up-enter-active {
+    transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.fade-up-enter-from {
+    opacity: 0;
+    transform: translateY(40px);
 }
 </style>

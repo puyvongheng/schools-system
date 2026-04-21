@@ -6,8 +6,6 @@ import { theme, message } from 'ant-design-vue'
 import {
     FilePdfOutlined,
     PlusOutlined,
-    EditOutlined,
-    DeleteOutlined,
     DesktopOutlined,
     TeamOutlined,
     ClockCircleOutlined,
@@ -17,8 +15,9 @@ import {
     WarningOutlined,
 } from '@ant-design/icons-vue'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
-import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue'
+import PageHeader from '@/Pages/components/PageHeader.vue'
 import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue'
+import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue'
 import dayjs from 'dayjs'
 
 const { t } = useI18n()
@@ -50,7 +49,7 @@ const filters = reactive({
     search:                props.filters.search || '',
 })
 
-// ── Filter select options (antdv `options` prop format) ──────────────────
+// ── Filter select options ──────────────────
 const teacherOptions = computed(() =>
     props.teachers?.map(tc => ({
         value: tc.id,
@@ -79,8 +78,7 @@ const generationOptions = computed(() =>
     props.generations?.map(g => ({ value: g.id, label: g.generations })) ?? []
 )
 
-
-// ── Modal state ──────────────────────────────────────────────────────────────
+// ── Modal state ──────────────────────────────────
 const isModalOpen  = ref(false)
 const isSubmitting = ref(false)
 const isEditing    = ref(false)
@@ -104,7 +102,7 @@ const emptyForm = () => ({
 
 const form = reactive(emptyForm())
 
-// ── Columns ───────────────────────────────────────────────────────────────────
+// ── Columns ──────────────────────────────────────
 const columns = computed(() => [
     { title: '#',                  key: 'no',             width: 55,  align: 'center' },
     { title: t('date'),            key: 'date',           width: 110, align: 'center' },
@@ -117,7 +115,7 @@ const columns = computed(() => [
     { title: t('action'),          key: 'action',         width: 110, align: 'center', fixed: 'right' },
 ])
 
-// ── Stats ─────────────────────────────────────────────────────────────────────
+// ── Stats ────────────────────────────────────────
 const totalDuration = computed(() => {
     const mins = props.attendances.reduce((a, c) => a + (c.duration_minutes || 0), 0)
     return `${Math.floor(mins / 60)}h ${mins % 60}m`
@@ -134,7 +132,7 @@ const sessionCountBySubject = computed(() => {
 
 const selectedTeacher = computed(() => props.teachers.find(t => t.id === filters.teacher_id))
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
+// ── Helpers ──────────────────────────────────────
 const highlightSearch = (text) => {
     if (!filters.search || !text) return text
     const s = filters.search.toLowerCase()
@@ -143,7 +141,7 @@ const highlightSearch = (text) => {
     )
 }
 
-// ── Session number per subject cumulative within the list ─────────────────────
+// ── Session number per subject ──────────────────
 const enrichedAttendances = computed(() => {
     const counters = {}
     return props.attendances.map(a => {
@@ -153,7 +151,7 @@ const enrichedAttendances = computed(() => {
     })
 })
 
-// ── Actions ───────────────────────────────────────────────────────────────────
+// ── Actions ──────────────────────────────────────
 const reload = () => router.get(route('educational.teacher.attendance.index'), filters, { preserveState: true })
 
 const openAdd = () => {
@@ -202,8 +200,7 @@ const exportPdf = () => {
 
 <template>
     <AuthenticatedLayout :header-title="t('teacher_attendance')">
-        <!-- ── Page Header ── -->
-        <a-page-header :title="t('teacher_attendance')" style="padding: 0 0 12px 0">
+        <PageHeader :title="t('teacher_attendance')">
             <template #subTitle v-if="sessionProgress">
                 <a-space>
                     <a-tag :color="sessionProgress.is_complete ? 'success' : 'orange'" style="font-size:13px; padding: 2px 10px">
@@ -241,14 +238,11 @@ const exportPdf = () => {
                     </a-button>
                 </a-space>
             </template>
-        </a-page-header>
+        </PageHeader>
 
         <!-- ── Filter Bar ── -->
-        <a-card size="small" >
-            <a-form layout="vertical" :colon="false" >
+            <a-form layout="vertical" :colon="false">
                 <a-row :gutter="[10, 10]" align="middle">
-             
-
                     <a-col :xs="24" :md="4">
                         <a-form-item :label="t('academic_year')">
                             <a-select
@@ -260,7 +254,6 @@ const exportPdf = () => {
                             />
                         </a-form-item>
                     </a-col>
-
                     <a-col :xs="24" :md="3">
                         <a-form-item :label="t('semester')">
                             <a-select
@@ -273,9 +266,6 @@ const exportPdf = () => {
                             />
                         </a-form-item>
                     </a-col>
-
-               
-
                     <a-col :xs="24" :md="4">
                         <a-form-item :label="t('major')">
                             <a-select
@@ -288,7 +278,6 @@ const exportPdf = () => {
                             />
                         </a-form-item>
                     </a-col>
-
                     <a-col :xs="12" :md="2">
                         <a-form-item :label="t('shift')">
                             <a-select
@@ -300,7 +289,6 @@ const exportPdf = () => {
                             />
                         </a-form-item>
                     </a-col>
-
                     <a-col :xs="12" :md="2">
                         <a-form-item :label="t('generation')">
                             <a-select
@@ -312,10 +300,7 @@ const exportPdf = () => {
                             />
                         </a-form-item>
                     </a-col>
-
-
-
-                         <a-col :xs="24" :md="4">
+                    <a-col :xs="24" :md="4">
                         <a-form-item :label="t('subject')">
                             <a-select
                                 v-model:value="filters.subject_id"
@@ -327,8 +312,7 @@ const exportPdf = () => {
                             />
                         </a-form-item>
                     </a-col>
-
-                           <a-col v-if="filters.academic_year_id" :xs="24" :md="5">
+                    <a-col v-if="filters.academic_year_id" :xs="24" :md="5">
                         <a-form-item :label="t('teacher')">
                             <a-select
                                 v-model:value="filters.teacher_id"
@@ -342,10 +326,8 @@ const exportPdf = () => {
                             />
                         </a-form-item>
                     </a-col>
-                    
                 </a-row>
             </a-form>
-        </a-card>
 
         <!-- ── Stats ── -->
         <a-row :gutter="16" class="mb-3" v-if="attendances.length > 0">
@@ -377,9 +359,7 @@ const exportPdf = () => {
 
         <!-- ── Table ── -->
         <a-card :body-style="{ padding: 0 }" class="shadow-sm rounded-xl overflow-hidden">
-            <a-empty v-if="attendances.length === 0" class="py-16"
-                description="No teacher attendance records found. Please adjust the filters above."
-            />
+            <a-empty v-if="attendances.length === 0" class="py-16" description="No teacher attendance records found." />
             <a-table
                 v-else
                 :columns="columns"
@@ -392,11 +372,7 @@ const exportPdf = () => {
             >
                 <template #customFilterDropdown="{ setSelectedKeys, selectedKeys, confirm, clearFilters }">
                     <div class="p-2 flex flex-col gap-2">
-                        <a-input
-                            v-model:value="selectedKeys[0]"
-                            :placeholder="t('search')"
-                            @pressEnter="filters.search = selectedKeys[0]; reload(); confirm()"
-                        />
+                        <a-input v-model:value="selectedKeys[0]" :placeholder="t('search')" @pressEnter="filters.search = selectedKeys[0]; reload(); confirm()" />
                         <div class="flex justify-between">
                             <a-button type="primary" size="small" @click="filters.search = selectedKeys[0]; reload(); confirm()">{{ t('ok') }}</a-button>
                             <a-button size="small" @click="filters.search = ''; reload(); clearFilters(); confirm()">{{ t('reset') }}</a-button>
@@ -408,14 +384,12 @@ const exportPdf = () => {
                     <template v-if="column.key === 'no'">
                         <span class="text-gray-400 text-xs">{{ index + 1 }}</span>
                     </template>
-
                     <template v-if="column.key === 'date'">
                         <div class="flex flex-col items-center">
                             <span class="font-mono font-bold text-indigo-700">{{ dayjs(record.attendance_date).format('DD') }}</span>
                             <span class="text-[10px] text-gray-400 uppercase">{{ dayjs(record.attendance_date).format('MMM YYYY') }}</span>
                         </div>
                     </template>
-
                     <template v-if="column.key === 'teacher'">
                         <div class="flex items-center gap-2">
                             <a-avatar :size="26" :src="record.teacher?.user_information?.avatar ? `/storage/${record.teacher.user_information.avatar}` : null">
@@ -427,25 +401,20 @@ const exportPdf = () => {
                             </div>
                         </div>
                     </template>
-
                     <template v-if="column.key === 'subject'">
                         <a-tag color="blue" class="text-xs">{{ record.subject?.name ?? '—' }}</a-tag>
                     </template>
-
                     <template v-if="column.key === 'session_no'">
                         <a-tag color="geekblue" style="font-size:12px; font-weight:bold;">#{{ record.session_no }}</a-tag>
                     </template>
-
                     <template v-if="column.key === 'time'">
                         <a-tag class="m-0 border-none bg-indigo-50 text-indigo-700 font-mono text-[11px]">
                             {{ record.start_time?.substring(0,5) }} – {{ record.end_time?.substring(0,5) }}
                         </a-tag>
                     </template>
-
                     <template v-if="column.key === 'duration'">
                         <span class="font-bold text-xs text-gray-600">{{ record.duration_formatted }}</span>
                     </template>
-
                     <template v-if="column.key === 'lesson_content'">
                         <div class="flex flex-col gap-1">
                             <a-tag v-if="record.teaching_type === 'online'" color="blue" class="w-fit text-[10px]">
@@ -457,7 +426,6 @@ const exportPdf = () => {
                             <span class="text-xs text-gray-700">{{ highlightSearch(record.lesson_content) }}</span>
                         </div>
                     </template>
-
                     <template v-if="column.key === 'action'">
                         <div class="flex gap-1 justify-center">
                             <BtnEdit @click="openEdit(record)" />
@@ -519,13 +487,11 @@ const exportPdf = () => {
                     </a-col>
                     <a-col :span="24">
                         <a-form-item :label="t('lesson_content')" required>
-                            <a-textarea v-model:value="form.lesson_content" :rows="3" placeholder="Describe what was taught this session..." />
+                            <a-textarea v-model:value="form.lesson_content" :rows="3" placeholder="Describe..." />
                         </a-form-item>
                     </a-col>
                 </a-row>
-
-                <a-divider orientation="left"><span class="text-xs text-gray-400">Class Context (auto-filled from filter)</span></a-divider>
-
+                <a-divider orientation="left"><span class="text-xs text-gray-400">Class Context</span></a-divider>
                 <a-row :gutter="12">
                     <a-col :span="8">
                         <a-form-item :label="t('major')">
@@ -574,4 +540,3 @@ const exportPdf = () => {
         </a-modal>
     </AuthenticatedLayout>
 </template>
-

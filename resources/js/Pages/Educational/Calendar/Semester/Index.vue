@@ -1,71 +1,38 @@
-<style scoped>
-.activity-tag-created  { background: #f6ffed; color: #52c41a; border-color: #b7eb8f; }
-.activity-tag-updated  { background: #e6f4ff; color: #1677ff; border-color: #91caff; }
-.activity-tag-deleted  { background: #fff2f0; color: #ff4d4f; border-color: #ffccc7; }
-.activity-tag-restored { background: #fff7e6; color: #fa8c16; border-color: #ffd591; }
-.activity-tag-default  { background: #f5f5f5; color: #595959; border-color: #d9d9d9; }
-
-@media (max-width: 576px) {
-  .responsive-header :deep(.ant-page-header-heading) {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .responsive-header :deep(.ant-page-header-heading-extra) {
-    margin-top: 16px;
-    width: 100%;
-  }
-  .responsive-header :deep(.ant-page-header-heading-extra .ant-space) {
-    width: 100%;
-  }
-}
-</style>
 
 <template>
     <AuthenticatedLayout>
         <AcademicYears />
 
-        <a-page-header
-            :title="t('semester')"
-            class="responsive-header"
-            style="padding: 0 0 16px 0"
-        >
+        <PageHeader :title="t('semester')">
             <template #extra>
-                <a-space wrap>
-                    <BtnCreate @click="openModal()" />
+                <BtnCreate @click="openModal()" v-if="hasPermission('create_semesters')" />
+                <a-upload
+                    v-if="hasPermission('create_semesters')"
+                    name="file"
+                    :show-upload-list="false"
+                    :customRequest="handleImport"
+                    accept=".csv"
+                >
+                    <a-button type="dashed">
+                        <template #icon><UploadOutlined /></template>
+                        {{ t('import_csv') }}
+                    </a-button>
+                </a-upload>
+                <PdfExporter :pdfUrl="exportPdfUrl">
+                    <template #button-label><span>PDF</span></template>
+                </PdfExporter>
 
-                    <a-upload
-                        name="file"
-                        :show-upload-list="false"
-                        :customRequest="handleImport"
-                        accept=".csv"
-                    >
-                        <a-button type="dashed">
-                            <template #icon><UploadOutlined /></template>
-                            {{ t('import_csv') }}
-                        </a-button>
-                    </a-upload>
+                <PdfExporter :pdfUrl="exportXlsUrl" :show-drawer="false">
+                    <template #button-label><span>Excel</span></template>
+                </PdfExporter>
 
-                    <PdfExporter :pdfUrl="exportPdfUrl">
-                        <template #button-label><span>PDF</span></template>
-                    </PdfExporter>
+                <PdfExporter :pdfUrl="exportCsvUrl" :show-drawer="false">
+                    <template #button-label><span>CSV</span></template>
+                </PdfExporter>
 
-                    <PdfExporter :pdfUrl="exportXlsUrl" :show-drawer="false">
-                        <template #button-label><span>Excel</span></template>
-                    </PdfExporter>
-
-                    <PdfExporter :pdfUrl="exportCsvUrl" :show-drawer="false">
-                        <template #button-label><span>CSV</span></template>
-                    </PdfExporter>
-
-                    <a-tooltip :title="t('activity_log')">
-                        <a-button type="default" @click="activityDrawer = true">
-                            <template #icon><HistoryOutlined /></template>
-                            {{ t('activity') }}
-                        </a-button>
-                    </a-tooltip>
-                </a-space>
+                <BtnActivity @click="activityDrawer = true" />
             </template>
-        </a-page-header>
+        </PageHeader>
         <!-- TABLE -->
         <a-table :dataSource="semesters.data" :columns="columns" :pagination="false" rowKey="id" :loading="isLoading"
         :scroll="{ x: 'max-content' }"
@@ -175,13 +142,13 @@
 
                 <template v-if="column.key === 'status'">
                     <a-switch :checked="record.status === true" :loading="statusLoadingId === record.id"
-                        :disabled="statusLoadingId === record.id" @change="(checked) => toggleStatus(record, checked)" />
+                        :disabled="statusLoadingId === record.id || !hasPermission('edit_semesters')" @change="(checked) => toggleStatus(record, checked)" />
                 </template>
 
                 <template v-if="column.key === 'actions'">
                     <a-space>
-                        <BtnEdit @click="openModal(record)" />
-                        <a-popconfirm :title="t('delete_semester_msg')" @confirm="deleteSemester(record.id)">
+                        <BtnEdit @click="openModal(record)" v-if="hasPermission('edit_semesters')" />
+                        <a-popconfirm v-if="hasPermission('delete_semesters')" :title="t('delete_semester_msg')" @confirm="deleteSemester(record.id)">
                             <BtnDelete />
                         </a-popconfirm>
                     </a-space>
@@ -246,51 +213,9 @@
         <a-drawer
             :title="t('se_activity_log_title')"
             placement="right"
- width="min(100vw, 900px)"            v-model:open="activityDrawer"
+ width="min(100vw, 900px)"   v-model:open="activityDrawer"
         >
-            <a-empty v-if="!activities || activities.length === 0" :description="t('no_activity')" />
-
-            <a-timeline v-else>
-                <a-timeline-item
-                    v-for="act in activities"
-                    :key="act.id"
-                    :color="timelineColor(act.event)"
-                >
-                    <template #dot>
-                        <component :is="eventIcon(act.event)" style="font-size: 14px;" />
-                    </template>
-
-                    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
-                        <div>
-                            <!-- Event badge -->
-                            <a-tag :class="eventTagClass(act.event)" style="border-radius:4px; margin-bottom:4px; text-transform:capitalize;">
-                                {{ act.event || 'action' }}
-                            </a-tag>
-                            <p style="margin:0; font-size:13px;">{{ act.description }}</p>
-                            <p style="margin:2px 0 0; font-size:11px; color:#8c8c8c;">
-                                {{ t('by') }} <strong>{{ act.causer_name }}</strong>
-                            </p>
-
-                            <!-- Changed properties -->
-                            <div v-if="act.properties?.attributes || act.properties?.old" style="margin-top:6px;">
-                                <a-descriptions size="small" bordered :column="1" style="font-size:11px;">
-                                    <a-descriptions-item
-                                        v-for="(val, key) in act.properties?.attributes"
-                                        :key="key"
-                                        :label="key"
-                                    >
-                                        <span style="color:#ff4d4f; text-decoration:line-through; margin-right:4px;">
-                                            {{ act.properties?.old?.[key] ?? '—' }}
-                                        </span>
-                                        <span style="color:#52c41a;">{{ val }}</span>
-                                    </a-descriptions-item>
-                                </a-descriptions>
-                            </div>
-                        </div>
-                        <span style="font-size:11px; color:#8c8c8c; white-space:nowrap; margin-left:8px;">{{ act.created_at }}</span>
-                    </div>
-                </a-timeline-item>
-            </a-timeline>
+            <ActivityTimeline :activities="activities" :empty-text="t('no_activity')" />
         </a-drawer>
 
     </AuthenticatedLayout>
@@ -305,22 +230,20 @@
     import {
         SearchOutlined,
         UploadOutlined,
-        HistoryOutlined,
-        PlusCircleOutlined,
-        EditOutlined,
-        DeleteOutlined,
-        RollbackOutlined,
-        SwapOutlined,
+     
         FilterOutlined,
     } from '@ant-design/icons-vue'
     import { debounce } from 'lodash'
     import dayjs from 'dayjs'
 
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
-    import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue'
-    import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue'
-    import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue'
+    import PageHeader from '@/Pages/components/PageHeader.vue'
+    import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue'
     import PdfExporter from '@/Pages/components/PdfExporter.vue'
+    import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue'
+    import { usePermission } from '@/Pages/Permissions/usePermission';
+
+    const { hasPermission } = usePermission();
 
     const props = defineProps({
         semesters: Object,
@@ -366,16 +289,16 @@
             sorter: true,
             sortOrder: props.filters?.sort_field === 'end_date' ? props.filters.sort_order : null,
         },
-        {
+        ...(hasPermission('edit_semesters') ? [{
             title: t('status'),
             key: 'status',
             align: 'center',
-        },
-        {
+        }] : []),
+        ...(hasPermission(['edit_semesters', 'delete_semesters']) ? [{
             title: t('actions'),
             key: 'actions',
             align: 'right',
-        },
+        }] : []),
     ])
 
     const sortState = ref({
@@ -438,32 +361,6 @@
     const academicYearFilters = computed(() =>
         props.academicYears.map(y => ({ text: y.name, value: y.id }))
     )
-
-    // ── Activity Log helpers ───────────────────────────────────
-    const timelineColor = (event) => {
-        const map = { created: 'green', updated: 'blue', deleted: 'red', restored: 'orange' }
-        return map[event] ?? 'gray'
-    }
-
-    const eventIcon = (event) => {
-        const map = {
-            created:  PlusCircleOutlined,
-            updated:  EditOutlined,
-            deleted:  DeleteOutlined,
-            restored: RollbackOutlined,
-        }
-        return map[event] ?? SwapOutlined
-    }
-
-    const eventTagClass = (event) => {
-        const map = {
-            created:  'activity-tag-created',
-            updated:  'activity-tag-updated',
-            deleted:  'activity-tag-deleted',
-            restored: 'activity-tag-restored',
-        }
-        return map[event] ?? 'activity-tag-default'
-    }
 
     const handleSearch = (selectedKeys, confirm, dataIndex) => {
         confirm();

@@ -979,7 +979,7 @@ class StudentController extends Controller
         // Wallet
         $wallet = \App\Models\UserInformation\Wallet::where('user_id', $user->id)->first();
 
-        return Inertia::render('Educational/Student/studentsee', [
+        return Inertia::render('Educational/Student/forstudnet/studentsee', [
             'financials' => [
                 'wallet_balance' => (float) ($wallet->balance ?? 0),
                 'total_paid' => (float) $totalPaid,

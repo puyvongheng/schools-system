@@ -2,15 +2,19 @@
     import { ref, computed ,reactive, watch } from "vue";
     import {  router , useForm } from "@inertiajs/vue3";
     import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
+    import PageHeader from "@/Pages/components/PageHeader.vue";
     import axios from "axios";
-    import { message } from "ant-design-vue";
+    import { message, Modal } from "ant-design-vue";
     import { useI18n } from 'vue-i18n'
 
     const { t } = useI18n()
-    import { MoreOutlined, BookOutlined, DollarOutlined } from '@ant-design/icons-vue';
+    import { MoreOutlined, BookOutlined, DollarOutlined, DeleteOutlined, FileZipOutlined } from '@ant-design/icons-vue';
 
 
   import CanPermission from '@/Pages/Permissions/CanPermission.vue'
+  import { usePermission } from '@/Pages/Permissions/usePermission'
+
+  const { hasPermission } = usePermission()
 
 
     const props = defineProps({
@@ -116,10 +120,78 @@
         });
     });
 
-    // Create/Edit Modal
     const isCreateModal = ref(false);
     const isEditModal = ref(false);
 
+    // --- SELECTION & BULK UPDATE ---
+    const isSelectionMode = ref(false);
+    const selectedIds = ref([]);
+    const bulkActionLoading = ref(false);
+    const bulkForm = reactive({
+        field: 'teacher_id',
+        value: null
+    });
+
+    const toggleSelection = (id) => {
+        const index = selectedIds.value.indexOf(id);
+        if (index > -1) {
+            selectedIds.value.splice(index, 1);
+        } else {
+            selectedIds.value.push(id);
+        }
+    };
+
+    const handleBulkUpdate = () => {
+        if (selectedIds.value.length === 0) return message.warning('សូមជ្រើសរើសទិន្នន័យយ៉ាងតិចមួយ!');
+        if (bulkForm.value === null) return message.warning('សូមជ្រើសរើសតម្លៃថ្មី!');
+
+        Modal.confirm({
+            title: 'Confirm Bulk Update',
+            content: `Are you sure you want to update ${selectedIds.value.length} items?`,
+            okText: 'Yes, Update',
+            cancelText: 'Cancel',
+            onOk: () => {
+                bulkActionLoading.value = true;
+                router.post('/timetables/bulk-update', {
+                    ids: selectedIds.value,
+                    field: bulkForm.field,
+                    value: bulkForm.value
+                }, {
+                    preserveScroll: true,
+                    onSuccess: () => {
+                        selectedIds.value = [];
+                        isSelectionMode.value = false;
+                        bulkActionLoading.value = false;
+                        message.success('Bulk update successful');
+                    },
+                    onFinish: () => {
+                        bulkActionLoading.value = false;
+                    }
+                });
+            }
+        });
+    };
+    const handleDeleteFiltered = () => {
+        Modal.confirm({
+            title: t('confirm_delete'),
+            content: 'តើអ្នកប្រាកដជាចង់លុបទិន្នន័យកាលវិភាគដែលបាន Filter ទាំងអស់នេះមែនទេ? សកម្មភាពនេះមិនអាចត្រឡប់ក្រោយបានឡើយ។',
+            okText: t('ok'),
+            okType: 'danger',
+            cancelText: t('cancel'),
+            onOk: () => {
+                router.delete(route('timetables.bulk-delete'), {
+                    data: filter,
+                    onSuccess: () => {
+                        // success message reached via session handled by inertia
+                    },
+                    onError: (errors) => {
+                        const firstError = Object.values(errors)[0];
+                        message.error(firstError || "មានបញ្ហាកើតឡើង");
+                    }
+                });
+            }
+        });
+    };
 
     const form = useForm({
         id: null,
@@ -202,7 +274,6 @@
         form.year_level = slot.year_level;
         form.generation_id = slot.generation_id;
         form.shift_id = slot.shift_id;
-
         isEditModal.value = true;
     };
 
@@ -225,32 +296,38 @@
 
 
     const submitUpdate = () => {
-        axios.put(`/timetables/${form.id}`, form)
-            .then(() => {
+        form.put(`/timetables/${form.id}`, {
+            onSuccess: () => {
                 message.success(t('msg_updated_successfully'));
                 isEditModal.value = false;
-                applyFilter()
-            })
-            .catch((error) => {
-                if (error.response && error.response.data && error.response.data.message) {
-                    message.error(error.response.data.message);
-                } else {
-                    message.error(t('msg_update_failed'));
-                }
-            });
+            },
+            onError: (errors) => {
+                const firstError = Object.values(errors)[0];
+                message.error(firstError || "មានបញ្ហាកើតឡើង");
+            }
+        });
     };
 
 
     // DELETE
     const deleteSlot = (id) => {
-        axios.delete(`/timetables/${id}`)
-            .then(() => {
-                message.success(t('msg_deleted'));
-                applyFilter
-            })
-            .catch(() => {
-                message.error(t('msg_delete_failed'));
-            });
+        Modal.confirm({
+            title: t('confirm_delete'),
+            content: t('confirm_delete_content'),
+            okText: t('ok'),
+            okType: 'danger',
+            cancelText: t('cancel'),
+            onOk: () => {
+                router.delete(`/timetables/${id}`, {
+                    onSuccess: () => {
+                        message.success(t('msg_deleted'));
+                    },
+                    onError: () => {
+                        message.error(t('msg_delete_failed'));
+                    }
+                });
+            }
+        });
     };
 
 
@@ -339,12 +416,12 @@
 
     watch(() => filter.teacher_id, (val) => {
         if (val != null && val !== '') {
-
-        applyFilter();   
-        filter.clearErrors();  
-        form.clearErrors(); 
+            applyFilter();   
+            form.clearErrors(); 
         }
     });
+
+
 
    // Auto update Teacher dropdown options when Subject is selected in the Modal Form
     watch(() => form.subject_id, (val) => {
@@ -354,21 +431,24 @@
             data: { ...filter, subject_id: val ?? '' }, 
             preserveState: true, 
             preserveScroll: true, 
-            only: ['options'] 
+            only: ['options'],
+            resetOnSuccess: false, // Ensure state is maintained
         });
     });
 
     // Auto update Subject dropdown options when Teacher is selected in the Modal Form
-    watch(() => form.teacher_id, (val) => {
-        form.clearErrors('teacher_id'); // Clear the error when user selects/clears
+    // watch(() => form.teacher_id, (val) => {
+    //     form.clearErrors('teacher_id'); // Clear the error when user selects/clears
         
-        router.reload({ 
-            data: { ...filter, teacher_id: val ?? '' }, 
-            preserveState: true, 
-            preserveScroll: true, 
-            only: ['options'] 
-        });
-    });
+    //     router.reload({ 
+    //         data: { ...filter, teacher_id: val ?? '' }, 
+    //         preserveState: true, 
+    //         preserveScroll: true, 
+    //         only: ['options'],
+    //         resetOnSuccess: false, // Ensure state is maintained
+    //     });
+
+    // });
 
 
     const resetFilter = () => {
@@ -438,11 +518,11 @@
         window.open(pdfUrl.value, '_blank');
     };
 
-    import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
-    import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue';
+    const downloadZip = () => {
+        window.open(route('timetables.zip', filter), '_blank');
+    };
 
-    import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
-    import BtnView from '@/Pages/components/buttons/BtnView.vue';
+
     import PdfExporter from '@/Pages/components/PdfExporter.vue';
 
     
@@ -515,10 +595,7 @@ const selectedNames = computed(() => ({
     <AuthenticatedLayout :header-title="t('timetable')">
 
 
-        <a-page-header
-            class="responsive-header"
-            style="padding: 0 0 16px 0;"
-        >
+        <PageHeader>
             <template #title>
                 គ្រប់គ្រងតារាងពេលវេលា
             </template>
@@ -526,7 +603,6 @@ const selectedNames = computed(() => ({
                 Timetable
             </template>
             <template #extra>
-                <a-space wrap>
                     <Link :href="curriculumUrl">
                         <a-button type="dashed">
                             <template #icon><BookOutlined /></template>
@@ -540,9 +616,10 @@ const selectedNames = computed(() => ({
                         </a-button>
                     </Link>
 
-         
+                    <a-tooltip :title="t('selection_mode')" v-if="hasPermission('edit_timetables')">
+                        <a-switch v-model:checked="isSelectionMode" checked-children="Select" un-checked-children="View" />
+                    </a-tooltip>
 
- 
                     <PdfExporter :pdfUrl="pdfUrl" :enable-copy-url="true">
                         <template #button-label><span>PDF</span></template>
                     </PdfExporter>
@@ -552,9 +629,100 @@ const selectedNames = computed(() => ({
                     <PdfExporter :pdfUrl="csvUrl" :show-drawer="false">
                         <template #button-label><span>CSV</span></template>
                     </PdfExporter>
-                </a-space>
+
+                    <a-button 
+                        v-if="filter.academic_years_id && filter.semester_id && hasPermission('edit_timetables')"
+                        type="primary" 
+                        class="bg-green-600"
+                        @click="downloadZip"
+                    >
+                        <template #icon><FileZipOutlined /></template>
+                        Download ZIP
+                    </a-button>
+
+                    <a-button 
+                        v-if="filter.academic_years_id && filter.semester_id && hasPermission('delete_timetables')"
+                        type="primary" 
+                        danger 
+                        @click="handleDeleteFiltered"
+                    >
+                        <template #icon><DeleteOutlined /></template>
+                        លុបតាម Filter
+                    </a-button>
             </template>
-        </a-page-header>
+        </PageHeader>
+
+        <!-- 🚀 Bulk Action Bar -->
+        <a-alert 
+            v-if="isSelectionMode && selectedIds.length > 0 && hasPermission('edit_timetables')" 
+            type="info" 
+            show-icon 
+            class="mb-4 shadow-sm"
+            style="border-radius: 12px; background: white; border: 1px solid #e6f7ff;"
+        >
+            <template #message>
+                <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+                    <div style="font-weight: 600;">
+                        Selected: <a-tag color="blue" style="border-radius: 20px; padding: 0 10px;">{{ selectedIds.length }} items</a-tag>
+                    </div>
+                    
+                    <a-space>
+                        <a-select v-model:value="bulkForm.field" style="width: 140px;" @change="bulkForm.value = null">
+                            <a-select-option value="teacher_id">Teacher</a-select-option>
+                            <a-select-option value="room_id">Room</a-select-option>
+                            <a-select-option value="subject_id">Subject</a-select-option>
+                            <a-select-option value="time_slots_id">Time Slot</a-select-option>
+                        </a-select>
+
+                        <!-- Dynamic Value Select -->
+                        <a-select 
+                            v-if="bulkForm.field === 'teacher_id'" 
+                            v-model:value="bulkForm.value" 
+                            style="width: 200px;" 
+                            placeholder="Select Teacher"
+                            show-search
+                            :filter-option="(input, option) => option.label.toLowerCase().indexOf(input.toLowerCase()) >= 0"
+                            :options="teachers.map(t => ({ value: t.id, label: t.name }))"
+                        />
+                        <a-select 
+                            v-else-if="bulkForm.field === 'room_id'" 
+                            v-model:value="bulkForm.value" 
+                            style="width: 160px;" 
+                            placeholder="Select Room"
+                            :options="rooms.map(r => ({ value: r.id, label: r.name }))"
+                        />
+                        <a-select 
+                            v-else-if="bulkForm.field === 'subject_id'" 
+                            v-model:value="bulkForm.value" 
+                            style="width: 200px;" 
+                            placeholder="Select Subject"
+                            show-search
+                            :filter-option="(input, option) => option.name.toLowerCase().indexOf(input.toLowerCase()) >= 0"
+                            :options="subjects.map(s => ({ value: s.id, label: s.name }))"
+                        />
+                        <a-select 
+                            v-else-if="bulkForm.field === 'time_slots_id'" 
+                            v-model:value="bulkForm.value" 
+                            style="width: 200px;" 
+                            placeholder="Select Time Slot"
+                            show-search
+                            :options="timeSlots.map(ts => ({ value: ts.id, label: `${ts.session_day} (${ts.session_time_start} - ${ts.session_time_end})` }))"
+                        />
+
+                        <a-button 
+                            type="primary" 
+                            :loading="bulkActionLoading"
+                            @click="handleBulkUpdate"
+                            style="border-radius: 6px; background: #1890ff;"
+                        >
+                            Update All Selected
+                        </a-button>
+
+                        <a-button @click="selectedIds = []" danger type="link">Clear</a-button>
+                    </a-space>
+                </div>
+            </template>
+        </a-alert>
 
      <div class="mb-3">
 
@@ -618,17 +786,17 @@ const selectedNames = computed(() => ({
 
       
 
-                   <a-col :xs="12" :sm="12" :md="12" :lg="3">
+                   <a-col :xs="12" :sm="12" :md="12" :lg="2">
                       <a-form-item :label="t('year')" name="year_level">
-                            <a-radio-group v-model:value="filter.year_level" button-style="solid" class="w-full">
-                                <a-radio-button value="">{{ t('all') }}</a-radio-button>
-                                <a-radio-button value="1">1</a-radio-button>
-                                <a-radio-button value="2">2</a-radio-button>
-                                <a-radio-button value="3">3</a-radio-button>
-                                <a-radio-button value="4">4</a-radio-button>
-                            </a-radio-group>
+                            <a-select v-model:value="filter.year_level" class="w-full" :placeholder="t('year')">
+                                <a-select-option value="">{{ t('all') }}</a-select-option>
+                                <a-select-option value="1">1</a-select-option>
+                                <a-select-option value="2">2</a-select-option>
+                                <a-select-option value="3">3</a-select-option>
+                                <a-select-option value="4">4</a-select-option>
+                            </a-select>
                         </a-form-item>
-                        </a-col>
+                    </a-col>
 
 
                         <!-- shifts -->
@@ -795,44 +963,63 @@ const selectedNames = computed(() => ({
 
                         <!-- Existing timetable -->
                             <td v-if="r[d]" :key="d" class="border p-1 text-center" style="min-width: 200px;">
-                                <div v-for="item in r[d]" :key="item.id" class="p-2 mb-2 rounded shadow-sm bg-white border" style="position: relative; text-align: left;">
-                                    
-                                    <!-- Detailed Academic Info (Optional) -->
-                                    <div v-if="filter.show_details" style="margin-bottom: 8px; border-bottom: 2px solid #1890ff; padding-bottom: 4px;">
-                                        <div style="font-size: 11px; font-weight: bold; color: #1890ff; display: flex; justify-content: space-between;">
-                                            <span>{{ t('generation') }}: {{ item.generation_name }}</span>
-                                            <span>{{ t('year') }}: {{ item.year_level }}</span>
-                                        </div>
-                                        <div style="font-size: 10px; color: #555; font-weight: bold; margin-top: 2px;">
-                                            {{ item.major_name }} ({{ item.degree_level_name }})
-                                        </div>
-                                    </div>
-                                    <div v-else style="font-size: 10px; color: #888; margin-bottom: 4px; border-bottom: 1px solid #eee;">
-                                        {{ item.major_name }}
+                                <div 
+                                    v-for="item in r[d]" 
+                                    :key="item.id" 
+                                    class="p-2 mb-2 rounded shadow-sm border transition-all duration-300"
+                                    :class="[
+                                        isSelectionMode && selectedIds.includes(item.id) ? 'bg-blue-50 border-blue-400 scale-[1.02]' : 'bg-white border-gray-100',
+                                        isSelectionMode ? 'cursor-pointer hover:shadow-md' : ''
+                                    ]"
+                                    @click="isSelectionMode ? toggleSelection(item.id) : null"
+                                    style="position: relative; text-align: left;"
+                                >
+                                    <!-- Selection Overlay -->
+                                    <div v-if="isSelectionMode" style="position: absolute; top: 12px; left: 10px; z-index: 2;">
+                                        <a-checkbox :checked="selectedIds.includes(item.id)" @click.stop />
                                     </div>
 
-                                    <table style="width: 100%; font-size: 11px; border-collapse: separate; border-spacing: 0 2px;"> 
-                                        <tr>
-                                            <td style="width: 70px; color: #888;">{{ t('subject') }} : </td>
-                                            <td style="font-weight: 600; color: #333;">
-                                                <Link :href="`/educational/subjects/${item.subject_id}`" class="hover:underline">{{ item.subject }}</Link>
-                                            </td>
-                                        </tr>   
-                                        <tr>
-                                            <td style="color: #888;">{{ t('teacher') }} : </td>
-                                            <td style="color: #2c7ef2; font-weight: 500;">
-                                                <Link :href="`/teachers/${item.teacher_id}`" class="hover:underline" style="color: inherit;">{{ item.teacher }}</Link>
-                                            </td>
-                                        </tr>   
-                                        <tr>
-                                            <td style="color: #888;">{{ t('room') }} : </td>
-                                            <td style="color: #ff4d4f; font-weight: 500;">
-                                                <Link :href="`/rooms/${item.room_id}`" class="hover:underline" style="color: inherit;">{{ item.room }}</Link>
-                                            </td>
-                                        </tr>   
-                                    </table>  
+                                    <div :style="isSelectionMode ? 'padding-left: 26px;' : ''">
+                                        <!-- Detailed Academic Info (Optional) -->
+                                        <div v-if="filter.show_details" style="margin-bottom: 8px; border-bottom: 2px solid #1890ff; padding-bottom: 4px;">
+                                            <div style="font-size: 11px; font-weight: bold; color: #1890ff; display: flex; justify-content: space-between;">
+                                                <span>{{ t('generation') }}: {{ item.generation_name }}</span>
+                                                <span>{{ t('year') }}: {{ item.year_level }}</span>
+                                            </div>
+                                            <div style="font-size: 10px; color: #555; font-weight: bold; margin-top: 2px;">
+                                                {{ item.major_name }} ({{ item.degree_level_name }})
+                                            </div>
+                                        </div>
+                                        <div v-else style="font-size: 10px; color: #888; margin-bottom: 4px; border-bottom: 1px solid #eee;">
+                                            {{ item.major_name }}
+                                        </div>
 
-                                    <div style="position: absolute; top: 2px; right: 0;">
+                                        <table style="width: 100%; font-size: 11px; border-collapse: separate; border-spacing: 0 2px;"> 
+                                            <tr>
+                                                <td style="width: 70px; color: #888;">{{ t('subject') }} : </td>
+                                                <td style="font-weight: 600; color: #333;">
+                                                    <Link v-if="!isSelectionMode" :href="`/educational/subjects/${item.subject_id}`" class="hover:underline">{{ item.subject }}</Link>
+                                                    <span v-else>{{ item.subject }}</span>
+                                                </td>
+                                            </tr>   
+                                            <tr>
+                                                <td style="color: #888;">{{ t('teacher') }} : </td>
+                                                <td style="color: #2c7ef2; font-weight: 500;">
+                                                    <Link v-if="!isSelectionMode" :href="`/teachers/${item.teacher_id}`" class="hover:underline" style="color: inherit;">{{ item.teacher }}</Link>
+                                                    <span v-else>{{ item.teacher }}</span>
+                                                </td>
+                                            </tr>   
+                                            <tr>
+                                                <td style="color: #888;">{{ t('room') }} : </td>
+                                                <td style="color: #ff4d4f; font-weight: 500;">
+                                                    <Link v-if="!isSelectionMode" :href="`/rooms/${item.room_id}`" class="hover:underline" style="color: inherit;">{{ item.room }}</Link>
+                                                    <span v-else>{{ item.room }}</span>
+                                                </td>
+                                            </tr>   
+                                        </table>  
+                                    </div>
+
+                                    <div v-if="!isSelectionMode" style="position: absolute; top: 2px; right: 0;">
                                         <a-popover trigger="hover" placement="bottomRight">
                                             <template #content>
                                                 <div style="display:flex; flex-direction:column; gap:4px; min-width: 160px;">
@@ -1036,9 +1223,7 @@ const selectedNames = computed(() => ({
                 </a-row>
 
             </a-form>
-                <pre>
-            {{ cheack }}
-        </pre>
+        
         </a-modal>
 
         <!-- EDIT MODAL -->

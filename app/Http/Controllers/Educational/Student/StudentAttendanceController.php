@@ -50,7 +50,7 @@ class StudentAttendanceController extends Controller
         ];
 
 
-        return Inertia::render('Educational/Student/Attendance/MyAttendance', [
+        return Inertia::render('Educational/Student/forstudnet/MyAttendance', [
             'attendances' => $attendances,
             'subjects' => $subjects,
             'filters' => $filters,
@@ -336,5 +336,91 @@ class StudentAttendanceController extends Controller
             'exportedBy' => auth()->user()?->name ?? auth()->user()?->email,
             'date' => now()->format('d/m/Y'),
         ];
+    }
+
+    public function downloadZip(Request $request)
+    {
+        $selectedAcademicYearId = $request->input('academic_year_id');
+        $majorDegreeLevelId = $request->input('major_degree_level_id');
+        $month = $request->input('month', now()->format('Y-m'));
+
+        if (!$selectedAcademicYearId || !$majorDegreeLevelId) {
+            return back()->with('error', 'សូមជ្រើសរើសឆ្នាំសិក្សា និងជំនាញសិន!');
+        }
+
+        $curriculums = \App\Models\Educational\Curriculum\Curriculum::where('academic_year_id', $selectedAcademicYearId)
+            ->where('major_degree_level_id', $majorDegreeLevelId)
+            ->when($request->generation_id, fn($q, $v) => $q->where('generation_id', $v))
+            ->when($request->shift_id, fn($q, $v) => $q->where('shift_id', $v))
+            ->when($request->year_level, fn($q, $v) => $q->where('year_level', $v))
+            ->with(['generation', 'majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel', 'studyShift', 'subjects'])
+            ->get();
+
+        if ($curriculums->isEmpty()) {
+            return back()->with('error', 'មិនមានទិន្នន័យវត្តមានសម្រាប់លក្ខខណ្ឌនេះទេ!');
+        }
+
+        $zip = new \ZipArchive();
+        $zipFileName = 'attendance_' . now()->format('Ymd_His') . '.zip';
+        $zipPath = tempnam(sys_get_temp_dir(), 'zip');
+
+        if ($zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== TRUE) {
+            return back()->with('error', 'Could not create ZIP file.');
+        }
+
+        $mpdfConfig = [
+            'mode' => 'utf-8', 'format' => 'A4-L', 'margin_top' => 15, 'margin_bottom' => 15,
+            'autoScriptToLang' => true, 'autoLangToFont' => true, 'useSubstitutions' => false,
+            'fontDir' => [public_path('fonts')],
+            'fontdata' => [
+                'battambang' => ['R' => 'KhmerOSbattambang.ttf', 'useOTL' => 0xFF],
+                'Kantumruy_Pro' => ['R' => 'Kantumruy_Pro/static/KantumruyPro-Regular.ttf', 'useOTL' => 0xFF],
+                'muol' => ['R' => 'KHMMOOL.TTF', 'useOTL' => 0xFF],
+                'siemreap' => ['R' => 'KhmerOSsiemreap.ttf', 'useOTL' => 0xFF],
+                'tacteng' => ['R' => 'TACTENG.TTF'],
+            ],
+        ];
+
+        foreach ($curriculums as $cur) {
+            foreach ($cur->subjects as $subject) {
+                $subRequest = new Request($request->all());
+                $subRequest->merge([
+                    'subject_id' => $subject->id,
+                    'academic_year_id' => $cur->academic_year_id,
+                    'semester_id' => $cur->semester_id,
+                    'major_degree_level_id' => $cur->major_degree_level_id,
+                    'generation_id' => $cur->generation_id,
+                    'shift_id' => $cur->shift_id,
+                    'year_level' => $cur->year_level,
+                    'month' => $month
+                ]);
+
+                try {
+                    $data = $this->prepareAttendanceData($subRequest);
+                    $html = view('Educational.pdf.attendance', $data)->render();
+
+                    $mpdf = new \Mpdf\Mpdf($mpdfConfig);
+                    $mpdf->WriteHTML($html);
+                    $pdfContent = $mpdf->Output('', 'S');
+
+                    $genYearDir = ($cur->generation->name ?? 'Gen ' . $cur->generation_id) . " - Year " . $cur->year_level;
+                    $majorDir = ($cur->majorDegreeLevel->major->name ?? 'Unknown') . " (" . ($cur->majorDegreeLevel->degreeLevel->name ?? '') . ")";
+                    $shiftDir = ($cur->studyShift->name ?? 'Shift');
+                    $subFile = ($subject->name ?? 'Subject') . ".pdf";
+
+                    $zip->addFromString("$genYearDir/$majorDir/$shiftDir/$subFile", $pdfContent);
+                    unset($mpdf, $html, $pdfContent);
+                } catch (\Exception $e) { continue; }
+            }
+        }
+
+        $zip->close();
+        while (ob_get_level()) ob_end_clean();
+
+        if (!file_exists($zipPath) || filesize($zipPath) === 0) {
+            return back()->with('error', 'Failed to generate ZIP.');
+        }
+
+        return response()->download($zipPath, $zipFileName)->deleteFileAfterSend(true);
     }
 }

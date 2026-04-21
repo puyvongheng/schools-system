@@ -1,38 +1,17 @@
-<style scoped>
-@media (max-width: 576px) {
-  .responsive-header :deep(.ant-page-header-heading) {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .responsive-header :deep(.ant-page-header-heading-extra) {
-    margin-top: 16px;
-    width: 100%;
-  }
-  .responsive-header :deep(.ant-page-header-heading-extra .ant-space) {
-    width: 100%;
-  }
-}
-</style>
+
 
 <template>
     <AuthenticatedLayout :header-title="t('rooms')">
         <Head :title="t('rooms')" />
 
-        <a-page-header
-            :title="t('rooms')"
+        <PageHeader 
+            :title="t('rooms')" 
             :sub-title="t('manage_rooms')"
-            class="responsive-header"
-            style="padding: 0 0 24px 0;"
         >
             <template #extra>
-                <a-space wrap>
-                    <a-button type="primary" @click="openModal">
-                        <template #icon><PlusCircleOutlined /></template>
-                        {{ t('add_room') }}
-                    </a-button>
-                </a-space>
+                <BtnCreate @click="openModal" v-if="hasPermission('create_rooms')" />
             </template>
-        </a-page-header>
+        </PageHeader>
 
         <!-- Table -->
         <a-table 
@@ -99,14 +78,8 @@
 
                 <template v-if="column.key === 'actions'">
                     <a-space>
-                        <a-button type="link" @click="editRoom(record)">
-                            <template #icon><EditOutlined /></template>
-                            {{ t('edit') }}
-                        </a-button>
-                        <a-button type="link" danger @click="destroy(record.id)">
-                            <template #icon><DeleteOutlined /></template>
-                            {{ t('delete') }}
-                        </a-button>
+                        <BtnEdit  @click="editRoom(record)" v-if="hasPermission('edit_rooms')" />
+                        <BtnDelete @click="destroy(record.id)" v-if="hasPermission('delete_rooms')" />
                     </a-space>
                 </template>
             </template>
@@ -149,15 +122,16 @@
 <script setup>
 import { reactive, ref, computed } from 'vue'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import PageHeader from '@/Pages/components/PageHeader.vue'
 import { Head, router } from '@inertiajs/vue3'
 import { message, Modal } from 'ant-design-vue'
 import { useI18n } from 'vue-i18n'
 import {
-    PlusCircleOutlined,
-    EditOutlined,
-    DeleteOutlined,
     SearchOutlined,
 } from '@ant-design/icons-vue'
+import { usePermission } from '@/Pages/Permissions/usePermission';
+
+const { hasPermission } = usePermission();
 
 const props = defineProps({
     rooms: Object,
@@ -181,11 +155,11 @@ const columns = computed(() => [
         sortOrder: props.filters?.sort_field === 'name' ? props.filters.sort_order : null,
         customFilterDropdown: true,
     },
-    {
+    ...(hasPermission(['edit_rooms', 'delete_rooms']) ? [{
         title: t('actions'),
         key: 'actions',
         width: 200,
-    },
+    }] : []),
 ])
 
 const isModalVisible = ref(false)

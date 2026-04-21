@@ -32,13 +32,28 @@ watch(pinnedKeys, (val) => {
   localStorage.setItem("pinnedKeys", JSON.stringify(val))
 }, { deep: true })
 
-const handleOpenChange = (keys) => {
+const yieldTask = () => {
+  return new Promise(resolve => {
+    // @ts-ignore
+    if (window.scheduler?.yield) {
+      window.scheduler.yield().then(resolve)
+    } else {
+      setTimeout(resolve, 0)
+    }
+  })
+}
+
+const handleOpenChange = async (keys) => {
+  await yieldTask()
   openKeys.value = keys
 }
 
-const togglePin = (e, key) => {
+const togglePin = async (e, key) => {
   e.preventDefault()
   e.stopPropagation()
+  
+  // Yield to allow the browser to show the click state/feedback
+  await yieldTask()
   
   const current = [...pinnedKeys.value]
   const index = current.indexOf(key)
@@ -147,6 +162,9 @@ const rawMenuData = computed(() => [
     icon: 'DashboardOutlined',
     roles: ['Admin', 'Super-Admin'],
   },
+
+
+
   {
     key: 'sub-school',
     label: t('menu.manage_school'),
@@ -157,22 +175,41 @@ const rawMenuData = computed(() => [
         key: 'students',
         label: t('menu.students'),
         icon: 'TeamOutlined',
+        can: ['view_student','view_studentpayments'],
+
+
         children: [
-          { key: '/students', href: '/students', label: t('menu.students'), icon: 'user-graduate' },
-          { key: '/studentpayments', href: '/studentpayments', label: t('menu.studentpayments'), icon: 'user-graduate' },
-          { key: '/educational/billing', href: '/educational/billing', label: 'ការចុះឈ្មោះ និងបង់ប្រាក់', icon: 'file-invoice-dollar' },
-          { key: '/applicants', href: '/admin/applicants', label: t('menu.applicants'), icon: 'user-graduate' },
+          { key: '/students', href: '/students',     can: ['view_student'], label: t('menu.students'), icon: 'user-graduate' },
+          { key: '/studentpayments', href: '/studentpayments',        can: ['view_studentpayments'], label: t('menu.studentpayments'), icon: 'user-graduate' },
+          { key: '/studentpayments/debts', href: '/studentpayments/debts',    can: ['view_studentpayments'], label: 'ការបង់ប្រាក់ជំពាក់ (Debts)', icon: 'CreditCardOutlined' },
+          { key: '/educational/billing', href: '/educational/billing'   , can: ['view_studentpayments'], label: 'ការចុះឈ្មោះ និងបង់ប្រាក់', icon: 'file-invoice-dollar' },
+          { key: '/applicants', href: '/admin/applicants',  can: ['view_student'],  label: t('menu.applicants'), icon: 'user-graduate' },
         ],
       },
-      { key: '/teachers', href: '/teachers', label: t('menu.teacher_list'), icon: 'chalkboard-user' },
+      {
+        key: 'teachers-group',
+        label: t('menu.teacher_list'),
+        icon: 'chalkboard-user',
+         can: ['view_teacher'],
+        children: [
+          { key: '/teachers', href: '/teachers', label: t('menu.teacher_list'), icon: 'chalkboard-user' },
+          { key: '/teachers/subject', href: '/teachers/subject', label: t('subject_control'), icon: 'BookOutlined' },
+          { key: '/teachers/TeacherTeachingTime', href: '/teachers/TeacherTeachingTime', label: t('teaching_time_control'), icon: 'ClockCircleOutlined' },
+        ]
+      },
       {
         key: 'scores',
+
         label: t('menu.score'),
         icon: 'TrophyOutlined',
+
+        can: ['view_scoressettings' ,'view_scores'],
+
+        
         children: [
-          { key: '/educational/score/score-types', href: '/educational/score/score-types', label: t('menu.score_types'), icon: 'TrophyOutlined', badge: { count: 'Dev', color: 'cyan' } },
-          { key: '/educational/scores/settings/Academic Rules', href: '/educational/scores/settings/Academic Rules', label: t('academic_rules'), icon: 'SafetyOutlined', badge: { count: 'Dev', color: 'cyan' } },
-          { key: '/educational/scores/settings/Grade Settings', href: '/educational/scores/settings/Grade Settings', label: t('grade_settings'), icon: 'TrophyOutlined', badge: { count: 'Dev', color: 'cyan' } },
+          { key: '/educational/score/score-types', href: '/educational/score/score-types', label: t('menu.score_types'),  can: ['view_scoressettings'], icon: 'TrophyOutlined', badge: { count: 'Dev', color: 'cyan' } },
+          { key: '/educational/scores/settings/Academic Rules', href: '/educational/scores/settings/Academic Rules', can: ['view_scoressettings'], label: t('academic_rules'), icon: 'SafetyOutlined', badge: { count: 'Dev', color: 'cyan' } },
+          { key: '/educational/scores/settings/Grade Settings', href: '/educational/scores/settings/Grade Settings', can: ['view_scoressettings'], label: t('grade_settings'), icon: 'TrophyOutlined', badge: { count: 'Dev', color: 'cyan' } },
           { key: '/educational/scores', href: '/educational/scores', label: t('menu.score'), icon: 'TrophyOutlined', badge: { count: 'Dev', color: 'cyan' } },
         ],
       },
@@ -190,18 +227,26 @@ const rawMenuData = computed(() => [
         key: 'timetables',
         label: t('menu.timetables'),
         icon: 'CalendarOutlined',
+        can: ['view_timetables'],
         children: [
           { key: '/timetables', href: '/timetables', label: t('menu.timetables'), icon: 'CalendarOutlined' },
-          { key: '/timeslots', href: '/timeslots', label: t('menu.timeslots'), icon: 'CalendarOutlined' },
-          { key: '/study-shifts', href: '/study-shifts', label: t('menu.study_shifts'), icon: 'CalendarOutlined' },
+          { key: '/timeslots', href: '/timeslots', label: t('menu.timeslots'), icon: 'CalendarOutlined', can: ['view_timetables'] },
+          { key: '/study-shifts', href: '/study-shifts', label: t('menu.study_shifts'), icon: 'CalendarOutlined', can: ['view_timetables'] },
         ],
       },
-      { key: '/academic-years', href: '/academic-years', label: t('menu.academic_years'), icon: 'calendar-check' },
-      { key: '/rooms', href: '/rooms', label: t('menu.rooms'), icon: 'HomeOutlined' },
+
+
+      { key: '/academic-years', href: '/academic-years', label: t('menu.academic_years'),        can: ['view_academic_years'], icon: 'calendar-check' },
+
+
+
+      { key: '/rooms', href: '/rooms', label: t('menu.rooms'), icon: 'HomeOutlined' ,   can: ['view_rooms']  },
       {
         key: 'programs',
         label: t('menu.programs'),
         icon: 'AppstoreOutlined',
+        can: ['view_structure'],
+
         children: [
 
           { key: '/educational/structure/tuition-fees', href: '/educational/structure/tuition-fees', label: 'តម្លៃសិក្សាគោល (Tuition Fees)', icon: 'dollar-sign' },
@@ -213,11 +258,12 @@ const rawMenuData = computed(() => [
           { key: '/majors', href: '/majors', label: t('menu.majors'), icon: 'book-open' },
           { key: '/major-degree-levels', href: '/major-degree-levels', label: t('menu.major_degree_level'), icon: 'medal' },
           { key: '/educational/subjects', href: '/educational/subjects', label: t('menu.subjects'), icon: 'book-open' },
-          { key: '/educational/curriculums', href: '/educational/curriculums', label: t('menu.curriculum'), icon: 'scroll', badge: { count: 'Dev', color: 'cyan' } },
+          { key: '/educational/curriculums', href: '/educational/curriculums', label: t('menu.curriculum'), icon: 'scroll' },
         ],
       },
     ],
   },
+
 
   // --- Shop Section ---
   {
@@ -238,7 +284,7 @@ const rawMenuData = computed(() => [
 
   // --- System/CMS Section ---
   { key: '/announcements', href: '/announcements', label: t('menu.announcements'), icon: 'bullhorn', can: ['view_announcements'] },
-  { key: '/cms/posts', href: '/cms/posts', label: t('menu.cms_posts'), icon: 'newspaper', can: ['view_announcements'] },
+  { key: '/cms/posts', href: '/cms/posts', label: t('menu.cms_posts'), icon: 'newspaper', can: ['view_cms'] },
   { key: '/educational/dms', href: '/educational/dms', label: t('menu.dms'), icon: 'hotel', can: ['view_announcements'], badge: { count: 'Dev', color: 'cyan' } },
   {
     key: 'lms_menu',
@@ -260,6 +306,7 @@ const rawMenuData = computed(() => [
   // --- Admin Settings ---
   { key: '/Banner', href: '/Banner', label: t('menu.Banner'), icon: 'PictureOutlined', roles: ['Admin', 'Super-Admin'] },
   { key: '/payment-methods', href: '/payment-methods', label: t('payment_methods'), icon: 'CreditCardOutlined', roles: ['Admin', 'Super-Admin'] },
+  { key: '/system/control', href: '/system/control', label: t('menu.system_control') || 'System Control', icon: 'ControlOutlined', roles: ['Admin', 'Super-Admin'] },
   {
     key: 'sub1',
     label: t('menu.management_permissions'),
@@ -271,6 +318,10 @@ const rawMenuData = computed(() => [
       { key: '/users', href: '/users', label: t('menu.users'), icon: 'TeamOutlined', can: ['view_user'] },
       { key: '/sessionspage', href: '/sessionspage', label: t('menu.sessionspage'), icon: 'clock-rotate-left', can: ['view_user'] },
       { key: '/my-sessionspage', href: '/my-sessionspage', label: t('menu.my_sessionspage'), icon: 'user-clock' },
+       { key: '/system/control', href: '/system/control', label: t('menu.system'), icon: 'SettingOutlined' },
+
+
+      
     ],
   },
   { key: '/theme/custom', href: '/theme/custom', label: t('menu.custom_theme'), icon: 'BgColorsOutlined' },

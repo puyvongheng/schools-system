@@ -17,6 +17,7 @@ import {
     TrophyOutlined,
 } from '@ant-design/icons-vue'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import PageHeader from '@/Pages/components/PageHeader.vue'
 import PdfExporter from '@/Pages/components/PdfExporter.vue'
 
 const { t } = useI18n()
@@ -295,52 +296,28 @@ const navKey = (e, row, col) => {
 
 <template>
     <AuthenticatedLayout :header-title="t('student_grading')">
-        <a-page-header
-            :title="t('student_grading')"
-            class="responsive-header"
-            style="padding: 0 0 16px 0"
-        >
+
+
+        <PageHeader :title="t('student_grading')">
             <template #subTitle>
                 <a-tag v-if="filters.subject_id" color="blue">
                     {{ labelOf(props.dropdowns.subjects, filters.subject_id) }}
                 </a-tag>
             </template>
             <template #extra>
-                <a-space wrap>
-                    <Link href="/educational/scores/settings/Grade Settings">
-                        <a-button><TrophyOutlined /> {{ t('grade_settings') }}</a-button>
-                    </Link>
-                    <a-dropdown :trigger="['click']">
-                        <a-button><SettingOutlined /> {{ t('settings') }}</a-button>
-                        <template #overlay>
-                            <a-menu>
-                                <a-menu-item>
-                                    <Link href="/educational/score/score-types">{{ t('score_type') }}</Link>
-                                </a-menu-item>
-                                <a-menu-item>
-                                    <Link href="/educational/scores/settings/Academic Rules">{{ t('academic_rules') }}</Link>
-                                </a-menu-item>
-                                <a-menu-item>
-                                    <Link href="/educational/transcript">{{ t('score_transcript') }}</Link>
-                                </a-menu-item>
-                            </a-menu>
-                        </template>
-                    </a-dropdown>
-                    <PdfExporter :pdfUrl="exportPdfUrl" :disabled="!isFilterComplete">
-                        <template #button-label><span>{{ t('export_pdf') }}</span></template>
-                    </PdfExporter>
-                    <Link
-                        v-if="isFilterComplete"
-                        :href="route('educational.scores.major-total.index', filters)"
-                    >
-                        <a-button type="primary"><TableOutlined /> {{ t('total_score') }}</a-button>
-                    </Link>
-                </a-space>
+                <PdfExporter :pdfUrl="exportPdfUrl" :disabled="!isFilterComplete">
+                    <template #button-label><span>{{ t('export_pdf') }}</span></template>
+                </PdfExporter>
+                <Link
+                    v-if="isFilterComplete"
+                    :href="route('educational.scores.major-total.index', filters)"
+                >
+                    <a-button type="primary"><TableOutlined /> {{ t('total_score') }}</a-button>
+                </Link>
             </template>
-        </a-page-header>
+        </PageHeader>
 
         <!-- ── Filter Bar ── -->
-        <a-card size="small" class="mb-4">
             <a-form layout="vertical">
                 <a-row :gutter="[12, 0]">
                     <a-col :xs="24" :sm="12" :md="4">
@@ -401,7 +378,6 @@ const navKey = (e, row, col) => {
                     </a-col>
                 </a-row>
             </a-form>
-        </a-card>
 
         <!-- ── Data Table ── -->
             <div v-if="!isFilterComplete" class="p-20 text-center">
@@ -541,19 +517,7 @@ const navKey = (e, row, col) => {
 
 <style scoped>
 
-@media (max-width: 576px) {
-  .responsive-header :deep(.ant-page-header-heading) {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .responsive-header :deep(.ant-page-header-heading-extra) {
-    margin-top: 16px;
-    width: 100%;
-  }
-  .responsive-header :deep(.ant-page-header-heading-extra .ant-space) {
-    width: 100%;
-  }
-}
+
 
 /* Colors based on tiers */
 .sc-full :deep(input) { color: #15803d; }

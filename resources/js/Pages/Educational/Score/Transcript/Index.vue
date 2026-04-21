@@ -1,6 +1,16 @@
 <template>
     <AuthenticatedLayout :header-title="t('student_ranking')">
 
+               <PageHeader :title="t('student_ranking')">
+            <template #extra>
+                <a-space>
+          
+                </a-space>
+            </template>
+        </PageHeader>
+
+
+
                 <!-- 1. HEADER -->
        <a-form layout="vertical">
     <a-row :gutter="[16, 0]">
@@ -165,35 +175,14 @@
                             </template>
                         </template>
                     </a-table>
-
-
-
-
-
-                  
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-                
-
-
   
     </AuthenticatedLayout>
 </template>
 
 <script setup>
     import { FilePdfOutlined } from '@ant-design/icons-vue';
+        import PageHeader from '@/Pages/components/PageHeader.vue'
+
 
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
     import { ref , h, computed} from 'vue';

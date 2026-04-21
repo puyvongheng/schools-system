@@ -1,32 +1,20 @@
 <style scoped>
-.activity-tag-created  { background: #f6ffed; color: #52c41a; border-color: #b7eb8f; }
-.activity-tag-updated  { background: #e6f4ff; color: #1677ff; border-color: #91caff; }
-.activity-tag-deleted  { background: #fff2f0; color: #ff4d4f; border-color: #ffccc7; }
-.activity-tag-restored { background: #fff7e6; color: #fa8c16; border-color: #ffd591; }
-.activity-tag-default  { background: #f5f5f5; color: #595959; border-color: #d9d9d9; }
 </style>
 
 <template>
     <AuthenticatedLayout :header-title="t('user_management')">
 
-        <a-page-header
+        <PageHeader
             :title="t('system_users')"
             :sub-title="t('manage_accounts_permissions')"
-            style="padding: 0 0 24px 0;"
         >
             <template #extra>
                 <a-space>
                     <BtnCreate @click="openCreateModal" />
-                    <!-- Activity Log button -->
-                    <a-tooltip :title="t('activity_log')">
-                        <a-button type="default" @click="activityDrawer = true">
-                            <template #icon><HistoryOutlined /></template>
-                            {{ t('activity') }}
-                        </a-button>
-                    </a-tooltip>
+                    <BtnActivity @click="activityDrawer = true" />
                 </a-space>
             </template>
-        </a-page-header>
+        </PageHeader>
 
         <a-table
             :data-source="users.data"
@@ -270,47 +258,7 @@
             width="min(100vw, 900px)"
             v-model:open="activityDrawer"
         >
-            <a-empty v-if="!activities || activities.length === 0" :description="t('msg_no_activity_recorded')" />
-
-            <a-timeline v-else>
-                <a-timeline-item
-                    v-for="act in activities"
-                    :key="act.id"
-                    :color="timelineColor(act.event)"
-                >
-                    <template #dot>
-                        <component :is="eventIcon(act.event)" style="font-size: 14px;" />
-                    </template>
-
-                    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
-                        <div>
-                            <a-tag :class="eventTagClass(act.event)" style="border-radius:4px; margin-bottom:4px; text-transform:capitalize;">
-                                {{ act.event || 'action' }}
-                            </a-tag>
-                            <p style="margin:0; font-size:13px;">{{ act.description }}</p>
-                            <p style="margin:2px 0 0; font-size:11px; color:#8c8c8c;">
-                                by <strong>{{ act.causer_name }}</strong>
-                            </p>
-
-                            <div v-if="act.properties?.attributes || act.properties?.old" style="margin-top:6px;">
-                                <a-descriptions size="small" bordered :column="1" style="font-size:11px;">
-                                    <a-descriptions-item
-                                        v-for="(val, key) in act.properties?.attributes"
-                                        :key="key"
-                                        :label="key"
-                                    >
-                                        <span style="color:#ff4d4f; text-decoration:line-through; margin-right:4px;">
-                                            {{ act.properties?.old?.[key] ?? '—' }}
-                                        </span>
-                                        <span style="color:#52c41a;">{{ val }}</span>
-                                    </a-descriptions-item>
-                                </a-descriptions>
-                            </div>
-                        </div>
-                        <span style="font-size:11px; color:#8c8c8c; white-space:nowrap; margin-left:8px;">{{ act.created_at }}</span>
-                    </div>
-                </a-timeline-item>
-            </a-timeline>
+            <ActivityTimeline :activities="activities" :empty-text="t('msg_no_activity_recorded')" />
         </a-drawer>
 
     </AuthenticatedLayout>
@@ -320,11 +268,11 @@
     import { ref, computed } from 'vue';
     import { router, useForm } from '@inertiajs/vue3';
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+    import PageHeader from '@/Pages/components/PageHeader.vue';
     import { message } from 'ant-design-vue';
     import { useI18n } from 'vue-i18n';
     import dayjs from 'dayjs';
     import {
-        HistoryOutlined,
         PlusCircleOutlined,
         EditOutlined,
         DeleteOutlined,
@@ -338,6 +286,8 @@
     import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
     import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
     import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue';
+    import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue';
+    import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue';
 
     const props = defineProps({
         users: Object,
@@ -498,29 +448,5 @@
         return colors[name] || 'orange';
     };
 
-    // ── Activity Log helpers ───────────────────────────────────
-    const timelineColor = (event) => {
-        const map = { created: 'green', updated: 'blue', deleted: 'red', restored: 'orange' }
-        return map[event] ?? 'gray'
-    }
 
-    const eventIcon = (event) => {
-        const map = {
-            created:  PlusCircleOutlined,
-            updated:  EditOutlined,
-            deleted:  DeleteOutlined,
-            restored: RollbackOutlined,
-        }
-        return map[event] ?? SwapOutlined
-    }
-
-    const eventTagClass = (event) => {
-        const map = {
-            created:  'activity-tag-created',
-            updated:  'activity-tag-updated',
-            deleted:  'activity-tag-deleted',
-            restored: 'activity-tag-restored',
-        }
-        return map[event] ?? 'activity-tag-default'
-    }
 </script>

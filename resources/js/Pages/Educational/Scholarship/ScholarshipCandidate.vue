@@ -14,6 +14,10 @@ import {
 } from '@ant-design/icons-vue'
 import dayjs from 'dayjs'
 import Layout from '@/Layouts/AuthenticatedLayout.vue'
+import PageHeader from '@/Pages/components/PageHeader.vue'
+import { usePermission } from '@/Pages/Permissions/usePermission'
+
+const { hasPermission } = usePermission()
 
 defineOptions({ layout: Layout })
 
@@ -40,7 +44,7 @@ const allColumns = [
 ]
 
 const columnOptions = allColumns.map(c => ({ label: c.title, value: c.key }))
-const selectedColumns = ref(['candidate', 'phone', 'scholarship', 'status', 'action'])
+const selectedColumns = ref(['candidate', 'phone', 'scholarship', 'status', ...(hasPermission(['edit_scholarships', 'delete_scholarships']) ? ['action'] : [])])
 
 const columns = computed(() => {
     return allColumns.filter(c => selectedColumns.value.includes(c.key))
@@ -125,15 +129,12 @@ const handleSearch = () => {
 </script>
 
 <template>
-    <a-page-header
-        class="responsive-header"
-        style="padding: 0 0 24px 0;"
+    <PageHeader
+        :title="t('scholarship_candidates') || 'បេក្ខជនអាហារូបករណ៍'"
+        :sub-title="t('unregistered_candidates') || '(មិនទាន់ចុះឈ្មោះ)'"
     >
         <template #title>
             បេក្ខជនអាហារូបករណ៍
-        </template>
-        <template #subTitle>
-            (មិនទាន់ចុះឈ្មោះ)
         </template>
         <template #extra>
             <a-space wrap>
@@ -150,15 +151,13 @@ const handleSearch = () => {
                         បង្ហាញជួរឈរ
                     </Button>
                 </Popover>
-                <Button type="primary" @click="openAddModal">
-                    <template #icon><PlusOutlined /></template>
-                    បន្ថែមបេក្ខជនថ្មី
-                </Button>
+              
+                  <BtnCreate @click="openAddModal" v-if="hasPermission('create_scholarships')"/>
+
             </a-space>
         </template>
-    </a-page-header>
+    </PageHeader>
     <div class="scholarship-candidates">
-        <Card :bordered="false" class="shadow-sm border-0">
 
 
 
@@ -248,28 +247,24 @@ const handleSearch = () => {
                             {{ record.is_claimed ? 'បានចុះឈ្មោះសិក្សា' : 'មិនទាន់ចុះឈ្មោះ' }}
                         </Tag>
                     </template>
-                    <template v-if="column.key === 'action'">
-                        <Space>
-                            <Tooltip title="កែប្រែ">
-                                <Button type="text" @click="openEditModal(record)">
-                                    <template #icon><EditOutlined style="color: #1890ff" /></template>
-                                </Button>
+                     <template v-if="column.key === 'action'">
+                        <Space v-if="hasPermission(['edit_scholarships', 'delete_scholarships'])">
+                            <Tooltip title="កែប្រែ" v-if="hasPermission('edit_scholarships')">
+                                <BtnEdit @click="openEditModal(record)"/>
                             </Tooltip>
                             <Popconfirm
+                                v-if="hasPermission('delete_scholarships')"
                                 title="តើអ្នកពិតជាចង់លុបមែនទេ?"
                                 @confirm="deleteCandidate(record.id)"
                                 ok-text="យល់ព្រម"
                                 cancel-text="បោះបង់"
                             >
-                                <Button type="text" danger>
-                                    <template #icon><DeleteOutlined /></template>
-                                </Button>
+                                <BtnDelete />
                             </Popconfirm>
                         </Space>
                     </template>
                 </template>
             </Table>
-        </Card>
 
         <Modal
             v-model:open="modalVisible"
@@ -350,21 +345,3 @@ const handleSearch = () => {
 </template>
 
 
-<style scoped>
-.scholarship-candidates :deep(.ant-card-body) {
-    padding: 0;
-}
-@media (max-width: 576px) {
-  .responsive-header :deep(.ant-page-header-heading) {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .responsive-header :deep(.ant-page-header-heading-extra) {
-    margin-top: 16px;
-    width: 100%;
-  }
-  .responsive-header :deep(.ant-page-header-heading-extra .ant-space) {
-    width: 100%;
-  }
-}
-</style>

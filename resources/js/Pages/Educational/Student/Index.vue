@@ -4,6 +4,7 @@
     import { message,} from 'ant-design-vue'
     import axios from 'axios'
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+    import PageHeader from '@/Pages/components/PageHeader.vue'
     import { useI18n } from 'vue-i18n'
     import PdfExporter from '@/Pages/components/PdfExporter.vue'
     import { formatDateLocalized, } from '@/utils/browser/dateFormatter'
@@ -13,6 +14,9 @@
         FilterOutlined, FileTextOutlined,
         GiftOutlined, UsergroupAddOutlined
     } from '@ant-design/icons-vue';
+    import { usePermission } from '@/Pages/Permissions/usePermission';
+
+    const { hasPermission } = usePermission();
     const props = defineProps({
         students: {
             type: Array,
@@ -409,19 +413,7 @@ const handleReset = (clearFilters, confirm) => {
     }
 
 
-    @media (max-width: 576px) {
-  .responsive-header :deep(.ant-page-header-heading) {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .responsive-header :deep(.ant-page-header-heading-extra) {
-    margin-top: 16px;
-    width: 100%;
-  }
-  .responsive-header :deep(.ant-page-header-heading-extra .ant-space) {
-    width: 100%;
-  }
-}
+
 </style>
 
 
@@ -431,43 +423,30 @@ const handleReset = (clearFilters, confirm) => {
 
     <AuthenticatedLayout :header-title="t('manage_students')">
 
+        <PageHeader              :title="t('គ្រប់គ្រងសិស្ស')" 
+            :sub-title="t('            Manage Students')"
+            >
 
-        <a-page-header
-            class="responsive-header"
-            style="padding: 0 0 24px 0;"
-        >
-            <template #title>
-                គ្រប់គ្រងសិស្ស
-            </template>
-            <template #subTitle>
-                Manage Students
-            </template>
             <template #extra>
-                <a-space wrap>
-              
-                    <a-button @click="showDrawer">
-                        <template #icon><FilterOutlined /></template>
-                        {{ t('advanced_filter') }}
-                    </a-button>
+                <a-button @click="showDrawer">
+                    <template #icon><FilterOutlined /></template>
+                    {{ t('advanced_filter') }}
+                </a-button>
 
-                    <a-button type="primary" @click="openCreateModal">
-                        <template #icon><PlusOutlined /></template>
-                        {{ t('add_student') }}
-                    </a-button>
+          
+                <BtnCreate @click="openCreateModal" v-if="hasPermission('create_student')" />
 
-                               <PdfExporter :pdfUrl="exportPdfUrl" class="w-full">
-                                <template #button-label ><span >{{ $t('pdf') }}</span></template>
-                            </PdfExporter>
+                <PdfExporter :pdfUrl="exportPdfUrl" class="w-full">
+                    <template #button-label ><span >{{ $t('pdf') }}</span></template>
+                </PdfExporter>
 
-                            <PdfExporter :pdfUrl="exportXlsUrl" :show-drawer="false">
-                                <template #button-label><span>{{ $t('xls') }}</span></template>
-                            </PdfExporter>
-
-                            
-
-                </a-space>
+                <PdfExporter :pdfUrl="exportXlsUrl" :show-drawer="false">
+                    <template #button-label><span>{{ $t('xls') }}</span></template>
+                </PdfExporter>
             </template>
-        </a-page-header>
+            
+        </PageHeader>
+        
         <a-drawer v-model:open="modalVisible" :title="modalTitle" width="min(100vw, 900px)"destroyOnClose :footer="false">
             <StudentForm :student="selectedStudent" :mode="formMode" @saved="onSaved" @cancel="closeModal"
                 @createsuccess="handleSaved" @updatesuccess="applyFilter" />
@@ -756,23 +735,23 @@ const handleReset = (clearFilters, confirm) => {
 
      <div v-if="selectedRowKeys.length > 0" class="mt-2">
             <a-space>
-                <a-button type="primary" size="small" @click="bulkRegisterModalVisible = true">
+                <a-button type="primary" size="small" @click="bulkRegisterModalVisible = true" v-if="hasPermission('create_student') || hasPermission('edit_student')">
                     <template #icon><FileTextOutlined /></template>
                     ចុះឈ្មោះវគ្គសិក្សា ({{ selectedRowKeys.length }})
                 </a-button>
-                <a-button type="primary" size="small" @click="bulkEnrollModalVisible = true">
+                <a-button type="primary" size="small" @click="bulkEnrollModalVisible = true" v-if="hasPermission('edit_student')">
                     <template #icon><TeamOutlined /></template>
                     បញ្ចូលថ្នាក់ ({{ selectedRowKeys.length }})
                 </a-button>
-                <a-button type="dashed" size="small" @click="luckyDrawVisible = true" style="border-color: #ff9800; color: #ff9800;">
+                <a-button type="dashed" size="small" @click="luckyDrawVisible = true" style="border-color: #ff9800; color: #ff9800;" v-if="hasPermission('view_student')">
                     <template #icon><GiftOutlined /></template>
                     ចាប់ឆ្នោត (Draw)
                 </a-button>
-                <a-button type="dashed" size="small" @click="groupRandomizerVisible = true" style="border-color: #4f46e5; color: #4f46e5;">
+                <a-button type="dashed" size="small" @click="groupRandomizerVisible = true" style="border-color: #4f46e5; color: #4f46e5;" v-if="hasPermission('view_student')">
                     <template #icon><UsergroupAddOutlined /></template>
                     ចាប់ក្រុម (Groups)
                 </a-button>
-                <a-button type="primary" danger size="small">
+                <a-button type="primary" danger size="small" v-if="hasPermission('delete_student')">
                     {{ t('delete_selected') }} ({{ selectedRowKeys.length }})
                 </a-button>
             </a-space>
@@ -1042,6 +1021,7 @@ const handleReset = (clearFilters, confirm) => {
             <a-table-column :title="$t('status')" key="status">
                 <template #default="{ record }">
                     <a-select v-model:value="record.verification_status" 
+                    :disabled="!hasPermission('edit_student')"
                     size="small" @change="(value) => updateVerification(record.id, value)">
                         <a-select-option value="unverified">
                             <span class="status-dot unverified"></span> {{ t('unverified') }}
@@ -1069,9 +1049,10 @@ const handleReset = (clearFilters, confirm) => {
                 </template>
             </a-table-column>
             <!-- ✅ ACTION BUTTONS -->
-           <a-table-column title="Action" key="action" 
+            <a-table-column title="Action" key="action" 
              align="right"
-    fixed="right">
+    fixed="right"
+    v-if="hasPermission(['view_student', 'edit_student', 'delete_student'])">
                 <template #default="{ record }">
 
 
@@ -1080,21 +1061,21 @@ const handleReset = (clearFilters, confirm) => {
                     <a-col :xs="24" :md="0">
 
 
-                     <a-dropdown :trigger="['click']">
+                     <a-dropdown :trigger="['click']" v-if="hasPermission(['view_student', 'edit_student', 'delete_student'])">
                     <a-button type="text">
                         <template #icon><MoreOutlined /></template> </a-button>
                     <template #overlay>
                         <a-menu>
-                        <a-menu-item key="view">
+                        <a-menu-item key="view" v-if="hasPermission('view_student')">
                             <Link :href="`/students/${record.id}`">
                                                                                     <BtnView />
 {{ t('view_student_info') }}</Link>
                         </a-menu-item>
-                        <a-menu-item key="edit" @click="openEditModal(record)">
+                        <a-menu-item key="edit" @click="openEditModal(record)" v-if="hasPermission('edit_student')">
                           <BtnEdit/>  {{ t('edit') }}
                         </a-menu-item>
-                        <a-menu-divider />
-                        <a-menu-item key="delete" danger>
+                        <a-menu-divider v-if="hasPermission('edit_student') && hasPermission('delete_student')" />
+                        <a-menu-item key="delete" danger v-if="hasPermission('delete_student')">
                             <a-popconfirm 
                                 :title="t('confirm_delete')" 
                                 @confirm="deleteStudent(record.id)"
@@ -1113,13 +1094,13 @@ const handleReset = (clearFilters, confirm) => {
                                             <a-col :xs="0" :md="24">
 
                                                                  
-                                                 <a-space>
-                                                    <Link :href="`/students/${record.id}`" preserve-scroll>
+                                                 <a-space v-if="hasPermission(['view_student', 'edit_student', 'delete_student'])">
+                                                    <Link :href="`/students/${record.id}`" preserve-scroll v-if="hasPermission('view_student')">
                                                     <BtnView />
                                                     </Link>
-                                                    <BtnEdit @click="openEditModal(record)" />
+                                                    <BtnEdit @click="openEditModal(record)" v-if="hasPermission('edit_student')" />
                                                 <!-- Delete (Popconfirm) -->
-                                                    <a-popconfirm :title="t('delete_student_confirm')" :ok-text="t('delete')" :cancel-text="t('cancel')"
+                                                    <a-popconfirm v-if="hasPermission('delete_student')" :title="t('delete_student_confirm')" :ok-text="t('delete')" :cancel-text="t('cancel')"
                                                         ok-type="danger" @confirm="deleteStudent(record.id)">
                                                         <BtnDelete />
                                                     </a-popconfirm>
@@ -1145,6 +1126,8 @@ const handleReset = (clearFilters, confirm) => {
             </a-table-column>
 
         </a-table>
+
+        
         <BulkEnrollmentModal
             v-model:open="bulkEnrollModalVisible"
             :student-ids="selectedRowKeys"

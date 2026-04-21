@@ -84,11 +84,11 @@ class CmsPostController extends Controller
         ]);
 
         if ($request->category_ids) {
-            $post->categories()->sync($request->category_ids);
+            $post->categories()->sync($this->resolveTaxonomies(CmsCategory::class, $request->category_ids));
         }
 
         if ($request->tag_ids) {
-            $post->tags()->sync($request->tag_ids);
+            $post->tags()->sync($this->resolveTaxonomies(CmsTag::class, $request->tag_ids));
         }
 
         if ($request->hasFile('gallery_images')) {
@@ -146,8 +146,8 @@ class CmsPostController extends Controller
 
         $post->update($data);
 
-        $post->categories()->sync($request->category_ids ?? []);
-        $post->tags()->sync($request->tag_ids ?? []);
+        $post->categories()->sync($this->resolveTaxonomies(CmsCategory::class, $request->category_ids ?? []));
+        $post->tags()->sync($this->resolveTaxonomies(CmsTag::class, $request->tag_ids ?? []));
 
         // Handle Gallery Images
         if ($request->hasFile('gallery_images')) {
@@ -165,6 +165,26 @@ class CmsPostController extends Controller
 
         return redirect()->route('cms.posts.index')->with('success', 'Post updated successfully');
     }
+
+    private function resolveTaxonomies($model, $items)
+    {
+        $ids = [];
+        foreach ($items as $item) {
+            // Check if it's an existing ID (numeric) or a new name (string)
+            if (is_numeric($item) && $model::where('id', $item)->exists()) {
+                $ids[] = (int) $item;
+            } else {
+                // It's a new name or a name that wasn't selected by ID
+                $record = $model::firstOrCreate(
+                    ['name' => $item],
+                    ['slug' => Str::slug($item)]
+                );
+                $ids[] = $record->id;
+            }
+        }
+        return $ids;
+    }
+
 
     public function removeFeaturedImage($id)
     {

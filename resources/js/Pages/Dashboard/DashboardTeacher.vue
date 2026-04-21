@@ -136,59 +136,61 @@ const hoveredIndex = ref(null)
             <a-row :gutter="[10]">
                 <!-- Welcome Section -->
                 <a-col :span="24" >
-                    <a-card :bordered="true" class="welcome-glass-card mb-2">
-                        <div class="welcome-gradient-overlay"></div>
-                        <div class="welcome-content">
-                            <div class="welcome-inner-layout">
-                                <div class="avatar-wrapper">
-                                    <a-avatar :size="80" :src="teacher?.user_information?.avatar ? `/storage/${teacher.user_information.avatar}` : null" class="premium-avatar">
-                                        <template #icon><UserOutlined /></template>
-                                    </a-avatar>
-                                    <div class="avatar-status-dot"></div>
-                                </div>
-                                <div class="welcome-text-group">
-                                    <h1 class="greeting" :style="{ color: '#fff' }">
-                                        {{ $t('hello') }} {{ teacher?.user_information?.full_name }}
-                                    </h1>
-                                    <p class="subtitle">{{ $t('welcome_to_nmu_lms') }}</p>
-                                    <div class="badge-row mt-3">
-                                        <div class="glass-badge">
-                                            <BookOutlined /> {{ teacher?.position || $t('teacher') }}
-                                        </div>
-                                        <div class="glass-badge">
-                                            <UserOutlined /> {{ $t('id') }}: {{ teacher?.code }}
-                                        </div>
-                                        <div v-if="currentAcademicYear" class="glass-badge badge-year p-0">
-                                            <a-select 
-                                                v-model:value="selectedYear" 
-                                                class="badge-select" 
-                                                :bordered="false"
-                                                @change="() => { selectedSemester = null; handleFilterChange(); }"
-                                            >
-                                                <template #prefix><CalendarOutlined class="mr-1" /></template>
-                                                <a-select-option v-for="y in options.academicYears" :key="y.id" :value="y.id">
-                                                    {{ y.name }}
-                                                </a-select-option>
-                                            </a-select>
-                                        </div>
-                                        <div v-if="currentAcademicYear?.semester" class="glass-badge badge-semester p-0">
-                                            <a-select 
-                                                v-model:value="selectedSemester" 
-                                                class="badge-select" 
-                                                :bordered="false"
-                                                @change="handleFilterChange"
-                                            >
-                                                <template #prefix><FileTextOutlined class="mr-1" /></template>
-                                                <a-select-option v-for="s in options.semesters" :key="s.id" :value="s.id">
-                                                    {{ s.name }}
-                                                </a-select-option>
-                                            </a-select>
+                    <transition name="page-header" appear>
+                        <a-card :bordered="true" class="welcome-glass-card mb-2">
+                            <div class="welcome-gradient-overlay"></div>
+                            <div class="welcome-content">
+                                <div class="welcome-inner-layout">
+                                    <div class="avatar-wrapper">
+                                        <a-avatar :size="80" :src="teacher?.user_information?.avatar ? `/storage/${teacher.user_information.avatar}` : null" class="premium-avatar">
+                                            <template #icon><UserOutlined /></template>
+                                        </a-avatar>
+                                        <div class="avatar-status-dot"></div>
+                                    </div>
+                                    <div class="welcome-text-group">
+                                        <h1 class="greeting" :style="{ color: '#fff' }">
+                                            {{ $t('hello') }} {{ teacher?.user_information?.full_name }}
+                                        </h1>
+                                        <p class="subtitle">{{ $t('welcome_to_nmu_lms') }}</p>
+                                        <div class="badge-row mt-3">
+                                            <div class="glass-badge">
+                                                < BookOutlined /> {{ teacher?.position || $t('teacher') }}
+                                            </div>
+                                            <div class="glass-badge">
+                                                <UserOutlined /> {{ $t('id') }}: {{ teacher?.code }}
+                                            </div>
+                                            <div v-if="currentAcademicYear" class="glass-badge badge-year p-0">
+                                                <a-select 
+                                                    v-model:value="selectedYear" 
+                                                    class="badge-select" 
+                                                    :bordered="false"
+                                                    @change="() => { selectedSemester = null; handleFilterChange(); }"
+                                                >
+                                                    <template #prefix><CalendarOutlined class="mr-1" /></template>
+                                                    <a-select-option v-for="y in options.academicYears" :key="y.id" :value="y.id">
+                                                        {{ y.name }}
+                                                    </a-select-option>
+                                                </a-select>
+                                            </div>
+                                            <div v-if="currentAcademicYear?.semester" class="glass-badge badge-semester p-0">
+                                                <a-select 
+                                                    v-model:value="selectedSemester" 
+                                                    class="badge-select" 
+                                                    :bordered="false"
+                                                    @change="handleFilterChange"
+                                                >
+                                                    <template #prefix><FileTextOutlined class="mr-1" /></template>
+                                                    <a-select-option v-for="s in options.semesters" :key="s.id" :value="s.id">
+                                                        {{ s.name }}
+                                                    </a-select-option>
+                                                </a-select>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
                             </div>
-                        </div>
-                    </a-card>
+                        </a-card>
+                    </transition>
                 </a-col>
 
 
@@ -216,48 +218,50 @@ const hoveredIndex = ref(null)
                         <div class="schedule-container">
                             <a-empty v-if="schedules.length === 0" :description="$t('no_teaching_schedule')" />
                             <div v-else class="schedule-list">
-                                <div v-for="(item, index) in schedules" :key="index" 
-                                     class="schedule-item-card"
-                                     :class="{ 'is-hovered': hoveredIndex === index }"
-                                     :style="getCardStyle(item.time_slot?.session_day)"
-                                     @mouseenter="hoveredIndex = index"
-                                     @mouseleave="hoveredIndex = null">
-                                    <div class="item-header">
-                                        <h3 class="subject-name" :style="{ color: token.colorTextHeading }">{{ item.subject?.name }}</h3>
-                                        <a-tag :color="item.time_slot?.session_day === todayStr ? 'green' : 'blue'" class="day-tag">
-                                            {{ translateDay(item.time_slot?.session_day) }}
-                                        </a-tag>
-                                    </div>
-                                    <div class="item-details">
-                                        <div class="detail-row">
-                                            <span class="detail-item"><ClockCircleOutlined /> {{ item.time_slot?.session_time_start }} - {{ item.time_slot?.session_time_end }}</span>
-                                            <span class="detail-item"><EnvironmentOutlined /> {{ item.room?.name || 'N/A' }}</span>
+                                <transition-group name="stagger-list" appear>
+                                    <div v-for="(item, index) in schedules" :key="index" 
+                                         class="schedule-item-card"
+                                         :class="{ 'is-hovered': hoveredIndex === index }"
+                                         :style="[getCardStyle(item.time_slot?.session_day), { transitionDelay: `${index * 100}ms` }]"
+                                         @mouseenter="hoveredIndex = index"
+                                         @mouseleave="hoveredIndex = null">
+                                        <div class="item-header">
+                                            <h3 class="subject-name" :style="{ color: token.colorTextHeading }">{{ item.subject?.name }}</h3>
+                                            <a-tag :color="item.time_slot?.session_day === todayStr ? 'green' : 'blue'" class="day-tag">
+                                                {{ translateDay(item.time_slot?.session_day) }}
+                                            </a-tag>
                                         </div>
-                                        <div class="detail-row mt-2">
-                                            <span class="major-info">
-                                                <BookOutlined /> {{ item.major_degree_level?.major?.name }} 
-                                                <span class="degree-lvl">({{ item.major_degree_level?.degree_level?.name }})</span>
-                                            </span>
-                                            <a-tag v-if="item.semester" class="semester-tag">{{ item.semester.name }}</a-tag>
+                                        <div class="item-details">
+                                            <div class="detail-row">
+                                                <span class="detail-item"><ClockCircleOutlined /> {{ item.time_slot?.session_time_start }} - {{ item.time_slot?.session_time_end }}</span>
+                                                <span class="detail-item"><EnvironmentOutlined /> {{ item.room?.name || 'N/A' }}</span>
+                                            </div>
+                                            <div class="detail-row mt-2">
+                                                <span class="major-info">
+                                                    <BookOutlined /> {{ item.major_degree_level?.major?.name }} 
+                                                    <span class="degree-lvl">({{ item.major_degree_level?.degree_level?.name }})</span>
+                                                </span>
+                                                <a-tag v-if="item.semester" class="semester-tag">{{ item.semester.name }}</a-tag>
+                                            </div>
                                         </div>
-                                    </div>
 
-                                    <!-- Hover/Mobile Link Overlay -->
-                                    <div class="actions-container" :class="{ 'is-visible': hoveredIndex === index }">
-                                        <a :href="getScoresUrl(item)" class="quick-link-btn btn-scores">
-                                            <FileTextOutlined /> {{ $t('input_scores_action') }}
-                                        </a>
-                                        <a :href="getAttendanceUrl(item)" class="quick-link-btn btn-attendance">
-                                            <CalendarOutlined /> {{ $t('attendance') }}
-                                        </a>
-                                        <a :href="getStudentsUrl(item)" class="quick-link-btn btn-students">
-                                            <UserOutlined /> {{ $t('student_list') }}
-                                        </a>
-                                        <a :href="getTimetablePdfUrl(item)" target="_blank" class="quick-link-btn btn-pdf">
-                                            <FilePdfOutlined /> {{ $t('timetable_pdf') }}
-                                        </a>
+                                        <!-- Hover/Mobile Link Overlay -->
+                                        <div class="actions-container" :class="{ 'is-visible': hoveredIndex === index }">
+                                            <a :href="getScoresUrl(item)" class="quick-link-btn btn-scores">
+                                                <FileTextOutlined /> {{ $t('input_scores_action') }}
+                                            </a>
+                                            <a :href="getAttendanceUrl(item)" class="quick-link-btn btn-attendance">
+                                                <CalendarOutlined /> {{ $t('attendance') }}
+                                            </a>
+                                            <a :href="getStudentsUrl(item)" class="quick-link-btn btn-students">
+                                                <UserOutlined /> {{ $t('student_list') }}
+                                            </a>
+                                            <a :href="getTimetablePdfUrl(item)" target="_blank" class="quick-link-btn btn-pdf">
+                                                <FilePdfOutlined /> {{ $t('timetable_pdf') }}
+                                            </a>
+                                        </div>
                                     </div>
-                                </div>
+                                </transition-group>
                             </div>
                         </div>
                     </a-card>
@@ -265,6 +269,7 @@ const hoveredIndex = ref(null)
 
                 <!-- Right Column: Announcements & Quick Links -->
                 <a-col :xs="24" :lg="8" >
+                    <transition name="fade-up" appear>
                     <a-flex vertical gap="middle">
                         <!-- Quick Links -->
                         <a-card :bordered="false" class="glass-card">
@@ -311,6 +316,7 @@ const hoveredIndex = ref(null)
                             </div>
                         </a-card>
                     </a-flex>
+                    </transition>
                 </a-col>
             </a-row>
 
@@ -546,7 +552,41 @@ const hoveredIndex = ref(null)
 
 .schedule-item-card:hover {
     transform: translateX(10px);
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+}
+
+/* ══════════════════════════════════════════
+   VUE ANIMATIONS
+   ══════════════════════════════════════════ */
+
+/* Page Header animation */
+.page-header-enter-active {
+    transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.page-header-enter-from {
+    opacity: 0;
+    transform: translateY(-20px);
+}
+
+/* Stagger List animation */
+.stagger-list-enter-active {
+    transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.stagger-list-enter-from {
+    opacity: 0;
+    transform: translateX(-30px);
+}
+.stagger-list-move {
+    transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Fade Up animation */
+.fade-up-enter-active {
+    transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.fade-up-enter-from {
+    opacity: 0;
+    transform: translateY(40px);
 }
 
 .subject-name {

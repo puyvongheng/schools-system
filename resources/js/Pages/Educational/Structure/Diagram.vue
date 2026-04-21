@@ -1,7 +1,7 @@
 <template>
     <AuthenticatedLayout header-title="Structure Visualizer">
         <div class="visualizer-container">
-            <a-page-header class="responsive-header" style="padding: 0 0 24px 0;">
+            <PageHeader>
                 <template #title>
                     <span class="gradient-text">Academic Structure Visualizer</span>
                 </template>
@@ -9,18 +9,16 @@
                     Explore the hierarchy of Faculties, Departments, and Majors
                 </template>
                 <template #extra>
-                    <a-space>
-                        <a-button type="primary" @click="expandAll">Expand All</a-button>
-                        <a-button @click="collapseAll">Collapse All</a-button>
-                        <a-divider type="vertical" />
-                        <a-button-group>
-                            <a-button @click="zoomOut"><MinusOutlined /></a-button>
-                            <a-button @click="resetZoom">Reset</a-button>
-                            <a-button @click="zoomIn"><PlusOutlined /></a-button>
-                        </a-button-group>
-                    </a-space>
+                    <a-button type="primary" @click="expandAll">Expand All</a-button>
+                    <a-button @click="collapseAll">Collapse All</a-button>
+                    <a-divider type="vertical" />
+                    <a-button-group>
+                        <a-button @click="zoomOut"><MinusOutlined /></a-button>
+                        <a-button @click="resetZoom">Reset</a-button>
+                        <a-button @click="zoomIn"><PlusOutlined /></a-button>
+                    </a-button-group>
                 </template>
-            </a-page-header>
+            </PageHeader>
 
 
             <a-card size="small" class="mb-4">
@@ -155,6 +153,7 @@ import { ref, reactive, onMounted } from 'vue'
 import { router } from '@inertiajs/vue3'
 
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import PageHeader from '@/Pages/components/PageHeader.vue'
 import { 
     BankOutlined, 
     DownOutlined, 
@@ -444,17 +443,5 @@ onMounted(() => {
     .faculty-branch { padding-left: 40px; align-items: flex-start; }
 }
 
-@media (max-width: 576px) {
-  .responsive-header :deep(.ant-page-header-heading) {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .responsive-header :deep(.ant-page-header-heading-extra) {
-    margin-top: 16px;
-    width: 100%;
-  }
-  .responsive-header :deep(.ant-page-header-heading-extra .ant-space) {
-    width: 100%;
-  }
-}
+
 </style>

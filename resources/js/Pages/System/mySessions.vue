@@ -2,6 +2,7 @@
     import { ref, onMounted } from 'vue'
     import axios from 'axios'
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+    import PageHeader from '@/Pages/components/PageHeader.vue'
     import dayjs from 'dayjs'
     import relativeTime from 'dayjs/plugin/relativeTime'
     import { theme, message } from 'ant-design-vue'
@@ -85,9 +86,15 @@
 <template>
     <AuthenticatedLayout :header-title="'Active Sessions'">
         <!-- Header -->
-        <a-page-header title="Active Sessions" sub-title="View and manage your active sessions on other devices.">
-            <template #icon>
-                <SafetyCertificateOutlined />
+        <PageHeader
+            title="Active Sessions"
+            sub-title="View and manage your active sessions on other devices."
+        >
+            <template #title>
+                <a-space>
+                    <SafetyCertificateOutlined />
+                    <span>Active Sessions</span>
+                </a-space>
             </template>
 
             <template #extra>
@@ -98,7 +105,7 @@
                     </a-button>
                 </a-popconfirm>
            </template>
-        </a-page-header>
+        </PageHeader>
 
       <!-- Loading -->
         <a-row v-if="loading" :gutter="[16, 16]">

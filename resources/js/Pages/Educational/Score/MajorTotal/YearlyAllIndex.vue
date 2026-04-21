@@ -190,7 +190,6 @@ const resolveGradeInfo = (score) => {
         </a-page-header>
 
         <!-- ── Filter Bar ── -->
-        <a-card size="small" class="mb-4">
             <a-form layout="vertical">
                 <a-row :gutter="[12, 0]">
                     <a-col :xs="24" :sm="12" :md="5">
@@ -226,7 +225,6 @@ const resolveGradeInfo = (score) => {
                     </a-col>
                 </a-row>
             </a-form>
-        </a-card>
 
         <div v-if="!isFilterComplete" class="p-20 text-center">
             <a-empty :description="t('msg_please_select_all_filters')" />

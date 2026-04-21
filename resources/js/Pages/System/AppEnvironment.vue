@@ -7,9 +7,11 @@ import {
     GlobalOutlined, 
     SafetyOutlined, 
     SettingOutlined, 
-    CheckCircleOutlined
+    CheckCircleOutlined,
+    ArrowLeftOutlined
 } from '@ant-design/icons-vue';
-
+import { Link as routerLink } from '@inertiajs/vue3';
+import PageHeader from '@/Pages/components/PageHeader.vue';
 const props = defineProps({
     env_stats: Object
 });
@@ -17,14 +19,19 @@ const props = defineProps({
 
 <template>
     <a-config-provider>
-        <Head title="Application Environment Analysis" />
-
-        <a-page-header
+        <PageHeader
             title="Application Environment"
             sub-title="Complete technical overview of your system stack & configuration."
-            :ghost="false"
-            @back="() => $inertia.visit(route('system.control'))"
-        />
+        >
+            <template #breadcrumb>
+                <a-breadcrumb>
+                    <a-breadcrumb-item>
+                        <router-link :href="route('system.control')">System Control</router-link>
+                    </a-breadcrumb-item>
+                    <a-breadcrumb-item>App Environment</a-breadcrumb-item>
+                </a-breadcrumb>
+            </template>
+        </PageHeader>
 
         <div style="padding: 24px">
             <a-space direction="vertical" size="large" style="width: 100%">

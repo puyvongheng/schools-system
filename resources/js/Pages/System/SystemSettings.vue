@@ -1,13 +1,28 @@
 <template>
   <AuthenticatedLayout :header-title="`/ ${t('System Settings')}`">
-    <a-card title="System Settings">
+    <PageHeader :title="t('System Settings')" sub-title="Manage global application configuration and branding.">
+        <template #extra>
+             <Link :href="route('system.control')">
+                <a-button type="default">
+                    <template #icon><ArrowLeftOutlined /></template>
+                    {{ t('back') }}
+                </a-button>
+            </Link>
+            <a-button type="primary" @click="saveSettings">
+                <template #icon><SaveOutlined /></template>
+                {{ t('save') }}
+            </a-button>
+        </template>
+    </PageHeader>
+
+    <a-card :bordered="false">
       <a-form layout="vertical" @submit.prevent="saveSettings">
         <!-- Site Name -->
-        <a-form-item label="Site Name">
+        <a-form-item :label="t('site_name')">
           <a-input v-model:value="form.site_name" placeholder="Enter site name" />
         </a-form-item>
         <!-- Logo Upload -->
-        <a-form-item label="Logo">
+        <a-form-item :label="t('logo')">
           <a-upload :before-upload="handleLogoUpload" :show-upload-list="false">
             <a-button>Upload Logo</a-button>
           </a-upload>
@@ -16,7 +31,7 @@
           </div>
         </a-form-item>
         <!-- Favicon Upload -->
-        <a-form-item label="Favicon">
+        <a-form-item :label="t('favicon')">
           <a-upload :before-upload="handleFaviconUpload" :show-upload-list="false">
             <a-button>Upload Favicon</a-button>
           </a-upload>
@@ -26,11 +41,9 @@
         </a-form-item>
 
         <!-- Description -->
-        <a-form-item label="Description">
+        <a-form-item :label="t('description')">
           <a-textarea v-model:value="form.description" rows="4" placeholder="Enter site description" />
         </a-form-item>
-
-        <a-button type="primary" html-type="submit">Save</a-button>
       </a-form>
     </a-card>
   </AuthenticatedLayout>
@@ -38,6 +51,9 @@
 
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import PageHeader from '@/Pages/components/PageHeader.vue';
+import { Link } from '@inertiajs/vue3'
+import { SaveOutlined, ArrowLeftOutlined } from '@ant-design/icons-vue';
 import { ref, onMounted } from 'vue'
 import axios from 'axios'
   import { message } from 'ant-design-vue'

@@ -4,19 +4,17 @@ import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 import { router, useForm } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import PageHeader from '@/Pages/components/PageHeader.vue'
 import {
-    TrophyOutlined, 
     ThunderboltOutlined,
-    HistoryOutlined,
-    PlusCircleOutlined,
-    EditOutlined,
-    DeleteOutlined,
-    SwapOutlined,
+
 } from '@ant-design/icons-vue'
 
-import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
-import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
-import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue';
+import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue';
+import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue';
+import { usePermission } from '@/Pages/Permissions/usePermission';
+
+const { hasPermission } = usePermission();
 
 const props = defineProps({
     gradeSettings: Array,
@@ -98,59 +96,35 @@ const gradeCols = computed(() => [
     { title: t('gpa'),          dataIndex: 'grade_point', align: 'center' },
     { title: t('description'),  dataIndex: 'description' },
     { title: t('pass_fail'),  dataIndex: 'is_passing',  align: 'center', width: 110 },
-    { title: t('action'),     dataIndex: 'actions',     align: 'center', width: 100 },
+    ...(hasPermission(['edit_scoressettings', 'delete_scoressettings']) ? [{
+        title: t('action'),
+        dataIndex: 'actions',
+        align: 'center',
+        width: 100
+    }] : []),
 ])
 
-// ── Activity Log helpers ───────────────────────────────────
-const timelineColor = (event) => {
-    const map = { created: 'green', updated: 'blue', deleted: 'red' }
-    return map[event] ?? 'gray'
-}
 
-const eventIcon = (event) => {
-    const map = {
-        created: PlusCircleOutlined,
-        updated: EditOutlined,
-        deleted: DeleteOutlined,
-    }
-    return map[event] ?? SwapOutlined
-}
-
-const eventTagClass = (event) => {
-    const map = {
-        created: 'activity-tag-created',
-        updated: 'activity-tag-updated',
-        deleted: 'activity-tag-deleted',
-    }
-    return map[event] ?? 'activity-tag-default'
-}
 </script>
 
 <template>
     <AuthenticatedLayout>
-        <a-page-header
+        <PageHeader
             :title="t('grade_settings')"
-            class="responsive-header"
-            style="padding: 0 0 16px 0"
         >
             <template #extra>
-                <div class="flex flex-col sm:flex-row flex-wrap gap-3 items-stretch sm:items-center w-full lg:w-auto">
                     <a-select v-model:value="selectedYear" class="w-full sm:w-auto min-w-[150px]" :placeholder="t('select_year')">
                         <a-select-option v-for="y in academicYears" :key="y.id" :value="y.id">
                             {{ y.name }}
                         </a-select-option>
                     </a-select>
-                    <a-button :loading="seeding" @click="seedDefaults" type="primary" shape="round" class="w-full sm:w-auto transition-transform hover:-translate-y-0.5 text-white" style="background:linear-gradient(135deg,#f59e0b,#d97706);border:none;box-shadow:0 4px 6px -1px rgba(245,158,11,.3);">
+                    <a-button v-if="hasPermission('create_scoressettings')" :loading="seeding" @click="seedDefaults" type="primary" shape="round" class="w-full sm:w-auto transition-transform hover:-translate-y-0.5 text-white" style="background:linear-gradient(135deg,#f59e0b,#d97706);border:none;box-shadow:0 4px 6px -1px rgba(245,158,11,.3);">
                         <ThunderboltOutlined /> {{ t('auto_seed_grades') }}
                     </a-button>
-                    <BtnCreate @click="openCreateGrade" class="w-full sm:w-auto" />
-                    <a-button @click="activityDrawer = true">
-                        <template #icon><HistoryOutlined /></template>
-                        {{ t('activity') }}
-                    </a-button>
-                </div>
+                    <BtnCreate @click="openCreateGrade" class="w-full sm:w-auto" v-if="hasPermission('create_scoressettings')" />
+                    <BtnActivity @click="activityDrawer = true" v-if="hasPermission('view_activitylog')" />
             </template>
-        </a-page-header>
+        </PageHeader>
 
             <!-- Grade Visual Cards -->
             <div class="grade-cards mb-4" v-if="filteredGrades.length">
@@ -178,10 +152,10 @@ const eventTagClass = (event) => {
                             {{ record.is_passing ? t('passed_check') : t('failed_cross') }}
                         </a-tag>
                     </template>
-                    <template v-else-if="column.dataIndex === 'actions'">
-                        <a-space>
-                            <BtnEdit @click="openEditGrade(record)" />
-                            <a-popconfirm :title="t('msg_confirm_delete_grade')" :ok-text="t('delete')" :cancel-text="t('cancel')" ok-type="danger"
+                    <template v-if="column.dataIndex === 'actions'">
+                        <a-space v-if="hasPermission(['edit_scoressettings', 'delete_scoressettings'])">
+                            <BtnEdit v-if="hasPermission('edit_scoressettings')" @click="openEditGrade(record)" />
+                            <a-popconfirm v-if="hasPermission('delete_scoressettings')" :title="t('msg_confirm_delete_grade')" :ok-text="t('delete')" :cancel-text="t('cancel')" ok-type="danger"
                                 @confirm="destroyGrade(record.id)">
                                 <BtnDelete />
                             </a-popconfirm>
@@ -268,77 +242,17 @@ const eventTagClass = (event) => {
             width="min(100vw, 600px)"
             v-model:open="activityDrawer"
         >
-            <a-empty v-if="!activities || activities.length === 0" :description="t('no_activity')" />
-
-            <a-timeline v-else>
-                <a-timeline-item
-                    v-for="act in activities"
-                    :key="act.id"
-                    :color="timelineColor(act.event)"
-                >
-                    <template #dot>
-                        <component :is="eventIcon(act.event)" style="font-size: 14px;" />
-                    </template>
-
-                    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
-                        <div>
-                            <a-tag :class="eventTagClass(act.event)" style="border-radius:4px; margin-bottom:4px; text-transform:capitalize;">
-                                {{ act.event || 'action' }}
-                            </a-tag>
-                            <p style="margin:0; font-size:13px;">{{ act.description }}</p>
-                            <p style="margin:2px 0 0; font-size:11px; color:#8c8c8c;">
-                                {{ t('by') }} <strong>{{ act.causer_name }}</strong>
-                            </p>
-
-                            <!-- Changed properties -->
-                            <div v-if="act.properties?.attributes || act.properties?.old" style="margin-top:6px;">
-                                <a-descriptions size="small" bordered :column="1" style="font-size:11px;">
-                                    <a-descriptions-item
-                                        v-for="(val, key) in act.properties?.attributes"
-                                        :key="key"
-                                        :label="key"
-                                    >
-                                        <span style="color:#ff4d4f; text-decoration:line-through; margin-right:4px;">
-                                            {{ act.properties?.old?.[key] ?? '—' }}
-                                        </span>
-                                        <span style="color:#52c41a;">{{ val }}</span>
-                                    </a-descriptions-item>
-                                </a-descriptions>
-                            </div>
-                        </div>
-                        <span style="font-size:11px; color:#8c8c8c; white-space:nowrap; margin-left:8px;">{{ act.created_at }}</span>
-                    </div>
-                </a-timeline-item>
-            </a-timeline>
+            <ActivityTimeline :activities="activities" :empty-text="t('no_activity')" />
         </a-drawer>
     </AuthenticatedLayout>
 </template>
 
 <style scoped>
-@media (max-width: 576px) {
-  .responsive-header :deep(.ant-page-header-heading) {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .responsive-header :deep(.ant-page-header-heading-extra) {
-    margin-top: 16px;
-    width: 100%;
-  }
-  .responsive-header :deep(.ant-page-header-heading-extra .ant-space) {
-    width: 100%;
-  }
-}
+
 .glass-card {
     backdrop-filter: blur(20px);
     border-radius: 20px;
 }
-
-/* Activity Tags */
-.activity-tag-created  { background: #f6ffed; color: #52c41a; border-color: #b7eb8f; }
-.activity-tag-updated  { background: #e6f4ff; color: #1677ff; border-color: #91caff; }
-.activity-tag-deleted  { background: #fff2f0; color: #ff4d4f; border-color: #ffccc7; }
-.activity-tag-default  { background: #f5f5f5; color: #595959; border-color: #d9d9d9; }
-
 
 .grade-cards {
     display: flex; flex-wrap: wrap; gap: 10px; padding: 12px 0;

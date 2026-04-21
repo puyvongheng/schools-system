@@ -14,13 +14,12 @@ export const ant_them = computed(() => {
   const baseTheme = isDarkMode.value ? darkTheme : lightTheme;
   return {
     ...baseTheme,
+
     token: {
       ...baseTheme.token,
       ...customTheme
     },
-    algorithm: isDarkMode.value
-      ? [antdTheme.darkAlgorithm, antdTheme.compactAlgorithm]
-      : [antdTheme.defaultAlgorithm, antdTheme.compactAlgorithm]
+    algorithm: isDarkMode.value ? [antdTheme.darkAlgorithm, antdTheme.compactAlgorithm] : [antdTheme.defaultAlgorithm, antdTheme.compactAlgorithm]
   };
 
 });
@@ -34,12 +33,6 @@ export const componentDefaults = {
   Button: { size: 'middle', shape: 'round' },
   Input: { size: 'middle' },
 
-  Menu: {
-    selectable: true,       // menu items can be selected
-    mode: 'inline',          // horizontal | vertical | inline
-    inlineCollapsed: false,  // collapse submenu inline
-    overflowedIndicator: '⋯', // show dots when overflowed
-  },
 
 
   Table: {

@@ -139,6 +139,7 @@
     import { message, Modal } from 'ant-design-vue'
     import { useI18n } from 'vue-i18n'
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+    import PageHeader from '@/Pages/components/PageHeader.vue'
     import ImageUploader from '@/Pages/ImageUploader.vue'
     import dayjs from 'dayjs'
 

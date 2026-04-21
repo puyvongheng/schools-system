@@ -7,19 +7,12 @@ import { router, Link , usePage } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import {
   SearchOutlined,
-  UserOutlined,
   CalendarOutlined,
   PrinterOutlined,
   FileTextOutlined,
-  CheckCircleOutlined,
-  WalletOutlined,
-  FileExcelOutlined,
-  FilePdfOutlined,
-  FileOutlined,
   DownOutlined,
   DollarOutlined,
   UploadOutlined,
-  SaveOutlined,
   EyeOutlined,
   FilterOutlined,
   InfoCircleOutlined
@@ -28,9 +21,12 @@ import PdfExporter from '@/Pages/components/PdfExporter.vue'
 import dayjs from 'dayjs'
 import axios from 'axios'
 import { message } from 'ant-design-vue'
-import BtnView from '@/Pages/components/buttons/BtnView.vue'
-import CanPermission from '@/Pages/Permissions/CanPermission.vue'
 import PaymentModal from '@/Pages/Educational/Student/components/PaymentModal.vue'
+import PageHeader from '@/Pages/components/PageHeader.vue'
+import { usePermission } from '@/Pages/Permissions/usePermission'
+
+const { hasPermission } = usePermission()
+
 
 const props = defineProps({
     payments: Object,
@@ -56,33 +52,31 @@ const state = reactive({
 })
 
 const columns = computed(() => [
-    { title: 'ID', dataIndex: 'id', key: 'id', sorter: true, width: 80, customFilterDropdown: true },
-    { title: t('avatar'), key: 'avatar', width: 70 },
-    { title: 'Student', key: 'student_code', width: 120, customFilterDropdown: true },
+    { title: 'ID', dataIndex: 'id', key: 'id', sorter: true,  customFilterDropdown: true },
+    { title: t('avatar'), key: 'avatar' },
+    { title: 'Student', key: 'student_code',  customFilterDropdown: true },
     { title: t('name'), key: 'name', sorter: true, customFilterDropdown: true },
-    { title: t('gender'), key: 'gender', width: 80 },
+    { title: t('gender'), key: 'gender',  },
     { title: 'Major', key: 'major', customFilterDropdown: true },
     { title: 'Degree', key: 'degree_level', customFilterDropdown: true },
-    { title: 'Year', key: 'year_level', customFilterDropdown: true, width: 100 },
-    { title: 'Ref', key: 'transaction_ref', width: 140, customFilterDropdown: true },
-    { title: 'Method', key: 'payment_method_id', width: 140, customFilterDropdown: true },
-    { title: 'Receipt', key: 'receipt_image', width: 80 },
-    { title: 'Fee', key: 'amount_due', width: 100 },
-    { title: 'Paid', key: 'amount_paid', width: 120 },
-    { title: 'Balance', key: 'balance', width: 120, sorter: true },
+    { title: 'Year', key: 'year_level', customFilterDropdown: true, },
+    { title: 'Ref', key: 'transaction_ref',  customFilterDropdown: true },
+    { title: 'Method', key: 'payment_method_id',  customFilterDropdown: true },
+    { title: 'Receipt', key: 'receipt_image'},
+    { title: 'Fee', key: 'amount_due' },
+    { title: 'Paid', key: 'amount_paid', },
+    { title: 'Balance', key: 'balance', sorter: true },
     { 
         title: 'Status', 
         key: 'payment_status', 
-        width: 130,
         customFilterDropdown: true,
     },
     { 
         title: 'Verify', 
         key: 'verify_status', 
-        width: 130,
         customFilterDropdown: true,
     },
-    { title: 'Action', key: 'action', fixed: 'right', width: 180, align: 'center' }
+    { title: 'Action', key: 'action', fixed: 'right', align: 'center' }
 ])
 
 const createPaymentVisible = ref(false)
@@ -277,15 +271,11 @@ const uploadGlobalReceipt = async (file, record) => {
 
 <template>
     <AuthenticatedLayout header-title="Student Payments Management">
-        <a-page-header class="responsive-header" style="padding: 0 0 16px 0;">
-            <template #title>គ្រប់គ្រងការបង់ប្រាកសិស្ស</template>
-            <template #subTitle>Student Payments</template>
+        <PageHeader title="គ្រប់គ្រងការបង់ប្រាកសិស្ស" sub-title="Student Payments">
             <template #extra>
                 <a-space wrap>
-                    <a-button type="primary" @click="createPaymentVisible = true">
-                        <template #icon><DollarOutlined /></template>
-                        បង់កើតការបង់ប្រាកថ្មី
-                    </a-button>
+               
+                    <BtnCreate @click="createPaymentVisible = true" v-if="hasPermission('edit_studentpayments')" />
 
                     <PdfExporter :pdfUrl="exportPdfUrl">
                         <template #button-label><span>PDF</span></template>
@@ -332,7 +322,7 @@ const uploadGlobalReceipt = async (file, record) => {
                     </a-popover>
                 </a-space>
             </template>
-        </a-page-header>
+        </PageHeader>
 
         <a-table
             :scroll="{ x: 'max-content' }"
@@ -516,7 +506,24 @@ const uploadGlobalReceipt = async (file, record) => {
                 </template>
 
                 <template v-if="column.key === 'major'">
-                    <span class="text-xs">{{ record.enrollment?.curriculum?.major_degree_level?.major?.name || '-' }}</span>
+                    <a-flex vertical gap="2" class="text-[11px] leading-tight">
+                        <div class="flex gap-1">
+                            <span class="text-gray-400 shrink-0">ជំនាញ:</span>
+                            <span class="font-bold text-gray-700">{{ record.enrollment?.curriculum?.major_degree_level?.major?.name || '-' }}</span>
+                        </div>
+                        <div class="flex gap-1">
+                            <span class="text-gray-400 shrink-0">ឆ្នាំ:</span>
+                            <span class="text-blue-600 font-medium">{{ record.enrollment?.curriculum?.year_level || '-' }}</span>
+                        </div>
+                        <div class="flex gap-1">
+                            <span class="text-gray-400 shrink-0">ជំនាន់:</span>
+                            <span class="text-purple-600 font-medium">{{ record.enrollment?.curriculum?.generation?.name || '-' }}</span>
+                        </div>
+                        <div class="flex gap-1">
+                            <span class="text-gray-400 shrink-0">វេនសិក្សា:</span>
+                            <span class="text-orange-600 font-medium">{{ record.enrollment?.curriculum?.study_shift?.name || '-' }}</span>
+                        </div>
+                    </a-flex>
                 </template>
 
                 <template v-if="column.key === 'degree_level'">
@@ -528,11 +535,15 @@ const uploadGlobalReceipt = async (file, record) => {
                 </template>
 
                 <template v-if="column.key === 'transaction_ref'">
-                    <a-input v-model:value="record.transaction_ref" size="small" class="text-xs" @pressEnter="saveGlobalPayment(record)" @blur="saveGlobalPayment(record)" />
+                    <a-input v-model:value="record.transaction_ref" 
+                    :disabled="!hasPermission('edit_studentpayments')"
+                    size="small" class="text-xs" @pressEnter="saveGlobalPayment(record)" @blur="saveGlobalPayment(record)" />
                 </template>
 
                 <template v-if="column.key === 'payment_method_id'">
-                    <a-select v-model:value="record.payment_method_id" size="small" style="width: 100%" @change="saveGlobalPayment(record)">
+                    <a-select v-model:value="record.payment_method_id" 
+                    :disabled="!hasPermission('edit_studentpayments')"
+                    size="small" style="width: 100%" @change="saveGlobalPayment(record)">
                         <a-select-option v-for="pm in options?.paymentMethods || []" :key="pm.id" :value="pm.id">
                             <div class="flex items-center gap-1">
                                 <a-avatar v-if="pm.icon" :src="pm.icon" :size="14" />
@@ -546,7 +557,7 @@ const uploadGlobalReceipt = async (file, record) => {
                     <div class="flex items-center gap-2">
                         <a-image v-if="record.receipt_image" :src="`/storage/${record.receipt_image}`" :preview="{ src: `/storage/${record.receipt_image}` }" 
                             style="width: 32px; height: 32px; object-fit: cover; border-radius: 4px;" />
-                        <a-upload :before-upload="(file) => uploadGlobalReceipt(file, record)" :show-upload-list="false">
+                        <a-upload v-if="hasPermission('edit_studentpayments')" :before-upload="(file) => uploadGlobalReceipt(file, record)" :show-upload-list="false">
                             <a-button size="small" type="text"><UploadOutlined /></a-button>
                         </a-upload>
                     </div>
@@ -569,7 +580,9 @@ const uploadGlobalReceipt = async (file, record) => {
                 </template>
 
                 <template v-if="column.key === 'payment_status'">
-                    <a-select v-model:value="record.payment_status" size="small" style="width: 100%" @change="saveGlobalPayment(record)">
+                    <a-select v-model:value="record.payment_status" 
+                    :disabled="!hasPermission('edit_studentpayments')"
+                    size="small" style="width: 100%" @change="saveGlobalPayment(record)">
                         <a-select-option value="paid"><span class="text-[10px]">✅ បានបង់</span></a-select-option>
                         <a-select-option value="partial"><span class="text-[10px]">🟠 បង់ខ្លះ</span></a-select-option>
                         <a-select-option value="pending"><span class="text-[10px]">⏳ ជំពាក់</span></a-select-option>
@@ -577,7 +590,9 @@ const uploadGlobalReceipt = async (file, record) => {
                 </template>
 
                 <template v-if="column.key === 'verify_status'">
-                    <a-select v-model:value="record.verify_status" size="small" style="width: 100%" @change="updateVerifyStatus(record.id, record.verify_status)">
+                    <a-select v-model:value="record.verify_status" 
+                    :disabled="!hasPermission('edit_studentpayments')"
+                    size="small" style="width: 100%" @change="updateVerifyStatus(record.id, record.verify_status)">
                         <a-select-option value="pending"><a-tag size="small" color="blue" class="text-[10px]">មិនទាន់ផ្ទៀង</a-tag></a-select-option>
                         <a-select-option value="verified"><a-tag size="small" color="green" class="text-[10px]">ផ្ទៀងហើយ</a-tag></a-select-option>
                         <a-select-option value="rejected"><a-tag size="small" color="red" class="text-[10px]">បដិសេធ</a-tag></a-select-option>
@@ -586,7 +601,7 @@ const uploadGlobalReceipt = async (file, record) => {
 
                 <template v-if="column.key === 'action'">
                     <a-space size="small">
-                        <a-tooltip title="Pay">
+                        <a-tooltip title="Pay" v-if="hasPermission('edit_studentpayments')">
                             <a-button v-if="record.balance > 0" size="small" type="primary" @click="handleOpenPay(record)">
                                 <DollarOutlined />
                             </a-button>
@@ -620,7 +635,7 @@ const uploadGlobalReceipt = async (file, record) => {
         <PaymentModal 
             v-model:open="payVisible" 
             :register-id="selectedRegToPay" 
-            type="register"
+            type="registration"
             @success="updateTable"
         />
 
@@ -696,20 +711,4 @@ const uploadGlobalReceipt = async (file, record) => {
 </template>
 
 <style scoped>
-.responsive-header :deep(.ant-page-header-heading) {
-    flex-wrap: wrap;
-}
-@media (max-width: 576px) {
-  .responsive-header :deep(.ant-page-header-heading) {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .responsive-header :deep(.ant-page-header-heading-extra) {
-    margin-top: 16px;
-    width: 100%;
-  }
-  .responsive-header :deep(.ant-page-header-heading-extra .ant-space) {
-    width: 100%;
-  }
-}
 </style>

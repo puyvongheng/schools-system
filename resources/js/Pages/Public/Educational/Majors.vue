@@ -1,11 +1,7 @@
 <template>
     <Head title="ជំនាញសិក្សា | Our Majors" />
     <Master>
-        <div class="majors-root" :style="{ background: token.colorBgLayout }">
 
-            <!-- ░░ Ambient ░░ -->
-            <div class="bg-orb orb-a" :class="{ dark: isDarkMode }"></div>
-            <div class="bg-orb orb-b" :class="{ dark: isDarkMode }"></div>
             <div class="bg-grid" :class="{ dark: isDarkMode }"></div>
 
             <!-- ════════════════════════════
@@ -218,7 +214,6 @@
 
             </div>
 
-        </div>
         <Footer />
     </Master>
 </template>

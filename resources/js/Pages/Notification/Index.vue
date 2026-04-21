@@ -2,21 +2,23 @@
   <AuthenticatedLayout :title="t('notifications')">
 
       <!-- HEADER -->
-      <a-page-header
-        :title="t('notification_center')"
-        :sub-title="t('stay_updated_desc')"
-        style="padding: 0 0 24px 0;"
-      >
-        <template #tags>
-          <a-tag color="blue">{{ t('total') }}: {{ items.total }}</a-tag>
-          <a-tag color="orange" v-if="unreadCount > 0">{{ t('unread_label') }}: {{ unreadCount }}</a-tag>
+      <PageHeader>
+        <template #title>
+          <a-space>
+            <a-badge :count="unreadCount" :overflow-count="99">
+              <a-avatar>
+                <template #icon><BellOutlined /></template>
+              </a-avatar>
+            </a-badge>
+            <span>{{ t('notification_center') }}</span>
+          </a-space>
         </template>
-        <template #avatar>
-          <a-badge :count="unreadCount" :overflow-count="99">
-            <a-avatar>
-              <template #icon><BellOutlined /></template>
-            </a-avatar>
-          </a-badge>
+        <template #subTitle>
+          <a-space wrap>
+            <span>{{ t('stay_updated_desc') }}</span>
+            <a-tag color="blue">{{ t('total') }}: {{ items.total }}</a-tag>
+            <a-tag color="orange" v-if="unreadCount > 0">{{ t('unread_label') }}: {{ unreadCount }}</a-tag>
+          </a-space>
         </template>
         <template #extra>
           <a-button
@@ -29,7 +31,7 @@
             {{ t('mark_all_read') }}
           </a-button>
         </template>
-      </a-page-header>
+      </PageHeader>
 
       <!-- FILTERS -->
       <a-card :bordered="false" style="margin-bottom: 16px;">
@@ -279,6 +281,7 @@
 
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import PageHeader from '@/Pages/components/PageHeader.vue'
 import { router } from "@inertiajs/vue3";
 import { reactive, ref, computed } from "vue";
 import axios from "axios";

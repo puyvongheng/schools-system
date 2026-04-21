@@ -1,13 +1,14 @@
 <?php
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Educational\Student\{StudentRegistrationController,StudentController,StudentEnrollmentController,StudentEducationController,StudentDocumentController,StudentExplorerController};
+use App\Http\Controllers\Educational\Student\{StudentRegistrationController, StudentController, StudentEnrollmentController, StudentEducationController, StudentDocumentController, StudentExplorerController};
 Route::get('/students/register/{id}', [StudentRegistrationController::class, 'show']);
 Route::post('/educational/student-registration', [StudentRegistrationController::class, 'createFinancialRegistration']);
 Route::post('/educational/student-payment', [StudentRegistrationController::class, 'createFinancialPayment']);
 Route::get('/educational/tuition-fees/lookup', [StudentRegistrationController::class, 'lookupTuitionFee']);
 Route::get('/educational/registrations', [StudentRegistrationController::class, 'viewRegistrations'])->name('educational.registrations.index');
 Route::get('/educational/api/registrations', [StudentRegistrationController::class, 'getRegistrationsJson']);
+Route::get('/educational/api/registration-dependencies', [StudentRegistrationController::class, 'getRegistrationDependencies']);
 Route::put('/educational/api/registrations/{id}', [StudentRegistrationController::class, 'updateRegistration']);
 Route::delete('/educational/api/registrations/{id}', [StudentRegistrationController::class, 'deleteRegistration']);
 Route::post('/educational/api/payments/{id}', [StudentRegistrationController::class, 'updatePayment']);
@@ -23,7 +24,7 @@ Route::middleware(['auth'])->group(function () {
 
 Route::get('/img/avatar/{filename}', [StudentController::class, 'avatar'])->name('image.avatar');
 Route::get('/students/tree', [StudentController::class, 'getTreeData'])->middleware('permission:view_student');
-Route::get('/students/{id}/profile-pdf',  [StudentController::class, 'studentProfilePdf'])->middleware('permission:view_student');
+Route::get('/students/{id}/profile-pdf', [StudentController::class, 'studentProfilePdf'])->middleware('permission:view_student');
 Route::get('/students/export/pdf', [StudentController::class, 'pdf'])->middleware('permission:view_student');
 Route::get('/students/export/xls', [StudentController::class, 'xls'])->middleware('permission:view_student');
 Route::get('/students/export/cards_pdf', [StudentController::class, 'cards_pdf'])->middleware('permission:view_student');

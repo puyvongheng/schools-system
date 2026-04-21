@@ -18,6 +18,7 @@ class StudentPayment extends Model
     protected $fillable = [
         'student_id',
         'student_enrollment_id',
+        'student_registration_id',
 
         'amount_due',
         'amount_paid',
@@ -26,15 +27,16 @@ class StudentPayment extends Model
         'payment_method',
         'transaction_ref',
         'date_due',
+
         'payment_date',
         'payment_method_id',
+
         'created_by',
         'receipt_image',
         'verify_status',
         'verified_by',
         'verified_at',
         'remarks',
-        'student_registration_id',
     ];
 
     protected $casts = [
@@ -57,6 +59,16 @@ class StudentPayment extends Model
         'verified_at' => 'datetime',
         'remarks' => 'string',
     ];
+
+    protected static function booted()
+    {
+        static::creating(function ($payment) {
+            if (!$payment->verify_status) {
+                $method = strtolower($payment->payment_method ?? '');
+                $payment->verify_status = (strpos($method, 'wallet') !== false) ? 'verified' : 'pending';
+            }
+        });
+    }
 
     public function student()
     {

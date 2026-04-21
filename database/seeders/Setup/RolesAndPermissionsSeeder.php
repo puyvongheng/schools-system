@@ -24,28 +24,43 @@ class RolesAndPermissionsSeeder extends Seeder
             ],
             // School-related permissions
             'school' => [
-
+                'activitylog' => ['view'],
                 'student' => ['view', 'create', 'edit', 'delete'],
                 'teacher' => ['view', 'create', 'edit', 'delete'],
 
                 'announcments' => ['view', 'create', 'edit', 'delete'],
-                'academic_years'  => ['view', 'create', 'edit', 'delete'],
+                'academic_years' => ['view', 'create', 'edit', 'delete'],
+                'semesters' => ['view', 'create', 'edit', 'delete'],
+
+                'rooms' => ['view', 'create', 'edit', 'delete'],
+
+                'tuitionfees' => ['view', 'create', 'edit', 'delete'],
+                'cms' => ['view', 'create', 'edit', 'delete'],
 
 
-                'studentstatus'=> ['view', 'create', 'edit', 'delete'],
-                'timetables'=> ['view', 'create', 'edit', 'delete'],    
+                'scores' => ['view', 'create', 'edit', 'delete'],
+                'scoressettings' => ['view', 'create', 'edit', 'delete'],
+
+                'structure' => ['view', 'create', 'edit', 'delete'],
+
+
+                'scholarships' => ['view', 'create', 'edit', 'delete'],
+
+
+                'studentstatus' => ['view', 'create', 'edit', 'delete'],
+                'timetables' => ['view', 'create', 'edit', 'delete'],
 
 
                 'studentpaymentsverifystatus' => ['view', 'create', 'edit', 'delete'],
 
 
-                'studentpayments'=> ['edit'],
-                
-                
+                'studentpayments' => ['edit'],
+
+
             ],
             // Ecommerce-related permissions
             'shop' => [
-                'shop'=> [ 'manage'],
+                'shop' => ['manage'],
                 'permissions' => ['view', 'create', 'edit', 'delete'],
                 'roles' => ['view', 'create', 'edit', 'delete'],
                 'post' => ['view', 'create', 'edit', 'delete'],

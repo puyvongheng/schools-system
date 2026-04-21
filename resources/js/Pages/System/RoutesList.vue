@@ -6,7 +6,10 @@ import {
     TagOutlined,
     ApiOutlined
 } from '@ant-design/icons-vue';
+import { ArrowLeftOutlined } from '@ant-design/icons-vue';
+import { Link } from '@inertiajs/vue3'
 import { ref, computed } from 'vue';
+import PageHeader from '@/Pages/components/PageHeader.vue';
 
 const props = defineProps({
     routes: Array
@@ -39,22 +42,26 @@ const getMethodColor = (method) => {
 
 <template>
     <a-config-provider>
-        <Head title="Application Routes Explorer" />
-
-        <a-page-header
+        <PageHeader
             title="Routes Explorer"
             sub-title="Overview of all registered application endpoints."
-            :ghost="false"
-            @back="() => $inertia.visit(route('system.control'))"
         >
             <template #extra>
-                <a-input-search
-                    v-model:value="searchText"
-                    placeholder="Search URI or Name..."
-                    style="width: 300px"
-                />
+                <a-space>
+                    <Link :href="route('system.control')">
+                        <a-button type="default">
+                            <template #icon><ArrowLeftOutlined /></template>
+                            Back
+                        </a-button>
+                    </Link>
+                    <a-input-search
+                        v-model:value="searchText"
+                        placeholder="Search URI or Name..."
+                        style="width: 300px"
+                    />
+                </a-space>
             </template>
-        </a-page-header>
+        </PageHeader>
 
         <div style="padding: 24px">
             <a-card :bordered="false">

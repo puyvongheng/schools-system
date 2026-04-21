@@ -1,5 +1,6 @@
 <script setup>
-import { Head, router } from '@inertiajs/vue3';
+import { router } from '@inertiajs/vue3';
+import PageHeader from '@/Pages/components/PageHeader.vue';
 import { 
     DashboardOutlined, 
     FileTextOutlined, 
@@ -76,27 +77,27 @@ const executeCommand = (cmd) => {
 // --- Charts Logic ---
 const activityOptions = computed(() => ({
     chart: { id: 'activity-chart', toolbar: { show: false } },
-    xaxis: { categories: props.charts.activity.map(i => i.date) },
+    xaxis: { categories: Array.isArray(props.charts?.activity) ? props.charts.activity.map(i => i.date) : [] },
     stroke: { curve: 'smooth', width: 3 },
     colors: ['#1890ff'],
     fill: { type: 'gradient', gradient: { opacityFrom: 0.6, opacityTo: 0.1 } }
 }));
-const activitySeries = computed(() => [{ name: 'Growth', data: props.charts.activity.map(i => i.users) }]);
+const activitySeries = computed(() => [{ name: 'Growth', data: Array.isArray(props.charts?.activity) ? props.charts.activity.map(i => i.users) : [] }]);
 
 const errorOptions = computed(() => ({
-    labels: props.charts.errors.map(i => i.type),
+    labels: Array.isArray(props.charts?.errors) ? props.charts.errors.map(i => i.type) : [],
     colors: ['#ff4d4f', '#faad14', '#1890ff', '#8c8c8c'],
     legend: { position: 'bottom' }
 }));
-const errorSeries = computed(() => props.charts.errors.map(i => i.value));
+const errorSeries = computed(() => Array.isArray(props.charts?.errors) ? props.charts.errors.map(i => i.value) : []);
 
 const dbOptions = computed(() => ({
     chart: { toolbar: { show: false } },
-    xaxis: { categories: props.charts.db_stats.map(i => i.table) },
+    xaxis: { categories: Array.isArray(props.charts?.db_stats) ? props.charts.db_stats.map(i => i.table) : [] },
     colors: ['#52c41a'],
     plotOptions: { bar: { borderRadius: 4, horizontal: true } }
 }));
-const dbSeries = computed(() => [{ name: 'Rows', data: props.charts.db_stats.map(i => i.count) }]);
+const dbSeries = computed(() => [{ name: 'Rows', data: Array.isArray(props.charts?.db_stats) ? props.charts.db_stats.map(i => i.count) : [] }]);
 
 const getLevelColor = (level) => {
     switch (level) {
@@ -110,12 +111,9 @@ const getLevelColor = (level) => {
 
 <template>
     <a-config-provider>
-        <Head title="System Command Center" />
-
-        <a-page-header
+        <PageHeader
             title="System Command Center"
             sub-title="Intelligent infrastructure & activity monitoring"
-            :ghost="false"
         >
             <template #extra>
                 <a-space>
@@ -129,7 +127,7 @@ const getLevelColor = (level) => {
                     </a-button>
                 </a-space>
             </template>
-        </a-page-header>
+        </PageHeader>
 
         <div style="padding: 24px">
             <!-- Row 1: System Stats & Queue -->

@@ -70,8 +70,7 @@ foreach (glob(__DIR__ . '/Financial/*.php') as $routeFile) {
     require $routeFile;
 }
 
-Route::any('/telegram/webhook', [\App\Http\Controllers\Notifications\NotificationTestController::class, 'handleTelegramWebhook']);
-
+Route::any('/telegram/webhook', [\App\Http\Controllers\Notifications\TelegramWebhookController::class, 'handleTelegramWebhook']);
 use App\Http\Controllers\ms\MsMessageController;
 Route::prefix('ms')->name('ms.')->group(function () {
     Route::get('/chat', [MsMessageController::class, 'index'])->name('chat');
@@ -79,6 +78,8 @@ Route::prefix('ms')->name('ms.')->group(function () {
     Route::post('/send', [MsMessageController::class, 'sendMessage']);
     Route::post('/start', [MsMessageController::class, 'startConversation']);
 });
+
+
 
 Route::get('/myTranscript', [\App\Http\Controllers\Educational\Score\TranscriptController::class, 'myTranscript'])
     ->middleware(['auth'])
@@ -95,3 +96,4 @@ Route::get('/myTimetables', [\App\Http\Controllers\Educational\Student\StudentTi
 Route::get('/myTimetables_teachers', [\App\Http\Controllers\Educational\Teacher\TeacherTimetableController::class, 'myTimetables'])
     ->middleware(['auth'])
     ->name('teacher.myTimetables');
+

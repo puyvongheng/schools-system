@@ -8,10 +8,12 @@ import {
     SearchOutlined,
     SaveOutlined,
     FileTextOutlined,
-    UserOutlined
+    UserOutlined,
+    FileZipOutlined,
 } from '@ant-design/icons-vue'
 
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import PageHeader from '@/Pages/components/PageHeader.vue'
 import PdfExporter from '@/Pages/components/PdfExporter.vue'
 
 const { t } = useI18n()
@@ -310,13 +312,18 @@ const goToTeacherAttendance = () => {
     router.get(route('educational.teacher.attendance.index'), filters)
 }
 
+const downloadZip = () => {
+    const params = new URLSearchParams()
+    Object.keys(filters).forEach(k => { if (filters[k]) params.append(k, filters[k]) })
+    window.open(`/educational/attendance/export/zip?${params.toString()}`, '_blank')
+}
+
 </script>
 
 <template>
     <AuthenticatedLayout :header-title="t('attendance_management')">
-        <a-page-header
+        <PageHeader
             :title="t('attendance_management')"
-            style="padding: 0 0 16px 0"
         >
             <template #subTitle v-if="sessionProgress">
                 <a-space>
@@ -335,7 +342,6 @@ const goToTeacherAttendance = () => {
                 </a-space>
             </template>
             <template #extra>
-
                 <a-space wrap>
                     <a-date-picker
                         v-model:value="filters.month"
@@ -353,9 +359,19 @@ const goToTeacherAttendance = () => {
                         <PdfExporter :pdfUrl="exportUrl('pdf')">
                             <template #button-label><span>PDF</span></template>
                         </PdfExporter>
-                        <PdfExporter :pdfUrl="exportUrl('excle')">
-                            <template #button-label><span>Excel</span></template>
+                        <PdfExporter :pdfUrl="exportUrl('csv')">
+                            <template #button-label><span>CSV</span></template>
                         </PdfExporter>
+
+                        <a-button 
+                            v-if="filters.academic_year_id && filters.major_degree_level_id"
+                            type="primary" 
+                            class="bg-green-600"
+                            @click="downloadZip"
+                        >
+                            <template #icon><FileZipOutlined /></template>
+                            Download ZIP
+                        </a-button>
                     </div>
 
                     <span v-if="isSaving" class="text-blue-500 text-xs animate-pulse">
@@ -363,10 +379,9 @@ const goToTeacherAttendance = () => {
                     </span>
                 </a-space>
             </template>
-        </a-page-header>
+        </PageHeader>
 
         <!-- ── Filter Bar ── -->
-        <a-card class="filter-card">
             <a-form layout="vertical" :colon="false" class="filter-form">
                 <a-row :gutter="[12, 8]" align="bottom">
                     <!-- Academic Year -->
@@ -492,7 +507,6 @@ const goToTeacherAttendance = () => {
                     </a-col>
                 </a-row>
             </a-form>
-        </a-card>
 
             <div v-if="!allFiltersSelected" class="p-20 text-center">
                 <a-empty :description="t('msg_select_all_criteria_to_view_attendance')" />

@@ -119,18 +119,59 @@
     </a-form-item>
   </a-col>
 
-  <!-- Final Fee -->
-  <a-col :xs="24" :sm="24" :md="24" :lg="8">
-    <a-form-item label="Final Fee ($) (ត្រូវបង់សរុប)">
+  <!-- Admin Fee -->
+  <a-col :xs="24" :sm="24" :md="12" :lg="6" v-if="modelValue.admin_fee > 0">
+    <a-form-item label="Admin Fee ($) (ថ្លៃរដ្ឋបាល)">
       <a-input-number
-        v-model:value="modelValue.final_fee"
+        v-model:value="modelValue.admin_fee"
         disabled
         style="width: 100%"
       />
     </a-form-item>
   </a-col>
 
+  <!-- Final Fee -->
+  <a-col :xs="24" :sm="24" :md="24" :lg="10">
+    <a-form-item label="Final Fee ($) (ត្រូវបង់សរុប)">
+      <a-input-number
+        v-model:value="modelValue.final_fee"
+        disabled
+        style="width: 100%"
+        size="large"
+        class="final-fee-input"
+      />
+    </a-form-item>
+  </a-col>
+
 </a-row>
+
+
+<!-- Calculation Summary Card -->
+<div class="calculation-card mt-4 mb-4">
+    <div class="card-header">
+        <CalculatorOutlined />
+        <span>គណនា តម្លៃ (Fee Calculation)</span>
+    </div>
+    <div class="card-body">
+        <div class="summary-row">
+            <span class="label">តម្លៃសិក្សាមូលដ្ឋាន (Base Fee):</span>
+            <span class="value">${{ modelValue.base_fee?.toLocaleString() }}</span>
+        </div>
+        <div class="summary-row text-green-600" v-if="modelValue.scholarship_percentage > 0 || modelValue.discount_amount > 0">
+            <span class="label">បញ្ចុះតម្លៃអាហារូបករណ៍ (Discount):</span>
+            <span class="value">- ${{ ((modelValue.base_fee * (modelValue.scholarship_percentage / 100)) + (modelValue.discount_amount || 0)).toLocaleString() }}</span>
+        </div>
+        <div class="summary-row text-orange-600" v-if="modelValue.admin_fee > 0">
+            <span class="label">ថ្លៃរដ្ឋបាល (Admin Fee):</span>
+            <span class="value">+ ${{ modelValue.admin_fee?.toLocaleString() }}</span>
+        </div>
+        <a-divider style="margin: 8px 0; border-color: rgba(0,0,0,0.06)" />
+        <div class="summary-row total">
+            <span class="label">ត្រូវបង់សរុប (Total to Pay):</span>
+            <span class="value">${{ modelValue.final_fee?.toLocaleString() }}</span>
+        </div>
+    </div>
+</div>
 
 
             <a-divider style="margin: 12px 0" />
@@ -225,7 +266,7 @@
 
 <script setup>
 import { ref } from 'vue'
-import { SaveOutlined, DollarOutlined, PlusOutlined, GiftOutlined } from '@ant-design/icons-vue'
+import { SaveOutlined, DollarOutlined, PlusOutlined, GiftOutlined, CalculatorOutlined } from '@ant-design/icons-vue'
 
 const props = defineProps({
     modelValue: { type: Object, required: true },
@@ -286,5 +327,45 @@ const onPayNowChange = (val) => {
 .fade-enter-from, .fade-leave-to {
     opacity: 0;
     transform: translateY(-10px);
+}
+
+.calculation-card {
+    border: 1px solid #bae7ff;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(24, 144, 255, 0.08);
+}
+
+.calculation-card .card-header {
+    background: #e6f7ff;
+    padding: 10px 16px;
+    font-weight: bold;
+    color: #0050b3;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid #bae7ff;
+}
+
+.calculation-card .card-body {
+    padding: 16px;
+}
+
+.summary-row {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    font-size: 14px;
+}
+
+.summary-row.total {
+    font-weight: 800;
+    font-size: 18px;
+    margin-top: 4px;
+}
+
+.final-fee-input :deep(input) {
+    color: #1d4ed8 !important;
+    font-weight: bold !important;
 }
 </style>

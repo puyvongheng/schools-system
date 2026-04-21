@@ -26,21 +26,41 @@
     // Get Ant Design Vue theme token
     const { useToken } = theme;
     const { token } = useToken();
-    const goHome = () => router.visit('/')
+    const yieldTask = () => {
+        return new Promise(resolve => {
+            // @ts-ignore
+            if (window.scheduler?.yield) {
+                window.scheduler.yield().then(resolve)
+            } else {
+                setTimeout(resolve, 0)
+            }
+        })
+    }
+
+    const goHome = async () => {
+        await yieldTask()
+        router.visit('/')
+    }
 
 
     import { ref, onMounted, onUnmounted } from 'vue'
     const logoContainer = ref(null)
     const fontSize = ref(16) // default font size
 
+    let resizeTimer = null
     const resizeObserver = new ResizeObserver(entries => {
-        for (let entry of entries) {
-            const width = entry.contentRect.width
-            // Adjust font size based on width
-            if (width < 150) fontSize.value = 0
-            else if (width < 200) fontSize.value = 14
-            else fontSize.value = 16
-        }
+        if (resizeTimer) return;
+        
+        resizeTimer = setTimeout(() => {
+            for (let entry of entries) {
+                const width = entry.contentRect.width
+                // Adjust font size based on width
+                if (width < 150) fontSize.value = 0
+                else if (width < 200) fontSize.value = 14
+                else fontSize.value = 16
+            }
+            resizeTimer = null;
+        }, 50); // Small debounce to avoid thrashing during rapid resize animations
     })
 
     onMounted(() => {

@@ -78,6 +78,7 @@ const form = reactive({
     photo: null, first_name: '', last_name: '',
     latin_first_name: '', latin_last_name: '',
     job: '', dob: '', gender: 'male',
+    year_level: 1,
     major_degree_level_id: null, shift_id: null, major_pricing_id: null,
     father_first_name: '', father_last_name: '', father_job: '', father_phone: '',
     mother_first_name: '', mother_last_name: '', mother_job: '', mother_phone: '',

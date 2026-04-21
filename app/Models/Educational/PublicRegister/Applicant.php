@@ -30,6 +30,7 @@ class Applicant extends Model
         'major_degree_level_id',
         'phone',
         'shift_id',
+        'year_level',
         'photo',
         'status',
     ];

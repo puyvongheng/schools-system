@@ -546,6 +546,294 @@ class MajorTotalScoreController extends Controller
         ]);
     }
 
+    public function byClassPdf(Request $request)
+    {
+        $classes = $this->getClassData($request);
+        
+        // Group by Major Name for categorized pages
+        $groupedClasses = $classes->groupBy('major_name');
+
+        $ay = AcademicYear::find($request->academic_year_id);
+        $sem = Semester::find($request->semester_id);
+        $mdl = \App\Models\Educational\Structure\MajorDegreeLevel::with(['major', 'degreeLevel'])->find($request->major_degree_level_id);
+
+        $filters = [
+            'academic_year' => $ay?->name ?? 'All',
+            'semester' => $sem?->name ?? 'All',
+            'major' => $mdl ? (($mdl->major->name ?? '') . ' (' . ($mdl->degreeLevel->name ?? '') . ')') : 'All',
+        ];
+
+        $html = view('Educational.Score.MajorTotal.by_class_pdf', [
+            'groupedClasses' => $groupedClasses,
+            'filters' => $filters,
+            'title' => 'Detailed Class Performance Report',
+            'date' => now()->format('d/m/Y')
+        ])->render();
+
+        $mpdf = new \Mpdf\Mpdf([
+            'mode' => 'utf-8',
+            'format' => 'A4-L', // Switching to Landscape for subject scores
+            'margin_top' => 15,
+            'margin_bottom' => 15,
+            'autoScriptToLang' => true,
+            'autoLangToFont' => true,
+            'fontDir' => [public_path('fonts')],
+            'fontdata' => [
+                'battambang' => ['R' => 'KhmerOSbattambang.ttf', 'useOTL' => 0xFF],
+                'muol' => ['R' => 'KHMMOOL.TTF', 'useOTL' => 0xFF],
+            ],
+            'default_font' => 'battambang'
+        ]);
+
+        $mpdf->WriteHTML($html);
+        return $mpdf->Output('class_summary_' . now()->format('YmdHis') . '.pdf', 'I');
+    }
+
+    private function getClassData(Request $request) {
+        $curriculums = \App\Models\Educational\Curriculum\Curriculum::with([
+            'academicYear', 'semester', 'generation', 'majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel', 'studyShift', 'subjects'
+        ])
+        ->when($request->academic_year_id, fn($q, $v) => $q->where('academic_year_id', $v))
+        ->when($request->semester_id, fn($q, $v) => $q->where('semester_id', $v))
+        ->when($request->major_degree_level_id, fn($q, $v) => $q->where('major_degree_level_id', $v))
+        ->get();
+
+        $gradeSettings = ScoreGradeSetting::orderByDesc('min_score')->get();
+
+        return $curriculums->map(function($cur) use ($gradeSettings) {
+            $enrollments = DB::table('student_enrollments')->where('curriculum_id', $cur->id)->pluck('id');
+            $studentCount = $enrollments->count();
+            if ($studentCount === 0) return null;
+
+            $subjectsCount = $cur->subjects->count();
+            
+            // Get detailed student data
+            $studentDataRaw = DB::table('student_enrollments as se')
+                ->join('students as s', 's.id', '=', 'se.student_id')
+                ->join('user_information as ui', 'ui.id', '=', 's.user_information_id')
+                ->where('se.curriculum_id', $cur->id)
+                ->select(['se.id as enrollment_id', 's.code', 'ui.first_name', 'ui.last_name', 'ui.latin_first_name', 'ui.latin_last_name', 'ui.gender'])
+                ->get();
+            
+            $allScores = Score::whereIn('student_enrollment_id', $enrollments)
+                ->where('semester_id', $cur->semester_id)
+                ->get()
+                ->groupBy('student_enrollment_id');
+
+            $students = $studentDataRaw->map(function($st) use ($allScores, $cur, $subjectsCount, $gradeSettings) {
+                $stScores = $allScores->get($st->enrollment_id, collect());
+                $total = 0;
+                $subjectDetails = [];
+
+                foreach($cur->subjects as $sub) {
+                    $scoreVal = $stScores->where('subject_id', $sub->id)->sum('score');
+                    $total += $scoreVal;
+                    
+                    $grade = 'F';
+                    foreach($gradeSettings as $gs) {
+                        if ($scoreVal >= $gs->min_score && $scoreVal <= $gs->max_score) {
+                            $grade = $gs->grade;
+                            break;
+                        }
+                    }
+                    $subjectDetails["sub_{$sub->id}"] = ['score' => $scoreVal, 'grade' => $grade];
+                }
+
+                $avg = $subjectsCount > 0 ? round($total / $subjectsCount, 2) : 0;
+                $finalGrade = 'F';
+                foreach($gradeSettings as $gs) {
+                    if ($avg >= $gs->min_score && $avg <= $gs->max_score) {
+                        $finalGrade = $gs->grade;
+                        break;
+                    }
+                }
+
+                return (object)[
+                    'code' => $st->code,
+                    'name' => "{$st->last_name} {$st->first_name}",
+                    'avg' => $avg,
+                    'grade' => $finalGrade,
+                    'scores' => $subjectDetails
+                ];
+            });
+
+            return (object)[
+                'major_name' => $cur->majorDegreeLevel->major->name ?? 'Unknown',
+                'major_full' => ($cur->majorDegreeLevel->major->name ?? '') . ' (' . ($cur->majorDegreeLevel->degreeLevel->name ?? '') . ')',
+                'semester' => $cur->semester->name ?? '-',
+                'generation' => $cur->generation->name ?? '-',
+                'year_level' => $cur->year_level,
+                'shift' => $cur->studyShift->name ?? '-',
+                'student_count' => $studentCount,
+                'avg_score' => $students->avg('avg'),
+                'subjects' => $cur->subjects,
+                'students' => $students
+            ];
+        })->filter()->values();
+    }
+
+    public function byClassIndex(Request $request)
+    {
+        $filters = $request->all();
+        $academicYears = AcademicYear::orderBy('name', 'desc')->get(['id', 'name']);
+        
+        $dropdowns = [
+            'academicYears' => $academicYears,
+            'semesters' => $request->academic_year_id ? Semester::where('academic_year_id', $request->academic_year_id)->get(['id', 'name']) : collect(),
+            'majors' => \App\Models\Educational\Structure\MajorDegreeLevel::with(['major:id,name', 'degreeLevel:id,name'])
+                ->get()
+                ->map(fn($mdl) => [
+                    'id' => $mdl->id,
+                    'name' => ($mdl->major->name ?? '') . ' (' . ($mdl->degreeLevel->name ?? '') . ')',
+                ]),
+        ];
+
+        // 1. Get all curriculums (classes) for the selected academic year/semester
+        $curriculums = \App\Models\Educational\Curriculum\Curriculum::with([
+            'academicYear', 'semester', 'generation', 'majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel', 'studyShift', 'subjects'
+        ])
+        ->when($request->academic_year_id, fn($q, $v) => $q->where('academic_year_id', $v))
+        ->when($request->semester_id, fn($q, $v) => $q->where('semester_id', $v))
+        ->when($request->major_degree_level_id, fn($q, $v) => $q->where('major_degree_level_id', $v))
+        ->when($request->generation_id, fn($q, $v) => $q->where('generation_id', $v))
+        ->when($request->year_level, fn($q, $v) => $q->where('year_level', $v))
+        ->when($request->shift_id, fn($q, $v) => $q->where('shift_id', $v))
+        ->get();
+
+        $classes = $curriculums->map(function($cur) {
+            // Get student enrollments for THIS class
+            $enrollments = DB::table('student_enrollments')
+                ->where('curriculum_id', $cur->id)
+                ->pluck('id');
+
+            $studentCount = $enrollments->count();
+            if ($studentCount === 0) return null;
+
+            // Get scores for these enrollments in this semester
+            $subjectsCount = $cur->subjects->count();
+            
+            // Aggregated values
+            $avgScore = 0;
+            $passingCount = 0;
+            $failingCount = 0;
+
+            // Aggregate student details for the detail view
+            $studentDetails = [];
+            if ($studentCount > 0 && $subjectsCount > 0) {
+                // Get student names and scores
+                $studentDataRaw = DB::table('student_enrollments as se')
+                    ->join('students as s', 's.id', '=', 'se.student_id')
+                    ->join('user_information as ui', 'ui.id', '=', 's.user_information_id')
+                    ->where('se.curriculum_id', $cur->id)
+                    ->select([
+                        'se.id as enrollment_id',
+                        's.code',
+                        'ui.first_name',
+                        'ui.last_name',
+                        'ui.latin_first_name',
+                        'ui.latin_last_name',
+                        'ui.gender',
+                        'ui.avatar'
+                    ])
+                    ->get();
+                
+                $studentScoresDetail = Score::whereIn('student_enrollment_id', $enrollments)
+                    ->where('semester_id', $cur->semester_id)
+                    ->get()
+                    ->groupBy('student_enrollment_id');
+                
+                // Get grade settings for mapping
+                $gradeSettings = ScoreGradeSetting::where('academic_year_id', $cur->academic_year_id)->orderByDesc('min_score')->get();
+
+                foreach ($studentDataRaw as $st) {
+                    $stScores = $studentScoresDetail->get($st->enrollment_id, collect());
+                    $total = 0;
+                    $subjectScores = [];
+                    
+                    foreach ($cur->subjects as $sub) {
+                        $subTotal = $stScores->where('subject_id', $sub->id)->sum('score');
+                        $total += $subTotal;
+                        
+                        // Resolve grade for this subject
+                        $subGrade = 'F';
+                        foreach($gradeSettings as $gs) {
+                            if ($subTotal >= $gs->min_score && $subTotal <= $gs->max_score) {
+                                $subGrade = $gs->grade;
+                                break;
+                            }
+                        }
+
+                        $subjectScores["sub_{$sub->id}"] = [
+                            'score' => round($subTotal, 2),
+                            'grade' => $subGrade
+                        ];
+                    }
+
+                    $stAvg = $subjectsCount > 0 ? round($total / $subjectsCount, 2) : 0;
+                    
+                    // Final Avg Grade
+                    $finalGrade = 'F';
+                    foreach($gradeSettings as $gs) {
+                        if ($stAvg >= $gs->min_score && $stAvg <= $gs->max_score) {
+                            $finalGrade = $gs->grade;
+                            break;
+                        }
+                    }
+
+                    $studentDetails[] = [
+                        'code' => $st->code,
+                        'name' => "{$st->last_name} {$st->first_name}",
+                        'latin_name' => "{$st->latin_last_name} {$st->latin_first_name}",
+                        'gender' => $st->gender,
+                        'avatar' => $st->avatar,
+                        'avg' => $stAvg,
+                        'grade' => $finalGrade,
+                        'is_passing' => $stAvg >= 50,
+                        'scores' => $subjectScores
+                    ];
+                }
+
+                if (count($studentDetails) > 0) {
+                    $allAvgs = collect($studentDetails)->pluck('avg');
+                    $avgScore = round($allAvgs->avg(), 2);
+                    $passingCount = $allAvgs->filter(fn($a) => $a >= 50)->count();
+                    $failingCount = $studentCount - $passingCount;
+                }
+            }
+
+            return [
+                'id' => $cur->id,
+                'academic_year' => $cur->academicYear->name ?? '-',
+                'semester' => $cur->semester->name ?? '-',
+                'generation' => $cur->generation->name ?? '-',
+                'year_level' => $cur->year_level,
+                'major' => ($cur->majorDegreeLevel->major->name ?? '') . ' (' . ($cur->majorDegreeLevel->degreeLevel->name ?? '') . ')',
+                'shift' => $cur->studyShift->name ?? '-',
+                'student_count' => $studentCount,
+                'subject_count' => $subjectsCount,
+                'avg_score' => $avgScore,
+                'passing_count' => $passingCount,
+                'failing_count' => $failingCount,
+                'subjects' => $cur->subjects->map(fn($s) => ['id' => $s->id, 'name' => $s->name]),
+                'students' => $studentDetails,
+                'filters' => [
+                    'academic_year_id' => $cur->academic_year_id,
+                    'semester_id' => $cur->semester_id,
+                    'generation_id' => $cur->generation_id,
+                    'major_degree_level_id' => $cur->major_degree_level_id,
+                    'year_level' => $cur->year_level,
+                    'shift_id' => $cur->shift_id,
+                ]
+            ];
+        })->filter()->values();
+
+        return Inertia::render('Educational/Score/MajorTotal/ByClass', [
+            'classes' => $classes,
+            'dropdowns' => $dropdowns,
+            'filters' => $filters,
+        ]);
+    }
+
     public function index(Request $request)
     {
         $filters = $request->all();
@@ -1109,5 +1397,146 @@ class MajorTotalScoreController extends Controller
         $mpdf->WriteHTML($html);
 
         return $mpdf->Output('major_summary_yearly_scores.pdf', 'I');
+    }
+
+    public function downloadZip(Request $request)
+    {
+        $selectedAcademicYearId = $request->input('academic_years_id') ?? $request->input('academic_year_id');
+        $semesterId = $request->input('semester_id');
+
+        if (!$selectedAcademicYearId || !$semesterId) {
+            return back()->with('error', 'សូមជ្រើសរើសឆ្នាំសិក្សា និងឆមាសសិន!');
+        }
+
+        $groups = \App\Models\Educational\Curriculum\Curriculum::where('academic_year_id', $selectedAcademicYearId)
+            ->where('semester_id', $semesterId)
+            ->with(['generation', 'majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel', 'studyShift'])
+            ->get();
+
+        if ($groups->isEmpty()) {
+            return back()->with('error', 'មិនមានទិន្នន័យពិន្ទុសម្រាប់លក្ខខណ្ឌនេះទេ!');
+        }
+
+        $zip = new \ZipArchive();
+        $zipFileName = 'scores_' . now()->format('Ymd_His') . '.zip';
+        $zipPath = tempnam(sys_get_temp_dir(), 'zip');
+
+        if ($zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== TRUE) {
+            return back()->with('error', 'Could not create ZIP file.');
+        }
+
+        $mpdfConfig = [
+            'mode' => 'utf-8', 'format' => 'A4-L', 'margin_top' => 30, 'margin_bottom' => 20,
+            'autoScriptToLang' => true, 'autoLangToFont' => true,
+            'fontDir' => [public_path('fonts')],
+            'fontdata' => [
+                'battambang' => ['R' => 'KhmerOSbattambang.ttf', 'useOTL' => 0xFF],
+                'muol' => ['R' => 'KHMMOOL.TTF', 'useOTL' => 0xFF],
+            ],
+            'default_font' => 'battambang'
+        ];
+
+        foreach ($groups as $group) {
+            try {
+                $ay = AcademicYear::find($selectedAcademicYearId);
+                $sem = Semester::find($semesterId);
+                $majorProp = $group->majorDegreeLevel->major;
+                $shiftProp = $group->studyShift;
+                $gradeSettings = ScoreGradeSetting::orderByDesc('min_score')->get()->all();
+
+                $enrollmentIds = DB::table('student_enrollments')
+                    ->join('curriculums', 'curriculums.id', '=', 'student_enrollments.curriculum_id')
+                    ->where('curriculums.id', $group->id)
+                    ->pluck('student_enrollments.id');
+
+                if ($enrollmentIds->isEmpty()) continue;
+
+                $subjects = DB::table('curriculum_subjects as cs')
+                    ->join('subjects as sub', 'sub.id', '=', 'cs.subject_id')
+                    ->where('cs.curriculum_id', $group->id)
+                    ->select(['sub.id', 'sub.name'])
+                    ->get();
+
+                $enrollments = DB::table('student_enrollments as se')
+                    ->join('students as s', 's.id', '=', 'se.student_id')
+                    ->join('user_information as ui', 'ui.id', '=', 's.user_information_id')
+                    ->whereIn('se.id', $enrollmentIds)
+                    ->select(['se.id as enrollment_id', 's.code', 'ui.first_name', 'ui.last_name', 'ui.latin_first_name', 'ui.latin_last_name', 'ui.gender', 'ui.dob'])
+                    ->get()->unique('student_id')->values();
+
+                $scores = Score::whereIn('student_enrollment_id', $enrollmentIds)
+                    ->where('semester_id', $semesterId)
+                    ->get()
+                    ->groupBy('student_enrollment_id');
+
+                $students = $enrollments->map(function ($e) use ($scores, $subjects, $gradeSettings, $selectedAcademicYearId) {
+                    $stScores = $scores->get($e->enrollment_id, collect());
+                    $total = 0;
+                    $subjectCount = $subjects->count();
+
+                    foreach ($subjects as $sub) {
+                        $subTotal = $stScores->where('subject_id', $sub->id)->sum('score');
+                        $total += $subTotal;
+                    }
+
+                    $avg = $subjectCount > 0 ? round($total / $subjectCount, 2) : 0;
+                    $gradeInfo = $this->resolveGrade($avg, (int) $selectedAcademicYearId, $gradeSettings);
+                    return [
+                        'code' => $e->code,
+                        'name_kh' => "{$e->last_name} {$e->first_name}",
+                        'name_en' => strtoupper("{$e->latin_last_name} {$e->latin_first_name}"),
+                        'gender' => $e->gender == 'M' ? 'ប្រុស' : 'ស្រី',
+                        'dob' => $e->dob,
+                        'total' => round($total, 2),
+                        'avg' => $avg,
+                        'gpa' => $gradeInfo['gpa'],
+                        'grade' => $gradeInfo['grade'],
+                        'description' => $gradeInfo['description'],
+                        'is_passing' => $gradeInfo['is_passing'],
+                    ];
+                })->sortByDesc('total')->values();
+
+                $rank = 0; $last = null;
+                $students = $students->map(function ($row, $i) use (&$rank, &$last) {
+                    if ($row['total'] !== $last) $rank = $i + 1;
+                    $row['rank'] = $rank;
+                    $last = $row['total'];
+                    return $row;
+                });
+
+                $html = view('Educational.pdf.major-total', [
+                    'students' => $students,
+                    'subjects' => $subjects,
+                    'academicYear' => $ay,
+                    'semester' => $sem,
+                    'major' => $majorProp,
+                    'shift' => $shiftProp,
+                    'yearLevel' => $group->year_level,
+                    'teacher' => null,
+                    'date' => now()->format('d/m/Y'),
+                ])->render();
+
+                $mpdf = new \Mpdf\Mpdf($mpdfConfig);
+                $mpdf->SetFooter('ទំព័រ {PAGENO} នៃ {nbpg} || កាលបរិច្ឆេទ៖ {DATE j-m-Y}');
+                $mpdf->WriteHTML($html);
+                $pdfContent = $mpdf->Output('', 'S');
+
+                $genYearDir = ($group->generation->name ?? 'Gen ' . $group->generation_id) . " - Year " . $group->year_level;
+                $majorDir = ($group->majorDegreeLevel->major->name ?? 'Unknown') . " (" . ($group->majorDegreeLevel->degreeLevel->name ?? '') . ")";
+                $shiftFile = ($group->studyShift->name ?? 'Shift') . ".pdf";
+
+                $zip->addFromString("$genYearDir/$majorDir/$shiftFile", $pdfContent);
+                unset($mpdf, $html, $pdfContent);
+            } catch (\Exception $e) { continue; }
+        }
+
+        $zip->close();
+        while (ob_get_level()) ob_end_clean();
+
+        if (!file_exists($zipPath) || filesize($zipPath) === 0) {
+            return back()->with('error', 'Failed to generate ZIP.');
+        }
+
+        return response()->download($zipPath, $zipFileName)->deleteFileAfterSend(true);
     }
 }

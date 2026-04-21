@@ -1,78 +1,49 @@
 <style scoped>
-.activity-tag-created  { background: #f6ffed; color: #52c41a; border-color: #b7eb8f; }
-.activity-tag-updated  { background: #e6f4ff; color: #1677ff; border-color: #91caff; }
-.activity-tag-deleted  { background: #fff2f0; color: #ff4d4f; border-color: #ffccc7; }
-.activity-tag-restored { background: #fff7e6; color: #fa8c16; border-color: #ffd591; }
-.activity-tag-default  { background: #f5f5f5; color: #595959; border-color: #d9d9d9; }
 
-@media (max-width: 576px) {
-  .responsive-header :deep(.ant-page-header-heading) {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .responsive-header :deep(.ant-page-header-heading-extra) {
-    margin-top: 16px;
-    width: 100%;
-  }
-  .responsive-header :deep(.ant-page-header-heading-extra .ant-space) {
-    width: 100%;
-  }
-}
+
 </style>
 
 <template>
     <AuthenticatedLayout :header-title="t('major_degree_levels')">
         <Programs />
-        <Head :title="t('major_degree_levels')" />
 
 
 
-                                             <a-page-header
-        class="responsive-header"
-        style="padding: 0 0 24px 0;"
-      >
-        <template #title>
-             {{ t('major_degree_levels') }}
-        </template>
-        <template #subTitle>
-             {{ currentFacultyName ? t('majors_in') + ' ' + currentFacultyName : '' }}
-             {{ currentDepartmentName ? ` - ${currentDepartmentName}` : '' }}
-             {{ currentMajorName ? ` - ${currentMajorName}` : '' }}
-             {{ !currentFacultyName && !currentDepartmentName && !currentMajorName ? t('all_major_degree_levels') : '' }}
-        </template>
 
-        <template #breadcrumb>
-          <a-breadcrumb>
-            <a-breadcrumb-item>
-              <Link :href="route('faculties.index')">{{ t('faculties') }}</Link>
-            </a-breadcrumb-item>
-            <a-breadcrumb-item>
-              <Link :href="route('departments.index')">{{ t('departments') }}</Link>
-            </a-breadcrumb-item>
-            <a-breadcrumb-item>
-              <Link :href="route('majors.index')">{{ t('majors') }}</Link>
-            </a-breadcrumb-item>
-            <a-breadcrumb-item v-if="currentMajorName">
-                 {{ currentMajorName }}
-            </a-breadcrumb-item>
-            <a-breadcrumb-item>{{ t('degree_level') }}</a-breadcrumb-item>
-          </a-breadcrumb>
-        </template>
+        <PageHeader :title="t('major_degree_levels')">
+            <template #title>
+                 {{ t('major_degree_levels') }}
+            </template>
+            <template #subTitle>
+                 {{ currentFacultyName ? t('majors_in') + ' ' + currentFacultyName : '' }}
+                 {{ currentDepartmentName ? ` - ${currentDepartmentName}` : '' }}
+                 {{ currentMajorName ? ` - ${currentMajorName}` : '' }}
+                 {{ !currentFacultyName && !currentDepartmentName && !currentMajorName ? t('all_major_degree_levels') : '' }}
+            </template>
 
-        <template #extra>
-          <a-space wrap>
-            <BtnCreate @click="openModal" />
-            
-            <!-- Activity Log button -->
-            <a-tooltip :title="t('activity_log')">
-                <a-button type="default" @click="activityDrawer = true">
-                    <template #icon><HistoryOutlined /></template>
-                    {{ t('activity') }}
-                </a-button>
-            </a-tooltip>
-          </a-space>
-        </template>
-        </a-page-header>
+            <template #breadcrumb>
+              <a-breadcrumb>
+                <a-breadcrumb-item>
+                  <Link :href="route('faculties.index')">{{ t('faculties') }}</Link>
+                </a-breadcrumb-item>
+                <a-breadcrumb-item>
+                  <Link :href="route('departments.index')">{{ t('departments') }}</Link>
+                </a-breadcrumb-item>
+                <a-breadcrumb-item>
+                  <Link :href="route('majors.index')">{{ t('majors') }}</Link>
+                </a-breadcrumb-item>
+                <a-breadcrumb-item v-if="currentMajorName">
+                     {{ currentMajorName }}
+                </a-breadcrumb-item>
+                <a-breadcrumb-item>{{ t('degree_level') }}</a-breadcrumb-item>
+              </a-breadcrumb>
+            </template>
+
+            <template #extra>
+                <BtnCreate @click="openModal" />
+                <BtnActivity @click="activityDrawer = true" />
+            </template>
+        </PageHeader>
 
         <!-- External filters removed as requested -->
 
@@ -306,49 +277,7 @@
             :width="480"
             v-model:open="activityDrawer"
         >
-            <a-empty v-if="!activities || activities.length === 0" :description="t('no_activity')" />
-
-            <a-timeline v-else>
-                <a-timeline-item
-                    v-for="act in activities"
-                    :key="act.id"
-                    :color="timelineColor(act.event)"
-                >
-                    <template #dot>
-                        <component :is="eventIcon(act.event)" style="font-size: 14px;" />
-                    </template>
-
-                    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
-                        <div>
-                            <!-- Event badge -->
-                            <a-tag :class="eventTagClass(act.event)" style="border-radius:4px; margin-bottom:4px; text-transform:capitalize;">
-                                {{ act.event || 'action' }}
-                            </a-tag>
-                            <p style="margin:0; font-size:13px;">{{ act.description }}</p>
-                            <p style="margin:2px 0 0; font-size:11px; color:#8c8c8c;">
-                                {{ t('by') }} <strong>{{ act.causer_name }}</strong>
-                            </p>
-
-                            <!-- Changed properties -->
-                            <div v-if="act.properties?.attributes || act.properties?.old" style="margin-top:6px;">
-                                <a-descriptions size="small" bordered :column="1" style="font-size:11px;">
-                                    <a-descriptions-item
-                                        v-for="(val, key) in act.properties?.attributes"
-                                        :key="key"
-                                        :label="key"
-                                    >
-                                        <span style="color:#ff4d4f; text-decoration:line-through; margin-right:4px;">
-                                            {{ act.properties?.old?.[key] ?? '—' }}
-                                        </span>
-                                        <span style="color:#52c41a;">{{ val }}</span>
-                                    </a-descriptions-item>
-                                </a-descriptions>
-                            </div>
-                        </div>
-                        <span style="font-size:11px; color:#8c8c8c; white-space:nowrap; margin-left:8px;">{{ act.created_at }}</span>
-                    </div>
-                </a-timeline-item>
-            </a-timeline>
+            <ActivityTimeline :activities="activities" :empty-text="t('no_activity')" />
         </a-drawer>
     </AuthenticatedLayout>
 </template>
@@ -356,16 +285,14 @@
 <script setup>
     import Programs from '@/Pages/Educational/components/programs.vue'
     import { ref, computed } from 'vue'
-    import { router, useForm, Link, Head } from '@inertiajs/vue3'
+    import { router, useForm, Link } from '@inertiajs/vue3'
+    import PageHeader from '@/Pages/components/PageHeader.vue'
     import { message } from 'ant-design-vue'
     import { useI18n } from 'vue-i18n'
     import {
-        HistoryOutlined,
         PlusCircleOutlined,
         EditOutlined,
         DeleteOutlined,
-        RollbackOutlined,
-        SwapOutlined,
         SearchOutlined,
         FilterOutlined,
     } from '@ant-design/icons-vue'
@@ -374,6 +301,8 @@
     import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue'
     import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue'
     import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue'
+    import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue'
+    import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue'
 
     const props = defineProps({
         data: Object,          // paginator
@@ -480,31 +409,6 @@
         department_id: null,
     })
 
-    // ── Activity Log helpers ───────────────────────────────────
-    const timelineColor = (event) => {
-        const map = { created: 'green', updated: 'blue', deleted: 'red', restored: 'orange' }
-        return map[event] ?? 'gray'
-    }
-
-    const eventIcon = (event) => {
-        const map = {
-            created:  PlusCircleOutlined,
-            updated:  EditOutlined,
-            deleted:  DeleteOutlined,
-            restored: RollbackOutlined,
-        }
-        return map[event] ?? SwapOutlined
-    }
-
-    const eventTagClass = (event) => {
-        const map = {
-            created:  'activity-tag-created',
-            updated:  'activity-tag-updated',
-            deleted:  'activity-tag-deleted',
-            restored: 'activity-tag-restored',
-        }
-        return map[event] ?? 'activity-tag-default'
-    }
 
     // ---------------- Table logic ----------------
 

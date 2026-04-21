@@ -111,9 +111,41 @@ class AdminApplicantController extends Controller
             'shift',
         ])->findOrFail($id);
 
+        $dropdowns = [
+            'academicYears' => AcademicYear::orderBy('name')->get(['id', 'name']),
+            'majors'        => Major::orderBy('name')->get(['id', 'name']),
+            'degreeLevels'  => DegreeLevel::orderBy('name')->get(['id', 'name']),
+            'shifts'        => StudyShift::orderBy('name')->get(['id', 'name']),
+            'majorDegreeLevels' => \App\Models\Educational\Structure\MajorDegreeLevel::with(['major', 'degreeLevel'])->get(),
+        ];
+
         return Inertia::render('Educational/Admin/ApplicantDetail', [
             'applicant' => $applicant,
+            'dropdowns'  => $dropdowns,
         ]);
+    }
+
+    public function update(Request $request, $id)
+    {
+        $applicant = Applicant::findOrFail($id);
+        
+        $validated = $request->validate([
+            'first_name' => 'required|string|max:255',
+            'last_name' => 'required|string|max:255',
+            'latin_first_name' => 'nullable|string|max:255',
+            'latin_last_name' => 'nullable|string|max:255',
+            'gender' => 'required|string',
+            'dob' => 'nullable|date',
+            'phone' => 'nullable|string|max:20',
+            'job' => 'nullable|string|max:255',
+            'shift_id' => 'nullable|exists:study_shifts,id',
+            'year_level' => 'nullable|integer|min:1|max:6',
+            'major_degree_level_id' => 'nullable|exists:major_degree_levels,id',
+        ]);
+
+        $applicant->update($validated);
+
+        return redirect()->back()->with('success', 'Applicant updated successfully');
     }
 
     public function updateStatus(Request $request, $id)

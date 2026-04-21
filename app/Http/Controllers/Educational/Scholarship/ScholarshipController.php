@@ -28,6 +28,7 @@ class ScholarshipController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'discount_percent' => 'required|numeric|min:0|max:100',
+            'admin_fee' => 'nullable|numeric|min:0',
             'valid_semesters' => 'required|integer|min:1',
             'min_gpa_required' => 'nullable|numeric|min:0|max:4',
             'description' => 'nullable|string',
@@ -52,6 +53,7 @@ class ScholarshipController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'discount_percent' => 'required|numeric|min:0|max:100',
+            'admin_fee' => 'nullable|numeric|min:0',
             'valid_semesters' => 'required|integer|min:1',
             'min_gpa_required' => 'nullable|numeric|min:0|max:4',
             'description' => 'nullable|string',

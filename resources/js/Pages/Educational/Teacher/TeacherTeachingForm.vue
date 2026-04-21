@@ -1,5 +1,5 @@
 <template>
-    <a-card title="កំណត់ពេលវេលាបង្រៀន">
+    <a-card title="កំណត់ពេលវេលាបង្រៀន" :bordered="false":body-style="{ padding: '1px' }" >
         <!-- WEEK TABLE -->
         <div class="overflow-x-auto">
             <table class="w-full border text-sm w-100    table-auto"  >

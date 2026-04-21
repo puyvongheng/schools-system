@@ -13,6 +13,7 @@ class Scholarship extends Model
     protected $fillable = [
         'name',
         'discount_percent',
+        'admin_fee',
         'valid_semesters',
         'min_gpa_required',
         'description',
@@ -21,6 +22,7 @@ class Scholarship extends Model
 
     protected $casts = [
         'discount_percent' => 'decimal:2',
+        'admin_fee' => 'decimal:2',
         'valid_semesters' => 'integer',
         'min_gpa_required' => 'decimal:2',
         'is_active' => 'boolean',

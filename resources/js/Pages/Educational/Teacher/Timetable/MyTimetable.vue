@@ -1,15 +1,15 @@
 <template>
     <AuthenticatedLayout :header-title="t('my_timetable')">
-        <a-page-header
-            class="responsive-header"
+        <transition name="page-header" appear>
+        <PageHeader
             :title="teacher.name"
-            style="padding: 0 0 24px 0;"
+            :sub-title="t('teacher_timetable_subtitle') || 'Teacher Schedule'"
         >
-            <template #subTitle>
-                {{ t('teacher_timetable_subtitle') || 'Teacher Schedule' }}
-            </template>
-            <template #tags>
-                <a-tag :color="token.colorPrimary" style="font-weight: bold;">{{ teacher.code }}</a-tag>
+            <template #title>
+                <a-space>
+                    <span>{{ teacher.name }}</span>
+                    <a-tag :color="token.colorPrimary" style="font-weight: bold;">{{ teacher.code }}</a-tag>
+                </a-space>
             </template>
             <template #extra>
                 <a-space wrap v-if="currentAY">
@@ -23,10 +23,12 @@
                     </div>
                 </a-space>
             </template>
-        </a-page-header>
+        </PageHeader>
+        </transition>
 
 
 
+                <transition name="fade-up" appear>
                 <div v-if="Object.keys(grouped).length > 0" class="timetable-overflow">
                     <table class="timetable-grid">
                         <thead>
@@ -37,8 +39,8 @@
                                 </th>
                             </tr>
                         </thead>
-                        <tbody>
-                            <tr v-for="(row, timeKey) in grouped" :key="timeKey">
+                        <transition-group name="stagger-list" tag="tbody" appear>
+                            <tr v-for="(row, timeKey, index) in grouped" :key="timeKey" :style="{ transitionDelay: `${index * 50}ms` }">
                                 <td class="time-cell" :style="{ background: token.colorFillQuaternary }">{{ timeKey }}</td>
                                 <td v-for="day in daysOfWeek" :key="day" class="slot-cell">
                                     <template v-if="row.days[day]">
@@ -61,18 +63,20 @@
                                     <div v-else class="empty-slot">-</div>
                                 </td>
                             </tr>
-                        </tbody>
+                        </transition-group>
                     </table>
                 </div>
 
-                <div v-else class="empty-state py-12">
+                <div v-else-if="Object.keys(grouped).length === 0" class="empty-state py-12">
                     <a-empty :description="t('no_schedule_found')" />
                 </div>
+                </transition>
     </AuthenticatedLayout>
 </template>
 
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import PageHeader from '@/Pages/components/PageHeader.vue';
 import { useI18n } from 'vue-i18n';
 import { theme } from 'ant-design-vue';
 import { 
@@ -221,17 +225,37 @@ const getRandomColor = (str) => {
     height: 100%;
 }
 
-@media (max-width: 576px) {
-  .responsive-header :deep(.ant-page-header-heading) {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .responsive-header :deep(.ant-page-header-heading-extra) {
-    margin-top: 16px;
-    width: 100%;
-  }
-  .responsive-header :deep(.ant-page-header-heading-extra .ant-space) {
-    width: 100%;
-  }
+/* ══════════════════════════════════════════
+   VUE ANIMATIONS
+   ══════════════════════════════════════════ */
+
+/* Page Header animation */
+.page-header-enter-active {
+    transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.page-header-enter-from {
+    opacity: 0;
+    transform: translateY(-20px);
+}
+
+/* Stagger List animation */
+.stagger-list-enter-active {
+    transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.stagger-list-enter-from {
+    opacity: 0;
+    transform: translateX(-30px);
+}
+.stagger-list-move {
+    transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Fade Up animation */
+.fade-up-enter-active {
+    transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.fade-up-enter-from {
+    opacity: 0;
+    transform: translateY(40px);
 }
 </style>

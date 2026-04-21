@@ -1,9 +1,8 @@
 <script setup>
 import { defineProps, ref } from 'vue';
-import { Button, Space, Modal } from 'ant-design-vue';
-import { Link } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import { EditOutlined } from '@ant-design/icons-vue';
+import { Link } from '@inertiajs/vue3';
 
 const props = defineProps({
     id: [String, Number],
@@ -28,30 +27,81 @@ function closeModal() {
 </script>
 
 <template>
-    <Space>
-        <Button 
-            :type="type" 
-            :size="size" 
-            @click="useModal ? openModal() : null"
-            style="background: linear-gradient(135deg, #faad14, #ffc53d); border: none; color: white; display: inline-flex; align-items: center; justify-content: center"
-        >
-            <template #icon>
-                <EditOutlined />
-            </template>
-            <template v-if="!useModal && editRoute">
-                <Link :href="route(editRoute, id)" style="color: inherit; margin-left: 4px">
-                    {{ text }}
-                </Link>
-            </template>
-            <template v-else-if="text">
-                <span style="margin-left: 4px">{{ text }}</span>
-            </template>
-        </Button>
+    <div class="btn-edit-wrapper">
+        <a-tooltip :title="text || t('edit')" placement="top">
+            <a-button 
+                :type="type" 
+                :size="size" 
+                @click="useModal ? openModal() : null"
+                class="btn-edit-premium"
+            >
+                <template #icon>
+                    <EditOutlined />
+                </template>
+                <template v-if="!useModal && editRoute">
+                    <Link :href="route(editRoute, id)" class="btn-link">
+                        {{ text }}
+                    </Link>
+                </template>
+                <template v-else-if="text">
+                    <span class="btn-text">{{ text }}</span>
+                </template>
+            </a-button>
+        </a-tooltip>
 
-        <Modal v-model:open="modalVisible" :title="modalTitle || t('buttons.edit')" @cancel="closeModal">
+        <a-modal v-model:horizontal="modalVisible" v-model:open="modalVisible" :title="modalTitle || t('edit')" @cancel="closeModal" centered>
             <slot>
-                <p>No content provided</p>
+                <div class="p-4 text-center">
+                    <p class="text-gray-500">No content provided</p>
+                </div>
             </slot>
-        </Modal>
-    </Space>
+            <template #footer>
+                <a-button @click="closeModal">{{ t('close') }}</a-button>
+            </template>
+        </a-modal>
+    </div>
 </template>
+
+<style scoped>
+.btn-edit-wrapper {
+    display: inline-block;
+}
+
+.btn-edit-premium {
+    background: linear-gradient(135deg, #faad14, #ffc53d);
+    border: none;
+    color: white;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    box-shadow: 0 2px 8px rgba(250, 173, 20, 0.2);
+}
+
+.btn-edit-premium:hover {
+    transform: scale(1.1) translateY(-1px);
+    box-shadow: 0 5px 15px rgba(250, 173, 20, 0.4);
+    background: linear-gradient(135deg, #ffc53d, #faad14);
+    color: white !important;
+}
+
+.btn-edit-premium:active {
+    transform: scale(0.95);
+}
+
+.btn-link {
+    color: inherit;
+    margin-left: 4px;
+    text-decoration: none;
+}
+
+.btn-text {
+    margin-left: 4px;
+}
+
+/* Tooltip animation refinement */
+:deep(.ant-tooltip-inner) {
+    border-radius: 8px;
+    font-weight: 600;
+}
+</style>

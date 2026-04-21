@@ -8,7 +8,9 @@ import {
     SearchOutlined,
     TrophyOutlined,
     TableOutlined,
+    TeamOutlined,
     SafetyCertificateOutlined,
+    FileZipOutlined,
 } from '@ant-design/icons-vue'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import PdfExporter from '@/Pages/components/PdfExporter.vue'
@@ -174,6 +176,12 @@ const resolveGradeInfo = (score) => {
     const g = props.grade_settings.find(gs => s >= Number(gs.min_score) && s <= Number(gs.max_score))
     return g || { grade: '—', is_passing: false }
 }
+
+const downloadZip = () => {
+    const params = new URLSearchParams()
+    Object.keys(filters).forEach(k => { if (filters[k]) params.append(k, filters[k]) })
+    window.open(`/educational/scores/major-total/zip?${params.toString()}`, '_blank')
+}
 </script>
 
 <template>
@@ -185,12 +193,14 @@ const resolveGradeInfo = (score) => {
         >
             <template #extra>
                 <a-space wrap>
-                    <Link href="/educational/scores/settings/Grade Settings">
-                        <a-button><TrophyOutlined /> {{ t('grade_settings') }}</a-button>
+                    <Link :href="route('educational.scores.major-total.by-class', filters)">
+                        <a-button><TeamOutlined /> {{ t('class_summary') || 'Class Summary' }}</a-button>
                     </Link>
+                 
                     <Link :href="route('educational.scores.index', filters)">
                         <a-button><TableOutlined /> {{ t('grading_table') }}</a-button>
                     </Link>
+                    
                     <Link :href="route('educational.scores.major-total.yearly', filters)">
                         <a-button type="dashed">{{ t('annual_summary') }}</a-button>
                     </Link>
@@ -200,12 +210,21 @@ const resolveGradeInfo = (score) => {
                     <PdfExporter :pdfUrl="exportPdfUrl" :disabled="!isFilterComplete">
                         <template #button-label><span>{{ t('export_pdf') }}</span></template>
                     </PdfExporter>
+
+                    <a-button 
+                        v-if="filters.academic_year_id && filters.semester_id"
+                        type="primary" 
+                        class="bg-green-600"
+                        @click="downloadZip"
+                    >
+                        <template #icon><FileZipOutlined /></template>
+                        Download ZIP
+                    </a-button>
                 </a-space>
             </template>
         </a-page-header>
 
         <!-- ── Filter Bar ── -->
-        <a-card size="small" class="mb-4">
             <a-form layout="vertical">
                 <a-row :gutter="[12, 0]">
                     <a-col :xs="24" :sm="12" :md="4">
@@ -258,7 +277,6 @@ const resolveGradeInfo = (score) => {
 
                 </a-row>
             </a-form>
-        </a-card>
 
             <div v-if="!isFilterComplete" class="p-20 text-center">
                 <a-empty :description="t('msg_please_select_all_filters')" />

@@ -14,8 +14,11 @@ import {
     DownloadOutlined,
     PrinterOutlined,
     FilterOutlined,
-    SearchOutlined
+    SearchOutlined,
+    ArrowLeftOutlined
 } from '@ant-design/icons-vue';
+import { Link } from '@inertiajs/vue3';
+import PageHeader from '@/Pages/components/PageHeader.vue';
 
 const colorGuides = [
     { label: 'ប៊ូតុងពណ៌ខៀវ (Primary)', meaning: 'ប្រើសម្រាប់កែប្រែទិន្នន័យ (Edit), មើលលម្អិត ឬបន្តទៅជំហានបន្ទាប់។', color: '#1890ff' },
@@ -45,14 +48,19 @@ const terminology = [
 
 <template>
     <a-config-provider>
-        <Head title="មគ្គុទ្ទេសក៍អ្នកប្រើប្រាស់លម្អិត - System Documentation" />
-
-        <a-page-header
+        <PageHeader
             title="មគ្គុទ្ទេសក៍អ្នកប្រើប្រាស់លម្អិត"
             sub-title="ការណែនាំអំពីពណ៌ រូបតំណាង និងរបៀបប្រើប្រាស់ប្រព័ន្ធឱ្យមានប្រសិទ្ធភាព"
-            :ghost="false"
-            @back="() => $inertia.visit(route('system.control'))"
-        />
+        >
+            <template #extra>
+                <Link :href="route('system.control')">
+                    <a-button type="default">
+                        <template #icon><ArrowLeftOutlined /></template>
+                        Back
+                    </a-button>
+                </Link>
+            </template>
+        </PageHeader>
 
         <div style="padding: 24px">
             <a-row :gutter="[24, 24]">

@@ -24,7 +24,7 @@ class StudentTimetableController extends Controller
             ->first();
 
         if (!$enrollment || !$enrollment->curriculum) {
-            return Inertia::render('Educational/Student/Timetable/MyTimetable', [
+            return Inertia::render('Educational/Student/forstudnet/MyTimetable', [
                 'grouped' => [],
                 'timeSlots' => [],
                 'student' => $student,
@@ -81,7 +81,7 @@ class StudentTimetableController extends Controller
             ] : null;
         }
 
-        return Inertia::render('Educational/Student/Timetable/MyTimetable', [
+        return Inertia::render('Educational/Student/forstudnet/MyTimetable', [
             'grouped'    => $grouped,
             'timeSlots'  => $timeSlots,
             'enrollment' => $enrollment,

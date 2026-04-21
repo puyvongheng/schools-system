@@ -9,6 +9,7 @@ export class OptimizeImage {
    *  - dpi (default: 96)
    *  - cropMode: "center" | "top" | "bottom" | "left" | "right"
    *  - crop (boolean) 🆕 true = crop image, false = no crop
+   *  - outputFormat: "image/webp" | "image/jpeg" | "image/png"
    */
   constructor(options = {}) {
     this.maxWidth = options.maxWidth || 800;
@@ -18,8 +19,9 @@ export class OptimizeImage {
     this.aspectRatio = options.aspectRatio || null;
     this.dpi = options.dpi || 96;
     this.cropMode = options.cropMode || 'center';
-    this.crop = options.crop !== undefined ? options.crop : false; // ✅ default true
+    this.crop = options.crop !== undefined ? options.crop : false;
     this.onProgress = options.onProgress || (() => {});
+    this.outputFormat = options.outputFormat || 'image/webp'; // ✅ default webp
   }
 
   /** Convert cm to px */
@@ -132,15 +134,18 @@ export class OptimizeImage {
 
         this.onProgress(50);
 
+        // Determine extension
+        const extension = this.outputFormat.split('/')[1] || 'webp';
+
         canvas.toBlob(
           blob => {
             if (!blob) return reject(new Error('Canvas empty'));
             const timestamp = Date.now();
             const optimizedFile = new File(
               [blob],
-              `${this.namePrefix}_${timestamp}.jpeg`,
+              `${this.namePrefix}_${timestamp}.${extension}`,
               {
-                type: 'image/jpeg',
+                type: this.outputFormat,
                 lastModified: Date.now()
               }
             );
@@ -148,7 +153,7 @@ export class OptimizeImage {
             URL.revokeObjectURL(url);
             resolve(optimizedFile);
           },
-          'image/jpeg',
+          this.outputFormat,
           this.quality
         );
       };
@@ -162,3 +167,4 @@ export class OptimizeImage {
     });
   }
 }
+

@@ -2,8 +2,11 @@
 import { Head } from '@inertiajs/vue3';
 import { 
     FileMarkdownOutlined,
-    ReadOutlined
+    ReadOutlined,
+    ArrowLeftOutlined
 } from '@ant-design/icons-vue';
+import { Link } from '@inertiajs/vue3';
+import PageHeader from '@/Pages/components/PageHeader.vue';
 
 const props = defineProps({
     content: String
@@ -12,14 +15,19 @@ const props = defineProps({
 
 <template>
     <a-config-provider>
-        <Head title="Project README" />
-
-        <a-page-header
+        <PageHeader
             title="README.md"
             sub-title="Project initialization as defined in the source root."
-            :ghost="false"
-            @back="() => $inertia.visit(route('system.control'))"
-        />
+        >
+            <template #extra>
+                <Link :href="route('system.control')">
+                    <a-button type="default">
+                        <template #icon><ArrowLeftOutlined /></template>
+                        Back
+                    </a-button>
+                </Link>
+            </template>
+        </PageHeader>
 
         <div style="padding: 24px">
             <a-card :bordered="false">

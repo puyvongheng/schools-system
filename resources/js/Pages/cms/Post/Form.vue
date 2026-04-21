@@ -1,11 +1,21 @@
 <template>
   <AuthenticatedLayout :title="item ? t('edit_post') : t('new_post')">
-      
-      <a-page-header
-        :title="item ? t('edit_post') : t('create_new_post')"
-        @back="() => router.get(route('cms.posts.index'))"
-        style="padding: 0 0 24px 0;"
-      />
+ 
+
+
+           <PageHeader    :title="item ? t('edit_post') : t('create_new_post')">
+            <template #subTitle>
+            </template>
+            <template #extra>
+             <Link :href="route('cms.posts.index')">
+                <a-button type="default" size="small">
+                    <template #icon><ArrowLeftOutlined /></template>
+                    {{ t('back') }}
+                </a-button>
+            </Link>
+            </template>
+        </PageHeader>
+
 
       <a-form layout="vertical" @finish="submit">
         <a-row :gutter="24">
@@ -150,7 +160,9 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { useForm, router } from '@inertiajs/vue3';
 import { Form, message, Modal } from 'ant-design-vue';
 import { useI18n } from 'vue-i18n';
-import { PlusOutlined, DeleteOutlined } from '@ant-design/icons-vue';
+import { PlusOutlined, DeleteOutlined, ArrowLeftOutlined } from '@ant-design/icons-vue';
+import PageHeader from '@/Pages/components/PageHeader.vue';
+import { Link } from '@inertiajs/vue3';
 
 const { t } = useI18n();
 import axios from 'axios';

@@ -1,11 +1,11 @@
 <template>
   <AuthenticatedLayout title="CMS - Categories">
       
-      <a-page-header title="Categories" sub-title="Manage content categories">
+      <PageHeader title="Categories" sub-title="Manage content categories">
         <template #extra>
           <BtnCreate @click="showModal()" />
         </template>
-      </a-page-header>
+      </PageHeader>
 
         <a-table :columns="columns" :data-source="items" :pagination="false">
           <template #bodyCell="{ column, record }">
@@ -40,6 +40,7 @@
 
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import PageHeader from '@/Pages/components/PageHeader.vue';
 import { reactive } from 'vue';
 import { useForm, router } from '@inertiajs/vue3';
 import { message } from 'ant-design-vue';

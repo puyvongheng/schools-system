@@ -1,22 +1,17 @@
 <template>
   <AuthenticatedLayout :title="t('cms_posts')">
 
-    <!-- HEADER -->
-    <a-page-header
-      class="responsive-header"
+    <PageHeader
       :title="t('cms_posts')"
       :sub-title="t('manage_news_articles')"
-      style="padding: 0 0 24px 0;"
     >
       <template #extra>
-        <a-space wrap>
-          <a-button type="primary" @click="goToCreate">
-            <template #icon><PlusOutlined /></template>
-            {{ t('new_post') }}
-          </a-button>
-        </a-space>
+
+
+                          <BtnCreate @click="goToCreate" v-if="hasPermission('create_cms')"/>
+
       </template>
-    </a-page-header>
+    </PageHeader>
 
     <!-- TABLE -->
     <a-table
@@ -141,19 +136,19 @@
           <a-row justify="center">
             <!-- Mobile: dropdown -->
             <a-col :xs="24" :md="0">
-              <a-dropdown :trigger="['click']">
+              <a-dropdown :trigger="['click']" v-if="hasPermission(['edit_cms', 'delete_cms'])">
                 <a-button type="text">
                   <template #icon><MoreOutlined /></template>
                 </a-button>
                 <template #overlay>
                   <a-menu>
-                    <a-menu-item key="edit" @click="editPost(record.id)">
+                    <a-menu-item key="edit" @click="editPost(record.id)" v-if="hasPermission('edit_cms')">
                       <div style="display: flex; align-items: center; gap: 8px;">
                         <BtnEdit size="small" /> {{ t('edit_post') }}
                       </div>
                     </a-menu-item>
-                    <a-menu-divider />
-                    <a-menu-item key="delete" danger>
+                    <a-menu-divider v-if="hasPermission('edit_cms') && hasPermission('delete_cms')" />
+                    <a-menu-item key="delete" danger v-if="hasPermission('delete_cms')">
                       <a-popconfirm
                         :title="t('msg_delete_post_confirm')"
                         @confirm="deletePost(record.id)"
@@ -172,9 +167,10 @@
 
             <!-- Desktop: inline buttons -->
             <a-col :xs="0" :md="24">
-              <a-space>
-                <BtnEdit @click="editPost(record.id)" />
+              <a-space v-if="hasPermission(['edit_cms', 'delete_cms'])">
+                <BtnEdit @click="editPost(record.id)" v-if="hasPermission('edit_cms')" />
                 <a-popconfirm
+                  v-if="hasPermission('delete_cms')"
                   :title="t('msg_delete_post_confirm')"
                   @confirm="deletePost(record.id)"
                   :ok-text="t('yes')"
@@ -195,6 +191,7 @@
 
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import PageHeader from '@/Pages/components/PageHeader.vue';
 import { ref, computed } from 'vue';
 import { router } from '@inertiajs/vue3';
 import { message } from 'ant-design-vue';
@@ -210,6 +207,9 @@ import {
 
 import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
 import BtnEdit   from '@/Pages/components/buttons/BtnEdit.vue';
+import { usePermission } from '@/Pages/Permissions/usePermission';
+
+const { hasPermission } = usePermission();
 
 const { t } = useI18n();
 
@@ -265,13 +265,13 @@ const columns = computed(() => [
     width: 110,
     sorter: true,
   },
-  {
+  ...(hasPermission(['edit_cms', 'delete_cms']) ? [{
     title: t('actions'),
     key: 'actions',
     align: 'center',
     fixed: 'right',
     width: 100,
-  },
+  }] : []),
 ]);
 
 // ── Pagination ─────────────────────────────────────────────────
@@ -346,17 +346,4 @@ const deletePost = async (id) => {
 </script>
 
 <style scoped>
-@media (max-width: 576px) {
-  .responsive-header :deep(.ant-page-header-heading) {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .responsive-header :deep(.ant-page-header-heading-extra) {
-    margin-top: 16px;
-    width: 100%;
-  }
-  .responsive-header :deep(.ant-page-header-heading-extra .ant-space) {
-    width: 100%;
-  }
-}
 </style>

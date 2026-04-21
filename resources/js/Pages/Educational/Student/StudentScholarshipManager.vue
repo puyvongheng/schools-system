@@ -18,6 +18,7 @@ const columns = [
     { title: t('scholarship_name'), key: 'name', dataIndex: ['scholarship', 'name'] },
     { title: t('major_degree_level'), key: 'major' },
     { title: t('discount'), key: 'discount', align: 'center' },
+    { title: t('admin_fee'), key: 'admin_fee', align: 'center' },
     { title: t('status'), key: 'status', align: 'center' },
     { title: t('remark'), dataIndex: 'remark', key: 'remark' },
     { title: t('action'), key: 'action', align: 'center', width: 100 },
@@ -120,6 +121,12 @@ const getStatusColor = (status) => {
                 <template v-if="column.key === 'discount'">
                     <Tag color="blue">{{ record.scholarship?.discount_percent }}%</Tag>
                 </template>
+                <template v-if="column.key === 'admin_fee'">
+                    <span v-if="record.scholarship?.admin_fee > 0" class="text-orange-600 font-medium">
+                        ${{ record.scholarship?.admin_fee }}
+                    </span>
+                    <span v-else class="text-gray-400">-</span>
+                </template>
                 <template v-if="column.key === 'status'">
                     <Tag :color="getStatusColor(record.status)">{{ t(record.status) }}</Tag>
                 </template>
@@ -146,7 +153,7 @@ const getStatusColor = (status) => {
                 <Form.Item v-if="modalMode === 'add'" :label="t('select_scholarship')" required>
                     <Select v-model:value="form.scholarship_id" style="width: 100%" :placeholder="t('select_scholarship_ph')">
                         <Select.Option v-for="s in allScholarships" :key="s.id" :value="s.id">
-                            {{ s.name }} ({{ s.discount_percent }}%)
+                            {{ s.name }} ({{ s.discount_percent }}%) {{ s.admin_fee > 0 ? `- Admin Fee: $${s.admin_fee}` : '' }}
                         </Select.Option>
                     </Select>
                 </Form.Item>

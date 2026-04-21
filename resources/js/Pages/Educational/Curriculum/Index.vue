@@ -1,31 +1,6 @@
 <style scoped>
-.activity-tag-created  { background: #f6ffed; color: #52c41a; border-color: #b7eb8f; }
-.activity-tag-updated  { background: #e6f4ff; color: #1677ff; border-color: #91caff; }
-.activity-tag-deleted  { background: #fff2f0; color: #ff4d4f; border-color: #ffccc7; }
-.activity-tag-restored { background: #fff7e6; color: #fa8c16; border-color: #ffd591; }
-.activity-tag-default  { background: #f5f5f5; color: #595959; border-color: #d9d9d9; }
 
-@media (max-width: 576px) {
-    :deep(.ant-page-header-heading) {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 12px;
-    }
-    :deep(.ant-page-header-heading-extra) {
-        margin: 0;
-        width: 100%;
-        display: flex;
-        justify-content: flex-start;
-    }
-    :deep(.ant-space-item) {
-        margin-bottom: 8px;
-    }
-    
-    :deep(.ant-table-wrapper) {
-        max-width: 100%;
-        overflow-x: auto;
-    }
-}
+
 </style>
 
 <template>
@@ -35,18 +10,14 @@
         <a-row :gutter="[24, 24]">
             <!-- ── Main Content ─────────────────────────────────────── -->
             <a-col :span="24">
-                <a-card>
-                    <!-- Page Header -->
-                    <a-page-header
+                    <PageHeader
                         :title="t('curriculum_for')"
-                        style="padding: 0 0 16px 0;"
                     >
                         <template #subTitle>
                             <span v-if="selectedMajor">{{ selectedMajor.name }}</span>
                             <a-tag v-else color="cyan">{{ t('all') }} ({{ curriculums.length }} {{ t('block') }})</a-tag>
                         </template>
                         <template #extra>
-                            <a-space wrap style="justify-content: flex-end;">
                                 <a-button type="dashed" @click="subjectsDrawerVisible = true" :disabled="!selectedMajorId">
                                     <template #icon><BookOutlined /></template> {{ t('subjects_pool') }}
                                 </a-button>
@@ -93,16 +64,9 @@
                                     <template #icon><TeamOutlined /></template> Auto Enroll (Batch)
                                 </a-button>
 
-                                <!-- Activity Log button -->
-                                <a-tooltip :title="t('activity_log')">
-                                    <a-button type="default" @click="activityDrawer = true">
-                                        <template #icon><HistoryOutlined /></template>
-                                        {{ t('activity') }}
-                                    </a-button>
-                                </a-tooltip>
-                            </a-space>
+                                <BtnActivity @click="activityDrawer = true" />
                         </template>
-                    </a-page-header>
+                    </PageHeader>
 
                     <!-- Filters -->
                     <a-form layout="vertical">
@@ -383,7 +347,6 @@
                             </template>
                         </a-table-column>
                     </a-table>
-                </a-card>
             </a-col>
         </a-row>
 
@@ -456,49 +419,7 @@
             :width="480"
             v-model:open="activityDrawer"
         >
-            <a-empty v-if="!activities || activities.length === 0" :description="t('msg_no_activity_recorded')" />
-
-            <a-timeline v-else>
-                <a-timeline-item
-                    v-for="act in activities"
-                    :key="act.id"
-                    :color="timelineColor(act.event)"
-                >
-                    <template #dot>
-                        <component :is="eventIcon(act.event)" style="font-size: 14px;" />
-                    </template>
-
-                    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
-                        <div>
-                            <!-- Event badge -->
-                            <a-tag :class="eventTagClass(act.event)" style="border-radius:4px; margin-bottom:4px; text-transform:capitalize;">
-                                {{ act.event || 'action' }}
-                            </a-tag>
-                            <p style="margin:0; font-size:13px;">{{ act.description }}</p>
-                            <p style="margin:2px 0 0; font-size:11px; color:#8c8c8c;">
-                                by <strong>{{ act.causer_name }}</strong>
-                            </p>
-
-                            <!-- Changed properties -->
-                            <div v-if="act.properties?.attributes || act.properties?.old" style="margin-top:6px;">
-                                <a-descriptions size="small" bordered :column="1" style="font-size:11px;">
-                                    <a-descriptions-item
-                                        v-for="(val, key) in act.properties?.attributes"
-                                        :key="key"
-                                        :label="key"
-                                    >
-                                        <span style="color:#ff4d4f; text-decoration:line-through; margin-right:4px;">
-                                            {{ act.properties?.old?.[key] ?? '—' }}
-                                        </span>
-                                        <span style="color:#52c41a;">{{ val }}</span>
-                                    </a-descriptions-item>
-                                </a-descriptions>
-                            </div>
-                        </div>
-                        <span style="font-size:11px; color:#8c8c8c; white-space:nowrap; margin-left:8px;">{{ act.created_at }}</span>
-                    </div>
-                </a-timeline-item>
-            </a-timeline>
+            <ActivityTimeline :activities="activities" :empty-text="t('msg_no_activity_recorded')" />
         </a-drawer>
 
         <!-- ── MODAL: Batch Auto Enrollment ── -->
@@ -579,13 +500,13 @@ const { t } = useI18n()
 import { Link } from '@inertiajs/vue3'
 import { message } from 'ant-design-vue'
 import { useI18n } from 'vue-i18n'
-import dayjs from 'dayjs'
 
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import PageHeader from '@/Pages/components/PageHeader.vue'
 import Programs from '@/Pages/Educational/components/programs.vue'
+import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue'
+import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue'
 
-import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue'
-import BtnEdit   from '@/Pages/components/buttons/BtnEdit.vue'
 
 import CurriculumFormModal from './partials/CurriculumFormModal.vue'
 import AddSubjectsModal    from './partials/AddSubjectsModal.vue'
@@ -599,8 +520,8 @@ import {
     CopyOutlined, AppstoreAddOutlined, DownOutlined,
     FilePdfOutlined, FileExcelOutlined, EyeOutlined, PrinterOutlined,
     PieChartOutlined, FileZipOutlined,
-    HistoryOutlined, EditOutlined, DeleteOutlined, RollbackOutlined, SwapOutlined,
-    TeamOutlined,
+    EditOutlined, DeleteOutlined, RollbackOutlined, SwapOutlined,
+    TeamOutlined, UserOutlined,
 } from '@ant-design/icons-vue'
 
 const subjectsDrawerVisible = ref(false)
@@ -683,31 +604,6 @@ const selectedMajor = computed(() => props.majors.find(m => m.id === props.selec
 
 const activityDrawer  = ref(false)
 
-// ── Activity Log helpers ───────────────────────────────────
-const timelineColor = (event) => {
-    const map = { created: 'green', updated: 'blue', deleted: 'red', restored: 'orange' }
-    return map[event] ?? 'gray'
-}
-
-const eventIcon = (event) => {
-    const map = {
-        created:  PlusCircleOutlined,
-        updated:  EditOutlined,
-        deleted:  DeleteOutlined,
-        restored: RollbackOutlined,
-    }
-    return map[event] ?? SwapOutlined
-}
-
-const eventTagClass = (event) => {
-    const map = {
-        created:  'activity-tag-created',
-        updated:  'activity-tag-updated',
-        deleted:  'activity-tag-deleted',
-        restored: 'activity-tag-restored',
-    }
-    return map[event] ?? 'activity-tag-default'
-}
 
 // ─── Grouped table: sort + rowSpan ────────────────────────────
 // The outer → inner hierarchy for cell merging

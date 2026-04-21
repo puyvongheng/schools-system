@@ -171,6 +171,7 @@ watch(() => props.form.curriculum_id, (newId) => {
         if (curr) {
             props.form.shift_id = curr.shift_id || curr.shiftId
             props.form.major_degree_level_id = curr.major_degree_level_id || curr.majorDegreeLevelId
+            props.form.year_level = curr.year_level || 1
         }
     }
 })

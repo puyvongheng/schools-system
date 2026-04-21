@@ -5,6 +5,8 @@ use App\Models\Educational\Score\{Score, ScoreType};
 use App\Models\Educational\Structure\{Major, Subject};
 use App\Models\Educational\Calendar\{AcademicYear, Semester};
 use App\Models\Educational\Timetable\{StudyShift};
+use App\Models\Educational\Student\StudentEnrollment;
+use App\Models\Educational\Curriculum\CurriculumSubject;
 use App\Models\Educational\timetable\{Timetable};
 use Illuminate\Support\Facades\{Auth, DB};
 use Illuminate\Http\Request;
@@ -48,12 +50,12 @@ class ScoreController extends Controller
                 ->when($request->major_degree_level_id, fn($q, $v) => $q->where('major_degree_level_id', $v))
                 ->when($request->year_level, fn($q, $v) => $q->where('year_level', $v))
                 ->when($request->shift_id, fn($q, $v) => $q->where('shift_id', $v));
-            
+
             $subjects = $subjectsQuery->with('subject:id,name,code')->get()->pluck('subject')->map(fn($s) => [
                 'id' => $s->id,
                 'name' => $s->name . ($s->code ? ' (' . $s->code . ')' : '')
             ])->unique('id')->filter()->values();
-            
+
             if ($subjects->isEmpty() && $request->major_degree_level_id) {
                 $mdl = \App\Models\Educational\Structure\MajorDegreeLevel::find($request->major_degree_level_id);
                 $majorId = $mdl?->major_id;
@@ -94,7 +96,8 @@ class ScoreController extends Controller
                 ->when($request->year_level, fn($q, $lvl) => $q->where('c.year_level', $lvl))
                 ->when($request->shift_id, fn($q, $id) => $q->where('c.shift_id', $id))
                 ->when($request->search, function ($q, $search) {
-                    $q->where(fn($sub) =>
+                    $q->where(
+                        fn($sub) =>
                         $sub->where('s.code', 'like', "%{$search}%")
                             ->orWhere('ui.latin_first_name', 'like', "%{$search}%")
                             ->orWhere('ui.latin_last_name', 'like', "%{$search}%")
@@ -106,9 +109,13 @@ class ScoreController extends Controller
                     'se.id as enrollment_id',
                     's.id as student_id',
                     's.code',
-                    'ui.latin_first_name', 'ui.latin_last_name',
-                    'ui.first_name', 'ui.last_name',
-                    'ui.avatar', 'ui.dob', 'ui.gender',
+                    'ui.latin_first_name',
+                    'ui.latin_last_name',
+                    'ui.first_name',
+                    'ui.last_name',
+                    'ui.avatar',
+                    'ui.dob',
+                    'ui.gender',
                 ])
                 ->get()
                 ->unique('student_id')
@@ -148,9 +155,11 @@ class ScoreController extends Controller
                     return $row;
                 })->sortByDesc('total')->values();
 
-                $rank = 0; $last = null;
+                $rank = 0;
+                $last = null;
                 $students = $students->map(function ($row, $i) use (&$rank, &$last) {
-                    if ($row['total'] !== $last) $rank = $i + 1;
+                    if ($row['total'] !== $last)
+                        $rank = $i + 1;
                     $row['rank'] = $rank;
                     $last = $row['total'];
                     return $row;
@@ -177,6 +186,51 @@ class ScoreController extends Controller
             'semester_id' => 'required|exists:semesters,id',
             'score' => 'nullable|numeric|min:0|max:100',
         ]);
+
+        // CHECK: Financial Status check before entering scores
+        $enrollment = StudentEnrollment::with('registration')->find($data['student_enrollment_id']);
+        if ($enrollment && $enrollment->registration && $enrollment->registration->status == 'pending') {
+            return response()->json([
+                'success' => false,
+                'message' => 'មិនអាចបញ្ចូលពិន្ទុបានទេ! សិស្សមិនទាន់បានបង់ប្រាក់ចុះឈ្មោះសិក្សា (Pending) ❌'
+            ], 403);
+        }
+
+        // 1. Check if Subject is actually part of the student's curriculum
+        $curriculumSubject = CurriculumSubject::where('curriculum_id', $enrollment->curriculum_id)
+            ->where('subject_id', $data['subject_id'])
+            ->first();
+
+        if (!$curriculumSubject) {
+            return response()->json([
+                'success' => false,
+                'message' => 'មុខវិជ្ជានេះមិនស្ថិតក្នុងកម្មវិធីសិក្សារបស់សិស្សម្នាក់នេះទេ ❌'
+            ], 403);
+        }
+
+        // 2. Teacher Authorization Check
+        // If the current user is a teacher, check if they are assigned to this subject.
+        $user = Auth::user();
+        if ($user->teacher && $curriculumSubject->teacher_id != $user->teacher->id) {
+            // Admins can bypass this
+            if (!$user->hasRole('admin')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'អ្នកមិនមានសិទ្ធិបញ្ចូលពិន្ទុសម្រាប់មុខវិជ្ជានេះទេ ព្រោះអ្នកមិនមែនជាគ្រូបង្រៀនទទួលបន្ទុក ❌'
+                ], 403);
+            }
+        }
+
+        // 3. Max Score Check (based on ScoreType)
+        $scoreType = ScoreType::find($data['score_type_id']);
+        if ($scoreType && $data['score'] > $scoreType->max_score) {
+            return response()->json([
+                'success' => false,
+                'message' => "ពិន្ទុដែលបញ្ចូល ({$data['score']}) គឺលើសពីពិន្ទុត្រុះកំណត់ ({$scoreType->max_score}) សម្រាប់ប្រភេទពិន្ទុនេះ ❌"
+            ], 400);
+        }
+
+
         Score::updateOrCreate(
             [
                 'student_enrollment_id' => $data['student_enrollment_id'],
@@ -222,7 +276,7 @@ class ScoreController extends Controller
             ->when($request->generation_id, fn($q, $id) => $q->where('c.generation_id', $id))
             ->when($request->semester_id, fn($q, $id) => $q->where('c.semester_id', $id))
             ->when($request->year_level, fn($q, $lvl) => $q->where('c.year_level', $lvl))
-            ->select(['se.id as enrollment_id', 's.id as student_id', 's.code', 'ui.latin_first_name', 'ui.latin_last_name', 'ui.gender'])
+            ->select(['se.id as enrollment_id', 's.id as student_id', 's.code', 'ui.latin_first_name', 'ui.latin_last_name', 'ui.gender', 'ui.dob'])
             ->get()
             ->unique('student_id')
             ->values();
@@ -239,6 +293,7 @@ class ScoreController extends Controller
                 'code' => $e->code,
                 'name' => "{$e->latin_last_name} {$e->latin_first_name}",
                 'gender' => $e->gender == 'M' ? 'ប្រុស' : 'ស្រី',
+                'dob' => $e->dob,
             ];
 
             $total = 0;
@@ -261,9 +316,9 @@ class ScoreController extends Controller
             $last = $row['total'];
 
             // Resolve Grade
-            $gradeObj = \App\Models\Educational\Score\ScoreGradeSetting::resolveGrade($row['total'], (int)$request->academic_year_id);
+            $gradeObj = \App\Models\Educational\Score\ScoreGradeSetting::resolveGrade($row['total'], (int) $request->academic_year_id);
             $row['grade'] = $gradeObj->grade ?? '—';
-            
+
             return $row;
         });
 

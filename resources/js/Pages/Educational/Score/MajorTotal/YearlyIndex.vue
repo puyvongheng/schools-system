@@ -8,6 +8,7 @@ import {
     SearchOutlined,
     TrophyOutlined,
     TableOutlined,
+    TeamOutlined,
     SafetyCertificateOutlined,
 } from '@ant-design/icons-vue'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
@@ -215,6 +216,9 @@ const resolveGradeInfo = (score) => {
         >
             <template #extra>
                 <a-space wrap>
+                    <Link :href="route('educational.scores.major-total.by-class', filters)">
+                        <a-button><TeamOutlined /> {{ t('class_summary') || 'Class Summary' }}</a-button>
+                    </Link>
                     <Link href="/educational/scores/settings/Grade Settings">
                         <a-button><TrophyOutlined /> {{ t('grade_settings') }}</a-button>
                     </Link>
@@ -232,7 +236,6 @@ const resolveGradeInfo = (score) => {
         </a-page-header>
 
         <!-- ── Filter Bar ── -->
-        <a-card size="small" class="mb-4">
             <a-form layout="vertical">
                 <a-row :gutter="[12, 0]">
                     <a-col :xs="24" :sm="12" :md="4">
@@ -270,7 +273,6 @@ const resolveGradeInfo = (score) => {
                
                 </a-row>
             </a-form>
-        </a-card>
 
             <div v-if="!isFilterComplete" class="p-20 text-center">
                 <a-empty :description="t('msg_please_select_all_filters')" />

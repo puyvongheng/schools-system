@@ -36,15 +36,7 @@
 </script>
 
 <template>
-        <div class="card-header">
-       <a-typography-title :level="3">
-            {{ $t('update_password') }}
-        </a-typography-title>
 
-        <a-typography-text type="secondary">
-            {{ $t('password_info_desc') }}
-        </a-typography-text>
-        </div>
 
 
         <a-form layout="vertical" @submit.prevent="updatePassword" class="mt-4">

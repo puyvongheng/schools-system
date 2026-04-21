@@ -180,11 +180,11 @@ class TimetableController extends Controller
         if ($request->filled(['major_degree_level_id', 'academic_years_id', 'semester_id', 'shift_id', 'year_level', 'generation_id'])) {
             $curriculum = \App\Models\Educational\Curriculum\Curriculum::where([
                 'major_degree_level_id' => $request->major_degree_level_id,
-                'academic_year_id'      => $request->academic_years_id,
-                'semester_id'           => $request->semester_id,
-                'shift_id'              => $request->shift_id,
-                'year_level'            => $request->year_level,
-                'generation_id'         => $request->generation_id,
+                'academic_year_id' => $request->academic_years_id,
+                'semester_id' => $request->semester_id,
+                'shift_id' => $request->shift_id,
+                'year_level' => $request->year_level,
+                'generation_id' => $request->generation_id,
             ])->first();
 
             if ($curriculum) {
@@ -701,13 +701,13 @@ class TimetableController extends Controller
         }
 
         $timetable->update($data);
-        return response()->json(['message' => 'ធ្វើបច្ចុប្បន្នភាពរួចរាល់!', 'data' => $timetable]);
+        return back()->with('success', 'ធ្វើបច្ចុប្បន្នភាពរួចរាល់!');
     }
 
     public function destroy($id)
     {
         Timetable::findOrFail($id)->delete();
-        return response()->json(['message' => 'deleted']);
+        return back()->with('success', 'deleted');
     }
 
 
@@ -722,7 +722,7 @@ class TimetableController extends Controller
         $data = $request->validate([
             'ids' => 'required|array',
             'ids.*' => 'exists:timetables,id',
-            'field' => 'required|in:subject_id,teacher_id,room_id',
+            'field' => 'required|in:subject_id,teacher_id,room_id,time_slots_id',
             'value' => 'required|integer'
         ]);
 
@@ -736,7 +736,7 @@ class TimetableController extends Controller
         foreach ($timetables as $t) {
             // Pre-validation for each record to avoid conflicts
             $checkData = [
-                'time_slots_id' => $t->time_slots_id,
+                'time_slots_id' => $field === 'time_slots_id' ? $value : $t->time_slots_id,
                 'academic_year_id' => $t->academic_year_id,
                 'semester_id' => $t->semester_id,
                 'shift_id' => $t->shift_id,
@@ -747,7 +747,7 @@ class TimetableController extends Controller
             ];
 
             // ឆែក បន្ទប់មាន គេរៀន (Optimized logic)
-            $roomBusy = Timetable::where('id', '!=', $t->id)
+            $roomBusy = Timetable::whereNotIn('id', $ids)
                 ->where('time_slots_id', $checkData['time_slots_id'])
                 ->where('academic_year_id', $checkData['academic_year_id'])
                 ->where('semester_id', $checkData['semester_id'])
@@ -766,7 +766,7 @@ class TimetableController extends Controller
             }
 
             // ឆែក គ្រូជាប់ម៉ោង
-            $teacherBusy = Timetable::where('id', '!=', $t->id)
+            $teacherBusy = Timetable::whereNotIn('id', $ids)
                 ->where('time_slots_id', $checkData['time_slots_id'])
                 ->where('teacher_id', $checkData['teacher_id'])
                 ->where('academic_year_id', $checkData['academic_year_id'])
@@ -788,10 +788,67 @@ class TimetableController extends Controller
         }
 
         if (count($errors) > 0) {
+            if ($request->wantsJson()) {
+                return response()->json(['message' => implode(' ', $errors)], 422);
+            }
             return back()->with('error', implode(' ', $errors));
         }
 
+        if ($request->wantsJson()) {
+            return response()->json(['message' => 'ធ្វើបច្ចុប្បន្នភាពរួចរាល់!']);
+        }
+
         return back()->with('success', 'ធ្វើបច្ចុប្បន្នភាពរួចរាល់!');
+    }
+
+    public function bulkDelete(Request $request)
+    {
+        $query = Timetable::query();
+
+        // 1. Mandatory Safeguards: Must have at least Academic Year and Semester
+        if (!$request->filled('academic_years_id') && !$request->filled('academic_year_id')) {
+            return back()->with('error', 'សូមជ្រើសរើសឆ្នាំសិក្សាជាមុនសិន!');
+        }
+        if (!$request->filled('semester_id')) {
+            return back()->with('error', 'សូមជ្រើសរើសឆមាសជាមុនសិន!');
+        }
+
+        // 2. Apply Filters
+        $academicYearId = $request->academic_years_id ?? $request->academic_year_id;
+        $query->where('academic_year_id', $academicYearId)
+            ->where('semester_id', $request->semester_id);
+
+        if ($request->filled('generation_id')) {
+            $query->where('generation_id', $request->generation_id);
+        }
+        if ($request->filled('major_degree_level_id')) {
+            $query->where('major_degree_level_id', $request->major_degree_level_id);
+        }
+        if ($request->filled('year_level')) {
+            $query->where('year_level', $request->year_level);
+        }
+        if ($request->filled('shift_id')) {
+            $query->where('shift_id', $request->shift_id);
+        }
+        if ($request->filled('teacher_id')) {
+            $query->where('teacher_id', $request->teacher_id);
+        }
+        if ($request->filled('room_id')) {
+            $query->where('room_id', $request->room_id);
+        }
+        if ($request->filled('subject_id')) {
+            $query->where('subject_id', $request->subject_id);
+        }
+
+        // 3. Perform Deletion
+        $count = $query->count();
+        if ($count === 0) {
+            return back()->with('info', 'មិនមានទិន្នន័យសម្រាប់លុបតាមលក្ខខណ្ឌដែលអ្នកបានជ្រើសរើសឡើយ!');
+        }
+
+        $query->delete();
+
+        return back()->with('success', "បានលុបទិន្នន័យចំនួន {$count} ជោគជ័យ!");
     }
 
     public function publicIndex(Request $request)
@@ -856,8 +913,99 @@ class TimetableController extends Controller
             'timeSlots' => $timeSlots,
             'options' => $options,
             'filters' => array_merge($request->all(), [
-                'academic_years_id' => (int)$selectedAcademicYearId,
+                'academic_years_id' => (int) $selectedAcademicYearId,
             ]),
         ]);
+    }
+
+    public function downloadZip(Request $request)
+    {
+        $selectedAcademicYearId = $request->input('academic_years_id') ?? $request->input('academic_year_id');
+        $semesterId = $request->input('semester_id');
+
+        if (!$selectedAcademicYearId || !$semesterId) {
+            return back()->with('error', 'សូមជ្រើសរើសឆ្នាំសិក្សា និងឆមាសសិន!');
+        }
+
+        $groups = Timetable::where('academic_year_id', $selectedAcademicYearId)
+            ->where('semester_id', $semesterId)
+            ->select('year_level', 'generation_id', 'major_degree_level_id', 'shift_id')
+            ->distinct()
+            ->with(['generation', 'majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel', 'shift'])
+            ->get();
+
+        if ($groups->isEmpty()) {
+            return back()->with('error', 'មិនមានទិន្នន័យកាលវិភាគសម្រាប់ឆ្នាំសិក្សានេះទេ!');
+        }
+
+        // 1. Create a truly temporary file
+        $zipFileName = 'timetables_' . now()->format('Ymd_His') . '.zip';
+        $zipPath = tempnam(sys_get_temp_dir(), 'zip');
+        
+        $zip = new \ZipArchive();
+        if ($zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== TRUE) {
+            return back()->with('error', 'Could not create ZIP file.');
+        }
+
+        // Shared config for mPDF
+        $mpdfConfig = [
+            'mode' => 'utf-8', 'format' => 'A4-L', 'margin_top' => 5, 'margin_bottom' => 5,
+            'autoScriptToLang' => true, 'autoLangToFont' => true, 'useSubstitutions' => false,
+            'fontDir' => [public_path('fonts')],
+            'fontdata' => [
+                'battambang' => ['R' => 'KhmerOSbattambang.ttf', 'useOTL' => 0xFF],
+                'Kantumruy_Pro' => ['R' => 'Kantumruy_Pro/static/KantumruyPro-Regular.ttf', 'useOTL' => 0xFF],
+                'muol' => ['R' => 'KHMMOOL.TTF', 'useOTL' => 0xFF],
+                'siemreap' => ['R' => 'KhmerOSsiemreap.ttf', 'useOTL' => 0xFF],
+                'tacteng' => ['R' => 'TACTENG.TTF'],
+            ],
+        ];
+
+        foreach ($groups as $group) {
+            try {
+                $subData = $this->prepareExportData(new Request([
+                    'academic_years_id' => $selectedAcademicYearId,
+                    'semester_id' => $semesterId,
+                    'year_level' => $group->year_level,
+                    'generation_id' => $group->generation_id,
+                    'major_degree_level_id' => $group->major_degree_level_id,
+                    'shift_id' => $group->shift_id,
+                    'show_details' => true,
+                ]));
+
+                $mpdf = new \Mpdf\Mpdf($mpdfConfig);
+                $html = view('educational.timetable.timetable_pdf', $subData)->render();
+                $mpdf->WriteHTML($html);
+                $pdfContent = $mpdf->Output('', 'S');
+
+                $yearDir = "Year " . $group->year_level;
+                $genDir = $group->generation->generations ?? "Gen " . $group->generation_id;
+                $majorDir = ($group->majorDegreeLevel->major->name ?? 'Unknown') . " - " . ($group->majorDegreeLevel->degreeLevel->name ?? '');
+                $shiftFile = ($group->shift->name ?? 'Shift') . ".pdf";
+
+                $zip->addFromString("$yearDir/$genDir/$majorDir/$shiftFile", $pdfContent);
+                
+                unset($mpdf, $html, $pdfContent); 
+            } catch (\Exception $e) {
+                // Skip problematic ones
+                continue;
+            }
+        }
+
+        $zip->close();
+
+        // 2. Clear any accidental output in the buffers (CRITICAL for ZIP integrity)
+        while (ob_get_level()) {
+            ob_end_clean();
+        }
+
+        if (!file_exists($zipPath) || filesize($zipPath) === 0) {
+            return back()->with('error', 'Failed to generate ZIP.');
+        }
+
+        return response()->download($zipPath, $zipFileName, [
+            'Content-Type' => 'application/octet-stream',
+            'Content-Disposition' => 'attachment; filename="' . $zipFileName . '"',
+        ])->deleteFileAfterSend(true);
     }
 }

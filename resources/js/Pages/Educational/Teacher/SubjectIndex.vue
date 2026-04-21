@@ -1,20 +1,18 @@
 <template>
     <AuthenticatedLayout :header-title="t('teacher_subject_control')">
-        <a-page-header
-            :title="t('teacher_subject_control')"
-            :sub-title="t('easily_assign_subjects_to_teachers')"
-            style="padding: 0 0 16px 0;"
-        />
-
-        <a-card>
-            <div class="mb-4 flex flex-wrap gap-4">
+        <PageHeader :title="t('teacher_subject_control')" :sub-title="t('easily_assign_subjects_to_teachers')">
+            <template #extra>
                 <a-input-search
                     v-model:value="searchTerm"
                     :placeholder="t('search_teacher')"
                     style="width: 300px"
                     @search="handleSearch"
                 />
-            </div>
+            </template>
+        </PageHeader>
+
+        <a-card>
+
 
             <a-table
                 :columns="columns"
@@ -62,6 +60,7 @@ import { ref, computed } from 'vue'
 import { router } from '@inertiajs/vue3'
 import { useI18n } from 'vue-i18n'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import PageHeader from '@/Pages/components/PageHeader.vue'
 import SubjectModal from './Partials/SubjectModal.vue'
 import { PlusOutlined } from '@ant-design/icons-vue'
 

@@ -1,10 +1,10 @@
 <?php
 use Illuminate\Support\Facades\Route;
-Route::any('/telegram/webhook', [\App\Http\Controllers\Notifications\NotificationTestController::class, 'handleTelegramWebhook']);
+Route::any('/telegram/webhook', [\App\Http\Controllers\Notifications\TelegramWebhookController::class, 'handleTelegramWebhook']);
 
 // New Telegram routes for NotificationTestController
 Route::prefix('test-telegram')->group(function () {
-    Route::any('/webhook', [\App\Http\Controllers\Notifications\NotificationTestController::class, 'handleTelegramWebhook']);
+    Route::any('/webhook', [\App\Http\Controllers\Notifications\TelegramWebhookController::class, 'handleTelegramWebhook']);
     Route::get('/send', [\App\Http\Controllers\Notifications\NotificationTestController::class, 'sendExample']);
     Route::get('/edit', [\App\Http\Controllers\Notifications\NotificationTestController::class, 'editExample']);
     Route::get('/delete', [\App\Http\Controllers\Notifications\NotificationTestController::class, 'deleteExample']);

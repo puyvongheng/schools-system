@@ -13,7 +13,10 @@ class PublicEducationalController extends Controller
    
     public function majors()
     {
-        $faculties = Faculty::with(['departments.majors'])->get();
+        $faculties = Faculty::with([
+            'departments.majors.tuitionFees.academicYear',
+            'departments.majors.majorDegreeLevels.degreeLevel'
+        ])->get();
 
         return Inertia::render('Public/Educational/Majors', [
             'faculties' => $faculties

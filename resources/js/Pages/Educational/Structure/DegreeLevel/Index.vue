@@ -1,6 +1,6 @@
 <template>
     <AuthenticatedLayout header-title="Degree Levels">
-        <a-page-header style="padding: 0 0 24px 0;">
+        <PageHeader>
             <template #title>
                 Degree Levels
             </template>
@@ -18,11 +18,9 @@
             </template>
 
             <template #extra>
-                <a-space>
-                    <BtnCreate @click="openModal" />
-                </a-space>
+                <BtnCreate @click="openModal" v-if="hasPermission('create_structure')" />
             </template>
-        </a-page-header>
+        </PageHeader>
 
         <!-- Table -->
         <a-table :dataSource="levels" rowKey="id" bordered>
@@ -40,11 +38,11 @@
                 </template>
             </a-table-column>
 
-            <a-table-column title="Actions" key="actions" width="140">
+            <a-table-column title="Actions" key="actions" width="140" v-if="hasPermission(['edit_structure', 'delete_structure'])">
                 <template #default="{ record }">
                     <a-space>
-                        <BtnEdit @click="editLevel(record)" />
-                        <BtnDelete @click="destroy(record.id)" />
+                        <BtnEdit @click="editLevel(record)" v-if="hasPermission('edit_structure')" />
+                        <BtnDelete @click="destroy(record.id)" v-if="hasPermission('delete_structure')" />
                     </a-space>
                 </template>
             </a-table-column>
@@ -71,8 +69,12 @@
     import { ref } from 'vue'
     import { router, useForm, Link } from '@inertiajs/vue3'
     import { message, Modal } from 'ant-design-vue'
+    import { usePermission } from '@/Pages/Permissions/usePermission'
+
+    const { hasPermission } = usePermission()
 
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import PageHeader from '@/Pages/components/PageHeader.vue'
 
     import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue'
     import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue'

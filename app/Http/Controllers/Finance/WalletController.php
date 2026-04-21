@@ -19,6 +19,18 @@ class WalletController extends Controller
         $this->khqr = $khqr;
     }
 
+    public function index(Request $request)
+    {
+        if ($request->wantsJson()) {
+            return $this->showMyWallet();
+        }
+
+        return \Inertia\Inertia::render('Wallet/Index', [
+            'mustVerifyEmail' => $request->user() instanceof \Illuminate\Contracts\Auth\MustVerifyEmail,
+            'status' => session('status'),
+        ]);
+    }
+
     public function showMyWallet()
     {
         $user = Auth::user();

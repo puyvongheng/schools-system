@@ -19,10 +19,6 @@
       "headerColor": "#ffffff",
       "headerSortActiveBg": "#7a52e0",
       "borderColor": "#e8e8e8"
-    },
-    "Layout": {
-      "bodyBg": "#1a1a1a",
-      "headerBg": "#0d0d0d"
     }
   }
 }

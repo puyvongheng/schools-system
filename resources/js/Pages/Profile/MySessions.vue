@@ -1,5 +1,6 @@
 <script setup>
 import { Head } from '@inertiajs/vue3';
+import PageHeader from '@/Pages/components/PageHeader.vue';
 import { 
     DesktopOutlined, 
     MobileOutlined,
@@ -76,10 +77,9 @@ onMounted(() => {
     <a-config-provider>
         <Head title="Login Session Management" />
         
-        <a-page-header
+        <PageHeader
             title="Login Activity & Security"
             sub-title="Protect your account by managing active sessions."
-            :ghost="false"
         >
             <template #extra>
                 <a-space>
@@ -93,7 +93,7 @@ onMounted(() => {
                     </a-button>
                 </a-space>
             </template>
-        </a-page-header>
+        </PageHeader>
 
         <div style="padding: 24px">
             <a-list

@@ -1,15 +1,14 @@
 <template>
     <AuthenticatedLayout :header-title="t('my_attendance')">
-        <a-page-header
-            class="responsive-header"
+        <PageHeader
             :title="student.name"
-            style="padding: 0 0 24px 0;"
+            :sub-title="t('attendance_summary_for') + ' ' + monthValue.format('MMMM YYYY')"
         >
-            <template #subTitle>
-                {{ t('attendance_summary_for') }} {{ monthValue.format('MMMM YYYY') }}
-            </template>
-            <template #tags>
-                <a-tag color="blue" style="font-weight: bold;">{{ student.code }}</a-tag>
+            <template #title>
+                <a-space>
+                    <span>{{ student.name }}</span>
+                    <a-tag color="blue" style="font-weight: bold;">{{ student.code }}</a-tag>
+                </a-space>
             </template>
             <template #extra>
                 <a-space wrap>
@@ -27,7 +26,7 @@
                     </div>
                 </a-space>
             </template>
-        </a-page-header>
+        </PageHeader>
 
         <div class="p-4 sm:p-6 lg:p-8">
             <!-- 📊 Summary Statistics -->
@@ -94,6 +93,7 @@
 
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import PageHeader from '@/Pages/components/PageHeader.vue';
 import { ref, reactive, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { router } from '@inertiajs/vue3';
@@ -179,17 +179,4 @@ const getStatusColor = (status) => {
     font-weight: 500;
 }
 
-@media (max-width: 576px) {
-  .responsive-header :deep(.ant-page-header-heading) {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .responsive-header :deep(.ant-page-header-heading-extra) {
-    margin-top: 16px;
-    width: 100%;
-  }
-  .responsive-header :deep(.ant-page-header-heading-extra .ant-space) {
-    width: 100%;
-  }
-}
 </style>

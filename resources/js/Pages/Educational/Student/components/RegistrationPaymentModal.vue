@@ -33,6 +33,33 @@
                     </a-col>
                 </a-row>
 
+                <!-- 👛 Wallet Balance Info -->
+                <div v-if="form.payment_method?.toLowerCase().includes('wallet')" class="mb-4 animate-fade-in">
+                    <div :class="['p-4 rounded-2xl border flex justify-between items-center', 
+                                walletBalance >= form.amount_paid ? 'bg-blue-50 border-blue-100' : 'bg-red-50 border-red-100']">
+                        <div class="flex items-center gap-3">
+                            <div :class="['w-10 h-10 rounded-xl flex items-center justify-center', 
+                                        walletBalance >= form.amount_paid ? 'bg-blue-100 text-blue-600' : 'bg-red-100 text-red-600']">
+                                <WalletOutlined />
+                            </div>
+                            <div>
+                                <div class="text-[11px] font-bold uppercase tracking-wider opacity-60">សមតុល្យក្នុងកាបូប (Wallet Balance)</div>
+                                <div :class="['text-lg font-black', walletBalance >= form.amount_paid ? 'text-slate-800' : 'text-red-600']">
+                                    {{ formatNumber(walletBalance) }}
+                                </div>
+                            </div>
+                        </div>
+                        <div v-if="walletBalance < form.amount_paid" class="text-right">
+                            <div class="text-red-500 font-bold text-xs uppercase">សមតុល្យមិនគ្រប់គ្រាន់</div>
+                            <div class="text-red-400 text-[10px]">Short by {{ formatNumber(form.amount_paid - walletBalance) }}</div>
+                        </div>
+                        <div v-else class="text-right">
+                            <div class="text-blue-500 font-bold text-xs uppercase text-right">សមតុល្យគ្រប់គ្រាន់</div>
+                            <div class="text-blue-400 text-[10px]">Fast payment enabled</div>
+                        </div>
+                    </div>
+                </div>
+
                 <a-form-item label="លេខយោង ឬកូដប្រតិបត្តិការ (Reference)">
                     <a-input v-model:value="form.transaction_ref" placeholder="ឧទាហរណ៍: ABA-123456" size="large" />
                 </a-form-item>
@@ -70,14 +97,15 @@
 
 <script setup>
 import { ref } from 'vue'
-import { PlusOutlined, DollarOutlined } from '@ant-design/icons-vue'
+import { PlusOutlined, DollarOutlined, WalletOutlined } from '@ant-design/icons-vue'
 
 const props = defineProps({
     open: { type: Boolean, required: true },
     registration: { type: Object, default: null },
     form: { type: Object, required: true },
     paymentMethods: { type: Array, default: () => [] },
-    loading: { type: Boolean, default: false }
+    loading: { type: Boolean, default: false },
+    walletBalance: { type: Number, default: 0 }
 })
 
 const emit = defineEmits(['update:open', 'submit', 'update:file'])

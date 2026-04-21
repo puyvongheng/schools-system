@@ -96,7 +96,6 @@ const resolveGradeInfo = (score) => {
             </template>
         </a-page-header>
 
-        <a-card size="small" class="mb-4 shadow-sm border-none bg-white/60 backdrop-blur-md">
             <a-form layout="vertical">
                 <a-row :gutter="[12, 0]">
                     <a-col :xs="24" :md="6">
@@ -124,7 +123,6 @@ const resolveGradeInfo = (score) => {
                     </a-col>
                 </a-row>
             </a-form>
-        </a-card>
 
         <div v-if="!isFilterComplete" class="p-20 text-center bg-white rounded-lg shadow-sm border border-gray-100">
             <a-empty :description="t('msg_please_select_major') || 'Please select a Major to view results'" />

@@ -25,6 +25,7 @@ class StudentRegistration extends Model
         'payment_term',
         'status',
         'remarks',
+        'created_by',
     ];
 
     protected $casts = [

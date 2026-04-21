@@ -1,36 +1,28 @@
 <template>
     <AuthenticatedLayout :header-title="t('claims_verification')">
-        <a-page-header
-            class="responsive-header"
-            style="padding: 0 0 24px 0;"
+        <PageHeader
+            :title="t('claims_verification')"
+            sub-title="Claims & Verification"
         >
             <template #title>
                 គ្រប់គ្រងការស្នើសុំអាហារូបករណ៍
             </template>
-            <template #subTitle>
-                Claims & Verification
-            </template>
             <template #extra>
                 <a-space wrap>
-                    <a-button type="primary" @click="showAddModal = true">
+                    <a-select v-model:value="filterStatus" :placeholder="t('filter_by_status')" style="width: 200px" allow-clear @change="handleFilter">
+                        <a-select-option value="pending">Pending</a-select-option>
+                        <a-select-option value="active">Active</a-select-option>
+                        <a-select-option value="revoked">Revoked</a-select-option>
+                    </a-select>
+                    <a-button type="primary" @click="showAddModal = true" v-if="hasPermission('create_scholarships')">
                         <template #icon><PlusOutlined /></template>
                         ចុះឈ្មោះអាហារូបករណ៍ឱ្យនិស្សិត
                     </a-button>
                 </a-space>
             </template>
-        </a-page-header>
+        </PageHeader>
 
-        <!-- 🔍 Filter Section -->
-        <div class="mb-4 flex flex-wrap gap-4 items-end">
-            <div class="w-64">
-                <label class="block mb-1 text-sm">ចម្រាញ់តាមស្ថានភាព</label>
-                <a-select v-model:value="filterStatus" placeholder="ជ្រើសរើស status" style="width: 100%" allow-clear @change="handleFilter">
-                    <a-select-option value="pending">Pending</a-select-option>
-                    <a-select-option value="active">Active</a-select-option>
-                    <a-select-option value="revoked">Revoked</a-select-option>
-                </a-select>
-            </div>
-        </div>
+
 
             <a-table :data-source="claims.data" row-key="id" bordered :pagination="false">
                 <a-table-column title="និស្សិត" key="student">
@@ -57,13 +49,13 @@
                         <span v-else class="text-gray-300">-</span>
                     </template>
                 </a-table-column>
-                <a-table-column title="សកម្មភាព" key="actions">
+                <a-table-column title="សកម្មភាព" key="actions" v-if="hasPermission(['edit_scholarships', 'delete_scholarships'])">
                     <template #default="{ record }">
                         <a-space>
-                            <a-button v-if="record.status === 'pending'" type="primary" size="small" @click="openVerify(record)">Verify Now</a-button>
-                            <a-button v-if="record.status === 'active'" size="small" @click="openVerify(record)" danger>Revoke</a-button>
-                            <a-popconfirm title="លុប?" on-confirm="deleteClaim(record.id)">
-                                <a-button type="link" danger size="small">លុប</a-button>
+                            <a-button v-if="record.status === 'pending' && hasPermission('edit_scholarships')" type="primary" size="small" @click="openVerify(record)">Verify Now</a-button>
+                            <a-button v-if="record.status === 'active' && hasPermission('edit_scholarships')" size="small" @click="openVerify(record)" danger>Revoke</a-button>
+                            <a-popconfirm v-if="hasPermission('delete_scholarships')" title="លុប?" @confirm="deleteClaim(record.id)">
+                                <BtnDelete/>
                             </a-popconfirm>
                         </a-space>
                     </template>
@@ -119,9 +111,13 @@
 import { ref } from 'vue';
 import { router, useForm } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import PageHeader from '@/Pages/components/PageHeader.vue';
 import { PlusOutlined } from '@ant-design/icons-vue';
 import { message } from 'ant-design-vue';
 import dayjs from 'dayjs';
+import { usePermission } from '@/Pages/Permissions/usePermission';
+
+const { hasPermission } = usePermission();
 
 const props = defineProps({
     claims: Object,
@@ -189,18 +185,3 @@ const filterOption = (input, option) => {
 };
 </script>
 
-<style scoped>
-@media (max-width: 576px) {
-  .responsive-header :deep(.ant-page-header-heading) {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .responsive-header :deep(.ant-page-header-heading-extra) {
-    margin-top: 16px;
-    width: 100%;
-  }
-  .responsive-header :deep(.ant-page-header-heading-extra .ant-space) {
-    width: 100%;
-  }
-}
-</style>

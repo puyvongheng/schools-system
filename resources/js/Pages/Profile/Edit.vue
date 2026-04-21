@@ -1,9 +1,7 @@
 <template>
     <AuthenticatedLayout :nav_buttom_phone="false" :header-title="t('profile.edit_title') || 'Edit Profile'">
-
-      <!-- 🟢 Main Container using Token Background -->
-
-                <a-spin :spinning="loading">
+        <PageHeader :title="t('profile.edit_title') || 'Edit Profile'" :sub-title="t('profile.edit_subtitle') || 'Update your personal information'" />
+        <a-spin :spinning="loading">
 
                     <a-form v-if="user" layout="vertical" :model="form" @finish="handleSubmit">
                         <a-row :gutter="[24, 24]">
@@ -177,6 +175,7 @@
 
     // Components
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+    import PageHeader from '@/Pages/components/PageHeader.vue';
     import ImageUploader from '@/Pages/ImageUploader.vue';
     import LocationSelector from '@/Pages/components/LocationSelector.vue';
     import {

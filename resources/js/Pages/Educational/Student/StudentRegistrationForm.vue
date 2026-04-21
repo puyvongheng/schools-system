@@ -6,6 +6,7 @@
                 <span class="font-bold text-lg">Financial Flow: Registration & Payment</span>
             </div>
         </template>
+
         
         <!-- STEP 1: Registration Form -->
         <RegistrationFormStep 
@@ -13,15 +14,18 @@
             :academic-years="academicYears"
             :major-degree-levels="majorDegreeLevels"
             :payment-methods="allPaymentMethods"
+         :active-scholarship="activeScholarship"
+
             :loading="loadingReg"
-            :active-scholarship="activeScholarship"
             @submit="submitRegistration"
             @change-fee="fetchTuitionFee"
             @calculate-fee="calculateFinalFee"
             @update:file="regForm.receipt_image = $event"
         />
 
-        <!-- STEP 2: Payment Modal -->
+
+
+        <!-- STEP 2: Payment Modal -------------->
         <RegistrationPaymentModal 
             v-model:open="paymentModalVisible"
             :registration="currentRegistration"
@@ -40,6 +44,7 @@
             @refresh="fetchHistory"
             @open-payment="openPaymentModal"
         />
+   
     </a-card>
 </template>
 
@@ -68,6 +73,7 @@ const majorDegreeLevels = ref([])
 const allPaymentMethods = ref([])
 const registrationHistory = ref([])
 
+
 const regForm = reactive({
     academic_year_id: null,
     major_degree_level_id: null,
@@ -75,6 +81,7 @@ const regForm = reactive({
     base_fee: 0,
     scholarship_percentage: 0,
     discount_amount: 0,
+    admin_fee: 0,
     final_fee: 0,
     // Instant Payment Option
     pay_now: false,
@@ -127,26 +134,10 @@ const fetchHistory = async () => {
 onMounted(async () => {
     fetchHistory()
     try {
-        const res = await axios.get('/educational/curriculums/json')
-        const curriculums = res.data?.curriculums || []
-        
-        const uniqueYears = new Map()
-        const uniqueMDLs = new Map()
-
-        curriculums.forEach(c => {
-            if (c.academic_year?.id && !uniqueYears.has(c.academic_year.id)) {
-                uniqueYears.set(c.academic_year.id, { id: c.academic_year.id, name: c.academic_year.name })
-            }
-            if (c.major_degree_level?.id && !uniqueMDLs.has(c.major_degree_level.id)) {
-                uniqueMDLs.set(c.major_degree_level.id, c.major_degree_level)
-            }
-        })
-
-        academicYears.value = Array.from(uniqueYears.values())
-        majorDegreeLevels.value = Array.from(uniqueMDLs.values())
-
-        const pmRes = await axios.get('/api/payment-methods')
-        allPaymentMethods.value = pmRes.data
+        const res = await axios.get('/educational/api/registration-dependencies')
+        academicYears.value = res.data.academic_years
+        majorDegreeLevels.value = res.data.major_degree_levels
+        allPaymentMethods.value = res.data.payment_methods
     } catch (e) {
         console.error('Failed to load form dependencies', e)
     }
@@ -163,9 +154,11 @@ const fetchTuitionFee = async () => {
             // Auto-apply scholarship if exists
             if (activeScholarship.value) {
                 regForm.scholarship_percentage = Number(activeScholarship.value.scholarship?.discount_percent || 0)
+                regForm.admin_fee = Number(activeScholarship.value.scholarship?.admin_fee || 0)
                 message.info(`បានអនុវត្តអាហារូបករណ៍ ${activeScholarship.value.scholarship?.name} (${regForm.scholarship_percentage}%)`)
             } else {
                 regForm.scholarship_percentage = 0
+                regForm.admin_fee = 0
             }
 
             if(regForm.base_fee === 0) {
@@ -183,7 +176,7 @@ const calculateFinalFee = () => {
     if(regForm.scholarship_percentage) {
         discount = regForm.base_fee * (regForm.scholarship_percentage / 100);
     }
-    regForm.final_fee = Math.max(0, regForm.base_fee - discount);
+    regForm.final_fee = Math.max(0, regForm.base_fee - discount) + Number(regForm.admin_fee || 0);
 }
 
 const submitRegistration = async () => {
@@ -193,7 +186,6 @@ const submitRegistration = async () => {
         const registration = response.data.data
         currentRegistration.value = registration
         message.success('កិច្ចសន្យាត្រូវបានរក្សាទុក')
-
         // Handle Instant Payment if selected
         if(regForm.pay_now && regForm.amount_paid > 0) {
             const formData = new FormData()
@@ -205,12 +197,10 @@ const submitRegistration = async () => {
             if(regForm.receipt_image) {
                 formData.append('receipt_image', regForm.receipt_image)
             }
-
             await axios.post('/educational/student-payment', formData, {
                 headers: { 'Content-Type': 'multipart/form-data' }
             })
             message.success('ការបង់ប្រាក់ភ្លាមៗបានជោគជ័យ ✅')
-            
             // Reset regForm payment fields
             regForm.pay_now = false
             regForm.amount_paid = null
@@ -218,7 +208,6 @@ const submitRegistration = async () => {
             regForm.remarks = ''
             regForm.receipt_image = null
         } else {
-            // Open modal for later payment if not opting for instant
             openPaymentModal(registration)
         }
         

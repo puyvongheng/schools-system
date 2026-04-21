@@ -1,55 +1,15 @@
-<style scoped>
-.activity-tag-created  { background: #f6ffed; color: #52c41a; border-color: #b7eb8f; }
-.activity-tag-updated  { background: #e6f4ff; color: #1677ff; border-color: #91caff; }
-.activity-tag-deleted  { background: #fff2f0; color: #ff4d4f; border-color: #ffccc7; }
-.activity-tag-restored { background: #fff7e6; color: #fa8c16; border-color: #ffd591; }
-.activity-tag-default  { background: #f5f5f5; color: #595959; border-color: #d9d9d9; }
-
-@media (max-width: 576px) {
-  .responsive-header :deep(.ant-page-header-heading) {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .responsive-header :deep(.ant-page-header-heading-extra) {
-    margin-top: 16px;
-    width: 100%;
-  }
-  .responsive-header :deep(.ant-page-header-heading-extra .ant-space) {
-    width: 100%;
-  }
-}
-</style>
 
 <template>
     <AuthenticatedLayout :header-title="t('faculties')">
         <Programs />
-        <Head :title="t('faculties')" />
-
-  
-<a-page-header
-    :title="t('faculties')"
-    :sub-title="t('faculties')"
-    class="responsive-header"
-    style="padding: 0 0 24px 0;"
->
-    <template #extra>
-        <a-space wrap>
-            <BtnCreate @click="openModal" />
-            
-            <!-- Activity Log button -->
-            <a-tooltip :title="t('activity_log')">
-                <a-button type="default" @click="activityDrawer = true">
-                    <template #icon><HistoryOutlined /></template>
-                    {{ t('activity') }}
-                </a-button>
-            </a-tooltip>
-        </a-space>
-    </template>
-</a-page-header>
-
-
-
-
+        <PageHeader 
+            :title="t('faculties')" 
+            :sub-title="t('faculties')"  >
+            <template #extra>
+                <BtnCreate @click="openModal" v-if="hasPermission('create_structure')" />
+                <BtnActivity @click="activityDrawer = true" v-if="hasPermission('view_activitylog')" />
+            </template>
+        </PageHeader>
         <!-- Table -->
        <a-table :dataSource="faculties.data" :columns="columns" rowKey="id" :pagination="false" @change="handleTableChange">
             <!-- Header Cell -->
@@ -115,14 +75,13 @@
                 </template>
 
                 <template v-if="column.key === 'actions'">
-                    <a-space>
-                        <BtnEdit @click="editFaculty(record)" />
-                        <BtnDelete @click="destroy(record.id)" />
+                    <a-space v-if="hasPermission(['edit_structure', 'delete_structure'])">
+                        <BtnEdit @click="editFaculty(record)" v-if="hasPermission('edit_structure')" />
+                        <BtnDelete @click="destroy(record.id)" v-if="hasPermission('delete_structure')" />
                     </a-space>
                 </template>
             </template>
         </a-table>
-
             <!-- Add/Edit Modal -->
             <a-modal :title="form.id ? t('edit_faculty') : t('add_faculty')" :visible="isModalVisible" @ok="submitForm"
                 @cancel="closeModal" :confirmLoading="loading" :okText="t('save')">
@@ -133,77 +92,31 @@
                     </a-form-item>
                 </a-form>
             </a-modal>
-
         <!-- ── DRAWER: Activity Log ── -->
         <a-drawer
             :title="t('faculties_activity_log_title')"
-            placement="right"
- width="min(100vw, 900px)"            v-model:visible="activityDrawer"
-        >
-            <a-empty v-if="!activities || activities.length === 0" :description="t('no_activity')" />
-
-            <a-timeline v-else>
-                <a-timeline-item
-                    v-for="act in activities"
-                    :key="act.id"
-                    :color="timelineColor(act.event)"
-                >
-                    <template #dot>
-                        <component :is="eventIcon(act.event)" style="font-size: 14px;" />
-                    </template>
-
-                    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
-                        <div>
-                            <!-- Event badge -->
-                            <a-tag :class="eventTagClass(act.event)" style="border-radius:4px; margin-bottom:4px; text-transform:capitalize;">
-                                {{ act.event || 'action' }}
-                            </a-tag>
-                            <p style="margin:0; font-size:13px;">{{ act.description }}</p>
-                            <p style="margin:2px 0 0; font-size:11px; color:#8c8c8c;">
-                                {{ t('by') }} <strong>{{ act.causer_name }}</strong>
-                            </p>
-
-                            <!-- Changed properties -->
-                            <div v-if="act.properties?.attributes || act.properties?.old" style="margin-top:6px;">
-                                <a-descriptions size="small" bordered :column="1" style="font-size:11px;">
-                                    <a-descriptions-item
-                                        v-for="(val, key) in act.properties?.attributes"
-                                        :key="key"
-                                        :label="key"
-                                    >
-                                        <span style="color:#ff4d4f; text-decoration:line-through; margin-right:4px;">
-                                            {{ act.properties?.old?.[key] ?? '—' }}
-                                        </span>
-                                        <span style="color:#52c41a;">{{ val }}</span>
-                                    </a-descriptions-item>
-                                </a-descriptions>
-                            </div>
-                        </div>
-                        <span style="font-size:11px; color:#8c8c8c; white-space:nowrap; margin-left:8px;">{{ act.created_at }}</span>
-                    </div>
-                </a-timeline-item>
-            </a-timeline>
+            placement="right" width="min(100vw, 900px)"   v-model:visible="activityDrawer"  >
+            <ActivityTimeline :activities="activities" :empty-text="t('no_activity')" />
         </a-drawer>
     </AuthenticatedLayout>
 </template>
 
 <script setup>
-
     import Programs from '@/Pages/Educational/components/programs.vue'
-
-    
     import { reactive, ref } from 'vue'
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
-    import { Head, router } from '@inertiajs/vue3'
-    import { message, Modal } from 'ant-design-vue'
+import PageHeader from '@/Pages/components/PageHeader.vue'
+import { router } from '@inertiajs/vue3'
+import { message, Modal } from 'ant-design-vue'
     import { useI18n } from 'vue-i18n'
+    import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue'
+    import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue'
+    import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue'
+    import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue'
+    import { usePermission } from '@/Pages/Permissions/usePermission'
+
+    const { hasPermission } = usePermission()
     import {
-        HistoryOutlined,
-        PlusCircleOutlined,
-        EditOutlined,
-        DeleteOutlined,
-        RollbackOutlined,
-        SwapOutlined,
         SearchOutlined,
     } from '@ant-design/icons-vue'
     import { computed } from 'vue'
@@ -231,11 +144,10 @@
             sortOrder: props.filters?.sort_field === 'name' ? props.filters.sort_order : null,
             customFilterDropdown: true,
         },
-        {
+        ...(hasPermission(['edit_structure', 'delete_structure']) ? [{
             title: t('actions'),
-            
             key: 'actions',
-        },
+        }] : []),
     ])
 
 
@@ -272,31 +184,6 @@
         Object.keys(errors).forEach(k => (errors[k] = ''))
     }
 
-    // ── Activity Log helpers ───────────────────────────────────
-    const timelineColor = (event) => {
-        const map = { created: 'green', updated: 'blue', deleted: 'red', restored: 'orange' }
-        return map[event] ?? 'gray'
-    }
-
-    const eventIcon = (event) => {
-        const map = {
-            created:  PlusCircleOutlined,
-            updated:  EditOutlined,
-            deleted:  DeleteOutlined,
-            restored: RollbackOutlined,
-        }
-        return map[event] ?? SwapOutlined
-    }
-
-    const eventTagClass = (event) => {
-        const map = {
-            created:  'activity-tag-created',
-            updated:  'activity-tag-updated',
-            deleted:  'activity-tag-deleted',
-            restored: 'activity-tag-restored',
-        }
-        return map[event] ?? 'activity-tag-default'
-    }
 
     const handleSearch = (selectedKeys, confirm, dataIndex) => {
         confirm();

@@ -2,9 +2,6 @@
     <Head :title="t('news.page_title')" />
     <Master>
 
-            <!-- ░░ Ambient background ░░ -->
-            <div class="bg-orb orb-a" :class="{ dark: isDarkMode }"></div>
-            <div class="bg-orb orb-b" :class="{ dark: isDarkMode }"></div>
             <div class="bg-grid" :class="{ dark: isDarkMode }"></div>
 
             <!-- ════════════════════════════

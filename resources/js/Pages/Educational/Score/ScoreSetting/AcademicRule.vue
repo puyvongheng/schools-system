@@ -16,6 +16,11 @@ import {
 import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
 import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
 import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue';
+import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue';
+import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue';
+import { usePermission } from '@/Pages/Permissions/usePermission';
+
+const { hasPermission } = usePermission();
 
 const props = defineProps({
     rules: Array,
@@ -56,32 +61,15 @@ const destroyRule = (id) => router.delete(`/educational/scores/settings/rules/${
 const ruleCols = computed(() => [
     { title: t('min_passing_score'), dataIndex: 'min_passing_score', align: 'center' },
     { title: t('max_absence_percent'),         dataIndex: 'max_absence_percent', align: 'center' },
-    { title: t('action'),                    dataIndex: 'actions', align: 'center', width: 120 },
+    ...(hasPermission(['edit_scoressettings', 'delete_scoressettings']) ? [{
+        title: t('action'),
+        dataIndex: 'actions',
+        align: 'center',
+        width: 120
+    }] : []),
 ])
 
-// ── Activity Log helpers ───────────────────────────────────
-const timelineColor = (event) => {
-    const map = { created: 'green', updated: 'blue', deleted: 'red' }
-    return map[event] ?? 'gray'
-}
 
-const eventIcon = (event) => {
-    const map = {
-        created: PlusCircleOutlined,
-        updated: EditOutlined,
-        deleted: DeleteOutlined,
-    }
-    return map[event] ?? SwapOutlined
-}
-
-const eventTagClass = (event) => {
-    const map = {
-        created: 'activity-tag-created',
-        updated: 'activity-tag-updated',
-        deleted: 'activity-tag-deleted',
-    }
-    return map[event] ?? 'activity-tag-default'
-}
 </script>
 
 <template>
@@ -93,11 +81,8 @@ const eventTagClass = (event) => {
         >
             <template #extra>
                 <a-space wrap>
-                    <BtnCreate @click="openCreateRule" />
-                    <a-button @click="activityDrawer = true">
-                        <template #icon><HistoryOutlined /></template>
-                        {{ t('activity') }}
-                    </a-button>
+                    <BtnCreate @click="openCreateRule" v-if="hasPermission('create_scoressettings')" />
+                    <BtnActivity @click="activityDrawer = true" v-if="hasPermission('view_activitylog')" />
                 </a-space>
             </template>
         </a-page-header>
@@ -111,11 +96,11 @@ const eventTagClass = (event) => {
                     <template v-else-if="column.dataIndex === 'max_absence_percent'">
                         <a-tag color="orange" class="text-base font-bold">{{ record.max_absence_percent }}%</a-tag>
                     </template>
-                    <template v-else-if="column.dataIndex === 'actions'">
-                        <a-space>
-                            <BtnEdit @click="openEditRule(record)" />
+                    <template v-if="column.dataIndex === 'actions'">
+                        <a-space v-if="hasPermission(['edit_scoressettings', 'delete_scoressettings'])">
+                            <BtnEdit v-if="hasPermission('edit_scoressettings')" @click="openEditRule(record)" />
 
-                            <a-popconfirm :title="t('msg_confirm_delete_rule')" :ok-text="t('delete')" :cancel-text="t('cancel')" ok-type="danger"
+                            <a-popconfirm v-if="hasPermission('delete_scoressettings')" :title="t('msg_confirm_delete_rule')" :ok-text="t('delete')" :cancel-text="t('cancel')" ok-type="danger"
                                 @confirm="destroyRule(record.id)">
                                 <BtnDelete />
                             </a-popconfirm>
@@ -151,48 +136,7 @@ const eventTagClass = (event) => {
             width="min(100vw, 600px)"
             v-model:open="activityDrawer"
         >
-            <a-empty v-if="!activities || activities.length === 0" :description="t('no_activity')" />
-
-            <a-timeline v-else>
-                <a-timeline-item
-                    v-for="act in activities"
-                    :key="act.id"
-                    :color="timelineColor(act.event)"
-                >
-                    <template #dot>
-                        <component :is="eventIcon(act.event)" style="font-size: 14px;" />
-                    </template>
-
-                    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
-                        <div>
-                            <a-tag :class="eventTagClass(act.event)" style="border-radius:4px; margin-bottom:4px; text-transform:capitalize;">
-                                {{ act.event || 'action' }}
-                            </a-tag>
-                            <p style="margin:0; font-size:13px;">{{ act.description }}</p>
-                            <p style="margin:2px 0 0; font-size:11px; color:#8c8c8c;">
-                                {{ t('by') }} <strong>{{ act.causer_name }}</strong>
-                            </p>
-
-                            <!-- Changed properties -->
-                            <div v-if="act.properties?.attributes || act.properties?.old" style="margin-top:6px;">
-                                <a-descriptions size="small" bordered :column="1" style="font-size:11px;">
-                                    <a-descriptions-item
-                                        v-for="(val, key) in act.properties?.attributes"
-                                        :key="key"
-                                        :label="key"
-                                    >
-                                        <span style="color:#ff4d4f; text-decoration:line-through; margin-right:4px;">
-                                            {{ act.properties?.old?.[key] ?? '—' }}
-                                        </span>
-                                        <span style="color:#52c41a;">{{ val }}</span>
-                                    </a-descriptions-item>
-                                </a-descriptions>
-                            </div>
-                        </div>
-                        <span style="font-size:11px; color:#8c8c8c; white-space:nowrap; margin-left:8px;">{{ act.created_at }}</span>
-                    </div>
-                </a-timeline-item>
-            </a-timeline>
+            <ActivityTimeline :activities="activities" :empty-text="t('no_activity')" />
         </a-drawer>
     </AuthenticatedLayout>
 </template>
@@ -216,9 +160,4 @@ const eventTagClass = (event) => {
     border-radius: 20px;
 }
 
-/* Activity Tags */
-.activity-tag-created  { background: #f6ffed; color: #52c41a; border-color: #b7eb8f; }
-.activity-tag-updated  { background: #e6f4ff; color: #1677ff; border-color: #91caff; }
-.activity-tag-deleted  { background: #fff2f0; color: #ff4d4f; border-color: #ffccc7; }
-.activity-tag-default  { background: #f5f5f5; color: #595959; border-color: #d9d9d9; }
 </style>

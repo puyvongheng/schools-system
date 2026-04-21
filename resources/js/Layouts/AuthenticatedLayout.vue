@@ -1,27 +1,44 @@
 <script setup>
   import { ref, onMounted, onBeforeUnmount, computed, watch, nextTick, provide, inject } from 'vue'
-  
-  // Detect if we are already inside an AuthenticatedLayout (Persistent Layout pattern)
-  const isNested = inject('isNestedLayout', false)
+    const isNested = inject('isNestedLayout', false)
   provide('isNestedLayout', true)
 
   import { theme } from 'ant-design-vue'
   const { useToken } = theme
   const { token } = useToken()
-  import { isDarkMode } from '../theme/store/theme'
   import { useI18n } from 'vue-i18n'
 
   const { t } = useI18n()
-
   const collapsed = ref(localStorage.getItem('sidebarCollapsed') === 'true')
-
-  // Toggle sidebar collapse with transition sync
-  function toggleCollapsed() {
-    collapsed.value = !collapsed.value
-    // Use requestIdleCallback or setTimeout to persist without blocking UI
-    setTimeout(() => {
+  let collapseTimer = null
+  const forceSaveSidebar = () => {
+    if (collapseTimer) clearTimeout(collapseTimer)
+    try {
       localStorage.setItem('sidebarCollapsed', collapsed.value)
-    }, 0)
+    } catch (e) {
+      console.warn('LocalStorage error (sidebarCollapsed):', e)
+    }
+  }
+
+  const yieldTask = () => {
+    return new Promise(resolve => {
+      // @ts-ignore
+      if (window.scheduler?.yield) {
+        window.scheduler.yield().then(resolve)
+      } else {
+        setTimeout(resolve, 0)
+      }
+    })
+  }
+
+  async function toggleCollapsed() {
+    // Yield first to prioritize the click animation/feedback
+    await yieldTask()
+    
+    collapsed.value = !collapsed.value
+    // Debounce to improve performance and avoid rapid localStorage writes
+    if (collapseTimer) clearTimeout(collapseTimer)
+    collapseTimer = setTimeout(forceSaveSidebar, 1000)
   }
 
   import { usePage } from '@inertiajs/vue3'
@@ -39,6 +56,11 @@
   const isMobile = ref(window.innerWidth < 768)
 
 
+
+  async function openDrawer() {
+    await yieldTask()
+    showDrawer.value = true
+  }
 
   function onCollapse(c) {
     collapsed.value = c
@@ -75,81 +97,24 @@
     }
   }
 
-  // Save scroll position of the sidebar
+  let scrollTimer = null
+  const forceSaveScroll = () => {
+    if (scrollTimer) clearTimeout(scrollTimer)
+    try {
+      if (menuContainer.value) {
+        localStorage.setItem('sidebarScrollPos', menuContainer.value.scrollTop)
+      }
+    } catch (e) {
+      console.warn('LocalStorage error (sidebarScrollPos):', e)
+    }
+  }
+
+  // Save scroll position of the sidebar with debouncing
   const saveScroll = () => {
-    if (menuContainer.value) {
-      localStorage.setItem('sidebarScrollPos', menuContainer.value.scrollTop)
-    }
+    if (scrollTimer) clearTimeout(scrollTimer)
+    scrollTimer = setTimeout(forceSaveScroll, 500)
   }
 
-  // Advanced Swipe Gesture with Visual Feedback
-  const touchStartPos = ref(0)
-  const touchCurrentPos = ref(0)
-  const isDragging = ref(false)
-  const swipeDirection = ref(null) // 'right' to open, 'left' to close
-
-  const handleTouchStart = (e) => {
-    touchStartPos.value = e.touches[0].clientX
-    touchCurrentPos.value = e.touches[0].clientX
-    isDragging.value = true
-  }
-
-const handleTouchMove = (e) => {
-  if (!isDragging.value) return
-  touchCurrentPos.value = e.touches[0].clientX
-  
-  // គណនា 30% នៃទំហំទទឹងអេក្រង់
-  const screenWidth = window.innerWidth
-  const threshold = screenWidth * 0.3 // 30% នៃអេក្រង់
-  
-  const delta = touchCurrentPos.value - touchStartPos.value
-
-  // បើអូសពីឆ្វេងមកស្ដាំ ហើយម្រាមដៃស្ថិតក្នុងរង្វង់ 30% នៃផ្នែកខាងឆ្វេង
-  if (delta > 0 && touchStartPos.value < threshold && !showDrawer.value) {
-    swipeDirection.value = 'right' 
-  } 
-  // បើអូសពីស្ដាំមកឆ្វេង ពេល Drawer កំពុងបើក
-  else if (delta < 0 && showDrawer.value) {
-    swipeDirection.value = 'left'
-  }
-}
-
-  const handleTouchEnd = () => {
-    if (!isDragging.value) return
-    
-    const delta = touchCurrentPos.value - touchStartPos.value
-    const threshold = 100 // Distance to trigger action
-
-    if (swipeDirection.value === 'right' && delta > threshold) showDrawer.value = true
-    if (swipeDirection.value === 'left' && delta < -threshold) showDrawer.value = false
-
-    // Reset
-    isDragging.value = false
-    swipeDirection.value = null
-    touchStartPos.value = 0
-    touchCurrentPos.value = 0
-  }
-
-  // Reactive style for the drawer content during drag
-  const swipeStyle = computed(() => {
-    if (!isDragging.value || !swipeDirection.value) return {}
-    
-    const delta = touchCurrentPos.value - touchStartPos.value
-    
-    if (swipeDirection.value === 'right' && !showDrawer.value) {
-      // Swipe to open: Translate from -100% to 0
-      const x = Math.min(0, -280 + delta)
-      return { transform: `translateX(${x}px)`, transition: 'none' }
-    }
-    
-    if (swipeDirection.value === 'left' && showDrawer.value) {
-      // Swipe to close: Translate from 0 to -100%
-      const x = Math.max(-280, delta)
-      return { transform: `translateX(${x}px)`, transition: 'none' }
-    }
-    
-    return {}
-  })
 
   // Close drawer on navigation
   import { router } from '@inertiajs/vue3'
@@ -161,6 +126,11 @@ const handleTouchMove = (e) => {
   watch(() => page.url, () => {
     showDrawer.value = false
   })
+
+  const handleBeforeUnload = () => {
+    forceSaveSidebar()
+    forceSaveScroll()
+  }
 
   onMounted(async () => {
     await nextTick()
@@ -174,27 +144,18 @@ const handleTouchMove = (e) => {
       isLoading.value = false
     }
 
-    // Global listeners for edge swipe
-    window.addEventListener('touchstart', handleTouchStart, { passive: true })
-    window.addEventListener('touchmove', handleTouchMove, { passive: true })
-    window.addEventListener('touchend', handleTouchEnd, { passive: true })
-    
     window.addEventListener('resize', handleResize)
+    window.addEventListener('beforeunload', handleBeforeUnload)
   })
 
   onBeforeUnmount(() => {
     window.removeEventListener('resize', handleResize)
-    window.removeEventListener('touchstart', handleTouchStart)
-    window.removeEventListener('touchmove', handleTouchMove)
-    window.removeEventListener('touchend', handleTouchEnd)
+    window.removeEventListener('beforeunload', handleBeforeUnload)
   })
 
   // Components
-  import Locale from './Locale.vue'
-  import Theme from './Theme.vue'
   import Menu from './Menu.vue'
   import Usermenu from './user_menu.vue'
-  import GoBack from './goBack.vue'
   import hader from './Sidebar_hader.vue'
   import Nav from './nav.vue'
 
@@ -207,7 +168,7 @@ const handleTouchMove = (e) => {
     show_sider_desktop: { type: Boolean, default: true }, 
     })
 
-import { MenuUnfoldOutlined, MenuFoldOutlined, RightOutlined } from '@ant-design/icons-vue';
+import { MenuUnfoldOutlined, MenuFoldOutlined } from '@ant-design/icons-vue';
 </script>
 
 <style scoped>
@@ -220,33 +181,6 @@ border-radius: v-bind('token.borderRadius + "px"') !important;}
 border-radius: v-bind('token.borderRadius + "px"') !important;    
 }
 
-@keyframes pulse-right {
-  0% { transform: translateX(0); opacity: 0.5; }
-  50% { transform: translateX(5px); opacity: 1; }
-  100% { transform: translateX(0); opacity: 0.5; }
-}
-
-.swipe-indicator {
-  position: fixed;
-  left: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 10001;
-  background: v-bind('token.colorBgElevated');
-  border-radius: 0 50% 50% 0;
-  padding: 15px 10px;
-  box-shadow: 2px 0 10px rgba(0,0,0,0.1);
-  pointer-events: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid v-bind('token.colorBorder');
-  border-left: none;
-}
-
-.swipe-arrow {
-  animation: pulse-right 1.5s infinite ease-in-out;
-}
 
 .loading-overlay {
   position: fixed;
@@ -295,16 +229,6 @@ border-radius: v-bind('token.borderRadius + "px"') !important;
        </div>
     </div>
 
-    <!-- Swipe Indicator (Mobile) -->
-    <div 
-      v-if="isMobile && !showDrawer && isDragging && touchStartPos < 40"
-      class="swipe-indicator"
-      :style="{ opacity: Math.min(1, (touchCurrentPos - touchStartPos) / 100) }"
-    >
-       <div class="swipe-arrow">
-          <RightOutlined :style="{ fontSize: '24px', color: token.colorPrimary }" />
-       </div>
-    </div>
 
     <a-layout class="bg-transparent" style="height: 100vh;">
       <!-- Desktop Sidebar -->
@@ -325,6 +249,7 @@ border-radius: v-bind('token.borderRadius + "px"') !important;
         <div ref="menuContainer" class="menu-container custom-scrollbar" @scroll="saveScroll">
           <Menu :collapsed="collapsed" @click="saveScroll" />
         </div>
+
       </a-layout-sider>
 
       <!-- Mobile Drawer -->
@@ -334,14 +259,16 @@ border-radius: v-bind('token.borderRadius + "px"') !important;
         :open="showDrawer" 
         @close="showDrawer = false" 
  width="min(80vw, 900px)"
-         class="glass-drawer" 
+         class="glass-drawer " 
         :header-style="{ display: 'none' }" 
         :body-style="{ padding: 0 }"
       >
-        <div class="drawer-content" :style="swipeStyle">
+        <div class="drawer-content ">
           <hader />
           <div ref="menuContainer" class="menu-container custom-scrollbar" @scroll="saveScroll">
-            <Menu :collapsed="false" @click="saveScroll" />
+
+            <Menu :collapsed="false" @click="saveScroll"  />
+
             <div class="mt-auto" v-if="$page.props.auth.user">
               <Usermenu />
               <div class="p-4 text-center">
@@ -358,21 +285,25 @@ border-radius: v-bind('token.borderRadius + "px"') !important;
           v-if="isMobile && props.nav_top_phone" 
           :header-title="headerTitle" 
           :isMobile="isMobile"
-          @toggle-drawer="showDrawer = true" 
+          @toggle-drawer="openDrawer" 
         />
         <Nav 
           v-if="!isMobile && props.nav_top_desktop" 
           :header-title="headerTitle" :isMobile="isMobile"
-          @toggle-drawer="showDrawer = true" 
+          @toggle-drawer="openDrawer" 
           @sidebar="toggleCollapsed" 
         />
-        <GoBack v-if="isMobile && !props.nav_top_phone" :headerTitle="headerTitle" />
 
         <a-layout-content class="main-content-wrapper" :class="{ 'mobile-padding': isMobile }">
+
           <div class="glass-content" :style="{ marginBottom: isMobile && props.nav_buttom_phone ? '200px' : '0' }">
-            <div class="content-body custom-scrollbar">
-              <slot />
-            </div>
+            
+              <div :key="$page.component" class="content-body custom-scrollbar">
+             
+
+                <slot />
+              </div>
+  
           </div>
         </a-layout-content>
       </a-layout>
@@ -391,6 +322,7 @@ border-radius: v-bind('token.borderRadius + "px"') !important;
     display: flex;
     flex-direction: column;
     overflow: hidden;
+
   }
 
 .glass-sider :deep(.ant-layout-sider-children) {
@@ -411,20 +343,23 @@ border-radius: v-bind('token.borderRadius + "px"') !important;
   }
 
 .custom-scrollbar::-webkit-scrollbar {
-    width: 5px;
-  }
+    width: 2px;
+    height: 2px;
+}
 
 .custom-scrollbar::-webkit-scrollbar-track {
     background: transparent;
-  }
+}
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-    border-radius: 0px;
-  }
+    background: v-bind('token.colorTextQuaternary');
+    border-radius: 10px;
+    transition: background 0.3s;
+}
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: #686868FF;
-  }
+    background: v-bind('token.colorPrimary');
+}
 
 :deep(.ant-layout-sider) {
     background: transparent !important;
@@ -435,6 +370,7 @@ border-radius: v-bind('token.borderRadius + "px"') !important;
     -webkit-backdrop-filter: blur(12px);
     display: flex;
     flex-direction: column;
+
     overflow: hidden;
     z-index: 10;
     transition: all 0.2s cubic-bezier(0.645, 0.045, 0.355, 1) !important;
@@ -444,9 +380,9 @@ border-radius: v-bind('token.borderRadius + "px"') !important;
 .main-content-wrapper {
     transition: all 0.2s cubic-bezier(0.645, 0.045, 0.355, 1) !important;
     will-change: padding;
-    padding: 16px;
+    margin: 10px;
     height: 100%;
-   overflow: hidden;
+    overflow: hidden;
     position: relative;
  }
 
@@ -464,14 +400,24 @@ border-radius: v-bind('token.borderRadius + "px"') !important;
    overflow-x: hidden;
     width: 100%;
     max-width: 100%;
+    border-radius: 10px;
+    padding: 10px;
+    /* background-color: rgba(125, 125, 125, 0.143); */
+
  }
 
-.custom-scrollbar::-webkit-scrollbar-thumb {
-    background: rgba(0, 0, 0, 0.1);
-    border-radius: 10px;
-  }
+.page-fade-enter-active,
+.page-fade-leave-active {
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
 
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-   background: rgba(0, 0, 0, 0.397);
-  }
+.page-fade-enter-from {
+    opacity: 0;
+    transform: translateY(10px);
+}
+
+.page-fade-leave-to {
+    opacity: 0;
+    transform: translateY(-10px);
+}
 </style>

@@ -98,6 +98,7 @@ class ApplicantRegisterController extends Controller
                 'curriculum_id' => $applicant?->curriculum_id,
 
                 'shift_id' => $applicant?->shift_id ?? 1,
+                'year_level' => $applicant?->year_level ?? 1,
 
                 'high_school_name' => $applicant?->details?->high_school_name,
 
@@ -430,6 +431,8 @@ class ApplicantRegisterController extends Controller
                     $applicantData['major_degree_level_id'] = $request->major_degree_level_id;
                 if ($request->filled('shift_id'))
                     $applicantData['shift_id'] = $request->shift_id;
+                if ($request->filled('year_level'))
+                    $applicantData['year_level'] = $request->year_level;
 
 
                 // Handle photo upload

@@ -12,9 +12,9 @@ class StudentPaymentService
     /**
      * Process payment and update registration status
      */
-    public function processPayment(int $registrationId, float $amountPaid, string $paymentMethod, $paymentDate = null)
+    public function processPayment(int $registrationId, float $amountPaid, int $paymentMethodId, $paymentDate = null)
     {
-        return DB::transaction(function () use ($registrationId, $amountPaid, $paymentMethod, $paymentDate) {
+        return DB::transaction(function () use ($registrationId, $amountPaid, $paymentMethodId, $paymentDate) {
             // Lock the registration record to prevent concurrent double-payments
             $registration = StudentRegistration::lockForUpdate()->findOrFail($registrationId);
 
@@ -27,7 +27,7 @@ class StudentPaymentService
                 'student_registration_id' => $registration->id,
                 'student_id'              => $registration->student_id,
                 'amount_paid'             => $amountPaid,
-                'payment_method'          => $paymentMethod,
+                'payment_method_id'       => $paymentMethodId,
                 'payment_date'            => $paymentDate ?? now(),
                 'status'                  => 'completed',
             ]);

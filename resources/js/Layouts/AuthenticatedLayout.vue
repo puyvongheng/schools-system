@@ -154,10 +154,10 @@
   })
 
   // Components
-  import Menu from './Menu.vue'
-  import Usermenu from './user_menu.vue'
-  import hader from './Sidebar_hader.vue'
-  import Nav from './nav.vue'
+  import Menu from './Common/Menu.vue'
+  import Usermenu from './Common/user_menu.vue'
+  import hader from './logo/Sidebar_hader.vue'
+  import Nav from './Partials/nav.vue'
 
   // Props to control layout behavior
   const props = defineProps({
@@ -229,8 +229,7 @@ border-radius: v-bind('token.borderRadius + "px"') !important;
        </div>
     </div>
 
-
-    <a-layout class="bg-transparent" style="height: 100vh;">
+    <a-layout class="bg-transparent" style="height: 100vh;" v-if="$page.props.auth?.user">
       <!-- Desktop Sidebar -->
       <a-layout-sider 
         v-if="!isMobile && props.show_sider_desktop" 
@@ -248,7 +247,7 @@ border-radius: v-bind('token.borderRadius + "px"') !important;
 
         <div ref="menuContainer" class="menu-container custom-scrollbar" @scroll="saveScroll">
           <Menu :collapsed="collapsed" @click="saveScroll" />
-        </div>
+        </div> 
 
       </a-layout-sider>
 
@@ -269,12 +268,12 @@ border-radius: v-bind('token.borderRadius + "px"') !important;
 
             <Menu :collapsed="false" @click="saveScroll"  />
 
-            <div class="mt-auto" v-if="$page.props.auth.user">
+            <!-- <div class="mt-auto" v-if="$page.props.auth?.user">
               <Usermenu />
               <div class="p-4 text-center">
-                <a-typography-text type="secondary">{{ $page.props.auth.user.email }}</a-typography-text>
+                <a-typography-text type="secondary">{{ $page.props.auth?.user?.email }}</a-typography-text>
               </div>
-            </div>
+            </div> -->
           </div>
         </div>
       </a-drawer>
@@ -309,6 +308,8 @@ border-radius: v-bind('token.borderRadius + "px"') !important;
       </a-layout>
     </a-layout>
   </div>
+
+
 </template>
 
 <style scoped>

@@ -74,7 +74,7 @@ class DashboardTeacherController extends Controller
             });
 
         // Get active announcements
-        $announcements = \App\Models\Educational\Announcement::where('is_active', true)
+        $announcements = \App\Models\Educational\Announcement\Announcement::where('is_active', true)
             ->select('id', 'title', 'content', 'type', 'publish_date', 'image')
             ->orderByDesc('publish_date')
             ->take(5)
@@ -87,7 +87,7 @@ class DashboardTeacherController extends Controller
             'absences' => $teacher->attendances()->whereYear('attendance_date', now()->year)->whereMonth('attendance_date', now()->month)->where('status', 'absent')->count(),
         ];
 
-        return Inertia::render('Dashboard/DashboardTeacher', [
+        return Inertia::render('teachers/DashboardTeacher', [
             'data' => [
                 'teacher' => $teacher,
                 'schedules' => $schedules,

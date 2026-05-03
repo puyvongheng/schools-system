@@ -1,8 +1,8 @@
 <template>
-    <a-modal v-model:open="isOpen" :title="form.id ? t('edit_teacher') : t('add_new_teacher')" width="950px"
+    <a-drawer v-model:open="isOpen" :title="form.id ? t('edit_teacher') : t('add_new_teacher')" width="min(100vw, 900px)"
         @ok="handleSubmit" :confirmLoading="form.processing" @cancel="handleCancel" destroy-on-close>
         
-        <a-tabs v-model:activeKey="activeTab" type="card">
+        <a-tabs v-model:activeKey="activeTab">
             <!-- ─────── Tab: Personal ─────── -->
             <a-tab-pane key="personal">
                 <template #tab>
@@ -13,13 +13,15 @@
                     <a-row :gutter="[24, 0]">
                         <!-- Avatar & Cover section (similar to StudentForm) -->
                         <a-col :xs="24" :md="6" class="flex flex-col items-center">
-                            <ImageUploader
-                                v-model="form.avatar"
-                                label="Photo"
-                                :preview="storage(form.avatar_url)"
-                                @optimized="f => form.avatar = f"
-                                style="width: 150px; height: 150px;"
-                            />
+                            <a-form-item v-bind="validate('avatar')">
+                                <ImageUploader
+                                    v-model="form.avatar"
+                                    label="Photo"
+                                    :preview="storage(form.avatar_url)"
+                                    @optimized="f => form.avatar = f"
+                                    style="width: 150px; height: 150px;"
+                                />
+                            </a-form-item>
                             <p class="mt-2 text-gray-400 text-xs text-center">{{ t('teacher_photo') }}</p>
                         </a-col>
 
@@ -42,16 +44,6 @@
                                     </a-form-item>
                                 </a-col>
 
-                                <a-col :xs="24" :sm="12" :md="8">
-                                    <a-form-item :label="t('gender')" required v-bind="validate('gender')">
-                                        <a-select v-model:value="form.gender">
-                                            <a-select-option value="male">{{ t('male') }}</a-select-option>
-                                            <a-select-option value="female">{{ t('female') }}</a-select-option>
-                                        </a-select>
-                                    </a-form-item>
-                                </a-col>
-
-                                <!-- Names -->
                                 <a-col :xs="12" :md="12">
                                     <a-form-item :label="t('last_name') + ' (ខ្មែរ)'" required v-bind="validate('last_name')">
                                         <a-input v-model:value="form.last_name" />
@@ -64,29 +56,38 @@
                                 </a-col>
 
                                 <a-col :xs="12" :md="12">
-                                    <a-form-item :label="t('latin_last_name') + ' (EN)'" v-bind="validate('latin_last_name')">
+                                    <a-form-item :label="t('latin_last_name') + ' (EN)'" required v-bind="validate('latin_last_name')">
                                         <a-input v-model:value="form.latin_last_name" style="text-transform: uppercase" />
                                     </a-form-item>
                                 </a-col>
                                 <a-col :xs="12" :md="12">
-                                    <a-form-item :label="t('latin_first_name') + ' (EN)'" v-bind="validate('latin_first_name')">
+                                    <a-form-item :label="t('latin_first_name') + ' (EN)'" required v-bind="validate('latin_first_name')">
                                         <a-input v-model:value="form.latin_first_name" style="text-transform: uppercase" />
                                     </a-form-item>
                                 </a-col>
 
-                                <a-col :xs="24" :sm="12" :md="8">
-                                    <a-form-item :label="t('dob')" v-bind="validate('dob')">
+                                <a-col :xs="12" :md="8">
+                                    <a-form-item :label="t('gender')" required v-bind="validate('gender')">
+                                        <a-select v-model:value="form.gender">
+                                            <a-select-option value="male">{{ t('male') }}</a-select-option>
+                                            <a-select-option value="female">{{ t('female') }}</a-select-option>
+                                        </a-select>
+                                    </a-form-item>
+                                </a-col>
+
+                                <a-col :xs="12" :md="8">
+                                    <a-form-item :label="t('dob')" required v-bind="validate('dob')">
                                         <a-date-picker v-model:value="form.dob" style="width: 100%" value-format="YYYY-MM-DD" />
                                     </a-form-item>
                                 </a-col>
 
-                                <a-col :xs="24" :sm="12" :md="8">
-                                    <a-form-item :label="t('phone')" v-bind="validate('phone')">
+                                <a-col :xs="12" :md="8">
+                                    <a-form-item :label="t('phone')" required v-bind="validate('phone')">
                                         <a-input v-model:value="form.phone" />
                                     </a-form-item>
                                 </a-col>
 
-                                <a-col :xs="24" :sm="12" :md="8">
+                                <a-col :xs="24" :md="24">
                                     <a-form-item :label="t('profession')" v-bind="validate('profession')">
                                         <a-input v-model:value="form.profession" />
                                     </a-form-item>
@@ -112,8 +113,7 @@
                     :detail="form.current_address"
                     @data="d => handleLocationUpdate('current', d)"
                 />
-                <a-form-item>
-                    <template #label><i class="fa-solid fa-map-pin me-1 text-blue-400" />{{ t('current_address_detail') }}</template>
+                <a-form-item :label="t('current_address_detail')" required v-bind="validate('current_address')">
                     <a-textarea v-model:value="form.current_address" :rows="2" />
                 </a-form-item>
 
@@ -126,33 +126,9 @@
                     :detail="form.birth_address"
                     @data="d => handleLocationUpdate('birth', d)"
                 />
-                <a-form-item>
-                    <template #label><i class="fa-solid fa-map-pin me-1 text-purple-400" />{{ t('birth_address_detail') }}</template>
+                <a-form-item :label="t('birth_address_detail')" required v-bind="validate('birth_address')">
                     <a-textarea v-model:value="form.birth_address" :rows="2" />
                 </a-form-item>
-            </a-tab-pane>
-
-            <!-- ─────── Tab: Profile Media ─────── -->
-            <a-tab-pane key="media">
-                <template #tab>
-                    <span><i class="fa-solid fa-image me-1" />{{ t('media') }}</span>
-                </template>
-
-                <a-form layout="vertical">
-                    <a-row :gutter="[24, 24]">
-                        <a-col :xs="24" :md="24">
-                            <a-form-item :label="t('cover_photo')">
-                                <ImageUploader
-                                    v-model="form.cover"
-                                    name-prefix="cover"
-                                    :preview="storage(form.cover_url)"
-                                    @optimized="f => form.cover = f"
-                                    style="width: 100%; height: 200px;"
-                                />
-                            </a-form-item>
-                        </a-col>
-                    </a-row>
-                </a-form>
             </a-tab-pane>
         </a-tabs>
 
@@ -162,7 +138,7 @@
                 {{ form.id ? t('update') : t('save') }}
             </a-button>
         </template>
-    </a-modal>
+    </a-drawer>
 </template>
 
 <script setup>
@@ -206,7 +182,6 @@ const form = useForm({
 
     // Media
     avatar: null, avatar_url: null,
-    cover:  null, cover_url:  null,
 });
 
 watch(() => props.open, (val) => {
@@ -225,7 +200,6 @@ watch(() => props.open, (val) => {
         form.position = props.teacherData.position || 'teacher';
         form.code = props.teacherData.code || '';
         form.avatar_url = ui.avatar || null;
-        form.cover_url  = ui.cover || null;
 
         // Addresses
         const ca = ui.current_address || {}
@@ -260,7 +234,64 @@ const handleLocationUpdate = (type, data) => {
 }
 
 const storage = p => p ? `/storage/${p}` : null
-const validate = (field) => form.errors[field] ? { validateStatus: 'error', help: form.errors[field] } : {};
+const validate = (field) => form.errors[field] ? { validateStatus: 'error', help: Array.isArray(form.errors[field]) ? form.errors[field][0] : form.errors[field] } : {};
+
+const validateBeforeSubmit = () => {
+    form.clearErrors()
+    const errors = {}
+    const requiredMsg = t('msg_required')
+
+    if (!form.position) errors.position = requiredMsg
+    if (!form.code)     errors.code     = requiredMsg
+    if (!form.first_name)        errors.first_name        = requiredMsg
+    if (!form.last_name)         errors.last_name         = requiredMsg
+    if (!form.latin_first_name)  errors.latin_first_name  = requiredMsg
+    if (!form.latin_last_name)   errors.latin_last_name   = requiredMsg
+    if (!form.gender)            errors.gender            = requiredMsg
+    if (!form.dob)               errors.dob               = requiredMsg
+    if (!form.phone)             errors.phone             = requiredMsg
+    
+    // Media
+    if (!form.avatar && !form.avatar_url) errors.avatar = requiredMsg
+
+    // Addresses
+    if (!form.current_province) errors.current_province = requiredMsg
+    if (!form.current_address)  errors.current_address  = requiredMsg
+    if (!form.birth_province)   errors.birth_province   = requiredMsg
+    if (!form.birth_address)    errors.birth_address    = requiredMsg
+
+    // Regex checks
+    const khmerRegex = /^[\u1780-\u17FF\s]+$/
+    const latinRegex = /^[A-Za-z\s]+$/
+
+    if (form.first_name && !khmerRegex.test(form.first_name)) {
+        errors.first_name = t('regex_khmer')
+    }
+    if (form.last_name && !khmerRegex.test(form.last_name)) {
+        errors.last_name = t('regex_khmer')
+    }
+    if (form.latin_first_name && !latinRegex.test(form.latin_first_name)) {
+        errors.latin_first_name = t('regex_latin')
+    }
+    if (form.latin_last_name && !latinRegex.test(form.latin_last_name)) {
+        errors.latin_last_name = t('regex_latin')
+    }
+
+    if (Object.keys(errors).length > 0) {
+        form.setError(errors)
+        
+        // Jump to tab
+        if (errors.first_name || errors.last_name || errors.position || errors.code || errors.gender || errors.dob || errors.phone || errors.avatar) {
+            activeTab.value = 'personal'
+        } else if (errors.current_province || errors.current_address || errors.birth_province || errors.birth_address) {
+            activeTab.value = 'address'
+        }
+
+        message.error(t('msg_correct_errors'))
+        return false
+    }
+    return true
+}
 
 const handleCancel = () => {
     form.clearErrors();
@@ -268,6 +299,7 @@ const handleCancel = () => {
 };
 
 const handleSubmit = () => {
+    if (!validateBeforeSubmit()) return
     const url = form.id ? `/teachers/${form.id}` : '/teachers';
     
     if (form.id) {

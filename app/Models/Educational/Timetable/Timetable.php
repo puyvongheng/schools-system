@@ -2,7 +2,7 @@
 
 namespace App\Models\Educational\Timetable;
 
-use App\Models\Educational\RoomManagement\Room;
+use App\Models\Educational\Room\Room;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\Educational\Structure\Subject;
 use App\Models\Educational\Teacher\Teacher;

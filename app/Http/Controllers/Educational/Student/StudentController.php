@@ -7,14 +7,14 @@ use App\Models\Educational\Structure\{DegreeLevel, Major};
 use App\Models\Educational\Calendar\{AcademicYear, Semester};
 use App\Models\Educational\Student\{
     Student,
-    StudentDocument,
-    StudentEducation,
+
     StudentEnrollment,
 };
 use App\Models\Educational\Scholarship\Scholarship;
 use App\Models\Educational\Scholarship\StudentScholarship;
 use App\Models\Educational\Timetable\StudyShift;
 use Illuminate\Http\Request;
+use App\Services\PdfService;
 use App\Models\UserInformation\UserInformation;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\{Log, DB, Auth, Storage};
@@ -24,10 +24,6 @@ use Illuminate\Validation\ValidationException;
 use Mpdf\Mpdf;
 
 
-
-use Barryvdh\Snappy\Facades\SnappyPdf;
-
-use Intervention\Image\Encoders\WebpEncoder;
 
 class StudentController extends Controller
 {
@@ -67,14 +63,16 @@ class StudentController extends Controller
 
     private function getSummaryStats()
     {
-        return Student::toBase()
-            ->selectRaw("count(*) as total")
-            ->selectRaw("count(case when verification_status = 'verified' then 1 end) as verified")
-            ->selectRaw("count(case when verification_status = 'pending' then 1 end) as pending")
-            ->selectRaw("count(case when verification_status = 'rejected' then 1 end) as rejected")
-            ->selectRaw("count(case when verification_status = 'unverified' then 1 end) as unverified")
-            ->selectRaw("count(case when created_at >= ? then 1 end) as new_this_week", [now()->subDays(7)])
-            ->first();
+        return \Illuminate\Support\Facades\Cache::remember('student_summary_stats', 60, function () {
+            return Student::toBase()
+                ->selectRaw("count(*) as total")
+                ->selectRaw("count(case when verification_status = 'verified' then 1 end) as verified")
+                ->selectRaw("count(case when verification_status = 'pending' then 1 end) as pending")
+                ->selectRaw("count(case when verification_status = 'rejected' then 1 end) as rejected")
+                ->selectRaw("count(case when verification_status = 'unverified' then 1 end) as unverified")
+                ->selectRaw("count(case when created_at >= ? then 1 end) as new_this_week", [now()->subDays(7)])
+                ->first();
+        });
     }
 
     public function index(Request $request)
@@ -124,22 +122,41 @@ class StudentController extends Controller
         $perPage = $request->input('per_page', 10);
         $paginatedStudents = $studentsQuery->paginate($perPage)->withQueryString();
 
+        $user = \Illuminate\Support\Facades\Auth::user();
+        if ($user && $user->hasRole(['admin', 'Admin', 'Super-Admin'])) {
+            $majorsList = Major::getCachedList();
+        } else {
+            $teacherId = $user->teacher->id ?? null;
+            $majorsList = $teacherId
+                ? Major::getMyMajor($teacherId)
+                : collect();
+        }
+
         $dropdowns = [
             'genders' => ['male', 'female', 'other'],
             'verification_statuses' => ['unverified', 'pending', 'verified', 'rejected'],
-            'degree_levels' => DegreeLevel::select('id', 'name')->get(),
-            'majors' => Major::select('id', 'name')->get(),
-            'generations' => AcademicYear::whereNotNull('generations')->select('id', 'generations')->get(),
-            'academic_years' => AcademicYear::select('id', 'name')->get(),
-            'shifts' => StudyShift::select('id', 'name')->get(),
+            'degree_levels' => DegreeLevel::getCachedList(),
+            'majors' => $majorsList,
+            'generations' => AcademicYear::getCachedList()->whereNotNull('generations')->values(),
+            'academic_years' => AcademicYear::getCachedList(),
+            'shifts' => StudyShift::getCachedList(),
         ];
 
-        $dropdowns['semesters'] = Semester::when($request->filled('academic_year_id'), function ($q) use ($request) {
-            $q->where('academic_year_id', $request->academic_year_id);
-        })
-            ->orderBy('id', 'desc')
-            ->limit($request->filled('academic_year_id') ? 10 : 2)
-            ->get();
+        $dropdowns['semesters'] = Semester::getCachedList($request->academic_year_id);
+
+        $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'student')
+            ->with('causer')
+            ->latest()
+            ->take(20)
+            ->get()
+            ->map(fn($a) => [
+                'id' => $a->id,
+                'description' => $a->description,
+                'event' => $a->event,
+                'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
+                'properties' => $a->properties,
+                'created_at' => $a->created_at?->format('d/m/Y H:i'),
+            ]);
 
         return Inertia::render('Educational/Student/Index', [
             'students' => $paginatedStudents->items(), // Keep Array for now to avoid breaking UI, or send full paginator
@@ -151,12 +168,9 @@ class StudentController extends Controller
             'dropdowns' => $dropdowns,
             'stats' => $stats,
             'filters' => $request->all(),
+            'activities' => $activities,
         ]);
     }
-
-
-
-
 
 
 
@@ -171,7 +185,7 @@ class StudentController extends Controller
             ])
             ->get();
         // Render Blade HTML
-        $html = view('Educational.pdf.students', [
+        $html = view('Educational.pdf.student.students', [
             'students' => $students,
             'schoolName' => 'សាលារៀនខ្មែរ',
             'exportedBy' => auth()->user()->email ?? 'Unknown',
@@ -197,53 +211,17 @@ class StudentController extends Controller
                 'userInformation.user'
             ])->get();
 
-        $html = view('Educational.pdf.students', [
+        $html = view('Educational.pdf.student.students', [
             'students' => $students,
             'exportedBy' => auth()->user()->email,
             'date' => now()->format('d/m/Y'),
             'typefile' => 'pdf'
         ])->render();
 
-        $mpdf = new \Mpdf\Mpdf([
-            'mode' => 'utf-8',
-            'format' => 'A4-L',  // Landscape A4
-            // 'default_font' => 'siemreap',  // Good for default text
-
-            'margin_top' => 35,      // space for header
-            'margin_bottom' => 20,   // space for footer
-            'autoScriptToLang' => true,
-            'autoLangToFont' => true,
-            'autoArabic' => true,
-            'useSubstitutions' => false,
-
-            'fontDir' => [public_path('fonts')],
-            'fontdata' => [
-                'battambang' => [
-                    'R' => 'KhmerOSbattambang.ttf',
-                    'useOTL' => 0xFF,
-                ],
-                'Kantumruy_Pro' => [
-                    'R' => 'Kantumruy_Pro/static/KantumruyPro-Regular.ttf',
-                    'useOTL' => 0xFF,
-                ],
-                'muol' => [
-                    'R' => 'KHMMOOL.TTF',
-                    'useOTL' => 0xFF,
-                ],
-                'siemreap' => [
-                    'R' => 'KhmerOSsiemreap.ttf',
-                    'useOTL' => 0xFF,
-                ],
-                'tacteng' => [
-                    'R' => 'TACTENG.TTF',
-                ],
-            ],
-
-
+        $mpdf = PdfService::createMpdf([
+            'format' => 'A4-L',
         ]);
-
         $mpdf->dpi = 300;
-
         $mpdf->SetFontSize(12);
         $mpdf->SetProtection(['print'], '', 'admin123');
 
@@ -449,162 +427,38 @@ class StudentController extends Controller
             abort(500, 'បរាជ័យក្នុងការទាញយកព័ត៌មានសិស្ស ❌');
         }
     }
-
-    public function createParentUser(Request $request, $user_information_id)
+    
+    public function registrationScholarship(Student $student)
     {
-        $request->validate([
-            'email' => 'required|email',
-            'password' => 'nullable|min:6'
-        ]);
-
-        try {
-            DB::beginTransaction();
-
-            // 1. Base record from route
-            $inputUserInfo = UserInformation::findOrFail($user_information_id);
-
-            if ($inputUserInfo->user_id) {
-                return redirect()->back()->with('error', 'គណនីនេះបានភ្ជាប់រួចហើយ');
-            }
-
-            // 2. Find or create user
-            $user = User::where('email', $request->email)->first();
-
-            if (!$user) {
-                $user = User::create([
-                    'name' => $inputUserInfo->full_name ?? 'Parent User',
-                    'email' => $request->email,
-                    'password' => Hash::make($request->password),
-                ]);
-            }
-
-            // 3. Always reload canonical UserInformation
-            $canonicalInfo = $user->userInformation;
-
-            // 4. If no canonical record → attach input
-            if (!$canonicalInfo) {
-                $inputUserInfo->update([
-                    'user_id' => $user->id
-                ]);
-
-                $canonicalInfo = $inputUserInfo;
-            }
-
-            // 5. If different record → merge safely
-            if ($canonicalInfo->id !== $inputUserInfo->id) {
-                $this->mergeParentInformation($inputUserInfo, $canonicalInfo);
-            }
-
-            // 6. Ensure role
-            if (!$user->hasRole('Parent')) {
-                $user->assignRole('Parent');
-            }
-
-            DB::commit();
-
-            return redirect()->back()->with(
-                'success',
-                'បានភ្ជាប់គណនីជោគជ័យ: ' . $request->email
-            );
-
-        } catch (\Exception $e) {
-            DB::rollBack();
-
-            Log::error('Create Parent User Error', [
-                'message' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
-            ]);
-
-            return redirect()->back()->with('error', $e->getMessage());
-        }
-    }
-
-    private function mergeParentInformation($oldInfo, $canonicalInfo)
-    {
-        // Move all child relationships safely
-        UserInformation::where('mom_user_information_id', $oldInfo->id)
-            ->update(['mom_user_information_id' => $canonicalInfo->id]);
-
-        UserInformation::where('dad_user_information_id', $oldInfo->id)
-            ->update(['dad_user_information_id' => $canonicalInfo->id]);
-
-        // Mark instead of delete (safe history tracking)
-        $oldInfo->update([
-            'merged_to' => $canonicalInfo->id
+        $student->load(['userInformation']);
+        
+        return Inertia::render('Educational/Student/RegistrationAndScholarship', [
+            'student' => [
+                'id' => $student->id,
+                'code' => $student->code,
+                'name' => $student->userInformation ? ($student->userInformation->first_name . ' ' . $student->userInformation->last_name) : 'Unknown',
+            ],
+            'scholarships' => \App\Models\Educational\Scholarship\StudentScholarship::where('student_id', $student->id)
+                ->with(['scholarship', 'verifier', 'majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel'])
+                ->get(),
+            'allScholarships' => \App\Models\Educational\Scholarship\Scholarship::where('is_active', true)->get(),
+            'majorDegreeLevels' => \App\Models\Educational\Structure\MajorDegreeLevel::with('major', 'degreeLevel')->get(),
         ]);
     }
 
-
-
-
-    public function createStudentUser(Request $request, $user_information_id)
-    {
-        $request->validate([
-            'email' => 'required|email',
-            'password' => 'required|min:6'
-        ]);
-
-        try {
-            DB::beginTransaction();
-            $userInfo = UserInformation::findOrFail($user_information_id);
-
-            if ($userInfo->user_id) {
-                return redirect()->back()->with('error', 'គណនីបានប្រើពីមុនមកហើយ');
-            }
-
-            $user = \App\Models\User::where('email', $request->email)->first();
-
-            if ($user) {
-                // Verify password
-                if (!Hash::check($request->password, $user->password)) {
-                    throw ValidationException::withMessages([
-                        'email' => 'Email ឬ password មិនត្រឹមត្រូវ'
-                    ]);
-                }
-
-                // MERGE LOGIC: Link student record to the existing profile if necessary
-                $existingInfo = $user->userInformation;
-                if ($existingInfo && $existingInfo->id !== $userInfo->id) {
-                    Student::where('user_information_id', $userInfo->id)
-                        ->update(['user_information_id' => $existingInfo->id]);
-
-                    $userInfo->delete();
-                    $userInfo = $existingInfo;
-                } else {
-                    $userInfo->update(['user_id' => $user->id]);
-                }
-            } else {
-                $user = \App\Models\User::create([
-                    'name' => $userInfo->full_name ?? 'Student User',
-                    'email' => $request->email,
-                    'password' => \Illuminate\Support\Facades\Hash::make($request->password),
-                ]);
-                $userInfo->update(['user_id' => $user->id]);
-            }
-
-            $user->assignRole('Student');
-
-            DB::commit();
-
-            return redirect()->back()->with('success', 'បានភ្ជាប់គណនីសម្រាប់សិស្សជោគជ័យ។ Email: ' . $request->email);
-        } catch (\Exception $e) {
-            DB::rollBack();
-            Log::error('❌ Create Student User Error', ['message' => $e->getMessage()]);
-            return redirect()->back()->with('error', 'មានបញ្ហាក្នុងការបង្កើតគណនី: ' . $e->getMessage());
-        }
-    }
 
     public function store(Request $request)
     {
         $validated = $request->validate([
             'code' => 'nullable|string|max:255|unique:students,code',
-            'first_name' => 'required|string|max:255',
-            'last_name' => 'required|string|max:255',
-            'latin_first_name' => 'nullable|string|max:255',
-            'latin_last_name' => 'nullable|string|max:255',
+            'academic_year_id' => 'required|exists:academic_years,id',
+            'first_name' => ['required', 'string', 'max:255', 'regex:/^[\x{1780}-\x{17FF}\s]+$/u'],
+            'last_name' => ['required', 'string', 'max:255', 'regex:/^[\x{1780}-\x{17FF}\s]+$/u'],
+            'latin_first_name' => 'required|string|max:255',
+            'latin_last_name' => 'required|string|max:255',
             'gender' => 'required|in:male,female,other',
-            'dob' => 'nullable|date',
-            'phone' => 'nullable|string|max:30',
+            'dob' => 'required|date',
+            'phone' => 'required|string|max:30',
             'avatar' => 'nullable|image|max:2048',
             'cover' => 'nullable|image|max:4096',
 
@@ -637,7 +491,7 @@ class StudentController extends Controller
             $student = Student::create([
                 'code' => $validated['code'] ?? ('STU-' . strtoupper(substr(uniqid(), -6))),
                 'user_information_id' => $userInfo->id,
-                'academic_year_id' => $latestAcademicYearId ?? null,
+                'academic_year_id' => $validated['academic_year_id'],
                 'verification_status' => 'pending',
                 'status' => 'active',
             ]);
@@ -738,13 +592,14 @@ class StudentController extends Controller
     {
         $validated = $request->validate([
             'code' => 'required|string|max:255|unique:students,code,' . $student->id,
-            'first_name' => 'required|string|max:255',
-            'last_name' => 'required|string|max:255',
-            'latin_first_name' => 'nullable|string|max:255',
-            'latin_last_name' => 'nullable|string|max:255',
+            'academic_year_id' => 'required|exists:academic_years,id',
+            'first_name' => ['required', 'string', 'max:255', 'regex:/^[\x{1780}-\x{17FF}\s]+$/u'],
+            'last_name' => ['required', 'string', 'max:255', 'regex:/^[\x{1780}-\x{17FF}\s]+$/u'],
+            'latin_first_name' => 'required|string|max:255',
+            'latin_last_name' => 'required|string|max:255',
             'gender' => 'required|in:male,female,other',
-            'dob' => 'nullable|date',
-            'phone' => 'nullable|string|max:30',
+            'dob' => 'required|date',
+            'phone' => 'required|string|max:30',
 
             'birth_address' => 'nullable|string|max:255',
             'current_address' => 'nullable|string|max:255',
@@ -869,38 +724,26 @@ class StudentController extends Controller
         // 2️⃣ Determine if single student export or all
         if ($request->filled('student_id')) {
             $students = $query->where('id', $request->student_id)->get();
-            $viewFile = 'Educational.Idcard.id-card-pdf';
+            $viewFile = 'Educational.pdf.Idcard.id-card-pdf';
             $chunkSize = 1;
         } else {
             $students = $query->get();
-            $viewFile = 'Educational.Idcard.id-card-pdf-all';
+            $viewFile = 'Educational.pdf.Idcard.id-card-pdf-all';
             $chunkSize = 2;
         }
         $chunks = $students->chunk($chunkSize);
-
 
         $html = view($viewFile, [
             'chunks' => $chunks,
             'students' => $students,
         ])->render();
 
-
-
-        $mpdf = new \Mpdf\Mpdf([
-            'mode' => 'utf-8',
+        $mpdf = PdfService::createMpdf([
             'format' => [60, 70],
             'margin_top' => 1,
             'margin_bottom' => 1,
             'margin_left' => 1,
             'margin_right' => 1,
-            'autoScriptToLang' => true,
-            'autoLangToFont' => true,
-            'fontDir' => [public_path('fonts')],
-            'fontdata' => [
-                'battambang' => ['R' => 'KhmerOSbattambang.ttf', 'useOTL' => 0xFF],
-                'muol' => ['R' => 'KHMMOOL.TTF', 'useOTL' => 0xFF],
-                'tacteng' => ['R' => 'TACTENG.TTF'],
-            ]
         ]);
 
         $mpdf->SetWatermarkText('NMU', 0.06);
@@ -913,81 +756,4 @@ class StudentController extends Controller
 
 
 
-    public function studentProfilePdf($studentId)
-    {
-        $student = Student::with([
-            'userInformation.user',
-            'userInformation.birthAddress',
-            'userInformation.currentAddress',
-            'userInformation.mom',
-            'userInformation.dad',
-            'enrollments.curriculum.majorDegreeLevel.major',
-            'enrollments.curriculum.academicYear'
-        ])->findOrFail($studentId);
-
-        $html = view('Educational.student.profile-pdf', compact('student'))->render();
-
-        $mpdf = new \Mpdf\Mpdf([
-            'mode' => 'utf-8',
-            'format' => 'A4',
-            'fontDir' => [public_path('fonts')],
-            'fontdata' => [
-                'battambang' => ['R' => 'KhmerOSbattambang.ttf', 'useOTL' => 0xFF],
-                'muol' => ['R' => 'KHMMOOL.TTF', 'useOTL' => 0xFF],
-                'tacteng' => ['R' => 'TACTENG.TTF'],
-            ],
-        ]);
-
-        $mpdf->WriteHTML($html);
-
-        return $mpdf->Output("student-{$studentId}-profile.pdf", 'I');
-    }
-
-    public function idCard(Request $request)
-    {
-        if ($request->filled('student_enrollment_id')) {
-            $enrollment = StudentEnrollment::with([
-                'student.userInformation',
-                'curriculum.majorDegreeLevel.major.department.faculty',
-                'curriculum.academicYear',
-            ])->findOrFail($request->student_enrollment_id);
-
-            $student = $enrollment->student;
-            return view('id-card', compact('student', 'enrollment'));
-        }
-
-        abort(400, 'Please provide a student_enrollment_id.');
-    }
-    public function studentHome()
-    {
-        $user = Auth::user();
-        if (!$user || !$user->student) {
-            abort(403, 'Student access required.');
-        }
-
-        $student = $user->student;
-
-        // Financial Stats
-        $registrations = \App\Models\Educational\Student\StudentRegistration::where('student_id', $student->id)->get();
-        $totalPaid = \App\Models\Educational\Student\StudentPayment::where('student_id', $student->id)
-            ->where('verify_status', 'verified')
-            ->sum('amount_paid');
-
-        $totalFinalFee = $registrations->sum('final_fee');
-        $totalDebt = max(0, $totalFinalFee - $totalPaid);
-
-        // Wallet
-        $wallet = \App\Models\UserInformation\Wallet::where('user_id', $user->id)->first();
-
-        return Inertia::render('Educational/Student/forstudnet/studentsee', [
-            'financials' => [
-                'wallet_balance' => (float) ($wallet->balance ?? 0),
-                'total_paid' => (float) $totalPaid,
-                'total_debt' => (float) $totalDebt,
-                'total_fee' => (float) $totalFinalFee,
-                'paid_percentage' => $totalFinalFee > 0 ? round(($totalPaid / $totalFinalFee) * 100, 2) : 0
-            ],
-            'student' => $student->load('userInformation')
-        ]);
-    }
 }

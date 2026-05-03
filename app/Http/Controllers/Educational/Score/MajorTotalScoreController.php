@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Educational\Score;
 use App\Http\Controllers\Controller;
 use App\Models\Educational\Score\{Score, ScoreType, ScoreGradeSetting};
-use App\Models\Educational\Structure\{Major, Subject};
+use App\Models\Educational\Structure\{Major, Subject, MajorDegreeLevel};
 use App\Models\Educational\Calendar\{AcademicYear, Semester};
 use App\Models\Educational\Timetable\{Timetable, StudyShift};
+use App\Models\Educational\Curriculum\{Curriculum, CurriculumSubject};
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{Auth, DB};
+use App\Services\PdfService;
 use Inertia\Inertia;
 
 class MajorTotalScoreController extends Controller
@@ -50,12 +52,7 @@ class MajorTotalScoreController extends Controller
         $dropdowns = [
             'academicYears' => $academicYears,
             'generations' => $academicYears,
-            'majors' => \App\Models\Educational\Structure\MajorDegreeLevel::with(['major:id,name', 'degreeLevel:id,name'])
-                ->get()
-                ->map(fn($mdl) => [
-                    'id' => $mdl->id,
-                    'name' => ($mdl->major->name ?? '') . ' (' . ($mdl->degreeLevel->name ?? '') . ')',
-                ]),
+            'majors' => MajorDegreeLevel::getDropdownForUser(),
         ];
 
         $students = [];
@@ -187,12 +184,7 @@ class MajorTotalScoreController extends Controller
             'academicYears' => $academicYears,
             'semesters' => $request->academic_year_id ? Semester::where('academic_year_id', $request->academic_year_id)->get(['id', 'name']) : collect(),
             'generations' => $academicYears,
-            'majors' => \App\Models\Educational\Structure\MajorDegreeLevel::with(['major:id,name', 'degreeLevel:id,name'])
-                ->get()
-                ->map(fn($mdl) => [
-                    'id' => $mdl->id,
-                    'name' => ($mdl->major->name ?? '') . ' (' . ($mdl->degreeLevel->name ?? '') . ')',
-                ]),
+            'majors' => MajorDegreeLevel::getDropdownForUser(),
         ];
 
         $students = [];
@@ -213,7 +205,7 @@ class MajorTotalScoreController extends Controller
                 ->pluck('student_enrollments.id');
 
             // Get subjects from Curriculum system
-            $curriculumIds = \App\Models\Educational\Curriculum\Curriculum::where('academic_year_id', $request->academic_year_id)
+            $curriculumIds = Curriculum::where('academic_year_id', $request->academic_year_id)
                 ->where('major_degree_level_id', $request->major_degree_level_id)
                 ->when($request->generation_id, fn($q, $v) => $q->where('generation_id', $v))
                 ->when($request->semester_id, fn($q, $v) => $q->where('semester_id', $v))
@@ -221,7 +213,7 @@ class MajorTotalScoreController extends Controller
                 ->when($request->shift_id, fn($q, $v) => $q->where('shift_id', $v))
                 ->pluck('id');
 
-            $subjects = \App\Models\Educational\Curriculum\CurriculumSubject::whereIn('curriculum_id', $curriculumIds)
+            $subjects = CurriculumSubject::whereIn('curriculum_id', $curriculumIds)
                 ->with('subject')
                 ->get()
                 ->map(fn($cs) => (object) [
@@ -245,7 +237,7 @@ class MajorTotalScoreController extends Controller
             }
             // ── Group subjects by Curriculum for grouped table head ──
             $subjects_by_semester = [];
-            $curriculums = \App\Models\Educational\Curriculum\Curriculum::where('academic_year_id', $request->academic_year_id)
+            $curriculums = Curriculum::where('academic_year_id', $request->academic_year_id)
                 ->where('major_degree_level_id', $request->major_degree_level_id)
                 ->when($request->generation_id, fn($q, $v) => $q->where('generation_id', $v))
                 ->when($request->semester_id, fn($q, $v) => $q->where('semester_id', $v))
@@ -311,7 +303,7 @@ class MajorTotalScoreController extends Controller
             if ($enrollments->isNotEmpty()) {
                 $scores = Score::join('student_enrollments as se', 'se.id', '=', 'scores.student_enrollment_id')
                     ->whereIn('se.student_id', $enrollments->pluck('student_id'))
-                    ->whereIn('scores.semester_id', $semesterIds)
+                    ->whereIn('scores.score_period_id', $semesterIds)
                     ->select('scores.*', 'se.student_id')
                     ->get()
                     ->groupBy('student_id');
@@ -339,7 +331,7 @@ class MajorTotalScoreController extends Controller
                             $subTotal = 0;
                             // 🔥 CRITICAL: Filter scores by both Subject AND Semester
                             $subjectSemesterScores = $stScores->where('subject_id', $sub->id)
-                                ->where('semester_id', $semGroup['semester_id']);
+                                ->where('score_period_id', $semGroup['semester_id']);
 
                             foreach ($subjectSemesterScores as $sc) {
                                 $subTotal += $sc->score;
@@ -397,12 +389,7 @@ class MajorTotalScoreController extends Controller
             'academicYears' => $academicYears,
             'semesters' => $request->academic_year_id ? Semester::where('academic_year_id', $request->academic_year_id)->get(['id', 'name']) : collect(),
             'generations' => $academicYears,
-            'majors' => \App\Models\Educational\Structure\MajorDegreeLevel::with(['major:id,name', 'degreeLevel:id,name'])
-                ->get()
-                ->map(fn($mdl) => [
-                    'id' => $mdl->id,
-                    'name' => ($mdl->major->name ?? '') . ' (' . ($mdl->degreeLevel->name ?? '') . ')',
-                ]),
+            'majors' => MajorDegreeLevel::getDropdownForUser(),
         ];
 
         $students = [];
@@ -412,7 +399,7 @@ class MajorTotalScoreController extends Controller
             $gradeSettings = ScoreGradeSetting::orderByDesc('min_score')->get()->all();
             $semesterIds = Semester::where('academic_year_id', $request->academic_year_id)->pluck('id');
 
-            $curriculums = \App\Models\Educational\Curriculum\Curriculum::where('academic_year_id', $request->academic_year_id)
+            $curriculums = Curriculum::where('academic_year_id', $request->academic_year_id)
                 ->where('major_degree_level_id', $request->major_degree_level_id)
                 ->when($request->generation_id, fn($q, $v) => $q->where('generation_id', $v))
                 ->when($request->year_level, fn($q, $lvl) => $q->where('year_level', $lvl))
@@ -459,7 +446,7 @@ class MajorTotalScoreController extends Controller
             if ($enrollments->isNotEmpty()) {
                 $scores = Score::join('student_enrollments as se', 'se.id', '=', 'scores.student_enrollment_id')
                     ->whereIn('se.student_id', $enrollments->pluck('student_id'))
-                    ->whereIn('scores.semester_id', $semesterIds)
+                    ->whereIn('scores.score_period_id', $semesterIds)
                     ->select('scores.*', 'se.student_id')
                     ->get()
                     ->groupBy('student_id');
@@ -484,7 +471,7 @@ class MajorTotalScoreController extends Controller
                         $semSubCount = 0;
                         foreach ($semGroup['subjects'] as $sub) {
                             $subjectScores = $stScores->where('subject_id', $sub->id)
-                                ->where('semester_id', $semGroup['semester_id']);
+                                ->where('score_period_id', $semGroup['semester_id']);
 
                             // Group by attempt and sum all category scores (Attendance, Midterm, Final, etc.)
                             $attempts = $subjectScores->groupBy('retake_attempt')->map(function ($items) {
@@ -555,7 +542,7 @@ class MajorTotalScoreController extends Controller
 
         $ay = AcademicYear::find($request->academic_year_id);
         $sem = Semester::find($request->semester_id);
-        $mdl = \App\Models\Educational\Structure\MajorDegreeLevel::with(['major', 'degreeLevel'])->find($request->major_degree_level_id);
+        $mdl = MajorDegreeLevel::with(['major', 'degreeLevel'])->find($request->major_degree_level_id);
 
         $filters = [
             'academic_year' => $ay?->name ?? 'All',
@@ -563,26 +550,17 @@ class MajorTotalScoreController extends Controller
             'major' => $mdl ? (($mdl->major->name ?? '') . ' (' . ($mdl->degreeLevel->name ?? '') . ')') : 'All',
         ];
 
-        $html = view('Educational.Score.MajorTotal.by_class_pdf', [
+        $html = view('Educational.pdf.Score.MajorTotal.by_class_pdf', [
             'groupedClasses' => $groupedClasses,
             'filters' => $filters,
             'title' => 'Detailed Class Performance Report',
             'date' => now()->format('d/m/Y')
         ])->render();
 
-        $mpdf = new \Mpdf\Mpdf([
-            'mode' => 'utf-8',
-            'format' => 'A4-L', // Switching to Landscape for subject scores
+        $mpdf = PdfService::createMpdf([
+            'format' => 'A4-L',
             'margin_top' => 15,
             'margin_bottom' => 15,
-            'autoScriptToLang' => true,
-            'autoLangToFont' => true,
-            'fontDir' => [public_path('fonts')],
-            'fontdata' => [
-                'battambang' => ['R' => 'KhmerOSbattambang.ttf', 'useOTL' => 0xFF],
-                'muol' => ['R' => 'KHMMOOL.TTF', 'useOTL' => 0xFF],
-            ],
-            'default_font' => 'battambang'
         ]);
 
         $mpdf->WriteHTML($html);
@@ -590,7 +568,7 @@ class MajorTotalScoreController extends Controller
     }
 
     private function getClassData(Request $request) {
-        $curriculums = \App\Models\Educational\Curriculum\Curriculum::with([
+        $curriculums = Curriculum::with([
             'academicYear', 'semester', 'generation', 'majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel', 'studyShift', 'subjects'
         ])
         ->when($request->academic_year_id, fn($q, $v) => $q->where('academic_year_id', $v))
@@ -616,7 +594,7 @@ class MajorTotalScoreController extends Controller
                 ->get();
             
             $allScores = Score::whereIn('student_enrollment_id', $enrollments)
-                ->where('semester_id', $cur->semester_id)
+                ->where('score_period_id', $cur->semester_id)
                 ->get()
                 ->groupBy('student_enrollment_id');
 
@@ -680,16 +658,11 @@ class MajorTotalScoreController extends Controller
         $dropdowns = [
             'academicYears' => $academicYears,
             'semesters' => $request->academic_year_id ? Semester::where('academic_year_id', $request->academic_year_id)->get(['id', 'name']) : collect(),
-            'majors' => \App\Models\Educational\Structure\MajorDegreeLevel::with(['major:id,name', 'degreeLevel:id,name'])
-                ->get()
-                ->map(fn($mdl) => [
-                    'id' => $mdl->id,
-                    'name' => ($mdl->major->name ?? '') . ' (' . ($mdl->degreeLevel->name ?? '') . ')',
-                ]),
+            'majors' => MajorDegreeLevel::getDropdownForUser(),
         ];
 
         // 1. Get all curriculums (classes) for the selected academic year/semester
-        $curriculums = \App\Models\Educational\Curriculum\Curriculum::with([
+        $curriculums = Curriculum::with([
             'academicYear', 'semester', 'generation', 'majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel', 'studyShift', 'subjects'
         ])
         ->when($request->academic_year_id, fn($q, $v) => $q->where('academic_year_id', $v))
@@ -738,7 +711,7 @@ class MajorTotalScoreController extends Controller
                     ->get();
                 
                 $studentScoresDetail = Score::whereIn('student_enrollment_id', $enrollments)
-                    ->where('semester_id', $cur->semester_id)
+                    ->where('score_period_id', $cur->semester_id)
                     ->get()
                     ->groupBy('student_enrollment_id');
                 
@@ -844,12 +817,7 @@ class MajorTotalScoreController extends Controller
             'academicYears' => $academicYears,
             'generations' => $academicYears,
             'semesters' => $selectedYearId ? Semester::where('academic_year_id', $selectedYearId)->get(['id', 'name']) : collect(),
-            'majors' => \App\Models\Educational\Structure\MajorDegreeLevel::with(['major:id,name', 'degreeLevel:id,name'])
-                ->get()
-                ->map(fn($mdl) => [
-                    'id' => $mdl->id,
-                    'name' => ($mdl->major->name ?? '') . ' (' . ($mdl->degreeLevel->name ?? '') . ')',
-                ]),
+            'majors' => MajorDegreeLevel::getDropdownForUser(),
             'shifts' => StudyShift::get(['id', 'name']),
         ];
 
@@ -870,7 +838,7 @@ class MajorTotalScoreController extends Controller
                 ->pluck('student_enrollments.id');
 
             // Get subjects from Curriculum system
-            $curriculumIds = \App\Models\Educational\Curriculum\Curriculum::where('academic_year_id', $request->academic_year_id)
+            $curriculumIds = Curriculum::where('academic_year_id', $request->academic_year_id)
                 ->where('major_degree_level_id', $request->major_degree_level_id)
                 ->when($request->semester_id, fn($q, $v) => $q->where('semester_id', $v))
                 ->when($request->generation_id, fn($q, $v) => $q->where('generation_id', $v))
@@ -878,7 +846,7 @@ class MajorTotalScoreController extends Controller
                 ->when($request->shift_id, fn($q, $v) => $q->where('shift_id', $v))
                 ->pluck('id');
 
-            $subjects = \App\Models\Educational\Curriculum\CurriculumSubject::whereIn('curriculum_id', $curriculumIds)
+            $subjects = CurriculumSubject::whereIn('curriculum_id', $curriculumIds)
                 ->with('subject')
                 ->get()
                 ->map(fn($cs) => (object) [
@@ -902,7 +870,7 @@ class MajorTotalScoreController extends Controller
             }
 
             if ($subjects->isEmpty() && $request->major_degree_level_id) {
-                $mdl = \App\Models\Educational\Structure\MajorDegreeLevel::find($request->major_degree_level_id);
+                $mdl = MajorDegreeLevel::find($request->major_degree_level_id);
                 $majorId = $mdl?->major_id;
                 $subjects = $majorId ? DB::table('subjects')->where('major_id', $majorId)->get(['id', 'name']) : collect();
             }
@@ -943,7 +911,7 @@ class MajorTotalScoreController extends Controller
 
             if ($enrollments->isNotEmpty()) {
                 $scores = Score::whereIn('student_enrollment_id', $enrollments->pluck('enrollment_id'))
-                    ->where('semester_id', $request->semester_id)->get()->groupBy('student_enrollment_id');
+                    ->where('score_period_id', $request->semester_id)->get()->groupBy('student_enrollment_id');
                 $scoreTypes = ScoreType::all()->keyBy('id');
                 $students = $enrollments->map(function ($e) use ($scores, $scoreTypes, $subjects, $gradeSettings, $request) {
                     $stScores = $scores->get($e->enrollment_id, collect());
@@ -1043,7 +1011,7 @@ class MajorTotalScoreController extends Controller
         // ===== FILTERS =====
         $academicYear = AcademicYear::find($request->academic_year_id);
         $semester = Semester::find($request->semester_id);
-        $major = \App\Models\Educational\Structure\MajorDegreeLevel::find($request->major_degree_level_id)?->major;
+        $major = MajorDegreeLevel::find($request->major_degree_level_id)?->major;
         $shift = StudyShift::find($request->shift_id);
 
         // Load grade settings
@@ -1063,7 +1031,7 @@ class MajorTotalScoreController extends Controller
 
         // 2️⃣ Get subjects (Curriculum -> Timetable -> Score -> Fallback)
         $curriculumSubjects = collect();
-        $curriculums = \App\Models\Educational\Curriculum\Curriculum::where('academic_year_id', $request->academic_year_id)
+        $curriculums = Curriculum::where('academic_year_id', $request->academic_year_id)
             ->where('major_degree_level_id', $request->major_degree_level_id)
             ->when($request->year_level, fn($q, $v) => $q->where('year_level', $v))
             ->when($request->shift_id, fn($q, $v) => $q->where('shift_id', $v))
@@ -1088,7 +1056,7 @@ class MajorTotalScoreController extends Controller
             ->get();
 
         $scoreSubjects = Score::whereIn('student_enrollment_id', $enrollmentIds)
-            ->where('semester_id', $request->semester_id)
+            ->where('score_period_id', $request->semester_id)
             ->join('subjects', 'subjects.id', '=', 'scores.subject_id')
             ->select(['subjects.id', 'subjects.name'])
             ->distinct()
@@ -1097,7 +1065,7 @@ class MajorTotalScoreController extends Controller
         $subjects = $curriculumSubjects->merge($timetableSubjects)->merge($scoreSubjects)->unique('id');
 
         if ($subjects->isEmpty() && $request->major_degree_level_id) {
-            $majorId = \App\Models\Educational\Structure\MajorDegreeLevel::find($request->major_degree_level_id)?->major_id;
+            $majorId = MajorDegreeLevel::find($request->major_degree_level_id)?->major_id;
             $subjects = $majorId ? DB::table('subjects')->where('major_id', $majorId)->get(['id', 'name']) : collect();
         }
 
@@ -1131,7 +1099,7 @@ class MajorTotalScoreController extends Controller
 
         // 4️⃣ all scores
         $scores = Score::whereIn('student_enrollment_id', $enrollments->pluck('enrollment_id'))
-            ->where('semester_id', $request->semester_id)
+            ->where('score_period_id', $request->semester_id)
             ->get()
             ->groupBy('student_enrollment_id');
 
@@ -1205,18 +1173,10 @@ class MajorTotalScoreController extends Controller
         ])->render();
 
         // ===== MPDF =====
-        $mpdf = new \Mpdf\Mpdf([
-            'mode' => 'utf-8',
+        $mpdf = PdfService::createMpdf([
             'format' => 'A4-L',
             'margin_top' => 30,
             'margin_bottom' => 20,
-            'autoScriptToLang' => true,
-            'autoLangToFont' => true,
-            'fontDir' => [public_path('fonts')],
-            'fontdata' => [
-                'battambang' => ['R' => 'KhmerOSbattambang.ttf', 'useOTL' => 0xFF],
-                'muol' => ['R' => 'KHMMOOL.TTF', 'useOTL' => 0xFF],
-            ],
         ]);
 
         $mpdf->SetFooter('ទំព័រ {PAGENO} នៃ {nbpg} || កាលបរិច្ឆេទ៖ {DATE j-m-Y}');
@@ -1228,7 +1188,7 @@ class MajorTotalScoreController extends Controller
     public function yearlyPdf(Request $request)
     {
         $academicYear = AcademicYear::find($request->academic_year_id);
-        $major = \App\Models\Educational\Structure\MajorDegreeLevel::find($request->major_degree_level_id)?->major;
+        $major = MajorDegreeLevel::find($request->major_degree_level_id)?->major;
 
         $gradeSettings = ScoreGradeSetting::orderByDesc('min_score')->get()->all();
 
@@ -1244,7 +1204,7 @@ class MajorTotalScoreController extends Controller
 
         // Get subjects from Curriculum system
         $curriculumSubjects = collect();
-        $curriculums = \App\Models\Educational\Curriculum\Curriculum::where('academic_year_id', $request->academic_year_id)
+        $curriculums = Curriculum::where('academic_year_id', $request->academic_year_id)
             ->where('major_degree_level_id', $request->major_degree_level_id)
             ->when($request->generation_id, fn($q, $v) => $q->where('generation_id', $v))
             ->when($request->semester_id, fn($q, $v) => $q->where('semester_id', $v))
@@ -1270,7 +1230,7 @@ class MajorTotalScoreController extends Controller
             ->get();
 
         $scoreSubjects = Score::whereIn('student_enrollment_id', $enrollmentIds)
-            ->whereIn('semester_id', $semesterIds)
+            ->whereIn('score_period_id', $semesterIds)
             ->join('subjects', 'subjects.id', '=', 'scores.subject_id')
             ->select(['subjects.id', 'subjects.name'])
             ->distinct()
@@ -1279,7 +1239,7 @@ class MajorTotalScoreController extends Controller
         $subjects = $curriculumSubjects->merge($timetableSubjects)->merge($scoreSubjects)->unique('id');
 
         if ($subjects->isEmpty() && $request->major_degree_level_id) {
-            $majorId = \App\Models\Educational\Structure\MajorDegreeLevel::find($request->major_degree_level_id)?->major_id;
+            $majorId = MajorDegreeLevel::find($request->major_degree_level_id)?->major_id;
             $subjects = $majorId ? DB::table('subjects')->where('major_id', $majorId)->get(['id', 'name']) : collect();
         }
 
@@ -1310,7 +1270,7 @@ class MajorTotalScoreController extends Controller
 
         $scores = Score::join('student_enrollments as se', 'se.id', '=', 'scores.student_enrollment_id')
             ->whereIn('se.student_id', $enrollments->pluck('student_id'))
-            ->whereIn('scores.semester_id', $semesterIds)
+            ->whereIn('scores.score_period_id', $semesterIds)
             ->select('scores.*', 'se.student_id')
             ->get()
             ->groupBy('student_id');
@@ -1379,18 +1339,10 @@ class MajorTotalScoreController extends Controller
             'date' => now()->format('d/m/Y'),
         ])->render();
 
-        $mpdf = new \Mpdf\Mpdf([
-            'mode' => 'utf-8',
+        $mpdf = PdfService::createMpdf([
             'format' => 'A4-L',
             'margin_top' => 30,
             'margin_bottom' => 20,
-            'autoScriptToLang' => true,
-            'autoLangToFont' => true,
-            'fontDir' => [public_path('fonts')],
-            'fontdata' => [
-                'battambang' => ['R' => 'KhmerOSbattambang.ttf', 'useOTL' => 0xFF],
-                'muol' => ['R' => 'KHMMOOL.TTF', 'useOTL' => 0xFF],
-            ],
         ]);
 
         $mpdf->SetFooter('ទំព័រ {PAGENO} នៃ {nbpg} || កាលបរិច្ឆេទ៖ {DATE j-m-Y}');
@@ -1408,7 +1360,7 @@ class MajorTotalScoreController extends Controller
             return back()->with('error', 'សូមជ្រើសរើសឆ្នាំសិក្សា និងឆមាសសិន!');
         }
 
-        $groups = \App\Models\Educational\Curriculum\Curriculum::where('academic_year_id', $selectedAcademicYearId)
+        $groups = Curriculum::where('academic_year_id', $selectedAcademicYearId)
             ->where('semester_id', $semesterId)
             ->with(['generation', 'majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel', 'studyShift'])
             ->get();
@@ -1425,16 +1377,11 @@ class MajorTotalScoreController extends Controller
             return back()->with('error', 'Could not create ZIP file.');
         }
 
-        $mpdfConfig = [
-            'mode' => 'utf-8', 'format' => 'A4-L', 'margin_top' => 30, 'margin_bottom' => 20,
-            'autoScriptToLang' => true, 'autoLangToFont' => true,
-            'fontDir' => [public_path('fonts')],
-            'fontdata' => [
-                'battambang' => ['R' => 'KhmerOSbattambang.ttf', 'useOTL' => 0xFF],
-                'muol' => ['R' => 'KHMMOOL.TTF', 'useOTL' => 0xFF],
-            ],
-            'default_font' => 'battambang'
-        ];
+        $mpdfConfig = PdfService::getMpdfConfig([
+            'format' => 'A4-L',
+            'margin_top' => 30,
+            'margin_bottom' => 20,
+        ]);
 
         foreach ($groups as $group) {
             try {
@@ -1465,7 +1412,7 @@ class MajorTotalScoreController extends Controller
                     ->get()->unique('student_id')->values();
 
                 $scores = Score::whereIn('student_enrollment_id', $enrollmentIds)
-                    ->where('semester_id', $semesterId)
+                    ->where('score_period_id', $semesterId)
                     ->get()
                     ->groupBy('student_enrollment_id');
 

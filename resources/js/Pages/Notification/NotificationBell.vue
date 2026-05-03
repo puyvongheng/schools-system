@@ -75,7 +75,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed } from "vue";
+import { ref, onMounted, onUnmounted, computed } from "vue";
 import { router } from '@inertiajs/vue3'
 import axios from "axios";
 import { BellOutlined, NotificationOutlined, CheckOutlined } from "@ant-design/icons-vue";
@@ -84,15 +84,19 @@ import { usePage, Link } from "@inertiajs/vue3";
 import { useI18n } from 'vue-i18n';
 import { setFaviconBadge } from "@/utils/browser/favicon";
 
+const notifications = ref([]);
+const unreadCount = ref(0);
+const open = ref(false);
+
+// Track current subscription to prevent duplicate listeners
+let currentSubscribedUserId = null;
+
 // Update browser tab title with unread count
 const updateTitle = (count) => {
     const base = document.title.replace(/^\(\d+\)\s*/, '');
     document.title = count > 0 ? `(${count}) ${base}` : base;
 };
 
-const notifications = ref([]);
-const unreadCount = ref(0);
-const open = ref(false);
 const { t } = useI18n();
 const page = usePage();
 const userId = computed(() => page.props.auth?.user?.id);
@@ -101,7 +105,7 @@ const timeAgo = (dateString) => dateString;
 const loadNotifications = async () => {
     if (!userId.value) return; // ✅ Security check
     try {
-        const { data } = await axios.get("/api/notifications");
+        const { data } = await axios.get("/notifications/data");
         const list = Array.isArray(data) ? data : (data.data || []); 
         notifications.value = list.map(n => ({ ...n, time: new Date(n.created_at).toLocaleString() }));
         unreadCount.value = notifications.value.filter(n => !n.read_at).length;
@@ -112,7 +116,7 @@ const loadNotifications = async () => {
 
 const markAllRead = async () => {
     try {
-        await axios.post("/api/notifications/mark-all-read");
+        await axios.post("/notifications/mark-all-read");
         notifications.value = notifications.value.map(n => ({ ...n, read_at: new Date() }));
         unreadCount.value = 0;
         message.success(t('msg_marked_all_read'));
@@ -132,7 +136,7 @@ const runAction = async (item, btn) => {
 const markOneRead = async (item) => {
     try {
         if(item.read_at) return;
-        await axios.post(`/api/notifications/${item.id}/read`);
+        await axios.post(`/notifications/${item.id}/read`);
         item.read_at = new Date();
         unreadCount.value = Math.max(0, unreadCount.value - 1);
         updateTitle(unreadCount.value);
@@ -142,7 +146,7 @@ const markOneRead = async (item) => {
 
 const deleteNotification = async (id) => {
     try {
-        await axios.delete(`/api/notifications/${id}`);
+        await axios.delete(`/notifications/${id}`);
         notifications.value = notifications.value.filter(x => x.id !== id);
         unreadCount.value = notifications.value.filter(n => !n.read_at).length;
         message.success(t('msg_deleted'));
@@ -160,6 +164,15 @@ const showToast = (payload) => {
     notification.success({ message: payload.title, description: payload.message, placement: "bottomRight" });
 };
 
+// Sound notification
+const notificationAudio = typeof Audio !== 'undefined' ? new Audio('/sounds/notification.mp3') : null;
+const playNotificationSound = () => {
+    if (notificationAudio) {
+        notificationAudio.currentTime = 0;
+        notificationAudio.play().catch(err => console.warn('Audio playback delayed or blocked by browser policy:', err));
+    }
+};
+
 // Subscribe to Echo private channel, with retry in case Echo loads slightly late
 const subscribeEcho = () => {
     if (!userId.value) return; // ✅ Security check
@@ -167,7 +180,20 @@ const subscribeEcho = () => {
         setTimeout(subscribeEcho, 500);
         return;
     }
+
+    // Prevent duplicate listeners for the same user
+    if (currentSubscribedUserId === userId.value) return;
+
+    // Cleanup previous listener if user changed
+    if (currentSubscribedUserId) {
+        window.Echo.leave(`notification.user.${currentSubscribedUserId}`);
+    }
+
+    currentSubscribedUserId = userId.value;
+    console.log("Subscribing to Echo for user:", userId.value);
+
     window.Echo.private(`notification.user.${userId.value}`)
+        .stopListening('.system.notification') // Ensure no other listener on this channel for this event
         .listen('.system.notification', (e) => {
             const newItem = {
                 id: crypto.randomUUID(),
@@ -181,6 +207,7 @@ const subscribeEcho = () => {
             updateTitle(unreadCount.value);
             setFaviconBadge(unreadCount.value);
             showToast(e.payload);
+            playNotificationSound();
         });
 };
 
@@ -188,6 +215,13 @@ onMounted(() => {
     if (page.props.auth?.user) {
         loadNotifications();
         subscribeEcho();
+    }
+});
+
+onUnmounted(() => {
+    if (window.Echo && userId.value) {
+        window.Echo.leave(`notification.user.${userId.value}`);
+        currentSubscribedUserId = null;
     }
 });
 </script>

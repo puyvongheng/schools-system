@@ -7,26 +7,83 @@ use App\Models\Educational\Structure\DegreeLevel;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Log;
+use App\Services\PdfService;
 
 class DegreeLevelController extends Controller
 {
     /**
      * 🟢 Show degree levels page
      */
-    public function index()
+    public function index(Request $request)
     {
         try {
-            $levels = DegreeLevel::orderBy('id', 'asc')->get();
+            $levels = $this->filterDegreeLevels($request)->get();
+            $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'degree_level')
+                ->with('causer')
+                ->latest()
+                ->take(20)
+                ->get()
+                ->map(fn($a) => [
+                    'id' => $a->id,
+                    'description' => $a->description,
+                    'event' => $a->event,
+                    'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
+                    'properties' => $a->properties,
+                    'created_at' => $a->created_at?->format('d/m/Y H:i'),
+                ]);
+
             return Inertia::render(
                 'Educational/Structure/DegreeLevel/Index',
                 [
                     'levels' => $levels,
+                    'filters' => $request->only(['search', 'sort_field', 'sort_order']),
+                    'activities' => $activities,
                 ]
             );
         } catch (\Exception $e) {
             Log::error("Error loading degree levels: " . $e->getMessage());
             return back()->with('error', 'មានបញ្ហាក្នុងការទាញយកទិន្នន័យ ❌');
         }
+    }
+
+    private function filterDegreeLevels(Request $request)
+    {
+        $query = DegreeLevel::query();
+
+        if ($request->filled('search')) {
+            $query->where('name', 'like', '%' . $request->search . '%')
+                  ->orWhere('description', 'like', '%' . $request->search . '%');
+        }
+
+        if ($request->filled('sort_field') && $request->filled('sort_order')) {
+            $allowedSorts = ['id', 'name', 'duration_years'];
+            $field = in_array($request->sort_field, $allowedSorts) ? $request->sort_field : 'id';
+            $order = $request->sort_order === 'ascend' ? 'asc' : 'desc';
+            $query->orderBy($field, $order);
+        } else {
+            $query->orderBy('id', 'asc');
+        }
+
+        return $query;
+    }
+
+    public function pdf(Request $request)
+    {
+        $levels = $this->filterDegreeLevels($request)->get();
+
+        $html = view('Educational.pdf.structure.degree_levels', [
+            'levels' => $levels,
+            'exportedBy' => auth()->user()->email ?? 'System',
+            'date' => now()->format('d/m/Y'),
+        ])->render();
+
+        $mpdf = PdfService::createMpdf([
+            'format' => 'A4-P',
+        ]);
+
+        $mpdf->SetTitle('របាយការណ៍បញ្ជីកម្រិតសិក្សា');
+        $mpdf->WriteHTML($html);
+        return $mpdf->Output('degree_levels_report.pdf', 'I');
     }
 
     /**

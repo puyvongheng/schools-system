@@ -16,10 +16,11 @@
         >
             <template #bodyCell="{ column, record }">
                 <template v-if="column.key === 'avatar'">
-                    <a-avatar :size="40" shape="square" class="bg-blue-100 text-blue-500">
-                        <template #icon><UserOutlined /></template>
-                        {{ record.user_information?.first_name?.charAt(0) }}
-                    </a-avatar>
+                    <AvatarTable 
+                        :avatar="record.user_information?.avatar" 
+                        :first-name="record.user_information?.first_name"
+                        fallback-char="S"
+                    />
                 </template>
                 <template v-if="column.key === 'first_name'">
                     <div style="font-weight: 600; font-size: 13px;">{{ record.user_information?.first_name }}</div>
@@ -31,9 +32,7 @@
                     {{ formatDob(record.user_information?.dob) }}
                 </template>
                 <template v-if="column.key === 'action'">
-                    <Link :href="`/educational/students/${record.id}`">
-                        <a-button type="text" size="small">{{ t('view') }}</a-button>
-                    </Link>
+                    <BtnView :href="`/educational/students/${record.id}`" />
                 </template>
             </template>
         </a-table>
@@ -93,6 +92,8 @@ import { Link, router } from '@inertiajs/vue3'
 import { message } from 'ant-design-vue'
 import axios from 'axios'
 import { UsergroupAddOutlined, UserOutlined } from '@ant-design/icons-vue'
+import AvatarTable from '@/Pages/components/AvatarTable.vue'
+import BtnView from '@/Pages/components/buttons/BtnView.vue'
 
 const { t } = useI18n()
 const props = defineProps({

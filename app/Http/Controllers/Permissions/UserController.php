@@ -6,150 +6,135 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Spatie\Permission\Models\Role;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rule;
+use Spatie\Activitylog\Models\Activity;
 
 class UserController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index(Request $request)
     {
-        $query = User::with('roles:id,name');
-
-        // 1. 🔍 Search Logic (រក្សាទុកដដែល)
-        if ($request->filled('search')) {
-            $term = $request->search;
-            $query->where(function ($q) use ($term) {
-                $q->where('name', 'like', "%{$term}%")
-                    ->orWhere('email', 'like', "%{$term}%");
-            });
-        }
-
-        // 2. 🛡️ Filter by Role (បន្ថែមថ្មី)
-        if ($request->filled('role_filter')) {
-            $roleIds = $request->role_filter; // ឥឡូវវាជា Array [1, 2]
-
-            // ប្រើ whereIn ដើម្បីឆែកមើលថា User មាន Role ណាមួយក្នុងចំណោម Role ដែលបានរើស
-            $query->whereHas('roles', function ($q) use ($roleIds) {
-                // ប្រាកដថា $roleIds ជា array (ដើម្បីសុវត្ថិភាព)
-                $ids = is_array($roleIds) ? $roleIds : [$roleIds];
-                $q->whereIn('id', $ids);
-            });
-        }
-
-        // 3. ↕️ Sorting Logic (បន្ថែមថ្មី)
-        $sortField = $request->input('sort_field', 'id'); // Default sort by ID
-        $sortOrder = $request->input('sort_order'); // យកតម្លៃពី Request សិន
-
-        $sortOrder = in_array($sortOrder, ['asc', 'desc']) ? $sortOrder : 'desc';
-        // ការពារកុំឱ្យ sort field ខុសពី column ដែលមាន
-        $allowedSorts = ['id', 'name', 'email', 'created_at'];
-        if (in_array($sortField, $allowedSorts)) {
-            $query->orderBy($sortField, $sortOrder);
-        } else {
-            $query->orderBy('id', 'desc');
-        }
-
-        // 4. Pagination
-        $users = $query->paginate(10)->through(function ($user) {
-            return [
+        $users = User::with('roles:id,name')
+            ->when($request->search, fn($q, $s) => $q->where(fn($q) => $q->where('name', 'like', "%$s%")->orWhere('email', 'like', "%$s%")))
+            ->when($request->role_filter, fn($q, $r) => $q->whereHas('roles', fn($q) => $q->whereIn('id', (array) $r)))
+            ->orderBy(
+                in_array($request->sort_field, ['id', 'name', 'email', 'created_at']) ? $request->sort_field : 'id',
+                $request->sort_order === 'asc' ? 'asc' : 'desc'
+            )
+            ->paginate(10)
+            ->through(fn($user) => [
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
+                'email_verified_at' => $user->email_verified_at,
                 'created_at' => $user->created_at,
                 'roles' => $user->roles->map(fn($r) => ['id' => $r->id, 'name' => $r->name]),
-            ];
-        });
+            ]);
 
-        return Inertia::render('Permissions/User_role', [
+        $activities = Activity::where('log_name', 'user_management')->with('causer')->latest()->take(20)->get()
+            ->map(fn($a) => [
+                'id' => $a->id,
+                'description' => $a->description,
+                'event' => $a->event,
+                'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
+                'subject_id' => $a->subject_id,
+                'properties' => $a->properties,
+                'created_at' => $a->created_at?->format('d/m/Y H:i'),
+            ]);
+
+        return inertia('Permissions/User_role', [
             'users' => $users,
             'allRoles' => Role::select('id', 'name')->get(),
-            // Load recent activity logs
-            'activities' => \Spatie\Activitylog\Models\Activity::where('log_name', 'user_management')
-                ->with('causer')
-                ->latest()
-                ->take(20)
-                ->get()
-                ->map(fn($a) => [
-                    'id' => $a->id,
-                    'description' => $a->description,
-                    'event' => $a->event,
-                    'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
-                    'subject_id' => $a->subject_id,
-                    'properties' => $a->properties,
-                    'created_at' => $a->created_at?->format('d/m/Y H:i'),
-                ]),
-            // បញ្ជូន State ត្រឡប់ទៅ Vue វិញ ដើម្បីកុំឱ្យបាត់ពេល Refresh
+            'activities' => $activities,
             'filters' => $request->only(['search', 'role_filter', 'sort_field', 'sort_order']),
         ]);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
+    public function show(User $user)
+    {
+        $user->load(['roles:id,name', 'userInformation', 'telegramUser', 'student', 'teacher']);
+
+        $mapAct = fn($a) => [
+            'id' => $a->id,
+            'description' => $a->description,
+            'event' => $a->event,
+            'causer_name' => $a->causer?->name ?? 'System',
+            'properties' => $a->properties,
+            'created_at' => $a->created_at?->format('d/m/Y H:i'),
+        ];
+
+        return inertia('Permissions/User_detail', [
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'email_verified_at' => $user->email_verified_at,
+                'created_at' => $user->created_at,
+                'roles' => $user->roles,
+                'information' => $user->userInformation,
+                'telegram' => $user->telegramUser,
+                'student' => $user->student,
+                'teacher' => $user->teacher,
+            ],
+            'activity_history' => Activity::where(['subject_type' => User::class, 'subject_id' => $user->id])
+                ->where('log_name', '!=', 'user_login')->with('causer')->latest()->take(50)->get()->map($mapAct),
+            'login_history' => Activity::where(['subject_type' => User::class, 'subject_id' => $user->id, 'log_name' => 'user_login'])
+                ->latest()->take(50)->get()->map(fn($a) => [
+                    'id' => $a->id,
+                    'event' => $a->event,
+                    'ip' => $a->getExtraProperty('ip'),
+                    'user_agent' => $a->getExtraProperty('user_agent'),
+                    'created_at' => $a->created_at?->format('d/m/Y H:i'),
+                ]),
+        ]);
+    }
+
     public function store(Request $request)
     {
-        $request->validate([
+        $data = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email',
             'password' => 'required|string|min:6',
             'roles' => 'array',
         ]);
 
-        $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'password' => Hash::make($request->password),
-        ]);
-
-        if (!empty($request->roles)) {
+        $user = User::create(array_merge($data, ['password' => Hash::make($data['password'])]));
+        if ($request->roles)
             $user->syncRoles($request->roles);
-        }
 
-        // Redirect back with Success Message
-        return redirect()->back()->with('success', 'User created successfully.');
+        return back()->with('success', 'User created successfully.');
     }
 
-    /**
-     * Update roles specifically.
-     */
     public function updateRoles(Request $request, User $user)
     {
-        $request->validate([
-            'roles' => 'array'
-        ]);
-
+        $request->validate(['roles' => 'array']);
         $oldRoles = $user->getRoleNames();
         $user->syncRoles($request->roles);
-        $newRoles = $user->fresh()->getRoleNames();
 
-        // Manually log role changes since syncRoles doesn't trigger model events
-        activity('user_management')
-            ->performedOn($user)
-            ->event('updated')
-            ->withProperties([
-                'attributes' => ['roles' => $newRoles],
-                'old' => ['roles' => $oldRoles],
-            ])
-            ->log("Roles for user \"{$user->name}\" were updated.");
+        activity('user_management')->performedOn($user)->event('updated')->withProperties([
+            'attributes' => ['roles' => $user->fresh()->getRoleNames()],
+            'old' => ['roles' => $oldRoles],
+        ])->log("user_roles_updated|{\"name\":\"{$user->name}\"}");
 
-        return redirect()->back()->with('success', 'Roles updated successfully.');
+        return back()->with('success', 'Roles updated successfully.');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
+    public function clearLoginHistory(User $user)
+    {
+        Activity::where(['subject_type' => User::class, 'subject_id' => $user->id, 'log_name' => 'user_login'])->delete();
+        return back()->with('success', 'Login history cleared successfully.');
+    }
+
+    public function destroyActivity(Activity $activity)
+    {
+        $activity->delete();
+        return back()->with('success', 'Activity deleted successfully.');
+    }
+
     public function destroy(User $user)
     {
-        if ($user->id === auth()->id()) {
-            return redirect()->back()->with('error', 'Cannot delete yourself!');
-        }
-
+        if ($user->id === auth()->id())
+            return back()->with('error', 'Cannot delete yourself!');
         $user->delete();
-
-        return redirect()->back()->with('success', 'User deleted successfully.');
+        return back()->with('success', 'User deleted successfully.');
     }
 }

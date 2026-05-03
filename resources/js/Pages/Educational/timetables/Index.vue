@@ -8,7 +8,7 @@
     import { useI18n } from 'vue-i18n'
 
     const { t } = useI18n()
-    import { MoreOutlined, BookOutlined, DollarOutlined, DeleteOutlined, FileZipOutlined } from '@ant-design/icons-vue';
+    import { MoreOutlined, BookOutlined, DollarOutlined, DeleteOutlined, FileZipOutlined, ControlOutlined } from '@ant-design/icons-vue';
 
 
   import CanPermission from '@/Pages/Permissions/CanPermission.vue'
@@ -122,6 +122,7 @@
 
     const isCreateModal = ref(false);
     const isEditModal = ref(false);
+    const isDisplayModal = ref(false);
 
     // --- SELECTION & BULK UPDATE ---
     const isSelectionMode = ref(false);
@@ -589,6 +590,31 @@ const selectedNames = computed(() => ({
 
 
 
+    let subjectSearchTimeout;
+    const handleSubjectSearch = (val) => {
+        clearTimeout(subjectSearchTimeout);
+        subjectSearchTimeout = setTimeout(() => {
+            router.reload({
+                data: { ...filter, subject_search: val || '' },
+                preserveState: true,
+                preserveScroll: true,
+                only: ['options'],
+            });
+        }, 300);
+    };
+
+    let searchTimeout;
+    const handleRoomSearch = (val) => {
+        clearTimeout(searchTimeout);
+        searchTimeout = setTimeout(() => {
+            router.reload({
+                data: { ...filter, room_search: val || '' },
+                preserveState: true,
+                preserveScroll: true,
+                only: ['options'],
+            });
+        }, 300);
+    };
 </script>
 
 <template>
@@ -597,32 +623,19 @@ const selectedNames = computed(() => ({
 
         <PageHeader>
             <template #title>
-                គ្រប់គ្រងតារាងពេលវេលា
+                {{ t('manage_timetable') }}
             </template>
             <template #subTitle>
-                Timetable
+                {{ t('timetable') }}
             </template>
             <template #extra>
-                    <Link :href="curriculumUrl">
-                        <a-button type="dashed">
-                            <template #icon><BookOutlined /></template>
-                            {{ t('curriculum') }}
-                        </a-button>
-                    </Link>
-                    <Link :href="tuitionFeeUrl">
-                        <a-button type="dashed">
-                            <template #icon><DollarOutlined /></template>
-                            {{ t('tuition_fee') }}
-                        </a-button>
-                    </Link>
+                 
 
-                    <a-tooltip :title="t('selection_mode')" v-if="hasPermission('edit_timetables')">
-                        <a-switch v-model:checked="isSelectionMode" checked-children="Select" un-checked-children="View" />
-                    </a-tooltip>
+       
+                    <a-button @click="isDisplayModal = true">
+                        <template #icon><ControlOutlined /></template>
+                    </a-button>
 
-                    <PdfExporter :pdfUrl="pdfUrl" :enable-copy-url="true">
-                        <template #button-label><span>PDF</span></template>
-                    </PdfExporter>
                     <PdfExporter :pdfUrl="xlsUrl" :show-drawer="false">
                         <template #button-label><span>Excel</span></template>
                     </PdfExporter>
@@ -630,6 +643,11 @@ const selectedNames = computed(() => ({
                         <template #button-label><span>CSV</span></template>
                     </PdfExporter>
 
+                    
+                    <PdfExporter :pdfUrl="pdfUrl" :enable-copy-url="true">
+                        <template #button-label><span>PDF</span></template>
+                    </PdfExporter>
+                    
                     <a-button 
                         v-if="filter.academic_years_id && filter.semester_id && hasPermission('edit_timetables')"
                         type="primary" 
@@ -657,8 +675,6 @@ const selectedNames = computed(() => ({
             v-if="isSelectionMode && selectedIds.length > 0 && hasPermission('edit_timetables')" 
             type="info" 
             show-icon 
-            class="mb-4 shadow-sm"
-            style="border-radius: 12px; background: white; border: 1px solid #e6f7ff;"
         >
             <template #message>
                 <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
@@ -689,6 +705,9 @@ const selectedNames = computed(() => ({
                             v-model:value="bulkForm.value" 
                             style="width: 160px;" 
                             placeholder="Select Room"
+                            show-search
+                            option-filter-prop="label"
+                            @search="handleRoomSearch"
                             :options="rooms.map(r => ({ value: r.id, label: r.name }))"
                         />
                         <a-select 
@@ -697,7 +716,8 @@ const selectedNames = computed(() => ({
                             style="width: 200px;" 
                             placeholder="Select Subject"
                             show-search
-                            :filter-option="(input, option) => option.name.toLowerCase().indexOf(input.toLowerCase()) >= 0"
+                            option-filter-prop="label"
+                            @search="handleSubjectSearch"
                             :options="subjects.map(s => ({ value: s.id, label: s.name }))"
                         />
                         <a-select 
@@ -724,16 +744,17 @@ const selectedNames = computed(() => ({
             </template>
         </a-alert>
 
-     <div class="mb-3">
 
       <a-form layout="vertical" :model="filter" @finish="applyFilter">
 
 
-                <a-row :gutter="[16, 1]"> 
+                <a-row :gutter="[15, 1]"> 
                     
                     <a-col :xs="12" :sm="12" :md="12" :lg="3">
                         <a-form-item :label="t('academic_year')" required name="academic_years_id">
-                            <a-select :placeholder="t('academic_year')" v-model:value="filter.academic_years_id" allow-clear>
+                            <a-select :placeholder="t('academic_year')" v-model:value="filter.academic_years_id" allow-clear
+                                                        show-search
+>
                                 <a-select-option v-for="a in academic_years" :key="a.id" :value="a.id">
                                    {{ a.name }}
                                 </a-select-option>
@@ -746,6 +767,8 @@ const selectedNames = computed(() => ({
                        <a-col :xs="12" :sm="12" :md="12" :lg="3">
                         <a-form-item :label="t('semester')" required name="semester_id">
                             <a-select :placeholder="t('semester')" v-model:value="filter.semester_id" allow-clear
+                                                        show-search
+
                               :disabled="!filter.academic_years_id && filter.academic_years_id !== 0"
                               >
                                 <a-select-option v-for="s in semesters" :key="s.id" :value="s.id">
@@ -758,7 +781,8 @@ const selectedNames = computed(() => ({
 
                         <a-col :xs="12" :sm="12" :md="12" :lg="3">
                             <a-form-item :label="t('generation')"  name="generation_id">
-                                <a-select :placeholder="t('academic_year')" v-model:value="filter.generation_id" allow-clear>
+                                <a-select :placeholder="t('academic_year')" v-model:value="filter.generation_id" allow-clear                             show-search
+>
                                     <a-select-option v-for="a in academic_years" :key="a.id" :value="a.id">
                                         {{ a.generations }}
                                     </a-select-option>
@@ -774,7 +798,10 @@ const selectedNames = computed(() => ({
                         
                         <a-col :xs="12" :sm="12" :md="12" :lg="4">
                     <a-form-item :label="t('major_degree_level')"  name="major_degree_level_id">
+
                         <a-select :placeholder="t('ph_select_major_degree_level')" v-model:value="filter.major_degree_level_id"
+                                                    show-search
+
                             allow-clear >
                             <a-select-option v-for="m in major_degree_levels" :key="m.id" :value="m.id">
                                 {{ m.major.name }}-
@@ -788,7 +815,8 @@ const selectedNames = computed(() => ({
 
                    <a-col :xs="12" :sm="12" :md="12" :lg="2">
                       <a-form-item :label="t('year')" name="year_level">
-                            <a-select v-model:value="filter.year_level" class="w-full" :placeholder="t('year')">
+                            <a-select v-model:value="filter.year_level" class="w-full" :placeholder="t('year')"                             show-search
+>
                                 <a-select-option value="">{{ t('all') }}</a-select-option>
                                 <a-select-option value="1">1</a-select-option>
                                 <a-select-option value="2">2</a-select-option>
@@ -803,6 +831,8 @@ const selectedNames = computed(() => ({
                         <a-col :xs="12" :sm="12" :md="12" :lg="2">
                         <a-form-item :label="t('shift')"  name="shift_id">
                             <a-select :placeholder="t('shift')" v-model:value="filter.shift_id" allow-clear
+                                                        show-search
+
                                 >
                                 <a-select-option v-for="s in shifts" :key="s.id" :value="s.id">
                                     {{ s.name }}
@@ -815,8 +845,12 @@ const selectedNames = computed(() => ({
                         <a-col :xs="12" :sm="12" :md="12" :lg="3">
                         <a-form-item :label="t('room')">
                             <a-select :placeholder="t('room')" v-model:value="filter.room_id" allow-clear
+
+                                show-search
+                                option-filter-prop="label"
+                                @search="handleRoomSearch"
                                 >
-                                <a-select-option v-for="r in rooms" :key="r.id" :value="r.id">
+                                <a-select-option v-for="r in rooms" :key="r.id" :value="r.id" :label="r.name">
                                     {{ r.name }}
                                 </a-select-option>
                             </a-select>
@@ -827,6 +861,8 @@ const selectedNames = computed(() => ({
                         <a-col :xs="12" :sm="12" :md="12" :lg="3">
                         <a-form-item :label="t('teacher')">
                             <a-select :placeholder="t('teacher')" v-model:value="filter.teacher_id" allow-clear
+                                                        show-search
+
                                 >
                                 <a-select-option v-for="t in teachers" :key="t.id" :value="t.id">
                                     {{ t.name }}
@@ -834,50 +870,19 @@ const selectedNames = computed(() => ({
                             </a-select>
                         </a-form-item>
                         </a-col>
-
-                        <a-col :xs="12" :sm="12" :md="12" :lg="3">
-                            <a-form-item :label="t('show_shared_majors')">
-                                <a-switch v-model:checked="filter.show_shared" />
-                            </a-form-item>
-                        </a-col>
-
-                        <a-col :xs="12" :sm="12" :md="12" :lg="3">
-                            <a-form-item :label="t('show_details')">
-                                <a-switch v-model:checked="filter.show_details" />
-                            </a-form-item>
-                        </a-col>
-
-                        <a-col :xs="12" :sm="12" :md="12" :lg="3">
-                            <a-form-item :label="t('show_all_time_slots')">
-                                <a-switch v-model:checked="filter.show_all_time_slots" />
-                            </a-form-item>
-                        </a-col>
                         </a-row>
 
                 <!-- BUTTONS -->
-               <a-form-item label=" ">
-                        <a-flex wrap="wrap" gap="small">
-                    <!-- <a-button type="primary"  html-type="submit">{{ t('apply') }}</a-button>
-                    <a-button @click="resetFilter">{{ t('reset') }}</a-button>
-    -->
-
-                    </a-flex>
-
-               
-
-                    </a-form-item>
+       
 
 
     </a-form>
 
 
 
-
     <!-- change to used antdv pataggra -->
-      </div >
 
   
-        <div class="filters-info text-center" >
             <a-flex wrap="wrap" justify="center" gap="middle">  
 
                 <a-flex-item >   
@@ -931,9 +936,7 @@ const selectedNames = computed(() => ({
 {{ selectedNames.subject_name || '............' }}
                 </a-flex-item>
            </a-flex>
-        </div> 
 
-<br>
 
 
 
@@ -962,13 +965,13 @@ const selectedNames = computed(() => ({
 
 
                         <!-- Existing timetable -->
-                            <td v-if="r[d]" :key="d" class="border p-1 text-center" style="min-width: 200px;">
+                            <td v-if="r[d]" :key="d" class="border ptext-center" style="min-width: 200px;">
                                 <div 
                                     v-for="item in r[d]" 
                                     :key="item.id" 
-                                    class="p-2 mb-2 rounded shadow-sm border transition-all duration-300"
+                                    class="p-2   shadow-sm border transition-all duration-300"
                                     :class="[
-                                        isSelectionMode && selectedIds.includes(item.id) ? 'bg-blue-50 border-blue-400 scale-[1.02]' : 'bg-white border-gray-100',
+                                        isSelectionMode && selectedIds.includes(item.id) ? 'bg-blue-50 border-blue-400 scale-[1.02]' : 'border-gray-100',
                                         isSelectionMode ? 'cursor-pointer hover:shadow-md' : ''
                                     ]"
                                     @click="isSelectionMode ? toggleSelection(item.id) : null"
@@ -1169,13 +1172,31 @@ const selectedNames = computed(() => ({
                         </a-form-item>
                         </a-col>
 
+
                         <a-col :xs="24" :md="12" :lg="6">                  
+
+                        <a-form-item :label="t('room')" :validate-status="form.errors.room_id ? 'error' : ''"
+                            :help="form.errors.room_id" required name="room_id">
+                            <a-select v-model:value="form.room_id"    allow-clear
+                                show-search
+                                option-filter-prop="label"
+                                @search="handleRoomSearch"
+                                >
+                                <a-select-option v-for="r in rooms" :key="r.id" :value="r.id" :label="r.name">
+                                    {{ r.name }}
+                                </a-select-option>
+                            </a-select>
+                        </a-form-item>
+                        </a-col>
+
+
+                        <a-col :xs="24" :md="12" :lg="12">                  
 
                         <a-form-item :label="t('subject')" 
                          :validate-status="form.errors.subject_id ? 'error' : ''"
                             :help="form.errors.subject_id" required name="subject_id"
                              >
-                            <a-select v-model:value="form.subject_id" allow-clear show-search option-filter-prop="label">
+                            <a-select v-model:value="form.subject_id" allow-clear show-search option-filter-prop="label" @search="handleSubjectSearch">
                                 <a-select-option v-for="sub in sortedSubjects" :key="sub.id" :value="sub.id" :label="sub.name">
                                     <div style="display: flex; justify-content: space-between; align-items: center;">
                                         <span :style="{ fontWeight: isCurriculumSubject(sub.id) ? 'bold' : 'normal', color: isCurriculumSubject(sub.id) ? '#1890ff' : 'inherit' }">
@@ -1207,17 +1228,7 @@ const selectedNames = computed(() => ({
 
                         </a-col>
 
-                        <a-col :span="12">                  
-
-                        <a-form-item :label="t('room')" :validate-status="form.errors.room_id ? 'error' : ''"
-                            :help="form.errors.room_id" required name="room_id">
-                            <a-select v-model:value="form.room_id"    allow-clear>
-                                <a-select-option v-for="r in rooms" :key="r.id" :value="r.id">
-                                    {{ r.name }}
-                                </a-select-option>
-                            </a-select>
-                        </a-form-item>
-                        </a-col>
+             
 
   
                 </a-row>
@@ -1317,10 +1328,27 @@ const selectedNames = computed(() => ({
                         </a-form-item>
                         </a-col>
                         
-                    <a-col :xs="24" :md="12" :lg="6">   
+
+                                <a-col :xs="24" :md="12" :lg="6">   
+
+                <a-form-item label="Room">
+                    <a-select v-model:value="form.room_id"  
+                        show-search
+                        option-filter-prop="label"
+                        @search="handleRoomSearch"
+                    >
+                        <a-select-option v-for="r in rooms" :key="r.id" :value="r.id" :label="r.name">
+                            {{ r.name }}
+                        </a-select-option>
+                    </a-select>
+                </a-form-item>
+                </a-col>
+
+
+                    <a-col :xs="24" :md="12" :lg="12">   
                     <a-form-item label="Subject" required :validate-status="form.errors.subject_id ? 'error' : ''"
                         :help="form.errors.subject_id">
-                        <a-select v-model:value="form.subject_id" allow-clear show-search option-filter-prop="label">
+                        <a-select v-model:value="form.subject_id" allow-clear show-search option-filter-prop="label" @search="handleSubjectSearch">
                             <a-select-option v-for="sub in sortedSubjects" :key="sub.id" :value="sub.id" :label="sub.name">
                                 <div style="display: flex; justify-content: space-between; align-items: center;">
                                     <span :style="{ fontWeight: isCurriculumSubject(sub.id) ? 'bold' : 'normal', color: isCurriculumSubject(sub.id) ? '#1890ff' : 'inherit' }">
@@ -1352,25 +1380,50 @@ const selectedNames = computed(() => ({
 
                 </a-col>
 
-                <a-col :xs="24" :md="12" :lg="12">   
-
-                <a-form-item label="Room">
-                    <a-select v-model:value="form.room_id"  >
-                        <a-select-option v-for="r in rooms" :key="r.id" :value="r.id">
-                            {{ r.name }}
-                        </a-select-option>
-                    </a-select>
-                </a-form-item>
-                </a-col>
+        
 
 
-        <pre>
-            {{ cheack }}
-        </pre>
+   
                 </a-row>
             </a-form>
         </a-modal>
 
+        <!-- Display Settings Modal -->
+        <a-modal v-model:open="isDisplayModal" :title="t('display_settings')" @ok="isDisplayModal = false">
+            <a-form layout="vertical">
+                <a-form-item :label="t('show_shared_majors')">
+                    <a-switch v-model:checked="filter.show_shared" />
+                </a-form-item>
+                <a-form-item :label="t('show_details')">
+                    <a-switch v-model:checked="filter.show_details" />
+                </a-form-item>
+                <a-form-item :label="t('show_all_time_slots')">
+                    <a-switch v-model:checked="filter.show_all_time_slots" />
+                </a-form-item>
+
+
+
+                             <a-tooltip :title="t('selection_mode')" v-if="hasPermission('edit_timetables')">
+                        <a-switch v-model:checked="isSelectionMode" checked-children="Select" un-checked-children="View" />
+                    </a-tooltip>
+
+
+                       <Link :href="curriculumUrl">
+                        <a-button type="dashed">
+                            <template #icon><BookOutlined /></template>
+                            {{ t('curriculum') }}
+                        </a-button>
+                    </Link>
+                    <Link :href="tuitionFeeUrl">
+                        <a-button type="dashed">
+                            <template #icon><DollarOutlined /></template>
+                            {{ t('tuition_fee') }}
+                        </a-button>
+                    </Link>
+
+
+            </a-form>
+        </a-modal>
     </AuthenticatedLayout>
 </template>
 
@@ -1379,8 +1432,6 @@ const selectedNames = computed(() => ({
 .table-responsive {
   width: 100%;
   overflow-x: auto;
-  border-radius: 8px;
-  border: 1px solid #f0f0f0;
 }
 
 .sticky-column {
@@ -1391,7 +1442,6 @@ const selectedNames = computed(() => ({
 }
 
 .timetable-card {
-  background: #fff;
   border-radius: 6px;
   padding: 4px;
   transition: all 0.3s;

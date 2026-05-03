@@ -26,6 +26,9 @@ import {
     FileMarkdownOutlined
 } from '@ant-design/icons-vue';
 import { ref, computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+
+const { t } = useI18n();
 import { message, Modal } from 'ant-design-vue';
 import VueApexCharts from 'vue3-apexcharts';
 
@@ -112,8 +115,8 @@ const getLevelColor = (level) => {
 <template>
     <a-config-provider>
         <PageHeader
-            title="System Command Center"
-            sub-title="Intelligent infrastructure & activity monitoring"
+            :title="t('system_command_center')"
+            :sub-title="t('system_monitoring_desc')"
         >
             <template #extra>
                 <a-space>

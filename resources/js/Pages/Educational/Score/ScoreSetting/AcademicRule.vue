@@ -18,6 +18,7 @@ import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
 import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue';
 import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue';
 import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue';
+import PdfExporter from '@/Pages/components/PdfExporter.vue';
 import { usePermission } from '@/Pages/Permissions/usePermission';
 
 const { hasPermission } = usePermission();
@@ -26,6 +27,8 @@ const props = defineProps({
     rules: Array,
     activities: { type: Array, default: () => [] },
 })
+
+const exportPdfUrl = computed(() => route('educational.scores.settings.academic-rules.pdf'))
 
 // ────────────────────────────── RULE Modal ──────────────────────────────
 const ruleModal  = ref(false)
@@ -82,6 +85,9 @@ const ruleCols = computed(() => [
             <template #extra>
                 <a-space wrap>
                     <BtnCreate @click="openCreateRule" v-if="hasPermission('create_scoressettings')" />
+                    <PdfExporter :pdfUrl="exportPdfUrl">
+                        <template #button-label><span>{{ t('pdf') }}</span></template>
+                    </PdfExporter>
                     <BtnActivity @click="activityDrawer = true" v-if="hasPermission('view_activitylog')" />
                 </a-space>
             </template>

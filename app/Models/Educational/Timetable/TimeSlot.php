@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Activitylog\LogOptions;
+use Illuminate\Support\Facades\Cache;
 
 class TimeSlot extends Model
 {
@@ -20,11 +21,33 @@ class TimeSlot extends Model
             ->dontSubmitEmptyLogs()
             ->useLogName('time_slot')
             ->setDescriptionForEvent(fn(string $eventName) => match ($eventName) {
-                'created' => "Time Slot \"{$this->session_time_start}-{$this->session_time_end}\" was created.",
-                'updated' => "Time Slot \"{$this->session_time_start}-{$this->session_time_end}\" was updated.",
-                'deleted' => "Time Slot \"{$this->session_time_start}-{$this->session_time_end}\" was deleted.",
-                default   => "Time Slot \"{$this->session_time_start}-{$this->session_time_end}\" triggered {$eventName}.",
+                'created'  => "time_slot_created|{\"name\":\"{$this->session_time_start}-{$this->session_time_end}\"}",
+                'updated'  => "time_slot_updated|{\"name\":\"{$this->session_time_start}-{$this->session_time_end}\"}",
+                'deleted'  => "time_slot_deleted|{\"name\":\"{$this->session_time_start}-{$this->session_time_end}\"}",
+                default    => "time_slot_triggered|{\"event\":\"{$eventName}\",\"name\":\"{$this->session_time_start}-{$this->session_time_end}\"}",
             });
+    }
+
+    protected static function booted()
+    {
+        $clearCache = function ($timeSlot) {
+            Cache::forget('time_slots_list_all');
+            Cache::forget('time_slots_list_' . $timeSlot->shift_id);
+        };
+        static::saved($clearCache);
+        static::deleted($clearCache);
+    }
+
+    public static function getCachedList($shiftId = null)
+    {
+        $cacheKey = 'time_slots_list_' . ($shiftId ?? 'all');
+
+        return Cache::rememberForever($cacheKey, function () use ($shiftId) {
+            if ($shiftId) {
+                return self::where('shift_id', $shiftId)->orderBy('session_time_start')->get();
+            }
+            return self::orderBy('session_time_start')->get();
+        });
     }
 
     protected $table = 'time_slots';
@@ -32,6 +55,7 @@ class TimeSlot extends Model
     protected $fillable = [
         'shift_id',
         'slot_type',
+        'label',
         'session_time_start',
         'session_time_end',
         'session_day',

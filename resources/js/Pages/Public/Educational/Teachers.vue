@@ -79,7 +79,7 @@
 import { onMounted } from 'vue'
 import { Head } from '@inertiajs/vue3'
 import Master from '@/Layouts/Public/Master.vue'
-import Footer from '@/Layouts/Footer.vue'
+import Footer from '@/Layouts/Partials/Footer.vue'
 import { UserOutlined } from '@ant-design/icons-vue'
 import AOS from 'aos'
 import 'aos/dist/aos.css'
@@ -309,3 +309,4 @@ onMounted(() => {
     .teachers-grid { grid-template-columns: 1fr; }
 }
 </style>
+

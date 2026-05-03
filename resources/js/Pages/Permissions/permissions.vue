@@ -1,6 +1,6 @@
 <template>
-    <AuthenticatedLayout :header-title="'Permissions'">
-        <PageHeader title="Permissions" sub-title="Manage access control nodes for the system.">
+    <AuthenticatedLayout :header-title="t('permissions')">
+        <PageHeader :title="t('permissions')" :sub-title="t('manage_access_control')">
             <template #extra>
                 <a-form layout="inline" @submit.prevent="submitCreate">
                     <a-space>
@@ -117,6 +117,9 @@
 
 <script setup>
     import { ref, watch, computed } from 'vue';
+    import { useI18n } from 'vue-i18n';
+
+    const { t } = useI18n();
     import { useForm, router } from '@inertiajs/vue3';
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import PageHeader from '@/Pages/components/PageHeader.vue';

@@ -1,39 +1,43 @@
 <?php
 use Illuminate\Foundation\Application;
-use Illuminate\Foundation\Configuration\{Exceptions,Middleware};
-use Spatie\Permission\Middleware\{RoleMiddleware,PermissionMiddleware,RoleOrPermissionMiddleware};
+use Illuminate\Foundation\Configuration\{Exceptions, Middleware};
+use Spatie\Permission\Middleware\{RoleMiddleware, PermissionMiddleware, RoleOrPermissionMiddleware};
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
-    web: __DIR__ . '/../routes/web.php',
-    commands: __DIR__ . '/../routes/console.php',
-    channels: __DIR__ . '/../routes/channels.php',
-    health: '/up',
-    api: __DIR__ . '/../routes/api.php', // ✅ បន្ថែមនេះបើអ្នកប្រើ API routes
-)
- // បន្ថែម middleware ទៅ web group, run រៀងរាល់ web request
+        web: __DIR__ . '/../routes/web.php',
+        commands: __DIR__ . '/../routes/console.php',
+        channels: __DIR__ . '/../routes/channels.php',
+        health: '/up',
+        api: __DIR__ . '/../routes/api.php', // ✅ បន្ថែមនេះបើអ្នកប្រើ API routes
+    )
+    // បន្ថែម middleware ទៅ web group, run រៀងរាល់ web request
     ->withMiddleware(function (Middleware $middleware): void {
-    $middleware->web(append: [
-        \App\Http\Middleware\HandleInertiaRequests::class,
-        \Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets::class,
-    ]);
-	
-	
-	// ១. ដោះលែង CSRF សម្រាប់តេស្តក្នុង App
-    $middleware->validateCsrfTokens(except: [
-        '/*', // បើកសិទ្ធិគ្រប់ Route ទាំងអស់ (សម្រាប់តែពេលតេស្ត App ប៉ុណ្ណោះ)
-        // ឬបញ្ជាក់ជាក់លាក់៖ 'login', 'register', 'logout'
-    ]);
-	
-	
-    // ដាក់ឈ្មោះកាត់ (alias) middleware ដើម្បីងាយប្រើin routes
-    $middleware->alias([
-        'role' => RoleMiddleware::class,
-        'permission' => PermissionMiddleware::class,
-        'role_or_permission' => RoleOrPermissionMiddleware::class,
-        'check.subscription' => \App\Http\Middleware\CheckSubscriptionFeature::class,
-    ]);
-    // ✅ API middleware stack (with Sanctum)
-    $middleware->api(prepend: [
-        \Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful::class,
-]);
-}) ->withExceptions(function (Exceptions $exceptions): void {})->create();
+        $middleware->web(append: [
+            \App\Http\Middleware\SetLocale::class,
+            \App\Http\Middleware\HandleInertiaRequests::class,
+            \Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets::class,
+            // \App\Http\Middleware\AntiSpamMiddleware::class,
+        ]);
+
+        $middleware->api(prepend: [
+            \App\Http\Middleware\SetLocale::class,
+            \Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful::class,
+            // \App\Http\Middleware\AntiSpamMiddleware::class,
+        ]);
+
+
+        // ១. ដោះលែង CSRF សម្រាប់តេស្តក្នុង App
+        $middleware->validateCsrfTokens(except: [
+            '/*', // បើកសិទ្ធិគ្រប់ Route ទាំងអស់ (សម្រាប់តែពេលតេស្ត App ប៉ុណ្ណោះ)
+            // ឬបញ្ជាក់ជាក់លាក់៖ 'login', 'register', 'logout'
+        ]);
+
+
+        $middleware->alias([
+            'role' => RoleMiddleware::class,
+            'permission' => PermissionMiddleware::class,
+            'role_or_permission' => RoleOrPermissionMiddleware::class,
+        ]);
+
+        $middleware->trustProxies(at: '*');
+    })->withExceptions(function (Exceptions $exceptions): void { })->create();

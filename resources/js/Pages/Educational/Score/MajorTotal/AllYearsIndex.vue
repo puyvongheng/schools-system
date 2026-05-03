@@ -10,6 +10,7 @@ import {
     TableOutlined,
 } from '@ant-design/icons-vue'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import PageHeader from '@/Pages/components/PageHeader.vue'
 
 const { t } = useI18n()
 const { useToken } = theme
@@ -39,19 +40,19 @@ const isFilterComplete = computed(() => {
 
 const columns = computed(() => {
     return [
-        { title: '#', key: 'rowNo', width: 50, align: 'center', fixed: 'left' },
-        { title: t('avatar'), key: 'avatar', width: 60, align: 'center', fixed: 'left' },
-        { title: t('code'), dataIndex: 'code', key: 'code', width: 100, fixed: 'left', sorter: true },
-        { title: t('student_name'), key: 'name', width: 220, fixed: 'left', sorter: true },
-        { title: t('gender') || 'Sex', dataIndex: 'gender', key: 'gender', width: 80, align: 'center' },
-        { title: t('dob') || 'DOB', dataIndex: 'dob', key: 'dob', width: 120, align: 'center' },
-        { title: t('year_level') + ' 1', key: 'year_1', width: 100, align: 'center' },
-        { title: t('year_level') + ' 2', key: 'year_2', width: 100, align: 'center' },
-        { title: t('year_level') + ' 3', key: 'year_3', width: 100, align: 'center' },
-        { title: t('year_level') + ' 4', key: 'year_4', width: 100, align: 'center' },
-        { title: t('final_average') || 'Final Avg', key: 'total_avg', dataIndex: 'total_avg', width: 130, align: 'center', sorter: true, fixed: 'right' },
-        { title: t('final_grade') || 'Final Grade', key: 'final_grade', width: 100, align: 'center', fixed: 'right' },
-        { title: t('rank'), key: 'rank', dataIndex: 'rank', width: 80, align: 'center', sorter: true, fixed: 'right' },
+        { title: '#', key: 'rowNo', align: 'center', fixed: 'left' },
+        { title: t('avatar'), key: 'avatar', align: 'center', fixed: 'left' },
+        { title: t('code'), dataIndex: 'code', key: 'code', fixed: 'left', sorter: true },
+        { title: t('student_name'), key: 'name', fixed: 'left', sorter: true },
+        { title: t('gender') || 'Sex', dataIndex: 'gender', key: 'gender', align: 'center' },
+        { title: t('dob') || 'DOB', dataIndex: 'dob', key: 'dob', align: 'center' },
+        { title: t('year_level') + ' 1', key: 'year_1', align: 'center' },
+        { title: t('year_level') + ' 2', key: 'year_2', align: 'center' },
+        { title: t('year_level') + ' 3', key: 'year_3', align: 'center' },
+        { title: t('year_level') + ' 4', key: 'year_4', align: 'center' },
+        { title: t('final_average') || 'Final Avg', key: 'total_avg', dataIndex: 'total_avg', align: 'center', sorter: true, fixed: 'right' },
+        { title: t('final_grade') || 'Final Grade', key: 'final_grade', align: 'center', fixed: 'right' },
+        { title: t('rank'), key: 'rank', dataIndex: 'rank', align: 'center', sorter: true, fixed: 'right' },
     ]
 })
 
@@ -73,29 +74,23 @@ const resolveGradeInfo = (score) => {
 </script>
 
 <template>
-
-
     <AuthenticatedLayout :header-title="t('multi_year_summary') || 'Multi-year Summary'">
-        <a-page-header
-            :title="t('multi_year_summary') || 'Multi-year Summary'"
-            class="responsive-header"
-            style="padding: 0 0 16px 0"
-        >
+        <PageHeader :title="t('multi_year_summary') || 'Multi-year Summary'">
             <template #extra>
-                <a-space wrap>
-                    <Link href="/educational/scores/settings/Grade Settings">
-                        <a-button><TrophyOutlined /> {{ t('grade_settings') }}</a-button>
-                    </Link>
-                    <Link :href="route('educational.scores.major-total.index', filters)">
-                        <a-button><TableOutlined /> {{ t('semester_summary') }}</a-button>
-                    </Link>
-                    <Link :href="route('educational.scores.major-total.yearly', filters)">
-                        <a-button type="dashed">{{ t('annual_summary') }}</a-button>
-                    </Link>
-                </a-space>
+                <Link href="/educational/scores/settings/Grade Settings">
+                    <a-button><TrophyOutlined /> {{ t('grade_settings') }}</a-button>
+                </Link>
+                <Link :href="route('educational.scores.major-total.index', filters)">
+                    <a-button><TableOutlined /> {{ t('semester_summary') }}</a-button>
+                </Link>
+                <Link :href="route('educational.scores.major-total.yearly', filters)">
+                    <a-button type="dashed">{{ t('annual_summary') }}</a-button>
+                </Link>
             </template>
-        </a-page-header>
+        </PageHeader>
 
+        <!-- Filter Bar -->
+        <a-card class="mb-4 border-0 shadow-sm" :body-style="{ padding: '16px' }">
             <a-form layout="vertical">
                 <a-row :gutter="[12, 0]">
                     <a-col :xs="24" :md="6">
@@ -123,8 +118,9 @@ const resolveGradeInfo = (score) => {
                     </a-col>
                 </a-row>
             </a-form>
+        </a-card>
 
-        <div v-if="!isFilterComplete" class="p-20 text-center bg-white rounded-lg shadow-sm border border-gray-100">
+        <div v-if="!isFilterComplete" class="py-20 text-center bg-white rounded-4 shadow-sm">
             <a-empty :description="t('msg_please_select_major') || 'Please select a Major to view results'" />
         </div>
         
@@ -137,8 +133,8 @@ const resolveGradeInfo = (score) => {
             row-key="student_id"
             size="small"
             bordered
-            :scroll="{ x: 'max-content' }"
-            class="premium-table shadow-sm"
+            :scroll="{ x: 'max-content', y: 'calc(100vh - 400px)' }"
+            class="shadow-sm rounded-4 overflow-hidden"
         >
             <template #bodyCell="{ column, record, index }">
                 <template v-if="column.key === 'rowNo'">
@@ -159,7 +155,7 @@ const resolveGradeInfo = (score) => {
                 </template>
 
                 <template v-if="column.key === 'gender'">
-                    <a-tag :color="record.gender === 'ស្រី' || record.gender === 'Female' ? 'pink' : 'blue'" class="m-0 border-none font-bold">
+                    <a-tag :color="record.gender === 'ស្រី' || record.gender === 'Female' ? 'pink' : 'blue'" size="small" class="m-0 border-none font-bold">
                         {{ record.gender }}
                     </a-tag>
                 </template>
@@ -235,13 +231,3 @@ const resolveGradeInfo = (score) => {
         </a-table>
     </AuthenticatedLayout>
 </template>
-
-<style scoped>
-.responsive-header :deep(.ant-page-header-heading-title) {
-    font-size: 1.25rem;
-    font-weight: 800;
-}
-.premium-table :deep(.ant-table-thead > tr > th) {
-    background-color: #f8fafc !important;
-}
-</style>

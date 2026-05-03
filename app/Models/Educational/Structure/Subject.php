@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Activitylog\LogOptions;
+use Illuminate\Support\Facades\Cache;
 
 class Subject extends Model
 {
@@ -29,11 +30,11 @@ class Subject extends Model
             ->dontSubmitEmptyLogs()
             ->useLogName('subject')
             ->setDescriptionForEvent(fn(string $eventName) => match ($eventName) {
-                'created'  => "Subject \"{$this->name}\" was created.",
-                'updated'  => "Subject \"{$this->name}\" was updated.",
-                'deleted'  => "Subject \"{$this->name}\" was deleted.",
-                'restored' => "Subject \"{$this->name}\" was restored.",
-                default    => "Subject \"{$this->name}\" triggered {$eventName}.",
+                'created'  => "subject_created|{\"name\":\"{$this->name}\"}",
+                'updated'  => "subject_updated|{\"name\":\"{$this->name}\"}",
+                'deleted'  => "subject_deleted|{\"name\":\"{$this->name}\"}",
+                'restored' => "subject_restored|{\"name\":\"{$this->name}\"}",
+                default    => "subject_triggered|{\"event\":\"{$eventName}\",\"name\":\"{$this->name}\"}",
             });
     }
     protected $casts = [
@@ -55,6 +56,28 @@ class Subject extends Model
     }
 
     public function subjects() {
-    return $this->belongsToMany(Subject::class, 'subject_teacher');
-}
+        return $this->belongsToMany(Subject::class, 'subject_teacher');
+    }
+
+    protected static function booted()
+    {
+        $clearCache = function ($subject) {
+            Cache::forget('subjects_list_all');
+            Cache::forget('subjects_list_' . $subject->major_id);
+        };
+        static::saved($clearCache);
+        static::deleted($clearCache);
+    }
+
+    public static function getCachedList($majorId = null)
+    {
+        $cacheKey = 'subjects_list_' . ($majorId ?? 'all');
+        
+        return Cache::rememberForever($cacheKey, function () use ($majorId) {
+            if ($majorId) {
+                return self::with('major')->where('major_id', $majorId)->get();
+            }
+            return self::with('major')->orderBy('major_id')->get();
+        });
+    }
 }

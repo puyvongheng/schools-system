@@ -1,6 +1,5 @@
 <?php
 namespace App\Models\Payment;
-use App\Models\Ecommerce\Orders\Payment;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Spatie\Activitylog\Traits\LogsActivity;
@@ -19,10 +18,10 @@ class PaymentMethod extends Model
             ->dontSubmitEmptyLogs()
             ->useLogName('payment_method')
             ->setDescriptionForEvent(fn(string $eventName) => match ($eventName) {
-                'created'  => "Payment method \"{$this->name}\" was created.",
-                'updated'  => "Payment method \"{$this->name}\" was updated.",
-                'deleted'  => "Payment method \"{$this->name}\" was deleted.",
-                default    => "Payment method \"{$this->name}\" triggered {$eventName}.",
+                'created'  => "payment_method_created|{\"name\":\"{$this->name}\"}",
+                'updated'  => "payment_method_updated|{\"name\":\"{$this->name}\"}",
+                'deleted'  => "payment_method_deleted|{\"name\":\"{$this->name}\"}",
+                default    => "payment_method_triggered|{\"event\":\"{$eventName}\",\"name\":\"{$this->name}\"}",
             });
     }
     protected $fillable = [
@@ -41,10 +40,6 @@ class PaymentMethod extends Model
    
     ];
 
-    public function payments()
-    {
-        return $this->hasMany(Payment::class);
-    }
 
     public function transactions()
     {

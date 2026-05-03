@@ -5,7 +5,7 @@ import axios from 'axios'
 import { message } from 'ant-design-vue'
 import { Head, Link, useForm } from '@inertiajs/vue3'
 import { Alert, theme } from 'ant-design-vue'
-import Theme from '@/Layouts/Theme.vue'
+import Theme from '@/Layouts/Common/Theme.vue'
 
 const { t } = useI18n()
 const { useToken } = theme

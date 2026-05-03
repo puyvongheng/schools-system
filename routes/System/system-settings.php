@@ -3,6 +3,7 @@ use App\Http\Controllers\Finance\PaymentMethodController;
 use App\Http\Controllers\SessionController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
+// គ្រប់គ្រងវិធីសាស្ត្របង់ប្រាក់
 Route::resource('payment-methods', PaymentMethodController::class)->middleware('role:Admin');
 Route::patch('payment-methods/{paymentMethod}/status', [PaymentMethodController::class, 'updateStatus'])->name('payment-methods.update-status')->middleware('role:Admin');
 Route::get('/sessionspage', fn() => Inertia::render('sessions'));

@@ -2,14 +2,18 @@
 use Inertia\Inertia;
 use Illuminate\Support\Facades\{Route, Auth};
 use App\Http\Controllers\Dashboard\{DashboardStudentController, DashboardTeacherController, DashboardController, DashboardParentController};
-Route::get('/dashboard/students', [DashboardStudentController::class, 'index'])->name('dashboard.students');
-Route::get('/dashboard/teachers', [DashboardTeacherController::class, 'index'])->middleware(['auth', 'role:Teacher'])->name('dashboard.teachers');
-Route::get('/dashboard/parents', [DashboardParentController::class, 'index'])->middleware(['auth', 'role:Parent'])->name('dashboard.parents');
-Route::get('/dashboard', [DashboardController::class, 'index'])->middleware(['auth', 'role:Admin|Accountant'])->name('dashboard');
-Route::get('/dashboard/tuition-fee-distribution', [DashboardController::class, 'tuitionFeeDistribution'])->middleware(['auth', 'role:Admin|Accountant'])->name('dashboard.tuition.distribution');
-Route::get('/dashboard/curriculum-distribution', [DashboardController::class, 'curriculumDistribution'])->middleware(['auth', 'role:Admin|Accountant'])->name('dashboard.curriculum.distribution');
-Route::get('/dashboard/curriculum-distribution/timetable', [DashboardController::class, 'curriculumTimetableDistribution'])->middleware(['auth', 'role:Admin|Accountant'])->name('dashboard.curriculum.timetable.distribution');
-Route::get('/dashboard/financial-distribution', [DashboardController::class, 'financialDistribution'])->middleware(['auth', 'role:Admin|Accountant'])->name('dashboard.financial.distribution');
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('/dashboard/students', [DashboardStudentController::class, 'index'])->name('dashboard.students');
+    Route::get('/dashboard/teachers', [DashboardTeacherController::class, 'index'])->middleware(['role:Teacher'])->name('dashboard.teachers');
+    Route::get('/dashboard/parents', [DashboardParentController::class, 'index'])->middleware(['role:Parent'])->name('dashboard.parents');
+    Route::get('/dashboard', [DashboardController::class, 'index'])->middleware(['role:Admin|Accountant'])->name('dashboard');
+    Route::post('/dashboard/pdf', [DashboardController::class, 'pdf'])->middleware(['role:Admin|Accountant'])->name('dashboard.pdf');
+    Route::get('/dashboard/tuition-fee-distribution', [DashboardController::class, 'tuitionFeeDistribution'])->middleware(['role:Admin|Accountant'])->name('dashboard.tuition.distribution');
+    Route::get('/dashboard/curriculum-distribution', [DashboardController::class, 'curriculumDistribution'])->middleware(['role:Admin|Accountant'])->name('dashboard.curriculum.distribution');
+    Route::get('/dashboard/curriculum-distribution/timetable', [DashboardController::class, 'curriculumTimetableDistribution'])->middleware(['role:Admin|Accountant'])->name('dashboard.curriculum.timetable.distribution');
+    Route::get('/dashboard/financial-distribution', [DashboardController::class, 'financialDistribution'])->middleware(['role:Admin|Accountant'])->name('dashboard.financial.distribution');
+    Route::get('/portal', [\App\Http\Controllers\Portal\PortalController::class, 'index'])->name('portal');
+});
 
 Route::get('/', function () {
     if (!Auth::check()) {
@@ -23,77 +27,132 @@ Route::get('/', function () {
                 ->get()
         ]);
     }
-
     $user = Auth::user();
-    if ($user->hasRole('Admin')) {
-        return redirect()->route('dashboard');
+    $role = $user->roles()->whereNotNull('default_route')->first();
+    if ($role) {
+        if (Route::has($role->default_route)) {
+            return redirect()->route($role->default_route);
+        }
+        return redirect($role->default_route);
     }
-
-    if ($user->hasRole('Accountant')) {
-        return redirect('studentpayments');
-    }
-    if ($user->hasRole('Teacher')) {
-        return redirect()->route('dashboard.teachers');
-    }
-    if ($user->hasRole('Student')) {
-        return redirect()->route('dashboard.students');
-    }
-
-    if ($user->hasRole('Parent')) {
-        return redirect()->route('dashboard.parents');
-    }
-
-
-    return Inertia::render('Public/Welcome/Welcome', [
-        'canLogin' => Route::has('login'),
-        'canRegister' => Route::has('register'),
-        'posts' => \App\Models\cms\CmsPost::with('categories')
-            ->where('status', 'published')
-            ->latest()
-            ->take(3)
-            ->get()
-    ]);
+    return redirect('/login');
 })->name('welcome');
 
+
 require __DIR__ . '/auth.php';
-
-foreach (glob(__DIR__ . '/Educational/*.php') as $routeFile) {
-    require $routeFile;
-}
-foreach (glob(__DIR__ . '/Ecommerce/*.php') as $routeFile) {
-    require $routeFile;
-}
-foreach (glob(__DIR__ . '/System/*.php') as $routeFile) {
-    require $routeFile;
-}
-foreach (glob(__DIR__ . '/Financial/*.php') as $routeFile) {
-    require $routeFile;
-}
-
 Route::any('/telegram/webhook', [\App\Http\Controllers\Notifications\TelegramWebhookController::class, 'handleTelegramWebhook']);
-use App\Http\Controllers\ms\MsMessageController;
-Route::prefix('ms')->name('ms.')->group(function () {
-    Route::get('/chat', [MsMessageController::class, 'index'])->name('chat');
-    Route::get('/messages/{id}', [MsMessageController::class, 'messages']);
-    Route::post('/send', [MsMessageController::class, 'sendMessage']);
-    Route::post('/start', [MsMessageController::class, 'startConversation']);
+foreach (glob(__DIR__ . '/Public/*.php') as $routeFile) {
+    require $routeFile;
+}
+
+
+Route::middleware(['auth', 'verified'])->group(function () {
+    $educationalPath = __DIR__ . '/Educational';
+    $it = new RecursiveDirectoryIterator($educationalPath);
+    foreach (new RecursiveIteratorIterator($it) as $file) {
+        if ($file->isFile() && $file->getExtension() === 'php') {
+            require $file->getPathname();
+        }
+    }
+    foreach (glob(__DIR__ . '/Ecommerce/*.php') as $routeFile) {
+        require $routeFile;
+    }
+    foreach (glob(__DIR__ . '/System/*.php') as $routeFile) {
+        require $routeFile;
+    }
+    foreach (glob(__DIR__ . '/Financial/*.php') as $routeFile) {
+        require $routeFile;
+    }
+
+    foreach (glob(__DIR__ . '/Guesthouse/*.php') as $routeFile) {
+        require $routeFile;
+    }
+
+    foreach (glob(__DIR__ . '/teachers/*.php') as $routeFile) {
+        require $routeFile;
+    }
+
+    foreach (glob(__DIR__ . '/CafesPOS/*.php') as $routeFile) {
+        require $routeFile;
+    }
+
+    foreach (glob(__DIR__ . '/clinic/*.php') as $routeFile) {
+        require $routeFile;
+    }
+
+    foreach (glob(__DIR__ . '/students/*.php') as $routeFile) {
+        require $routeFile;
+    }
+
+    foreach (glob(__DIR__ . '/teachers/*.php') as $routeFile) {
+        require $routeFile;
+    }
+
+    foreach (glob(__DIR__ . '/DigitalMarketplace/*.php') as $routeFile) {
+        require $routeFile;
+    }
 });
 
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\File; // បន្ថែមនេះដើម្បីអាន File
 
+Route::get('/test-bunny', function () {
+    $storageZone = 'koykoy';
+    $accessKey = 'ea462d53-beaf-4e37-8eb0d292e644-bca6-460e';
 
-Route::get('/myTranscript', [\App\Http\Controllers\Educational\Score\TranscriptController::class, 'myTranscript'])
-    ->middleware(['auth'])
-    ->name('transcript.myTranscript');
+    // ១. ទីតាំង File ក្នុងកុំព្យូទ័ររបស់បង (Local Path)
+    $localFilePath = 'E:\laravel\laravel _vue\New folder\myapp\storage\logs\laravel.log';
 
-Route::get('/myAttendance', [\App\Http\Controllers\Educational\Student\StudentAttendanceController::class, 'myAttendance'])
-    ->middleware(['auth'])
-    ->name('student.myAttendance');
+    // ២. ឈ្មោះដែលចង់ឱ្យបង្ហាញនៅលើ Bunny.net (Remote Name)
+    // យើងប្រើ basename() ដើម្បីយកតែឈ្មោះ "laravel.log" មិនយក Path វែងៗមកជាមួយទេ
+    $remoteFileName = 'logs/' . basename($localFilePath);
 
-Route::get('/myTimetables', [\App\Http\Controllers\Educational\Student\StudentTimetableController::class, 'myTimetables'])
-    ->middleware(['auth'])
-    ->name('student.myTimetables');
+    // ៣. អានខ្លឹមសារក្នុង File នោះមកប្រើ
+    if (!File::exists($localFilePath)) {
+        return "រកមិនឃើញ File នៅក្នុងម៉ាស៊ីនបងទេ៖ " . $localFilePath;
+    }
+    $fileContent = File::get($localFilePath);
 
-Route::get('/myTimetables_teachers', [\App\Http\Controllers\Educational\Teacher\TeacherTimetableController::class, 'myTimetables'])
-    ->middleware(['auth'])
-    ->name('teacher.myTimetables');
+    // ៤. ផ្ញើទៅ Bunny
+    $response = Http::withoutVerifying()
+        ->withHeaders([
+            'AccessKey' => $accessKey,
+            'Content-Type' => 'application/octet-stream',
+        ])
+        ->withBody($fileContent, 'text/plain')
+        ->put("https://ny.storage.bunnycdn.com/{$storageZone}/{$remoteFileName}");
 
+    if ($response->successful()) {
+        return "ជោគជ័យ! File ត្រូវបាន Copy ពីម៉ាស៊ីនបងទៅដល់ Bunny ហើយ។";
+    }
+
+    return "នៅតែបរាជ័យ: Status " . $response->status() . " - " . $response->body();
+});
+use App\Http\Controllers\Notifications\{NotificationController, NotificationTestController};
+Route::get('/test-notification', [NotificationTestController::class, 'send']);
+use App\Jobs\{SendEmail, SendTelegramNotification, SendNotification};
+use App\Services\Notification\{NotificationService, TelegramService, EmailService, TelegramFluent};
+Route::get(
+    '/test-realtime',
+    function () {
+        $user = auth()->user();
+        if (!$user)
+            return "Login first";
+        broadcast(new \App\Events\SystemNotificationEvent(
+            $user->id,
+            'test',
+            ['title' => 'Direct Test', 'message' => 'This bypasses the queue!']
+        ));
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Event broadcasted successfully'
+        ]);
+    }
+)->middleware('auth');
+use Illuminate\Support\Facades\Broadcast;
+Route::middleware('auth')->group(function () {
+    Broadcast::routes();
+    Route::get('/payment-methods-list', function () {
+        return \App\Models\Payment\PaymentMethod::where('status', true)->get();
+    });
+});

@@ -33,6 +33,7 @@ class RoleController extends Controller
             return [
                 'id' => $role->id,
                 'name' => $role->name,
+                'default_route' => $role->default_route,
                 'permissions' => $role->permissions->pluck('name'),
                 'created_at' => $role->created_at,
             ];
@@ -70,10 +71,14 @@ class RoleController extends Controller
     {
         $request->validate([
             'name' => 'required|string|unique:roles,name|max:255',
+            'default_route' => 'nullable|string|max:255',
             'permissions' => 'array'
         ]);
 
-        $role = Role::create(['name' => $request->name]);
+        $role = Role::create([
+            'name' => $request->name,
+            'default_route' => $request->default_route
+        ]);
 
         if (!empty($request->permissions)) {
             $role->syncPermissions($request->permissions);
@@ -89,10 +94,14 @@ class RoleController extends Controller
     {
         $request->validate([
             'name' => ['required', 'string', 'max:255', Rule::unique('roles', 'name')->ignore($role->id)],
+            'default_route' => 'nullable|string|max:255',
             'permissions' => 'array'
         ]);
 
-        $role->update(['name' => $request->name]);
+        $role->update([
+            'name' => $request->name,
+            'default_route' => $request->default_route
+        ]);
 
         // Sync permissions (if empty array passed, it removes all permissions)
         $role->syncPermissions($request->permissions ?? []);

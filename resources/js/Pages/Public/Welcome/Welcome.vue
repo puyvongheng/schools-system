@@ -17,9 +17,6 @@
 
             <!-- News & Updates Section (using your new modular components) -->
             <NewsSection :posts="posts" />
-
-            <!-- Stats Banner -->
-            <Banner />
         
 
    
@@ -68,8 +65,7 @@ import Master from '@/Layouts/Public/Master.vue'
 import HeroCarousel from './HeroCarousel.vue'
 import FeaturesSection from './FeaturesSection.vue'
 import NewsSection from './NewsSection.vue'
-import Banner from '@/Pages/Ecommerce/Public/Banner.vue'
-import Footer from '@/Layouts/Footer.vue'
+import Footer from '@/Layouts/Partials/Footer.vue'
 import { theme } from 'ant-design-vue'
 import { isDarkMode } from '@/theme/store/theme'
 import { onMounted,ref } from 'vue';

@@ -21,8 +21,6 @@ class RolePermissionMiddleware
             abort(403, 'Unauthorized'); // user not logged in
         }
 
-
-
         // If no permissions required, allow access
         if (empty($permissions)) {
             return $next($request);

@@ -1,6 +1,6 @@
 <?php
 
-namespace Database\Seeders;
+namespace Database\Seeders\Finance;
 
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +19,7 @@ class PaymentMethodsSeeder extends Seeder
                 'slug' => 'bakong-khqr',
                 'icon' => 'khqr.png',   // or full URL
                 'description' => 'Pay using Bakong KHQR universal QR code.',
-                'status' => 'active',
+                'status' => true,
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
@@ -30,7 +30,7 @@ class PaymentMethodsSeeder extends Seeder
                 'slug' => 'cash',
                 'icon' => 'cash.png',
                 'description' => 'Pay with cash (direct wallet top-up). (OFFLINE)',
-                'status' => 'active',
+                'status' => true,
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
@@ -41,7 +41,7 @@ class PaymentMethodsSeeder extends Seeder
                 'slug' => 'wallet',
                 'icon' => 'wallet.png',
                 'description' => 'Pay using internal wallet balance.',
-                'status' => 'active',
+                'status' => true,
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
@@ -53,7 +53,7 @@ class PaymentMethodsSeeder extends Seeder
                 'slug' => 'bank-transfer',
                 'icon' => 'bank.png',
                 'description' => 'Transfer money via bank and upload receipt.',
-                'status' => 'active',
+                'status' => true,
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
@@ -64,7 +64,7 @@ class PaymentMethodsSeeder extends Seeder
                 'slug' => 'pay-at-store',
                 'icon' => 'store.png',
                 'description' => 'Make payment directly at our store.',
-                'status' => 'active',
+                'status' => true,
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
@@ -75,7 +75,7 @@ class PaymentMethodsSeeder extends Seeder
                 'slug' => 'cod',
                 'icon' => 'cod.png',
                 'description' => 'Pay with cash when receiving products.',
-                'status' => 'active',
+                'status' => true,
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
@@ -86,7 +86,7 @@ class PaymentMethodsSeeder extends Seeder
                 'slug' => 'agent-pay',
                 'icon' => 'agent.png',
                 'description' => 'Pay through our authorized agents.',
-                'status' => 'inactive',
+                'status' => false,
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
@@ -97,7 +97,7 @@ class PaymentMethodsSeeder extends Seeder
                 'slug' => 'invoice-upload',
                 'icon' => 'invoice.png',
                 'description' => 'Upload payment invoice for manual verification.',
-                'status' => 'inactive',
+                'status' => false,
                 'created_at' => now(),
                 'updated_at' => now(),
             ],

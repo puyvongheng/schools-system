@@ -10,16 +10,27 @@
         @ok="handleAddSubjectSubmit"
         @cancel="addSubjectModal.visible = false"
     >
+
+
+
+
+    
         <a-row :gutter="16">
             <!-- LEFT: Subject picker -->
             <a-col :span="15">
-                <a-input
-                    v-model:value="addSubjectModal.search"
-                    :placeholder="t('ph_search_subject')"
-                    allow-clear class="mb-3"
-                >
-                    <template #prefix><SearchOutlined /></template>
-                </a-input>
+                <div style="display:flex; justify-content:space-between; margin-bottom: 12px; gap: 8px;">
+                     <a-input
+                        v-model:value="addSubjectModal.search"
+                        :placeholder="t('ph_search_subject')"
+                        allow-clear style="flex: 1;"
+                        @change="currentPage = 1"
+                    >
+                        <template #prefix><SearchOutlined /></template>
+                    </a-input>
+                    <a-button type="primary" ghost @click="toggleAllFiltered">
+                        {{ isAllFilteredSelected ? t('deselect_all') : t('select_all') }}
+                    </a-button>
+                </div>
 
                 <a-alert
                     v-if="addSubjectModal.curriculum?.subjects?.length"
@@ -27,52 +38,41 @@
                     :message="t('msg_subjects_already_in_block', { count: addSubjectModal.curriculum.subjects.length })"
                 />
 
-                <div style="max-height:420px; overflow-y:auto; padding-right:4px;">
-                    <div v-for="group in filteredSubjectGroups" :key="group.label" class="mb-3">
-                        <!-- Group header -->
-                        <div style="display:flex; align-items:center; justify-content:space-between; padding:4px 8px;  border-radius:6px; margin-bottom:6px;">
-                            <a-typography-text strong style="font-size:13px">
-                                📚 {{ group.label }}
-                                <a-badge :count="group.subjects.filter(s => isChecked(s.id)).length" :overflow-count="999" style="margin-left:6px" />
-                            </a-typography-text>
-                            <a-button type="link" size="small" @click="toggleGroup(group)">
-                                {{ isGroupAllSelected(group) ? t('deselect_all') : t('select_all') }}
-                            </a-button>
-                        </div>
-
-                        <!-- Subject rows -->
-                        <div
-                            v-for="sub in group.subjects" :key="sub.id"
-                            style="display:flex; align-items:center; padding:6px 8px; border-radius:6px; margin-bottom:3px;"
-                            :style="{ background: isChecked(sub.id) ? '#e6f7ff' : 'transparent' }"
+                <div style="max-height:380px; overflow-y:auto; padding-right:4px;">
+                    <div
+                        v-for="sub in paginatedSubjects" :key="sub.id"
+                        style="display:flex; align-items:center; padding:8px; border-radius:6px; margin-bottom:4px; border: 1px solid #f0f0f0;"
+                        :style="{ background: isChecked(sub.id) ? '#e6f7ff' : '#fafafa' }"
+                    >
+                        <a-checkbox
+                            :checked="isChecked(sub.id)"
+                            :disabled="isAlreadyInCurriculum(sub.id)"
+                            @change="toggleSubject(sub)"
+                            style="flex:1"
                         >
-                            <a-checkbox
-                                :checked="isChecked(sub.id)"
-                                :disabled="isAlreadyInCurriculum(sub.id)"
-                                @change="toggleSubject(sub)"
-                                style="flex:1"
-                            >
-                                <span style="font-weight:500">{{ sub.name }}</span>
-                                <a-typography-text type="secondary" style="font-size:11px; margin-left:6px">
-                                    {{ sub.code }} • {{ sub.credit }} CR
-                                </a-typography-text>
-                                <a-tag v-if="isAlreadyInCurriculum(sub.id)" color="green" style="margin-left:6px; font-size:10px">{{ t('already_exists') }}</a-tag>
-                                <a-tag v-if="isSubInTimetable(sub.id)" color="blue" style="margin-left:6px; font-size:10px">In Timetable</a-tag>
-                            </a-checkbox>
-
-
-                            <a-tag
-                                v-if="isChecked(sub.id)"
-                                :color="getSelected(sub.id)?.is_required ? 'blue' : 'default'"
-                                style="cursor:pointer; font-size:11px"
-                                @click="toggleRequired(sub.id)"
-                            >
-                                {{ getSelected(sub.id)?.is_required ? t('required') : t('optional') }}
-                            </a-tag>
-                        </div>
+                            <span style="font-weight:600; color: #1890ff;">{{ sub.name }}</span>
+                            <a-typography-text type="secondary" style="font-size:11px; margin-left:6px">
+                                {{ sub.code }} • {{ sub.credit }} CR
+                            </a-typography-text>
+                            <a-tag style="margin-left:8px; font-size:10px" color="purple">{{ sub.major?.name ?? t('others') }}</a-tag>
+                            
+                            <a-tag v-if="isAlreadyInCurriculum(sub.id)" color="green" style="margin-left:6px; font-size:10px">{{ t('already_exists') }}</a-tag>
+                            <a-tag v-if="isSubInTimetable(sub.id)" color="blue" style="margin-left:6px; font-size:10px">In Timetable</a-tag>
+                        </a-checkbox>
                     </div>
 
-                    <a-empty v-if="filteredSubjectGroups.length === 0" :description="t('msg_no_subjects_found')" />
+                    <a-empty v-if="flatFilteredSubjects.length === 0" :description="t('msg_no_subjects_found')" />
+                </div>
+                
+                <div class="mt-3 flex justify-end">
+                    <a-pagination
+                        v-model:current="currentPage"
+                        v-model:pageSize="pageSize"
+                        :total="flatFilteredSubjects.length"
+                        :showSizeChanger="true"
+                        size="small"
+                        :pageSizeOptions="['10', '20', '50', '100']"
+                    />
                 </div>
             </a-col>
 
@@ -168,7 +168,7 @@ const { t } = useI18n()
 import {
     addSubjectModal, handleAddSubjectSubmit,
     isChecked, isAlreadyInCurriculum, getSelected,
-    toggleSubject, toggleRequired, toggleGroup, isGroupAllSelected,
+    toggleSubject, toggleRequired,
 } from '../composables/useCurriculum.js'
 
 const props = defineProps({ 
@@ -178,25 +178,50 @@ const props = defineProps({
 })
 
 
-const subjectGroups = computed(() => {
-    const map = {}
-    for (const sub of (props.subjects || [])) {
-        const label = sub.major?.name ?? t('others')
-        if (!map[label]) map[label] = []
-        map[label].push(sub)
-    }
-    return Object.entries(map).map(([label, subjects]) => ({ label, subjects }))
-})
+import { ref } from 'vue';
 
-const filteredSubjectGroups = computed(() => {
-    const q = addSubjectModal.search.trim().toLowerCase()
-    if (!q) return subjectGroups.value
-    return subjectGroups.value
-        .map(g => ({ ...g, subjects: g.subjects.filter(s =>
-            s.name.toLowerCase().includes(q) || (s.code ?? '').toLowerCase().includes(q)
-        )}))
-        .filter(g => g.subjects.length > 0)
-})
+const currentPage = ref(1);
+const pageSize = ref(20);
+
+const flatFilteredSubjects = computed(() => {
+    const q = addSubjectModal.search.trim().toLowerCase();
+    let list = props.subjects || [];
+    if (q) {
+        list = list.filter(s => 
+            s.name.toLowerCase().includes(q) || 
+            (s.code ?? '').toLowerCase().includes(q) ||
+            (s.major?.name ?? '').toLowerCase().includes(q)
+        );
+    }
+    return list;
+});
+
+const paginatedSubjects = computed(() => {
+    const start = (currentPage.value - 1) * pageSize.value;
+    const end = start + pageSize.value;
+    return flatFilteredSubjects.value.slice(start, end);
+});
+
+const isAllFilteredSelected = computed(() => {
+    const validSubjects = flatFilteredSubjects.value.filter(s => !isAlreadyInCurriculum(s.id));
+    if (validSubjects.length === 0) return false;
+    return validSubjects.every(s => isChecked(s.id));
+});
+
+const toggleAllFiltered = () => {
+    const validSubjects = flatFilteredSubjects.value.filter(s => !isAlreadyInCurriculum(s.id));
+    const allChecked = isAllFilteredSelected.value;
+    
+    validSubjects.forEach(s => {
+        if (allChecked) {
+            // Deselect
+            if (isChecked(s.id)) toggleSubject(s);
+        } else {
+            // Select
+            if (!isChecked(s.id)) toggleSubject(s);
+        }
+    });
+};
 const filteredTeachers = (subjectId) => {
     if (!subjectId) return props.teachers
     return props.teachers.filter(t => 

@@ -1,17 +1,17 @@
 <template>
-    <AuthenticatedLayout :header-title="t('tuition_fees')">
+    <AuthenticatedLayout>
+
+        <Programs/>
         <PageHeader 
-            :title="'គ្រប់គ្រងតម្លៃសិក្សាគោល'"
-            :sub-title="'Tuition Fees'"
+            :title="t('tuition_fees')"
+            :subTitle="trashedFilter ? t('trash') : t('manage_tuition_fees')"
         >
             <template #extra>
    
                 <BtnCreate @click="openCreate" v-if="hasPermission('create_tuitionfees')"/>
-                <a-button type="dashed" @click="openClone" v-if="hasPermission('create_tuitionfees')">
-                    <template #icon><CopyOutlined /></template>
-                    ចម្លងពីឆ្នាំចាស់
+                <a-button @click="isDisplayModal = true">
+                    <template #icon><ControlOutlined /></template>
                 </a-button>
-
                 <BtnActivity @click="activityDrawer = true" />
             </template>
         </PageHeader>
@@ -150,6 +150,14 @@
 
             <a-table-column title="សម្គាល់" dataIndex="description" key="description" :sorter="true" :sort-order="filters.sortField === 'description' && filters.sortOrder" />
 
+            <a-table-column v-if="trashedFilter" title="ផុតកំណត់" key="expiry">
+                <template #default="{ record }">
+                    <a-tag color="orange">
+                        {{ 30 - dayjs().diff(dayjs(record.deleted_at), 'day') }} {{ t('days_left') }}
+                    </a-tag>
+                </template>
+            </a-table-column>
+
             <a-table-column title="ស្ថានភាព" data-index="is_active" key="is_active" :sorter="true" :sort-order="filters.sortField === 'is_active' && filters.sortOrder">
                 <template #default="{ record }">
                     <a-tag :color="record.is_active ? 'green' : 'red'">
@@ -161,13 +169,29 @@
             <a-table-column title="សកម្មភាព" key="actions" v-if="hasPermission(['view_tuitionfees', 'edit_tuitionfees', 'delete_tuitionfees'])">
                 <template #default="{ record }">
                     <a-space>
-                        <Link :href="route('educational.structure.tuition-fees.show', record.id)" v-if="hasPermission('view_tuitionfees')">
-                            <BtnView/>
-                        </Link>
-                        <BtnEdit @click="editFee(record)" v-if="hasPermission('edit_tuitionfees')"/>
-                        <a-popconfirm v-if="hasPermission('delete_tuitionfees')" title="តើអ្នកពិតជាចង់លុបទិន្នន័យនេះមែនទេ?" ok-text="បាទ/ចាស" cancel-text="ទេ" @confirm="deleteFee(record.id)">
-                            <BtnDelete/>
-                        </a-popconfirm>
+                        <template v-if="record.deleted_at">
+                            <a-tooltip :title="t('restore')" v-if="hasPermission('delete_tuitionfees')">
+                                <a-button type="primary" size="small" @click="restore(record.id)" :loading="restoreLoadingId === record.id">
+                                    <template #icon><UndoOutlined /></template>
+                                </a-button>
+                            </a-tooltip>
+                            <a-popconfirm
+                                v-if="hasPermission('delete_tuitionfees')"
+                                :title="t('delete_permanent_msg')"
+                                @confirm="deleteFee(record.id)"
+                            >
+                                <BtnDelete />
+                            </a-popconfirm>
+                        </template>
+                        <template v-else>
+                            <Link :href="route('educational.structure.tuition-fees.show', record.id)" v-if="hasPermission('view_tuitionfees')">
+                                <BtnView/>
+                            </Link>
+                            <BtnEdit @click="editFee(record)" v-if="hasPermission('edit_tuitionfees')"/>
+                            <a-popconfirm v-if="hasPermission('delete_tuitionfees')" title="តើអ្នកពិតជាចង់លុបទិន្នន័យនេះមែនទេ?" ok-text="បាទ/ចាស" cancel-text="ទេ" @confirm="deleteFee(record.id)">
+                                <BtnDelete/>
+                            </a-popconfirm>
+                        </template>
                     </a-space>
                 </template>
             </a-table-column>
@@ -266,30 +290,63 @@
                 </div>
             </a-form>
         </a-modal>
-
-        <!-- ACTIVITY LOG DRAWER -->
+        
+        <!-- ── DRAWER: Activity Log ── -->
         <a-drawer
-            title="កំណត់ហេតុសកម្មភាព (Activity Log)"
-            placement="right"
-            width="min(100vw, 600px)"
             v-model:open="activityDrawer"
+            :title="t('activity_log')"
+            placement="right"
+            :width="480"
         >
             <ActivityTimeline :activities="activities" :empty-text="t('no_activity')" />
         </a-drawer>
+
+        <!-- ── MODAL: Display Settings ── -->
+        <a-modal
+            :title="t('settings')"
+            v-model:open="isDisplayModal"
+            :footer="null"
+        >
+            <a-space direction="vertical" :size="16" style="width: 100%">
+                <PdfExporter :pdfUrl="exportPdfUrl">
+                    <template #button-label><span>{{ t('pdf') }}</span></template>
+                </PdfExporter>
+
+                <a-button type="dashed" @click="openClone" v-if="hasPermission('create_tuitionfees')" block>
+                    <template #icon><CopyOutlined /></template>
+                    ចម្លងពីឆ្នាំចាស់
+                </a-button>
+
+                <a-divider />
+
+                <a-switch
+                    v-model:checked="trashedFilter"
+                    :checked-children="t('trash')"
+                    :un-checked-children="t('no_trash')"
+                    @change="handleTrashToggle"
+                />
+            </a-space>
+        </a-modal>
     </AuthenticatedLayout>
+
 </template>
 
 <script setup>
+
+    import Programs from '@/Pages/Educational/components/programs.vue'
+
 import { ref, reactive, onMounted, h, computed, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { router, useForm, Link } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import PageHeader from '@/Pages/components/PageHeader.vue';
 import { 
     PlusOutlined, 
-
     CopyOutlined, 
     ArrowDownOutlined,
     ReloadOutlined,
+    ControlOutlined,
+    UndoOutlined,
 } from '@ant-design/icons-vue';
 import { message } from 'ant-design-vue';
 import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
@@ -297,6 +354,7 @@ import BtnView from '@/Pages/components/buttons/BtnView.vue';
 import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
 import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue';
 import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue';
+import PdfExporter from '@/Pages/components/PdfExporter.vue';
 import { usePermission } from '@/Pages/Permissions/usePermission';
 
 const { hasPermission } = usePermission();
@@ -313,15 +371,18 @@ const props = defineProps({
 
 const isLoading = ref(false);
 const showModal = ref(false);
+const isDisplayModal = ref(false);
 const showCloneModal = ref(false);
 const activityDrawer = ref(false);
 const showCurriculums = ref(false);
+const restoreLoadingId = ref(null);
+const trashedFilter = ref(props.filters?.trashed === 'true');
 const isEdit = ref(false);
 const editId = ref(false);
 const missingFees = ref([]);
 const isChecking = ref(false);
 
-const t = (key) => key; // Dummy translation function if not provided globally
+const { t } = useI18n();
 
 onMounted(() => {
     const params = new URLSearchParams(window.location.search);
@@ -378,6 +439,14 @@ const cloneForm = useForm({
     to_academic_year_id: null,
 });
 
+const exportPdfUrl = computed(() => {
+    const params = new URLSearchParams();
+    if (filterForm.academic_year_id) params.append('academic_year_id', filterForm.academic_year_id);
+    if (filterForm.major_degree_level_id) params.append('major_degree_level_id', filterForm.major_degree_level_id);
+    if (filterForm.year_level) params.append('year_level', filterForm.year_level);
+    return route('educational.structure.tuition-fees.pdf') + '?' + params.toString();
+});
+
 const handleFilter = () => {
     isLoading.value = true;
     router.get(route('educational.structure.tuition-fees.index'), filterForm, {
@@ -395,6 +464,16 @@ const resetFilters = () => {
     filterForm.sortOrder = null;
     handleFilter();
 };
+
+const handleTrashToggle = (checked) => {
+    router.get(route('educational.structure.tuition-fees.index'), {
+        ...props.filters,
+        trashed: checked
+    }, {
+        preserveState: true,
+        preserveScroll: true
+    })
+}
 
 const paginationConfig = reactive({
     current: props.tuitionFees?.current_page || 1,
@@ -514,6 +593,17 @@ const deleteFee = (id) => {
         onSuccess: () => message.success('បានលុបទិន្នន័យជោគជ័យ ✅'),
     });
 };
+
+const restore = (id) => {
+    restoreLoadingId.value = id
+    router.post(route('educational.structure.tuition-fees.restore', id), {}, {
+        onSuccess: () => message.success(t('msg_restore_success')),
+        onError:   () => message.error(t('msg_restore_failed')),
+        onFinish:  () => restoreLoadingId.value = null
+    })
+}
+
+import dayjs from 'dayjs'
 
 // ── Table UI Helpers ──────────────────────────────────────
 const getRowSpan = (column, index) => {

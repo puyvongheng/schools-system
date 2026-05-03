@@ -45,17 +45,17 @@ return new class extends Migration {
         });
         Schema::create('cms_category_post', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('post_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('category_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('post_id')->constrained('cms_posts')->cascadeOnDelete();
+            $table->foreignId('category_id')->constrained('cms_categories')->cascadeOnDelete();
         });
         Schema::create('cms_post_tag', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('post_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('tag_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('post_id')->constrained('cms_posts')->cascadeOnDelete();
+            $table->foreignId('tag_id')->constrained('cms_tags')->cascadeOnDelete();
         });
         Schema::create('cms_comments', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('post_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('post_id')->constrained('cms_posts')->cascadeOnDelete();
             $table->string('name')->comment('ឈ្មោះអ្នកមតិយោបល់');
             $table->string('email')->nullable()->comment('អ៊ីមែល');
             $table->text('message')->comment('ខ្លឹមសារមតិយោបល់');
@@ -73,11 +73,13 @@ return new class extends Migration {
 
     public function down(): void
     {
-        Schema::dropIfExists('comments');
-        Schema::dropIfExists('post_tag');
-        Schema::dropIfExists('category_post');
-        Schema::dropIfExists('tags');
-        Schema::dropIfExists('categories');
-        Schema::dropIfExists('posts');
+        Schema::dropIfExists('cms_post_likes');
+        Schema::dropIfExists('cms_comments');
+        Schema::dropIfExists('cms_post_tag');
+        Schema::dropIfExists('cms_category_post');
+        Schema::dropIfExists('cms_post_images');
+        Schema::dropIfExists('cms_tags');
+        Schema::dropIfExists('cms_categories');
+        Schema::dropIfExists('cms_posts');
     }
 };

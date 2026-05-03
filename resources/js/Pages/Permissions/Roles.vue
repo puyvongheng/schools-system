@@ -109,6 +109,13 @@
                         </div>
                     </template>
 
+                    <template v-if="column.key === 'default_route'">
+                        <a-tag v-if="text" color="orange" class="rounded-pill">
+                            <LinkOutlined class="me-1" /> {{ text }}
+                        </a-tag>
+                        <span v-else class="text-muted small fst-italic">/dashboard</span>
+                    </template>
+
                     <template v-if="column.key === 'action'">
                         <a-space>
                             <BtnEdit @click="openModal(record)" />
@@ -134,6 +141,16 @@
                         </template>
                     </a-input>
                     <small class="text-danger" v-if="form.errors.name">{{ form.errors.name }}</small>
+                </a-form-item>
+
+                <a-form-item :label="t('default_route') || 'Default Route'">
+                    <a-input v-model:value="form.default_route" :placeholder="t('ph_default_route_example') || '/dashboard/teachers'" size="large">
+                        <template #prefix>
+                            <LinkOutlined class="text-muted" />
+                        </template>
+                    </a-input>
+                    <small class="text-muted">{{ t('hint_default_route') || 'URL to redirect user after login (optional)' }}</small>
+                    <small class="text-danger d-block" v-if="form.errors.default_route">{{ form.errors.default_route }}</small>
                 </a-form-item>
 
 
@@ -198,6 +215,7 @@
         RollbackOutlined, 
         SwapOutlined,
         SearchOutlined,
+        LinkOutlined
     } from '@ant-design/icons-vue';
     import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
     import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
@@ -236,6 +254,12 @@
             key: 'permissions',
         },
         {
+            title: t('default_route') || 'Default Route',
+            dataIndex: 'default_route',
+            key: 'default_route',
+            width: '200px',
+        },
+        {
             title: t('actions'),
             key: 'action',
             align: 'center',
@@ -268,6 +292,7 @@
     const form = useForm({
         id: null,
         name: '',
+        default_route: '',
         permissions: []
     });
 
@@ -306,6 +331,7 @@
         if (role) {
             form.id = role.id;
             form.name = role.name;
+            form.default_route = role.default_route || '';
             form.permissions = [...role.permissions];
         } else {
             form.reset();

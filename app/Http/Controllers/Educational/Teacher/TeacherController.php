@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 
 use App\Models\{User};
 use Illuminate\Http\Request;
+use App\Services\PdfService;
 use Illuminate\Validation\Rule;
 use App\Models\Educational\Structure\Subject;
 use App\Models\Educational\Timetable\{TimeSlot};
@@ -37,10 +38,27 @@ class TeacherController extends Controller
             'female' => (clone $statsQuery)->whereHas('userInformation', fn($q) => $q->where('gender', 'female'))->count(),
         ];
 
+        // Load recent activity logs
+        $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'teacher')
+            ->with('causer')
+            ->latest()
+            ->take(20)
+            ->get()
+            ->map(fn($a) => [
+                'id' => $a->id,
+                'description' => $a->description,
+                'event' => $a->event,
+                'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
+                'subject_id' => $a->subject_id,
+                'properties' => $a->properties,
+                'created_at' => $a->created_at?->format('d/m/Y H:i'),
+            ]);
+
         return Inertia::render('Educational/Teacher/Index', [
             'teachers' => $teachers,
             'stats' => $stats,
             'filters' => $request->only(['search', 'position', 'subject_id', 'gender', 'sort_field', 'sort_order']),
+            'activities' => $activities,
         ]);
     }
 
@@ -51,7 +69,7 @@ class TeacherController extends Controller
             ->paginate($request->input('per_page', 15))
             ->withQueryString();
 
-        return Inertia::render('Educational/Teacher/SubjectIndex', [
+        return Inertia::render('Educational/Teacher/Partials/SubjectIndex', [
             'teachers' => $teachers,
             'allSubjects' => Subject::select('id', 'name', 'code')->get(),
             'filters' => $request->only(['search', 'subject_id']),
@@ -65,7 +83,7 @@ class TeacherController extends Controller
             ->paginate($request->input('per_page', 15))
             ->withQueryString();
 
-        return Inertia::render('Educational/Teacher/TeachingTimeIndex', [
+        return Inertia::render('Educational/Teacher/Partials/TeachingTimeIndex', [
             'teachers' => $teachers,
             'timeSlots' => TimeSlot::with('shift')->get(),
             'filters' => $request->only(['search']),
@@ -78,21 +96,18 @@ class TeacherController extends Controller
             ->with(['userInformation', 'subjects'])
             ->get();
 
-        $html = view('Educational.pdf.teachers', [
+        $html = view('Educational.pdf.teacher.teachers', [
             'teachers' => $teachers,
             'exportedBy' => auth()->user()->name ?? auth()->user()->email,
             'date' => now()->format('d/m/Y'),
             'typefile' => 'pdf'
         ])->render();
 
-        $mpdf = new \Mpdf\Mpdf([
-            'mode' => 'utf-8',
+        $mpdf = PdfService::createMpdf([
             'format' => 'A4-L',
-            'margin_top' => 15,
-            'margin_bottom' => 15,
-            'autoScriptToLang' => true,
-            'autoLangToFont' => true,
         ]);
+
+
 
         $mpdf->WriteHTML($html);
         return $mpdf->Output('teachers_list.pdf', 'I');
@@ -104,7 +119,7 @@ class TeacherController extends Controller
             ->with(['userInformation', 'subjects'])
             ->get();
 
-        $html = view('Educational.pdf.teachers', [
+        $html = view('Educational.pdf.teacher.teachers', [
             'teachers' => $teachers,
             'exportedBy' => auth()->user()->name ?? auth()->user()->email,
             'date' => now()->format('d/m/Y'),
@@ -160,28 +175,6 @@ class TeacherController extends Controller
         }, 200, $headers);
     }
 
-    public function apiTeacherSubjects($teacherId)
-    {
-        $teacher = Teacher::with('subjects')->findOrFail($teacherId);
-
-        $allSubjects = Subject::get()->map(function ($subject) use ($teacher) {
-            return [
-                'id' => $subject->id,
-                'name' => $subject->name,
-                'code' => $subject->code,
-                'assigned' => $teacher->subjects->contains($subject->id),
-            ];
-        });
-
-        return response()->json([
-            'teacher' => [
-                'id' => $teacher->id,
-                'name' => $teacher->userInformation?->first_name,
-                'last_name' => $teacher->userInformation?->last_name,
-            ],
-            'subjects' => $allSubjects,
-        ]);
-    }
 
     public function store(Request $request)
     {
@@ -321,36 +314,6 @@ class TeacherController extends Controller
         }
     }
 
-    public function createUserLogin(Request $request, Teacher $teacher)
-    {
-        if ($teacher->user_id) {
-            return redirect()->back()->withErrors(['error' => 'This teacher already has a login account.']);
-        }
-
-        $validated = $request->validate([
-            'email' => 'required|email|unique:users,email',
-            'password' => 'required|min:6',
-            'name' => 'required|string',
-            'role_id' => 'required|exists:roles,id',
-        ]);
-        DB::transaction(function () use ($teacher, $validated) {
-            $user = User::create([
-                'name' => $validated['name'],
-                'email' => $validated['email'],
-                'password' => Hash::make($validated['password']),
-            ]);
-            $user->roles()->attach($validated['role_id']);
-            $teacher->update(['user_id' => $user->id]);
-            if ($teacher->userInformation) {
-                $teacher->userInformation->update([
-                    'user_id' => $user->id,
-                    'email' => $validated['email'],
-                ]);
-            }
-        });
-
-        return redirect()->back()->with('success', 'Login account created successfully!');
-    }
 
     public function assignSchedule(Request $request, $id)
     {
@@ -375,23 +338,6 @@ class TeacherController extends Controller
         }
     }
 
-    public function assignSubjects(Request $request, $id)
-    {
-        $teacher = Teacher::findOrFail($id);
-
-        $validated = $request->validate([
-            'subject_ids' => 'nullable|array',
-            'subject_ids.*' => 'exists:subjects,id',
-        ]);
-
-        try {
-            $teacher->subjects()->sync($validated['subject_ids'] ?? []);
-
-            return redirect()->back()->with('success', 'Subjects assigned successfully.');
-        } catch (\Exception $e) {
-            return redirect()->back()->withErrors(['error' => 'Failed to assign subjects.']);
-        }
-    }
     public function bulkDestroy(Request $request)
     {
         $ids = $request->input('ids', []);

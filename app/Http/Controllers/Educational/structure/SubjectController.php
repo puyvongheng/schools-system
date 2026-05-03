@@ -10,10 +10,48 @@ use Inertia\Inertia;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Log;
+use App\Services\PdfService;
 
 class SubjectController extends Controller
 {
     public function index(Request $request)
+    {
+        $subjects = $this->filterSubjects($request)->paginate(10)->withQueryString();
+
+        // Load recent activity logs
+        $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'subject')
+            ->with('causer')
+            ->latest()
+            ->take(20)
+            ->get()
+            ->map(fn($a) => [
+                'id'          => $a->id,
+                'description' => $a->description,
+                'event'       => $a->event,
+                'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
+                'subject_id'  => $a->subject_id,
+                'properties'  => $a->properties,
+                'created_at'  => $a->created_at?->format('d/m/Y H:i'),
+            ]);
+
+        try {
+            return Inertia::render('Educational/Structure/Subject/Index', [
+                'subjects'    => $subjects,
+                'majors'      => Major::get(),
+                'departments' => Department::get(),
+                'faculties'   => Faculty::get(),
+                'degreeLevels'=> DegreeLevel::get(),
+                'teachers'    => Teacher::with('userInformation')->get(),
+                'filters'     => $request->only(['search', 'faculty_id', 'department_id', 'major_id', 'degree_level_id', 'teacher_id', 'sort_field', 'sort_order']),
+                'activities'  => $activities,
+            ]);
+        } catch (\Exception $e) {
+            Log::error("Error loading subject index: " . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
+            return back()->with('error', 'មានបញ្ហាក្នុងការទាញយកទិន្នន័យ ❌');
+        }
+    }
+
+    private function filterSubjects(Request $request)
     {
         $query = Subject::with(['major.department.faculty', 'teachers.userInformation']);
 
@@ -61,39 +99,26 @@ class SubjectController extends Controller
             $query->orderBy('created_at', 'desc');
         }
 
-        $subjects = $query->paginate(10)->withQueryString();
+        return $query;
+    }
 
-        // Load recent activity logs
-        $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'subject')
-            ->with('causer')
-            ->latest()
-            ->take(20)
-            ->get()
-            ->map(fn($a) => [
-                'id'          => $a->id,
-                'description' => $a->description,
-                'event'       => $a->event,
-                'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
-                'subject_id'  => $a->subject_id,
-                'properties'  => $a->properties,
-                'created_at'  => $a->created_at?->format('d/m/Y H:i'),
-            ]);
+    public function pdf(Request $request)
+    {
+        $subjects = $this->filterSubjects($request)->get();
 
-        try {
-            return Inertia::render('Educational/Structure/Subject/Index', [
-                'subjects'    => $subjects,
-                'majors'      => Major::get(),
-                'departments' => Department::get(),
-                'faculties'   => Faculty::get(),
-                'degreeLevels'=> DegreeLevel::get(),
-                'teachers'    => Teacher::with('userInformation')->get(),
-                'filters'     => $request->only(['search', 'faculty_id', 'department_id', 'major_id', 'degree_level_id', 'teacher_id', 'sort_field', 'sort_order']),
-                'activities'  => $activities,
-            ]);
-        } catch (\Exception $e) {
-            Log::error("Error loading subject index: " . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
-            return back()->with('error', 'មានបញ្ហាក្នុងការទាញយកទិន្នន័យ ❌');
-        }
+        $html = view('Educational.pdf.structure.subjects', [
+            'subjects' => $subjects,
+            'exportedBy' => auth()->user()->email ?? 'System',
+            'date' => now()->format('d/m/Y'),
+        ])->render();
+
+        $mpdf = PdfService::createMpdf([
+            'format' => 'A4-L',
+        ]);
+
+        $mpdf->SetTitle('របាយការណ៍បញ្ជីមុខវិជ្ជា');
+        $mpdf->WriteHTML($html);
+        return $mpdf->Output('subjects_report.pdf', 'I');
     }
 
 

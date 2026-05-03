@@ -4,7 +4,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\ProfileUpdateRequest;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\{RedirectResponse, Request};
-use Illuminate\Support\Facades\{Auth, Redirect, Validator, DB};
+use Illuminate\Support\Facades\{Auth, Redirect, Validator, DB, Log};
 use Inertia\{Inertia, Response};
 use App\Models\UserInformation\UserInformation;
 class ProfileController extends Controller
@@ -38,6 +38,15 @@ class ProfileController extends Controller
     {
         $user = Auth::user();
 
+        return Inertia::render('Profile/Security', [
+            'record' => $user,
+        ]);
+    }
+
+    public function Sessions(Request $request): Response
+    {
+        $user = Auth::user();
+
         $sessions = DB::table('sessions')
             ->where('user_id', $user->id)
             ->orderBy('last_activity', 'desc')
@@ -46,9 +55,8 @@ class ProfileController extends Controller
                 $agent = tap(new \Jenssegers\Agent\Agent, function ($a) use ($session) {
                     $a->setUserAgent($session->user_agent);
                 });
-                
+
                 $location = $this->getLocationFromIp($session->ip_address);
-                $locationString = ($location['city'] ?? 'Unknown City') . ', ' . ($location['country'] ?? 'Unknown Country');
 
                 return (object) [
                     'id' => $session->id,
@@ -68,9 +76,18 @@ class ProfileController extends Controller
                 ];
             });
 
-        return Inertia::render('Profile/Security', [
+        return Inertia::render('Profile/Sessions', [
             'record' => $user,
             'sessions' => $sessions,
+        ]);
+    }
+
+    public function DangerZone(Request $request): Response
+    {
+        $user = Auth::user();
+
+        return Inertia::render('Profile/DangerZone', [
+            'record' => $user,
         ]);
     }
 
@@ -91,7 +108,8 @@ class ProfileController extends Controller
                     return $data;
                 }
             }
-        } catch (\Exception $e) {}
+        } catch (\Exception $e) {
+        }
 
         return ['city' => 'Unknown', 'country' => 'Unknown'];
     }
@@ -114,10 +132,15 @@ class ProfileController extends Controller
     {
         $user = Auth::user();
         $user->load('telegramUser');
+        $botUsername = config('services.telegram.bot_username', 'tscbot_koy_bot');
+        $connectUrl = "https://t.me/{$botUsername}?start=link_" . base64_encode($user->id);
         return Inertia::render('Profile/Telegram', [
             'record' => $user,
+            'bot_username' => $botUsername,
+            'connect_url' => $connectUrl,
         ]);
     }
+
 
 
     public function updateProfile(Request $request)
@@ -289,5 +312,137 @@ class ProfileController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
         return Redirect::to('/');
+    }
+
+    /**
+     * Toggle Two-Factor Authentication.
+     */
+    public function toggleTwoFactor(Request $request): RedirectResponse
+    {
+        try {
+            $user = $request->user();
+            $user->two_factor_enabled = !$user->two_factor_enabled;
+            $user->save();
+
+            $status = $user->two_factor_enabled
+                ? 'បានបើកការផ្ទៀងផ្ទាត់ ២ ជាន់ជោគជ័យ។ (2FA Enabled successfully.)'
+                : 'បានបិទការផ្ទៀងផ្ទាត់ ២ ជាន់ជោគជ័យ។ (2FA Disabled successfully.)';
+
+            return back()->with('success', $status);
+        } catch (\Exception $e) {
+            Log::error('2FA Toggle Error: ' . $e->getMessage(), [
+                'user_id' => Auth::id(),
+                'trace' => $e->getTraceAsString()
+            ]);
+
+            return back()->with('error', 'មានបញ្ហាបច្ចេកទេស។ សូមព្យាយាមម្តងទៀត។ (Technical error. Please try again.)');
+        }
+    }
+
+    // ✅ API Endpoints for Mobile App
+    public function apiSecurity(Request $request)
+    {
+        $user = Auth::user();
+        $sessions = DB::table('sessions')
+            ->where('user_id', $user->id)
+            ->orderBy('last_activity', 'desc')
+            ->get()
+            ->map(function ($session) {
+                $agent = strtolower($session->user_agent);
+                $deviceType = 'Website (វេបសាយ)';
+
+                // Common mobile app indicators
+                if (str_contains($agent, 'dart') || str_contains($agent, 'flutter') || str_contains($agent, 'okhttp')) {
+                    $deviceType = 'Mobile App (កម្មវិធីទូរស័ព្ទ)';
+                }
+
+                return [
+                    'id' => $session->id,
+                    'ip_address' => $session->ip_address,
+                    'last_active' => \Carbon\Carbon::createFromTimestamp($session->last_activity)->diffForHumans(),
+                    'user_agent' => $session->user_agent,
+                    'device_type' => $deviceType,
+                ];
+            });
+
+        return response()->json([
+            'two_factor_enabled' => (bool) $user->two_factor_enabled,
+            'sessions' => $sessions
+        ]);
+    }
+
+    public function apiToggleTwoFactor(Request $request)
+    {
+        $user = $request->user();
+        $user->two_factor_enabled = !$user->two_factor_enabled;
+        $user->save();
+        return response()->json([
+            'success' => true,
+            'two_factor_enabled' => (bool) $user->two_factor_enabled
+        ]);
+    }
+
+    public function apiTelegramStatus(Request $request)
+    {
+        $user = Auth::user()->load('telegramUser');
+        return response()->json([
+            'is_connected' => $user->telegramUser !== null,
+            'telegram_user' => $user->telegramUser,
+            'bot_username' => config('services.telegram.bot_username', 'StudentPortalBot'),
+            'connect_url' => "https://t.me/" . config('services.telegram.bot_username', 'StudentPortalBot') . "?start=link_" . base64_encode($user->id)
+        ]);
+    }
+
+    public function updateAvatar(Request $request)
+    {
+        $request->validate([
+            'avatar' => 'required|image|mimes:jpeg,png,jpg,gif|max:2048',
+        ]);
+
+        $user = Auth::user();
+        $userInfo = $user->userInformation ?? UserInformation::createForUser($user->id, []);
+        $userInfo->updateForUser(['avatar' => $request->file('avatar')]);
+
+        return back()->with('success', 'Avatar updated successfully.');
+    }
+
+    public function updateCover(Request $request)
+    {
+        $request->validate([
+            'cover' => 'required|image|mimes:jpeg,png,jpg,gif|max:5120',
+        ]);
+
+        $user = Auth::user();
+        $userInfo = $user->userInformation ?? UserInformation::createForUser($user->id, []);
+        $userInfo->updateForUser(['cover' => $request->file('cover')]);
+
+        return back()->with('success', 'Cover photo updated successfully.');
+    }
+
+    public function Notifications(Request $request): Response
+    {
+        $user = Auth::user();
+
+        return Inertia::render('Profile/Notifications', [
+            'record' => $user,
+        ]);
+    }
+
+    public function updateNotifications(Request $request)
+    {
+        $user = Auth::user();
+
+        $validated = $request->validate([
+            'notify_telegram' => 'boolean',
+            'notify_email' => 'boolean',
+            'notify_system' => 'boolean',
+            'notify_login_email' => 'boolean',
+            'notify_login_telegram' => 'boolean',
+            'notify_login_system' => 'boolean',
+        ]);
+
+        $user->update($validated);
+
+        return back()->with('success', 'Notification settings updated successfully.');
     }
 }

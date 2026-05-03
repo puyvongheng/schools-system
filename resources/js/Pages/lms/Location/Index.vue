@@ -1,121 +1,180 @@
-<template>
-  <AuthenticatedLayout title="LMS - Locations">
-      <a-page-header
-        title="Library Locations"
-        sub-title="Manage library storage locations (Rooms, Shelves, Floors)"
-      >
-        <template #extra>
-          <a-button type="primary" @click="showModal()">
-            <template #icon><PlusOutlined /></template>
-            Add Location
-          </a-button>
-        </template>
-      </a-page-header>
-
-        <a-table :columns="columns" :data-source="locations" row-key="id"    bordered size="small"
-        :row-selection="rowSelection" :scroll="{ x: 'max-content' }">
-          <template #bodyCell="{ column, record }">
-            <template v-if="column.key === 'actions'">
-              <a-space>
-                <BtnEdit  @click="showModal(record)"/>
-                <a-popconfirm title="Are you sure?" @confirm="deleteLocation(record.id)">
-                  <BtnDelete/>
-                </a-popconfirm>
-              </a-space>
-            </template>
-          </template>
-        </a-table>
-
-      <!-- Modal for Create/Edit -->
-      <a-modal
-        v-model:visible="isModalVisible"
-        :title="form.id ? 'Edit Location' : 'Add Location'"
-        @ok="handleOk"
-        :confirm-loading="form.processing"
-      >
-        <a-form layout="vertical">
-          <a-form-item label="Room">
-            <a-input v-model:value="form.room" placeholder="Enter room name/number" />
-          </a-form-item>
-          <a-form-item label="Shelf">
-            <a-input v-model:value="form.shelf" placeholder="Enter shelf ID/location" />
-          </a-form-item>
-          <a-form-item label="Floor">
-            <a-input v-model:value="form.floor" placeholder="Enter floor number" />
-          </a-form-item>
-        </a-form>
-      </a-modal>
-  </AuthenticatedLayout>
-</template>
-
 <script setup>
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import { PlusOutlined } from '@ant-design/icons-vue';
-import { ref } from 'vue';
-import { useForm } from '@inertiajs/vue3';
-import { message } from 'ant-design-vue';
-    import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
-    import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
-    import BtnView from '@/Pages/components/buttons/BtnView.vue';
-    import BtnSave from '@/Pages/components/buttons/BtnSave.vue';
-    import BtnCancel from '@/Pages/components/buttons/BtnCancel.vue';
-    import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue';
+import { ref } from 'vue'
+import { useForm } from '@inertiajs/vue3'
+import { theme, message } from 'ant-design-vue'
+import { 
+    PlusOutlined, 
+    EnvironmentOutlined,
+    EditOutlined,
+    DeleteOutlined,
+    InfoCircleOutlined,
+    HomeOutlined,
+    BlockOutlined,
+    ColumnHeightOutlined
+} from '@ant-design/icons-vue'
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import PageHeader from '@/Pages/components/PageHeader.vue'
+import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue'
+import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue'
+import { useI18n } from 'vue-i18n'
 
+const { t } = useI18n()
+const { useToken } = theme
+const { token } = useToken()
 
 const props = defineProps({
-  locations: Array
-});
+    locations: Array
+})
 
-const isModalVisible = ref(false);
+const isModalVisible = ref(false)
 
 const columns = [
-  { title: 'Room', dataIndex: 'room', key: 'room' },
-  { title: 'Shelf', dataIndex: 'shelf', key: 'shelf' },
-  { title: 'Floor', dataIndex: 'floor', key: 'floor' },
-  { title: 'Actions', key: 'actions', align: 'right' }
-];
+    { title: t('room') || 'Room', dataIndex: 'room', key: 'room' },
+    { title: t('shelf') || 'Shelf', dataIndex: 'shelf', key: 'shelf' },
+    { title: t('floor') || 'Floor', dataIndex: 'floor', key: 'floor' },
+    { title: t('action') || 'Action', key: 'actions', align: 'center', width: 120 },
+]
 
 const form = useForm({
-  id: null,
-  room: '',
-  shelf: '',
-  floor: ''
-});
+    id: null,
+    room: '',
+    shelf: '',
+    floor: ''
+})
 
 const showModal = (record = null) => {
-  if (record) {
-    form.id = record.id;
-    form.room = record.room;
-    form.shelf = record.shelf;
-    form.floor = record.floor;
-  } else {
-    form.reset();
-    form.id = null;
-  }
-  isModalVisible.value = true;
-};
+    if (record) {
+        form.id = record.id
+        form.room = record.room
+        form.shelf = record.shelf
+        form.floor = record.floor
+    } else {
+        form.reset()
+        form.id = null
+    }
+    isModalVisible.value = true
+}
 
 const handleOk = () => {
-  if (form.id) {
-    form.put(route('lms.locations.update', form.id), {
-      onSuccess: () => {
-        isModalVisible.value = false;
-        message.success('Location updated successfully');
-      }
-    });
-  } else {
-    form.post(route('lms.locations.store'), {
-      onSuccess: () => {
-        isModalVisible.value = false;
-        message.success('Location created successfully');
-      }
-    });
-  }
-};
+    if (form.id) {
+        form.put(route('lms.locations.update', form.id), {
+            onSuccess: () => {
+                isModalVisible.value = false
+                message.success(t('msg_update_success') || 'Location updated successfully')
+            }
+        })
+    } else {
+        form.post(route('lms.locations.store'), {
+            onSuccess: () => {
+                isModalVisible.value = false
+                message.success(t('msg_create_success') || 'Location created successfully')
+            }
+        })
+    }
+}
 
 const deleteLocation = (id) => {
-  form.delete(route('lms.locations.destroy', id), {
-    onSuccess: () => message.success('Location deleted successfully')
-  });
-};
+    form.delete(route('lms.locations.destroy', id), {
+        onSuccess: () => message.success(t('msg_delete_success') || 'Location deleted successfully')
+    })
+}
 </script>
+
+<template>
+    <AuthenticatedLayout :header-title="t('book_locations') || 'Book Locations'">
+        <PageHeader :title="t('location_management') || 'Location Management'">
+            <template #extra>
+                <a-button type="primary" @click="showModal()" class="flex items-center gap-1">
+                    <PlusOutlined /> {{ t('add_location') || 'Add Location' }}
+                </a-button>
+            </template>
+        </PageHeader>
+
+        <a-card size="small" :body-style="{ padding: 0 }" class="overflow-hidden shadow-sm border-0 rounded-4">
+            <a-table 
+                :columns="columns" 
+                :dataSource="locations" 
+                row-key="id" 
+                size="middle"
+                bordered
+                :scroll="{ x: 'max-content' }"
+            >
+                <template #bodyCell="{ column, record }">
+                    <template v-if="column.key === 'room'">
+                        <div class="flex items-center gap-3 py-1">
+                            <div class="w-8 h-8 rounded-lg bg-green-50 text-green-600 flex items-center justify-center">
+                                <HomeOutlined />
+                            </div>
+                            <span class="font-bold text-gray-800">{{ record.room }}</span>
+                        </div>
+                    </template>
+                    
+                    <template v-else-if="column.key === 'shelf'">
+                        <div class="flex items-center gap-2">
+                            <BlockOutlined class="text-gray-300" />
+                            <span class="text-gray-600 font-medium">{{ record.shelf }}</span>
+                        </div>
+                    </template>
+
+                    <template v-else-if="column.key === 'floor'">
+                        <a-tag color="orange" class="m-0 border-none font-black text-[10px] px-2 rounded-pill uppercase">
+                            {{ t('floor') }} {{ record.floor }}
+                        </a-tag>
+                    </template>
+
+                    <template v-else-if="column.key === 'actions'">
+                        <div class="flex gap-2 justify-center">
+                            <BtnEdit @click="showModal(record)" size="small" />
+                            <a-popconfirm :title="t('confirm_delete') || 'Are you sure?'" @confirm="deleteLocation(record.id)" placement="left">
+                                <BtnDelete size="small" />
+                            </a-popconfirm>
+                        </div>
+                    </template>
+                </template>
+            </a-table>
+        </a-card>
+
+        <!-- MODAL FOR CREATE/EDIT -->
+        <a-modal
+            v-model:open="isModalVisible"
+            :title="form.id ? t('edit_location') : t('add_location')"
+            @ok="handleOk"
+            :confirm-loading="form.processing"
+            class="rounded-4 overflow-hidden"
+            :body-style="{ paddingTop: '12px' }"
+        >
+            <a-form layout="vertical">
+                <a-row :gutter="16">
+                    <a-col :span="12">
+                        <a-form-item :label="t('room')" required>
+                            <a-input v-model:value="form.room" :placeholder="t('enter_room_placeholder')" class="rounded-4">
+                                <template #prefix><HomeOutlined class="text-gray-300" /></template>
+                            </a-input>
+                        </a-form-item>
+                    </a-col>
+                    <a-col :span="12">
+                        <a-form-item :label="t('floor')" required>
+                            <a-input v-model:value="form.floor" :placeholder="t('enter_floor_placeholder')" class="rounded-4">
+                                <template #prefix><ColumnHeightOutlined class="text-gray-300" /></template>
+                            </a-input>
+                        </a-form-item>
+                    </a-col>
+                    <a-col :span="24">
+                        <a-form-item :label="t('shelf')" required class="mb-0">
+                            <a-input v-model:value="form.shelf" :placeholder="t('enter_shelf_placeholder')" class="rounded-4">
+                                <template #prefix><BlockOutlined class="text-gray-300" /></template>
+                            </a-input>
+                        </a-form-item>
+                    </a-col>
+                </a-row>
+            </a-form>
+        </a-modal>
+    </AuthenticatedLayout>
+</template>
+
+<style scoped>
+.rounded-4 { border-radius: 12px; }
+:deep(.ant-modal-content) { border-radius: 16px !important; overflow: hidden; }
+:deep(.ant-modal-header) { margin-bottom: 0; padding: 20px 24px; border-bottom: 1px solid #f0f0f0; }
+:deep(.ant-modal-body) { padding: 24px; }
+</style>

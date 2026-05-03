@@ -10,11 +10,15 @@ import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
 import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
 import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue';
 import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue';
+import PdfExporter from '@/Pages/components/PdfExporter.vue';
 import {
     PlusCircleOutlined,
     EditOutlined,
     DeleteOutlined,
     SearchOutlined,
+    TableOutlined,
+    AppstoreOutlined,
+    ClockCircleOutlined,
 } from '@ant-design/icons-vue';
 
 const props = defineProps({
@@ -29,6 +33,12 @@ const { t } = useI18n();
 const isCreateModal = ref(false);
 const isEditModal = ref(false);
 const activityDrawer = ref(false);
+const viewType = ref(localStorage.getItem('study_shift_view_type') || 'table');
+
+const setViewType = (type) => {
+    viewType.value = type;
+    localStorage.setItem('study_shift_view_type', type);
+};
 
 const state = reactive({
     filters: {
@@ -36,6 +46,14 @@ const state = reactive({
         sort_field: props.filters.sort_field || 'id',
         sort_order: props.filters.sort_order || 'descend',
     }
+});
+
+const exportPdfUrl = computed(() => {
+    const params = new URLSearchParams();
+    if (props.filters?.search) params.append('search', props.filters.search);
+    if (props.filters?.sort_field) params.append('sort_field', props.filters.sort_field);
+    if (props.filters?.sort_order) params.append('sort_order', props.filters.sort_order);
+    return `/educational/study-shifts-export-pdf?${params.toString()}`;
 });
 
 const form = useForm({
@@ -127,10 +145,6 @@ const deleteShift = (id) => {
 
 </script>
 
-<style scoped>
-
-
-</style>
 
 <template>
     <AuthenticatedLayout :header-title="t('study_shifts')">
@@ -138,12 +152,24 @@ const deleteShift = (id) => {
             :title="t('study_shifts')"
         >
             <template #extra>
+                    <a-button-group style="margin-right: 8px">
+                        <a-button :type="viewType === 'table' ? 'primary' : 'default'" @click="setViewType('table')">
+                            <template #icon><TableOutlined /></template>
+                        </a-button>
+                        <a-button :type="viewType === 'card' ? 'primary' : 'default'" @click="setViewType('card')">
+                            <template #icon><AppstoreOutlined /></template>
+                        </a-button>
+                    </a-button-group>
+                    <PdfExporter :pdfUrl="exportPdfUrl">
+                        <template #button-label><span>{{ $t('pdf') }}</span></template>
+                    </PdfExporter>
                     <BtnCreate @click="openCreate" />
                     
                     <BtnActivity @click="activityDrawer = true" />
             </template>
         </PageHeader>
 
+        <div v-if="viewType === 'table'" >
           <a-table 
             :dataSource="studyShifts.data" 
             :columns="columns" 
@@ -199,6 +225,51 @@ const deleteShift = (id) => {
                     </template>
                 </template>
             </a-table>
+        </div>
+
+        <div v-else class="study-shift-cards">
+            <a-list
+                :grid="{ gutter: 16, xs: 1, sm: 2, md: 3, lg: 4, xl: 4, xxl: 6 }"
+                :data-source="studyShifts.data"
+                :pagination="{
+                    current: studyShifts.current_page,
+                    total: studyShifts.total,
+                    pageSize: studyShifts.per_page,
+                    onChange: (page, pageSize) => handleTableChange({current: page, pageSize}, {}, {})
+                }"
+            >
+                <template #renderItem="{ item }">
+                    <a-list-item>
+                        <a-card hoverable class="shift-card">
+                            <template #actions>
+                                <a-button type="text" @click="openEdit(item)">
+                                    <template #icon><EditOutlined /></template>
+                                </a-button>
+                                <a-popconfirm :title="t('delete_shift_msg')" @confirm="deleteShift(item.id)">
+                                    <a-button type="text" danger>
+                                        <template #icon><DeleteOutlined /></template>
+                                    </a-button>
+                                </a-popconfirm>
+                            </template>
+                            <a-card-meta>
+                                <template #title>
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-lg font-bold">{{ item.name }}</span>
+                                        <a-tag color="blue">ID: {{ item.id }}</a-tag>
+                                    </div>
+                                </template>
+                                <template #description>
+                                    <div class="flex items-center gap-2 mt-2">
+                                        <ClockCircleOutlined class="text-blue-500" />
+                                        <span>{{ t('study_shift_schedule') }}</span>
+                                    </div>
+                                </template>
+                            </a-card-meta>
+                        </a-card>
+                    </a-list-item>
+                </template>
+            </a-list>
+        </div>
 
 
         <!-- CREATE MODAL -->

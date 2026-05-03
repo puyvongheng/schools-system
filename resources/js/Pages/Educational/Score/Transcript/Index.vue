@@ -136,10 +136,11 @@
                             <!-- STUDENT INFO -->
                             <template v-else-if="column.key === 'name'">
                                 <div class="student-info">
-                                    <a-avatar :src="record.avatar"
-                                        :style="{ backgroundColor: record.gender === 'Female' ? '#ff85c0' : '#1890ff' }">
-                                        {{ record.name.charAt(0) }}
-                                    </a-avatar>
+                                    <AvatarTable 
+                                        :avatar="record.avatar" 
+                                        :first-name="record.name"
+                                        fallback-char="S"
+                                    />
                                     <div class="info-text">
                                         <div class="name">{{ record.name }}</div>
                                         <div class="code">{{ record.code }}</div>
@@ -182,6 +183,7 @@
 <script setup>
     import { FilePdfOutlined } from '@ant-design/icons-vue';
         import PageHeader from '@/Pages/components/PageHeader.vue'
+import AvatarTable from '@/Pages/components/AvatarTable.vue'
 
 
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';

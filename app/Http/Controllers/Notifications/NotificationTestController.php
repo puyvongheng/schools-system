@@ -8,52 +8,79 @@ use Spatie\Permission\Models\Role;
 use App\Services\Notification\{NotificationService, TelegramService, EmailService, TelegramFluent};
 use App\Jobs\{SendEmail, SendTelegramNotification, SendNotification};
 use App\Models\UserInformation\TelegramUser;
-use App\Models\Educational\Student\StudentLeaveRequest;
-use App\Models\Educational\Student\LeaveApproval;
+use App\Models\Educational\Leave\StudentLeaveRequest;
+use App\Models\Educational\Leave\LeaveApproval;
+use App\Models\Notification\UserNotification;
 
 
 class NotificationTestController extends Controller
 {
-
-
     public function send(Request $request)
     {
         try {
-            // ១. Notification ធម្មតា (រត់ភ្លាមៗ - Synchronous)
-            // NotificationService::toAdmins()
-            //     ->title("🎓 ចុះឈ្មោះសិស្សថ្មី")
-            //     ->subtitle("👤 ចុះឈ្មោះសិស្សថ្មី")
-            //     ->tags(["student", "registration", "system"])
-            //     ->category("student_registration")
-            //     ->message("test")
-            //     ->send();
+            // Get user from request or authenticated user
+            $userId = $request->query('user_id');
+            $user = $userId ? User::find($userId) : $request->user();
+
+            if (!$user) {
+                return response()->json(['message' => 'User not found. Please provide user_id query param or login.'], 404);
+            }
+
+            if ($user->notify_system) {
+                NotificationService::toUser($user->id)
+                    ->title("សួស្តី {$user->name}!")
+                    ->subtitle("ការជូនដំណឹងតេស្ត")
+                    ->category("student_registration")
+                    ->message("នេះគឺជាការជូនដំណឹងតេស្តក្នុងប្រព័ន្ធ។")
+                    ->send();
+            }
+
 
 
             // ២. Dispatch Telegram (ប្រើ Queue)
-            // ត្រូវប្រាកដថា TelegramFluent អាច Serialize បាន (implements Serializable)
-            SendTelegramNotification::dispatch(
-                TelegramFluent::make()
-                    ->chat("6700143613")
-                    ->title("Test Telegram")
-                    ->message("This is a test telegram.")
-            );
+            if ($user && $user->notify_telegram) {
+                SendTelegramNotification::dispatch(
+                    TelegramFluent::make()
+                        ->chat("6700143613")
+                        ->title("Test Telegram")
+                        ->message("This is a test telegram.")
+                );
+            }
 
+            // ៣. Dispatch Email (ប្រើ Queue)
+            // 💡 ហេតុអ្វីបានជា Email មិនផ្ញើចេញភ្លាមៗ? 
+            // ដោយសារយើងប្រើ dispatch() វានឹងរុញទៅកាន់ Database Queue (QUEUE_CONNECTION=database)។
+            // ដើម្បីឱ្យវាផ្ញើចេញ អ្នកត្រូវ៖
+            // 1. រត់ពាក្យបញ្ជា: php artisan queue:work
+            // 2. ឬប្រើ dispatchSync() ជំនួសវិញដើម្បីផ្ញើភ្លាមៗ (Synchronous)។
 
-            // ៣. Dispatch Notification (ប្រើ Queue)
-            // SendNotification::dispatch(
-            //     NotificationService::toAdmins()
-            //         ->title("🎓 ចុះឈ្មោះសិស្សថ្មី")
-            //         ->message("test")
-            // );
+            $method = $request->has('sync') ? 'dispatchSync' : 'dispatch';
+            $user = $request->user();
 
-            // ៤. Dispatch Email (ប្រើ Queue)
-            // SendEmail::dispatch(
-            //     new \App\Mail\InvoiceMail([
-            //         'title' => 'Test Invoice',
-            //         'body' => 'This is a test invoice.'
-            //     ]),
-            //     "vongheng2019@gmail.com" // ប្ដូរមក Email ពិតដើម្បីតេស្ត
-            // );
+            // ផ្ញើទៅកាន់ Email តេស្ត (Manual) - Check Preference
+            if ($user && $user->notify_email) {
+                SendEmail::$method(
+                    new \App\Mail\InvoiceMail([
+                        'title' => 'Test Invoice (Single)',
+                        'body' => 'This is a test invoice for ' . ($request->user()->name ?? 'User')
+                    ]),
+                    "vongheng2019@gmail.com"
+                );
+            }
+
+            // ផ្ញើទៅកាន់ Admins ទាំងអស់ (Dynamic)
+            $admins = User::role('admin')->get();
+            foreach ($admins as $admin) {
+                if ($admin->notify_email) {
+                    SendEmail::$method(
+                        new \App\Mail\InvoiceMail([
+                            'title' => 'Admin Alert: Test Notification',
+                            'body' => 'This is a test notification sent to all system administrators.'
+                        ]),
+                        $admin->email
+                    );
+                }
+            }
 
             return response()->json([
                 'status' => 'success',

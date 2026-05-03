@@ -12,12 +12,9 @@ return new class extends Migration {
     {
         Schema::create('telegram_users', function (Blueprint $table) {
             $table->id();
-            $table->unsignedBigInteger('user_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
             $table->bigInteger('telegram_id')->unique();
-
-            $table->unsignedBigInteger('user_information_id')->nullable()->after('user_id');
-            $table->foreign('user_information_id')->references('id')->on('user_information')->nullOnDelete();
-
+            $table->foreignId('user_information_id')->nullable()->constrained('user_information')->nullOnDelete();
             $table->string('username')->nullable();
             $table->string('first_name')->nullable();
             $table->string('last_name')->nullable();

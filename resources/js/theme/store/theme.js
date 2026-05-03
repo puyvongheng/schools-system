@@ -59,6 +59,7 @@ export const componentSize = {
 
 watch(isDarkMode, (val) => {
   localStorage.setItem('darkMode', val);
-});
+  document.documentElement.setAttribute('data-bs-theme', val ? 'dark' : 'light');
+}, { immediate: true });
 
 

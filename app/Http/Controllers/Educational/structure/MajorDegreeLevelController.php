@@ -8,11 +8,48 @@ use App\Models\Educational\Structure\{DegreeLevel, Major, Department, Faculty};
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Log;
+use App\Services\PdfService;
 
 class MajorDegreeLevelController extends Controller
 {
 
     public function index(Request $request)
+    {
+        $data = $this->filterMajorDegreeLevels($request)->paginate(10)->withQueryString();
+
+        // Load recent activity logs
+        $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'majordegreelevel')
+            ->with('causer')
+            ->latest()
+            ->take(20)
+            ->get()
+            ->map(fn($a) => [
+                'id' => $a->id,
+                'description' => $a->description,
+                'event' => $a->event,
+                'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
+                'subject_id' => $a->subject_id,
+                'properties' => $a->properties,
+                'created_at' => $a->created_at?->format('d/m/Y H:i'),
+            ]);
+
+        try {
+            return Inertia::render('Educational/Structure/MajorDegreeLevel/Index', [
+                'data' => $data,
+                'majors' => Major::get(),
+                'departments' => Department::get(),
+                'faculties' => Faculty::get(),
+                'degreeLevels' => DegreeLevel::get(),
+                'filters' => $request->only(['search', 'faculty_id', 'department_id', 'major_id', 'degree_level_id', 'sort_field', 'sort_order']),
+                'activities' => $activities,
+            ]);
+        } catch (\Exception $e) {
+            Log::error("Error loading major degree level index: " . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
+            return back()->with('error', 'មានបញ្ហាក្នុងការទាញយកទិន្នន័យ ❌');
+        }
+    }
+
+    private function filterMajorDegreeLevels(Request $request)
     {
         $query = MajorDegreeLevel::with(['major.department.faculty', 'degreeLevel']);
 
@@ -53,36 +90,26 @@ class MajorDegreeLevelController extends Controller
             $query->orderBy('created_at', 'desc');
         }
 
-        // Load recent activity logs
-        $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'majordegreelevel')
-            ->with('causer')
-            ->latest()
-            ->take(20)
-            ->get()
-            ->map(fn($a) => [
-                'id' => $a->id,
-                'description' => $a->description,
-                'event' => $a->event,
-                'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
-                'subject_id' => $a->subject_id,
-                'properties' => $a->properties,
-                'created_at' => $a->created_at?->format('d/m/Y H:i'),
-            ]);
+        return $query;
+    }
 
-        try {
-            return Inertia::render('Educational/Structure/Major/MajorDegreeLevel', [
-                'data' => $query->paginate(10)->withQueryString(),
-                'majors' => Major::get(),
-                'departments' => Department::get(),
-                'faculties' => Faculty::get(),
-                'degreeLevels' => DegreeLevel::get(),
-                'filters' => $request->only(['search', 'faculty_id', 'department_id', 'major_id', 'degree_level_id', 'sort_field', 'sort_order']),
-                'activities' => $activities,
-            ]);
-        } catch (\Exception $e) {
-            Log::error("Error loading major degree level index: " . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
-            return back()->with('error', 'មានបញ្ហាក្នុងការទាញយកទិន្នន័យ ❌');
-        }
+    public function pdf(Request $request)
+    {
+        $data = $this->filterMajorDegreeLevels($request)->get();
+
+        $html = view('Educational.pdf.structure.major_degree_levels', [
+            'data' => $data,
+            'exportedBy' => auth()->user()->email ?? 'System',
+            'date' => now()->format('d/m/Y'),
+        ])->render();
+
+        $mpdf = PdfService::createMpdf([
+            'format' => 'A4-P',
+        ]);
+
+        $mpdf->SetTitle('របាយការណ៍បញ្ជីជំនាញតាមកម្រិតសិក្សា');
+        $mpdf->WriteHTML($html);
+        return $mpdf->Output('major_degree_levels_report.pdf', 'I');
     }
 
     public function store(Request $request)

@@ -12,6 +12,7 @@ import {
 
 import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue';
 import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue';
+import PdfExporter from '@/Pages/components/PdfExporter.vue';
 import { usePermission } from '@/Pages/Permissions/usePermission';
 
 const { hasPermission } = usePermission();
@@ -36,6 +37,10 @@ const filteredGrades = computed(() =>
     props.gradeSettings.filter(g => g.academic_year_id === selectedYear.value)
         .sort((a, b) => b.min_score - a.min_score)
 )
+
+const exportPdfUrl = computed(() => {
+    return route('educational.scores.settings.grade-settings.pdf');
+});
 
 // ────────────────────────────── GRADE Modal ──────────────────────────────
 const gradeModal  = ref(false)
@@ -121,7 +126,11 @@ const gradeCols = computed(() => [
                     <a-button v-if="hasPermission('create_scoressettings')" :loading="seeding" @click="seedDefaults" type="primary" shape="round" class="w-full sm:w-auto transition-transform hover:-translate-y-0.5 text-white" style="background:linear-gradient(135deg,#f59e0b,#d97706);border:none;box-shadow:0 4px 6px -1px rgba(245,158,11,.3);">
                         <ThunderboltOutlined /> {{ t('auto_seed_grades') }}
                     </a-button>
-                    <BtnCreate @click="openCreateGrade" class="w-full sm:w-auto" v-if="hasPermission('create_scoressettings')" />
+                                        <BtnCreate @click="openCreateGrade" class="w-full sm:w-auto" v-if="hasPermission('create_scoressettings')" />
+
+                    <PdfExporter :pdfUrl="exportPdfUrl">
+                        <template #button-label><span>{{ t('pdf') }}</span></template>
+                    </PdfExporter>
                     <BtnActivity @click="activityDrawer = true" v-if="hasPermission('view_activitylog')" />
             </template>
         </PageHeader>

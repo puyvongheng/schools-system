@@ -17,7 +17,7 @@ class MajorGpaController extends Controller
         $filters = $request->only(['academic_year_id', 'generation_id', 'major_id']);
 
         $academicYears = AcademicYear::orderBy('name', 'desc')->get(['id', 'name']);
-        $majors = Major::get(['id', 'name']);
+        $majors = Major::getDropdownForUser();
 
         $rows = [];
 

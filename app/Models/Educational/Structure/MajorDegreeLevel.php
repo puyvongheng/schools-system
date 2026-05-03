@@ -37,11 +37,10 @@ class MajorDegreeLevel extends Model
             ->dontSubmitEmptyLogs()
             ->useLogName('majordegreelevel')
             ->setDescriptionForEvent(fn(string $eventName) => match ($eventName) {
-                'created' => "Major Degree Level was created.",
-                'updated' => "Major Degree Level was updated.",
-                'deleted' => "Major Degree Level was deleted.",
-                'restored' => "Major Degree Level was restored.",
-                default => "Major Degree Level triggered {$eventName}.",
+                'created'  => "mdl_created|{\"name\":\"" . ($this->major->name ?? '') . " (" . ($this->degreeLevel->name ?? '') . ")\"}",
+                'updated'  => "mdl_updated|{\"name\":\"" . ($this->major->name ?? '') . " (" . ($this->degreeLevel->name ?? '') . ")\"}",
+                'deleted'  => "mdl_deleted|{\"name\":\"" . ($this->major->name ?? '') . " (" . ($this->degreeLevel->name ?? '') . ")\"}",
+                default    => "mdl_triggered|{\"event\":\"{$eventName}\",\"name\":\"" . ($this->major->name ?? '') . " (" . ($this->degreeLevel->name ?? '') . ")\"}",
             });
     }
 
@@ -64,5 +63,44 @@ class MajorDegreeLevel extends Model
     public function curriculums()
     {
         return $this->hasMany(Curriculum::class);
+    }
+
+    public static function getCachedList()
+    {
+        return \Illuminate\Support\Facades\Cache::rememberForever('major_degree_levels_list', function () {
+            return self::with(['major', 'degreeLevel'])->get();
+        });
+    }
+
+    /**
+     * Get MajorDegreeLevels where a specific teacher is assigned to any curriculum subjects
+     *
+     * @param int $teacherId
+     * @return \Illuminate\Database\Eloquent\Collection
+     */
+    public static function getMyMajorDegreeLevel($teacherId)
+    {
+        return self::whereHas('curriculums.curriculumSubjects', function ($query) use ($teacherId) {
+            $query->where('teacher_id', $teacherId);
+        })->with(['major', 'degreeLevel'])->get();
+    }
+
+    /**
+     * Get MajorDegreeLevels formatted for dropdowns, filtered by user role
+     */
+    public static function getDropdownForUser()
+    {
+        $user = \Illuminate\Support\Facades\Auth::user();
+        if ($user && $user->hasRole(['admin', 'Admin', 'Super-Admin'])) {
+            $data = self::with(['major:id,name', 'degreeLevel:id,name'])->get();
+        } else {
+            $teacherId = $user->teacher->id ?? null;
+            $data = $teacherId ? self::getMyMajorDegreeLevel($teacherId) : collect();
+        }
+
+        return $data->map(fn($mdl) => [
+            'id' => $mdl->id,
+            'name' => ($mdl->major->name ?? '') . ' (' . ($mdl->degreeLevel->name ?? '') . ')',
+        ])->values();
     }
 }

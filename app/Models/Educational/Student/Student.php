@@ -15,10 +15,26 @@ use App\Models\Educational\Scholarship\Scholarship;
 use App\Models\Educational\Scholarship\ScholarshipCandidate;
 use App\Models\Educational\Scholarship\StudentScholarship;
 use App\Models\Educational\Calendar\AcademicYear;
+use Spatie\Activitylog\Traits\LogsActivity;
+use Spatie\Activitylog\LogOptions;
 
 class Student extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, SoftDeletes, LogsActivity;
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly(['code', 'academic_year_id', 'generation_id', 'status', 'verification_status'])
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs()
+            ->useLogName('student')
+            ->setDescriptionForEvent(function (string $eventName) {
+                $name = $this->userInformation ? ($this->userInformation->first_name . ' ' . $this->userInformation->last_name) : 'Unknown';
+                $key = "student_{$eventName}";
+                return "{$key}|{\"name\":\"{$this->code} - {$name}\"}";
+            });
+    }
 
     protected static function booted()
     {
@@ -151,20 +167,11 @@ class Student extends Model
         // latestOfMany នឹងទាញយក Enrollment ដែលមាន ID ធំជាងគេ ឬ created_at ថ្មីជាងគេស្វ័យប្រវត្តិ
         return $this->hasOne(StudentEnrollment::class, 'student_id')->latestOfMany();
     }
-
-
-
-
-
-
-
-    // ✅ การបង់ប្រាក់
     public function payments()
     {
         return $this->hasMany(StudentPayment::class, 'student_id');
     }
 
-    // ✅ អាហារូបករណ៍
     public function studentScholarships()
     {
         return $this->hasMany(StudentScholarship::class, 'student_id');

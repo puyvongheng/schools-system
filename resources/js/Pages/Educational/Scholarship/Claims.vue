@@ -14,6 +14,9 @@
                         <a-select-option value="active">Active</a-select-option>
                         <a-select-option value="revoked">Revoked</a-select-option>
                     </a-select>
+                    <PdfExporter :pdfUrl="exportPdfUrl">
+                        <template #button-label><span>PDF</span></template>
+                    </PdfExporter>
                     <a-button type="primary" @click="showAddModal = true" v-if="hasPermission('create_scholarships')">
                         <template #icon><PlusOutlined /></template>
                         ចុះឈ្មោះអាហារូបករណ៍ឱ្យនិស្សិត
@@ -108,7 +111,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import { router, useForm } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import PageHeader from '@/Pages/components/PageHeader.vue';
@@ -116,6 +119,8 @@ import { PlusOutlined } from '@ant-design/icons-vue';
 import { message } from 'ant-design-vue';
 import dayjs from 'dayjs';
 import { usePermission } from '@/Pages/Permissions/usePermission';
+import PdfExporter from '@/Pages/components/PdfExporter.vue';
+import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
 
 const { hasPermission } = usePermission();
 
@@ -124,6 +129,12 @@ const props = defineProps({
     scholarships: Array,
     students: Array,
     filters: Object
+});
+
+const exportPdfUrl = computed(() => {
+    const params = new URLSearchParams();
+    if (props.filters?.status) params.append('status', props.filters.status);
+    return `/educational/scholarships/claims/export-pdf?${params.toString()}`;
 });
 
 const filterStatus = ref(props.filters.status || null);

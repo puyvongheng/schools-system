@@ -1,0 +1,100 @@
+<?php
+
+namespace App\Http\Controllers\Educational\Score\ScoreType;
+
+use App\Http\Controllers\Controller;
+use App\Models\Educational\Score\ScoreType;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use App\Services\PdfService;
+
+class ScoreTypeController extends Controller
+{
+    public function index()
+    {
+        $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'score_type')
+            ->with('causer')
+            ->latest()
+            ->take(20)
+            ->get()
+            ->map(fn($a) => [
+                'id'          => $a->id,
+                'description' => $a->description,
+                'event'       => $a->event,
+                'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
+                'subject_id'  => $a->subject_id,
+                'properties'  => $a->properties,
+                'created_at'  => $a->created_at?->format('d/m/Y H:i'),
+            ]);
+
+        return Inertia::render('Educational/Score/ScoreType/Index', [
+            'score_types' => ScoreType::get(),
+            'activities'  => $activities,
+        ]);
+    }
+
+    public function pdf(Request $request)
+    {
+        $scoreTypes = ScoreType::all();
+
+        $html = view('Educational.pdf.score.score_types', [
+            'scoreTypes' => $scoreTypes,
+            'exportedBy' => auth()->user()->email ?? 'System',
+            'date'       => now()->format('d/m/Y'),
+        ])->render();
+
+        $mpdf = PdfService::createMpdf([
+            'format' => 'A4-P',
+        ]);
+
+        $mpdf->SetTitle('របាយការណ៍ការកំណត់ប្រភេទពិន្ទុ');
+        $mpdf->WriteHTML($html);
+        return $mpdf->Output('score_types.pdf', 'I');
+    }
+
+    public function store(Request $request)
+    {
+        $request->validate([
+            'name'      => 'required|string',
+            'max_score' => [
+                'required', 'numeric',
+                function ($attribute, $value, $fail) {
+                    $currentTotal = ScoreType::sum('max_score');
+                    if (($currentTotal + $value) > 100) {
+                        $fail(__('validation.total_max_score_exceeded', ['total' => $currentTotal]));
+                    }
+                }
+            ],
+            'min_score' => 'required|numeric|min:0|lte:max_score',
+        ]);
+
+        ScoreType::create($request->all());
+        return back()->with('success', 'Score type created');
+    }
+
+    public function update(Request $request, ScoreType $scoreType)
+    {
+        $request->validate([
+            'name'      => 'required|string',
+            'max_score' => [
+                'required', 'numeric',
+                function ($attribute, $value, $fail) use ($scoreType) {
+                    $currentTotal = ScoreType::where('id', '!=', $scoreType->id)->sum('max_score');
+                    if (($currentTotal + $value) > 100) {
+                        $fail(__('validation.total_max_score_exceeded', ['total' => $currentTotal]));
+                    }
+                }
+            ],
+            'min_score' => 'required|numeric|min:0|lte:max_score',
+        ]);
+
+        $scoreType->update($request->all());
+        return back()->with('success', 'Score type updated');
+    }
+
+    public function destroy(ScoreType $scoreType)
+    {
+        $scoreType->delete();
+        return back()->with('success', 'Score type deleted');
+    }
+}

@@ -12,9 +12,13 @@
         MoreOutlined, TeamOutlined, 
         SearchOutlined, PlusOutlined, 
         FilterOutlined, FileTextOutlined,
-        GiftOutlined, UsergroupAddOutlined
+        GiftOutlined, UsergroupAddOutlined,
+        HistoryOutlined
     } from '@ant-design/icons-vue';
+    import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue'
     import { usePermission } from '@/Pages/Permissions/usePermission';
+    import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue'
+    import AvatarTable from '@/Pages/components/AvatarTable.vue'
 
     const { hasPermission } = usePermission();
     const props = defineProps({
@@ -25,14 +29,15 @@
         stats: Object, 
         pagination: Object,
         dropdowns: Object,
-        filters: { type: Object, default: () => ({}) }
+        filters: { type: Object, default: () => ({}) },
+        activities: { type: Array, default: () => [] }
     })
     const { t } = useI18n()
-    const studentsList = ref([...props.students])
+    const studentsList = ref(props.students || [])
     
     watch(() => props.students, (newVal) => {
-        studentsList.value = [...newVal]
-    }, { deep: true })
+        studentsList.value = newVal || []
+    })
     const filters = reactive({
         gender: props.filters.gender || '',
         search: props.filters.search || '',
@@ -57,6 +62,8 @@
         mom_show_details: props.filters.mom_show_details ? Number(props.filters.mom_show_details) : 0,
         dad_show_details: props.filters.dad_show_details ? Number(props.filters.dad_show_details) : 0,
         major_show_details: props.filters.major_show_details ? Number(props.filters.major_show_details) : 0,
+        scholarship_show_details: props.filters.scholarship_show_details ? Number(props.filters.scholarship_show_details) : 0,
+        debt_show_details: props.filters.debt_show_details ? Number(props.filters.debt_show_details) : 0,
         year_level: props.filters.year_level?.toString() ? Number(props.filters.year_level)?.toString() : null,
         per_page: props.filters.per_page ? Number(props.filters.per_page) : 10,
     })
@@ -118,16 +125,17 @@
     });
 
 
-import StudentForm from './StudentForm.vue'
-import BulkEnrollmentModal from './components/BulkEnrollmentModal.vue'
-import BulkRegistrationModal from './components/BulkRegistrationModal.vue'
-import LuckyDrawModal from './components/LuckyDrawModal.vue'
-import GroupRandomizerModal from './components/GroupRandomizerModal.vue'
+import StudentForm from './components/Profile/StudentForm.vue'
+import BulkEnrollmentModal from './components/Bulk/BulkEnrollmentModal.vue'
+import BulkRegistrationModal from './components/Bulk/BulkRegistrationModal.vue'
+import LuckyDrawModal from './components/tools/LuckyDrawModal.vue'
+import GroupRandomizerModal from './components/tools/GroupRandomizerModal.vue'
 const modalVisible = ref(false)
 const bulkEnrollModalVisible = ref(false)
 const bulkRegisterModalVisible = ref(false)
 const luckyDrawVisible = ref(false)
 const groupRandomizerVisible = ref(false)
+const activityVisible = ref(false)
 
 const selectedStudentsObjects = computed(() => {
     return studentsList.value.filter(s => selectedRowKeys.value.includes(s.id));
@@ -156,7 +164,11 @@ const selectedStudentsObjects = computed(() => {
 
     function onSaved() {
         modalVisible.value = false
-        Inertia.reload()  
+        router.reload()  
+    }
+
+    function handleSaved() {
+        onSaved()
     }
 
 
@@ -209,21 +221,21 @@ const selectedStudentsObjects = computed(() => {
 
     // ១. បង្កើត Variable សម្រាប់រក្សាទុក ID ដែលបាន Select
     const selectedRowKeys = ref([]);
+
     // ២. Function នៅពេលអ្នកប្រើ Select ឬ Deselect
     const onSelectChange = (keys) => {
-        console.log('Selected IDs: ', keys);
         selectedRowKeys.value = keys;
     };
 
-    // ៣. Configuration សម្រាប់ a-table
-    const rowSelection = computed(() => ({
-        selectedRowKeys: selectedRowKeys.value,
+    // ៣. Configuration សម្រាប់ a-table (ប្រើ reactive ដើម្បីកុំឲ្យ Vue re-render table ទាំងអស់ពេលចុច checkbox)
+    const rowSelection = reactive({
+        selectedRowKeys: [],
         onChange: onSelectChange,
-        // បើចង់កំណត់លក្ខខណ្ឌ (ឧទាហរណ៍៖ មិនឲ្យ select សិស្សដែលបដិសេធរួច)
-        // getCheckboxProps: (record) => ({
-        //   disabled: record.verification_status === 'rejected',
-        // }),
-    }));
+    });
+
+    watch(selectedRowKeys, (newVal) => {
+        rowSelection.selectedRowKeys = newVal;
+    });
 
 
       const paginationConfig = reactive({
@@ -423,9 +435,7 @@ const handleReset = (clearFilters, confirm) => {
 
     <AuthenticatedLayout :header-title="t('manage_students')">
 
-        <PageHeader              :title="t('គ្រប់គ្រងសិស្ស')" 
-            :sub-title="t('            Manage Students')"
-            >
+        <PageHeader :title="t('manage_students')" :sub-title="t('manage_students_desc')">
 
             <template #extra>
                 <a-button @click="showDrawer">
@@ -433,24 +443,35 @@ const handleReset = (clearFilters, confirm) => {
                     {{ t('advanced_filter') }}
                 </a-button>
 
+
           
                 <BtnCreate @click="openCreateModal" v-if="hasPermission('create_student')" />
 
-                <PdfExporter :pdfUrl="exportPdfUrl" class="w-full">
-                    <template #button-label ><span >{{ $t('pdf') }}</span></template>
-                </PdfExporter>
-
+<!-- 
                 <PdfExporter :pdfUrl="exportXlsUrl" :show-drawer="false">
                     <template #button-label><span>{{ $t('xls') }}</span></template>
                 </PdfExporter>
+                
+                <PdfExporter :pdfUrl="exportPdfUrl" class="w-full">
+                    <template #button-label ><span >{{ $t('pdf') }}</span></template>
+                </PdfExporter> -->
+
+                                <BtnActivity @click="activityVisible = true" />
+
             </template>
             
         </PageHeader>
         
-        <a-drawer v-model:open="modalVisible" :title="modalTitle" width="min(100vw, 900px)"destroyOnClose :footer="false">
-            <StudentForm :student="selectedStudent" :mode="formMode" @saved="onSaved" @cancel="closeModal"
-                @createsuccess="handleSaved" @updatesuccess="applyFilter" />
-        </a-drawer>
+        <StudentForm 
+            v-model:open="modalVisible"
+            :student="selectedStudent" 
+            :mode="formMode" 
+            :academic-years="dropdowns.academic_years"
+            @saved="onSaved" 
+            @cancel="closeModal"
+            @createsuccess="handleSaved" 
+            @updatesuccess="applyFilter" 
+        />
         <a-drawer :title="t('advanced_filter')" placement="right" :width="drawerWidth" :open="drawerVisible"
             @close="onDrawerClose">
             <template #extra>
@@ -683,6 +704,14 @@ const handleReset = (clearFilters, confirm) => {
                                     @change="e => { filters.major_show_details = e.target.checked ? 1 : 0; applyFilter() }">
                                     {{ t('major_label') }}
                                 </a-checkbox>
+                                <a-checkbox :checked="filters.scholarship_show_details === 1"
+                                    @change="e => { filters.scholarship_show_details = e.target.checked ? 1 : 0; applyFilter() }">
+                                    {{ t('scholarship') }}
+                                </a-checkbox>
+                                <a-checkbox :checked="filters.debt_show_details === 1"
+                                    @change="e => { filters.debt_show_details = e.target.checked ? 1 : 0; applyFilter() }">
+                                    {{ t('total_debt') }}
+                                </a-checkbox>
                             </a-space>
                         </a-form-item>
                     </a-col>
@@ -704,6 +733,15 @@ const handleReset = (clearFilters, confirm) => {
                                     <span>{{ $t('card') }}</span>
                                 </template>
                             </PdfExporter>
+
+                              <PdfExporter :pdfUrl="exportXlsUrl" :show-drawer="false">
+                    <template #button-label><span>{{ $t('xls') }}</span></template>
+                </PdfExporter>
+                
+                <PdfExporter :pdfUrl="exportPdfUrl" class="w-full">
+                    <template #button-label ><span >{{ $t('pdf') }}</span></template>
+                </PdfExporter>
+                
 
 
 
@@ -853,28 +891,11 @@ const handleReset = (clearFilters, confirm) => {
 
             <a-table-column :title="$t('avatar')" key="avatar">
                <template #default="{ record }">
-                   <a-image v-if="record.user_information?.avatar" :src="`/storage/${record.user_information?.avatar}`"
-                        :preview="{
-                            src: `/storage/${record.user_information?.avatar}`
-                        }" :width="46" :height="46" style="border-radius: 30%; object-fit: cover; aspect-ratio: 1/1;">
-
-
-                     <template #placeholder>
-                           <a-avatar :size="46" shape="square">
-                                <template #icon>
-                                    {{ record.user_information.first_name?.charAt(0) }}
-                                </template>
-                            </a-avatar>
-                        </template>
-                    </a-image>
-
-                  <a-avatar v-if="!record.user_information?.avatar" :size="46" :src="record.user_information?.avatar
-                        ? `/storage/${record.user_information.avatar}`
-                        : null" shape="square">
-                        <template #icon>
-                            {{ record.user_information.first_name?.charAt(0) }}
-                        </template>
-                    </a-avatar>
+                   <AvatarTable 
+                        :avatar="record.user_information?.avatar" 
+                        :first-name="record.user_information?.first_name"
+                        fallback-char="S"
+                   />
                 </template>
             </a-table-column>
 
@@ -1000,6 +1021,34 @@ const handleReset = (clearFilters, confirm) => {
 
             >
                 <template #default="{ record }">{{ t(record.user_information.gender) }}</template>
+            </a-table-column>
+            
+            <a-table-column :title="$t('scholarship')" key="scholarship" v-if="filters.scholarship_show_details">
+                <template #default="{ record }">
+                    <div v-if="record.active_scholarship?.scholarship">
+                        <a-tag color="green">{{ record.active_scholarship.scholarship.name }}</a-tag>
+                        <br />
+                        <small class="text-success">{{ record.active_scholarship.scholarship.discount_percent }}%</small>
+                    </div>
+                    <div v-else>
+                        <a-tag color="orange">{{ t('paying_fee') }}</a-tag>
+                    </div>
+                </template>
+            </a-table-column>
+
+            <a-table-column :title="t('total_debt')" key="total_debt" v-if="filters.debt_show_details" align="right">
+                <template #default="{ record }">
+                    <span 
+                        :style="{ 
+                            color: record.registrations?.reduce((acc, reg) => acc + (Number(reg.final_fee) - reg.payments?.reduce((pAcc, p) => pAcc + Number(p.amount_paid), 0)), 0) > 0 ? '#ff4d4f' : '#52c41a',
+                            fontWeight: record.registrations?.reduce((acc, reg) => acc + (Number(reg.final_fee) - reg.payments?.reduce((pAcc, p) => pAcc + Number(p.amount_paid), 0)), 0) > 0 ? 'bold' : 'normal'
+                        }"
+                    >
+                         {{ 
+                            '$' + record.registrations?.reduce((acc, reg) => acc + (Number(reg.final_fee) - reg.payments?.reduce((pAcc, p) => pAcc + Number(p.amount_paid), 0)), 0).toFixed(2)
+                         }}
+                    </span>
+                </template>
             </a-table-column>
 
             <a-table-column :title="$t('dob')">
@@ -1148,5 +1197,15 @@ const handleReset = (clearFilters, confirm) => {
             v-model:open="groupRandomizerVisible"
             :students="selectedStudentsObjects"
         />
+
+        <!-- Activity Log Drawer -->
+        <a-drawer
+            v-model:open="activityVisible"
+            :title="t('activity_log')"
+            placement="right"
+            :width="drawerWidth"
+        >
+            <ActivityTimeline :activities="activities" />
+        </a-drawer>
     </AuthenticatedLayout>
 </template>

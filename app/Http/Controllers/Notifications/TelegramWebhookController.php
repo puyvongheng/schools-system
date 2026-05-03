@@ -7,9 +7,9 @@ use Illuminate\Http\Request;
 use App\Services\Notification\TelegramService;
 use App\Models\UserInformation\TelegramUser;
 use App\Models\User;
-use App\Models\Educational\Student\StudentLeaveRequest;
-use App\Models\Educational\Student\LeaveApproval;
-use App\Models\Educational\Announcement;
+use App\Models\Educational\Leave\StudentLeaveRequest;
+use App\Models\Educational\Leave\LeaveApproval;
+use App\Models\Educational\Announcement\Announcement;
 use App\Models\Educational\PublicRegister\Applicant;
 use App\Models\Educational\Timetable\Timetable;
 use Illuminate\Support\Facades\Http;
@@ -27,6 +27,32 @@ class TelegramWebhookController extends Controller
         if (isset($update['message'])) {
             $chatId = $update['message']['chat']['id'];
             $text = $update['message']['text'] ?? '';
+
+            // Handle Deep Linking (/start link_USERID)
+            if (str_starts_with($text, '/start link_')) {
+                $payload = str_replace('/start link_', '', $text);
+                $userId = base64_decode($payload);
+
+                if (is_numeric($userId)) {
+                    $user = User::find($userId);
+                    if ($user) {
+                        TelegramUser::updateOrCreate(
+                            ['user_id' => $user->id],
+                            [
+                                'telegram_id' => $chatId,
+                                'user_information_id' => $user->userInformation?->id,
+                                'username' => $update['message']['from']['username'] ?? null,
+                                'first_name' => $update['message']['from']['first_name'] ?? null,
+                                'last_name' => $update['message']['from']['last_name'] ?? null,
+                            ]
+                        );
+                        TelegramService::sendMessage("✅ <b>ការភ្ជាប់បានជោគជ័យ!</b>\nគណនីរបស់អ្នក (<b>{$user->name}</b>) ត្រូវបានភ្ជាប់ជាមួយ Telegram នេះរួចរាល់ហើយ។", $chatId);
+                        $text = '/start'; // Continue to show main menu
+                    }
+                }
+            }
+
+
             if ($text == '/start') {
                 $welcomeText = "សូមជ្រើសរើសជម្រើសខាងក្រោម៖";
                 $buttons = [

@@ -9,6 +9,7 @@ use App\Models\Educational\Scholarship\ScholarshipCandidate;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Log;
+use App\Services\PdfService;
 
 class ScholarshipCandidateController extends Controller
 {
@@ -109,6 +110,37 @@ class ScholarshipCandidateController extends Controller
             Log::error("Failed to update scholarship candidate: " . $e->getMessage(), ['id' => $scholarshipCandidate->id, 'request' => $request->all()]);
             return back()->with('error', 'បរាជ័យក្នុងការធ្វើបច្ចុប្បន្នភាព ❌');
         }
+    }
+
+    public function exportPdf(Request $request)
+    {
+        $query = ScholarshipCandidate::with(['scholarship', 'majorDegreeLevel.major', 'student.userInformation']);
+
+        if ($request->search) {
+            $search = $request->search;
+            $query->where(function($q) use ($search) {
+                $q->where('first_name', 'like', "%$search%")
+                  ->orWhere('last_name', 'like', "%$search%")
+                  ->orWhere('phone', 'like', "%$search%");
+            });
+        }
+
+        if ($request->filled('is_claimed')) {
+            $query->where('is_claimed', $request->is_claimed);
+        }
+
+        $candidates = $query->latest()->get();
+
+        $html = view('Educational.pdf.scholarship.candidates', [
+            'candidates'  => $candidates,
+            'exportedBy'  => auth()->user()->email ?? 'System',
+            'date'        => now()->format('d/m/Y'),
+        ])->render();
+
+        $mpdf = PdfService::createMpdf(['format' => 'A4-L']);
+        $mpdf->SetTitle('បញ្ជីរាយនាមបើក្ខជនអាហារូបករណ៍');
+        $mpdf->WriteHTML($html);
+        return $mpdf->Output('scholarship_candidates.pdf', 'I');
     }
 
     public function destroy(ScholarshipCandidate $scholarshipCandidate)

@@ -8,9 +8,42 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Http\UploadedFile;
+use Spatie\Activitylog\Traits\LogsActivity;
+use Spatie\Activitylog\LogOptions;
 class UserInformation extends Model
 {
-    use HasFactory;
+    use HasFactory, LogsActivity;
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        // Determine log name based on relationship
+        $logName = 'user_information';
+        if ($this->teacher()->exists())
+            $logName = 'teacher';
+        elseif ($this->student()->exists())
+            $logName = 'student';
+
+        return LogOptions::defaults()
+            ->logOnly([
+                'first_name',
+                'last_name',
+                'latin_first_name',
+                'latin_last_name',
+                'gender',
+                'dob',
+                'phone',
+                'profession'
+            ])
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs()
+            ->useLogName($logName)
+            ->setDescriptionForEvent(fn(string $eventName) => match ($eventName) {
+                'created' => "user_info_created|{\"name\":\"{$this->full_name}\"}",
+                'updated' => "user_info_updated|{\"name\":\"{$this->full_name}\"}",
+                'deleted' => "user_info_deleted|{\"name\":\"{$this->full_name}\"}",
+                default => "user_info_triggered|{\"event\":\"{$eventName}\",\"name\":\"{$this->full_name}\"}",
+            });
+    }
     protected $table = 'user_information';
     protected $fillable = [
         'first_name',
@@ -151,7 +184,7 @@ class UserInformation extends Model
             $field = $type . '_address';
             if (!array_key_exists($field, $data) || empty(trim($data[$field] ?? '')))
                 continue;
-            
+
             $value = trim($data[$field]);
             $addressData = [
                 'name' => $value,

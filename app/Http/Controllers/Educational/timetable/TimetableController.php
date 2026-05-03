@@ -7,7 +7,8 @@ use App\Models\Educational\Teacher\{Teacher, TeacherTeachingTime};
 use App\Models\Educational\Timetable\{StudyShift, Timetable, TimeSlot};
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
-use App\Models\Educational\RoomManagement\Room;
+use App\Models\Educational\Room\Room;
+use App\Services\PdfService;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\DB;
 
@@ -156,20 +157,21 @@ class TimetableController extends Controller
         );
 
         $teacherId = $request->input('teacher_id', 'all');
-        $subjects = \Illuminate\Support\Facades\Cache::remember(
-            "timetable_subjects_{$teacherId}",
-            \Carbon\Carbon::now()->addDay(),
-            function () use ($request) {
-                $subjectsQuery = Subject::select('id', 'name');
-                if ($request->filled('teacher_id')) {
-                    $subjectIds = DB::table('subject_teacher')
-                        ->where('teacher_id', $request->teacher_id)
-                        ->pluck('subject_id');
-                    $subjectsQuery->whereIn('id', $subjectIds);
-                }
-                return $subjectsQuery->get();
-            }
-        );
+        $subjectSearch = $request->input('subject_search');
+
+        $subjectsQuery = Subject::select('id', 'name');
+        if ($request->filled('teacher_id') && $request->teacher_id !== 'all') {
+            $subjectIds = DB::table('subject_teacher')
+                ->where('teacher_id', $request->teacher_id)
+                ->pluck('subject_id');
+            $subjectsQuery->whereIn('id', $subjectIds);
+        }
+
+        if ($request->filled('subject_search')) {
+            $subjectsQuery->where('name', 'like', '%' . $request->subject_search . '%');
+        }
+
+        $subjects = $subjectsQuery->limit(50)->get();
 
 
 
@@ -198,17 +200,19 @@ class TimetableController extends Controller
         }
 
         $options = [
-            'major_degree_levels' => \Illuminate\Support\Facades\Cache::rememberForever(
-                'major_degree_levels_list',
-                fn() => MajorDegreeLevel::with(['major:id,name', 'degreeLevel:id,name'])->get(['id', 'major_id', 'degree_level_id'])
-            ),
+            'major_degree_levels' => MajorDegreeLevel::getCachedList(),
             'teachers' => $teachers,
             'subjects' => $subjects,
             'curriculum_subjects' => $curriculumSubjects,
 
-            'rooms' => \Illuminate\Support\Facades\Cache::rememberForever('rooms_list', fn() => Room::select('id', 'name')->get()),
-            'academic_years' => \Illuminate\Support\Facades\Cache::rememberForever('academic_years_list', fn() => AcademicYear::latest('id')->get(['id', 'name', 'generations'])),
-            'shifts' => \Illuminate\Support\Facades\Cache::rememberForever('shifts_list', fn() => StudyShift::select('id', 'name')->get()),
+            'rooms' => Room::select('id', 'name')
+                ->when($request->room_search, function ($q) use ($request) {
+                    $q->where('name', 'like', '%' . $request->room_search . '%');
+                })
+                ->limit(10)
+                ->get(),
+            'academic_years' => AcademicYear::getCachedList(),
+            'shifts' => StudyShift::getCachedList(),
         ];
 
         $selectedAcademicYearId = $request->input('academic_years_id') ?? $request->input('academic_year_id');
@@ -217,15 +221,10 @@ class TimetableController extends Controller
             $selectedAcademicYearId = AcademicYear::latest('id')->value('id');
         }
 
-        $options['semesters'] = Semester::where('academic_year_id', $selectedAcademicYearId)->select('id', 'name')->get();
+        $options['semesters'] = Semester::getCachedList($selectedAcademicYearId);
 
         $grouped = [];
-        $timeSlots = TimeSlot::orderBy('session_time_start')
-
-
-
-            ->when($request->shift_id, fn($q, $v) => $q->where('shift_id', $v))
-            ->get()
+        $timeSlots = TimeSlot::getCachedList($request->shift_id)
             ->map(fn($ts) => [
                 'id' => $ts->id,
                 'session_day' => trim($ts->session_day),
@@ -317,49 +316,21 @@ class TimetableController extends Controller
     }
 
 
+
+
     public function pdf(Request $request)
     {
         $data = $this->prepareExportData($request);
 
-        $mpdf = new \Mpdf\Mpdf([
-            'mode' => 'utf-8',
-            'format' => 'A4-L',  // Landscape A4
-            // 'default_font' => 'siemreap',  // Good for default text
-
-            'margin_top' => 5,      // space for header
-            'margin_bottom' => 5,   // space for footer
-            'autoScriptToLang' => true,
-            'autoLangToFont' => true,
-            'autoArabic' => true,
-            'useSubstitutions' => false,
-
-            'fontDir' => [public_path('fonts')],
-            'fontdata' => [
-                'battambang' => [
-                    'R' => 'KhmerOSbattambang.ttf',
-                    'useOTL' => 0xFF,
-                ],
-                'Kantumruy_Pro' => [
-                    'R' => 'Kantumruy_Pro/static/KantumruyPro-Regular.ttf',
-                    'useOTL' => 0xFF,
-                ],
-                'muol' => [
-                    'R' => 'KHMMOOL.TTF',
-                    'useOTL' => 0xFF,
-                ],
-                'siemreap' => [
-                    'R' => 'KhmerOSsiemreap.ttf',
-                    'useOTL' => 0xFF,
-                ],
-                'tacteng' => [
-                    'R' => 'TACTENG.TTF',
-                ],
-            ],
-
-
+        $mpdf = PdfService::createMpdf([
+            'format' => 'A4-L',
+            'margin_top' => 5,
+            'margin_bottom' => 5,
+            'margin_left' => 5,
+            'margin_right' => 5,
         ]);
 
-        $html = view('educational.timetable.timetable_pdf', $data)->render();
+        $html = view('educational.pdf.timetable.timetable_pdf', $data)->render();
         $mpdf->WriteHTML($html);
         return $mpdf->Output('timetable-' . now()->format('Ymd_His') . '.pdf', 'I');
     }
@@ -367,7 +338,7 @@ class TimetableController extends Controller
     public function excle(Request $request)
     {
         $data = $this->prepareExportData($request);
-        $html = view('educational.timetable.timetable_pdf', $data)->render();
+        $html = view('educational.pdf.timetable.timetable_pdf', $data)->render();
 
         $filename = 'timetable_' . now()->format('Ymd_His') . '.xls';
         return response("\xEF\xBB\xBF" . $html)
@@ -507,7 +478,6 @@ class TimetableController extends Controller
     {
         // ១. Validate ទិន្នន័យជាមុន
         $data = $request->validate([
-            // 'major_id'         => 'required|exists:majors,id',
             'major_degree_level_id' => 'required|exists:major_degree_levels,id',
             'academic_year_id' => 'required|exists:academic_years,id',
             'time_slots_id' => 'required|exists:time_slots,id',
@@ -520,6 +490,12 @@ class TimetableController extends Controller
             'year_level' => 'required|in:1,2,3,4',
             'generation_id' => 'required|exists:academic_years,id',
         ]);
+        // ១.២ ឆែក ស្តួនទិន្នន័យ (Duplicate Check)
+        $exists = Timetable::where($data)->exists();
+        if ($exists) {
+            return back()->withErrors(['major_degree_level_id' => 'ទិន្នន័យនេះមានរួចហើយ!']);
+        }
+
 
         // ១.១ ឆែក ម៉ោងសិក្សា ត្រូវតែស្ថិតក្នុងវេនសិក្សាដែលបានជ្រើសរើស
         $timeSlot = TimeSlot::find($data['time_slots_id']);
@@ -593,9 +569,6 @@ class TimetableController extends Controller
             ]);
         }
 
-
-
-
         # ឆែក ក្រុមសិស្សមិនមាន ម៉ោងបង្រៀន
         $classBusy = Timetable::where('time_slots_id', $data['time_slots_id'])
             ->where('academic_year_id', $data['academic_year_id'])
@@ -604,18 +577,12 @@ class TimetableController extends Controller
             ->where('generation_id', $data['generation_id'])
             ->where('shift_id', $data['shift_id'])
             ->where('major_degree_level_id', $data['major_degree_level_id']) // ថែម major បើចង់ឱ្យកាន់តែច្បាស់
-
-            // ->where('major_id',         $data['major_id']) // ថែម major បើចង់ឱ្យកាន់តែច្បាស់
             ->exists();
         if ($classBusy) {
             return back()->withErrors(['major_degree_level_id' => 'សិស្សក្រុមនេះ (ឆ្នាំទី/ជំនាន់/ឆមាស) មានម៉ោងរៀនរួចហើយ!']);
         }
-
-
-
         Timetable::create($data);
         return back()->with('success', 'បញ្ចូលកាលវិភាគជោគជ័យ!');
-
     }
 
 
@@ -812,7 +779,6 @@ class TimetableController extends Controller
         if (!$request->filled('semester_id')) {
             return back()->with('error', 'សូមជ្រើសរើសឆមាសជាមុនសិន!');
         }
-
         // 2. Apply Filters
         $academicYearId = $request->academic_years_id ?? $request->academic_year_id;
         $query->where('academic_year_id', $academicYearId)
@@ -857,7 +823,6 @@ class TimetableController extends Controller
         if (!$selectedAcademicYearId) {
             $selectedAcademicYearId = AcademicYear::latest('id')->value('id');
         }
-
         $options = [
             'major_degree_levels' => MajorDegreeLevel::with(['major:id,name', 'degreeLevel:id,name'])->get(['id', 'major_id', 'degree_level_id']),
             'academic_years' => AcademicYear::latest('id')->get(['id', 'name', 'generations']),
@@ -941,25 +906,20 @@ class TimetableController extends Controller
         // 1. Create a truly temporary file
         $zipFileName = 'timetables_' . now()->format('Ymd_His') . '.zip';
         $zipPath = tempnam(sys_get_temp_dir(), 'zip');
-        
+
         $zip = new \ZipArchive();
         if ($zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== TRUE) {
             return back()->with('error', 'Could not create ZIP file.');
         }
 
         // Shared config for mPDF
-        $mpdfConfig = [
-            'mode' => 'utf-8', 'format' => 'A4-L', 'margin_top' => 5, 'margin_bottom' => 5,
-            'autoScriptToLang' => true, 'autoLangToFont' => true, 'useSubstitutions' => false,
-            'fontDir' => [public_path('fonts')],
-            'fontdata' => [
-                'battambang' => ['R' => 'KhmerOSbattambang.ttf', 'useOTL' => 0xFF],
-                'Kantumruy_Pro' => ['R' => 'Kantumruy_Pro/static/KantumruyPro-Regular.ttf', 'useOTL' => 0xFF],
-                'muol' => ['R' => 'KHMMOOL.TTF', 'useOTL' => 0xFF],
-                'siemreap' => ['R' => 'KhmerOSsiemreap.ttf', 'useOTL' => 0xFF],
-                'tacteng' => ['R' => 'TACTENG.TTF'],
-            ],
-        ];
+        $mpdfConfig = PdfService::getMpdfConfig([
+            'format' => 'A4-L',
+            'margin_top' => 5,
+            'margin_bottom' => 5,
+            'margin_left' => 5,
+            'margin_right' => 5,
+        ]);
 
         foreach ($groups as $group) {
             try {
@@ -974,7 +934,7 @@ class TimetableController extends Controller
                 ]));
 
                 $mpdf = new \Mpdf\Mpdf($mpdfConfig);
-                $html = view('educational.timetable.timetable_pdf', $subData)->render();
+                $html = view('educational.pdf.timetable.timetable_pdf', $subData)->render();
                 $mpdf->WriteHTML($html);
                 $pdfContent = $mpdf->Output('', 'S');
 
@@ -984,8 +944,8 @@ class TimetableController extends Controller
                 $shiftFile = ($group->shift->name ?? 'Shift') . ".pdf";
 
                 $zip->addFromString("$yearDir/$genDir/$majorDir/$shiftFile", $pdfContent);
-                
-                unset($mpdf, $html, $pdfContent); 
+
+                unset($mpdf, $html, $pdfContent);
             } catch (\Exception $e) {
                 // Skip problematic ones
                 continue;

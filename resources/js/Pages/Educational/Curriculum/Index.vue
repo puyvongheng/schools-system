@@ -12,57 +12,18 @@
             <a-col :span="24">
                     <PageHeader
                         :title="t('curriculum_for')"
+                        :subTitle="trashedFilter ? t('trash') : (selectedMajor ? selectedMajor.name : t('all_curriculums'))"
                     >
-                        <template #subTitle>
-                            <span v-if="selectedMajor">{{ selectedMajor.name }}</span>
-                            <a-tag v-else color="cyan">{{ t('all') }} ({{ curriculums.length }} {{ t('block') }})</a-tag>
+                        <template #subTitle v-if="!trashedFilter && !selectedMajor">
+                            <a-tag color="cyan">{{ t('all') }} ({{ curriculums.length }} {{ t('block') }})</a-tag>
                         </template>
                         <template #extra>
-                                <a-button type="dashed" @click="subjectsDrawerVisible = true" :disabled="!selectedMajorId">
-                                    <template #icon><BookOutlined /></template> {{ t('subjects_pool') }}
+                                                            <BtnCreate @click="showCurriculumModal()" ></BtnCreate>
+
+                                <a-button @click="isDisplayModal = true">
+                                    <template #icon><ControlOutlined /></template>
                                 </a-button>
 
-                                <a-dropdown>
-                                    <template #overlay>
-                                        <a-menu>
-                                            <a-menu-item key="pdf_current" @click="exportToPDF('current')">
-                                                <FilePdfOutlined /> {{ t('current_report_pdf') }}
-                                            </a-menu-item>
-                                            <a-menu-item key="pdf_major" @click="exportToPDF('major')">
-                                                <FilePdfOutlined /> {{ t('by_major_pdf') }}
-                                            </a-menu-item>
-                                            <a-menu-item key="pdf_year" @click="exportToPDF('year')">
-                                                <FilePdfOutlined /> {{ t('by_academic_year_pdf') }}
-                                            </a-menu-item>
-                                            <a-menu-item key="pdf_analytics" @click="exportToPDF('analytics')">
-                                                <PieChartOutlined /> {{ t('stats_analytics_pdf') }}
-                                            </a-menu-item>
-                                            <a-menu-item key="zip_years" @click="exportToZIP">
-                                                <FileZipOutlined /> {{ t('zip_by_year_desc') }}
-                                            </a-menu-item>
-                                            <a-menu-item key="pdf_all_years" @click="exportToPDF('year')">
-                                                <FilePdfOutlined /> {{ t('all_academic_years_pdf') }}
-                                            </a-menu-item>
-                                            <a-divider />
-                                            <a-menu-item key="excel_current" @click="exportToExcel">
-                                                <FileExcelOutlined /> {{ t('total_list_excel') }}
-                                            </a-menu-item>
-                                        </a-menu>
-                                    </template>
-                                    <a-button>
-                                        <template #icon><PrinterOutlined /></template> {{ t('report') }} <DownOutlined />
-                                    </a-button>
-                                </a-dropdown>
-
-                                <a-button @click="openBulkModal" :disabled="!selectedMajorId">
-                                    <template #icon><AppstoreAddOutlined /></template> {{ t('bulk_insert') }}
-                                </a-button>
-                                <a-button type="primary" @click="showCurriculumModal()" :disabled="!selectedMajorId">
-                                    <template #icon><PlusOutlined /></template> {{ t('add_block') }}
-                                </a-button>
-                                <a-button style="color: #1890ff; border-color: #1890ff;" @click="batchEnrollmentVisible = true">
-                                    <template #icon><TeamOutlined /></template> Auto Enroll (Batch)
-                                </a-button>
 
                                 <BtnActivity @click="activityDrawer = true" />
                         </template>
@@ -71,6 +32,26 @@
                     <!-- Filters -->
                     <a-form layout="vertical">
                         <a-row :gutter="[12, 0]">
+
+
+                                    <a-col :xs="12" :sm="12" :md="6" :lg="4">
+                                <a-form-item :label="t('academic_year')">
+                                    <a-select v-model:value="filterForm.academic_year_id" :placeholder="t('select')" allow-clear @change="applyFilters" style="width:100%">
+                                        <a-select-option v-for="ay in academicYears" :key="ay.id" :value="ay.id">{{ ay.name }} -{{ ay.generations }}</a-select-option>
+                                    </a-select>
+                                </a-form-item>
+                            </a-col>
+
+                            <a-col :xs="12" :sm="12" :md="6" :lg="2">
+                                <a-form-item :label="t('semester')">
+                                    <a-select v-model:value="filterForm.semester_id" :placeholder="t('select')" allow-clear @change="applyFilters" style="width:100%">
+                                        <a-select-option v-for="sem in semesters" :key="sem.id" :value="sem.id">{{ sem.name }}</a-select-option>
+                                    </a-select>
+                                </a-form-item>
+                            </a-col>
+
+
+
                             <a-col :xs="12" :sm="12" :md="6" :lg="4">
                                 <a-form-item :label="t('major')">
                                     <a-select :value="selectedMajorId" :placeholder="t('select')" allow-clear @change="val => selectMajor(val || null)" style="width:100%">
@@ -92,21 +73,7 @@
                                     </a-select>
                                 </a-form-item>
                             </a-col>
-                            <a-col :xs="12" :sm="12" :md="6" :lg="4">
-                                <a-form-item :label="t('academic_year')">
-                                    <a-select v-model:value="filterForm.academic_year_id" :placeholder="t('select')" allow-clear @change="applyFilters" style="width:100%">
-                                        <a-select-option v-for="ay in academicYears" :key="ay.id" :value="ay.id">{{ ay.name }} -{{ ay.generations }}</a-select-option>
-                                    </a-select>
-                                </a-form-item>
-                            </a-col>
-
-                            <a-col :xs="12" :sm="12" :md="6" :lg="2">
-                                <a-form-item :label="t('semester')">
-                                    <a-select v-model:value="filterForm.semester_id" :placeholder="t('select')" allow-clear @change="applyFilters" style="width:100%">
-                                        <a-select-option v-for="sem in semesters" :key="sem.id" :value="sem.id">{{ sem.name }}</a-select-option>
-                                    </a-select>
-                                </a-form-item>
-                            </a-col>
+                    
 
                             <a-col :xs="12" :sm="12" :md="6" :lg="2">
                                 <a-form-item :label="t('generation')">
@@ -116,6 +83,18 @@
                                 </a-form-item>
 
                             </a-col>
+
+                              <a-col :xs="6" :sm="6" :md="6" :lg="2">
+                                <a-form-item :label="t('year')">
+                                    <a-select v-model:value="filterForm.year_level" :placeholder="t('year')" allow-clear @change="applyFilters" style="width:100%">
+                                        <a-select-option :value="1">{{ t('1') }}</a-select-option>
+                                        <a-select-option :value="2">{{ t('2') }}</a-select-option>
+                                        <a-select-option :value="3">{{ t('3') }}</a-select-option>
+                                        <a-select-option :value="4">{{ t('4') }}</a-select-option>
+                                    </a-select>
+                                </a-form-item>
+                            </a-col>
+
                        
                             <a-col :xs="12" :sm="12" :md="6" :lg="3">
                                 <a-form-item :label="t('study_shift')">
@@ -124,31 +103,12 @@
                                     </a-select>
                                 </a-form-item>
                             </a-col>
-                            <a-col :xs="12" :sm="12" :md="4" :lg="2">
-                                <a-form-item :label="t('year')">
-                                    <a-select v-model:value="filterForm.year_level" :placeholder="t('year')" allow-clear @change="applyFilters" style="width:100%">
-                                        <a-select-option :value="1">{{ t('year_1') }}</a-select-option>
-                                        <a-select-option :value="2">{{ t('year_2') }}</a-select-option>
-                                        <a-select-option :value="3">{{ t('year_3') }}</a-select-option>
-                                        <a-select-option :value="4">{{ t('year_4') }}</a-select-option>
-                                    </a-select>
-                                </a-form-item>
-                            </a-col>
+              
                             <a-col :xs="12" :sm="12" :md="4" :lg="2">
                                 <a-form-item label=" ">
                                     <a-button @click="resetFilters">
                                         <template #icon><CloseCircleOutlined /></template> {{ t('reset') }}
                                     </a-button>
-                                </a-form-item>
-                            </a-col>
-                            <a-col :xs="12" :sm="12" :md="6" :lg="3">
-                                <a-form-item :label="t('show_subjects')">
-                                    <a-switch v-model:checked="filterForm.show_subjects" :checked-children="t('show')" :un-checked-children="t('hide')" @change="applyFilters" />
-                                </a-form-item>
-                            </a-col>
-                            <a-col :xs="12" :sm="12" :md="6" :lg="3">
-                                <a-form-item label="បង្ហាញតម្លៃសិក្សា">
-                                    <a-switch v-model:checked="filterForm.show_tuition_fees" checked-children="បង្ហាញ" un-checked-children="លាក់" @change="applyFilters" />
                                 </a-form-item>
                             </a-col>
                         </a-row>
@@ -186,14 +146,14 @@
                             <template #default="{ record }">
                                 <a-space direction="vertical" :size="2">
                                     <a-tag color="blue">{{ t(`year_${record.year_level}`) }}</a-tag>
-                                    <div v-if="filterForm.show_tuition_fees && record.tuition_fee_amount !== null">
+                                    <div v-if="filterForm.tuition_fees_show_details === 1 && record.tuition_fee_amount !== null">
                                         <Link :href="route('educational.structure.tuition-fees.index', { academic_year_id: record.academic_year_id, major_id: record.major_degree_level?.major?.id, year_level: record.year_level })">
                                             <a-tag color="green" class="cursor-pointer hover:opacity-80 m-0" style="font-size: 10px;">
                                                 ${{ Number(record.tuition_fee_amount).toFixed(2) }}
                                             </a-tag>
                                         </Link>
                                     </div>
-                                    <span v-else-if="filterForm.show_tuition_fees" class="text-gray-300 italic text-[10px]">គ្មានការកំណត់</span>
+                                    <span v-else-if="filterForm.tuition_fees_show_details === 1" class="text-gray-300 italic text-[10px]">គ្មានការកំណត់</span>
                                 </a-space>
                             </template>
                         </a-table-column>
@@ -226,6 +186,15 @@
                             </template>
                         </a-table-column>
 
+                        <a-table-column v-if="trashedFilter" key="expiry" :title="t('expires_in')">
+                            <template #default="{ record }">
+                                <a-tag color="orange">
+                                    {{ 30 - dayjs().diff(dayjs(record.deleted_at), 'day') }} {{ t('days_left') }}
+                                </a-tag>
+                            </template>
+                        </a-table-column>
+
+
                         <!-- 7. វេន -->
                         <a-table-column key="study_shift" :title="t('shift')"
                             :customCell="cellProps('shift_id')">
@@ -250,8 +219,27 @@
                             </template>
                         </a-table-column>
 
+                        <!-- Total Student -->
+                        <a-table-column v-if="filterForm.enrollment_show_details === 1" key="total_student" :title="t('total_student')" align="center">
+                            <template #default="{ record }">
+                                <a-tag color="blue" style="font-weight: bold;">
+                                    {{ record.enrollments_count ?? 0 }}
+                                </a-tag>
+                            </template>
+                        </a-table-column>
+
+                        <!-- Total Scholarship -->
+                        <a-table-column v-if="filterForm.scholarship_show_details === 1" key="scholarship" :title="t('scholarship')" align="center">
+                            <template #default="{ record }">
+                                <a-tag v-if="(record.scholarship_students_count ?? 0) > 0" color="orange" style="font-weight: bold;">
+                                    {{ record.scholarship_students_count }}
+                                </a-tag>
+                                <span v-else class="text-gray-300">-</span>
+                            </template>
+                        </a-table-column>
+
                         <!-- Subjects column -->
-                        <a-table-column v-if="filterForm.show_subjects" key="subjects" :title="t('subject')" :width="'38%'">
+                        <a-table-column v-if="filterForm.subjects_show_details === 1" key="subjects" :title="t('subject')" :width="'38%'">
                             <template #default="{ record }">
                                 <a-list size="small" :data-source="record.subjects || []" bordered>
                                     <template #renderItem="{ item }">
@@ -293,6 +281,19 @@
                             </template>
                         </a-table-column>
 
+                        <!-- Timetable Status -->
+                        <a-table-column v-if="filterForm.timetable_show_details === 1" key="timetable" :title="t('timetable')" align="center">
+                            <template #default="{ record }">
+                                <a-tag v-if="record.has_timetable" color="success">
+                                    <template #icon><CalendarOutlined /></template>
+                                    មាន
+                                </a-tag>
+                                <a-tag v-else color="warning">
+                                    មិនទាន់មាន
+                                </a-tag>
+                            </template>
+                        </a-table-column>
+
                         <!-- Status -->
                         <a-table-column key="is_active" :title="t('status')" :width="'80px'">
                             <template #default="{ record }">
@@ -311,7 +312,7 @@
                                                     <template #icon><EyeOutlined /></template> {{ t('view_details') }}
                                                 </a-button>
                                             </Link>
-                                            <Link :href="`/timetables?academic_years_id=${record.academic_year_id}&generation_id=${record.generation_id}&semester_id=${record.semester_id}&major_degree_level_id=${record.major_degree_level_id}&shift_id=${record.shift_id}&year_level=${record.year_level}`">
+                                            <Link :href="`/timetables?academic_years_id=${record.academic_year_id}&generation_id=${record.generation_id}&semester_id=${record.semester_id}&major_degree_level_id=${record.major_degree_level_id}&shift_id=${record.shift_id}&year_level=${record.year_level}&show_all_time_slots=false&show_details=false&show_shared=false`">
                                                 <a-button type="text" size="small" block style="text-align: left;">{{ t('analysis') }}</a-button>
                                             </Link>
                                             <Link :href="`/students?academic_year_id=${record.academic_year_id}&generation_id=${record.generation_id}&semesters_id=${record.semester_id}&major_degree_level_id=${record.major_degree_level_id}&shifts_id=${record.shift_id}&year_level=${record.year_level}`">
@@ -329,15 +330,31 @@
                                             <a-button type="text" size="small" block style="text-align: left;" @click="handleOpenAddSubject(null, record)">
                                                 <template #icon><PlusOutlined /></template> {{ t('add_subject') }}
                                             </a-button>
-                                            <a-button type="text" size="small" block style="text-align: left;" @click="openCloneModal(record)">
-                                                <template #icon><CopyOutlined /></template> {{ t('clone') }}
-                                            </a-button>
-                                            <a-button type="text" size="small" block style="text-align: left; color:#1890ff;" @click="showCurriculumModal(record)">
-                                                {{ t('edit') }}
-                                            </a-button>
-                                            <a-button type="text" danger size="small" block style="text-align: left;" @click="handleDeleteCurriculum(record)">
-                                                {{ t('delete') }}
-                                            </a-button>
+
+                                            <template v-if="record.deleted_at">
+                                                <a-button type="text" size="small" block style="text-align: left; color: #1890ff;" @click="restore(record.id)" :loading="restoreLoadingId === record.id">
+                                                    <template #icon><UndoOutlined /></template> {{ t('restore') }}
+                                                </a-button>
+                                                <a-popconfirm
+                                                    :title="t('delete_permanent_msg')"
+                                                    @confirm="handleDeleteCurriculum(record)"
+                                                >
+                                                    <a-button type="text" danger size="small" block style="text-align: left;">
+                                                        <template #icon><DeleteOutlined /></template> {{ t('delete_permanent') }}
+                                                    </a-button>
+                                                </a-popconfirm>
+                                            </template>
+                                            <template v-else>
+                                                <a-button type="text" size="small" block style="text-align: left;" @click="openCloneModal(record)">
+                                                    <template #icon><CopyOutlined /></template> {{ t('clone') }}
+                                                </a-button>
+                                                <a-button type="text" size="small" block style="text-align: left; color:#1890ff;" @click="showCurriculumModal(record)">
+                                                    {{ t('edit') }}
+                                                </a-button>
+                                                <a-button type="text" danger size="small" block style="text-align: left;" @click="handleDeleteCurriculum(record)">
+                                                    {{ t('delete') }}
+                                                </a-button>
+                                            </template>
                                         </div>
                                     </template>
                                     <a-button type="text" shape="circle" class="text-gray-500 hover:text-blue-500">
@@ -368,49 +385,54 @@
             :study-shifts="studyShifts"
         />
 
-        <BulkInsertModal
-            :academic-years="academicYears"
-            :semesters="semesters"
-            :study-shifts="studyShifts"
-            :major-degree-levels="majorDegreeLevels"
-            :selected-major-id="selectedMajorId"
-        />
 
-        <!-- ── DRAWER: Subjects Pool ── -->
-        <a-drawer
-            :title="t('subject') + ' ' + (selectedMajorId ? `(${subjects.length})` : '')"
-            placement="right"
-            :width="350"
-            v-model:open="subjectsDrawerVisible"
+        <!-- ── MODAL: Display Settings ── -->
+        <a-modal
+            :title="t('settings')"
+            v-model:open="isDisplayModal"
+            :footer="null"
         >
-            <div v-if="!selectedMajorId">
-                <a-alert :message="t('please_select_major_first')" type="info" />
-            </div>
-            <div v-else-if="subjects.length === 0">
-                <a-empty />
-            </div>
-            <div v-else>
-                <a-list :data-source="subjects" :split="false" size="small">
-                    <template #renderItem="{ item: sub }">
-                        <a-list-item style="padding: 6px 0;">
-                            <a-row style="width:100%" justify="space-between" align="middle">
-                                <a-col>
-                                    <div style="font-size:13px; font-weight:500;">{{ sub.name }}</div>
-                                    <div style="font-size:11px; color:#999;">{{ sub.code }} · {{ sub.credit }} CR</div>
-                                </a-col>
-                                <a-col>
-                                    <a-tooltip :title="t('add_this_subject')">
-                                        <a-button type="text" size="small" @click="handleOpenAddSubject(sub)">
-                                            <template #icon><PlusCircleOutlined /></template>
-                                        </a-button>
-                                    </a-tooltip>
-                                </a-col>
-                            </a-row>
-                        </a-list-item>
-                    </template>
-                </a-list>
-            </div>
-        </a-drawer>
+            <a-space direction="vertical" :size="16" style="width: 100%">
+                <PdfExporter :pdfUrl="exportUrl('pdf')">
+                    <template #button-label><span>{{ t('pdf') }}</span></template>
+                </PdfExporter>
+
+                <a-divider />
+
+                <a-form layout="vertical">
+                    <a-form-item :label="t('show_table_details')">
+                        <a-space direction="vertical">
+                            <a-checkbox :checked="filterForm.subjects_show_details === 1" @change="e => { filterForm.subjects_show_details = e.target.checked ? 1 : 0; applyFilters() }">
+                                {{ t('show_subjects') }}
+                            </a-checkbox>
+                            <a-checkbox :checked="filterForm.tuition_fees_show_details === 1" @change="e => { filterForm.tuition_fees_show_details = e.target.checked ? 1 : 0; applyFilters() }">
+                                បង្ហាញតម្លៃសិក្សា
+                            </a-checkbox>
+                            <a-checkbox :checked="filterForm.enrollment_show_details === 1" @change="e => { filterForm.enrollment_show_details = e.target.checked ? 1 : 0; applyFilters() }">
+                                {{ t('total_student') }}
+                            </a-checkbox>
+                            <a-checkbox :checked="filterForm.scholarship_show_details === 1" @change="e => { filterForm.scholarship_show_details = e.target.checked ? 1 : 0; applyFilters() }">
+                                {{ t('scholarship') }}
+                            </a-checkbox>
+                            <a-checkbox :checked="filterForm.timetable_show_details === 1" @change="e => { filterForm.timetable_show_details = e.target.checked ? 1 : 0; applyFilters() }">
+                                {{ t('timetable') }}
+                            </a-checkbox>
+                        </a-space>
+                    </a-form-item>
+
+                    <a-divider />
+
+                    <a-form-item :label="t('trash')">
+                        <a-switch
+                            v-model:checked="trashedFilter"
+                            :checked-children="t('trash')"
+                            :un-checked-children="t('no_trash')"
+                            @change="handleTrashToggle"
+                        />
+                    </a-form-item>
+                </a-form>
+            </a-space>
+        </a-modal>
 
         <!-- ── DRAWER: Activity Log ── -->
         <a-drawer
@@ -496,7 +518,6 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
-const { t } = useI18n()
 import { Link } from '@inertiajs/vue3'
 import { message } from 'ant-design-vue'
 import { useI18n } from 'vue-i18n'
@@ -506,69 +527,23 @@ import PageHeader from '@/Pages/components/PageHeader.vue'
 import Programs from '@/Pages/Educational/components/programs.vue'
 import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue'
 import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue'
-
+import PdfExporter from '@/Pages/components/PdfExporter.vue'
 
 import CurriculumFormModal from './partials/CurriculumFormModal.vue'
 import AddSubjectsModal    from './partials/AddSubjectsModal.vue'
 import CloneModal          from './partials/CloneModal.vue'
-import BulkInsertModal     from './partials/BulkInsertModal.vue'
-import BatchEnrollment     from './BatchEnrollment.vue'
+import BatchEnrollment     from './partials/BatchEnrollment.vue'
 
 import {
     PlusOutlined, SearchOutlined, ApartmentOutlined, BookOutlined,
     PlusCircleOutlined, CloseCircleOutlined, UnorderedListOutlined,
-    CopyOutlined, AppstoreAddOutlined, DownOutlined,
-    FilePdfOutlined, FileExcelOutlined, EyeOutlined, PrinterOutlined,
-    PieChartOutlined, FileZipOutlined,
+    CopyOutlined, EyeOutlined,
     EditOutlined, DeleteOutlined, RollbackOutlined, SwapOutlined,
-    TeamOutlined, UserOutlined,
+    TeamOutlined, UserOutlined, ControlOutlined,
+    CalendarOutlined, UndoOutlined,
 } from '@ant-design/icons-vue'
 
-const subjectsDrawerVisible = ref(false)
-const batchEnrollmentVisible = ref(false)
-
-const exportToZIP = () => {
-    const params = new URLSearchParams({
-        ...filterForm,
-        major_id: props.selectedMajorId || '',
-    }).toString()
-    window.location.href = route('educational.curriculums.zip') + '?' + params
-}
-
-const exportToPDF = (type = 'current') => {
-    const params = new URLSearchParams({
-        ...filterForm,
-        major_id: props.selectedMajorId || '',
-        report_type: type,
-    }).toString()
-    window.open(route('educational.curriculums.pdf') + '?' + params, '_blank')
-}
-
-const exportToExcel = () => {
-    const params = new URLSearchParams({
-        ...filterForm,
-        major_id: props.selectedMajorId || '',
-    }).toString()
-    window.location.href = route('educational.curriculums.excel') + '?' + params
-}
-
-import {
-    setProps,
-    loadingTable,
-    majorSearch,
-    filterForm,
-    initFilters,
-    applyFilters,
-    resetFilters,
-    selectMajor,
-    toggleCurriculumStatus,
-    showCurriculumModal,
-    handleDeleteCurriculum,
-    handleRemoveSubject,
-    handleOpenAddSubject,
-    openCloneModal,
-    openBulkModal,
-} from './composables/useCurriculum.js'
+const { t } = useI18n()
 
 // ─── Props from Inertia ───────────────────────────────────────
 const props = defineProps({
@@ -587,12 +562,55 @@ const props = defineProps({
     timetableEntries:  { type: Array,  default: () => [] },
 })
 
+const isDisplayModal = ref(false)
+const restoreLoadingId = ref(null)
+const trashedFilter = ref(props.filters?.trashed === 'true')
+const batchEnrollmentVisible = ref(false)
+
+
+import {
+    setProps,
+    loadingTable,
+    majorSearch,
+    filterForm,
+    initFilters,
+    applyFilters,
+    resetFilters,
+    selectMajor,
+    toggleCurriculumStatus,
+    showCurriculumModal,
+    handleDeleteCurriculum,
+    handleRemoveSubject,
+    handleOpenAddSubject,
+    openCloneModal,
+} from './composables/useCurriculum.js'
 
 // Share props with composable (needed for route calls inside composable)
 setProps(props)
 
 // Initialise filter form from URL query params
 onMounted(() => initFilters(props.filters, props.selectedMajorId, props.academicYears))
+
+const handleTrashToggle = (checked) => {
+    router.get(route('educational.curriculums.index'), {
+        ...props.filters,
+        trashed: checked
+    }, {
+        preserveState: true,
+        preserveScroll: true
+    })
+}
+
+const restore = (id) => {
+    restoreLoadingId.value = id
+    router.post(route('educational.curriculums.restore', id), {}, {
+        onSuccess: () => message.success(t('msg_restore_success')),
+        onError:   () => message.error(t('msg_restore_failed')),
+        onFinish:  () => restoreLoadingId.value = null
+    })
+}
+
+import dayjs from 'dayjs'
 
 // ─── Sidebar search ───────────────────────────────────────────
 const filteredMajors = computed(() => {
@@ -603,6 +621,17 @@ const filteredMajors = computed(() => {
 const selectedMajor = computed(() => props.majors.find(m => m.id === props.selectedMajorId))
 
 const activityDrawer  = ref(false)
+
+const exportUrl = (type) => {
+    const params = new URLSearchParams()
+    if (props.selectedMajorId) params.append('major_id', props.selectedMajorId)
+    Object.keys(filterForm).forEach(k => { 
+        if (filterForm[k] !== null && filterForm[k] !== undefined && filterForm[k] !== '') {
+            params.append(k, filterForm[k]) 
+        }
+    })
+    return `/educational/curriculums/${type}?${params.toString()}`
+}
 
 
 // ─── Grouped table: sort + rowSpan ────────────────────────────

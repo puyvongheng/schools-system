@@ -1,64 +1,115 @@
 <template>
-    <a-card class="detail-card" :bordered="false">
-        <div class="card-header">
-            <div class="icon-box">
+    <a-card class="premium-overview-card" :bordered="false">
+        <div class="card-header-modern">
+            <div class="icon-gradient">
                 <BookOutlined />
             </div>
-            <div class="header-text">
-                <TypographyTitle :level="4" style="margin: 0;">{{ curriculum.name }}</TypographyTitle>
-                <a-tag :color="curriculum.is_active ? 'green' : 'red'">
+            <div class="header-main">
+                <a-typography-title :level="4" class="m-0 title-text">
+                    {{ curriculum.name }}
+                </a-typography-title>
+                <a-tag :color="curriculum.is_active ? 'success' : 'error'" class="status-tag">
+                    <template #icon>
+                        <CheckCircleOutlined v-if="curriculum.is_active" />
+                        <CloseCircleOutlined v-else />
+                    </template>
                     {{ curriculum.is_active ? t('active') : t('inactive') }}
                 </a-tag>
             </div>
         </div>
 
-        <a-divider style="margin: 16px 0;" />
+        <a-divider style="margin: 24px 0 20px 0;" />
 
-        <div class="info-grid">
-            <div class="info-item">
-                <span class="label"><BankOutlined class="info-icon" /> {{ t('major') }}</span>
-                <span class="value">{{ curriculum.major_degree_level?.major?.name || 'N/A' }}</span>
+        <div class="row g-3">
+            <div class="col-12 col-md-6">
+                <div class="info-card-item">
+                    <div class="item-label">
+                        <BankOutlined /> {{ t('major') }}
+                    </div>
+                    <div class="item-value">{{ curriculum.major_degree_level?.major?.name || 'N/A' }}</div>
+                </div>
             </div>
-            <div class="info-item">
-                <span class="label"><TrophyOutlined class="info-icon" /> {{ t('degree_level') }}</span>
-                <span class="value">
-                    <a-tag color="blue" style="margin:0">{{ curriculum.major_degree_level?.degree_level?.name || 'N/A' }}</a-tag>
-                </span>
-            </div>
-            <div class="info-item">
-                <span class="label"><CalendarOutlined class="info-icon" /> {{ t('academic_year') }}</span>
-                <span class="value">{{ curriculum.academic_year?.name || 'N/A' }}</span>
-            </div>
-            <div class="info-item">
-                <span class="label"><ClockCircleOutlined class="info-icon" /> {{ t('semester') }}</span>
-                <span class="value">{{ curriculum.semester?.name || 'N/A' }}</span>
-            </div>
-            <div class="info-item">
-                <span class="label"><AppstoreOutlined class="info-icon" /> {{ t('year_level') }}</span>
-                <span class="value">
-                    <a-tag color="cyan" style="margin:0">{{ t('year') }} {{ curriculum.year_level }}</a-tag>
-                </span>
-            </div>
-            <div class="info-item">
-                <span class="label"><AimOutlined class="info-icon" /> {{ t('study_shift') }}</span>
-                <span class="value">{{ curriculum.study_shift?.name || 'N/A' }}</span>
-            </div>
-            <div class="info-item">
-                <span class="label"><IdcardOutlined class="info-icon" /> {{ t('group') }}</span>
-                <span class="value">{{ curriculum.group || 'N/A' }}</span>
+            
+            <div class="col-12 col-md-6">
+                <div class="info-card-item">
+                    <div class="item-label">
+                        <TrophyOutlined /> {{ t('degree_level') }}
+                    </div>
+                    <div class="item-value">
+                        <a-tag color="processing" class="m-0 px-2 rounded-sm border-none" style="font-size: 11px;">
+                            {{ curriculum.major_degree_level?.degree_level?.name || 'N/A' }}
+                        </a-tag>
+                    </div>
+                </div>
             </div>
 
-            <div class="info-item style-capacity">
-                <span class="label"><UsergroupAddOutlined class="info-icon" /> {{ t('capacity') }}</span>
-                <span class="value">
-                    <a-progress 
-                        :percent="studentsCount > 0 ? Math.min(100, Math.round((studentsCount / (curriculum.max_students || 1)) * 100)) : 0" 
-                        size="small" 
-                        :show-info="false" 
-                        style="width: 60px; margin-right: 8px;" 
-                    />
-                    {{ studentsCount }} / {{ curriculum.max_students || '∞' }}
-                </span>
+            <div class="col-12 col-md-6">
+                <div class="info-card-item">
+                    <div class="item-label">
+                        <CalendarOutlined /> {{ t('academic_year') }}
+                    </div>
+                    <div class="item-value">{{ curriculum.academic_year?.name || 'N/A' }}</div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-6">
+                <div class="info-card-item">
+                    <div class="item-label">
+                        <ClockCircleOutlined /> {{ t('semester') }}
+                    </div>
+                    <div class="item-value">{{ curriculum.semester?.name || 'N/A' }}</div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-6">
+                <div class="info-card-item">
+                    <div class="item-label">
+                        <AppstoreOutlined /> {{ t('year_level') }}
+                    </div>
+                    <div class="item-value">
+                        <a-tag color="warning" class="m-0 px-2 rounded-sm border-none" style="font-size: 11px;">
+                            {{ t('year') }} {{ curriculum.year_level }}
+                        </a-tag>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-6">
+                <div class="info-card-item">
+                    <div class="item-label">
+                        <AimOutlined /> {{ t('study_shift') }}
+                    </div>
+                    <div class="item-value">{{ curriculum.study_shift?.name || 'N/A' }}</div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-6">
+                <div class="info-card-item">
+                    <div class="item-label">
+                        <IdcardOutlined /> {{ t('group') }}
+                    </div>
+                    <div class="item-value">{{ curriculum.group || 'N/A' }}</div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-6">
+                <div class="info-card-item highlight">
+                    <div class="item-label">
+                        <UsergroupAddOutlined /> {{ t('capacity') }}
+                    </div>
+                    <div class="item-value vertical">
+                        <div class="d-flex justify-content-between w-100 mb-1">
+                            <span class="text-xs">{{ studentsCount }} / {{ curriculum.max_students || '∞' }}</span>
+                            <span class="text-xs font-bold">{{ Math.min(100, Math.round((studentsCount / (curriculum.max_students || 1)) * 100)) }}%</span>
+                        </div>
+                        <a-progress 
+                            :percent="studentsCount > 0 ? Math.min(100, Math.round((studentsCount / (curriculum.max_students || 1)) * 100)) : 0" 
+                            size="small" 
+                            :show-info="false"
+                            :stroke-color="{ '0%': '#108ee9', '100%': '#87d068' }"
+                        />
+                    </div>
+                </div>
             </div>
         </div>
     </a-card>
@@ -66,14 +117,17 @@
 
 <script setup>
 import { useI18n } from 'vue-i18n'
-import { TypographyTitle } from 'ant-design-vue'
+import { theme } from 'ant-design-vue'
 import {
     BookOutlined, BankOutlined, TrophyOutlined, CalendarOutlined,
     ClockCircleOutlined, AppstoreOutlined, AimOutlined, IdcardOutlined,
-    UsergroupAddOutlined
+    UsergroupAddOutlined, CheckCircleOutlined, CloseCircleOutlined
 } from '@ant-design/icons-vue'
 
+const { useToken } = theme
+const { token } = useToken()
 const { t } = useI18n()
+
 defineProps({
     curriculum: { type: Object, required: true },
     studentsCount: { type: Number, default: 0 }
@@ -81,56 +135,121 @@ defineProps({
 </script>
 
 <style scoped>
-.detail-card {
-    border-radius: 16px;
-    box-shadow: 0 8px 30px rgba(0,0,0,0.04);
-    backdrop-filter: blur(20px);
-    border: 1px solid rgba(255, 255, 255, 0.6);
+.premium-overview-card {
+    border-radius: 20px;
+    background: v-bind('token.colorBgContainer');
+    border: 1px solid v-bind('token.colorBorderSecondary');
+    box-shadow: 0 10px 25px -5px v-bind('token.colorFillAlter');
+    transition: all 0.3s ease;
 }
-.card-header {
+
+.card-header-modern {
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 20px;
 }
-.icon-box {
-    width: 48px;
-    height: 48px;
-    background: linear-gradient(135deg, #1890ff, #096dd9);
-    border-radius: 14px;
+
+.icon-gradient {
+    width: 56px;
+    height: 56px;
+    background: linear-gradient(135deg, v-bind('token.colorPrimary'), v-bind('token.colorPrimaryActive'));
+    border-radius: 16px;
     display: flex;
     align-items: center;
     justify-content: center;
     color: white;
-    font-size: 24px;
-    box-shadow: 0 6px 16px rgba(24, 144, 255, 0.25);
+    font-size: 28px;
+    box-shadow: 0 8px 16px v-bind('token.colorPrimaryHover + "40"');
 }
-.info-grid {
+
+.header-main {
     display: flex;
     flex-direction: column;
+    gap: 4px;
+}
+
+.title-text {
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: v-bind('token.colorTextHeading');
+}
+
+.status-tag {
+    width: fit-content;
+    border-radius: 6px;
+    padding: 0 10px;
+    font-weight: 600;
+    font-size: 11px;
+    text-transform: uppercase;
+}
+
+.info-card-item {
+    background: v-bind('token.colorFillQuaternary');
+    padding: 12px 16px;
+    border-radius: 14px;
+    border: 1px solid transparent;
+    transition: all 0.2s ease;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.info-card-item:hover {
+    border-color: v-bind('token.colorPrimaryHover + "40"');
+    background: v-bind('token.colorFillTertiary');
+    transform: translateY(-2px);
+}
+
+.info-card-item.highlight {
+    background: v-bind('token.colorPrimary + "08"');
+}
+
+.item-label {
+    display: flex;
+    align-items: center;
     gap: 8px;
+    color: v-bind('token.colorTextDescription');
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
 }
-.info-item {
+
+.item-label :deep(.anticon) {
+    color: v-bind('token.colorPrimary');
+    font-size: 14px;
+}
+
+.item-value {
+    font-weight: 700;
+    color: v-bind('token.colorText');
+    font-size: 14px;
+    word-break: break-word;
+}
+
+.item-value.vertical {
     display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 10px 12px;
-    border-radius: 10px;
+    flex-direction: column;
+    width: 100%;
 }
-.label {
-    color: #595959;
-    font-size: 13px;
-    display: flex;
-    align-items: center;
+
+.text-xs {
+    font-size: 10px;
+    color: v-bind('token.colorTextDescription');
 }
-.info-icon {
-    margin-right: 8px;
-    color: #1890ff;
-}
-.value {
-    font-weight: 500;
-}
-.style-capacity .value {
-    display: flex;
-    align-items: center;
+
+@media (max-width: 768px) {
+    .card-header-modern {
+        gap: 12px;
+    }
+    .icon-gradient {
+        width: 44px;
+        height: 44px;
+        font-size: 20px;
+    }
+    .title-text {
+        font-size: 18px !important;
+    }
 }
 </style>

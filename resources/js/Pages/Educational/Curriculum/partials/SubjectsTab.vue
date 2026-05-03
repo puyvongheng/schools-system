@@ -58,9 +58,12 @@
                 </template>
                 <template v-if="column.key === 'teacher'">
                     <div v-if="record.pivot?.teacher" style="display: flex; align-items: center; gap: 8px;">
-                        <a-avatar size="small" shape="square" class="bg-gray-100">
-                            <template #icon><UserOutlined /></template>
-                        </a-avatar>
+                        <AvatarTable 
+                            :avatar="record.pivot.teacher.user_information?.avatar" 
+                            :first-name="record.pivot.teacher.user_information?.first_name"
+                            fallback-char="T"
+                        />
+                        
                         <Link :href="`/teachers/${record.pivot.teacher.id}`" style="font-weight: 500; color: #1890ff;">
                             {{ record.pivot.teacher.user_information?.first_name }} {{ record.pivot.teacher.user_information?.last_name }}
                         </Link>
@@ -81,13 +84,11 @@
                 </template>
                 <template v-if="column.key === 'action'">
                     <a-space>
-                        <a-button type="text" size="small" @click="$emit('editSubject', record)">
-                            <template #icon><EditOutlined /></template>
-                        </a-button>
+                 
+                        <BtnEdit  @click="$emit('editSubject', record)"/>
                         <a-popconfirm :title="t('confirm_delete')" @confirm="$emit('removeSubject', record)">
-                            <a-button type="text" danger size="small">
-                                <template #icon><DeleteOutlined /></template>
-                            </a-button>
+                  
+                            <BtnDelete/>
                         </a-popconfirm>
                     </a-space>
                 </template>
@@ -102,6 +103,9 @@ import { Link } from '@inertiajs/vue3'
 import {
     ReadOutlined, PlusOutlined, UserOutlined, EditOutlined, DeleteOutlined
 } from '@ant-design/icons-vue'
+import AvatarTable from '@/Pages/components/AvatarTable.vue'
+import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue'
+import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue'
 
 const { t } = useI18n()
 defineProps({

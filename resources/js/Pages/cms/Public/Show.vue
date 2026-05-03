@@ -497,7 +497,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { Head, router, useForm, usePage, Link } from '@inertiajs/vue3'
 import Master from '@/Layouts/Public/Master.vue'
-import Footer from '@/Layouts/Footer.vue'
+import Footer from '@/Layouts/Partials/Footer.vue'
 import {
     HeartOutlined, HeartFilled,
     ShareAltOutlined, CalendarOutlined,

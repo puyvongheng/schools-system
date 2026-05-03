@@ -15,15 +15,22 @@ import {
   UploadOutlined,
   EyeOutlined,
   FilterOutlined,
-  InfoCircleOutlined
+  InfoCircleOutlined,
+  ControlOutlined,
+  FilePdfOutlined,
+  FileExcelOutlined,
+  UndoOutlined
 } from '@ant-design/icons-vue'
 import PdfExporter from '@/Pages/components/PdfExporter.vue'
 import dayjs from 'dayjs'
 import axios from 'axios'
 import { message } from 'ant-design-vue'
-import PaymentModal from '@/Pages/Educational/Student/components/PaymentModal.vue'
+import PaymentModal from '@/Pages/Educational/Student/components/Payment/PaymentModal.vue'
 import PageHeader from '@/Pages/components/PageHeader.vue'
+import AvatarTable from '@/Pages/components/AvatarTable.vue'
 import { usePermission } from '@/Pages/Permissions/usePermission'
+import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue'
+import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue'
 
 const { hasPermission } = usePermission()
 
@@ -32,8 +39,12 @@ const props = defineProps({
     payments: Object,
     summary: Object,
     filters: Object,
-    options: Object
+    options: Object,
+    activities: { type: Array, default: () => [] }
 })
+
+const isDisplayModal = ref(false)
+const trashedFilter = ref(props.filters?.trashed === 'true')
 
 const state = reactive({
     filters: {
@@ -85,6 +96,7 @@ const detailVisible = ref(false)
 const selectedPaymentDetail = ref(null)
 const selectedRegToPay = ref(null)
 const searchStudentLoading = ref(false)
+const activityVisible = ref(false)
 
 const handleShowDetail = (record) => {
     selectedPaymentDetail.value = record
@@ -202,6 +214,10 @@ const resetAllFilters = () => {
     updateTable({ page: 1 })
 }
 
+const handleTrashToggle = (checked) => {
+    updateTable({ page: 1, trashed: checked ? 'true' : 'false' })
+}
+
 const printInvoice = (id) => {
     window.open(`/invoice/pdf?student_payment_id=${id}`, '_blank');
 }
@@ -270,56 +286,28 @@ const uploadGlobalReceipt = async (file, record) => {
 </script>
 
 <template>
-    <AuthenticatedLayout header-title="Student Payments Management">
-        <PageHeader title="គ្រប់គ្រងការបង់ប្រាកសិស្ស" sub-title="Student Payments">
+    <AuthenticatedLayout :header-title="t('manage_student_payments')">
+        <PageHeader 
+            :title="t('manage_student_payments')" 
+            :sub-title="trashedFilter ? t('trash') : t('student_payments_desc')"
+        >
             <template #extra>
                 <a-space wrap>
-               
+                    <a-input-search
+                        v-model:value="state.filters.search"
+                        placeholder="Search student or ref..."
+                        style="width: 200px"
+                        @search="handleSearch"
+                        allow-clear
+                    />
+
+                    <a-button @click="isDisplayModal = true">
+                        <template #icon><ControlOutlined /></template>
+                    </a-button>
+
                     <BtnCreate @click="createPaymentVisible = true" v-if="hasPermission('edit_studentpayments')" />
 
-                    <PdfExporter :pdfUrl="exportPdfUrl">
-                        <template #button-label><span>PDF</span></template>
-                    </PdfExporter>
-                    <PdfExporter :pdfUrl="exportXlsUrl" :show-drawer="false">
-                        <template #button-label><span>XLS</span></template>
-                    </PdfExporter>
-
-                    <a-popover trigger="hover">
-                        <a-button type="primary" ghost>
-                            របាយការណ់ហិរញ្ញវត្ថ
-                            <DownOutlined />
-                        </a-button>
-                        <template #content>
-                            <div style="display: flex; flex-direction: column; gap: 8px; min-width: 200px;">
-                                <PdfExporter :pdfUrl="exportSummaryMajorUrl">
-                                    <template #button-label>Major</template>
-                                </PdfExporter>
-                                <PdfExporter :pdfUrl="exportTaxReportUrl">
-                                    <template #button-label>ប្រកាសពន្ធ</template>
-                                </PdfExporter>
-                                <a-divider style="margin: 4px 0;" />
-                                <PdfExporter :pdfUrl="exportCollectionDailyUrl">
-                                    <template #button-label>ការប្រមូលប្រាកប្រចាថ្ង័</template>
-                                </PdfExporter>
-                                <PdfExporter :pdfUrl="exportCollectionMonthlyUrl">
-                                    <template #button-label>ការប្រមូលប្រាកប្រចាខែ</template>
-                                </PdfExporter>
-                                <a-divider style="margin: 4px 0;" />
-                                <PdfExporter :pdfUrl="exportStatusPaidUrl">
-                                    <template #button-label>សិស្សបង់រួច</template>
-                                </PdfExporter>
-                                <PdfExporter :pdfUrl="exportStatusUnpaidUrl">
-                                    <template #button-label>សិស្សជោមពាក់</template>
-                                </PdfExporter>
-                                <PdfExporter :pdfUrl="exportOverdueUrl">
-                                    <template #button-label>សិស្សហួសកាលកំណត់</template>
-                                </PdfExporter>
-                                <PdfExporter :pdfUrl="exportSemesterUrl">
-                                    <template #button-label>តាមថមាស</template>
-                                </PdfExporter>
-                            </div>
-                        </template>
-                    </a-popover>
+                    <BtnActivity @click="activityVisible = true" />
                 </a-space>
             </template>
         </PageHeader>
@@ -474,14 +462,11 @@ const uploadGlobalReceipt = async (file, record) => {
 
             <template #bodyCell="{ column, record }">
                 <template v-if="column.key === 'avatar'">
-                    <a-image v-if="record.student?.user_information?.avatar" :src="`/storage/${record.student?.user_information?.avatar}`"
-                        :preview="{ src: `/storage/${record.student?.user_information?.avatar}` }" :width="40" :height="40" 
-                        style="border-radius: 8px; object-fit: cover; aspect-ratio: 1/1;">
-                        <template #placeholder>
-                            <a-avatar :size="40" shape="square">{{ record.student?.user_information?.first_name?.charAt(0) }}</a-avatar>
-                        </template>
-                    </a-image>
-                    <a-avatar v-else :size="40" shape="square">{{ record.student?.user_information?.first_name?.charAt(0) }}</a-avatar>
+                    <AvatarTable 
+                        :avatar="record.student?.user_information?.avatar" 
+                        :first-name="record.student?.user_information?.first_name"
+                        fallback-char="S"
+                    />
                 </template>
 
                 <template v-if="column.key === 'student_code'">
@@ -706,6 +691,109 @@ const uploadGlobalReceipt = async (file, record) => {
                     <a-image :src="`/storage/${selectedPaymentDetail.receipt_image}`" class="rounded-lg shadow-sm" style="max-height: 200px" />
                 </div>
             </div>
+        </a-modal>
+
+        <!-- Activity Log Drawer -->
+        <a-drawer
+            v-model:open="activityVisible"
+            :title="t('activity_log')"
+            placement="right"
+            :width="750"
+        >
+            <ActivityTimeline :activities="activities" />
+        </a-drawer>
+
+        <!-- ── MODAL: Display Settings ── -->
+        <a-modal
+            :title="t('settings')"
+            v-model:open="isDisplayModal"
+            :footer="null"
+            width="600px"
+        >
+            <a-space direction="vertical" :size="16" style="width: 100%">
+                <div class="settings-group">
+                    <div class="settings-label mb-2 font-bold">{{ t('export_reports') }}</div>
+                    <a-row :gutter="[8, 8]">
+                        <a-col :span="8">
+                            <PdfExporter :pdfUrl="exportPdfUrl">
+                                <template #button-label> PDF</template>
+                            </PdfExporter>
+                        </a-col>
+                        <a-col :span="8">
+                            <PdfExporter :pdfUrl="exportXlsUrl" :show-drawer="false">
+                                <template #button-label> XLS</template>
+                            </PdfExporter>
+                        </a-col>
+                        <a-col :span="8">
+                            <PdfExporter :pdfUrl="exportTaxReportUrl">
+                                <template #button-label>ប្រកាសពន្ធ</template>
+                            </PdfExporter>
+                        </a-col>
+                    </a-row>
+
+                    <a-divider dashed style="margin: 12px 0">{{ t('collection_reports') }}</a-divider>
+                    
+                    <a-row :gutter="[8, 8]">
+                        <a-col :span="12">
+                            <PdfExporter :pdfUrl="exportCollectionDailyUrl">
+                                <template #button-label>ប្រចាំថ្ងៃ (Daily)</template>
+                            </PdfExporter>
+                        </a-col>
+                        <a-col :span="12">
+                            <PdfExporter :pdfUrl="exportCollectionMonthlyUrl">
+                                <template #button-label>ប្រចាំខែ (Monthly)</template>
+                            </PdfExporter>
+                        </a-col>
+                    </a-row>
+
+                    <a-divider dashed style="margin: 12px 0">{{ t('status_reports') }}</a-divider>
+
+                    <a-row :gutter="[8, 8]">
+                        <a-col :span="8">
+                            <PdfExporter :pdfUrl="exportStatusPaidUrl">
+                                <template #button-label>បង់រួច</template>
+                            </PdfExporter>
+                        </a-col>
+                        <a-col :span="8">
+                            <PdfExporter :pdfUrl="exportStatusUnpaidUrl">
+                                <template #button-label>ជំពាក់</template>
+                            </PdfExporter>
+                        </a-col>
+                        <a-col :span="8">
+                            <PdfExporter :pdfUrl="exportOverdueUrl">
+                                <template #button-label>ហួសកំណត់</template>
+                            </PdfExporter>
+                        </a-col>
+                    </a-row>
+
+                    <a-divider dashed style="margin: 12px 0">{{ t('other_reports') }}</a-divider>
+
+                    <a-row :gutter="[8, 8]">
+                        <a-col :span="12">
+                            <PdfExporter :pdfUrl="exportSummaryMajorUrl">
+                                <template #button-label>តាមជំនាញ (Major)</template>
+                            </PdfExporter>
+                        </a-col>
+                        <a-col :span="12">
+                            <PdfExporter :pdfUrl="exportSemesterUrl">
+                                <template #button-label>តាមឆមាស (Semester)</template>
+                            </PdfExporter>
+                        </a-col>
+                    </a-row>
+                </div>
+
+                <a-divider />
+
+                <div class="settings-group flex justify-between items-center">
+                    <span class="font-bold">{{ t('trash_view') }}</span>
+                    <a-switch
+                        v-model:checked="trashedFilter"
+                        :checked-children="t('trash')"
+                        :un-checked-children="t('no_trash')"
+                        @change="handleTrashToggle"
+                    />
+                </div>
+            </a-space>
         </a-modal>
     </AuthenticatedLayout>
 </template>

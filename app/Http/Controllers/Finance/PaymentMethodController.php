@@ -4,13 +4,13 @@ namespace App\Http\Controllers\Finance;
 use App\Http\Controllers\Controller;
 use App\Models\Payment\PaymentMethod;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule; 
-use Inertia\Inertia; 
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 class PaymentMethodController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
 
         $methods = PaymentMethod::orderBy('id', 'desc')
@@ -34,20 +34,29 @@ class PaymentMethodController extends Controller
             ->take(20)
             ->get()
             ->map(fn($a) => [
-                'id'          => $a->id,
+                'id' => $a->id,
                 'description' => $a->description,
-                'event'       => $a->event,
+                'event' => $a->event,
                 'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
-                'subject_id'  => $a->subject_id,
-                'properties'  => $a->properties,
-                'created_at'  => $a->created_at?->format('d/m/Y H:i'),
+                'subject_id' => $a->subject_id,
+                'properties' => $a->properties,
+                'created_at' => $a->created_at?->format('d/m/Y H:i'),
             ]);
 
-        // You must return Inertia::render
-        return Inertia::render('PaymentMethods/Index', [
-            'methods'    => $methods,
+
+
+        // ៣. បង្កើត Array ទិន្នន័យរួម
+        $data = [
+            'methods' => $methods,
             'activities' => $activities,
-        ]);
+        ];
+
+        // ៤. ឆែកមើលថាជា API ឬ Web
+        if ($request->expectsJson()) {
+            return response()->json($data);
+        }
+
+        return Inertia::render('PaymentMethods/Index', $data);
     }
 
     public function store(Request $request)

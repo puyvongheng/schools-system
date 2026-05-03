@@ -419,7 +419,7 @@
 import { ref, reactive } from 'vue'
 import { Head } from '@inertiajs/vue3'
 import Master from '@/Layouts/Public/Master.vue'
-import Footer from '@/Layouts/Footer.vue'
+import Footer from '@/Layouts/Partials/Footer.vue'
 import {
     PhoneOutlined, MailOutlined, EnvironmentOutlined,
     EnvironmentFilled, FacebookFilled, SendOutlined,

@@ -12,6 +12,7 @@ import {
     FireOutlined,
 } from '@ant-design/icons-vue'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import PageHeader from '@/Pages/components/PageHeader.vue'
 import PdfExporter from '@/Pages/components/PdfExporter.vue'
 
 const { t } = useI18n()
@@ -70,13 +71,12 @@ const highlightSearch = (text) => {
 // ── Columns ───────────────────────────────────────
 const columns = computed(() => {
     const cols = [
-        { title: '#', key: 'rowNo', width: 50, align: 'center', fixed: 'left' },
-        { title: t('avatar'), key: 'avatar', width: 60, align: 'center', fixed: 'left' },
+        { title: '#', key: 'rowNo', align: 'center', fixed: 'left' },
+        { title: t('avatar'), key: 'avatar', align: 'center', fixed: 'left' },
         {
             title: t('code'),
             dataIndex: 'code',
             key: 'code',
-            width: 100,
             fixed: 'left',
             sorter: true,
             customFilterDropdown: true
@@ -84,7 +84,6 @@ const columns = computed(() => {
         {
             title: t('student_name'),
             key: 'name',
-            width: 200,
             fixed: 'left',
             sorter: true,
             customFilterDropdown: true
@@ -93,7 +92,6 @@ const columns = computed(() => {
             title: t('gender') || 'Sex',
             dataIndex: 'gender',
             key: 'gender',
-            width: 80,
             align: 'center',
             sorter: true,
         },
@@ -106,7 +104,6 @@ const columns = computed(() => {
                 title: sub.name,
                 key: `sub_${sub.id}`,
                 dataIndex: `sub_${sub.id}`,
-                width: 140,
                 align: 'center',
                 sorter: true,
                 semester_id: sem.semester_id,
@@ -123,11 +120,11 @@ const columns = computed(() => {
     }
 
     cols.push(
-        { title: t('total'), key: 'total', dataIndex: 'total', width: 90, align: 'center', sorter: true, fixed: 'right' },
-        { title: t('average'), key: 'avg', dataIndex: 'avg', width: 80, align: 'center', sorter: true, fixed: 'right' },
-        { title: 'GPA', key: 'gpa', dataIndex: 'gpa', width: 70, align: 'center', sorter: true, fixed: 'right' },
-        { title: t('grade'), key: 'grade', dataIndex: 'grade', width: 70, align: 'center', sorter: true, fixed: 'right' },
-        { title: t('rank'), key: 'rank', dataIndex: 'rank', width: 70, align: 'center', sorter: true, fixed: 'right' },
+        { title: t('total'), key: 'total', dataIndex: 'total', align: 'center', sorter: true, fixed: 'right' },
+        { title: t('average'), key: 'avg', dataIndex: 'avg', align: 'center', sorter: true, fixed: 'right' },
+        { title: 'GPA', key: 'gpa', dataIndex: 'gpa', align: 'center', sorter: true, fixed: 'right' },
+        { title: t('grade'), key: 'grade', dataIndex: 'grade', align: 'center', sorter: true, fixed: 'right' },
+        { title: t('rank'), key: 'rank', dataIndex: 'rank', align: 'center', sorter: true, fixed: 'right' },
     )
 
     return cols
@@ -168,28 +165,30 @@ const resolveGradeInfo = (score) => {
     const g = props.grade_settings.find(gs => s >= Number(gs.min_score) && s <= Number(gs.max_score))
     return g || { grade: '—', is_passing: false }
 }
+
+const exportPdfUrl = computed(() => {
+    const params = new URLSearchParams()
+    Object.keys(filters).forEach(k => {
+        if (filters[k]) params.append(k, filters[k])
+    })
+    // Following pattern from routes: educational.scores.major-total.yearly.pdf
+    return route('educational.scores.major-total.yearly.pdf', filters)
+})
 </script>
 
 <template>
-
-
-    
     <AuthenticatedLayout :header-title="t('annual_summary_with_summer') || 'Yearly Summary (incl. Summer)'">
-        <a-page-header
-            :title="t('annual_summary_with_summer') || 'Yearly Summary (incl. Summer)'"
-            class="responsive-header"
-            style="padding: 0 0 16px 0"
-        >
+        <PageHeader :title="t('annual_summary_with_summer') || 'Yearly Summary (incl. Summer)'">
             <template #extra>
-                <a-space wrap>
-                    <Link :href="route('educational.scores.major-total.yearly', filters)">
-                        <a-button><TableOutlined /> {{ t('back_to_regular') || 'Regular Yearly' }}</a-button>
-                    </Link>
-                </a-space>
+                <PdfExporter :pdfUrl="exportPdfUrl" :disabled="!isFilterComplete"/>
+                <Link :href="route('educational.scores.major-total.yearly', filters)">
+                    <a-button><TableOutlined /> {{ t('back_to_regular') || 'Regular Yearly' }}</a-button>
+                </Link>
             </template>
-        </a-page-header>
+        </PageHeader>
 
         <!-- ── Filter Bar ── -->
+        <a-card class="mb-4 border-0 shadow-sm" :body-style="{ padding: '16px' }">
             <a-form layout="vertical">
                 <a-row :gutter="[12, 0]">
                     <a-col :xs="24" :sm="12" :md="5">
@@ -225,8 +224,9 @@ const resolveGradeInfo = (score) => {
                     </a-col>
                 </a-row>
             </a-form>
+        </a-card>
 
-        <div v-if="!isFilterComplete" class="p-20 text-center">
+        <div v-if="!isFilterComplete" class="py-20 text-center bg-white rounded-4 shadow-sm">
             <a-empty :description="t('msg_please_select_all_filters')" />
         </div>
         
@@ -237,9 +237,9 @@ const resolveGradeInfo = (score) => {
             :loading="isLoading"
             :pagination="false"
             row-key="student_id"
-            size="small"
             bordered
-            :scroll="{ x: 'max-content', y: 'calc(100vh - 380px)' }"
+            :scroll="{ x: 'max-content', y: 'calc(100vh - 400px)' }"
+            class="shadow-sm rounded-4 overflow-hidden"
             @change="handleTableChange"
         >
             <template #bodyCell="{ column, record, index }">
@@ -247,7 +247,7 @@ const resolveGradeInfo = (score) => {
                     <span class="text-xs text-gray-400">{{ index + 1 }}</span>
                 </template>
                 <template v-if="column.key === 'avatar'">
-                    <a-avatar :size="32" :src="record.avatar ? `/storage/${record.avatar}` : null">
+                    <a-avatar :size="32" :src="record.avatar ? `/storage/${record.avatar}` : null" class="shadow-sm border border-gray-100">
                         {{ record.khmer_name?.charAt(0) }}
                     </a-avatar>
                 </template>
@@ -262,7 +262,7 @@ const resolveGradeInfo = (score) => {
                 </template>
                 
                 <template v-if="column.key === 'gender'">
-                    <a-tag :color="record.gender === 'ស្រី' || record.gender === 'Female' ? 'pink' : 'blue'" size="small">
+                    <a-tag :color="record.gender === 'ស្រី' || record.gender === 'Female' ? 'pink' : 'blue'" size="small" class="m-0 border-none font-bold">
                         {{ record.gender }}
                     </a-tag>
                 </template>
@@ -311,9 +311,3 @@ const resolveGradeInfo = (score) => {
     </AuthenticatedLayout>
 </template>
 
-<style scoped>
-:deep(.semester-group-header) {
-    background-color: #f0f7ff !important;
-    font-weight: bold;
-}
-</style>

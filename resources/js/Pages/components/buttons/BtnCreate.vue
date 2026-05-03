@@ -1,30 +1,26 @@
 <script setup>
-import { defineProps, defineEmits } from 'vue';
-import { Button, Space } from 'ant-design-vue';
 import { useI18n } from 'vue-i18n';
 import { PlusOutlined } from '@ant-design/icons-vue';
+import Btn from './Btn.vue';
 
 const props = defineProps({
-    text: { type: String },            // fallback to i18n
+    text: { type: String },
     size: { type: String, default: 'middle' },
     type: { type: String, default: 'primary' },
 });
 
-const emit = defineEmits(['click']); // emit click event
-
+const emit = defineEmits(['click']);
 const { t } = useI18n();
-
-function handleClick() {
-    emit('click');
-}
 </script>
 
 <template>
-    <Space>
-        <Button :type="type" :size="size" @click="handleClick">
-            <template #icon><PlusOutlined /></template>
-            {{ text || t('create') }}
-        </Button>
-    </Space>
+    <Btn 
+        :type="type" 
+        :size="size" 
+        @click="emit('click')"
+        :text="text || t('create')"
+        :icon-name="PlusOutlined"
+        gradient="success"
+    />
 </template>
 

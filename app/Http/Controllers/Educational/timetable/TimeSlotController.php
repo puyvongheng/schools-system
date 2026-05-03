@@ -5,15 +5,14 @@ use App\Models\Educational\Timetable\{StudyShift, TimeSlot};
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Log;
+use App\Services\PdfService;
 
 class TimeSlotController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         try {
-            $timeSlots = TimeSlot::with([
-                'shift:id,name',
-            ])->get()
+            $timeSlots = $this->filterTimeSlots($request)->get()
                 ->map(function ($item) {
                     return [
                         'id' => $item->id,
@@ -44,12 +43,61 @@ class TimeSlotController extends Controller
                 'timeSlots' => $timeSlots,
                 'shifts' => StudyShift::select('id', 'name')->get(),
                 'days' => ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                'filters' => $request->only(['search', 'shift_id', 'sort_field', 'sort_order']),
                 'activities' => $activities,
             ]);
         } catch (\Exception $e) {
             Log::error("Error loading time slot index: " . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
             return back()->with('error', 'មានបញ្ហាក្នុងការទាញយកទិន្នន័យ ❌');
         }
+    }
+
+    private function filterTimeSlots(Request $request)
+    {
+        $query = TimeSlot::with(['shift:id,name']);
+
+        if ($request->filled('search')) {
+            $query->where('session_day', 'like', '%' . $request->search . '%')
+                  ->orWhere('session_time_start', 'like', '%' . $request->search . '%')
+                  ->orWhere('session_time_end', 'like', '%' . $request->search . '%')
+                  ->orWhereHas('shift', function($q) use ($request) {
+                      $q->where('name', 'like', '%' . $request->search . '%');
+                  });
+        }
+
+        if ($request->filled('shift_id')) {
+            $query->where('shift_id', $request->shift_id);
+        }
+
+        if ($request->filled('sort_field') && $request->filled('sort_order')) {
+            $allowedSorts = ['id', 'session_day', 'session_time_start', 'session_time_end', 'shift_id'];
+            $field = in_array($request->sort_field, $allowedSorts) ? $request->sort_field : 'id';
+            $order = $request->sort_order === 'ascend' ? 'asc' : 'desc';
+            $query->orderBy($field, $order);
+        } else {
+            $query->orderBy('id', 'asc');
+        }
+
+        return $query;
+    }
+
+    public function pdf(Request $request)
+    {
+        $timeSlots = $this->filterTimeSlots($request)->get();
+
+        $html = view('Educational.pdf.timetable.time_slots', [
+            'timeSlots' => $timeSlots,
+            'exportedBy' => auth()->user()->email ?? 'System',
+            'date' => now()->format('d/m/Y'),
+        ])->render();
+
+        $mpdf = PdfService::createMpdf([
+            'format' => 'A4-P',
+        ]);
+
+        $mpdf->SetTitle('របាយការណ៍បញ្ជីចន្លោះពេលសិក្សា');
+        $mpdf->WriteHTML($html);
+        return $mpdf->Output('time_slots_report.pdf', 'I');
     }
 
 
@@ -103,25 +151,17 @@ class TimeSlotController extends Controller
                 ->exists();
 
             if ($exists) {
-                return response()->json([
-                    'message' => 'ចន្លោះពេលនេះមានរួចហើយ ⚠️'
-                ], 422);
+                return back()->with('error', 'ចន្លោះពេលនេះមានរួចហើយ ⚠️');
             }
 
             $slot = TimeSlot::create($data);
-            return response()->json([
-                'message' => 'ចន្លោះពេលត្រូវបានបង្កើតដោយជោគជ័យ ✅',
-                'data' => $slot
-            ], 201);
+            return back()->with('success', 'ចន្លោះពេលត្រូវបានបង្កើតដោយជោគជ័យ ✅');
         } catch (\Exception $e) {
             Log::error('TimeSlot Store Error: ' . $e->getMessage(), [
                 'trace' => $e->getTraceAsString(),
                 'request' => $request->all()
             ]);
-            return response()->json([
-                'message' => 'បរាជ័យក្នុងការបង្កើតចន្លោះពេល ❌',
-                'error' => $e->getMessage()
-            ], 500);
+            return back()->with('error', 'បរាជ័យក្នុងការបង្កើតចន្លោះពេល ❌');
         }
     }
 
@@ -154,17 +194,12 @@ class TimeSlotController extends Controller
                 ->exists();
 
             if ($exists) {
-                return response()->json([
-                    'message' => 'ចន្លោះពេលនេះមានរួចហើយ ⚠️'
-                ], 422);
+                return back()->with('error', 'ចន្លោះពេលនេះមានរួចហើយ ⚠️');
             }
 
             $slot->update($data);
 
-            return response()->json([
-                'message' => 'ចន្លោះពេលត្រូវបានធ្វើបច្ចុប្បន្នភាពដោយជោគជ័យ ✅',
-                'data' => $slot
-            ]);
+            return back()->with('success', 'ចន្លោះពេលត្រូវបានធ្វើបច្ចុប្បន្នភាពដោយជោគជ័យ ✅');
         } catch (\Exception $e) {
             Log::error('TimeSlot Update Error: ' . $e->getMessage(), [
                 'trace' => $e->getTraceAsString(),
@@ -172,10 +207,7 @@ class TimeSlotController extends Controller
                 'request' => $request->all()
             ]);
 
-            return response()->json([
-                'message' => 'បរាជ័យក្នុងការធ្វើបច្ចុប្បន្នភាព ❌',
-                'error' => $e->getMessage()
-            ], 500);
+            return back()->with('error', 'បរាជ័យក្នុងការធ្វើបច្ចុប្បន្នភាព ❌');
         }
     }
 
@@ -187,19 +219,14 @@ class TimeSlotController extends Controller
             $slot = TimeSlot::findOrFail($id);
             $slot->delete();
 
-            return response()->json([
-                'message' => 'ចន្លោះពេលត្រូវបានលុបដោយជោគជ័យ ✅'
-            ]);
+            return back()->with('success', 'ចន្លោះពេលត្រូវបានលុបដោយជោគជ័យ ✅');
         } catch (\Exception $e) {
             Log::error('TimeSlot Delete Error: ' . $e->getMessage(), [
                 'trace' => $e->getTraceAsString(),
                 'id' => $id
             ]);
 
-            return response()->json([
-                'message' => 'បរាជ័យក្នុងការលុប ❌',
-                'error' => $e->getMessage()
-            ], 500);
+            return back()->with('error', 'បរាជ័យក្នុងការលុប ❌');
         }
     }
 

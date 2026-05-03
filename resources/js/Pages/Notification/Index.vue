@@ -30,6 +30,11 @@
             <template #icon><CheckOutlined /></template>
             {{ t('mark_all_read') }}
           </a-button>
+
+          <a-button @click="settingsModal = true">
+            <template #icon><SettingOutlined /></template>
+            {{ t('settings') || 'ការកំណត់' }}
+          </a-button>
         </template>
       </PageHeader>
 
@@ -276,6 +281,86 @@
       <!-- Loading skeleton -->
       <a-skeleton v-else active :paragraph="{ rows: 5 }" />
     </a-modal>
+
+    <!-- SETTINGS MODAL -->
+    <a-modal
+      v-model:open="settingsModal"
+      :title="t('notification_settings') || 'ការកំណត់ការជូនដំណឹង'"
+      @ok="saveSettings"
+      :confirmLoading="savingSettings"
+      centered
+    >
+      <div class="py-4">
+        <a-list item-layout="horizontal">
+          <!-- Telegram -->
+          <a-list-item>
+            <a-list-item-meta
+              title="Telegram Notification"
+              description="ទទួលបានការជូនដំណឹងតាមរយៈ Telegram Bot"
+            >
+              <template #avatar><a-avatar style="background-color: #0088cc"><SendOutlined /></a-avatar></template>
+            </a-list-item-meta>
+            <template #actions>
+              <a-switch v-model:checked="localSettings.notify_telegram" />
+            </template>
+          </a-list-item>
+
+          <!-- Email -->
+          <a-list-item>
+            <a-list-item-meta
+              title="Email Notification"
+              description="ទទួលបានការជូនដំណឹងតាមរយៈ Email"
+            >
+              <template #avatar><a-avatar style="background-color: #ff4d4f"><MailOutlined /></a-avatar></template>
+            </a-list-item-meta>
+            <template #actions>
+              <a-switch v-model:checked="localSettings.notify_email" />
+            </template>
+          </a-list-item>
+
+          <!-- System -->
+          <a-list-item>
+            <a-list-item-meta
+              title="System Notification"
+              description="ទទួលបានការជូនដំណឹងក្នុងប្រព័ន្ធ (Popup/Bell)"
+            >
+              <template #avatar><a-avatar style="background-color: #722ed1"><BellOutlined /></a-avatar></template>
+            </a-list-item-meta>
+            <template #actions>
+              <a-switch v-model:checked="localSettings.notify_system" />
+            </template>
+          </a-list-item>
+        </a-list>
+
+        <a-divider orientation="left">Security Alerts (New Login)</a-divider>
+
+        <a-list item-layout="horizontal">
+          <!-- Login Email -->
+          <a-list-item>
+            <a-list-item-meta title="Login Alert via Email" />
+            <template #actions>
+              <a-switch v-model:checked="localSettings.notify_login_email" />
+            </template>
+          </a-list-item>
+
+          <!-- Login Telegram -->
+          <a-list-item>
+            <a-list-item-meta title="Login Alert via Telegram" />
+            <template #actions>
+              <a-switch v-model:checked="localSettings.notify_login_telegram" />
+            </template>
+          </a-list-item>
+
+          <!-- Login System -->
+          <a-list-item>
+            <a-list-item-meta title="Login Alert via System" />
+            <template #actions>
+              <a-switch v-model:checked="localSettings.notify_login_system" />
+            </template>
+          </a-list-item>
+        </a-list>
+      </div>
+    </a-modal>
   </AuthenticatedLayout>
 </template>
 
@@ -290,12 +375,14 @@ import { useI18n } from 'vue-i18n';
 import {
   SearchOutlined, BellOutlined, ClockCircleOutlined,
   EyeOutlined, DeleteOutlined, ArrowRightOutlined,
-  CalendarOutlined, CheckOutlined
+  CalendarOutlined, CheckOutlined, SettingOutlined,
+  SendOutlined, MailOutlined
 } from '@ant-design/icons-vue';
 
 const props = defineProps({
   items: Object,
   filters: Object,
+  settings: Object,
 });
 
 const { t } = useI18n();
@@ -304,6 +391,29 @@ const filters = reactive({ ...props.filters });
 const loading = ref(false);
 const detailModal = ref(false);
 const selectedItem = ref(null);
+const settingsModal = ref(false);
+const savingSettings = ref(false);
+const localSettings = reactive({ 
+  notify_telegram: props.settings?.notify_telegram ?? true,
+  notify_email: props.settings?.notify_email ?? true,
+  notify_system: props.settings?.notify_system ?? true,
+  notify_login_email: props.settings?.notify_login_email ?? true,
+  notify_login_telegram: props.settings?.notify_login_telegram ?? true,
+  notify_login_system: props.settings?.notify_login_system ?? true,
+});
+
+const saveSettings = async () => {
+  savingSettings.value = true;
+  try {
+    await axios.post("/notifications/settings", localSettings);
+    message.success(t('msg_settings_updated') || 'បានរក្សាទុកការកំណត់ជោគជ័យ');
+    settingsModal.value = false;
+  } catch (e) {
+    message.error('បរាជ័យក្នុងការរក្សាទុក');
+  } finally {
+    savingSettings.value = false;
+  }
+};
 
 const unreadCount = computed(() => props.items.data.filter(i => !i.is_read).length);
 
@@ -325,7 +435,7 @@ const pageChange = (page) => {
 
 const markAllRead = async () => {
   try {
-    await axios.post("/api/notifications/mark-all-read");
+    await axios.post("/notifications/mark-all-read");
     props.items.data.forEach(item => (item.is_read = true));
     message.success(t('msg_all_marked_read'));
   } catch {
@@ -369,7 +479,7 @@ const openDetail = async (id) => {
 
 const deleteItem = async (id) => {
   try {
-    await axios.delete(`/api/notifications/${id}`);
+    await axios.delete(`/notifications/${id}`);
     const index = props.items.data.findIndex(i => i.id === id);
     if (index !== -1) props.items.data.splice(index, 1);
     message.success(t('msg_delete_notif_success'));

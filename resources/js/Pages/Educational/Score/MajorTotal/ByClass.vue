@@ -52,23 +52,23 @@ const reload = () => {
 }
 
 const columns = [
-    { title: t('academic_year'), dataIndex: 'academic_year', key: 'academic_year', width: 120 },
-    { title: t('semester'), dataIndex: 'semester', key: 'semester', width: 100 },
-    { title: t('generation'), dataIndex: 'generation', key: 'generation', width: 100 },
-    { title: t('year_level'), dataIndex: 'year_level', key: 'year_level', width: 80, align: 'center' },
+    { title: t('academic_year'), dataIndex: 'academic_year', key: 'academic_year' },
+    { title: t('semester'), dataIndex: 'semester', key: 'semester' },
+    { title: t('generation'), dataIndex: 'generation', key: 'generation' },
+    { title: t('year_level'), dataIndex: 'year_level', key: 'year_level', align: 'center' },
     { title: t('major'), dataIndex: 'major', key: 'major' },
-    { title: t('shift'), dataIndex: 'shift', key: 'shift', width: 100 },
-    { title: t('students'), dataIndex: 'student_count', key: 'student_count', width: 90, align: 'center' },
-    { title: t('subjects'), dataIndex: 'subject_count', key: 'subject_count', width: 90, align: 'center' },
-    { title: t('avg_score'), dataIndex: 'avg_score', key: 'avg_score', width: 110, align: 'center' },
-    { title: t('passing'), dataIndex: 'passing_count', key: 'passing_count', width: 90, align: 'center' },
-    { title: t('action'), key: 'action', width: 80, align: 'center', fixed: 'right' },
+    { title: t('shift'), dataIndex: 'shift', key: 'shift' },
+    { title: t('students'), dataIndex: 'student_count', key: 'student_count', align: 'center' },
+    { title: t('subjects'), dataIndex: 'subject_count', key: 'subject_count', align: 'center' },
+    { title: t('avg_score'), dataIndex: 'avg_score', key: 'avg_score', align: 'center' },
+    { title: t('passing'), dataIndex: 'passing_count', key: 'passing_count', align: 'center' },
+    { title: t('action'), key: 'action', align: 'center', fixed: 'right' },
 ]
 
 const getStudentColumns = (record) => {
     const cols = [
-        { title: '#', key: 'rowNo', width: 40, align: 'center' },
-        { title: t('student_name'), key: 'name', width: 180 },
+        { title: '#', key: 'rowNo', align: 'center' },
+        { title: t('student_name'), key: 'name' },
     ]
 
     // Dynamic subjects for THIS class
@@ -77,14 +77,13 @@ const getStudentColumns = (record) => {
             cols.push({
                 title: sub.name,
                 key: `sub_${sub.id}`,
-                width: 100,
                 align: 'center'
             })
         })
     }
 
     cols.push(
-        { title: t('average'), key: 'avg', width: 90, align: 'center' }
+        { title: t('average'), key: 'avg', align: 'center' }
     )
 
     return cols
@@ -101,13 +100,12 @@ const getStudentColumns = (record) => {
                 <Link :href="route('educational.scores.major-total.index')">
                     <a-button><TableOutlined /> {{ t('detailed_view') || 'Detailed View' }}</a-button>
                 </Link>
-                <PdfExporter :pdfUrl="exportPdfUrl">
-                    <template #button-label><span>{{ t('export_pdf') }}</span></template>
-                </PdfExporter>
+                <PdfExporter :pdfUrl="exportPdfUrl" :disabled="!filters.academic_year_id"/>
             </template>
         </PageHeader>
 
         <!-- Filter Bar -->
+        <a-card class="mb-4 border-0 shadow-sm" :body-style="{ padding: '16px' }">
             <a-form layout="inline" @submit.prevent="reload">
                 <a-form-item :label="t('academic_year')">
                     <a-select v-model:value="filters.academic_year_id" style="width: 180px" @change="filters.semester_id = null; reload()">
@@ -127,8 +125,9 @@ const getStudentColumns = (record) => {
                     </a-select>
                 </a-form-item>
             </a-form>
+        </a-card>
 
-        <a-card size="small" :body-style="{ padding: 0 }" class="overflow-hidden shadow-sm">
+        <a-card size="small" :body-style="{ padding: 0 }" class="overflow-hidden shadow-sm border-0 rounded-4">
             <a-table
                 :columns="columns"
                 :data-source="classes"
@@ -157,7 +156,7 @@ const getStudentColumns = (record) => {
                             :pagination="false" 
                             size="small" 
                             bordered
-                            class="bg-white shadow-sm rounded overflow-hidden nested-table"
+                            class="bg-white shadow-sm rounded-4 overflow-hidden nested-table"
                             :scroll="{ x: 'max-content' }"
                         >
                             <template #bodyCell="{ column, record: st, index }">
@@ -166,7 +165,7 @@ const getStudentColumns = (record) => {
                                 </template>
                                 <template v-if="column.key === 'name'">
                                     <div class="flex items-center gap-3">
-                                        <a-avatar :size="24" :src="st.avatar ? `/storage/${st.avatar}` : null" class="border">
+                                        <a-avatar :size="24" :src="st.avatar ? `/storage/${st.avatar}` : null" class="border shadow-sm">
                                             {{ st.name?.charAt(0) }}
                                         </a-avatar>
                                         <div class="flex flex-col leading-tight">
@@ -200,27 +199,27 @@ const getStudentColumns = (record) => {
 
                 <template #bodyCell="{ column, record }">
                     <template v-if="column.key === 'year_level'">
-                        <a-tag color="blue">Year {{ record.year_level }}</a-tag>
+                        <a-tag color="blue" class="border-none font-bold">Year {{ record.year_level }}</a-tag>
                     </template>
 
                     <template v-if="column.key === 'student_count'">
                         <a-space>
                             <TeamOutlined class="text-gray-400" />
-                            <span class="font-bold">{{ record.student_count }}</span>
+                            <span class="font-bold text-blue-600">{{ record.student_count }}</span>
                         </a-space>
                     </template>
 
                     <template v-if="column.key === 'subject_count'">
                         <a-space>
                             <BookOutlined class="text-gray-400" />
-                            <span>{{ record.subject_count }}</span>
+                            <span class="font-medium">{{ record.subject_count }}</span>
                         </a-space>
                     </template>
 
                     <template v-if="column.key === 'avg_score'">
                         <div class="flex flex-col items-center">
                             <span :class="[
-                                'text-lg font-bold',
+                                'text-base font-bold',
                                 record.avg_score >= 80 ? 'text-green-600' : 
                                 record.avg_score >= 50 ? 'text-blue-600' : 'text-red-600'
                             ]">
@@ -232,6 +231,7 @@ const getStudentColumns = (record) => {
                                 :show-info="false" 
                                 :status="record.avg_score < 50 ? 'exception' : 'normal'"
                                 style="width: 60px; margin: 0"
+                                :stroke-color="record.avg_score >= 80 ? '#22c55e' : (record.avg_score >= 50 ? '#3b82f6' : '#ef4444')"
                             />
                         </div>
                     </template>
@@ -251,7 +251,7 @@ const getStudentColumns = (record) => {
 
                     <template v-if="column.key === 'action'">
                         <Link :href="route('educational.scores.major-total.index', record.filters)">
-                            <a-button type="primary" shape="circle" size="small">
+                            <a-button type="primary" shape="circle" size="small" class="shadow-sm">
                                 <template #icon><RightOutlined /></template>
                             </a-button>
                         </Link>
@@ -260,18 +260,18 @@ const getStudentColumns = (record) => {
 
                 <template #summary>
                     <a-table-summary-row>
-                        <a-table-summary-cell :index="0" :col-span="6" class="text-right font-bold">Total Aggregates:</a-table-summary-cell>
-                        <a-table-summary-cell :index="1" class="text-center font-bold">
+                        <a-table-summary-cell :index="0" :col-span="6" class="text-right font-bold bg-gray-50">Total Aggregates:</a-table-summary-cell>
+                        <a-table-summary-cell :index="1" class="text-center font-bold bg-gray-50">
                             {{ classes.reduce((sum, c) => sum + c.student_count, 0) }}
                         </a-table-summary-cell>
-                        <a-table-summary-cell :index="2" class="text-center">—</a-table-summary-cell>
-                        <a-table-summary-cell :index="3" class="text-center font-bold">
-                            {{ Math.round(classes.reduce((sum, c) => sum + (c.avg_score * c.student_count), 0) / classes.reduce((sum, c) => sum + c.student_count, 0) * 100) / 100 || 0 }}%
+                        <a-table-summary-cell :index="2" class="text-center bg-gray-50">—</a-table-summary-cell>
+                        <a-table-summary-cell :index="3" class="text-center font-bold bg-gray-50 text-blue-600">
+                            {{ Math.round(classes.reduce((sum, c) => sum + (c.avg_score * c.student_count), 0) / (classes.reduce((sum, c) => sum + c.student_count, 0) || 1) * 100) / 100 }}%
                         </a-table-summary-cell>
-                        <a-table-summary-cell :index="4" class="text-center font-bold text-green-600">
+                        <a-table-summary-cell :index="4" class="text-center font-bold text-green-600 bg-gray-50">
                             {{ classes.reduce((sum, c) => sum + c.passing_count, 0) }}
                         </a-table-summary-cell>
-                        <a-table-summary-cell :index="5"></a-table-summary-cell>
+                        <a-table-summary-cell :index="5" class="bg-gray-50"></a-table-summary-cell>
                     </a-table-summary-row>
                 </template>
             </a-table>
@@ -280,7 +280,7 @@ const getStudentColumns = (record) => {
 </template>
 
 <style scoped>
-.ant-table-summary-row .ant-table-cell {
-    background-color: #fafafa;
+.nested-table :deep(.ant-table-thead > tr > th) {
+    background-color: #f1f5f9 !important;
 }
 </style>

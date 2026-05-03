@@ -1,87 +1,90 @@
 <template>
-    <!-- 🟢 Modern Trigger Button -->
-    <a-button 
-        type="primary" 
-        @click="startGeneration" 
-        :loading="isGenerating"
-        :style="buttonStyle"
-        class="modern-trigger-btn"
-    >
-        <template #icon>
-            <component :is="fileIcon" />
-        </template>
-        <slot name="button-label">{{ defaultButtonLabel }}</slot>
-    </a-button>
+    <div class="pdf-exporter-container inline-block">
+        <!-- 🟢 Modern Trigger Button -->
+        <a-button 
+            type="primary" 
+            @click="startGeneration" 
+            :loading="isGenerating"
+            :style="buttonStyle"
+            class="modern-trigger-btn"
+        >
+            <template #icon>
+                <FilePdfOutlined v-if="isPdf" />
+                <FileExcelOutlined v-else />
+            </template>
+            <slot name="button-label">{{ defaultButtonLabel }}</slot>
+        </a-button>
 
-    <!-- 🟡 Modern Progress Modal -->
-    <a-modal 
-        v-model:open="isGenerating" 
-        :title="dynamicModalTitle" 
-        :closable="false" 
-        :footer="null" 
-        centered
-        :maskClosable="false"
-        wrap-class-name="modern-modal"
-    >
-        <div class="text-center py-6">
-            <a-progress 
-                type="circle" 
-                :percent="progress" 
-                :status="progressStatus" 
-                :width="90"
-                :stroke-color="progressColor"
-            />
-            <p class="text-center mt-5 text-gray-600 font-medium text-lg">{{ statusText }}</p>
-        </div>
-    </a-modal>
-
-    <!-- 🔵 Preview Drawer (Only for PDF) -->
-    <a-drawer 
-        v-if="showDrawer"
-        v-model:open="showDrawerInternal" 
-        width="85%" 
-        :title="drawerTitle" 
-        placement="right"
-        :bodyStyle="{ padding: 0, overflow: 'hidden' }"
-        class="modern-drawer"
-    >
-        <!-- ✨ Drawer Header Actions -->
-        <template #extra>
-            <a-space size="middle">
-                <a-tooltip title="បើកក្នុង Tab ថ្មី (New Tab)">
-                    <a-button @click="openInNewTabAction" class="action-btn">
-                        <template #icon>
-                            <ExportOutlined />
-                        </template>
-                        New Tab
-                    </a-button>
-                </a-tooltip>
-
-                <a-tooltip title="ទាញយកឯកសារ (Download)">
-                    <a-button type="primary" @click="downloadFileAction" :style="buttonStyle" class="action-btn-primary">
-                        <template #icon>
-                            <DownloadOutlined />
-                        </template>
-                        Download
-                    </a-button>
-                </a-tooltip>
-            </a-space>
-        </template>
-
-        <!-- 📄 PDF Viewer -->
-        <div class="relative w-full h-full bg-gray-100">
-            <div v-if="!pdfBlobUrl" class="absolute inset-0 flex flex-col items-center justify-center">
-                <a-spin size="large" />
-                <p class="mt-4 text-gray-500">កំពុងដំណើរការបង្កើតឯកសារ...</p>
+        <!-- 🟡 Modern Progress Modal -->
+        <a-modal 
+            v-model:open="isGenerating" 
+            :title="dynamicModalTitle" 
+            :closable="false" 
+            :footer="null" 
+            centered
+            :maskClosable="false"
+            wrap-class-name="modern-modal"
+        >
+            <div class="text-center py-6">
+                <a-progress 
+                    type="circle" 
+                    :percent="progress" 
+                    :status="progressStatus" 
+                    :width="90"
+                    :stroke-color="progressColor"
+                />
+                <p class="text-center mt-5 text-gray-600 font-medium text-lg">{{ statusText }}</p>
             </div>
+        </a-modal>
 
-            <iframe 
-                v-else 
-                :src="pdfBlobUrl" 
-                style="width: 100%; height: calc(100vh - 55px); border: none;"
-            ></iframe>
-        </div>
-    </a-drawer>
+        <!-- 🔵 Preview Drawer (Only for PDF) -->
+        <a-drawer 
+            v-if="showDrawer"
+            v-model:open="showDrawerInternal" 
+            width="85%" 
+            :title="drawerTitle" 
+            placement="right"
+            :bodyStyle="{ padding: 0, overflow: 'hidden' }"
+            class="modern-drawer"
+        >
+            <!-- ✨ Drawer Header Actions -->
+            <template #extra>
+                <a-space size="middle">
+                    <a-tooltip title="បើកក្នុង Tab ថ្មី (New Tab)">
+                        <a-button @click="openInNewTabAction" class="action-btn">
+                            <template #icon>
+                                <ExportOutlined />
+                            </template>
+                            New Tab
+                        </a-button>
+                    </a-tooltip>
+
+                    <a-tooltip title="ទាញយកឯកសារ (Download)">
+                        <a-button type="primary" @click="downloadFileAction" :style="buttonStyle" class="action-btn-primary">
+                            <template #icon>
+                                <DownloadOutlined />
+                            </template>
+                            Download
+                        </a-button>
+                    </a-tooltip>
+                </a-space>
+            </template>
+
+            <!-- 📄 PDF Viewer -->
+            <div class="relative w-full h-full bg-gray-100">
+                <div v-if="!pdfBlobUrl" class="absolute inset-0 flex flex-col items-center justify-center">
+                    <a-spin size="large" />
+                    <p class="mt-4 text-gray-500">កំពុងដំណើរការបង្កើតឯកសារ...</p>
+                </div>
+
+                <iframe 
+                    v-else 
+                    :src="pdfBlobUrl" 
+                    style="width: 100%; height: calc(100vh - 55px); border: none;"
+                ></iframe>
+            </div>
+        </a-drawer>
+    </div>
 </template>
 
 <script setup>

@@ -107,6 +107,10 @@
                             <a-table :data-source="teacher.time_slots" :columns="scheduleColumns" size="small" :pagination="false" />
                             <a-empty v-if="!teacher.time_slots?.length" :description="t('no_schedule')" />
                         </a-tab-pane>
+
+                        <a-tab-pane key="classes" :tab="t('assigned_classes')">
+                            <TeacherClasses :teacher-id="teacher.id" />
+                        </a-tab-pane>
                     </a-tabs>
                 </a-col>
             </a-row>
@@ -123,19 +127,11 @@
             <AddressForm v-if="addressId" :id="addressId" />
         </a-drawer>
 
-        <a-modal v-model:open="showAssignSubjectModal" :title="t('assign_taught_subjects')" width="600"
-            @ok="saveAssignedSubjects" :ok-text="t('save')" :cancel-text="t('cancel')">
-            <a-list :data-source="allSubjects" bordered>
-                <template #renderItem="{ item }">
-                    <a-list-item>
-                        <template #actions>
-                            <a-switch v-model:checked="item.assigned" />
-                        </template>
-                        <a-list-item-meta :title="item.name" :description="item.code" />
-                    </a-list-item>
-                </template>
-            </a-list>
-        </a-modal>
+        <SubjectModal 
+            v-model:open="showAssignSubjectModal" 
+            :teacher-id="teacher.id"
+            @success="() => $inertia.reload()" 
+        />
     </AuthenticatedLayout>
 </template>
 
@@ -148,8 +144,10 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import PageHeader from '@/Pages/components/PageHeader.vue'
 import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue'
 import UserInformationForm from '@/Pages/Educational/UserInformation/Form.vue'
-import TeacherTeachingForm from '@/Pages/Educational/Teacher/TeacherTeachingForm.vue'
+import TeacherTeachingForm from '@/Pages/Educational/Teacher/Partials/TeacherTeachingForm.vue'
 import AddressForm from '@/Pages/Educational/UserInformation/AddressForm.vue'
+import SubjectModal from '@/Pages/Educational/Teacher/Partials/SubjectModal.vue'
+import TeacherClasses from '@/Pages/Educational/Teacher/Partials/TeacherClasses.vue'
 import { usePermission } from '@/Pages/Permissions/usePermission'
 
 const { hasPermission } = usePermission()
@@ -180,30 +178,9 @@ const openEditUserInformation = (id) => {
 
 // Assign Subject Modal
 const showAssignSubjectModal = ref(false)
-const allSubjects = ref([])
 
-const openAssignSubjects = async () => {
+const openAssignSubjects = () => {
     showAssignSubjectModal.value = true
-    const res = await axios.get(`/teachers/${props.teacher.id}/subjects`)
-    allSubjects.value = res.data.subjects
-}
-
-const saveAssignedSubjects = async () => {
-    const subjectIds = allSubjects.value
-        .filter(s => s.assigned)
-        .map(s => s.id)
-
-    try {
-        await axios.post(
-            route('teachers.assign-subjects', props.teacher.id),
-            { subject_ids: subjectIds }
-        )
-        message.success(t('msg_op_success'))
-        showAssignSubjectModal.value = false
-        window.location.reload()
-    } catch {
-        message.error(t('msg_op_failed'))
-    }
 }
 
 const scheduleColumns = [

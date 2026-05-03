@@ -15,7 +15,7 @@ class Role extends SpatieRole
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['name', 'guard_name'])
+            ->logOnly(['name', 'guard_name', 'default_route'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
             ->useLogName('role')

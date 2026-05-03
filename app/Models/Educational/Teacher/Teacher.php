@@ -10,9 +10,26 @@ use App\Models\Educational\Structure\Subject;
 use App\Models\Educational\Teacher\TeacherLeaveRequest;
 use App\Models\Educational\Teacher\TeacherAttendance;
 use App\Models\User;
+use Spatie\Activitylog\Traits\LogsActivity;
+use Spatie\Activitylog\LogOptions;
 class Teacher extends Model
 {
-    use HasFactory;
+    use HasFactory, LogsActivity;
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly(['code', 'position', 'user_information_id'])
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs()
+            ->useLogName('teacher')
+            ->setDescriptionForEvent(fn(string $eventName) => match ($eventName) {
+                'created'  => "teacher_created|{\"name\":\"{$this->code}\"}",
+                'updated'  => "teacher_updated|{\"name\":\"{$this->code}\"}",
+                'deleted'  => "teacher_deleted|{\"name\":\"{$this->code}\"}",
+                default    => "teacher_triggered|{\"event\":\"{$eventName}\",\"name\":\"{$this->code}\"}",
+            });
+    }
 
     protected $fillable = [
         'code',

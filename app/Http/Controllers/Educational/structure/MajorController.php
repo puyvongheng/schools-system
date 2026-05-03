@@ -8,6 +8,7 @@ use App\Models\Educational\Structure\{Major, Department, Faculty};
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\{Auth, Log};
 use Inertia\Inertia;
+use App\Services\PdfService;
 
 class MajorController extends Controller
 {
@@ -15,37 +16,7 @@ class MajorController extends Controller
     {
         $departments = Department::get();
         $faculties = Faculty::get();
-
-        $query = Major::with(['department.faculty'])->whereHas('department.faculty');
-
-        if ($request->filled('faculty_id')) {
-            $query->whereHas('department', function ($q) use ($request) {
-                $q->where('faculty_id', $request->faculty_id);
-            });
-        }
-
-        if ($request->filled('search')) {
-            $query->where(function ($q) use ($request) {
-                $q->where('name', 'like', '%' . $request->search . '%')
-                    ->orWhere('code', 'like', '%' . $request->search . '%');
-            });
-        }
-
-        if ($request->filled('department_id')) {
-            $query->where('department_id', $request->department_id);
-        }
-
-        // 🔃 Sorting
-        if ($request->filled('sort_field') && $request->filled('sort_order')) {
-            $allowedSorts = ['name', 'duration_years', 'created_at'];
-            $field = in_array($request->sort_field, $allowedSorts) ? $request->sort_field : 'created_at';
-            $order = $request->sort_order === 'ascend' ? 'asc' : 'desc';
-
-            $query->orderBy($field, $order);
-        } else {
-            $query->orderBy('created_at', 'desc');
-        }
-        $majors = $query->paginate(10)->withQueryString();
+        $majors = $this->filterMajors($request)->paginate(10)->withQueryString();
 
         // Load recent activity logs
         $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'major')
@@ -76,6 +47,60 @@ class MajorController extends Controller
             ]),
             'activities' => $activities,
         ]);
+    }
+
+    private function filterMajors(Request $request)
+    {
+        $query = Major::with(['department.faculty'])->whereHas('department.faculty');
+
+        if ($request->filled('faculty_id')) {
+            $query->whereHas('department', function ($q) use ($request) {
+                $q->where('faculty_id', $request->faculty_id);
+            });
+        }
+
+        if ($request->filled('search')) {
+            $query->where(function ($q) use ($request) {
+                $q->where('name', 'like', '%' . $request->search . '%')
+                    ->orWhere('code', 'like', '%' . $request->search . '%');
+            });
+        }
+
+        if ($request->filled('department_id')) {
+            $query->where('department_id', $request->department_id);
+        }
+
+        // 🔃 Sorting
+        if ($request->filled('sort_field') && $request->filled('sort_order')) {
+            $allowedSorts = ['name', 'duration_years', 'created_at'];
+            $field = in_array($request->sort_field, $allowedSorts) ? $request->sort_field : 'created_at';
+            $order = $request->sort_order === 'ascend' ? 'asc' : 'desc';
+
+            $query->orderBy($field, $order);
+        } else {
+            $query->orderBy('created_at', 'desc');
+        }
+
+        return $query;
+    }
+
+    public function pdf(Request $request)
+    {
+        $majors = $this->filterMajors($request)->get();
+
+        $html = view('Educational.pdf.structure.majors', [
+            'majors' => $majors,
+            'exportedBy' => auth()->user()->email ?? 'System',
+            'date' => now()->format('d/m/Y'),
+        ])->render();
+
+        $mpdf = PdfService::createMpdf([
+            'format' => 'A4-P',
+        ]);
+
+        $mpdf->SetTitle('របាយការណ៍បញ្ជីជំនាញ');
+        $mpdf->WriteHTML($html);
+        return $mpdf->Output('majors_report.pdf', 'I');
     }
 
 

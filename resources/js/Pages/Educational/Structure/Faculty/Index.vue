@@ -4,9 +4,14 @@
         <Programs />
         <PageHeader 
             :title="t('faculties')" 
-            :sub-title="t('faculties')"  >
+            :subTitle="trashedFilter ? t('trash') : ''"  >
             <template #extra>
                 <BtnCreate @click="openModal" v-if="hasPermission('create_structure')" />
+                
+                <a-button @click="isDisplayModal = true">
+                    <template #icon><ControlOutlined /></template>
+                </a-button>
+
                 <BtnActivity @click="activityDrawer = true" v-if="hasPermission('view_activitylog')" />
             </template>
         </PageHeader>
@@ -74,10 +79,32 @@
                     <template v-else>{{ text }}</template>
                 </template>
 
+                <template v-if="column.key === 'expiry'">
+                    <a-tag color="orange">
+                        {{ 30 - dayjs().diff(dayjs(record.deleted_at), 'day') }} {{ t('days_left') }}
+                    </a-tag>
+                </template>
+
                 <template v-if="column.key === 'actions'">
                     <a-space v-if="hasPermission(['edit_structure', 'delete_structure'])">
-                        <BtnEdit @click="editFaculty(record)" v-if="hasPermission('edit_structure')" />
-                        <BtnDelete @click="destroy(record.id)" v-if="hasPermission('delete_structure')" />
+                        <template v-if="record.deleted_at">
+                            <a-tooltip :title="t('restore')" v-if="hasPermission('delete_structure')">
+                                <a-button type="primary" size="small" @click="restore(record.id)" :loading="restoreLoadingId === record.id">
+                                    <template #icon><UndoOutlined /></template>
+                                </a-button>
+                            </a-tooltip>
+                            <a-popconfirm
+                                v-if="hasPermission('delete_structure')"
+                                :title="t('delete_permanent_msg')"
+                                @confirm="destroy(record.id)"
+                            >
+                                <BtnDelete />
+                            </a-popconfirm>
+                        </template>
+                        <template v-else>
+                            <BtnEdit @click="editFaculty(record)" v-if="hasPermission('edit_structure')" />
+                            <BtnDelete @click="destroy(record.id)" v-if="hasPermission('delete_structure')" />
+                        </template>
                     </a-space>
                 </template>
             </template>
@@ -92,6 +119,26 @@
                     </a-form-item>
                 </a-form>
             </a-modal>
+
+        <!-- ── MODAL: Display Settings ── -->
+        <a-modal
+            :title="t('settings')"
+            v-model:visible="isDisplayModal"
+            :footer="null"
+        >
+            <a-space direction="vertical" :size="16" style="width: 100%">
+                <PdfExporter :pdfUrl="exportPdfUrl">
+                    <template #button-label><span>{{ $t('pdf') }}</span></template>
+                </PdfExporter>
+
+                <a-switch
+                    v-model:checked="trashedFilter"
+                    :checked-children="t('trash')"
+                    :un-checked-children="t('no_trash')"
+                    @change="handleTrashToggle"
+                />
+            </a-space>
+        </a-modal>
         <!-- ── DRAWER: Activity Log ── -->
         <a-drawer
             :title="t('faculties_activity_log_title')"
@@ -103,6 +150,7 @@
 
 <script setup>
     import Programs from '@/Pages/Educational/components/programs.vue'
+    import PdfExporter from '@/Pages/components/PdfExporter.vue'
     import { reactive, ref } from 'vue'
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import PageHeader from '@/Pages/components/PageHeader.vue'
@@ -118,6 +166,8 @@ import { message, Modal } from 'ant-design-vue'
     const { hasPermission } = usePermission()
     import {
         SearchOutlined,
+        ControlOutlined,
+        UndoOutlined,
     } from '@ant-design/icons-vue'
     import { computed } from 'vue'
 
@@ -130,6 +180,14 @@ import { message, Modal } from 'ant-design-vue'
 
     const { t } = useI18n()
     const searchInput = ref(null)
+
+    const exportPdfUrl = computed(() => {
+        const params = new URLSearchParams();
+        if (props.filters?.search) params.append('search', props.filters.search);
+        if (props.filters?.sort_field) params.append('sort_field', props.filters.sort_field);
+        if (props.filters?.sort_order) params.append('sort_order', props.filters.sort_order);
+        return `/educational/faculties-export-pdf?${params.toString()}`;
+    });
 
     const columns = computed(() => [
         {
@@ -144,6 +202,10 @@ import { message, Modal } from 'ant-design-vue'
             sortOrder: props.filters?.sort_field === 'name' ? props.filters.sort_order : null,
             customFilterDropdown: true,
         },
+        ...(trashedFilter.value ? [{
+            title: t('expires_in'),
+            key: 'expiry',
+        }] : []),
         ...(hasPermission(['edit_structure', 'delete_structure']) ? [{
             title: t('actions'),
             key: 'actions',
@@ -153,9 +215,22 @@ import { message, Modal } from 'ant-design-vue'
 
 
     const isModalVisible = ref(false)
+    const isDisplayModal  = ref(false)
     const activityDrawer  = ref(false)
+    const restoreLoadingId= ref(null)
+    const trashedFilter   = ref(props.filters?.trashed === 'true')
     const loading = ref(false)
     const errors = reactive({})
+
+    const handleTrashToggle = (checked) => {
+        router.get(route('faculties.index'), {
+            ...props.filters,
+            trashed: checked
+        }, {
+            preserveState: true,
+            preserveScroll: true
+        })
+    }
 
     const form = reactive({
         id: null,
@@ -272,5 +347,16 @@ import { message, Modal } from 'ant-design-vue'
             }
         })
     }
+
+    const restore = (id) => {
+        restoreLoadingId.value = id
+        router.post(`/faculties/${id}/restore`, {}, {
+            onSuccess: () => message.success(t('msg_restore_success')),
+            onError:   () => message.error(t('msg_restore_failed')),
+            onFinish:  () => restoreLoadingId.value = null
+        })
+    }
+    
+    import dayjs from 'dayjs'
 </script>
 

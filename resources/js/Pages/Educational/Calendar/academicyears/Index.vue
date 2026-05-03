@@ -1,47 +1,24 @@
 
 <template>
     <AuthenticatedLayout>
-        <AcademicYears />
-        <Head :title="t('academic_years')" />
+
+        <Programs/>
 
         <!-- ── TOOLBAR ── -->
         <PageHeader
             :title="t('academic_years')"
+            :subTitle="trashedFilter ? t('trash') : ''"
         >
             <template #extra>
                 <BtnCreate @click="openModal()" v-if="hasPermission('create_academic_years')" />
 
-                <a-upload
-                    v-if="hasPermission('create_academic_years')"
-                    name="file"
-                    :show-upload-list="false"
-                    :customRequest="handleImport"
-                    accept=".csv"
-                >
-                    <a-button type="dashed">
-                        <template #icon><UploadOutlined /></template>
-                        {{ t('import_csv') }}
-                    </a-button>
-                </a-upload>
+                <a-button @click="isDisplayModal = true">
+                    <template #icon><ControlOutlined /></template>
+                </a-button>
 
-                <a-switch
-                    v-model:checked="trashedFilter"
-                    :checked-children="t('trash')"
-                    :un-checked-children="t('no_trash')"
-                    @change="handleTrashToggle"
-                />
+  
 
-                <PdfExporter :pdfUrl="exportPdfUrl">
-                    <template #button-label><span>PDF</span></template>
-                </PdfExporter>
 
-                <PdfExporter :pdfUrl="exportXlsUrl" :show-drawer="false">
-                    <template #button-label><span>Excel</span></template>
-                </PdfExporter>
-
-                <PdfExporter :pdfUrl="exportCsvUrl" :show-drawer="false">
-                    <template #button-label><span>CSV</span></template>
-                </PdfExporter>
 
                 <BtnActivity @click="activityDrawer = true" />
             </template>
@@ -98,24 +75,16 @@
                     {{ (academicYears.current_page - 1) * academicYears.per_page + index + 1 }}
                 </template>
 
-                <template v-if="column.key === 'name' || column.key === 'generations'">
-                    <span v-if="filters.search">
-                        <template
-                            v-for="(fragment, i) in text
-                                .toString()
-                                .split(new RegExp(`(?<=${filters.search})|(?=${filters.search})`, 'i'))"
-                        >
-                            <mark
-                                v-if="fragment.toLowerCase() === filters.search.toLowerCase()"
-                                :key="i"
-                                style="background-color: #ffc069; padding: 0px"
-                            >
-                                {{ fragment }}
-                            </mark>
-                            <template v-else>{{ fragment }}</template>
-                        </template>
-                    </span>
-                    <template v-else>{{ text }}</template>
+                <template v-if="column.key === 'name_start'">
+                    <span class="font-bold text-blue-600">{{ record.name.split('-')[0] }}</span>
+                </template>
+
+                <template v-if="column.key === 'name_end'">
+                    <span class="font-bold text-indigo-600">{{ record.name.split('-')[1] || '-' }}</span>
+                </template>
+
+                <template v-if="column.key === 'generations'">
+                    <a-tag color="cyan">{{ text }}</a-tag>
                 </template>
 
                 <template v-if="column.key === 'start_date'">
@@ -199,8 +168,13 @@
             <a-form layout="vertical">
                 <a-row :gutter="16">
                     <a-col :span="12">
-                        <a-form-item :label="t('name')" required v-bind="validate('name')">
-                            <a-input v-model:value="form.name" :placeholder="t('ph_name')" />
+                        <a-form-item :label="t('name') + ' (' + t('start') + ')'" required v-bind="validate('name')">
+                            <a-input-number v-model:value="form.startYear" :placeholder="'2024'" style="width: 100%" @change="updateNameFromYears" />
+                        </a-form-item>
+                    </a-col>
+                    <a-col :span="12">
+                        <a-form-item :label="t('name') + ' (' + t('end') + ')'" required v-bind="validate('name')">
+                            <a-input-number v-model:value="form.endYear" :placeholder="'2025'" style="width: 100%" @change="updateNameFromYears" />
                         </a-form-item>
                     </a-col>
                     <a-col :span="12">
@@ -224,6 +198,47 @@
                     </a-col>
                 </a-row>
             </a-form>
+        </a-modal>
+
+        <!-- ── MODAL: Display Settings ── -->
+        <a-modal
+            :title="t('settings')"
+            v-model:open="isDisplayModal"
+            :footer="null"
+        >
+            <a-space direction="vertical" :size="16" style="width: 100%">
+
+                
+                <PdfExporter :pdfUrl="exportXlsUrl" :show-drawer="false">
+                    <template #button-label><span>Excel</span></template>
+                </PdfExporter>
+
+                <PdfExporter :pdfUrl="exportCsvUrl" :show-drawer="false">
+                    <template #button-label><span>CSV</span></template>
+                </PdfExporter>
+                              <PdfExporter :pdfUrl="exportPdfUrl">
+                    <template #button-label><span>PDF</span></template>
+                </PdfExporter>
+                <a-upload
+                    v-if="hasPermission('create_academic_years')"
+                    name="file"
+                    :show-upload-list="false"
+                    :customRequest="handleImport"
+                    accept=".csv"
+                >
+                    <a-button type="dashed">
+                        <template #icon><UploadOutlined /></template>
+                        {{ t('import_csv') }}
+                    </a-button>
+                </a-upload>
+
+                <a-switch
+                    v-model:checked="trashedFilter"
+                    :checked-children="t('trash')"
+                    :un-checked-children="t('no_trash')"
+                    @change="handleTrashToggle"
+                />
+            </a-space>
         </a-modal>
 
         <!-- ── DRAWER: Activity Log ── -->
@@ -253,10 +268,12 @@
         SearchOutlined,
         UploadOutlined,
         UndoOutlined,
-    
+        ControlOutlined,
         FilterOutlined,
     } from '@ant-design/icons-vue'
     import dayjs from 'dayjs'
+
+    import Programs from '@/Pages/Educational/components/programs.vue'
 
     import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue'
     import PdfExporter from '@/Pages/components/PdfExporter.vue'
@@ -274,12 +291,14 @@
             width: '60px',
         },
         {
-            title: t('name'),
-            dataIndex: 'name',
-            key: 'name',
-            sorter: true,
-            sortOrder: props.filters?.sort_field === 'name' ? props.filters.sort_order : null,
-            customFilterDropdown: true,
+            title: t('name') + ' (' + t('start') + ')',
+            key: 'name_start',
+            sorter: (a, b) => a.name.split('-')[0].localeCompare(b.name.split('-')[0]),
+        },
+        {
+            title: t('name') + ' (' + t('end') + ')',
+            key: 'name_end',
+            sorter: (a, b) => a.name.split('-')[1]?.localeCompare(b.name.split('-')[1]),
         },
         {
             title: t('generation'),
@@ -335,6 +354,7 @@
     const statusLoadingId = ref(null)
     const restoreLoadingId= ref(null)
     const activityDrawer  = ref(false)
+    const isDisplayModal  = ref(false)
 
     const trashedFilter = ref(props.filters?.trashed === 'true')
     const searchForm    = ref({ search: props.filters?.search || '' })
@@ -346,10 +366,20 @@
 
     const form = useForm({
         name: '',
+        startYear: null,
+        endYear: null,
         generations: '',
         start_date: null,
         end_date: null,
     })
+
+    const updateNameFromYears = () => {
+        if (form.startYear && form.endYear) {
+            form.name = `${form.startYear}-${form.endYear}`
+        } else if (form.startYear) {
+            form.name = `${form.startYear}`
+        }
+    }
 
     // ── Export URLs ────────────────────────────────────────────
     const getCleanQueryString = () => {
@@ -461,6 +491,11 @@
         currentId.value = record.id
         form.clearErrors()
         form.name        = record.name
+        
+        const years = record.name.split('-')
+        form.startYear = years[0] ? parseInt(years[0]) : null
+        form.endYear = years[1] ? parseInt(years[1]) : null
+
         form.generations = record.generations
         form.start_date  = record.start_date
         form.end_date    = record.end_date

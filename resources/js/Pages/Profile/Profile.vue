@@ -2,10 +2,22 @@
 import ProfileLayout from './ProfileLayout.vue';
 import Profile_Tap_Info from './Profile_Tap_Info.vue';
 import { Head, Link } from '@inertiajs/vue3';
-import { MailOutlined, CameraOutlined, CheckCircleOutlined, LockOutlined, SendOutlined, EditOutlined, WalletOutlined } from '@ant-design/icons-vue';
-import { computed } from 'vue';
-import { useI18n } from 'vue-i18n';
-import { theme } from 'ant-design-vue';
+    import { 
+        MailOutlined, 
+        CameraOutlined, 
+        CheckCircleOutlined, 
+        LockOutlined, 
+        SendOutlined, 
+        EditOutlined, 
+        WalletOutlined,
+        HistoryOutlined,
+        WarningOutlined,
+        BellOutlined
+    } from '@ant-design/icons-vue';
+    import { ref, computed } from 'vue';
+    import { useI18n } from 'vue-i18n';
+    import { theme, message } from 'ant-design-vue';
+    import { router } from '@inertiajs/vue3';
 
 const { useToken } = theme;
 const { token } = useToken();
@@ -20,10 +32,41 @@ const props = defineProps({
 
 const user = computed(() => props.record);
 const userInfo = computed(() => props.record?.user_information);
+
+const avatarInput = ref(null);
+const coverInput = ref(null);
+
+const handleAvatarClick = () => avatarInput.value.click();
+const handleCoverClick = () => coverInput.value.click();
+
+const onAvatarChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+        router.post(route('profile.avatar.update'), {
+            avatar: file
+        }, {
+            forceFormData: true,
+            onSuccess: () => message.success(t('profile_update_success'))
+        });
+    }
+};
+
+const onCoverChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+        router.post(route('profile.cover.update'), {
+            cover: file
+        }, {
+            forceFormData: true,
+            onSuccess: () => message.success(t('profile_update_success'))
+        });
+    }
+};
 </script>
 
 <template>
     <ProfileLayout :showBack="false">
+
         <a-space direction="vertical" :size="24" class="w-full">
             <!-- 🖼️ Cover & Avatar Section -->
             <a-card :bordered="false" :body-style="{ padding: 0 }" class="profile-header-card" data-aos="fade-down">
@@ -31,36 +74,45 @@ const userInfo = computed(() => props.record?.user_information);
                     <img :src="userInfo?.cover ? `/storage/${userInfo.cover}` : 'https://images.unsplash.com/photo-1557683316-973673baf926?q=80&w=2029&auto=format&fit=crop'" alt="Cover" />
                     <div class="cover-overlay"></div>
                     <div class="cover-actions">
-                        <a-button ghost size="small" class="update-cover-btn" shape="round">
-                            <CameraOutlined /> <span>{{ t('change_cover') || 'ប្តូររូបភាពក្បាល' }}</span>
+                        <a-button ghost size="small" class="update-cover-btn" shape="round" @click="handleCoverClick">
+                            <CameraOutlined /> <span>{{ t('change_cover') }}</span>
                         </a-button>
                     </div>
+                    <input type="file" ref="coverInput" hidden @change="onCoverChange" accept="image/*" />
                 </div>
                 
                 <div class="profile-info-bar">
                     <a-row :gutter="[24, 24]" align="bottom">
                         <a-col :xs="24" :md="5" class="flex justify-center md:block">
-                            <div class="avatar-wrapper shadow-premium">
+                            <div class="avatar-wrapper shadow-premium" @click="handleAvatarClick">
                                 <img :src="userInfo?.avatar ? `/storage/${userInfo.avatar}` : 'https://ui-avatars.com/api/?name=' + record.name + '&background=random&size=200'" class="avatar-img" />
                                 <div class="avatar-overlay">
                                     <CameraOutlined />
                                 </div>
                             </div>
+                            <input type="file" ref="avatarInput" hidden @change="onAvatarChange" accept="image/*" />
                         </a-col>
                         <a-col :xs="24" :md="19">
                             <div class="user-meta">
                                 <a-row type="flex" justify="space-between" align="bottom" :gutter="[16, 16]">
                                     <a-col :xs="24" :lg="10">
                                         <a-space direction="vertical" :size="4">
-                                            <a-space :size="8">
+                                        
+                                            <a-typography-text type="secondary" class="user-email">
+                                                <MailOutlined /> {{ record.email }}
+                                                <a-tooltip :title="record.email_verified_at ? 'ផ្ទៀងផ្ទាត់រួច' : 'មិនទាន់ផ្ទៀងផ្ទាត់'">
+                                                    <CheckCircleOutlined v-if="record.email_verified_at" style="color: #52c41a; font-size: 14px;" />
+                                                    <a-typography-link v-else :href="route('verification.notice')" style="font-size: 12px; margin-left: 4px;">
+                                                        (ផ្ទៀងផ្ទាត់ឥឡូវនេះ)
+                                                    </a-typography-link>
+                                                </a-tooltip>
+                                            </a-typography-text>
+
+                                                <a-space :size="8">
                                                 <a-typography-title :level="2" class="user-name" style="margin: 0;">
                                                     {{ userInfo?.full_name_kh || record.name }}
                                                 </a-typography-title>
-                                                <CheckCircleOutlined class="verified-icon" />
                                             </a-space>
-                                            <a-typography-text type="secondary" class="user-email">
-                                                <MailOutlined /> {{ record.email }}
-                                            </a-typography-text>
                                         </a-space>
                                     </a-col>
                                     
@@ -70,25 +122,43 @@ const userInfo = computed(() => props.record?.user_information);
                                                 <Link :href="route('profile.edit')">
                                                     <a-button type="primary" shape="round">
                                                         <template #icon><EditOutlined /></template>
-                                                        {{ t('edit_profile') || 'កែប្រែ' }}
+                                                        {{ t('edit_profile') }}
                                                     </a-button>
                                                 </Link>
                                                 <Link :href="route('profile.security')">
                                                     <a-button shape="round">
                                                         <template #icon><LockOutlined /></template>
-                                                        {{ t('security') || 'សុវត្ថិភាព' }}
+                                                        {{ t('security') }}
+                                                    </a-button>
+                                                </Link>
+                                                <Link :href="route('profile.sessions')">
+                                                    <a-button shape="round">
+                                                        <template #icon><HistoryOutlined /></template>
+                                                        {{ t('active_sessions') }}
+                                                    </a-button>
+                                                </Link>
+                                                <Link :href="route('profile.danger')">
+                                                    <a-button shape="round" danger>
+                                                        <template #icon><WarningOutlined /></template>
+                                                        {{ t('danger_zone') }}
                                                     </a-button>
                                                 </Link>
                                                 <Link href="/wallet">
                                                     <a-button shape="round">
                                                         <template #icon><WalletOutlined /></template>
-                                                        {{ t('wallet') || 'កាបូបលុយ' }}
+                                                        {{ t('wallet') }}
+                                                    </a-button>
+                                                </Link>
+                                                <Link :href="route('profile.notifications')">
+                                                    <a-button shape="round">
+                                                        <template #icon><BellOutlined /></template>
+                                                        {{ t('notification_settings') }}
                                                     </a-button>
                                                 </Link>
                                                 <Link :href="route('profile.telegram')">
                                                     <a-button shape="round">
                                                         <template #icon><SendOutlined /></template>
-                                                        Telegram
+                                                        {{ t('telegram') }}
                                                     </a-button>
                                                 </Link>
                                             </a-space>

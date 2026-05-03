@@ -21,8 +21,8 @@
 
                     
               <a-page-header
-                title="banner-manager"
-                sub-title="Manage your banner-manager"
+                :title="t('banner_manager')"
+                :sub-title="t('manage_banners')"
                 style="padding: 0 0 24px 0;"
             >
                 <template #extra>
@@ -173,6 +173,9 @@
 <script setup>
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
     import { ref, onMounted, reactive } from "vue";
+    import { useI18n } from 'vue-i18n'
+
+    const { t } = useI18n()
 
     import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
     import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';

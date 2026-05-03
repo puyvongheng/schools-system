@@ -4,13 +4,14 @@ namespace App\Models\Educational\Structure;
 
 use Illuminate\Database\Eloquent\Model;
 
-use App\Models\Educational\TuitionFee;
+use App\Models\Educational\TuitionFee\TuitionFee;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Activitylog\LogOptions;
+use Illuminate\Support\Facades\Cache;
 
 class Major extends Model
 {
@@ -31,11 +32,11 @@ class Major extends Model
             ->dontSubmitEmptyLogs()
             ->useLogName('major')
             ->setDescriptionForEvent(fn(string $eventName) => match ($eventName) {
-                'created'  => "Major \"{$this->name}\" was created.",
-                'updated'  => "Major \"{$this->name}\" was updated.",
-                'deleted'  => "Major \"{$this->name}\" was deleted.",
-                'restored' => "Major \"{$this->name}\" was restored.",
-                default    => "Major \"{$this->name}\" triggered {$eventName}.",
+                'created'  => "major_created|{\"name\":\"{$this->name}\"}",
+                'updated'  => "major_updated|{\"name\":\"{$this->name}\"}",
+                'deleted'  => "major_deleted|{\"name\":\"{$this->name}\"}",
+                'restored' => "major_restored|{\"name\":\"{$this->name}\"}",
+                default    => "major_triggered|{\"event\":\"{$eventName}\",\"name\":\"{$this->name}\"}",
             });
     }
 
@@ -83,5 +84,47 @@ public function getFacultyAttribute()
     public function tuitionFees()
     {
         return $this->hasManyThrough(TuitionFee::class, MajorDegreeLevel::class, 'major_id', 'major_degree_level_id');
+    }
+
+    protected static function booted()
+    {
+        $clearCache = function () {
+            Cache::forget('majors_with_department');
+        };
+        static::saved($clearCache);
+        static::deleted($clearCache);
+    }
+
+    public static function getCachedList()
+    {
+        return Cache::rememberForever('majors_with_department', function () {
+            return self::with(['department'])->get();
+        });
+    }
+
+    /**
+     * Get Majors where a specific teacher is assigned to any curriculum subjects
+     *
+     * @param int $teacherId
+     * @return \Illuminate\Database\Eloquent\Collection
+     */
+    public static function getMyMajor($teacherId)
+    {
+        return self::whereHas('majorDegreeLevels.curriculums.curriculumSubjects', function ($query) use ($teacherId) {
+            $query->where('teacher_id', $teacherId);
+        })->with(['department'])->get();
+    }
+
+    /**
+     * Get Majors formatted for dropdowns, filtered by user role
+     */
+    public static function getDropdownForUser()
+    {
+        $user = \Illuminate\Support\Facades\Auth::user();
+        if ($user && $user->hasRole(['admin', 'Admin', 'Super-Admin'])) {
+            return self::getCachedList();
+        }
+        $teacherId = $user->teacher->id ?? null;
+        return $teacherId ? self::getMyMajor($teacherId) : collect();
     }
 }

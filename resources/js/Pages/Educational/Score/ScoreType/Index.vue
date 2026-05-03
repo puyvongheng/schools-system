@@ -4,7 +4,11 @@
             :title="t('score_types_settings_title')"
         >
             <template #extra>
+          
                 <BtnCreate @click="openCreate" v-if="hasPermission('create_scoressettings')" />
+                      <PdfExporter :pdfUrl="exportPdfUrl">
+                    <template #button-label><span>{{ t('pdf') }}</span></template>
+                </PdfExporter>
                 <BtnActivity @click="activityDrawer = true" v-if="hasPermission('view_activitylog')" />
             </template>
         </PageHeader>
@@ -14,7 +18,6 @@
                     :dataSource="score_types" 
                     :columns="columns" 
                     bordered 
-                    size="small"
                     rowKey="id"
                     :pagination="{ pageSize: 10 }"
                 >
@@ -61,18 +64,18 @@
             <a-modal v-model:open="modalOpen" :title="isEdit ? t('edit_score_type') : t('create_score_type')" @ok="submit"
                 @cancel="closeModal" centered>
                 <a-form layout="vertical" class="mt-4">
-                    <a-form-item :label="t('score_type_name_desc')" required>
+                    <a-form-item :label="t('score_type_name_desc')" required v-bind="validate('name')">
                         <a-input v-model:value="form.name" :placeholder="t('ph_score_type_example')" />
                     </a-form-item>
                     
                     <a-row :gutter="16">
                         <a-col :span="12">
-                            <a-form-item :label="t('max_score_desc')" required>
+                            <a-form-item :label="t('max_score_desc')" required v-bind="validate('max_score')">
                                 <a-input-number v-model:value="form.max_score" class="w-full" :min="0" />
                             </a-form-item>
                         </a-col>
                         <a-col :span="12">
-                            <a-form-item :label="t('min_score') || 'Min Score'" required>
+                            <a-form-item :label="t('min_score') || 'Min Score'" required v-bind="validate('min_score')">
                                 <a-input-number v-model:value="form.min_score" class="w-full" :min="0" />
                             </a-form-item>
                         </a-col>
@@ -112,6 +115,7 @@ import BtnView from '@/Pages/components/buttons/BtnView.vue';
 import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue';
 import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue';
 import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue';
+import PdfExporter from '@/Pages/components/PdfExporter.vue';
 import { usePermission } from '@/Pages/Permissions/usePermission';
 
 const { hasPermission } = usePermission();
@@ -141,10 +145,13 @@ const columns = computed(() => [
     }] : []),
 ]);
 
-// Computed Totals
 const totalMaxScore = computed(() => {
     return props.score_types.reduce((sum, item) => sum + Number(item.max_score || 0), 0)
 })
+
+const exportPdfUrl = computed(() => {
+    return route('educational.score-types.pdf');
+});
 
 
 // Modal states
@@ -156,8 +163,8 @@ const editingId = ref(null);
 // Form state
 const form = useForm({
     name: "",
-    max_score: 100,
-    min_score: 50,
+    max_score: 10,
+    min_score: 5,
     school_id: null,
 });
 
@@ -165,6 +172,8 @@ function openCreate() {
     isEdit.value = false;
     editingId.value = null;
     form.reset();
+    form.max_score = 10;
+    form.min_score = 5;
     modalOpen.value = true;
 }
 
@@ -179,10 +188,45 @@ function openEdit(record) {
 }
 
 function closeModal() {
+    form.clearErrors();
     modalOpen.value = false;
 }
 
+const validate = (field) => form.errors[field] ? { validateStatus: 'error', help: form.errors[field] } : {};
+
+const validateBeforeSubmit = () => {
+    form.clearErrors();
+    const errors = {};
+    const requiredMsg = t('msg_required');
+
+    if (!form.name) errors.name = requiredMsg;
+    if (form.max_score === null || form.max_score === undefined) errors.max_score = requiredMsg;
+    if (form.min_score === null || form.min_score === undefined) errors.min_score = requiredMsg;
+
+    if (form.max_score !== null && form.min_score !== null) {
+        if (form.max_score < form.min_score) {
+            errors.max_score = t('msg_max_score_greater_than_min') || 'Max score must be greater than min score';
+        }
+        
+        // Check total max score sum
+        const otherTotal = props.score_types
+            .filter(i => i.id !== editingId.value)
+            .reduce((sum, i) => sum + Number(i.max_score || 0), 0);
+        
+        if ((otherTotal + form.max_score) > 100) {
+            errors.max_score = t('total_max_score_exceeded', { total: otherTotal });
+        }
+    }
+
+    if (Object.keys(errors).length > 0) {
+        form.setError(errors);
+        return false;
+    }
+    return true;
+};
+
 function submit() {
+    if (!validateBeforeSubmit()) return;
     if (isEdit.value) {
         form.put(`/educational/score/score-types/${editingId.value}`, {
             onSuccess: () => modalOpen.value = false,

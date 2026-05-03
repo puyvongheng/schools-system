@@ -1,9 +1,9 @@
 <script setup>
-import { defineProps, defineEmits } from 'vue';
 import { Modal, message } from 'ant-design-vue';
 import { router } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import { DeleteOutlined } from '@ant-design/icons-vue';
+import Btn from './Btn.vue';
 
 const props = defineProps({
     id: [String, Number],
@@ -40,52 +40,15 @@ function destroy() {
 </script>
 
 <template>
-    <a-tooltip :title="text || t('delete')" placement="top" color="#ff4d4f">
-        <a-button 
-            type="primary" 
-            danger 
-            :size="size" 
-            @click="destroy"
-            class="btn-delete-premium"
-        >
-            <template #icon>
-                <DeleteOutlined />
-            </template>
-            <span v-if="text" class="btn-text">{{ text }}</span>
-        </a-button>
-    </a-tooltip>
+    <Btn 
+        type="primary" 
+        danger 
+        :size="size" 
+        @click="destroy"
+        :text="text"
+        :icon-name="DeleteOutlined"
+        :tooltip="text || t('delete')"
+        tooltip-color="#ff4d4f"
+        gradient="danger"
+    />
 </template>
-
-<style scoped>
-.btn-delete-premium {
-    background: linear-gradient(135deg, #ff4d4f, #ff7875);
-    border: none;
-    color: white;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-    box-shadow: 0 2px 8px rgba(255, 77, 79, 0.2);
-}
-
-.btn-delete-premium:hover {
-    transform: scale(1.1) translateY(-1px);
-    box-shadow: 0 5px 15px rgba(255, 77, 79, 0.4);
-    background: linear-gradient(135deg, #ff7875, #ff4d4f);
-    color: white !important;
-}
-
-.btn-delete-premium:active {
-    transform: scale(0.95);
-}
-
-.btn-text {
-    margin-left: 4px;
-}
-
-/* Tooltip animation refinement */
-:deep(.ant-tooltip-inner) {
-    border-radius: 8px;
-    font-weight: 600;
-}
-</style>

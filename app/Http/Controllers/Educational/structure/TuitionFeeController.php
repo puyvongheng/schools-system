@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Educational\structure;
 
 use App\Http\Controllers\Controller;
-use App\Models\Educational\TuitionFee;
+use App\Models\Educational\TuitionFee\TuitionFee;
 use App\Models\Educational\Structure\{Major, DegreeLevel};
 use App\Models\Educational\Calendar\AcademicYear;
 use App\Models\Educational\Curriculum\Curriculum;
@@ -13,6 +13,7 @@ use App\Models\Educational\Scholarship\StudentScholarship;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Log;
+use App\Services\PdfService;
 
 class TuitionFeeController extends Controller
 {
@@ -115,6 +116,40 @@ class TuitionFeeController extends Controller
             Log::error("Error loading tuition fee index: " . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
             return back()->with('error', 'មានបញ្ហាក្នុងការទាញយកទិន្នន័យ ❌');
         }
+    }
+
+    public function pdf(Request $request)
+    {
+        $query = TuitionFee::with(['majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel', 'academicYear']);
+
+        if ($request->filled('academic_year_id')) {
+            $query->where('academic_year_id', $request->academic_year_id);
+        }
+        if ($request->filled('major_degree_level_id')) {
+            $query->where('major_degree_level_id', $request->major_degree_level_id);
+        }
+        if ($request->filled('year_level')) {
+            $query->where('year_level', $request->year_level);
+        }
+
+        $tuitionFees = $query->orderBy('academic_year_id', 'desc')
+            ->orderBy('major_degree_level_id')
+            ->orderBy('year_level')
+            ->get();
+
+        $html = view('Educational.pdf.structure.tuition_fees', [
+            'tuitionFees' => $tuitionFees,
+            'exportedBy'  => auth()->user()->email ?? 'System',
+            'date'        => now()->format('d/m/Y'),
+        ])->render();
+
+        $mpdf = PdfService::createMpdf([
+            'format' => 'A4-P',
+        ]);
+
+        $mpdf->SetTitle('របាយការណ៍រចនាសម្ព័ន្ធតម្លៃសិក្សា');
+        $mpdf->WriteHTML($html);
+        return $mpdf->Output('tuition_fees.pdf', 'I');
     }
 
     /**

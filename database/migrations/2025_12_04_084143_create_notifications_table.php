@@ -22,6 +22,7 @@ return new class extends Migration {
             $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete()->comment('អ្នកបង្កើត');
             $table->timestamps();
         });
+
         Schema::create('user_notifications', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained('users')->onDelete('cascade')->comment('អ្នកទទួល');

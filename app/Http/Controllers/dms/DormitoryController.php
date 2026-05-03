@@ -15,16 +15,32 @@ class DormitoryController extends Controller
     {
         $dormitories = Dormitory::with(['rooms.beds.currentAssignment.student.userInformation'])->get();
         $students = Student::with('userInformation')->get();
-        $utilities = Utility::all();
-        $logs = CheckInOutLog::with(['student.userInformation', 'bed.room.dormitory'])->latest()->take(50)->get();
-        $billingRecords = BillingRecord::with('room.dormitory')->latest()->take(50)->get();
 
-        return Inertia::render('Dms/Index', [
+        return Inertia::render('Dms/Overview', [
             'dormitories' => $dormitories,
             'students' => $students,
+        ]);
+    }
+
+    public function billing()
+    {
+        $utilities = Utility::all();
+        $billingRecords = BillingRecord::with('room.dormitory')->latest()->take(100)->get();
+        $dormitories = Dormitory::with('rooms')->get();
+
+        return Inertia::render('Dms/Billing', [
             'utilities' => $utilities,
-            'logs' => $logs,
             'billingRecords' => $billingRecords,
+            'dormitories' => $dormitories,
+        ]);
+    }
+
+    public function logs()
+    {
+        $logs = CheckInOutLog::with(['student.userInformation', 'bed.room.dormitory'])->latest()->take(200)->get();
+
+        return Inertia::render('Dms/Logs', [
+            'logs' => $logs,
         ]);
     }
 

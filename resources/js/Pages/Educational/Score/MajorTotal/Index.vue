@@ -14,6 +14,7 @@ import {
 } from '@ant-design/icons-vue'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import PdfExporter from '@/Pages/components/PdfExporter.vue'
+import AvatarTable from '@/Pages/components/AvatarTable.vue'
 
 const { t } = useI18n()
 const { useToken } = theme
@@ -75,22 +76,18 @@ const highlightSearch = (text) => {
 // ── Columns ───────────────────────────────────────
 const columns = computed(() => {
     const cols = [
-        { title: '#', key: 'rowNo', width: 50, align: 'center', fixed: 'left' },
-        { title: t('avatar'), key: 'avatar', width: 60, align: 'center', fixed: 'left' },
+        { title: '#', key: 'rowNo', fixed: 'left' },
+        { title: t('avatar'), key: 'avatar', },
         {
             title: t('code'),
             dataIndex: 'code',
             key: 'code',
-            width: 100,
-            fixed: 'left',
             sorter: true,
             customFilterDropdown: true
         },
         {
             title: t('student_name'),
             key: 'name',
-            width: 200,
-            fixed: 'left',
             sorter: true,
             customFilterDropdown: true
         },
@@ -98,7 +95,6 @@ const columns = computed(() => {
             title: t('gender') || 'Sex',
             dataIndex: 'gender',
             key: 'gender',
-            width: 80,
             align: 'center',
             sorter: true,
         },
@@ -106,7 +102,6 @@ const columns = computed(() => {
             title: t('dob') || 'DOB',
             dataIndex: 'dob',
             key: 'dob',
-            width: 120,
             align: 'center',
             sorter: true,
         },
@@ -118,18 +113,17 @@ const columns = computed(() => {
             title: sub.name,
             key: `sub_${sub.id}`,
             dataIndex: `sub_${sub.id}`,
-            width: 110,
             align: 'center',
             sorter: true,
         })
     })
 
     cols.push(
-        { title: t('total'), key: 'total', dataIndex: 'total', width: 90, align: 'center', sorter: true, fixed: 'right' },
-        { title: t('average'), key: 'avg', dataIndex: 'avg', width: 80, align: 'center', sorter: true, fixed: 'right' },
-        { title: 'GPA', key: 'gpa', dataIndex: 'gpa', width: 70, align: 'center', sorter: true, fixed: 'right' },
-        { title: t('grade'), key: 'grade', dataIndex: 'grade', width: 70, align: 'center', sorter: true, fixed: 'right' },
-        { title: t('rank'), key: 'rank', dataIndex: 'rank', width: 70, align: 'center', sorter: true, fixed: 'right' },
+        { title: t('total'), key: 'total', dataIndex: 'total', sorter: true, },
+        { title: t('average'), key: 'avg', dataIndex: 'avg', sorter: true, },
+        { title: 'GPA', key: 'gpa', dataIndex: 'gpa', sorter: true, },
+        { title: t('grade'), key: 'grade', dataIndex: 'grade', sorter: true,  },
+        { title: t('rank'), key: 'rank', dataIndex: 'rank', sorter: true, },
     )
 
     return cols
@@ -197,16 +191,16 @@ const downloadZip = () => {
                         <a-button><TeamOutlined /> {{ t('class_summary') || 'Class Summary' }}</a-button>
                     </Link>
                  
-                    <Link :href="route('educational.scores.index', filters)">
-                        <a-button><TableOutlined /> {{ t('grading_table') }}</a-button>
-                    </Link>
+            
                     
                     <Link :href="route('educational.scores.major-total.yearly', filters)">
-                        <a-button type="dashed">{{ t('annual_summary') }}</a-button>
+                        <a-button >{{ t('annual_summary') }}</a-button>
                     </Link>
+
                     <Link :href="route('educational.scores.major-total.all-years', filters)">
-                        <a-button type="link" class="p-0"><SafetyCertificateOutlined /> {{ t('all_years_summary') || 'All Years' }}</a-button>
+                        <a-button ><SafetyCertificateOutlined /> {{ t('all_years_summary') || 'All Years' }}</a-button>
                     </Link>
+
                     <PdfExporter :pdfUrl="exportPdfUrl" :disabled="!isFilterComplete">
                         <template #button-label><span>{{ t('export_pdf') }}</span></template>
                     </PdfExporter>
@@ -288,7 +282,6 @@ const downloadZip = () => {
                 :loading="isLoading"
                 :pagination="false"
                 row-key="student_id"
-                size="small"
                 bordered
                 :scroll="{ x: 'max-content' }"
                 @change="handleTableChange"
@@ -313,9 +306,12 @@ const downloadZip = () => {
                         <span class="text-xs text-gray-400">{{ index + 1 }}</span>
                     </template>
                     <template v-if="column.key === 'avatar'">
-                        <a-avatar :size="32" :src="record.avatar ? `/storage/${record.avatar}` : null" class="border border-gray-100 shadow-sm">
-                            {{ record.khmer_name?.charAt(0) }}
-                        </a-avatar>
+                        <AvatarTable 
+                            :avatar="record.avatar" 
+                            :first-name="record.khmer_name"
+                            fallback-char="S"
+                            :size="32"
+                        />
                     </template>
                     <template v-if="column.key === 'code'">
                         <a-typography-text code class="text-xs">{{ record.code }}</a-typography-text>

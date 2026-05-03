@@ -5,13 +5,33 @@ namespace App\Models\Educational\PublicRegister;
 use App\Models\Educational\Curriculum\Curriculum;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Spatie\Activitylog\Traits\LogsActivity;
+use Spatie\Activitylog\LogOptions;
 
 
 
 
 class Applicant extends Model
 {
-    use HasFactory;
+    use HasFactory, LogsActivity;
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly([
+                'first_name', 
+                'last_name', 
+                'status', 
+                'major_degree_level_id', 
+                'phone'
+            ])
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs()
+            ->useLogName('applicant')
+            ->setDescriptionForEvent(function (string $eventName) {
+                return "applicant_{$eventName}|{\"name\":\"{$this->first_name} {$this->last_name}\", \"app_no\":\"{$this->app_no}\"}";
+            });
+    }
 
     protected $table = 'applicants';
 

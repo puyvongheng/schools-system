@@ -2,7 +2,7 @@
 import { useForm, Head, Link } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import { Alert, theme } from 'ant-design-vue';
-import Theme from '@/Layouts/Theme.vue'; // Assuming you want the theme switcher here too
+import Theme from '@/Layouts/Common/Theme.vue'; // Assuming you want the theme switcher here too
 
 const { useToken } = theme;
 const { token } = useToken();

@@ -8,6 +8,7 @@ use App\Models\Educational\Structure\{Department, Faculty};
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
+use App\Services\PdfService;
 
 
 class DepartmentController extends Controller
@@ -16,32 +17,8 @@ class DepartmentController extends Controller
 
     public function index(Request $request)
     {
-
         $faculties = Faculty::get();
-        $query = Department::with('faculty')->whereHas('faculty');
-
-        if ($request->filled('faculty_id')) {
-            $query->where('faculty_id', $request->faculty_id);
-        }
-
-        if ($request->filled('search')) {
-            $query->where('name', 'like', '%' . $request->search . '%');
-        }
-
-        if ($request->filled('sort_field') && $request->filled('sort_order')) {
-            $allowedSorts = ['name', 'created_at'];
-
-            $field = in_array($request->sort_field, $allowedSorts) ? $request->sort_field : 'created_at';
-
-            $order = $request->sort_order === 'ascend' ? 'asc' : 'desc';
-
-            $query->orderBy($field, $order);
-        } else {
-            $query->orderBy('created_at', 'desc');
-        }
-
-        // 📄 Pagination
-        $departments = $query->paginate(10)->withQueryString();
+        $departments = $this->filterDepartments($request)->paginate(10)->withQueryString();
 
         // Load recent activity logs
         $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'department')
@@ -75,6 +52,52 @@ class DepartmentController extends Controller
             Log::error("Error loading department index: " . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
             return back()->with('error', 'មានបញ្ហាក្នុងការទាញយកទិន្នន័យ ❌');
         }
+    }
+
+    private function filterDepartments(Request $request)
+    {
+        $query = Department::with('faculty')->whereHas('faculty');
+
+        if ($request->filled('faculty_id')) {
+            $query->where('faculty_id', $request->faculty_id);
+        }
+
+        if ($request->filled('search')) {
+            $query->where('name', 'like', '%' . $request->search . '%');
+        }
+
+        if ($request->filled('sort_field') && $request->filled('sort_order')) {
+            $allowedSorts = ['name', 'created_at'];
+
+            $field = in_array($request->sort_field, $allowedSorts) ? $request->sort_field : 'created_at';
+
+            $order = $request->sort_order === 'ascend' ? 'asc' : 'desc';
+
+            $query->orderBy($field, $order);
+        } else {
+            $query->orderBy('created_at', 'desc');
+        }
+
+        return $query;
+    }
+
+    public function pdf(Request $request)
+    {
+        $departments = $this->filterDepartments($request)->get();
+
+        $html = view('Educational.pdf.structure.departments', [
+            'departments' => $departments,
+            'exportedBy' => auth()->user()->email ?? 'System',
+            'date' => now()->format('d/m/Y'),
+        ])->render();
+
+        $mpdf = PdfService::createMpdf([
+            'format' => 'A4-P',
+        ]);
+
+        $mpdf->SetTitle('របាយការណ៍បញ្ជីដេប៉ាតឺម៉ង់');
+        $mpdf->WriteHTML($html);
+        return $mpdf->Output('departments_report.pdf', 'I');
     }
 
 

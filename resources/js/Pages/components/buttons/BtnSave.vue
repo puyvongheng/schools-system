@@ -1,30 +1,25 @@
 <script setup>
-import { defineProps } from 'vue';
-import { Button, Space } from 'ant-design-vue';
-import { router } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
+import Btn from './Btn.vue';
 
 const props = defineProps({
     id: [String, Number],
-    viewRoute: String,          // route name
-    text: { type: String },     // optional, fallback to i18n
+    viewRoute: String,
+    text: { type: String },
     size: { type: String, default: 'middle' },
     type: { type: String, default: 'primary' }
 });
 
 const { t } = useI18n();
-
-function goToRoute() {
-    if (props.viewRoute) {
-        router.get(route(props.viewRoute, props.id));
-    }
-}
 </script>
 
 <template>
-    <Space>
-        <Button :type="type" :size="size" @click="goToRoute">
-            {{ text || t('buttons.save') }}
-        </Button>
-    </Space>
+    <Btn 
+        :type="type" 
+        :size="size" 
+        :route-name="viewRoute" 
+        :route-params="id"
+        :text="text || t('buttons.save')"
+        gradient="primary"
+    />
 </template>

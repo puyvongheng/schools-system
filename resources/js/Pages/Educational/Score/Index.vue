@@ -19,6 +19,9 @@ import {
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import PageHeader from '@/Pages/components/PageHeader.vue'
 import PdfExporter from '@/Pages/components/PdfExporter.vue'
+import AvatarTable from '@/Pages/components/AvatarTable.vue'
+import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue'
+import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue'
 
 const { t } = useI18n()
 const { useToken } = theme
@@ -30,10 +33,12 @@ const props = defineProps({
     filters: Object,
     score_types: Array,
     grade_settings: Array,
+    activities: { type: Array, default: () => [] }
 })
 
 const localStudents = ref([...props.data])
 const isLoading = ref(false)
+const activityVisible = ref(false)
 
 // Use a separate ref for table sorting state to avoid re-triggering server requests unnecessarily 
 // if we want to sort locally, but let's stick to consistent table behavior.
@@ -84,22 +89,19 @@ const highlightSearch = (text) => {
 // ── Columns ───────────────────────────────────────
 const columns = computed(() => {
     const cols = [
-        { title: '#', key: 'rowNo', width: 50, align: 'center', fixed: 'left' },
-        { title: t('avatar'), key: 'avatar', width: 60, align: 'center', fixed: 'left' },
+        { title: '#', key: 'rowNo', align: 'center', fixed: 'left' },
+        { title: t('avatar'), key: 'avatar', align: 'center',
+         },
         {
             title: t('code'),
             dataIndex: 'code',
             key: 'code',
-            width: 100,
-            fixed: 'left',
             sorter: true,
             customFilterDropdown: true
         },
         {
             title: t('student_name'),
             key: 'name',
-            width: 220,
-            fixed: 'left',
             sorter: true,
             customFilterDropdown: true
         },
@@ -107,7 +109,6 @@ const columns = computed(() => {
             title: t('gender') || 'Sex',
             dataIndex: 'gender',
             key: 'gender',
-            width: 80,
             align: 'center',
             sorter: true,
         },
@@ -115,7 +116,6 @@ const columns = computed(() => {
             title: t('dob') || 'DOB',
             dataIndex: 'dob',
             key: 'dob',
-            width: 120,
             align: 'center',
             sorter: true,
         },
@@ -142,18 +142,12 @@ const columns = computed(() => {
         title: t('total_rank'),
         key: 'total',
         dataIndex: 'total',
-        width: 130,
-        align: 'center',
         sorter: true,
-        fixed: 'right'
     })
 
     cols.push({
         title: t('grade') || 'Grade',
         key: 'grade',
-        width: 100,
-        align: 'center',
-        fixed: 'right'
     })
 
     return cols
@@ -249,8 +243,9 @@ const handleSave = async (record, typeId) => {
             score: record[`type_${typeId}`].value,
         })
         message.success({ content: t('msg_save_success'), duration: 0.8 })
-    } catch {
-        message.error(t('msg_error_saving'))
+    } catch (err) {
+        const errorMsg = err.response?.data?.message || t('msg_error_saving')
+        message.error(errorMsg)
     }
 }
 
@@ -305,15 +300,14 @@ const navKey = (e, row, col) => {
                 </a-tag>
             </template>
             <template #extra>
-                <PdfExporter :pdfUrl="exportPdfUrl" :disabled="!isFilterComplete">
-                    <template #button-label><span>{{ t('export_pdf') }}</span></template>
-                </PdfExporter>
+                <PdfExporter :pdfUrl="exportPdfUrl" :disabled="!isFilterComplete"/>
                 <Link
                     v-if="isFilterComplete"
                     :href="route('educational.scores.major-total.index', filters)"
                 >
                     <a-button type="primary"><TableOutlined /> {{ t('total_score') }}</a-button>
                 </Link>
+                <BtnActivity @click="activityVisible = true" />
             </template>
         </PageHeader>
 
@@ -353,13 +347,7 @@ const navKey = (e, row, col) => {
                         </a-form-item>
                     </a-col>
 
-                    <a-col :xs="24" :md="4">
-                        <a-form-item :label="t('subject')">
-                            <a-select v-model:value="filters.subject_id" show-search :placeholder="t('subject')" allow-clear class="w-full" @change="reload">
-                                <a-select-option v-for="s in dropdowns.subjects" :key="s.id" :value="s.id">{{ s.name }}</a-select-option>
-                            </a-select>
-                        </a-form-item>
-                    </a-col>
+           
                     
                     <a-col :xs="12" :md="3">
                         <a-form-item :label="t('shift')">
@@ -376,11 +364,22 @@ const navKey = (e, row, col) => {
                             </a-select>
                         </a-form-item>
                     </a-col>
+
+
+                             <a-col :xs="24" :md="4">
+                        <a-form-item :label="t('subject')">
+                            <a-select v-model:value="filters.subject_id" show-search :placeholder="t('subject')" allow-clear class="w-full" @change="reload">
+                                <a-select-option v-for="s in dropdowns.subjects" :key="s.id" :value="s.id">{{ s.name }}</a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+
+                    
                 </a-row>
             </a-form>
 
         <!-- ── Data Table ── -->
-            <div v-if="!isFilterComplete" class="p-20 text-center">
+            <div v-if="!isFilterComplete" class="d-flex justify-content-center align-items-center" >
                 <a-empty :description="t('msg_please_select_all_filters')" />
             </div>
             <a-table
@@ -390,7 +389,6 @@ const navKey = (e, row, col) => {
                 :loading="isLoading"
                 :pagination="false"
                 row-key="enrollment_id"
-                size="small"
                 bordered
                 :scroll="{ x: 'max-content' }"
                 @change="handleTableChange"
@@ -414,6 +412,7 @@ const navKey = (e, row, col) => {
                             @change="e => setSelectedKeys(e.target.value ? [e.target.value] : [])"
                             @pressEnter="filters.search = selectedKeys[0]; reload(); confirm()"
                         />
+
                         <div class="flex justify-between">
                             <a-button type="primary" size="small" @click="filters.search = selectedKeys[0]; reload(); confirm()">{{ t('ok') }}</a-button>
                             <a-button size="small" @click="filters.search = ''; reload(); clearFilters(); confirm()">{{ t('reset') }}</a-button>
@@ -427,13 +426,12 @@ const navKey = (e, row, col) => {
                     </template>
 
                     <template v-if="column.key === 'avatar'">
-                        <a-avatar
+                        <AvatarTable 
+                            :avatar="record.avatar" 
+                            :first-name="record.khmer_name"
+                            fallback-char="S"
                             :size="32"
-                            :src="record.avatar ? `/storage/${record.avatar}` : null"
-                            class="shadow-sm border border-gray-100"
-                        >
-                            {{ record.khmer_name?.charAt(0) }}
-                        </a-avatar>
+                        />
                     </template>
 
                     <template v-if="column.key === 'code'">
@@ -457,7 +455,6 @@ const navKey = (e, row, col) => {
                              {{ record.dob ? new Date(record.dob).toLocaleDateString('en-GB') : '—' }}
                         </span>
                     </template>
-
                     <template v-if="column.isScore">
                         <div
                             :class="scoreColorClass(record[`type_${column.typeId}`]?.value, column.maxScore, column.minScore)"
@@ -473,10 +470,8 @@ const navKey = (e, row, col) => {
                                 @blur="handleSave(record, column.typeId)"
                                 @keydown="e => navKey(e, index, column.colIdx)"
                             />
-                            <div class="text-[9px] text-gray-400 mt-[-2px]">min: {{ Math.round(column.minScore) }}</div>
                         </div>
                     </template>
-
                     <template v-if="column.key === 'total'">
                         <div class="flex flex-col items-center">
                             <a-tag :color="record.rank <= 3 ? 'gold' : 'blue'" class="m-0 text-xs font-black">
@@ -487,7 +482,6 @@ const navKey = (e, row, col) => {
                             </span>
                         </div>
                     </template>
-
                     <template v-if="column.key === 'grade'">
                         <div class="flex flex-col items-center">
                             <a-tag 
@@ -512,6 +506,16 @@ const navKey = (e, row, col) => {
                     </div>
                 </template>
             </a-table>
+
+        <!-- Activity Log Drawer -->
+        <a-drawer
+            v-model:open="activityVisible"
+            :title="t('activity_log')"
+            placement="right"
+            :width="750"
+        >
+            <ActivityTimeline :activities="activities" />
+        </a-drawer>
     </AuthenticatedLayout>
 </template>
 

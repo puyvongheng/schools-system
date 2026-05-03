@@ -211,7 +211,8 @@ class NotificationController extends Controller
      */
     public function pageIndex(Request $request)
     {
-        $userId = Auth::id();
+        $user = Auth::user();
+        $userId = $user->id;
 
         $query = UserNotification::with('notification')
             ->where('user_id', $userId);
@@ -268,6 +269,44 @@ class NotificationController extends Controller
         return inertia('Notification/Index', [
             'items'   => $items,
             'filters' => $request->only(['search', 'category', 'tag', 'priority', 'status', 'expires_before']),
+            'settings' => [
+                'notify_telegram' => $user->notify_telegram,
+                'notify_email' => $user->notify_email,
+                'notify_system' => $user->notify_system,
+                'notify_login_email' => $user->notify_login_email,
+                'notify_login_telegram' => $user->notify_login_telegram,
+                'notify_login_system' => $user->notify_login_system,
+            ]
+        ]);
+    }
+
+    /**
+     * POST /api/notifications/settings
+     */
+    public function updateSettings(Request $request)
+    {
+        $request->validate([
+            'notify_telegram' => 'required|boolean',
+            'notify_email' => 'required|boolean',
+            'notify_system' => 'required|boolean',
+            'notify_login_email' => 'required|boolean',
+            'notify_login_telegram' => 'required|boolean',
+            'notify_login_system' => 'required|boolean',
+        ]);
+
+        $user = Auth::user();
+        $user->update([
+            'notify_telegram' => $request->notify_telegram,
+            'notify_email' => $request->notify_email,
+            'notify_system' => $request->notify_system,
+            'notify_login_email' => $request->notify_login_email,
+            'notify_login_telegram' => $request->notify_login_telegram,
+            'notify_login_system' => $request->notify_login_system,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Notification settings updated successfully'
         ]);
     }
 }

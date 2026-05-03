@@ -5,7 +5,7 @@
             <template #title>
                 <a-space>
                     <UserOutlined class="icon-accent" />
-                    <a-typography-text strong style="font-size: 18px;">{{ t('personal_information') || 'ព័ត៌មានផ្ទាល់ខ្លួន' }}</a-typography-text>
+                    <a-typography-text strong style="font-size: 18px;">{{ t('personal_information') }}</a-typography-text>
                 </a-space>
             </template>
 
@@ -14,7 +14,17 @@
                     <a-typography-text strong type="primary" code>{{ teacher?.code || student?.code || 'N/A' }}</a-typography-text>
                 </a-descriptions-item>
                 <a-descriptions-item :label="t('your_email') || 'អ៊ីម៉ែលរបស់អ្នក'">
-                    {{ user?.email || 'N/A' }}
+                    <a-space direction="vertical" :size="0">
+                        {{ user?.email || 'N/A' }}
+                        <a-tag v-if="user?.email_verified_at" color="success" size="small" style="margin-top: 4px;">
+                            <template #icon><CheckCircleOutlined /></template>
+                             ផ្ទៀងផ្ទាត់រួច៖ {{ formatDate(user.email_verified_at) }}
+                        </a-tag>
+                        <a-tag v-else color="warning" size="small" style="margin-top: 4px;">
+                            <template #icon><ExclamationCircleOutlined /></template>
+                            មិនទាន់ផ្ទៀងផ្ទាត់
+                        </a-tag>
+                    </a-space>
                 </a-descriptions-item>
                 <a-descriptions-item :label="t('phone_number') || 'លេខទូរស័ព្ទ'">
                     {{ userInfo?.phone || 'N/A' }}
@@ -177,7 +187,8 @@
         SafetyCertificateTwoTone, QuestionCircleOutlined, SolutionOutlined,
         ReadOutlined, WalletOutlined, SettingOutlined, MailOutlined,
         PhoneOutlined, CalendarOutlined, TeamOutlined, ManOutlined,
-        WomanOutlined, IdcardOutlined, EnvironmentOutlined, GlobalOutlined
+        WomanOutlined, IdcardOutlined, EnvironmentOutlined, GlobalOutlined,
+        ExclamationCircleOutlined, CheckCircleOutlined
     } from '@ant-design/icons-vue';
 
     // Components

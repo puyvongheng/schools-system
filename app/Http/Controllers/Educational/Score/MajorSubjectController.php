@@ -3,7 +3,8 @@
 namespace App\Http\Controllers\Educational\Score;
 
 use App\Http\Controllers\Controller;
-use App\Models\Educational\Structure\{Major, Subject};
+use App\Models\Educational\Structure\{Major, Subject, MajorDegreeLevel};
+use App\Models\Educational\Calendar\{Semester, AcademicYear};
 use App\Models\Educational\Timetable\Timetable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -13,7 +14,7 @@ class MajorSubjectController extends Controller
 {
     public function index(Request $request)
     {
-        $majors = Major::with(['department'])->get();
+        $majors = Major::getDropdownForUser();
 
         $selectedMajorId = $request->major_id ?? $majors->first()?->id;
 
@@ -58,7 +59,7 @@ class MajorSubjectController extends Controller
             'selectedMajorId' => (int)$selectedMajorId,
             'curriculum' => $curriculum,
             'unscheduledSubjects' => $unscheduledSubjects,
-            'semesters' => \App\Models\Educational\Calendar\Semester::all()
+            'semesters' => Semester::all()
         ]);
     }
 
@@ -121,7 +122,7 @@ class MajorSubjectController extends Controller
         ]);
 
         // Find MajorDegreeLevel for this major
-        $mdl = \App\Models\Educational\Structure\MajorDegreeLevel::where('major_id', $request->major_id)->first();
+        $mdl = MajorDegreeLevel::where('major_id', $request->major_id)->first();
         if (!$mdl) {
             return back()->with('error', 'Major configuration (Degree Level) not found.');
         }
@@ -129,7 +130,7 @@ class MajorSubjectController extends Controller
         // We create a "template" timetable entry. 
         // Usually curriculum needs a reference Academic Year. 
         // Let's use the current or latest one if not provided.
-        $academicYear = \App\Models\Educational\Calendar\AcademicYear::latest()->first();
+        $academicYear = AcademicYear::latest()->first();
 
         Timetable::updateOrCreate(
             [

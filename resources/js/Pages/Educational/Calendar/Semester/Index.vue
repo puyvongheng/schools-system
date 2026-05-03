@@ -1,34 +1,20 @@
 
 <template>
     <AuthenticatedLayout>
-        <AcademicYears />
+        <Programs/>
 
-        <PageHeader :title="t('semester')">
+        <PageHeader 
+            :title="t('semester')"
+            :subTitle="trashedFilter ? t('trash') : ''"
+        >
             <template #extra>
                 <BtnCreate @click="openModal()" v-if="hasPermission('create_semesters')" />
-                <a-upload
-                    v-if="hasPermission('create_semesters')"
-                    name="file"
-                    :show-upload-list="false"
-                    :customRequest="handleImport"
-                    accept=".csv"
-                >
-                    <a-button type="dashed">
-                        <template #icon><UploadOutlined /></template>
-                        {{ t('import_csv') }}
-                    </a-button>
-                </a-upload>
-                <PdfExporter :pdfUrl="exportPdfUrl">
-                    <template #button-label><span>PDF</span></template>
-                </PdfExporter>
+                
+                <a-button @click="isDisplayModal = true">
+                    <template #icon><ControlOutlined /></template>
+                </a-button>
 
-                <PdfExporter :pdfUrl="exportXlsUrl" :show-drawer="false">
-                    <template #button-label><span>Excel</span></template>
-                </PdfExporter>
-
-                <PdfExporter :pdfUrl="exportCsvUrl" :show-drawer="false">
-                    <template #button-label><span>CSV</span></template>
-                </PdfExporter>
+       
 
                 <BtnActivity @click="activityDrawer = true" />
             </template>
@@ -145,12 +131,34 @@
                         :disabled="statusLoadingId === record.id || !hasPermission('edit_semesters')" @change="(checked) => toggleStatus(record, checked)" />
                 </template>
 
+                <template v-if="column.key === 'expiry'">
+                    <a-tag color="orange">
+                        {{ 30 - dayjs().diff(dayjs(record.deleted_at), 'day') }} {{ t('days_left') }}
+                    </a-tag>
+                </template>
+
                 <template v-if="column.key === 'actions'">
                     <a-space>
-                        <BtnEdit @click="openModal(record)" v-if="hasPermission('edit_semesters')" />
-                        <a-popconfirm v-if="hasPermission('delete_semesters')" :title="t('delete_semester_msg')" @confirm="deleteSemester(record.id)">
-                            <BtnDelete />
-                        </a-popconfirm>
+                        <template v-if="record.deleted_at">
+                            <a-tooltip :title="t('restore')" v-if="hasPermission('delete_semesters')">
+                                <a-button type="primary" size="small" @click="restore(record.id)" :loading="restoreLoadingId === record.id">
+                                    <template #icon><UndoOutlined /></template>
+                                </a-button>
+                            </a-tooltip>
+                            <a-popconfirm
+                                v-if="hasPermission('delete_semesters')"
+                                :title="t('delete_permanent_msg')"
+                                @confirm="deleteSemester(record.id)"
+                            >
+                                <BtnDelete />
+                            </a-popconfirm>
+                        </template>
+                        <template v-else>
+                            <BtnEdit @click="openModal(record)" v-if="hasPermission('edit_semesters')" />
+                            <a-popconfirm v-if="hasPermission('delete_semesters')" :title="t('delete_semester_msg')" @confirm="deleteSemester(record.id)">
+                                <BtnDelete />
+                            </a-popconfirm>
+                        </template>
                     </a-space>
                 </template>
             </template>
@@ -209,6 +217,48 @@
             </a-form>
         </a-modal>
 
+        <!-- ── MODAL: Display Settings ── -->
+        <a-modal
+            :title="t('settings')"
+            v-model:open="isDisplayModal"
+            :footer="null"
+        >
+            <a-space direction="vertical" :size="16" style="width: 100%">
+
+                         <PdfExporter :pdfUrl="exportXlsUrl" :show-drawer="false">
+                    <template #button-label><span>Excel</span></template>
+                </PdfExporter>
+
+                <PdfExporter :pdfUrl="exportCsvUrl" :show-drawer="false">
+                    <template #button-label><span>CSV</span></template>
+                </PdfExporter>
+
+                <PdfExporter :pdfUrl="exportPdfUrl">
+                    <template #button-label><span>PDF</span></template>
+                </PdfExporter>
+                
+                <a-upload
+                    v-if="hasPermission('create_semesters')"
+                    name="file"
+                    :show-upload-list="false"
+                    :customRequest="handleImport"
+                    accept=".csv"
+                >
+                    <a-button type="dashed">
+                        <template #icon><UploadOutlined /></template>
+                        {{ t('import_csv') }}
+                    </a-button>
+                </a-upload>
+
+                <a-switch
+                    v-model:checked="trashedFilter"
+                    :checked-children="t('trash')"
+                    :un-checked-children="t('no_trash')"
+                    @change="handleTrashToggle"
+                />
+            </a-space>
+        </a-modal>
+
         <!-- ── DRAWER: Activity Log ── -->
         <a-drawer
             :title="t('se_activity_log_title')"
@@ -230,7 +280,8 @@
     import {
         SearchOutlined,
         UploadOutlined,
-     
+        UndoOutlined,
+        ControlOutlined,
         FilterOutlined,
     } from '@ant-design/icons-vue'
     import { debounce } from 'lodash'
@@ -242,6 +293,7 @@
     import PdfExporter from '@/Pages/components/PdfExporter.vue'
     import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue'
     import { usePermission } from '@/Pages/Permissions/usePermission';
+    import Programs from '@/Pages/Educational/components/programs.vue'
 
     const { hasPermission } = usePermission();
 
@@ -289,6 +341,10 @@
             sorter: true,
             sortOrder: props.filters?.sort_field === 'end_date' ? props.filters.sort_order : null,
         },
+        ...(trashedFilter.value ? [{
+            title: t('expires_in'),
+            key: 'expiry',
+        }] : []),
         ...(hasPermission('edit_semesters') ? [{
             title: t('status'),
             key: 'status',
@@ -346,10 +402,25 @@
     const currentId = ref(null)
     const isLoading = ref(false)
     const statusLoadingId = ref(null)
+    const restoreLoadingId= ref(null)
     const activityDrawer  = ref(false)
 
     const searchForm = ref({ search: props.filters?.search || '' })
     const selectedAcademicYear = ref(props.filters?.academic_year_id || null)
+    const isDisplayModal  = ref(false)
+    const trashedFilter   = ref(props.filters?.trashed === 'true')
+
+    const handleTrashToggle = (checked) => {
+        isLoading.value = true
+        router.get(route('semesters.index'), {
+            ...props.filters,
+            trashed: checked
+        }, {
+            preserveState: true,
+            preserveScroll: true,
+            onFinish: () => isLoading.value = false
+        })
+    }
 
     const form = useForm({
         name: '',
@@ -480,6 +551,15 @@
     const deleteSemester = id => {
         router.delete(route('semesters.destroy', id), {
             onSuccess: () => message.success(t('msg_deleted')),
+        })
+    }
+
+    const restore = (id) => {
+        restoreLoadingId.value = id
+        router.post(route('semesters.restore', id), {}, {
+            onSuccess: () => message.success(t('msg_restore_success')),
+            onError:   () => message.error(t('msg_restore_failed')),
+            onFinish:  () => restoreLoadingId.value = null
         })
     }
 

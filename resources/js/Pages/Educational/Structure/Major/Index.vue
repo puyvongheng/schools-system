@@ -1,15 +1,10 @@
 <template>
     <AuthenticatedLayout :header-title="t('majors')">
         <Programs />
-        <PageHeader :title="t('majors')">
-            <template #title>
-                 {{ t('majors') }}
-            </template>
-            <template #subTitle>
-                 {{ currentFacultyName ? t('majors_in') + ' ' + currentFacultyName : '' }}
-                 {{ currentDepartmentName ? ` - ${currentDepartmentName}` : '' }}
-                 {{ !currentFacultyName && !currentDepartmentName ? t('all_majors') : '' }}
-            </template>
+        <PageHeader 
+            :title="t('majors')"
+            :subTitle="trashedFilter ? t('trash') : (currentFacultyName ? t('majors_in') + ' ' + currentFacultyName : (currentDepartmentName ? t('majors_in') + ' ' + currentDepartmentName : t('all_majors')))"
+        >
             <template #breadcrumb>
               <a-breadcrumb>
                 <a-breadcrumb-item>
@@ -26,6 +21,11 @@
             </template>
             <template #extra>
                 <BtnCreate @click="openModal" v-if="hasPermission('create_structure')" />
+                
+                <a-button @click="isDisplayModal = true">
+                    <template #icon><ControlOutlined /></template>
+                </a-button>
+
                 <BtnActivity @click="activityDrawer = true" v-if="hasPermission('view_activitylog')" />
             </template>
         </PageHeader>
@@ -183,6 +183,26 @@
                 </a-form-item>
            </a-form>
         </a-modal>
+
+        <!-- ── MODAL: Display Settings ── -->
+        <a-modal
+            :title="t('settings')"
+            v-model:open="isDisplayModal"
+            :footer="null"
+        >
+            <a-space direction="vertical" :size="16" style="width: 100%">
+                <PdfExporter :pdfUrl="exportPdfUrl">
+                    <template #button-label><span>{{ $t('pdf') }}</span></template>
+                </PdfExporter>
+
+                <a-switch
+                    v-model:checked="trashedFilter"
+                    :checked-children="t('trash')"
+                    :un-checked-children="t('no_trash')"
+                    @change="handleTrashToggle"
+                />
+            </a-space>
+        </a-modal>
         <!-- ── DRAWER: Activity Log ── -->
         <a-drawer
             :title="t('majors_activity_log_title')"
@@ -197,6 +217,7 @@
 
 <script setup>
     import Programs from '@/Pages/Educational/components/programs.vue'
+    import PdfExporter from '@/Pages/components/PdfExporter.vue'
     import { ref, computed } from 'vue'
     import { router, useForm, Link } from '@inertiajs/vue3'
     import PageHeader from '@/Pages/components/PageHeader.vue'
@@ -204,6 +225,7 @@
     import { useI18n } from 'vue-i18n'
     import {
             SearchOutlined,
+            ControlOutlined,
         FilterOutlined,
     } from '@ant-design/icons-vue'
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
@@ -226,6 +248,16 @@
 
     const { t } = useI18n()
     const searchInput = ref(null)
+
+    const exportPdfUrl = computed(() => {
+        const params = new URLSearchParams();
+        if (props.filters?.search) params.append('search', props.filters.search);
+        if (props.filters?.faculty_id) params.append('faculty_id', props.filters.faculty_id);
+        if (props.filters?.department_id) params.append('department_id', props.filters.department_id);
+        if (props.filters?.sort_field) params.append('sort_field', props.filters.sort_field);
+        if (props.filters?.sort_order) params.append('sort_order', props.filters.sort_order);
+        return `/educational/majors-export-pdf?${params.toString()}`;
+    });
 
     const columns = computed(() => [
         {
@@ -290,7 +322,19 @@
 
     // Modal state
     const isModalVisible = ref(false)
+    const isDisplayModal  = ref(false)
     const activityDrawer  = ref(false)
+    const trashedFilter   = ref(props.filters?.trashed === 'true')
+
+    const handleTrashToggle = (checked) => {
+        router.get(route('majors.index'), {
+            ...props.filters,
+            trashed: checked
+        }, {
+            preserveState: true,
+            preserveScroll: true
+        })
+    }
 
     const form = useForm({
         id: null,

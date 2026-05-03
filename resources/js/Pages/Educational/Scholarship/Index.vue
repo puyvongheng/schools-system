@@ -24,47 +24,89 @@
                     </a-popover>
                
 
+                                    <PdfExporter :pdfUrl="exportPdfUrl">
+                                        <template #button-label><span>{{ $t('pdf') }}</span></template>
+                                    </PdfExporter>
                                     <BtnCreate @click="openCreate" v-if="hasPermission('create_scholarships')"/>
 
                 </a-space>
             </template>
         </PageHeader>
 
-            <a-table :data-source="scholarships" row-key="id" bordered :scroll="{ x: 'max-content' }">
-                <a-table-column v-if="selectedColumns.includes('name')" title="ឈ្មោះអាហារូបករណ៍" dataIndex="name" key="name" />
-                <a-table-column v-if="selectedColumns.includes('discount')" title="ភាគរយបញ្ចុះតម្លៃ" key="discount">
+            <a-table :data-source="scholarships" row-key="id" bordered :scroll="{ x: 'max-content' }" @change="handleTableChange">
+                <a-table-column v-if="selectedColumns.includes('name')" :title="t('name')" dataIndex="name" key="name" sorter="true" :sortOrder="filters.sort_field === 'name' ? filters.sort_order : null">
+                    <template #headerCell="{ column }">
+                        <span v-if="filters.search" style="color: #1890ff">{{ t('name') }}</span>
+                    </template>
+                    <template #customFilterDropdown="{ setSelectedKeys, selectedKeys, confirm, clearFilters, column }">
+                        <div style="padding: 8px">
+                            <a-input
+                                :placeholder="`Search ${column.title}`"
+                                :value="selectedKeys[0]"
+                                style="width: 188px; margin-bottom: 8px; display: block"
+                                @change="e => setSelectedKeys(e.target.value ? [e.target.value] : [])"
+                                @pressEnter="handleSearch(selectedKeys, confirm, column.dataIndex)"
+                            />
+                            <a-button
+                                type="primary"
+                                size="small"
+                                style="width: 90px; margin-right: 8px"
+                                @click="handleSearch(selectedKeys, confirm, column.dataIndex)"
+                            >
+                                <template #icon><SearchOutlined /></template>
+                                Search
+                            </a-button>
+                            <a-button size="small" style="width: 90px" @click="handleReset(clearFilters, confirm)">
+                                Reset
+                            </a-button>
+                        </div>
+                    </template>
+                    <template #customFilterIcon="{ filtered }">
+                        <search-outlined :style="{ color: filtered ? '#108ee9' : undefined }" />
+                    </template>
+                    <template #default="{ text }">
+                        <span v-if="filters.search">
+                            <template v-for="(fragment, i) in text.toString().split(new RegExp(`(?<=${filters.search})|(?=${filters.search})`, 'i'))">
+                                <mark v-if="fragment.toLowerCase() === filters.search.toLowerCase()" :key="i" style="background-color: #ffc069; padding: 0px">{{ fragment }}</mark>
+                                <template v-else>{{ fragment }}</template>
+                            </template>
+                        </span>
+                        <template v-else>{{ text }}</template>
+                    </template>
+                </a-table-column>
+                <a-table-column v-if="selectedColumns.includes('discount')" :title="t('discount_percent')" key="discount" sorter="true" :sortOrder="filters.sort_field === 'discount_percent' ? filters.sort_order : null">
                     <template #default="{ record }">
                         <span class="font-bold text-blue-600">{{ record.discount_percent }}%</span>
                     </template>
                 </a-table-column>
-                <a-table-column v-if="selectedColumns.includes('semesters')" title="ចំនួនឆមាស" dataIndex="valid_semesters" key="semesters" />
-                <a-table-column v-if="selectedColumns.includes('admin_fee')" title="ថ្លៃរដ្ឋបាល" key="admin_fee">
+                <a-table-column v-if="selectedColumns.includes('semesters')" :title="t('valid_semesters')" dataIndex="valid_semesters" key="semesters" sorter="true" :sortOrder="filters.sort_field === 'valid_semesters' ? filters.sort_order : null" />
+                <a-table-column v-if="selectedColumns.includes('admin_fee')" :title="t('admin_fee')" key="admin_fee">
                     <template #default="{ record }">
                         <span class="text-orange-600 font-medium">${{ record.admin_fee || 0 }}</span>
                     </template>
                 </a-table-column>
-                <a-table-column v-if="selectedColumns.includes('gpa')" title="លក្ខខណ្ឌ GPA" key="gpa">
+                <a-table-column v-if="selectedColumns.includes('gpa')" :title="t('min_gpa_required')" key="gpa">
                     <template #default="{ record }">
-                        {{ record.min_gpa_required || 'មិនមាន' }}
+                        {{ record.min_gpa_required || t('none') }}
                     </template>
                 </a-table-column>
-                <a-table-column v-if="selectedColumns.includes('description')" title="ពណ៌នា" dataIndex="description" key="description">
+                <a-table-column v-if="selectedColumns.includes('description')" :title="t('description')" dataIndex="description" key="description">
                     <template #default="{ record }">
-                        <span style="white-space: pre-wrap; max-width: 300px; display: inline-block;">{{ record.description || 'មិនមាន' }}</span>
+                        <span style="white-space: pre-wrap; max-width: 300px; display: inline-block;">{{ record.description || t('none') }}</span>
                     </template>
                 </a-table-column>
-                <a-table-column v-if="selectedColumns.includes('status')" title="ស្ថានភាព" key="status">
+                <a-table-column v-if="selectedColumns.includes('status')" :title="t('status')" key="status">
                     <template #default="{ record }">
                         <a-tag :color="record.is_active ? 'green' : 'red'">
-                            {{ record.is_active ? 'សកម្ម' : 'មិនសកម្ម' }}
+                            {{ record.is_active ? t('active') : t('inactive') }}
                         </a-tag>
                     </template>
                 </a-table-column>
-                <a-table-column v-if="selectedColumns.includes('actions') && hasPermission(['view_scholarships', 'edit_scholarships', 'delete_scholarships'])" title="សកម្មភាព" key="actions">
+                <a-table-column v-if="selectedColumns.includes('actions') && hasPermission(['view_scholarships', 'edit_scholarships', 'delete_scholarships'])" :title="t('actions')" key="actions">
                     <template #default="{ record }">
                         <a-space>
                                 <BtnEdit v-if="hasPermission('edit_scholarships')" @click="editScholarship(record)"/>
-                            <a-popconfirm v-if="hasPermission('delete_scholarships')" title="លុបអាហារូបករណ៍នេះ?" @confirm="deleteScholarship(record.id)">
+                            <a-popconfirm v-if="hasPermission('delete_scholarships')" :title="t('delete_scholarship_msg')" @confirm="deleteScholarship(record.id)">
                                 <BtnDelete/>
                             </a-popconfirm>
                         </a-space>
@@ -105,17 +147,26 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import { useForm, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import PageHeader from '@/Pages/components/PageHeader.vue';
-import { PlusOutlined, SettingOutlined } from '@ant-design/icons-vue';
+import { PlusOutlined, SettingOutlined, SearchOutlined } from '@ant-design/icons-vue';
 import { message } from 'ant-design-vue';
 import { usePermission } from '@/Pages/Permissions/usePermission';
+import { useI18n } from 'vue-i18n';
+import PdfExporter from '@/Pages/components/PdfExporter.vue';
+import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue';
+import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
+import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
 
 const { hasPermission } = usePermission();
+const { t } = useI18n();
 
-const props = defineProps({ scholarships: Array });
+const props = defineProps({ 
+    scholarships: Array,
+    filters: Object,
+});
 const showModal = ref(false);
 const isEdit = ref(false);
 const editId = ref(null);
@@ -132,6 +183,14 @@ const columnOptions = [
 ];
 
 const selectedColumns = ref(['name', 'discount', 'semesters', 'admin_fee', 'gpa', 'status', 'actions']);
+
+const exportPdfUrl = computed(() => {
+    const params = new URLSearchParams();
+    if (props.filters?.search) params.append('search', props.filters.search);
+    if (props.filters?.sort_field) params.append('sort_field', props.filters.sort_field);
+    if (props.filters?.sort_order) params.append('sort_order', props.filters.sort_order);
+    return `/educational/scholarships/settings/export-pdf?${params.toString()}`;
+});
 
 const form = useForm({
     name: '',
@@ -174,9 +233,46 @@ const submitForm = () => {
     }
 };
 
+const handleSearch = (selectedKeys, confirm, dataIndex) => {
+    confirm();
+    router.get(
+        route('educational.scholarships.settings.index'),
+        {
+            ...props.filters,
+            search: selectedKeys[0],
+        },
+        { preserveState: true, preserveScroll: true }
+    );
+};
+
+const handleReset = (clearFilters, confirm) => {
+    clearFilters();
+    confirm();
+    router.get(
+        route('educational.scholarships.settings.index'),
+        {
+            ...props.filters,
+            search: null,
+        },
+        { preserveState: true, preserveScroll: true }
+    );
+};
+
+const handleTableChange = (pagination, tableFilters, sorter) => {
+    router.get(
+        route('educational.scholarships.settings.index'),
+        {
+            ...props.filters,
+            sort_field: sorter.field,
+            sort_order: sorter.order,
+        },
+        { preserveState: true, preserveScroll: true }
+    );
+};
+
 const deleteScholarship = (id) => {
     router.delete(route('educational.scholarships.settings.destroy', id), {
-        onSuccess: () => message.success('លុបជោគជ័យ ✅')
+        onSuccess: () => message.success(t('msg_deleted'))
     });
 };
 </script>

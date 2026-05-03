@@ -7,20 +7,62 @@ use App\Models\Educational\Scholarship\Scholarship;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Log;
+use App\Services\PdfService;
 
 class ScholarshipController extends Controller
 {
     public function index(Request $request)
     {
         try {
-            $scholarships = Scholarship::orderBy('created_at', 'desc')->get();
+            $scholarships = $this->filterScholarships($request)->get();
             return Inertia::render('Educational/Scholarship/Index', [
-                'scholarships' => $scholarships
+                'scholarships' => $scholarships,
+                'filters' => $request->only(['search', 'sort_field', 'sort_order']),
             ]);
         } catch (\Exception $e) {
             Log::error("Error loading scholarship index: " . $e->getMessage());
             return back()->with('error', 'មានបញ្ហាក្នុងការទាញយកទិន្នន័យ ❌');
         }
+    }
+
+    private function filterScholarships(Request $request)
+    {
+        $query = Scholarship::query();
+
+        if ($request->filled('search')) {
+            $query->where('name', 'like', '%' . $request->search . '%')
+                  ->orWhere('description', 'like', '%' . $request->search . '%');
+        }
+
+        if ($request->filled('sort_field') && $request->filled('sort_order')) {
+            $allowedSorts = ['name', 'discount_percent', 'valid_semesters', 'created_at'];
+            $field = in_array($request->sort_field, $allowedSorts) ? $request->sort_field : 'created_at';
+            $order = $request->sort_order === 'ascend' ? 'asc' : 'desc';
+            $query->orderBy($field, $order);
+        } else {
+            $query->orderBy('created_at', 'desc');
+        }
+
+        return $query;
+    }
+
+    public function pdf(Request $request)
+    {
+        $scholarships = $this->filterScholarships($request)->get();
+
+        $html = view('Educational.pdf.scholarship.index', [
+            'scholarships' => $scholarships,
+            'exportedBy' => auth()->user()->email ?? 'System',
+            'date' => now()->format('d/m/Y'),
+        ])->render();
+
+        $mpdf = PdfService::createMpdf([
+            'format' => 'A4-P',
+        ]);
+
+        $mpdf->SetTitle('របាយការណ៍បញ្ជីអាហារូបករណ៍');
+        $mpdf->WriteHTML($html);
+        return $mpdf->Output('scholarships_report.pdf', 'I');
     }
 
     public function store(Request $request)

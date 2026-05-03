@@ -7,34 +7,19 @@ use Illuminate\Http\Request;
 use App\Models\Educational\Structure\Faculty;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Log;
+use App\Services\PdfService;
 
 
 class FacultyController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Faculty::with('departments');
+        $query = $this->filterFaculties($request);
 
-        if ($request->filled('search')) {
-            $query->where('name', 'like', '%' . $request->search . '%');
+        if ($request->boolean('trashed')) {
+            $query->onlyTrashed();
         }
 
-        // 🔃 Sorting
-        if ($request->filled('sort_field') && $request->filled('sort_order')) {
-            $allowedSorts = ['id', 'name', 'created_at'];
-
-            $field = in_array($request->sort_field, $allowedSorts)
-                ? $request->sort_field
-                : 'id';
-
-            $order = $request->sort_order === 'ascend' ? 'asc' : 'desc';
-
-            $query->orderBy($field, $order);
-        } else {
-            $query->orderBy('id', 'desc');
-        }
-
-        // 📄 Pagination
         $faculties = $query->paginate(10)->withQueryString();
 
         // Load recent activity logs
@@ -63,6 +48,51 @@ class FacultyController extends Controller
             Log::error("Error loading faculty index: " . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
             return back()->with('error', 'មានបញ្ហាក្នុងការទាញយកទិន្នន័យ ❌');
         }
+    }
+
+    private function filterFaculties(Request $request)
+    {
+        $query = Faculty::with('departments');
+
+        if ($request->filled('search')) {
+            $query->where('name', 'like', '%' . $request->search . '%');
+        }
+
+        // 🔃 Sorting
+        if ($request->filled('sort_field') && $request->filled('sort_order')) {
+            $allowedSorts = ['id', 'name', 'created_at'];
+
+            $field = in_array($request->sort_field, $allowedSorts)
+                ? $request->sort_field
+                : 'id';
+
+            $order = $request->sort_order === 'ascend' ? 'asc' : 'desc';
+
+            $query->orderBy($field, $order);
+        } else {
+            $query->orderBy('id', 'desc');
+        }
+
+        return $query;
+    }
+
+    public function pdf(Request $request)
+    {
+        $faculties = $this->filterFaculties($request)->get();
+
+        $html = view('Educational.pdf.structure.faculties', [
+            'faculties' => $faculties,
+            'exportedBy' => auth()->user()->email ?? 'System',
+            'date' => now()->format('d/m/Y'),
+        ])->render();
+
+        $mpdf = PdfService::createMpdf([
+            'format' => 'A4-P',
+        ]);
+
+        $mpdf->SetTitle('របាយការណ៍បញ្ជីមហាវិទ្យាល័យ');
+        $mpdf->WriteHTML($html);
+        return $mpdf->Output('faculties_report.pdf', 'I');
     }
 
 
@@ -129,14 +159,31 @@ class FacultyController extends Controller
     }
 
     // Delete faculty
-    public function destroy(Faculty $faculty)
+    public function destroy($id)
     {
         try {
+            $faculty = Faculty::withTrashed()->findOrFail($id);
+            if ($faculty->trashed()) {
+                $faculty->forceDelete();
+                return redirect()->route('faculties.index')->with('success', 'បានលុបជាអចិន្ត្រៃយ៍ជោគជ័យ ✅');
+            }
             $faculty->delete();
             return redirect()->route('faculties.index')->with('success', 'បានលុបដោយជោគជ័យ ✅');
         } catch (\Exception $e) {
-            Log::error("Failed to delete faculty: " . $e->getMessage(), ['faculty_id' => $faculty->id]);
+            Log::error("Failed to delete faculty: " . $e->getMessage(), ['faculty_id' => $id]);
             return redirect()->route('faculties.index')->with('error', 'បរាជ័យក្នុងការលុប ❌');
+        }
+    }
+
+    public function restore($id)
+    {
+        try {
+            $faculty = Faculty::onlyTrashed()->findOrFail($id);
+            $faculty->restore();
+            return redirect()->route('faculties.index')->with('success', 'បានសង្គ្រោះឡើងវិញជោគជ័យ ✅');
+        } catch (\Exception $e) {
+            Log::error("Failed to restore faculty: " . $e->getMessage(), ['faculty_id' => $id]);
+            return redirect()->route('faculties.index')->with('error', 'បរាជ័យក្នុងការសង្គ្រោះ ❌');
         }
     }
 

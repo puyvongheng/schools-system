@@ -1,5 +1,8 @@
 <script setup>
     import { ref, watch } from 'vue'
+    import { useI18n } from 'vue-i18n'
+
+    const { t } = useI18n()
     import { theme } from 'ant-design-vue'
     import { customTheme, resetCustomTheme } from '@/theme/store/customTheme'
     import { setViewportMode, loadViewportMode } from '@/theme/store/viewport'
@@ -17,8 +20,8 @@
 
     // Layouts
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
-    import Locale from '@/Layouts/Locale.vue'
-    import Theme from '@/Layouts/Theme.vue'
+    import Locale from '@/Layouts/Common/Locale.vue'
+    import Theme from '@/Layouts/Common/Theme.vue'
     import { Head } from '@inertiajs/vue3'
 
     const { useToken } = theme
@@ -48,13 +51,13 @@
 </script>
 
 <template>
-    <Head title="Advanced Theme Customization" />
+    <Head :title="t('advanced_theme_customization')" />
 
-    <AuthenticatedLayout header-title="Advanced Theme Customization">
+    <AuthenticatedLayout :header-title="t('advanced_theme_customization')">
               
         <a-page-header
-            title="Custom UI Intelligence"
-            sub-title="Highly granular control over your system's visual language."
+            :title="t('custom_ui_intelligence')"
+            :sub-title="t('theme_control_desc')"
             style="padding: 0 0 24px 0;"
         >
             <template #extra>

@@ -11,6 +11,7 @@ class ScholarshipCandidate extends Model
 {
     use HasFactory;
 
+
     protected $fillable = [
         'first_name',
         'last_name',
@@ -18,6 +19,7 @@ class ScholarshipCandidate extends Model
         'latin_last_name',
         'gender',
         'dob',
+        'id_number',
         'phone',
         'scholarship_id',
         'major_degree_level_id',

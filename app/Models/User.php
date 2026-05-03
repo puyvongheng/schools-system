@@ -1,7 +1,5 @@
 <?php
 namespace App\Models;
-use App\Models\Ecommerce\{Shop, Employee};
-use App\Models\Ecommerce\Orders\ShippingAddress;
 use App\Models\Educational\Student\Student;
 use App\Models\Educational\Teacher\Teacher;
 use App\Models\UserInformation\{UserInformation, TelegramUser};
@@ -13,7 +11,12 @@ use Spatie\Permission\Traits\HasRoles;
 use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Activitylog\LogOptions;
 use Laravel\Sanctum\HasApiTokens;
-class User extends Authenticatable
+use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Notifications\ResetPasswordNotification;
+use App\Notifications\VerifyEmailNotification;
+
+
+class User extends Authenticatable implements MustVerifyEmail
 {
 
     use HasApiTokens, HasRoles, HasFactory, Notifiable, LogsActivity;
@@ -26,10 +29,10 @@ class User extends Authenticatable
             ->dontSubmitEmptyLogs()
             ->useLogName('user_management')
             ->setDescriptionForEvent(fn(string $eventName) => match ($eventName) {
-                'created' => "User \"{$this->name}\" was created.",
-                'updated' => "User \"{$this->name}\" was updated.",
-                'deleted' => "User \"{$this->name}\" was deleted.",
-                default => "User \"{$this->name}\" triggered {$eventName}.",
+                'created'  => "user_created|{\"name\":\"{$this->name}\"}",
+                'updated'  => "user_updated|{\"name\":\"{$this->name}\"}",
+                'deleted'  => "user_deleted|{\"name\":\"{$this->name}\"}",
+                default    => "user_triggered|{\"event\":\"{$eventName}\",\"name\":\"{$this->name}\"}",
             });
     }
 
@@ -42,6 +45,15 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'two_factor_enabled',
+        'two_factor_code',
+        'two_factor_expires_at',
+        'notify_telegram',
+        'notify_email',
+        'notify_system',
+        'notify_login_email',
+        'notify_login_telegram',
+        'notify_login_system',
     ];
 
     /**
@@ -64,6 +76,13 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'two_factor_enabled' => 'boolean',
+            'notify_telegram' => 'boolean',
+            'notify_email' => 'boolean',
+            'notify_system' => 'boolean',
+            'notify_login_email' => 'boolean',
+            'notify_login_telegram' => 'boolean',
+            'notify_login_system' => 'boolean',
         ];
     }
 
@@ -124,53 +143,37 @@ class User extends Authenticatable
     }
 
 
-    /**
-     * 🏪 Shops ដែល user ជាម្ចាស់ (owner)
-     */
-    public function shop()
-    {
-        return $this->hasOne(Shop::class, 'user_id');
-    }
-    public function shops()
-    {
-        return $this->hasMany(Shop::class, 'user_id');
-    }
+
+
 
 
 
     /**
-     * 👨‍💼 Shops ដែល user ជាបុគ្គលិក (employee)
+     * Send the password reset notification.
+     *
+     * @param  string  $token
+     * @return void
      */
-    public function employeeShops()
+    public function sendPasswordResetNotification($token)
     {
-        return $this->hasMany(Employee::class, 'user_id');
-    }
-
-
-
-
-    public function defaultShippingAddress()
-    {
-        return $this->hasOne(ShippingAddress::class)
-            ->where('is_default', true);
+        $this->notify(new ResetPasswordNotification($token));
     }
 
     /**
-     * MS Messaging Relationships
+     * Send the email verification notification.
+     *
+     * @return void
      */
-    public function conversations()
+    public function sendEmailVerificationNotification()
     {
-        return $this->belongsToMany(\App\Models\ms\MsConversation::class, 'ms_conversation_users', 'user_id', 'conversation_id')
-            ->withPivot('joined_at');
+        $this->notify(new VerifyEmailNotification);
     }
 
-    public function sentMessages()
+    public function digitalStore()
     {
-        return $this->hasMany(\App\Models\ms\MsMessage::class, 'sender_id');
+        return $this->hasOne(\App\Models\DigitalMarketplace\DigitalStore::class);
     }
 
-    public function messageReads()
-    {
-        return $this->hasMany(\App\Models\ms\MsMessageRead::class, 'user_id');
-    }
 }
+
+

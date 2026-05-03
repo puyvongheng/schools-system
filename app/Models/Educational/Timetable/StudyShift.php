@@ -22,10 +22,10 @@ class StudyShift extends Model
             ->dontSubmitEmptyLogs()
             ->useLogName('study_shift')
             ->setDescriptionForEvent(fn(string $eventName) => match ($eventName) {
-                'created'  => "Study Shift \"{$this->name}\" was created.",
-                'updated'  => "Study Shift \"{$this->name}\" was updated.",
-                'deleted'  => "Study Shift \"{$this->name}\" was deleted.",
-                default    => "Study Shift \"{$this->name}\" triggered {$eventName}.",
+                'created'  => "study_shift_created|{\"name\":\"{$this->name}\"}",
+                'updated'  => "study_shift_updated|{\"name\":\"{$this->name}\"}",
+                'deleted'  => "study_shift_deleted|{\"name\":\"{$this->name}\"}",
+                default    => "study_shift_triggered|{\"event\":\"{$eventName}\",\"name\":\"{$this->name}\"}",
             });
     }
 
@@ -33,6 +33,13 @@ class StudyShift extends Model
     {
         static::saved(fn() => Cache::forget('shifts_list'));
         static::deleted(fn() => Cache::forget('shifts_list'));
+    }
+
+    public static function getCachedList()
+    {
+        return Cache::rememberForever('shifts_list', function () {
+            return self::select('id', 'name')->get();
+        });
     }
 
 

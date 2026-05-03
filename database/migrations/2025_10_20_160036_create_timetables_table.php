@@ -13,9 +13,8 @@ return new class extends Migration {
         Schema::create('time_slots', function (Blueprint $table) {
             $table->id()->comment('លេខសម្គាល់ម៉ោងសិក្សា (Primary Key)');
             $table->foreignId('shift_id')->nullable()->constrained('study_shifts')->nullOnDelete()->comment('វេនសិក្សា ឧ. ព្រឹក / ល្ងាច / យប់');
-            $table->foreignId('school_id')->nullable()->constrained('schools')->nullOnDelete()->comment('សាលា ឬសាកលវិទ្យាល័យដែលមានម៉ោងសិក្សានេះ');
             $table->enum('slot_type', ['official', 'short_course', 'mixed'])->default('mixed')->comment('ប្រភេទម៉ោងសិក្សា: official=វគ្គផ្លូវការ, short_course=វគ្គខ្លី, mixed=ប្រើសម្រាប់ទាំងពីរ');
-            $table->string('label')->comment('ឧ. Session 1, Period 1, Slot A');
+            $table->string('label', 100)->comment('ឧ. Session 1, Period 1, Slot A');
             $table->time('session_time_start')->comment('ម៉ោងចាប់ផ្តើម ឧ. 07:30');
             $table->time('session_time_end')->comment('ម៉ោងបញ្ចប់ ឧ. 09:00');
             $table->enum('session_day', ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'])->comment('ថ្ងៃសិក្សា ឧ. ចន្ទ, អង្គារ, ពុធ...');
@@ -48,6 +47,56 @@ return new class extends Migration {
             $table->foreignId('generation_id')->nullable()->constrained('academic_years')->nullOnDelete()->comment('ជំនាន់សិក្សា (ឧ. ជំនាន់ទី១៦)');
             $table->timestamps();
         });
+
+
+
+        Schema::create('student_attendances', function (Blueprint $table) {
+
+            $table->id();
+
+            $table->foreignId('student_id')
+                ->constrained('students')
+                ->cascadeOnDelete();
+
+            $table->foreignId('student_enrollment_id')
+                ->constrained('student_enrollments')
+                ->cascadeOnDelete();
+
+            $table->foreignId('subject_id')
+                ->constrained('subjects')
+                ->cascadeOnDelete();
+
+            $table->foreignId('time_slots_id')
+                ->nullable()
+                ->constrained('time_slots')
+                ->cascadeOnDelete();
+
+            // ដើម្បីឱ្យប្រើបានទាំងពីរ បងអាចអនុញ្ញាតឱ្យ subject_id ទៅជា nullable()។ បើវា null មានន័យថាជាការស្រង់វត្តមានរួមប្រចាំថ្ងៃ (សម្រាប់បឋម)។
+
+            $table->date('attendance_date');
+            $table->integer('session')->default(1)->comment('1, 2, 3...');
+
+            $table->enum('status', [
+                'present',
+                'absent',
+                'late',
+                'excused',
+                'permission',
+                'teacher_absent'
+            ])->default('present');
+
+            $table->text('remarks')->nullable();
+
+            $table->timestamps();
+
+            $table->unique(
+                ['student_id', 'student_enrollment_id', 'subject_id', 'attendance_date', 'session'],
+                'student_attendance_master_unique'
+            );
+        });
+
+
+
 
     }
 

@@ -5,10 +5,32 @@ namespace App\Models\Educational\Student;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\Educational\Structure\Subject;
+use Spatie\Activitylog\Traits\LogsActivity;
+use Spatie\Activitylog\LogOptions;
 
 class StudentAttendance extends Model
 {
-    use HasFactory;
+    use HasFactory, LogsActivity;
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly([
+                'student_enrollment_id', 
+                'subject_id', 
+                'status', 
+                'attendance_date', 
+                'session'
+            ])
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs()
+            ->useLogName('student_attendance')
+            ->setDescriptionForEvent(function (string $eventName) {
+                $studentName = $this->enrollment?->student?->userInformation ? ($this->enrollment->student->userInformation->first_name . ' ' . $this->enrollment->student->userInformation->last_name) : 'Unknown';
+                $subjectName = $this->subject?->name ?? 'Unknown';
+                return "student_attendance_{$eventName}|{\"name\":\"{$studentName}\", \"subject\":\"{$subjectName}\", \"date\":\"{$this->attendance_date?->format('d/m/Y')}\"}";
+            });
+    }
 
     protected $fillable = [
         'student_id',
@@ -35,6 +57,13 @@ class StudentAttendance extends Model
     public function enrollment()
     {
         return $this->belongsTo(StudentEnrollment::class, 'student_enrollment_id');
+    }
+
+    public function teacherAttendance()
+    {
+        return $this->belongsTo(\App\Models\Educational\Teacher\TeacherAttendance::class, 'subject_id', 'subject_id')
+            ->whereColumn('attendance_date', 'attendance_date')
+            ->whereColumn('session', 'session');
     }
 
     // Convenience: reach the student through enrollment

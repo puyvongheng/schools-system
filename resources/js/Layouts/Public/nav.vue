@@ -87,16 +87,16 @@
                 <div v-else class="user-actions">
                     <a-dropdown :trigger="['click']" placement="bottomRight">
                         <div class="user-profile-pill" :style="{ background: token.colorFillSecondary }">
-                            <span class="user-name desktop-nav" :style="{ color: token.colorTextHeading }">{{ $page.props.auth.user.name }}</span>
+                            <span class="user-name desktop-nav" :style="{ color: token.colorTextHeading }">{{ $page.props.auth?.user?.name }}</span>
                             <div class="user-avatar" :style="{ background: token.colorPrimary }">
-                                {{ $page.props.auth.user.name.charAt(0).toUpperCase() }}
+                                {{ $page.props.auth?.user?.name?.charAt(0).toUpperCase() }}
                             </div>
                         </div>
                         <template #overlay>
                             <a-menu class="user-dropdown-menu" :style="{ background: token.colorBgElevated }">
                                 <div class="user-header-info mobile-only">
-                                    <div class="info-name" :style="{ color: token.colorTextHeading }">{{ $page.props.auth.user.name }}</div>
-                                    <div class="info-email" :style="{ color: token.colorTextDescription }">{{ $page.props.auth.user.email }}</div>
+                                    <div class="info-name" :style="{ color: token.colorTextHeading }">{{ $page.props.auth?.user?.name }}</div>
+                                    <div class="info-email" :style="{ color: token.colorTextDescription }">{{ $page.props.auth?.user?.email }}</div>
                                 </div>
                                 <a-menu-item key="dashboard">
                                     <Link href="/" class="user-link">
@@ -125,6 +125,7 @@
             </div>
         </div>
 
+
         <!-- ══════════════════════════════════════
              📱 Mobile Navigation Drawer
         ══════════════════════════════════════ -->
@@ -136,18 +137,19 @@
             :header-style="{ display: 'none' }"
             :body-style="{ padding: 0 }"
         >
+
+
             <div class="drawer-layout">
                 <!-- ── Header ── -->
                 <div class="drawer-header">
-                    <div class="drawer-header-brand">
-                        <div class="drawer-logo-ring">
-                            <img src="/img/logo/logo.png" alt="Logo" width="36" />
-                        </div>
-                        <div class="drawer-brand-text">
-                            <span class="drawer-brand-km" :style="{ color: token.colorTextHeading }">{{ $t('nmu') }}</span>
-                            <span class="drawer-brand-en" :style="{ color: token.colorTextDescription }">National Meanchey University</span>
-                        </div>
+                    <DrawerBrand />
+
+                    
+          <div class="flex justify-end row">
+                        <Theme />
+                        <Locale />
                     </div>
+                    
                     <a-button type="text" @click="showDrawer = false" class="drawer-close-btn">
                         <CloseOutlined :style="{ fontSize: '18px', color: token.colorTextDescription }" />
                     </a-button>
@@ -156,11 +158,11 @@
                 <!-- ── User Banner (authenticated only) ── -->
                 <div v-if="!isGuest" class="drawer-user-banner" :style="{ background: token.colorPrimary + '15', borderBottomColor: token.colorBorderSecondary }">
                     <a-avatar :size="44" :style="{ backgroundColor: token.colorPrimary, flexShrink: 0, fontWeight: 800 }">
-                        {{ $page.props.auth.user.name.charAt(0).toUpperCase() }}
+                        {{ $page.props.auth?.user?.name?.charAt(0).toUpperCase() }}
                     </a-avatar>
                     <div class="drawer-user-info">
-                        <span class="drawer-user-name" :style="{ color: token.colorTextHeading }">{{ $page.props.auth.user.name }}</span>
-                        <span class="drawer-user-email" :style="{ color: token.colorTextDescription }">{{ $page.props.auth.user.email }}</span>
+                        <span class="drawer-user-name" :style="{ color: token.colorTextHeading }">{{ $page.props.auth?.user?.name }}</span>
+                        <span class="drawer-user-email" :style="{ color: token.colorTextDescription }">{{ $page.props.auth?.user?.email }}</span>
                     </div>
                     <a-tag color="processing" class="drawer-user-badge">Active</a-tag>
                 </div>
@@ -222,10 +224,7 @@
 
                 <!-- ── Footer ── -->
                 <div class="drawer-footer">
-                    <div class="flex justify-end row">
-                        <Theme />
-                        <Locale />
-                    </div>
+                  
 
                     <div v-if="isGuest" class="drawer-footer-auth">
                         <a-row :gutter="12" style="width: 100%">
@@ -283,8 +282,9 @@ import {
     InfoCircleOutlined,
     PhoneOutlined
 } from "@ant-design/icons-vue";
-import Theme from "@/Layouts/Theme.vue";
-import Locale from "@/Layouts/Locale.vue";
+import Theme from "@/Layouts/Common/Theme.vue";
+import Locale from "@/Layouts/Common/Locale.vue";
+import DrawerBrand from "@/Components/DrawerBrand.vue";
 import { theme, message } from 'ant-design-vue';
 import { isDarkMode } from '@/theme/store/theme';
 import axios from 'axios';
@@ -602,18 +602,6 @@ const logout = async () => {
     justify-content: space-between;
     flex-shrink: 0;
 }
-.drawer-header-brand { display: flex; align-items: center; gap: 12px; }
-.drawer-logo-ring {
-    width: 48px; height: 48px;
-    border-radius: 14px;
-    background: white;
-    display: flex; align-items: center; justify-content: center;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.08);
-    flex-shrink: 0;
-}
-.drawer-brand-text { display: flex; flex-direction: column; }
-.drawer-brand-km   { font-size: 13px; font-weight: 700; line-height: 1.3; }
-.drawer-brand-en   { font-size: 10px; font-weight: 500; letter-spacing: 0.4px; text-transform: uppercase; }
 .drawer-close-btn  {
     width: 40px !important; height: 40px !important;
     border-radius: 12px !important;

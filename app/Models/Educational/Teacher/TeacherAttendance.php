@@ -6,16 +6,42 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\Educational\Structure\{Subject, Major};
 use App\Models\Educational\Calendar\{AcademicYear, Semester};
+use Spatie\Activitylog\Traits\LogsActivity;
+use Spatie\Activitylog\LogOptions;
 
 class TeacherAttendance extends Model
 {
-    use HasFactory;
+    use HasFactory, LogsActivity;
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly([
+                'teacher_id', 
+                'subject_id', 
+                'status', 
+                'attendance_date', 
+                'start_time', 
+                'end_time',
+                'teaching_type',
+                'session'
+            ])
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs()
+            ->useLogName('teacher_attendance')
+            ->setDescriptionForEvent(function (string $eventName) {
+                $teacherName = $this->teacher?->userInformation ? ($this->teacher->userInformation->first_name . ' ' . $this->teacher->userInformation->last_name) : 'Unknown';
+                $subjectName = $this->subject?->name ?? 'Unknown';
+                return "teacher_attendance_{$eventName}|{\"name\":\"{$teacherName}\", \"subject\":\"{$subjectName}\", \"date\":\"{$this->attendance_date?->format('d/m/Y')}\"}";
+            });
+    }
 
     protected $table = 'teacher_attendances';
 
     protected $fillable = [
         'teacher_id',
         'subject_id',
+        'session',
         'academic_year_id',
         'semester_id',
         'major_degree_level_id',
@@ -37,6 +63,7 @@ class TeacherAttendance extends Model
         'start_time' => 'string', // HH:mm:ss
         'end_time' => 'string',   // HH:mm:ss
         'duration_minutes' => 'integer',
+        'session' => 'integer',
         'year_level' => 'integer',
         'generation_id' => 'integer',
     ];
@@ -75,6 +102,13 @@ class TeacherAttendance extends Model
     public function generation()
     {
         return $this->belongsTo(AcademicYear::class, 'generation_id');
+    }
+
+    public function studentAttendances()
+    {
+        return $this->hasMany(\App\Models\Educational\Student\StudentAttendance::class, 'subject_id', 'subject_id')
+            ->whereColumn('attendance_date', 'attendance_date')
+            ->whereColumn('session', 'session');
     }
 
     // Accessors

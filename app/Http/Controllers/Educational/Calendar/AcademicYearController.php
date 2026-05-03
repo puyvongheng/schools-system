@@ -70,19 +70,8 @@ class AcademicYearController extends Controller
                 'typefile'      => 'pdf'
             ])->render();
 
-            $mpdf = new \Mpdf\Mpdf([
-                'mode'             => 'utf-8',
+            $mpdf = \App\Services\PdfService::createMpdf([
                 'format'           => 'A4-P',
-                'margin_top'       => 15,
-                'margin_bottom'    => 15,
-                'autoScriptToLang' => true,
-                'autoLangToFont'   => true,
-                'fontDir'          => [public_path('fonts')],
-                'fontdata'         => [
-                    'battambang' => ['R' => 'KhmerOSbattambang.ttf', 'useOTL' => 0xFF],
-                    'muol'       => ['R' => 'KHMMOOL.TTF', 'useOTL' => 0xFF],
-                    'tacteng'    => ['R' => 'TACTENG.TTF'],
-                ]
             ]);
             $mpdf->WriteHTML($html);
 
@@ -269,7 +258,7 @@ class AcademicYearController extends Controller
             'name'        => 'required|string|max:255|unique:academic_years,name',
             'start_date'  => 'required|date',
             'end_date'    => 'required|date|after_or_equal:start_date',
-            'generations' => 'required|integer|min:1',
+            'generations' => 'required|integer|min:1|unique:academic_years,generations',
         ]);
 
         try {
@@ -328,12 +317,17 @@ class AcademicYearController extends Controller
                 'end_date'    => 'required|date|after_or_equal:start_date',
             ]);
 
-            $existingAcademicYear = AcademicYear::where('name', $validated['name'])
+            $existingAcademicYear = AcademicYear::where(function($q) use ($validated) {
+                    $q->where('name', $validated['name'])
+                      ->orWhere('generations', $validated['generations']);
+                })
                 ->where('id', '!=', $academicYear->id)
                 ->first();
 
             if ($existingAcademicYear) {
-                return redirect()->back()->withInput()->withErrors(['name' => 'ឆ្នាំសិក្សាដែលមានឈ្មោះនេះមានរួចហើយ ⚠️']);
+                $errorField = $existingAcademicYear->name === $validated['name'] ? 'name' : 'generations';
+                $errorMessage = $errorField === 'name' ? 'ឆ្នាំសិក្សាដែលមានឈ្មោះនេះមានរួចហើយ ⚠️' : 'ជំនាន់នេះមានរួចហើយ មិនអាចបង្កើតស្ទួនបានទេ ⚠️';
+                return redirect()->back()->withInput()->withErrors([$errorField => $errorMessage]);
             }
 
             $academicYear->update($validated);

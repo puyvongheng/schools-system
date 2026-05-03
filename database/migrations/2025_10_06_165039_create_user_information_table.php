@@ -9,14 +9,14 @@ return new class extends Migration {
 
         Schema::create('user_information', function (Blueprint $table) {
             $table->id();
-            $table->string('first_name')->nullable()->comment('ឈ្មោះ ដើមខ្មែរ');
-            $table->string('last_name')->nullable()->comment('នាម ខ្មែរ');
-            $table->string('latin_first_name')->nullable()->comment('ឈ្មោះ ដើមឡាតាំង');
-            $table->string('latin_last_name')->nullable()->comment('នាម ឡាតាំង');
+            $table->string('first_name', 200)->nullable()->comment('ឈ្មោះ ដើមខ្មែរ');
+            $table->string('last_name', 200)->nullable()->comment('នាម ខ្មែរ');
+            $table->string('latin_first_name', 200)->nullable()->comment('ឈ្មោះ ដើមឡាតាំង');
+            $table->string('latin_last_name', 200)->nullable()->comment('នាម ឡាតាំង');
             $table->enum('gender', ['male', 'female', 'other'])->nullable()->comment('ភេទ');
             $table->date('dob')->nullable()->comment('ថ្ងៃ ខែ ឆ្នាំកំណើត');
-            $table->string('profession')->nullable()->comment('មុខរបរ');
-            $table->string('phone')->nullable()->comment('ទូរស័ព្ទ');
+            $table->string('profession', 100)->nullable()->comment('មុខរបរ');
+            $table->string('phone', 12)->nullable()->comment('ទូរស័ព្ទ');
             $table->string('avatar')->nullable()->comment('ប្រវត្តិរូប');
             $table->string('cover')->nullable()->comment('រូបភាពគម្រប');
             $table->foreignId('mom_user_information_id')->nullable()->constrained('user_information')->nullOnDelete();
@@ -30,8 +30,8 @@ return new class extends Migration {
         });
         Schema::create('academic_years', function (Blueprint $table) {
             $table->id();
-            $table->string('name')->comment('ឆ្នាំសិក្សា e.g., 2025-2026');
-            $table->string('generations')->comment('ជំនាន់ e.g.,16 ,17');
+            $table->string('name', 200)->comment('ឆ្នាំសិក្សា e.g., 2025-2026');
+            $table->integer('generations')->comment('ជំនាន់ e.g., 16, 17');
             $table->date('start_date')->nullable()->comment('ថ្ងៃ ខែ ឆ្នាំចាប់ផ្ដើម');
             $table->date('end_date')->nullable()->comment('ថ្ងៃ ខែ ឆ្នាំបញ្ចប់');
             $table->boolean('status')->default(true)->comment('ស្ថានភាព ');
@@ -40,38 +40,38 @@ return new class extends Migration {
         });
         Schema::create('semesters', function (Blueprint $table) {
             $table->id();
-            $table->string('name')->comment('ឈ្មោះឆមាស');
+            $table->integer('name', 1)->comment('ឈ្មោះឆមាស (ប្ដូរទៅជាលេខ)');
             $table->foreignId('academic_year_id')->constrained('academic_years')->onDelete('cascade')->comment('ឆ្នាំសិក្សា');
             $table->date('start_date')->nullable()->comment('ថ្ងៃ ខែ ឆ្នាំចាប់ផ្ដើម');
             $table->date('end_date')->nullable()->comment('ថ្ងៃ ខែ ឆ្នាំបញ្ចប់');
             $table->boolean('status')->default(true)->comment('ស្ថានភាព');
             $table->softDeletes();
             $table->timestamps();
+
         });
 
         Schema::create('faculties', function (Blueprint $table) {
             $table->id();
-            $table->string('name')->unique()->comment('ឈ្មោះមហាវិទ្យាល័យ');
-            $table->foreignId('education_level_id')->constrained('education_levels')->onDelete('cascade')->comment('កម្រិតសិក្សា');
+            $table->string('name', 200)->unique()->comment('ឈ្មោះមហាវិទ្យាល័យ');
             $table->timestamps();
         });
         Schema::create('departments', function (Blueprint $table) {
             $table->id();
-            $table->string('name')->unique()->comment('ឈ្មោះនាយកដ្ឋាន');
+            $table->string('name', 200)->unique()->comment('ឈ្មោះនាយកដ្ឋាន');
             $table->foreignId('faculty_id')->constrained('faculties')->onDelete('cascade')->comment('មហាវិទ្យាល័យ');
             $table->timestamps();
         });
         Schema::create('majors', function (Blueprint $table) {
             $table->id();
             $table->foreignId('department_id')->constrained('departments')->onDelete('cascade')->comment('នាយកដ្ឋាន');
-            $table->string('name')->comment('ឈ្មោះជំនាញ ឧ. Computer Science, Accounting, English Literature');
-            $table->string('code')->nullable()->comment('កូដជំនាញ ឧ. CS, ACC, ENG');
+            $table->string('name', 200)->comment('ឈ្មោះជំនាញ ឧ. Computer Science, Accounting, English Literature');
+            $table->string('code', 200)->nullable()->comment('កូដជំនាញ ឧ. CS, ACC, ENG');
             $table->timestamps();
         });
         Schema::create('degree_levels', function (Blueprint $table) {
             $table->id();
-            $table->string('name')->comment('ឈ្មោះសញ្ញាបត្រ ឧ. Associate, Bachelor, Master, PhD');
-            $table->string('code')->nullable()->comment('កូដសញ្ញាបត្រ ឧ. ASC, BSC, MSC, PHD');
+            $table->string('name', 200)->comment('ឈ្មោះសញ្ញាបត្រ ឧ. Associate, Bachelor, Master, PhD');
+            $table->string('code', 200)->nullable()->comment('កូដសញ្ញាបត្រ ឧ. ASC, BSC, MSC, PHD');
             $table->integer('duration_years')->default(4)->comment('រយៈពេលសិក្សា (4ឆ្នាំ)');
             $table->timestamps();
         });
@@ -86,13 +86,40 @@ return new class extends Migration {
         });
         Schema::create('subjects', function (Blueprint $table) {
             $table->id();
-            $table->string('code')->nullable();
-            $table->string('name')->comment('"Math", "Physics"');
+            $table->string('code', 200)->nullable();
+            $table->string('name', 200)->comment('"Math", "Physics"');
             $table->foreignId('major_id')->nullable()->constrained('majors')->nullOnDelete();
             $table->integer('credit')->default(3)->comment('ចំនួនគ្រឿងវិស្ស័យ (credits)');
             $table->decimal('tuition_per_credit', 8, 2)->default(0)->comment('តម្លៃសិក្សា ក្នុងមួយគ្រឿងវិស្ស័យ');
             $table->timestamps();
         });
+        Schema::create('rooms', function (Blueprint $table) {
+            $table->id();
+            $table->string('name', 200)->comment('ឈ្មោះបន្ទប់');
+            $table->timestamps();
+        });
+
+        Schema::create('tuition_fees', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('major_id')->constrained('majors')->onDelete('cascade')->comment('ជំនាញសិក្សា');
+            $table->foreignId('degree_level_id')->nullable()->constrained('degree_levels')->onDelete('cascade')->comment('កម្រិតសិក្សា');
+            $table->foreignId('academic_year_id')->constrained('academic_years')->onDelete('cascade')->comment('ឆ្នាំសិក្សា');
+            $table->integer('year_level')->comment('ឆ្នាំទី (1, 2, 3, 4, ...)');
+            $table->decimal('fee_amount', 12, 2)->comment('តម្លៃសិក្សាគោល');
+            $table->text('description')->nullable()->comment('ការពិពណ៌នាបន្ថែម');
+            $table->boolean('is_active')->default(true)->comment('ស្ថានភាព');
+            $table->timestamps();
+            // Unique constraint to prevent duplicate fee settings for the same major, level, year, and academic year
+            $table->unique(['major_id', 'degree_level_id', 'academic_year_id', 'year_level'], 'tuition_fees_unique_constraint');
+        });
+
+        Schema::table('curriculum_subjects', function (Blueprint $table) {
+            $table->foreignId('teacher_id')->nullable()->constrained('teachers')->onDelete('set null');
+            $table->integer('credit')->default(0);
+            $table->integer('hours')->default(0);
+            $table->integer('sessions')->default(0);
+        });
+
 
     }
 

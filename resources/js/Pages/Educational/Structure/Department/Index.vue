@@ -8,13 +8,10 @@
         <Programs />
         <Head :title="t('departments')" />
         
-        <PageHeader>
-            <template #title>
-                {{ t('departments') }}
-            </template>
-            <template #subTitle>
-                {{ currentFacultyName ? t('departments_in') + ' ' + currentFacultyName : t('all_departments') }}
-            </template>
+        <PageHeader 
+            :title="t('departments')"
+            :subTitle="trashedFilter ? t('trash') : (currentFacultyName ? t('departments_in') + ' ' + currentFacultyName : t('all_departments'))"
+        >
             <template #breadcrumb>
                 <a-breadcrumb>
                     <a-breadcrumb-item>
@@ -28,6 +25,11 @@
             </template>
             <template #extra>
                 <BtnCreate @click="openModal" v-if="hasPermission('create_structure')" />
+                
+                <a-button @click="isDisplayModal = true">
+                    <template #icon><ControlOutlined /></template>
+                </a-button>
+
                 <BtnActivity @click="activityDrawer = true" v-if="hasPermission('view_activitylog')" />
             </template>
         </PageHeader>
@@ -165,6 +167,26 @@
             </a-form>
         </a-modal>
 
+        <!-- ── MODAL: Display Settings ── -->
+        <a-modal
+            :title="t('settings')"
+            v-model:open="isDisplayModal"
+            :footer="null"
+        >
+            <a-space direction="vertical" :size="16" style="width: 100%">
+                <PdfExporter :pdfUrl="exportPdfUrl">
+                    <template #button-label><span>{{ $t('pdf') }}</span></template>
+                </PdfExporter>
+
+                <a-switch
+                    v-model:checked="trashedFilter"
+                    :checked-children="t('trash')"
+                    :un-checked-children="t('no_trash')"
+                    @change="handleTrashToggle"
+                />
+            </a-space>
+        </a-modal>
+
         <!-- ── DRAWER: Activity Log ── -->
         <a-drawer
             :title="t('departments_activity_log_title')"
@@ -179,6 +201,7 @@
 
 <script setup>
     import Programs from '@/Pages/Educational/components/programs.vue'
+    import PdfExporter from '@/Pages/components/PdfExporter.vue'
     import { ref, computed } from 'vue'
     import { router, useForm, Link, Head } from '@inertiajs/vue3'
     import PageHeader from '@/Pages/components/PageHeader.vue'
@@ -189,6 +212,7 @@
         EditOutlined,
         DeleteOutlined,
         SearchOutlined,
+        ControlOutlined,
         FilterOutlined,
     } from '@ant-design/icons-vue'
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
@@ -210,6 +234,15 @@
 
     const { t } = useI18n()
     const searchInput = ref(null)
+
+    const exportPdfUrl = computed(() => {
+        const params = new URLSearchParams();
+        if (props.filters?.search) params.append('search', props.filters.search);
+        if (props.filters?.faculty_id) params.append('faculty_id', props.filters.faculty_id);
+        if (props.filters?.sort_field) params.append('sort_field', props.filters.sort_field);
+        if (props.filters?.sort_order) params.append('sort_order', props.filters.sort_order);
+        return `/educational/departments-export-pdf?${params.toString()}`;
+    });
 
     const columns = computed(() => [
         {
@@ -246,7 +279,19 @@
 
     // Modal state
     const isModalVisible = ref(false)
+    const isDisplayModal  = ref(false)
     const activityDrawer  = ref(false)
+    const trashedFilter   = ref(props.filters?.trashed === 'true')
+
+    const handleTrashToggle = (checked) => {
+        router.get(route('departments.index'), {
+            ...props.filters,
+            trashed: checked
+        }, {
+            preserveState: true,
+            preserveScroll: true
+        })
+    }
 
     const form = useForm({
         id: null,

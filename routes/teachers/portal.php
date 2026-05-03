@@ -1,0 +1,20 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Teacher\TeacherPortalController;
+
+Route::get('/teacher-portal/dashboard', [TeacherPortalController::class, 'index'])
+    ->middleware(['role:Teacher|Admin|Super-Admin'])
+    ->name('teachers.dashboard');
+
+Route::get('/teacher-portal/students', [TeacherPortalController::class, 'students'])
+    ->middleware(['role:Teacher|Admin|Super-Admin'])
+    ->name('teachers.students');
+
+Route::get('/teacher-portal/students/score', [TeacherPortalController::class, 'scores'])
+    ->middleware(['role:Teacher|Admin|Super-Admin'])
+    ->name('teachers.students.score');
+
+Route::get('/teacher-portal/students/attendance', [TeacherPortalController::class, 'attendance'])
+    ->middleware(['role:Teacher|Admin|Super-Admin'])
+    ->name('teachers.students.attendance');

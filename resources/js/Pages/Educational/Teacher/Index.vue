@@ -1,19 +1,19 @@
 <template>
     <AuthenticatedLayout :header-title="t('teachers')">
         <!-- ── Compact Toolbar ── -->
-        <PageHeader :title="t('teachers')" :sub-title="t('manage_teacher_staff')">
+        <PageHeader 
+            :title="t('teachers')" 
+            :subTitle="trashedFilter ? t('trash') : t('manage_teacher_staff')"
+        >
             <template #extra>
                 <a-space wrap class="mb-3 md:mb-0">
                     <BtnCreate @click="openAddModal" :title="t('add_teacher')" v-if="hasPermission('create_teacher')" />
-                    <PdfExporter :pdfUrl="exportPdfUrl">
-                        <template #button-label><span>PDF</span></template>
-                    </PdfExporter>
-                    <PdfExporter :pdfUrl="exportXlsUrl" :show-drawer="false">
-                        <template #button-label><span>Excel</span></template>
-                    </PdfExporter>
-                    <PdfExporter :pdfUrl="exportCsvUrl" :show-drawer="false">
-                        <template #button-label><span>CSV</span></template>
-                    </PdfExporter>
+        
+                    <a-button @click="isDisplayModal = true">
+                        <template #icon><ControlOutlined /></template>
+                    </a-button>
+
+                    <BtnActivity @click="activityDrawer = true" v-if="hasPermission('view_activitylog')" />
                 </a-space>
             </template>
         </PageHeader>
@@ -105,20 +105,11 @@
             <template #bodyCell="{ column, record }">
                 <!-- Avatar -->
                 <template v-if="column.key === 'avatar'">
-                    <a-image
-                        v-if="record.user_information?.avatar"
-                        :src="`/storage/${record.user_information.avatar}`"
-                        :width="46"
-                        style="border-radius: 4px; aspect-ratio: 1/1; object-fit: cover;"
+                    <AvatarTable 
+                        :avatar="record.user_information?.avatar" 
+                        :first-name="record.user_information?.first_name"
+                        fallback-char="T"
                     />
-                    <a-avatar
-                        v-else
-                        shape="square"
-                        :size="46"
-                        style="background-color: #1890ff"
-                    >
-                        {{ record.user_information?.first_name?.charAt(0).toUpperCase() }}
-                    </a-avatar>
                 </template>
 
                 <!-- Code -->
@@ -180,7 +171,12 @@
                     </div>
                 </template>
 
-                <!-- Contact -->
+                <template v-if="column.key === 'expiry'">
+                    <a-tag color="orange">
+                        {{ 30 - dayjs().diff(dayjs(record.deleted_at), 'day') }} {{ t('days_left') }}
+                    </a-tag>
+                </template>
+
                 <template v-if="column.key === 'contact'">
                     <div v-if="record.user_information?.phone">
                         {{ record.user_information.phone }}
@@ -231,31 +227,47 @@
 
                         <a-col :xs="0" :md="24">
                             <a-space v-if="hasPermission(['view_teacher', 'edit_teacher', 'delete_teacher'])">
-                                <a-tooltip :title="t('assign_subjects')" v-if="hasPermission('edit_teacher')">
-                                    <a-button @click="openSubjectModal(record)" size="small">
-                                        <template #icon><BookOutlined /></template>
-                                    </a-button>
-                                </a-tooltip>
-                                <a-tooltip :title="t('edit_user_info')" v-if="hasPermission('edit_teacher')">
-                                    <BtnEdit @click="openEditUserInformation(record.user_information?.id)" />
-                                </a-tooltip>
-                                <a-tooltip :title="t('edit_teacher')" v-if="hasPermission('edit_teacher')">
-                                    <BtnEdit @click="openEditModal(record)" />
-                                </a-tooltip>
-                                <a-tooltip :title="t('view_teacher')" v-if="hasPermission('view_teacher')">
-                                    <Link :href="`/teachers/${record.id}`">
-                                        <BtnView />
-                                    </Link>
-                                </a-tooltip>
-                                <a-popconfirm
-                                    v-if="hasPermission('delete_teacher')"
-                                    :title="t('delete_teacher_msg')"
-                                    :ok-text="t('yes')"
-                                    :cancel-text="t('no')"
-                                    @confirm="deleteTeacher(record.id)"
-                                >
-                                    <BtnDelete />
-                                </a-popconfirm>
+                                <template v-if="record.deleted_at">
+                                    <a-tooltip :title="t('restore')" v-if="hasPermission('delete_teacher')">
+                                        <a-button type="primary" size="small" @click="restore(record.id)" :loading="restoreLoadingId === record.id">
+                                            <template #icon><UndoOutlined /></template>
+                                        </a-button>
+                                    </a-tooltip>
+                                    <a-popconfirm
+                                        v-if="hasPermission('delete_teacher')"
+                                        :title="t('delete_permanent_msg')"
+                                        @confirm="deleteTeacher(record.id)"
+                                    >
+                                        <BtnDelete />
+                                    </a-popconfirm>
+                                </template>
+                                <template v-else>
+                                    <a-tooltip :title="t('assign_subjects')" v-if="hasPermission('edit_teacher')">
+                                        <a-button @click="openSubjectModal(record)" size="small">
+                                            <template #icon><BookOutlined /></template>
+                                        </a-button>
+                                    </a-tooltip>
+                                    <a-tooltip :title="t('edit_user_info')" v-if="hasPermission('edit_teacher')">
+                                        <BtnEdit @click="openEditUserInformation(record.user_information?.id)" />
+                                    </a-tooltip>
+                                    <a-tooltip :title="t('edit_teacher')" v-if="hasPermission('edit_teacher')">
+                                        <BtnEdit @click="openEditModal(record)" />
+                                    </a-tooltip>
+                                    <a-tooltip :title="t('view_teacher')" v-if="hasPermission('view_teacher')">
+                                        <Link :href="`/teachers/${record.id}`">
+                                            <BtnView />
+                                        </Link>
+                                    </a-tooltip>
+                                    <a-popconfirm
+                                        v-if="hasPermission('delete_teacher')"
+                                        :title="t('delete_teacher_msg')"
+                                        :ok-text="t('yes')"
+                                        :cancel-text="t('no')"
+                                        @confirm="deleteTeacher(record.id)"
+                                    >
+                                        <BtnDelete />
+                                    </a-popconfirm>
+                                </template>
                             </a-space>
                         </a-col>
                     </a-row>
@@ -271,6 +283,52 @@
             <UserInformationForm v-if="selectedUserInfoId" :user-information-id="selectedUserInfoId" mode="update" @cancel="showUserInfoDrawer = false" @updatesuccess="handleUserInfoSuccess" />
         </a-drawer>
         <a-drawer v-model:open="showAddressDrawer" width="600" title="Edit Teacher Address &amp; Location" destroy-on-close @close="selectedAddressUserInfoId = null" />
+
+        <!-- ── DRAWER: Activity Log ── -->
+        <a-drawer
+            :title="t('teachers_activity_log_title')"
+            placement="right"
+            :width="480"
+            v-model:open="activityDrawer"
+        >
+            <ActivityTimeline :activities="activities" :empty-text="t('no_activity')" />
+        </a-drawer>
+
+        <!-- ── MODAL: Display Settings ── -->
+        <a-modal
+            :title="t('settings')"
+            v-model:open="isDisplayModal"
+            :footer="null"
+        >
+            <a-space direction="vertical" :size="16" style="width: 100%">
+                <a-row :gutter="[8, 8]">
+                    <a-col :span="8">
+                        <PdfExporter :pdfUrl="exportXlsUrl" :show-drawer="false">
+                            <template #button-label><span>Excel</span></template>
+                        </PdfExporter>
+                    </a-col>
+                    <a-col :span="8">
+                        <PdfExporter :pdfUrl="exportCsvUrl" :show-drawer="false">
+                            <template #button-label><span>CSV</span></template>
+                        </PdfExporter>
+                    </a-col>
+                    <a-col :span="8">
+                        <PdfExporter :pdfUrl="exportPdfUrl">
+                            <template #button-label><span>PDF</span></template>
+                        </PdfExporter>
+                    </a-col>
+                </a-row>
+
+                <a-divider />
+
+                <a-switch
+                    v-model:checked="trashedFilter"
+                    :checked-children="t('trash')"
+                    :un-checked-children="t('no_trash')"
+                    @change="handleTrashToggle"
+                />
+            </a-space>
+        </a-modal>
     </AuthenticatedLayout>
 </template>
 
@@ -280,6 +338,7 @@ import { Link, router } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import { message } from 'ant-design-vue';
 import PageHeader from '@/Pages/components/PageHeader.vue';
+import AvatarTable from '@/Pages/components/AvatarTable.vue';
 
 // Icons
 import {
@@ -288,6 +347,8 @@ import {
     UserAddOutlined,
     ClockCircleOutlined,
     MoreOutlined,
+    ControlOutlined,
+    UndoOutlined,
 } from '@ant-design/icons-vue';
 import { usePermission } from '@/Pages/Permissions/usePermission';
 
@@ -299,6 +360,8 @@ import TeacherLoginModal   from './Partials/TeacherLoginModal.vue';
 import SubjectModal        from './Partials/SubjectModal.vue';
 import UserInformationForm from '@/Pages/Educational/UserInformation/Form.vue';
 import PdfExporter from '@/Pages/components/PdfExporter.vue';
+import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue';
+import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue';
 
 const { t } = useI18n();
 
@@ -309,13 +372,21 @@ const props = defineProps({
         type:    Object,
         default: () => ({ total: 0, male: 0, female: 0 }),
     },
+    activities: {
+        type: Array,
+        default: () => [],
+    },
 });
 
 const isLoading             = ref(false);
+const activityDrawer        = ref(false);
 const searchInput           = ref(null);
 const selectedRowKeys       = ref([]);
 const isModalOpen           = ref(false);
+const isDisplayModal       = ref(false);
 const editingTeacher        = ref(null);
+const restoreLoadingId      = ref(null);
+const trashedFilter         = ref(props.filters?.trashed === 'true');
 const showLoginModal        = ref(false);
 const showSubjectModal      = ref(false);
 const selectedTeacher       = ref(null);
@@ -361,6 +432,11 @@ const columns = computed(() => [
     },
     { title: t('account_role'), key: 'role' },
     { title: t('contact'),      key: 'contact' },
+    ...(trashedFilter.value ? [{
+        title: t('expires_in'),
+        key: 'expiry',
+        width: 120,
+    }] : []),
     ...(hasPermission(['view_teacher', 'edit_teacher', 'delete_teacher']) ? [{
         title: t('actions'),
         key: 'actions',
@@ -454,8 +530,16 @@ const refreshData = () => {
         position:   props.filters.position,
         subject_id: props.filters.subject_id,
         gender:     props.filters.gender,
+        trashed:    trashedFilter.value,
     });
 };
+
+const handleTrashToggle = (checked) => {
+    go({
+        ...props.filters,
+        trashed: checked
+    })
+}
 
 const openAddModal  = () => { editingTeacher.value = null; isModalOpen.value = true; };
 const openEditModal = (record) => { editingTeacher.value = record; isModalOpen.value = true; };
@@ -492,5 +576,16 @@ const handleBulkDelete = () => {
         onError: () => message.error(t('msg_op_failed')),
     });
 };
+
+const restore = (id) => {
+    restoreLoadingId.value = id
+    router.post(`/teachers/${id}/restore`, {}, {
+        onSuccess: () => message.success(t('msg_restore_success')),
+        onError:   () => message.error(t('msg_restore_failed')),
+        onFinish:  () => restoreLoadingId.value = null
+    })
+}
+
+import dayjs from 'dayjs'
 </script>
 

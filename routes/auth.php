@@ -11,6 +11,8 @@ Route::middleware('guest')->group(function () {
     Route::post('/forgot-password', [PasswordResetLinkController::class, 'store']);
     Route::get('reset-password/{token}', [NewPasswordController::class, 'create'])->name('password.reset');
     Route::post('/reset-password', [NewPasswordController::class, 'store'])->name('password.store'); // <--- THIS NAME MUST MATCH YOUR VUE FILE
+    Route::get('login/approve/{user_id}', [AuthenticatedSessionController::class, 'approveLogin'])->name('login.approve');
+    Route::post('two-factor-verify', [AuthenticatedSessionController::class, 'verifyTwoFactor'])->name('two-factor.verify');
 });
 Route::middleware('auth')->group(function () {
     Route::get('verify-email', EmailVerificationPromptController::class)->name('verification.notice');

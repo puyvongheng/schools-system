@@ -5,6 +5,7 @@ use App\Models\Educational\Timetable\StudyShift;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Log;
+use App\Services\PdfService;
 
 class StudyShiftController extends Controller
 {
@@ -12,20 +13,7 @@ class StudyShiftController extends Controller
     public function index(Request $request)
     {
         try {
-            $query = StudyShift::query();
-
-            if ($request->search) {
-                $query->where('name', 'like', '%' . $request->search . '%');
-            }
-
-            if ($request->sort_field && $request->sort_order) {
-                $order = $request->sort_order == 'descend' ? 'desc' : 'asc';
-                $query->orderBy($request->sort_field, $order);
-            } else {
-                $query->latest();
-            }
-
-            $studyShifts = $query->paginate($request->per_page ?? 10)->withQueryString();
+            $studyShifts = $this->filterStudyShifts($request)->paginate($request->per_page ?? 10)->withQueryString();
 
             // Load recent activity logs for this model
             $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'study_shift')
@@ -117,5 +105,43 @@ class StudyShiftController extends Controller
             Log::error("Failed to delete study shift: " . $e->getMessage(), ['id' => $id]);
             return redirect()->back()->with('error', 'បរាជ័យក្នុងការលុប ❌');
         }
+    }
+
+    private function filterStudyShifts(Request $request)
+    {
+        $query = StudyShift::query();
+
+        if ($request->filled('search')) {
+            $query->where('name', 'like', '%' . $request->search . '%');
+        }
+
+        if ($request->filled('sort_field') && $request->filled('sort_order')) {
+            $field = $request->sort_field;
+            $order = $request->sort_order === 'ascend' ? 'asc' : 'desc';
+            $query->orderBy($field, $order);
+        } else {
+            $query->latest();
+        }
+
+        return $query;
+    }
+
+    public function pdf(Request $request)
+    {
+        $studyShifts = $this->filterStudyShifts($request)->get();
+
+        $html = view('Educational.pdf.timetable.study_shifts', [
+            'studyShifts' => $studyShifts,
+            'exportedBy' => auth()->user()->email ?? 'System',
+            'date' => now()->format('d/m/Y'),
+        ])->render();
+
+        $mpdf = PdfService::createMpdf([
+            'format' => 'A4-P',
+        ]);
+
+        $mpdf->SetTitle('របាយការណ៍បញ្ជីវេនសិក្សា');
+        $mpdf->WriteHTML($html);
+        return $mpdf->Output('study_shifts_report.pdf', 'I');
     }
 }

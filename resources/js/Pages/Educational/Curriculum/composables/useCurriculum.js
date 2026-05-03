@@ -19,8 +19,11 @@ export const filterForm = reactive({
     year_level: null,
     shift_id: null,
     generation_id: null,
-    show_subjects: false,
-    show_tuition_fees: false,
+    subjects_show_details: 0,
+    tuition_fees_show_details: 0,
+    enrollment_show_details: 0,
+    scholarship_show_details: 0,
+    timetable_show_details: 0,
 })
 
 export function initFilters(filters, selectedMajorId, academicYears) {
@@ -30,8 +33,11 @@ export function initFilters(filters, selectedMajorId, academicYears) {
     filterForm.year_level = filters?.year_level ? parseInt(filters.year_level) : null
     filterForm.shift_id = filters?.shift_id ? parseInt(filters.shift_id) : null
     filterForm.generation_id = filters?.generation_id ? parseInt(filters.generation_id) : null
-    filterForm.show_subjects = filters?.show_subjects === 'true' || filters?.show_subjects === true
-    filterForm.show_tuition_fees = filters?.show_tuition_fees === 'true' || filters?.show_tuition_fees === true
+    filterForm.subjects_show_details = filters?.subjects_show_details ? Number(filters.subjects_show_details) : 0
+    filterForm.tuition_fees_show_details = filters?.tuition_fees_show_details ? Number(filters.tuition_fees_show_details) : 0
+    filterForm.enrollment_show_details = filters?.enrollment_show_details ? Number(filters.enrollment_show_details) : 0
+    filterForm.scholarship_show_details = filters?.scholarship_show_details ? Number(filters.scholarship_show_details) : 0
+    filterForm.timetable_show_details = filters?.timetable_show_details ? Number(filters.timetable_show_details) : 0
 }
 
 export function applyFilters() {
@@ -52,8 +58,11 @@ export function resetFilters() {
     filterForm.semester_id = null
     filterForm.shift_id = null
     filterForm.generation_id = null
-    filterForm.show_subjects = false
-    filterForm.show_tuition_fees = false
+    filterForm.subjects_show_details = 0
+    filterForm.tuition_fees_show_details = 0
+    filterForm.enrollment_show_details = 0
+    filterForm.scholarship_show_details = 0
+    filterForm.timetable_show_details = 0
     applyFilters()
 }
 

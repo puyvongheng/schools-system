@@ -1,18 +1,26 @@
 <template>
-    <AuthenticatedLayout :header-title="`${t('curriculum')}: ${curriculum.name}`">
-        <div style="display: flex; align-items: center; margin-bottom: 24px;">
-            <Link href="/educational/curriculums">
-                <a-button type="text" shape="circle" style="margin-right: 12px; background: rgba(0,0,0,0.04);">
-                    <template #icon><ArrowLeftOutlined /></template>
-                </a-button>
-            </Link>
-            <a-breadcrumb>
-                <a-breadcrumb-item><Link href="/educational/curriculums">{{ t('curriculum_management') }}</Link></a-breadcrumb-item>
-                <a-breadcrumb-item>{{ t('details') }}</a-breadcrumb-item>
-                <a-breadcrumb-item style="font-weight: 500; color: #1890ff;">{{ curriculum.name }}</a-breadcrumb-item>
-            </a-breadcrumb>
-        </div>
+    <AuthenticatedLayout>
+        <PageHeader :title="curriculum.name" :sub-title="curriculum.code">
+            <template #breadcrumb>
+                <a-breadcrumb>
+                    <a-breadcrumb-item><Link href="/educational/curriculums">{{ t('curriculum_management') }}</Link></a-breadcrumb-item>
+                    <a-breadcrumb-item>{{ t('details') }}</a-breadcrumb-item>
+                    <a-breadcrumb-item>{{ curriculum.name }}</a-breadcrumb-item>
+                </a-breadcrumb>
+            </template>
 
+            <template #extra>
+                <a-space>
+                    <a-tag v-if="curriculum.is_active" color="success">{{ t('active') }}</a-tag>
+                    <a-button key="1" type="primary" @click="handleOpenAddSubject(null, curriculum)">
+                        <template #icon><BookOutlined /></template>
+                        {{ t('add_subject') }}
+                    </a-button>
+                </a-space>
+            </template>
+        </PageHeader>
+
+  
         <a-row :gutter="[24, 24]">
             <!-- ─── Curriculum Overview ────────────────────────────── -->
             <a-col :xs="24" :lg="8">
@@ -173,8 +181,11 @@
 import { ref, reactive, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Link, router, usePage } from '@inertiajs/vue3'
-import { message, Modal } from 'ant-design-vue'
+import { message, Modal, theme } from 'ant-design-vue'
 import axios from 'axios'
+
+const { useToken } = theme
+const { token } = useToken()
 
 const page = usePage()
 
@@ -208,10 +219,9 @@ import {
     AppstoreOutlined,
     IdcardOutlined, 
     AimOutlined, 
-    ArrowLeftOutlined, 
     StarOutlined
 } from '@ant-design/icons-vue'
-import { TypographyTitle } from 'ant-design-vue'
+import PageHeader from '@/Pages/components/PageHeader.vue'
 import CurriculumFormModal from './partials/CurriculumFormModal.vue'
 import AddSubjectsModal    from './partials/AddSubjectsModal.vue'
 import { handleOpenAddSubject, handleRemoveSubject } from './composables/useCurriculum.js'
@@ -310,17 +320,26 @@ const isTeacherInTimetableForSub = (subjectId, teacherId) => {
 </script>
 
 <style scoped>
+.header-descriptions-card {
+    background: v-bind('token.colorBgContainer');
+    padding: 16px 24px;
+    border-radius: 16px;
+    margin-bottom: 24px;
+    border: 1px solid v-bind('token.colorBorderSecondary');
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+}
+
 .detail-card {
     border-radius: 16px;
-    box-shadow: 0 8px 30px rgba(0,0,0,0.04);
+    box-shadow: 0 8px 30px v-bind('token.colorFillAlter');
     backdrop-filter: blur(20px);
-    border: 1px solid rgba(255, 255, 255, 0.6);
-    transition: transform 0.3s ease;
+    border: 1px solid v-bind('token.colorBorderSecondary');
+    transition: all 0.3s ease;
 }
 
 .detail-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 12px 35px rgba(0,0,0,0.06);
+    transform: translateY(-4px);
+    box-shadow: 0 12px 40px v-bind('token.colorFillTertiary');
 }
 
 .card-header {

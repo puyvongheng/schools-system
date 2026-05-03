@@ -1,15 +1,15 @@
 
 <script setup>
-    import hader from '@/Layouts/Sidebar_hader.vue'
+    import hader from '@/Layouts/logo/Sidebar_hader.vue'
 
     import { theme } from 'ant-design-vue';
     import { ref } from 'vue';
     import { MenuOutlined } from '@ant-design/icons-vue';
 
     // Import components
-    import Usermenu from '@/Layouts/user_menu.vue';
-    import Theme from '@/Layouts/Theme.vue';
-    import Locale from '@/Layouts/Locale.vue';
+    import Usermenu from '@/Layouts/Common/user_menu.vue';
+    import Theme from '@/Layouts/Common/Theme.vue';
+    import Locale from '@/Layouts/Common/Locale.vue';
 
     // Get Ant Design Vue theme token
     const { useToken } = theme;
@@ -39,7 +39,7 @@
         // Important: Close the drawer after an item is clicked
         showDrawer.value = false;
     }
-    import logo_with_title from '@/Layouts/logo_with_title.vue'
+    import logo_with_title from '@/Layouts/logo/logo_with_title.vue'
 
 </script>
 

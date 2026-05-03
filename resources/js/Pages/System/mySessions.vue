@@ -1,5 +1,8 @@
 <script setup>
     import { ref, onMounted } from 'vue'
+    import { useI18n } from 'vue-i18n'
+
+    const { t } = useI18n()
     import axios from 'axios'
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
     import PageHeader from '@/Pages/components/PageHeader.vue'
@@ -84,16 +87,16 @@
 
 
 <template>
-    <AuthenticatedLayout :header-title="'Active Sessions'">
+    <AuthenticatedLayout :header-title="t('active_sessions')">
         <!-- Header -->
         <PageHeader
-            title="Active Sessions"
-            sub-title="View and manage your active sessions on other devices."
+            :title="t('active_sessions')"
+            :sub-title="t('manage_sessions_desc')"
         >
             <template #title>
                 <a-space>
                     <SafetyCertificateOutlined />
-                    <span>Active Sessions</span>
+                    <span>{{ t('active_sessions') }}</span>
                 </a-space>
             </template>
 

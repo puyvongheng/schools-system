@@ -81,7 +81,7 @@ class DashboardStudentController extends Controller
         }
 
         if (!$selectedEnrollment) {
-            return Inertia::render('Dashboard/DashboardStudent', [
+            return Inertia::render('students/DashboardStudent', [
                 'data' => ['student' => $student],
                 'options' => ['history' => $enrollmentHistory],
                 'filters' => $filters
@@ -167,13 +167,13 @@ class DashboardStudentController extends Controller
         ];
 
         // Announcements
-        $announcements = \App\Models\Educational\Announcement::where('is_active', true)
+        $announcements = \App\Models\Educational\Announcement\Announcement::where('is_active', true)
             ->select('id', 'title', 'content', 'type', 'publish_date', 'image')
             ->orderByDesc('publish_date')
             ->take(5)
             ->get();
 
-        return Inertia::render('Dashboard/DashboardStudent', [
+        return Inertia::render('students/DashboardStudent', [
             'data' => [
                 'student' => $student,
                 'latestEnrollment' => $selectedEnrollment,

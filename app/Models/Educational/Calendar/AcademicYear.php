@@ -3,7 +3,7 @@
 namespace App\Models\Educational\Calendar;
 
 use App\Models\Educational\Calendar\Semester;
-use App\Models\Educational\TuitionFee;
+use App\Models\Educational\TuitionFee\TuitionFee;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Support\Facades\Cache;
@@ -55,11 +55,11 @@ class AcademicYear extends Model
             ->dontSubmitEmptyLogs()    // skip logging if nothing changed
             ->useLogName('academic_year')
             ->setDescriptionForEvent(fn(string $eventName) => match ($eventName) {
-                'created' => "Academic Year \"{$this->name}\" was created.",
-                'updated' => "Academic Year \"{$this->name}\" was updated.",
-                'deleted' => "Academic Year \"{$this->name}\" was moved to trash.",
-                'restored' => "Academic Year \"{$this->name}\" was restored.",
-                default => "Academic Year \"{$this->name}\" triggered {$eventName}.",
+                'created'  => "academic_year_created|{\"name\":\"{$this->name}\"}",
+                'updated'  => "academic_year_updated|{\"name\":\"{$this->name}\"}",
+                'deleted'  => "academic_year_deleted|{\"name\":\"{$this->name}\"}",
+                'restored' => "academic_year_restored|{\"name\":\"{$this->name}\"}",
+                default    => "academic_year_triggered|{\"event\":\"{$eventName}\",\"name\":\"{$this->name}\"}",
             });
     }
 
@@ -101,6 +101,15 @@ class AcademicYear extends Model
 
     protected static function booted()
     {
+        static::saving(function ($academicYear) {
+            $exists = self::where('generations', $academicYear->generations)
+                ->where('id', '!=', $academicYear->id)
+                ->exists();
+            if ($exists) {
+                throw new \Exception("ជំនាន់ទី {$academicYear->generations} មានរួចហើយ មិនអាចបង្កើតស្ទួនបានទេ! ⚠️");
+            }
+        });
+
         static::saved(function ($academicYear) {
             self::clearCache($academicYear->id);
         });
@@ -116,6 +125,17 @@ class AcademicYear extends Model
     {
         Cache::forget("academic_year_{$id}");
         Cache::forget("academic_years_list");
+    }
+
+    /**
+     * Get the cached list of academic years.
+     * Centralized cache retrieval to prevent redundant DB queries.
+     */
+    public static function getCachedList()
+    {
+        return Cache::rememberForever('academic_years_list', function () {
+            return self::orderBy('generations', 'desc')->get();
+        });
     }
 
     // ───────────────────────────────────────────────

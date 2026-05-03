@@ -26,9 +26,14 @@ class SemesterController extends Controller
                     $request->merge(['academic_year_id' => $selectedYearId]);
                 }
             }
-            $semesters = Semester::filter($request->all())
-                ->with(['academicYear:id,name'])
-                ->paginate($request->input('per_page', 10))
+            $query = Semester::filter($request->all())
+                ->with(['academicYear:id,name']);
+
+            if ($request->boolean('trashed')) {
+                $query->onlyTrashed();
+            }
+
+            $semesters = $query->paginate($request->input('per_page', 10))
                 ->withQueryString();
 
             // Load recent activity logs
@@ -71,19 +76,8 @@ class SemesterController extends Controller
                 'typefile'   => 'pdf'
             ])->render();
 
-            $mpdf = new \Mpdf\Mpdf([
-                'mode' => 'utf-8',
+            $mpdf = \App\Services\PdfService::createMpdf([
                 'format' => 'A4-P',
-                'margin_top' => 15,
-                'margin_bottom' => 15,
-                'autoScriptToLang' => true,
-                'autoLangToFont' => true,
-                'fontDir' => [public_path('fonts')],
-                'fontdata' => [
-                    'battambang' => ['R' => 'KhmerOSbattambang.ttf', 'useOTL' => 0xFF],
-                    'muol'       => ['R' => 'KHMMOOL.TTF', 'useOTL' => 0xFF],
-                    'tacteng'    => ['R' => 'TACTENG.TTF'],
-                ]
             ]);
             $mpdf->WriteHTML($html);
             return $mpdf->Output('semesters.pdf', 'I');
@@ -240,14 +234,33 @@ class SemesterController extends Controller
         }
     }
 
-    public function destroy(Semester $semester)
+    public function destroy($id)
     {
         try {
+            $semester = Semester::withTrashed()->findOrFail($id);
+
+            if ($semester->trashed()) {
+                $semester->forceDelete();
+                return redirect()->back()->with('success', 'ឆមាសត្រូវបានលុបជាអចិន្ត្រៃយ៍ជោគជ័យ ✅');
+            }
+
             $semester->delete();
             return redirect()->back()->with('success', 'ឆមាសត្រូវបានលុបដោយជោគជ័យ ✅');
         } catch (\Exception $e) {
-            Log::error("Failed to delete semester: " . $e->getMessage(), ['id' => $semester->id]);
+            Log::error("Failed to delete semester: " . $e->getMessage(), ['id' => $id]);
             return redirect()->back()->with('error', 'បរាជ័យក្នុងការលុប ❌');
+        }
+    }
+
+    public function restore($id)
+    {
+        try {
+            $semester = Semester::onlyTrashed()->findOrFail($id);
+            $semester->restore();
+            return redirect()->back()->with('success', 'ឆមាសត្រូវបានសង្គ្រោះឡើងវិញជោគជ័យ ✅');
+        } catch (\Exception $e) {
+            Log::error("Failed to restore semester: " . $e->getMessage(), ['id' => $id]);
+            return redirect()->back()->with('error', 'បរាជ័យក្នុងការសង្គ្រោះ ❌');
         }
     }
 

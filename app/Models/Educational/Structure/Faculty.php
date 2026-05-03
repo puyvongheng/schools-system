@@ -29,11 +29,11 @@ class Faculty extends Model
             ->dontSubmitEmptyLogs()
             ->useLogName('faculty')
             ->setDescriptionForEvent(fn(string $eventName) => match ($eventName) {
-                'created'  => "Faculty \"{$this->name}\" was created.",
-                'updated'  => "Faculty \"{$this->name}\" was updated.",
-                'deleted'  => "Faculty \"{$this->name}\" was deleted.",
-                'restored' => "Faculty \"{$this->name}\" was restored.",
-                default    => "Faculty \"{$this->name}\" triggered {$eventName}.",
+                'created'  => "faculty_created|{\"name\":\"{$this->name}\"}",
+                'updated'  => "faculty_updated|{\"name\":\"{$this->name}\"}",
+                'deleted'  => "faculty_deleted|{\"name\":\"{$this->name}\"}",
+                'restored' => "faculty_restored|{\"name\":\"{$this->name}\"}",
+                default    => "faculty_triggered|{\"event\":\"{$eventName}\",\"name\":\"{$this->name}\"}",
             });
     }
 
@@ -50,5 +50,18 @@ class Faculty extends Model
     public function departments()
     {
         return $this->hasMany(Department::class);
+    }
+
+    /**
+     * Get Faculty where a specific teacher is assigned to any curriculum subjects
+     *
+     * @param int $teacherId
+     * @return \Illuminate\Database\Eloquent\Collection
+     */
+    public static function getMyFaculty($teacherId)
+    {
+        return self::whereHas('majors.majorDegreeLevels.curriculums.curriculumSubjects', function ($query) use ($teacherId) {
+            $query->where('teacher_id', $teacherId);
+        })->get();
     }
 }

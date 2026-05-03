@@ -4,13 +4,12 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration
-{
+return new class extends Migration {
 
     // ប្រព័ន្ធគ្រប់គ្រងបណ្ណាល័យ
     public function up(): void
     {
-     
+
         // ទីតាំងសៀវភៅ
         Schema::create('lms_locations', function (Blueprint $table) {
             $table->id();
@@ -28,7 +27,7 @@ return new class extends Migration
             $table->timestamps();
         });
 
-       // សៀវភៅ
+        // សៀវភៅ
         Schema::create('lms_books', function (Blueprint $table) {
             $table->id();
             $table->string('title')->comment('ចំណងជើង');
@@ -40,13 +39,13 @@ return new class extends Migration
             $table->timestamps();
         });
 
-       // ច្បាប់ចម្លងសៀវភៅ
+        // ច្បាប់ចម្លងសៀវភៅ
         Schema::create('lms_book_copies', function (Blueprint $table) {
             $table->id();
             $table->foreignId('book_id')->constrained('lms_books')->cascadeOnDelete();
             $table->foreignId('location_id')->constrained('lms_locations')->cascadeOnDelete();
             $table->string('barcode')->unique()->comment('Barcode សៀវភៅ');
-            $table->enum('status', ['available','borrowed','lost','damaged'])->default('available');
+            $table->enum('status', ['available', 'borrowed', 'lost', 'damaged'])->default('available');
             $table->timestamps();
         });
 
@@ -58,7 +57,7 @@ return new class extends Migration
             $table->date('borrow_date');
             $table->date('due_date');
             $table->date('return_date')->nullable();
-            $table->enum('status', ['borrowed','returned','late'])->default('borrowed');
+            $table->enum('status', ['borrowed', 'returned', 'late'])->default('borrowed');
 
             $table->timestamps();
         });
@@ -71,6 +70,38 @@ return new class extends Migration
             $table->boolean('is_paid')->default(false);
             $table->timestamps();
         });
+
+
+
+
+        Schema::create('lms_courses', function (Blueprint $table) {
+            $table->id();
+            $table->string('title');
+            $table->text('description');
+            $table->foreignId('teacher_id')->constrained('users')->onDelete('cascade');
+            $table->timestamps();
+        });
+        Schema::create('lms_lessons', function (Blueprint $table) {
+            $table->id();
+            $table->string('title');
+            $table->text('content');
+            $table->foreignId('course_id')->constrained('lms_courses')->onDelete('cascade');
+            $table->timestamps();
+        });
+        Schema::create('lms_enrollments', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('user_id')->constrained()->onDelete('cascade');
+            $table->foreignId('course_id')->constrained('lms_courses')->onDelete('cascade');
+            $table->timestamps();
+        });
+        Schema::create('lms_progress', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('user_id')->constrained()->onDelete('cascade');
+            $table->foreignId('lesson_id')->constrained('lms_lessons')->onDelete('cascade');
+            $table->boolean('completed')->default(false);
+            $table->timestamps();
+        });
+
     }
 
     public function down(): void

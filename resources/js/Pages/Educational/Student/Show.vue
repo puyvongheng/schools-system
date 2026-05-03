@@ -20,9 +20,9 @@
     import PageHeader from '@/Pages/components/PageHeader.vue'
     // import StudentHistory from './StudentHistory.vue'
     // import StudentTuitionManager from './StudentTuitionManager.vue'
-    import StudentRegistrationForm from './StudentRegistrationForm.vue'
-    import StudentForm from './StudentForm.vue'
-    import StudentScholarshipManager from './StudentScholarshipManager.vue'
+    import StudentRegistrationForm from './components/Registration/StudentRegistrationForm.vue'
+    import StudentForm from './components/Profile/StudentForm.vue'
+    import StudentScholarshipManager from './components/Scholarship/StudentScholarshipManager.vue'
 
 
 
@@ -115,8 +115,8 @@
         }
     }
 
-    import StudentEducationForm from '@/Pages/Educational/Student/StudentEducationForm.vue'
-    import StudentEducationDocumentForm from '@/Pages/Educational/Student/StudentEducationDocumentForm.vue'
+    import StudentEducationForm from '@/Pages/Educational/Student/components/Profile/StudentEducationForm.vue'
+    import StudentEducationDocumentForm from '@/Pages/Educational/Student/components/Profile/StudentEducationDocumentForm.vue'
 
     const showEducationModal = ref(false)
     const showDocumentModal = ref(false)
@@ -607,27 +607,14 @@
                </a-row>
 
   
-            <a-tabs v-model:activeKey="activeKey">
-                <!-- <a-tab-pane key="1" :tab="t('academic_history')">
-                    <StudentHistory :id="student.id" />
-                </a-tab-pane>
-                <a-tab-pane key="2" :tab="t('registration_and_payment')">
-                    <StudentTuitionManager :id="student.id" />
-                </a-tab-pane> -->
-                
-                 <a-tab-pane key="1" tab="Financial Flow (Registration New)">
-                    <StudentRegistrationForm :student-id="student.id" :scholarships="scholarships" />
-                </a-tab-pane>
-
-                <a-tab-pane key="2" :tab="t('scholarships')">
-                    <StudentScholarshipManager 
-                        :student-id="student.id" 
-                        :scholarships="scholarships" 
-                        :all-scholarships="allScholarships" 
-                        :major-degree-levels="majorDegreeLevels"
-                    />
-                </a-tab-pane>
-            </a-tabs>
+            <div class="mt-6 mb-6">
+                <Link :href="route('students.registration-scholarship', student.id)">
+                    <a-button type="primary" block size="large">
+                        <template #icon><BankOutlined /></template>
+                        {{ t('manage_registration_scholarship') }}
+                    </a-button>
+                </Link>
+            </div>
    
             <Divider />
             <div class="text-center text-gray-500 text-sm">

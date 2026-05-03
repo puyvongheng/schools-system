@@ -13,6 +13,7 @@ import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue';
 import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
 import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue';
 import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue';
+import PdfExporter from '@/Pages/components/PdfExporter.vue';
 
 import {
     PlusCircleOutlined,
@@ -31,19 +32,35 @@ const errors = ref({});
 
 // DATA FROM LARAVEL
 const shifts = computed(() => page.props.shifts || []);
-const schools = computed(() => page.props.schools || []);
 const activities = computed(() => page.props.activities || []);
 const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-// CLEAN DATA
+// FILTERS
+const filterShiftId = ref(null);
+
 const timeSlots = computed(() => {
-    const slots = page.props.timeSlots || [];
+    let slots = page.props.timeSlots || [];
+    
+    // Apply Shift Filter
+    if (filterShiftId.value) {
+        slots = slots.filter(s => s.shift_id === filterShiftId.value || s.shift?.id === filterShiftId.value);
+    }
+
     return slots.map((s) => ({
         ...s,
         session_day: s.session_day?.trim() || '',
         session_time_start: s.session_time_start?.trim() || '',
         session_time_end: s.session_time_end?.trim() || '',
     }));
+});
+
+const exportPdfUrl = computed(() => {
+    const params = new URLSearchParams();
+    if (page.props.filters?.search) params.append('search', page.props.filters.search);
+    if (filterShiftId.value) params.append('shift_id', filterShiftId.value);
+    if (page.props.filters?.sort_field) params.append('sort_field', page.props.filters.sort_field);
+    if (page.props.filters?.sort_order) params.append('sort_order', page.props.filters.sort_order);
+    return `/educational/timeslots-export-pdf?${params.toString()}`;
 });
 
 // GROUP BY TIME FOR GRID
@@ -180,6 +197,20 @@ const deleteSlot = (id) => {
             :title="t('timetable')"
         >
             <template #extra>
+                    <a-select
+                        v-model:value="filterShiftId"
+                        :placeholder="t('filter_by_shift')"
+                        style="width: 200px"
+                        allow-clear
+                    >
+                        <a-select-option :value="null">{{ t('all_shifts') }}</a-select-option>
+                        <a-select-option v-for="sh in shifts" :key="sh.id" :value="sh.id">
+                            {{ sh.name }}
+                        </a-select-option>
+                    </a-select>
+                    <PdfExporter :pdfUrl="exportPdfUrl">
+                        <template #button-label><span>{{ $t('pdf') }}</span></template>
+                    </PdfExporter>
                     <BtnCreate @click="openCreate" />
                     <BtnActivity @click="activityDrawer = true" />
             </template>
@@ -209,12 +240,16 @@ const deleteSlot = (id) => {
                         <!-- COLUMN PER DAY -->
                         <template v-for="d in days" :key="d">
                             <!-- IF SLOT EXISTS -->
-                            <td v-if="row.days[d]" class="border p-2 min-w-[150px]">
-                                <div class="flex justify-between items-center  p-2 rounded shadow-sm">
+                            <td v-if="row.days[d]" class="border  min-w-[180px]">
+                                <div class="flex justify-between items-start p-2 bg-blue-50/50  shadow-sm border border-blue-100">
                                     <div class="text-left">
-                                        <div class="font-bold text-blue-700">{{ row.days[d].shift?.name || "No Shift" }}</div>
+                                        <div class="font-bold text-blue-800 text-xs">{{ row.days[d].shift?.name || "No Shift" }}</div>
+                                        <div v-if="row.days[d].label" class="text-[10px] text-gray-600 font-medium">{{ row.days[d].label }}</div>
+                                        <div class="text-[11px] font-mono mt-1 text-blue-600">
+                                            {{ row.days[d].session_time_start }} - {{ row.days[d].session_time_end }}
+                                        </div>
                                     </div>
-                                    <div class="flex flex-col gap-1">
+                                    <div class="flex flex-col gap-1 ml-2">
                                         <BtnEdit size="small" @click="openEdit(row.days[d])" />
                                         <a-popconfirm :title="t('delete_ts_msg')" @confirm="deleteSlot(row.days[d].id)">
                                             <BtnDelete size="small" />
@@ -321,8 +356,6 @@ const deleteSlot = (id) => {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     margin-bottom: 16px;
-    border-radius: 8px;
-    border: 1px solid #f0f0f0;
 }
 
 table {

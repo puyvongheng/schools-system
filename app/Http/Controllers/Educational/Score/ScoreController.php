@@ -1,15 +1,17 @@
 <?php
 namespace App\Http\Controllers\Educational\Score;
 use App\Http\Controllers\Controller;
-use App\Models\Educational\Score\{Score, ScoreType};
-use App\Models\Educational\Structure\{Major, Subject};
+use App\Models\Educational\Score\{Score, ScoreType, ScoreGradeSetting};
+use App\Models\Educational\Structure\{Major, Subject, MajorDegreeLevel};
 use App\Models\Educational\Calendar\{AcademicYear, Semester};
-use App\Models\Educational\Timetable\{StudyShift};
+use App\Models\Educational\Timetable\{StudyShift, Timetable};
 use App\Models\Educational\Student\StudentEnrollment;
-use App\Models\Educational\Curriculum\CurriculumSubject;
-use App\Models\Educational\timetable\{Timetable};
-use Illuminate\Support\Facades\{Auth, DB};
+use App\Models\Educational\Curriculum\{Curriculum, CurriculumSubject};
+use Illuminate\Support\Facades\{Auth, DB, Log};
 use Illuminate\Http\Request;
+use App\Services\PdfService;
+use App\Services\Notification\{NotificationService, TelegramFluent};
+use App\Jobs\{SendEmail, SendTelegramNotification, SendNotification};
 
 use Inertia\Inertia;
 class ScoreController extends Controller
@@ -22,27 +24,51 @@ class ScoreController extends Controller
 
         // Get subjects from Curriculum based on filters
         $subjects = collect();
-        if ($request->academic_year_id && $request->major_degree_level_id) {
-            $curriculumIds = \App\Models\Educational\Curriculum\Curriculum::where('academic_year_id', $request->academic_year_id)
-                ->where('major_degree_level_id', $request->major_degree_level_id)
-                ->when($request->semester_id, fn($q, $v) => $q->where('semester_id', $v))
-                ->when($request->generation_id, fn($q, $v) => $q->where('generation_id', $v))
-                ->when($request->year_level, fn($q, $lvl) => $q->where('year_level', $lvl))
-                ->when($request->shift_id, fn($q, $id) => $q->where('shift_id', $id))
-                ->pluck('id');
 
-            $subjects = \App\Models\Educational\Curriculum\CurriculumSubject::whereIn('curriculum_id', $curriculumIds)
-                ->with('subject')
-                ->get()
-                ->map(fn($cs) => [
-                    'id' => $cs->subject_id,
-                    'name' => ($cs->subject->name ?? 'Unknown') . ($cs->subject->code ? ' (' . $cs->subject->code . ')' : '')
-                ])
-                ->unique('id')
-                ->values();
+        $curriculumQuery = Curriculum::query();
+        $hasCurriculumFilter = false;
+
+        if ($request->academic_year_id) {
+            $curriculumQuery->where('academic_year_id', $request->academic_year_id);
+            $hasCurriculumFilter = true;
+        }
+        if ($request->major_degree_level_id) {
+            $curriculumQuery->where('major_degree_level_id', $request->major_degree_level_id);
+            $hasCurriculumFilter = true;
+        }
+        if ($request->semester_id) {
+            $curriculumQuery->where('semester_id', $request->semester_id);
+            $hasCurriculumFilter = true;
+        }
+        if ($request->generation_id) {
+            $curriculumQuery->where('generation_id', $request->generation_id);
+            $hasCurriculumFilter = true;
+        }
+        if ($request->year_level) {
+            $curriculumQuery->where('year_level', $request->year_level);
+            $hasCurriculumFilter = true;
+        }
+        if ($request->shift_id) {
+            $curriculumQuery->where('shift_id', $request->shift_id);
+            $hasCurriculumFilter = true;
         }
 
-        // Fallback to Timetable or Major subjects if curriculum subjects are empty
+        if ($hasCurriculumFilter) {
+            $curriculumIds = $curriculumQuery->pluck('id');
+            if ($curriculumIds->isNotEmpty()) {
+                $subjects = CurriculumSubject::whereIn('curriculum_id', $curriculumIds)
+                    ->with('subject')
+                    ->get()
+                    ->map(fn($cs) => [
+                        'id' => $cs->subject_id,
+                        'name' => ($cs->subject->name ?? 'Unknown') . ($cs->subject->code ? ' (' . $cs->subject->code . ')' : '')
+                    ])
+                    ->unique('id')
+                    ->values();
+            }
+        }
+
+        // Fallback to Timetable or Major subjects ONLY if no curriculum filters are applied or no subjects found in curriculum
         if ($subjects->isEmpty()) {
             $subjectsQuery = Timetable::query()
                 ->when($request->academic_year_id, fn($q, $v) => $q->where('academic_year_id', $v))
@@ -51,13 +77,17 @@ class ScoreController extends Controller
                 ->when($request->year_level, fn($q, $v) => $q->where('year_level', $v))
                 ->when($request->shift_id, fn($q, $v) => $q->where('shift_id', $v));
 
-            $subjects = $subjectsQuery->with('subject:id,name,code')->get()->pluck('subject')->map(fn($s) => [
-                'id' => $s->id,
-                'name' => $s->name . ($s->code ? ' (' . $s->code . ')' : '')
-            ])->unique('id')->filter()->values();
+            $timetableSubjects = $subjectsQuery->with('subject:id,name,code')->get()->pluck('subject')->filter();
+
+            if ($timetableSubjects->isNotEmpty()) {
+                $subjects = $timetableSubjects->map(fn($s) => [
+                    'id' => $s->id,
+                    'name' => $s->name . ($s->code ? ' (' . $s->code . ')' : '')
+                ])->unique('id')->values();
+            }
 
             if ($subjects->isEmpty() && $request->major_degree_level_id) {
-                $mdl = \App\Models\Educational\Structure\MajorDegreeLevel::find($request->major_degree_level_id);
+                $mdl = MajorDegreeLevel::find($request->major_degree_level_id);
                 $majorId = $mdl?->major_id;
                 $subjects = $majorId ? Subject::where('major_id', $majorId)->get()->map(fn($s) => [
                     'id' => $s->id,
@@ -67,16 +97,28 @@ class ScoreController extends Controller
         }
 
 
+        $user = Auth::user();
+
+        if ($user->hasRole(['admin', 'Admin', 'Super-Admin'])) {
+            $majorsData = MajorDegreeLevel::with(['major:id,name', 'degreeLevel:id,name'])->get();
+        } else {
+            $teacherId = $user->teacher->id ?? null;
+            $majorsData = $teacherId
+                ? MajorDegreeLevel::getMyMajorDegreeLevel($teacherId)
+                : collect();
+        }
+        $majorsMapped = $majorsData->map(fn($mdl) => [
+            'id' => $mdl->id,
+            'name' => ($mdl->major->name ?? '') . ' (' . ($mdl->degreeLevel->name ?? '') . ')',
+        ]);
+
+
+
         $dropdowns = [
             'academicYears' => $academicYears,
             'semesters' => $selectedYearId ? Semester::where('academic_year_id', $selectedYearId)->get(['id', 'name']) : collect(),
             'generations' => $academicYears,
-            'majors' => \App\Models\Educational\Structure\MajorDegreeLevel::with(['major:id,name', 'degreeLevel:id,name'])
-                ->get()
-                ->map(fn($mdl) => [
-                    'id' => $mdl->id,
-                    'name' => ($mdl->major->name ?? '') . ' (' . ($mdl->degreeLevel->name ?? '') . ')',
-                ]),
+            'majors' => $majorsMapped,
             'subjects' => $subjects,
             'scoreTypes' => ScoreType::orderBy('id')->get(['id', 'name', 'max_score', 'min_score']),
             'shifts' => StudyShift::get(['id', 'name']),
@@ -84,168 +126,177 @@ class ScoreController extends Controller
 
         $students = [];
 
-        if ($request->academic_year_id && $request->major_degree_level_id && $request->subject_id && $request->semester_id) {
-            $enrollments = DB::table('student_enrollments as se')
-                ->join('students as s', 's.id', '=', 'se.student_id')
-                ->join('user_information as ui', 'ui.id', '=', 's.user_information_id')
-                ->join('curriculums as c', 'c.id', '=', 'se.curriculum_id')
-                ->where('c.academic_year_id', $request->academic_year_id)
-                ->where('c.major_degree_level_id', $request->major_degree_level_id)
-                ->when($request->generation_id, fn($q, $id) => $q->where('c.generation_id', $id))
-                ->when($request->semester_id, fn($q, $id) => $q->where('c.semester_id', $id))
-                ->when($request->year_level, fn($q, $lvl) => $q->where('c.year_level', $lvl))
-                ->when($request->shift_id, fn($q, $id) => $q->where('c.shift_id', $id))
-                ->when($request->search, function ($q, $search) {
-                    $q->where(
-                        fn($sub) =>
-                        $sub->where('s.code', 'like', "%{$search}%")
-                            ->orWhere('ui.latin_first_name', 'like', "%{$search}%")
-                            ->orWhere('ui.latin_last_name', 'like', "%{$search}%")
-                            ->orWhere('ui.first_name', 'like', "%{$search}%")
-                            ->orWhere('ui.last_name', 'like', "%{$search}%")
-                    );
-                })
-                ->select([
-                    'se.id as enrollment_id',
-                    's.id as student_id',
-                    's.code',
-                    'ui.latin_first_name',
-                    'ui.latin_last_name',
-                    'ui.first_name',
-                    'ui.last_name',
-                    'ui.avatar',
-                    'ui.dob',
-                    'ui.gender',
-                ])
-                ->get()
-                ->unique('student_id')
-                ->values();
+        $students = [];
 
-            if ($enrollments->isNotEmpty()) {
-                $scores = Score::whereIn('student_enrollment_id', $enrollments->pluck('enrollment_id'))
-                    ->where('subject_id', $request->subject_id)
-                    ->where('semester_id', $request->semester_id)
-                    ->get()
-                    ->groupBy('student_enrollment_id');
-
-                $students = $enrollments->map(function ($e) use ($scores, $dropdowns) {
-                    $stScores = $scores->get($e->enrollment_id, collect());
-                    $row = [
-                        'id' => $e->student_id,
-                        'enrollment_id' => $e->enrollment_id,
-                        'dob' => $e->dob,
-                        'gender' => $e->gender,
-                        'code' => $e->code,
-                        'latin_name' => "{$e->latin_last_name} {$e->latin_first_name}",
-                        'khmer_name' => "{$e->last_name} {$e->first_name}",
-                        'avatar' => $e->avatar,
-                    ];
-
-                    $total = 0;
-                    foreach ($dropdowns['scoreTypes'] as $type) {
-                        $val = $stScores->firstWhere('score_type_id', $type->id)?->score ?? 0;
-                        $row["type_{$type->id}"] = [
-                            'value' => $val,
-                            'is_passing' => $val >= ($type->min_score ?? 0)
-                        ];
-                        $total += $val;
-                    }
-
-                    $row['total'] = round($total, 2);
-                    return $row;
-                })->sortByDesc('total')->values();
-
-                $rank = 0;
-                $last = null;
-                $students = $students->map(function ($row, $i) use (&$rank, &$last) {
-                    if ($row['total'] !== $last)
-                        $rank = $i + 1;
-                    $row['rank'] = $rank;
-                    $last = $row['total'];
-                    return $row;
-                });
+        if ($request->academic_year_id && $request->major_degree_level_id && $request->subject_id && ($request->semester_id || $request->score_period_id)) {
+            $filters = $request->all();
+            if (isset($filters['semester_id']) && !isset($filters['score_period_id'])) {
+                $filters['score_period_id'] = $filters['semester_id'];
             }
+            $students = Score::getRanking($filters, $dropdowns['scoreTypes']);
         }
+
+        $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'score')
+            ->with('causer')
+            ->latest()
+            ->take(20)
+            ->get()
+            ->map(fn($a) => [
+                'id' => $a->id,
+                'description' => $a->description,
+                'event' => $a->event,
+                'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
+                'properties' => $a->properties,
+                'created_at' => $a->created_at?->format('d/m/Y H:i'),
+            ]);
 
         return Inertia::render('Educational/Score/Index', [
             'data' => $students,
             'dropdowns' => $dropdowns,
             'filters' => $filters,
+            'activities' => $activities,
             'score_types' => ScoreType::orderBy('id')->get(),
-            'grade_settings' => \App\Models\Educational\Score\ScoreGradeSetting::where('academic_year_id', $selectedYearId)
+            'grade_settings' => ScoreGradeSetting::where('academic_year_id', $selectedYearId)
                 ->orderByDesc('min_score')
                 ->get(),
         ]);
     }
     public function upsert(Request $request)
     {
-        $data = $request->validate([
-            'student_enrollment_id' => 'required|exists:student_enrollments,id',
-            'subject_id' => 'required|exists:subjects,id',
-            'score_type_id' => 'required|exists:score_types,id',
-            'semester_id' => 'required|exists:semesters,id',
-            'score' => 'nullable|numeric|min:0|max:100',
-        ]);
+        try {
+            $data = $request->validate([
+                'student_enrollment_id' => 'required|exists:student_enrollments,id',
+                'subject_id' => 'required|exists:subjects,id',
+                'score_type_id' => 'required|exists:score_types,id',
+                'semester_id' => 'nullable|exists:semesters,id',
+                'score_period_id' => 'nullable|exists:score_periods,id',
+                'score' => 'nullable|numeric|min:0|max:100',
+            ]);
+            
+            $periodId = $data['score_period_id'] ?? $data['semester_id'];
+            if (!$periodId) {
+                 return response()->json(['success' => false, 'message' => 'Missing score period or semester ID'], 400);
+            }
 
-        // CHECK: Financial Status check before entering scores
-        $enrollment = StudentEnrollment::with('registration')->find($data['student_enrollment_id']);
-        if ($enrollment && $enrollment->registration && $enrollment->registration->status == 'pending') {
-            return response()->json([
-                'success' => false,
-                'message' => 'មិនអាចបញ្ចូលពិន្ទុបានទេ! សិស្សមិនទាន់បានបង់ប្រាក់ចុះឈ្មោះសិក្សា (Pending) ❌'
-            ], 403);
-        }
-
-        // 1. Check if Subject is actually part of the student's curriculum
-        $curriculumSubject = CurriculumSubject::where('curriculum_id', $enrollment->curriculum_id)
-            ->where('subject_id', $data['subject_id'])
-            ->first();
-
-        if (!$curriculumSubject) {
-            return response()->json([
-                'success' => false,
-                'message' => 'មុខវិជ្ជានេះមិនស្ថិតក្នុងកម្មវិធីសិក្សារបស់សិស្សម្នាក់នេះទេ ❌'
-            ], 403);
-        }
-
-        // 2. Teacher Authorization Check
-        // If the current user is a teacher, check if they are assigned to this subject.
-        $user = Auth::user();
-        if ($user->teacher && $curriculumSubject->teacher_id != $user->teacher->id) {
-            // Admins can bypass this
-            if (!$user->hasRole('admin')) {
+            // CHECK: Financial Status check before entering scores
+            $enrollment = StudentEnrollment::with('registration')->find($data['student_enrollment_id']);
+            if ($enrollment && $enrollment->registration && $enrollment->registration->status == 'pending') {
+                Log::warning('Score Upsert Forbidden: Financial Status Pending', ['enrollment_id' => $data['student_enrollment_id']]);
                 return response()->json([
                     'success' => false,
-                    'message' => 'អ្នកមិនមានសិទ្ធិបញ្ចូលពិន្ទុសម្រាប់មុខវិជ្ជានេះទេ ព្រោះអ្នកមិនមែនជាគ្រូបង្រៀនទទួលបន្ទុក ❌'
+                    'message' => 'មិនអាចបញ្ចូលពិន្ទុបានទេ! សិស្សមិនទាន់បានបង់ប្រាក់ចុះឈ្មោះសិក្សា (Pending) ❌'
                 ], 403);
             }
-        }
 
-        // 3. Max Score Check (based on ScoreType)
-        $scoreType = ScoreType::find($data['score_type_id']);
-        if ($scoreType && $data['score'] > $scoreType->max_score) {
+            // 1. Check if Subject is actually part of the student's curriculum
+            $curriculumSubject = CurriculumSubject::where('curriculum_id', $enrollment->curriculum_id)
+                ->where('subject_id', $data['subject_id'])
+                ->first();
+
+            if (!$curriculumSubject) {
+                Log::warning('Score Upsert Forbidden: Subject not in Curriculum', [
+                    'curriculum_id' => $enrollment->curriculum_id,
+                    'subject_id' => $data['subject_id']
+                ]);
+                return response()->json([
+                    'success' => false,
+                    'message' => 'មុខវិជ្ជានេះមិនស្ថិតក្នុងកម្មវិធីសិក្សារបស់សិស្សម្នាក់នេះទេ ❌'
+                ], 403);
+            }
+
+            // 2. Teacher Authorization Check
+            // If the current user is a teacher, check if they are assigned to this subject.
+            $user = Auth::user();
+            if ($user->teacher && $curriculumSubject->teacher_id != $user->teacher->id) {
+                // Admins can bypass this
+                if (!$user->hasRole('admin')) {
+                    Log::warning('Score Upsert Forbidden: Teacher Not Authorized', [
+                        'teacher_id' => $user->teacher->id,
+                        'assigned_teacher_id' => $curriculumSubject->teacher_id
+                    ]);
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'អ្នកមិនមានសិទ្ធិបញ្ចូលពិន្ទុសម្រាប់មុខវិជ្ជានេះទេ ព្រោះអ្នកមិនមែនជាគ្រូបង្រៀនទទួលបន្ទុក ❌'
+                    ], 403);
+                }
+            }
+
+            // 3. Max Score Check (based on ScoreType)
+            $scoreType = ScoreType::find($data['score_type_id']);
+            if ($scoreType && $data['score'] > $scoreType->max_score) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "ពិន្ទុដែលបញ្ចូល ({$data['score']}) គឺលើសពីពិន្ទុត្រុះកំណត់ ({$scoreType->max_score}) សម្រាប់ប្រភេទពិន្ទុនេះ ❌"
+                ], 400);
+            }
+
+
+            Score::updateOrCreate(
+                [
+                    'student_enrollment_id' => $data['student_enrollment_id'],
+                    'subject_id' => $data['subject_id'],
+                    'score_type_id' => $data['score_type_id'],
+                    'retake_attempt' => 1,
+                ],
+                [
+                    'score_period_id' => $periodId,
+                    'score' => $data['score'],
+                    'teacher_id' => Auth::user()->teacher_id ?? null,
+                    'created_by_id' => Auth::id(),
+                ]
+            );
+
+            // 4. Notify Student (Background Jobs)
+            $enrollment->load(['student.userInformation.user.telegramUser']);
+            $studentUser = $enrollment->student->userInformation->user ?? null;
+
+            if ($studentUser) {
+                $subject = Subject::find($data['subject_id']);
+                $scoreType = ScoreType::find($data['score_type_id']);
+                $subjectName = $subject->name ?? 'មុខវិជ្ជា';
+                $typeName = $scoreType->name ?? 'ប្រភេទពិន្ទុ';
+                $scoreValue = $data['score'] ?? 0;
+
+                // In-App Notification (via Queue)
+                if ($studentUser->notify_system) {
+                    SendNotification::dispatch(
+                        NotificationService::toUser($studentUser->id)
+                            ->title("ជូនដំណឹងអំពីពិន្ទុ")
+                            ->subtitle($subjectName)
+                            ->message("ពិន្ទុសម្រាប់ $typeName ត្រូវបានបញ្ចូល៖ $scoreValue")
+                            ->category("score_update")
+                            ->url("/myTranscript")
+                    );
+                }
+
+                // Telegram Notification (via Queue)
+                if ($studentUser->notify_telegram && $studentUser->telegramUser?->chat_id) {
+                    SendTelegramNotification::dispatch(
+                        TelegramFluent::make()
+                            ->chat($studentUser->telegramUser->chat_id)
+                            ->title("📊 ពិន្ទុថ្មី៖ $subjectName")
+                            ->message(
+                                "<b>ប្រភេទ៖</b> $typeName\n" .
+                                "<b>ពិន្ទុ៖</b> $scoreValue\n" .
+                                "<a href=\"" . url('/myTranscript') . "\">មើលលម្អិត</a>"
+                            )
+                    );
+                }
+            }
+
+            return response()->json(['success' => true]);
+        } catch (\Exception $e) {
+            Log::error('Score Upsert Error: ' . $e->getMessage(), [
+                'request' => $request->all(),
+                'user_id' => auth()->id(),
+                'trace' => $e->getTraceAsString()
+            ]);
+
             return response()->json([
                 'success' => false,
-                'message' => "ពិន្ទុដែលបញ្ចូល ({$data['score']}) គឺលើសពីពិន្ទុត្រុះកំណត់ ({$scoreType->max_score}) សម្រាប់ប្រភេទពិន្ទុនេះ ❌"
-            ], 400);
+                'message' => 'មានបញ្ហាបច្ចេកទេសក្នុងការរក្សាទុកពិន្ទុ។ សូមព្យាយាមម្តងទៀត ឬទាក់ទងអ្នកបច្ចេកទេស។'
+            ], 500);
         }
-
-
-        Score::updateOrCreate(
-            [
-                'student_enrollment_id' => $data['student_enrollment_id'],
-                'subject_id' => $data['subject_id'],
-                'score_type_id' => $data['score_type_id'],
-                'retake_attempt' => 1,
-            ],
-            [
-                'semester_id' => $data['semester_id'],
-                'score' => $data['score'],
-                'teacher_id' => Auth::user()->teacher_id ?? null,
-                'created_by_id' => Auth::id(),
-            ]
-        );
-        return response()->json(['success' => true]);
     }
 
 
@@ -253,10 +304,11 @@ class ScoreController extends Controller
 
     public function pdf(Request $request)
     {
-        $filters = $request->only(['academic_year_id', 'generation_id', 'semester_id', 'major_degree_level_id', 'subject_id', 'year_level', 'shift_id', 'search']);
+        $filters = $request->only(['academic_year_id', 'generation_id', 'semester_id', 'score_period_id', 'major_degree_level_id', 'subject_id', 'year_level', 'shift_id', 'search']);
+        $periodId = $request->score_period_id ?? $request->semester_id;
 
         // ២. ទាញយកទិន្នន័យចាំបាច់សម្រាប់ Header របាយការណ៍
-        $major = \App\Models\Educational\Structure\MajorDegreeLevel::find($request->major_degree_level_id)?->major;
+        $major = MajorDegreeLevel::find($request->major_degree_level_id)?->major;
         $subject = Subject::find($request->subject_id);
         $semester = Semester::find($request->semester_id);
         $scoreTypes = ScoreType::orderBy('id')->get(['id', 'name', 'min_score', 'max_score']);
@@ -283,7 +335,7 @@ class ScoreController extends Controller
 
         $scores = Score::whereIn('student_enrollment_id', $enrollments->pluck('enrollment_id'))
             ->where('subject_id', $request->subject_id)
-            ->where('semester_id', $request->semester_id)
+            ->where('score_period_id', $periodId)
             ->get()
             ->groupBy('student_enrollment_id');
 
@@ -316,14 +368,14 @@ class ScoreController extends Controller
             $last = $row['total'];
 
             // Resolve Grade
-            $gradeObj = \App\Models\Educational\Score\ScoreGradeSetting::resolveGrade($row['total'], (int) $request->academic_year_id);
+            $gradeObj = ScoreGradeSetting::resolveGrade($row['total'], (int) $request->academic_year_id);
             $row['grade'] = $gradeObj->grade ?? '—';
 
             return $row;
         });
 
         // ៤. បង្កើត PDF ជាមួយ mPDF
-        $html = view('Educational.pdf.scores', [
+        $html = view('Educational.pdf.Score.scores', [
             'students' => $students,
 
             'teacher' => $teacher,
@@ -338,45 +390,10 @@ class ScoreController extends Controller
             'scoreTypes' => $scoreTypes,
             'date' => now()->format('d/m/Y'),
         ])->render();
-        $mpdf = new \Mpdf\Mpdf([
-            'mode' => 'utf-8',
-            'format' => 'A4-L',  // Landscape A4
-            // 'default_font' => 'siemreap',  // Good for default text
-
-            'margin_top' => 35,      // space for header
-            'margin_bottom' => 20,   // space for footer
-
-
-            'autoScriptToLang' => true,
-            'autoLangToFont' => true,
-            'autoArabic' => true,
-            'useSubstitutions' => false,
-
-            'fontDir' => [public_path('fonts')],
-            'fontdata' => [
-                'battambang' => [
-                    'R' => 'KhmerOSbattambang.ttf',
-                    'useOTL' => 0xFF,
-                ],
-                'Kantumruy_Pro' => [
-                    'R' => 'Kantumruy_Pro/static/KantumruyPro-Regular.ttf',
-                    'useOTL' => 0xFF,
-                ],
-                'muol' => [
-                    'R' => 'KHMMOOL.TTF',
-                    'useOTL' => 0xFF,
-                ],
-                'siemreap' => [
-                    'R' => 'KhmerOSsiemreap.ttf',
-                    'useOTL' => 0xFF,
-                ],
-                'tacteng' => [
-                    'R' => 'TACTENG.TTF',
-                ],
-            ],
-
-
+        $mpdf = PdfService::createMpdf([
+            'format' => 'A4-L',
         ]);
+
 
         $mpdf->dpi = 300;
 
@@ -394,7 +411,7 @@ class ScoreController extends Controller
     public function certificatePdf(Request $request)
     {
         $enrollmentId = $request->enrollment_id;
-        $semester_id = $request->semester_id;
+        $semester_id = $request->score_period_id ?? $request->semester_id;
         $rank = $request->rank;
 
         // ── Student / enrollment info ──────────────────────────────
@@ -422,25 +439,19 @@ class ScoreController extends Controller
         if (!$e)
             return abort(404);
 
-        $semester = \App\Models\Educational\Calendar\Semester::find($semester_id);
+        $semester = Semester::find($semester_id) ?? ScorePeriod::find($semester_id);
 
-        // ── Simple sum score per subject ───────────────────────────
-        $scoreData = DB::table('scores as sc')
-            ->where('sc.student_enrollment_id', $enrollmentId)
-            ->where('sc.semester_id', $semester_id)
-            ->select([
-                'sc.subject_id',
-                DB::raw('SUM(sc.score) as total_score'),
-            ])
-            ->groupBy('sc.subject_id')
-            ->get();
+        // ── Calculate Academic Performance using model helpers ─────
+        $avgScore = Score::calculateSemesterAverage($enrollmentId, $semester_id);
 
-        $totalScore = $scoreData->sum('total_score');
-        $subjectCount = $scoreData->count();
-        $avgScore = $subjectCount > 0 ? round($totalScore / $subjectCount, 2) : 0;
+        // We still need total for the certificate display
+        $totalScore = DB::table('scores')
+            ->where('student_enrollment_id', $enrollmentId)
+            ->where('score_period_id', $semester_id)
+            ->sum('score');
 
         // ── Resolve grade from ScoreGradeSetting ───────────────────
-        $gradeInfo = \App\Models\Educational\Score\ScoreGradeSetting::resolveGrade(
+        $gradeInfo = ScoreGradeSetting::resolveGrade(
             $avgScore,
             (int) $e->academic_year_id
         );
@@ -464,20 +475,12 @@ class ScoreController extends Controller
             'date' => now()->format('d/m/Y'),
         ])->render();
 
-        $mpdf = new \Mpdf\Mpdf([
-            'mode' => 'utf-8',
+        $mpdf = PdfService::createMpdf([
             'format' => 'A4-L',
             'margin_left' => 0,
             'margin_right' => 0,
             'margin_top' => 0,
             'margin_bottom' => 0,
-            'autoScriptToLang' => true,
-            'autoLangToFont' => true,
-            'fontDir' => [public_path('fonts')],
-            'fontdata' => [
-                'battambang' => ['R' => 'KhmerOSbattambang.ttf', 'useOTL' => 0xFF],
-                'muol' => ['R' => 'KHMMOOL.TTF', 'useOTL' => 0xFF],
-            ],
         ]);
 
         $mpdf->WriteHTML($html);

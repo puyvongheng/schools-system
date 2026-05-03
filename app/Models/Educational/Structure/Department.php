@@ -27,11 +27,11 @@ class Department extends Model
             ->dontSubmitEmptyLogs()
             ->useLogName('department')
             ->setDescriptionForEvent(fn(string $eventName) => match ($eventName) {
-                'created'  => "Department \"{$this->name}\" was created.",
-                'updated'  => "Department \"{$this->name}\" was updated.",
-                'deleted'  => "Department \"{$this->name}\" was deleted.",
-                'restored' => "Department \"{$this->name}\" was restored.",
-                default    => "Department \"{$this->name}\" triggered {$eventName}.",
+                'created'  => "department_created|{\"name\":\"{$this->name}\"}",
+                'updated'  => "department_updated|{\"name\":\"{$this->name}\"}",
+                'deleted'  => "department_deleted|{\"name\":\"{$this->name}\"}",
+                'restored' => "department_restored|{\"name\":\"{$this->name}\"}",
+                default    => "department_triggered|{\"event\":\"{$eventName}\",\"name\":\"{$this->name}\"}",
             });
     }
 
@@ -48,5 +48,18 @@ class Department extends Model
     public function majors()
     {
         return $this->hasMany(Major::class);
+    }
+
+    /**
+     * Get Departments where a specific teacher is assigned to any curriculum subjects
+     *
+     * @param int $teacherId
+     * @return \Illuminate\Database\Eloquent\Collection
+     */
+    public static function getMyDepartment($teacherId)
+    {
+        return self::whereHas('majors.majorDegreeLevels.curriculums.curriculumSubjects', function ($query) use ($teacherId) {
+            $query->where('teacher_id', $teacherId);
+        })->with(['faculty'])->get();
     }
 }

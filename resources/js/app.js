@@ -2,19 +2,18 @@
 import './utils/dayjs-km';
 import './utils/real_time/echo';
 import './axios';
-import { setupPWA } from './utils/pwa';
 import { createInertiaApp, Link, router } from '@inertiajs/vue3';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createApp, h, } from 'vue';
 import { ZiggyVue } from '../../vendor/tightenco/ziggy';
 import Antd, { ConfigProvider, message, notification, Modal } from 'ant-design-vue';
 import 'ant-design-vue/dist/reset.css';
+import 'bootstrap/dist/js/bootstrap.bundle.min.js';
 import { i18n } from './plugins/i18n';
 import { ant_them, componentDefaults, componentSize } from './theme/store/theme';
 
 import { createHead } from '@vueuse/head'; // ✅ Import vueuse/head
 const head = createHead();
-// setupPWA();
 
 import NProgress from 'nprogress'; // make sure installed
 NProgress.configure({
@@ -28,6 +27,7 @@ const { antdLocale } = setupLocale();
 
 import AuthenticatedLayout from './Layouts/AuthenticatedLayout.vue';
 import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
+import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue';
 import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
 import BtnView from '@/Pages/components/buttons/BtnView.vue';
 import BtnSave from '@/Pages/components/buttons/BtnSave.vue';
@@ -45,8 +45,16 @@ createInertiaApp({
 
         page.then((module) => {
             // Only apply AuthenticatedLayout to private/app pages
-            // Exclude Auth, Public, Errors, and Welcome screen
-            const publicFolders = ['Auth/', 'Public/', 'Errors/', 'Ecommerce/Public/', 'cms/Public', 'Educational/PublicRegister'];
+            // Exclude Auth, Public, Errors, Welcome screen, and Full-screen POS
+            const publicFolders = [
+                'Auth/',
+                'Public/',
+                'Errors/',
+                'Ecommerce/Public/',
+                'cms/Public',
+                'Educational/PublicRegister',
+                'CafesPOS/Orders/POS' // POS is full-screen specialized
+            ];
 
             const isPublic = publicFolders.some(path => name.startsWith(path)) || name === 'Welcome';
 
@@ -101,6 +109,10 @@ createInertiaApp({
             .component('BtnEdit', BtnEdit)
             .component('BtnView', BtnView)
             .component('BtnSave', BtnSave)
+            .component('BtnActivity', BtnActivity)
+
+
+
             .component('BtnCancel', BtnCancel)
             .component('BtnCreate', BtnCreate)
             .component('PdfExporter', PdfExporter)

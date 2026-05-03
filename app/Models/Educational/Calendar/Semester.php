@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Activitylog\LogOptions;
+use Illuminate\Support\Facades\Cache;
 
 class Semester extends Model
 {
@@ -24,7 +25,7 @@ class Semester extends Model
     ];
 
     protected $casts = [
-        'name' => 'string',
+        'name' => 'integer',
         'academic_year_id' => 'integer',
         'start_date' => 'date',
         'end_date' => 'date',
@@ -39,11 +40,11 @@ class Semester extends Model
             ->dontSubmitEmptyLogs()
             ->useLogName('semester')
             ->setDescriptionForEvent(fn(string $eventName) => match ($eventName) {
-                'created' => "Semester \"{$this->name}\" was created.",
-                'updated' => "Semester \"{$this->name}\" was updated.",
-                'deleted' => "Semester \"{$this->name}\" was deleted.",
-                'restored' => "Semester \"{$this->name}\" was restored.",
-                default => "Semester \"{$this->name}\" triggered {$eventName}.",
+                'created'  => "semester_created|{\"name\":\"{$this->name}\"}",
+                'updated'  => "semester_updated|{\"name\":\"{$this->name}\"}",
+                'deleted'  => "semester_deleted|{\"name\":\"{$this->name}\"}",
+                'restored' => "semester_restored|{\"name\":\"{$this->name}\"}",
+                default    => "semester_triggered|{\"event\":\"{$eventName}\",\"name\":\"{$this->name}\"}",
             });
     }
 
@@ -52,6 +53,38 @@ class Semester extends Model
     public function academicYear()
     {
         return $this->belongsTo(AcademicYear::class);
+    }
+
+    /**
+     * The "booted" method of the model.
+     * Automatically clear cache when a semester is created, updated, deleted or restored.
+     */
+    protected static function booted()
+    {
+        $clearCache = function ($semester) {
+            Cache::forget('semesters_list_all');
+            Cache::forget('semesters_list_' . $semester->academic_year_id);
+        };
+
+        static::saved($clearCache);
+        static::deleted($clearCache);
+        static::restored($clearCache);
+    }
+
+    /**
+     * Get the cached list of semesters.
+     * Optionally filter by academic_year_id.
+     */
+    public static function getCachedList($academicYearId = null)
+    {
+        $cacheKey = 'semesters_list_' . ($academicYearId ?? 'all');
+        
+        return Cache::rememberForever($cacheKey, function () use ($academicYearId) {
+            if ($academicYearId) {
+                return self::where('academic_year_id', $academicYearId)->get();
+            }
+            return self::all();
+        });
     }
 
     /**

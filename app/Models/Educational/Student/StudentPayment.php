@@ -7,11 +7,33 @@ use Illuminate\Database\Eloquent\Model;
 
 use App\Models\Payment\PaymentMethod;
 use App\Models\User;
+use Spatie\Activitylog\Traits\LogsActivity;
+use Spatie\Activitylog\LogOptions;
 
 
 class StudentPayment extends Model
 {
-    use HasFactory;
+    use HasFactory, LogsActivity;
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly([
+                'amount_paid', 
+                'balance', 
+                'payment_status', 
+                'verify_status',
+                'payment_method_id',
+                'remarks'
+            ])
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs()
+            ->useLogName('payment')
+            ->setDescriptionForEvent(function (string $eventName) {
+                $studentName = $this->student?->userInformation ? ($this->student->userInformation->first_name . ' ' . $this->student->userInformation->last_name) : 'Unknown';
+                return "payment_{$eventName}|{\"name\":\"{$studentName}\", \"amount\":\"{$this->amount_paid}\"}";
+            });
+    }
 
     protected $table = 'student_payments';
 
@@ -19,18 +41,14 @@ class StudentPayment extends Model
         'student_id',
         'student_enrollment_id',
         'student_registration_id',
-
         'amount_due',
+        'date_due',
         'amount_paid',
         'balance',
         'payment_status',
-        'payment_method',
         'transaction_ref',
-        'date_due',
-
         'payment_date',
         'payment_method_id',
-
         'created_by',
         'receipt_image',
         'verify_status',
@@ -42,12 +60,10 @@ class StudentPayment extends Model
     protected $casts = [
         'student_id' => 'integer',
         'student_enrollment_id' => 'integer',
-
         'amount_due' => 'decimal:2',
         'amount_paid' => 'decimal:2',
         'balance' => 'decimal:2',
         'payment_status' => 'string',
-        'payment_method' => 'string',
         'transaction_ref' => 'string',
         'date_due' => 'date',
         'payment_date' => 'date',
@@ -64,8 +80,12 @@ class StudentPayment extends Model
     {
         static::creating(function ($payment) {
             if (!$payment->verify_status) {
-                $method = strtolower($payment->payment_method ?? '');
-                $payment->verify_status = (strpos($method, 'wallet') !== false) ? 'verified' : 'pending';
+                // Check if payment method is wallet
+                $isWallet = false;
+                if ($payment->paymentMethod) {
+                    $isWallet = strpos(strtolower($payment->paymentMethod->slug ?? ''), 'wallet') !== false;
+                }
+                $payment->verify_status = $isWallet ? 'verified' : 'pending';
             }
         });
     }
@@ -165,12 +185,15 @@ class StudentPayment extends Model
             $amountDue = $enrollment->final_fee ?? $curriculum->price ?? 0;
             $amountPaid = $data['amount_paid'];
 
-            if (isset($data['payment_method']) && $data['payment_method'] === 'wallet') {
-                $wallet = $user?->wallet;
-                if (!$wallet || $wallet->balance < $amountPaid) {
-                    throw new \Exception('សមតុល្យក្នុងកាបូបមិនគ្រប់គ្រាន់ ឬមិនទាន់មានកាបូបលុយ');
+            if (isset($data['payment_method_id'])) {
+                $paymentMethod = PaymentMethod::find($data['payment_method_id']);
+                if ($paymentMethod && strpos(strtolower($paymentMethod->slug ?? ''), 'wallet') !== false) {
+                    $wallet = $user?->wallet;
+                    if (!$wallet || $wallet->balance < $amountPaid) {
+                        throw new \Exception('សមតុល្យក្នុងកាបូបមិនគ្រប់គ្រាន់ ឬមិនទាន់មានកាបូបលុយ');
+                    }
+                    $wallet->decrement('balance', $amountPaid);
                 }
-                $wallet->decrement('balance', $amountPaid);
             }
 
             $totalPaidBefore = self::where('student_enrollment_id', $enrollment->id)->sum('amount_paid');
@@ -188,8 +211,7 @@ class StudentPayment extends Model
                 'amount_paid' => $amountPaid,
                 'balance' => max($balance, 0),
                 'payment_status' => $status,
-                'payment_method' => $data['payment_method'] ?? 'Cash',
-                'payment_method_id' => $data['payment_method_id'] ?? null,
+                'payment_method_id' => $data['payment_method_id'] ?? 1,
                 'transaction_ref' => 'PAY-' . strtoupper(uniqid()),
                 'payment_date' => \Carbon\Carbon::now(),
                 'created_by' => auth()->id(),

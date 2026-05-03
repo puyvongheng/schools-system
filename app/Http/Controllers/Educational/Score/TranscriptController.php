@@ -25,9 +25,21 @@ class TranscriptController extends Controller
             'major_degree_level_id',
             'semester_id',
         ]);
-        $majors = Major::select('id', 'name')->get();
+        $user = Auth::user();
+        $isAdmin = $user && $user->hasRole(['admin', 'Admin', 'Super-Admin']);
+        $teacherId = $user?->teacher->id ?? null;
+
+        $majors = $isAdmin 
+            ? Major::select('id', 'name')->get() 
+            : ($teacherId ? Major::getMyMajor($teacherId) : collect());
+
         $academicYears = AcademicYear::orderBy('name', 'desc')->get();
-        $majorDegreeLevels = MajorDegreeLevel::with('degreeLevel', 'major')->get()->map(function ($item) {
+
+        $mdlData = $isAdmin 
+            ? MajorDegreeLevel::with('degreeLevel', 'major')->get()
+            : ($teacherId ? MajorDegreeLevel::getMyMajorDegreeLevel($teacherId) : collect());
+
+        $majorDegreeLevels = $mdlData->map(function ($item) {
             return [
                 'id' => $item->id,
                 'name' => $item->major->name . ' - ' . $item->degreeLevel->name
@@ -117,6 +129,10 @@ class TranscriptController extends Controller
             $myScores = $studentEnrollIds->flatMap(fn($eid) => $allScores->get($eid, collect()));
 
             $subjectScoresGrouped = $myScores->groupBy('subject_id');
+
+            $totalPoints = 0;
+            $totalCredits = 0;
+            $scoreBreakdown = [];
 
             foreach ($subjectScoresGrouped as $subId => $subScores) {
                 $subject = $subScores->first()->subject;
@@ -395,7 +411,7 @@ class TranscriptController extends Controller
 
             // Inside Year, Group by Semester
             // Inside Year, Group by Semester ID for stable sorting
-            $semesters = $scoresInYear->groupBy('semester_id')->map(function ($scoresInSem, $semId) use ($csMap) {
+            $semesters = $scoresInYear->groupBy('score_period_id')->map(function ($scoresInSem, $semId) use ($csMap) {
 
                 $firstScore = $scoresInSem->first();
                 $semName = $firstScore->semester->name ?? 'Unknown Semester';
@@ -471,7 +487,7 @@ class TranscriptController extends Controller
             return $group['year'] !== 'Unknown Year';
         })->sortBy('year')->values();
 
-        return inertia('Educational/Score/Transcript/MyTranscript', [
+        return inertia('students/MyTranscript', [
             'student' => [
                 'id' => $student->id,
                 'name' => ($student->userInformation->latin_last_name ?? '') . ' ' . ($student->userInformation->latin_first_name ?? ''),
@@ -528,7 +544,7 @@ class TranscriptController extends Controller
         })->map(function ($scoresInYear, $year) use ($csMap) {
 
             // Inside Year, Group by Semester ID
-            $semesters = $scoresInYear->groupBy('semester_id')->map(function ($scoresInSem, $semId) use ($csMap) {
+            $semesters = $scoresInYear->groupBy('score_period_id')->map(function ($scoresInSem, $semId) use ($csMap) {
 
                 $firstScore = $scoresInSem->first();
                 $semName = $firstScore->semester->name ?? 'Unknown Semester';
@@ -659,7 +675,7 @@ class TranscriptController extends Controller
         })->map(function ($scoresInYear, $year) use ($csMap) {
 
             // Inside Year, Group by Semester ID
-            $semesters = $scoresInYear->groupBy('semester_id')->map(function ($scoresInSem, $semId) use ($csMap) {
+            $semesters = $scoresInYear->groupBy('score_period_id')->map(function ($scoresInSem, $semId) use ($csMap) {
 
                 $firstScore = $scoresInSem->first();
                 $semName = $firstScore->semester->name ?? 'Unknown Semester';
@@ -804,7 +820,7 @@ class TranscriptController extends Controller
             return $score->semester?->academicYear?->name ?? 'Unknown Year';
         })->map(function ($scoresInYear, $year) use ($csMap) {
 
-            $semesters = $scoresInYear->groupBy('semester_id')->map(function ($scoresInSem, $semId) use ($csMap) {
+            $semesters = $scoresInYear->groupBy('score_period_id')->map(function ($scoresInSem, $semId) use ($csMap) {
 
                 $firstScore = $scoresInSem->first();
                 $semName = $firstScore->semester->name ?? 'Unknown Semester';
@@ -961,6 +977,120 @@ class TranscriptController extends Controller
 
 
 
+    public function apiMyTranscript()
+    {
+        $user = Auth::user();
+        if (!$user) {
+            return response()->json(['message' => 'Unauthenticated'], 401);
+        }
+        
+        if (!$user->student) {
+            return response()->json(['message' => 'Student record not found'], 404);
+        }
+
+        $student_id = $user->student->id;
+
+        // Fetch Student
+        $student = Student::with([
+            'userInformation',
+            'enrollments.curriculum.majorDegreeLevel.major.department.faculty',
+            'enrollments.curriculum.majorDegreeLevel.degreeLevel',
+            'enrollments.curriculum.curriculumSubjects',
+            'academicYear'
+        ])->findOrFail($student_id);
+
+        // Fetch Scores
+        $enrollmentIds = $student->enrollments->pluck('id');
+        $rawScores = Score::with(['subject', 'scoreType', 'semester.academicYear', 'studentEnrollment'])
+            ->whereIn('student_enrollment_id', $enrollmentIds)
+            ->get();
+
+        // Build lookup map
+        $csMap = [];
+        foreach ($student->enrollments as $enrollment) {
+            if ($enrollment->curriculum && $enrollment->curriculum->curriculumSubjects) {
+                foreach ($enrollment->curriculum->curriculumSubjects as $cs) {
+                    $csMap[$enrollment->curriculum_id][$cs->subject_id] = $cs;
+                }
+            }
+        }
+
+        $grouped = $rawScores->groupBy(function ($score) {
+            return $score->semester?->academicYear?->name ?? 'Unknown Year';
+        })->map(function ($scoresInYear, $year) use ($csMap) {
+            $semesters = $scoresInYear->groupBy('score_period_id')->map(function ($scoresInSem, $semId) use ($csMap) {
+                $firstScore = $scoresInSem->first();
+                $semName = $firstScore->semester->name ?? 'Unknown Semester';
+                $semDate = $firstScore->semester->start_date ?? '';
+
+                $subjects = $scoresInSem->groupBy('subject_id')->map(function ($subjectScores) use ($csMap) {
+                    $firstScore = $subjectScores->first();
+                    $subject = $firstScore->subject;
+                    $enrollment = $firstScore->studentEnrollment;
+                    if (!$subject) return null;
+
+                    $cs = $csMap[$enrollment->curriculum_id ?? 0][$subject->id ?? 0] ?? null;
+                    if (!$cs) return null;
+
+                    $credits = $cs->credit ?? 0;
+                    $totalScore = $subjectScores->sum('score');
+
+                    return [
+                        'subject' => $subject->name,
+                        'credits' => $credits,
+                        'score' => round($totalScore, 2),
+                        'grade' => $this->calculateGrade($totalScore),
+                        'gpa_point' => $this->calculateGPAPoint($totalScore),
+                    ];
+                })->filter();
+
+                $totalPoints = $subjects->sum(fn($s) => $s['gpa_point'] * $s['credits']);
+                $totalCredits = $subjects->sum('credits');
+                $gpa = $totalCredits > 0 ? round($totalPoints / $totalCredits, 2) : 0;
+
+                return [
+                    'semester_name' => $semName,
+                    'start_date' => $semDate,
+                    'gpa' => $gpa,
+                    'credits' => $totalCredits,
+                    'courses' => $subjects->values()
+                ];
+            })->sortBy('start_date')->values();
+
+            $annualCredits = $semesters->sum('credits');
+            $allCoursesInYear = $semesters->pluck('courses')->flatten(1);
+            $yearTotalPoints = $allCoursesInYear->sum(fn($c) => $c['gpa_point'] * $c['credits']);
+            $annualGPA = $annualCredits > 0 ? round($yearTotalPoints / $annualCredits, 2) : 0;
+
+            return [
+                'year' => $year,
+                'annual_gpa' => $annualGPA,
+                'total_credits' => $annualCredits,
+                'semesters' => $semesters
+            ];
+        })->filter(fn($group) => $group['year'] !== 'Unknown Year')->sortByDesc('year')->values();
+
+        $majorName = $student->enrollments->first()?->curriculum?->majorDegreeLevel?->major?->name ?? 'N/A';
+        $degreeName = $student->enrollments->first()?->curriculum?->majorDegreeLevel?->degreeLevel?->name ?? 'N/A';
+        $facultyName = $student->enrollments->first()?->curriculum?->majorDegreeLevel?->major?->department?->faculty?->name ?? 'N/A';
+        $yearName = $student->academicYear?->name ?? 'N/A';
+        $generationName = $student->academicYear?->generations ?? 'N/A';
+
+        return response()->json([
+            'student' => [
+                'id' => $student->id,
+                'name' => ($student->userInformation->latin_last_name ?? '') . ' ' . ($student->userInformation->latin_first_name ?? ''),
+                'code' => $student->code,
+                'major' => $majorName,
+                'degree' => $degreeName,
+                'faculty' => $facultyName,
+                'year' => $yearName,
+                'generation' => $generationName,
+            ],
+            'academic_history' => $grouped
+        ]);
+    }
+
     private function calculateGrade($score)
     {
         if ($score >= 85)
@@ -997,5 +1127,27 @@ class TranscriptController extends Controller
         if ($score >= 40)
             return 1.0;
         return 0.0;
+    }
+
+    public function apiMyTranscriptPdf(Request $request)
+    {
+        // For API download, we allow token in query for browser access
+        if ($request->has('token')) {
+            $token = $request->token;
+            if (str_contains($token, '|')) {
+                $token = explode('|', $token)[1];
+            }
+            $user = \App\Models\User::whereHas('tokens', function($q) use ($token) {
+                $q->where('token', hash('sha256', $token));
+            })->first();
+            if ($user) auth()->login($user);
+        }
+
+        $user = auth()->user();
+        if (!$user || !$user->student) {
+            return response()->json(['error' => 'Unauthorized or student record not found'], 403);
+        }
+
+        return $this->showPdf($user->student->id);
     }
 }

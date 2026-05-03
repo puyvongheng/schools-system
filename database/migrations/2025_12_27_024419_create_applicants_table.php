@@ -21,11 +21,12 @@ return new class extends Migration {
             $table->string('job')->nullable()->comment('មុខរបរ');
             $table->enum('gender', ['male', 'female'])->nullable()->comment('ភេទ');
             $table->date('dob')->nullable()->comment('ថ្ងៃខែឆ្នាំកំណើត');
-            $table->string('phone', 20)->nullable()->comment('លេខទូរស័ព្ទ');
+            $table->string('phone', 12)->nullable()->comment('លេខទូរស័ព្ទ');
             $table->string('photo')->nullable()->comment('រូបថត');
             //  for can get major and degree level
             $table->foreignId('major_degree_level_id')->nullable()->constrained('major_degree_levels')->nullOnDelete();
             $table->foreignId('shift_id')->nullable()->constrained('study_shifts')->nullOnDelete();
+            $table->integer('year_level')->default(1);
             $table->text('note')->nullable()->comment('ហេតុផល');
             $table->enum('status', ['draft', 'pending', 'verified', 'admitted', 'rejected'])->default('pending')->comment('ស្ថានភាព');
             $table->timestamps();
@@ -35,11 +36,11 @@ return new class extends Migration {
             $table->foreignId('applicant_id')->constrained('applicants')->cascadeOnDelete();
             $table->string('father_first_name')->nullable()->comment('ឈ្មោះឪពុក');
             $table->string('father_last_name')->nullable()->comment('នាមឪពុក');
-            $table->string('father_phone')->nullable()->comment('លេខទូរស័ព្ទឪពុក');
+            $table->string('father_phone', 12)->nullable()->comment('លេខទូរស័ព្ទឪពុក');
             $table->string('father_job')->nullable()->comment('មុខរបរឪពុក');
             $table->string('mother_first_name')->nullable()->comment('ឈ្មោះម្ដាយ');
             $table->string('mother_last_name')->nullable()->comment('នាមម្ដាយ');
-            $table->string('mother_phone')->nullable()->comment('លេខទូរស័ព្ទម្ដាយ');
+            $table->string('mother_phone', 12)->nullable()->comment('លេខទូរស័ព្ទម្ដាយ');
             $table->string('mother_job')->nullable()->comment('មុខរបរម្ដាយ');
             $table->string('high_school_name')->nullable()->comment('ឈ្មោះវិទ្យាល័យ');
             $table->year('high_school_year')->nullable()->comment('ឆ្នាំបញ្ចប់បាក់ឌុប');

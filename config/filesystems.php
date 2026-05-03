@@ -41,7 +41,7 @@ return [
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),
-            'url' => env('APP_URL').'/storage',
+            'url' => env('APP_URL') . '/storage',
             'visibility' => 'public',
             'throw' => false,
             'report' => false,
@@ -59,6 +59,20 @@ return [
             'throw' => false,
             'report' => false,
         ],
+
+
+        'bunny' => [
+            'driver' => 'ftp',
+            'host' => 'ny.storage.bunnycdn.com', // ប្ដូរទៅ ny តាម Region របស់បង
+            'username' => env('BUNNY_STORAGE_NAME'), // គឺ koykoy
+            'password' => env('BUNNY_STORAGE_PASSWORD'),
+            'port' => 21,
+            'root' => 'koykoy',                  // ត្រូវតែដាក់ឈ្មោះ Storage Zone នៅត្រង់នេះ
+            'passive' => true,                      // ត្រូវតែមាន
+            'ssl' => false,
+            'url' => env('BUNNY_PULL_ZONE_URL'),
+        ],
+
 
     ],
 

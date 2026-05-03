@@ -47,6 +47,20 @@ const eventTagClass = (event) => {
     }
     return map[event] ?? 'activity-tag-default'
 }
+
+const formattedDescription = (description) => {
+    if (!description) return '';
+    if (description.includes('|')) {
+        const [key, paramsStr] = description.split('|');
+        try {
+            const params = JSON.parse(paramsStr);
+            return t(key, params);
+        } catch (e) {
+            return t(key);
+        }
+    }
+    return description;
+}
 </script>
 
 <template>
@@ -68,27 +82,32 @@ const eventTagClass = (event) => {
                         <div>
                             <!-- Event badge -->
                             <a-tag :class="eventTagClass(act.event)" class="event-tag">
-                                {{ act.event || 'action' }}
+                                {{ t(act.event || 'action') }}
                             </a-tag>
-                            <p class="activity-description">{{ act.description }}</p>
+                            <p class="activity-description">{{ formattedDescription(act.description) }}</p>
+                            
                             <p class="activity-causer">
                                 {{ t('by') }} <strong>{{ act.causer_name }}</strong>
                             </p>
 
                             <!-- Changed properties -->
                             <div v-if="act.properties?.attributes || act.properties?.old" class="activity-properties">
+
                                 <a-descriptions size="small" bordered :column="1" class="properties-descriptions">
                                     <a-descriptions-item
                                         v-for="(val, key) in act.properties?.attributes"
                                         :key="key"
                                         :label="key"
                                     >
+
                                         <span class="old-value">
+
                                             {{ act.properties?.old?.[key] ?? '—' }}
                                         </span>
                                         <span class="new-value">{{ val }}</span>
                                     </a-descriptions-item>
                                 </a-descriptions>
+
                             </div>
                         </div>
                         <span class="activity-time">{{ act.created_at }}</span>

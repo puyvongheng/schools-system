@@ -70,7 +70,7 @@ class TeacherTimetableController extends Controller
             ->where('end_date', '>=', now())
             ->first();
 
-        return Inertia::render('Educational/Teacher/Timetable/MyTimetable', [
+        return Inertia::render('teachers/MyTimetable', [
             'grouped'   => $grouped,
             'currentAY' => $currentAY,
             'teacher'   => [

@@ -1,13 +1,11 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-bs-theme="dark">
+
+
 <head>
-    @include('partials.head.meta')
-    @include('partials.head.pwa')
-    @include('partials.head.seo')
-    @include('partials.head.og')
-    @include('partials.head.twitter')
-    @include('partials.head.schema')
-    @include('partials.head.assets')
+    @include('partials.head.all')
+
+
 
     {{-- Telegram WebApp SDK - ចាប់យក Telegram User Info --}}
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
@@ -24,18 +22,18 @@
             var user = tg.initDataUnsafe?.user;
             if (user) {
                 window.telegramUser = {
-                    id:            user.id,                   // Telegram ID (e.g. 7797068349)
-                    first_name:    user.first_name,
-                    last_name:     user.last_name   ?? '',
-                    username:      user.username    ?? '',
-                    photo_url:     user.photo_url   ?? '',
+                    id: user.id,                   // Telegram ID (e.g. 7797068349)
+                    first_name: user.first_name,
+                    last_name: user.last_name ?? '',
+                    username: user.username ?? '',
+                    photo_url: user.photo_url ?? '',
                     language_code: user.language_code ?? '',
                 };
                 window.telegramWebApp = {
-                    platform:    tg.platform,
-                    version:     tg.version,
+                    platform: tg.platform,
+                    version: tg.version,
                     colorScheme: tg.colorScheme,  // 'light' or 'dark'
-                    initData:    tg.initData,      // raw string (for server verification)
+                    initData: tg.initData,      // raw string (for server verification)
                 };
                 console.log('[Telegram] User detected:', window.telegramUser);
             } else {
@@ -50,4 +48,5 @@
 <body>
     @inertia
 </body>
+
 </html>

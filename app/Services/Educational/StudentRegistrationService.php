@@ -3,7 +3,7 @@
 namespace App\Services\Educational;
 
 use App\Models\Educational\Student\StudentRegistration;
-use App\Models\Educational\TuitionFee;
+use App\Models\Educational\TuitionFee\TuitionFee;
 use Illuminate\Support\Facades\DB;
 use Exception;
 

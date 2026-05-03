@@ -56,14 +56,10 @@ class PermissionController extends Controller
         return redirect()->back()->with('success', 'Permission updated successfully.');
     }
 
-    /**
-     * Remove the specified permission.
-     */
     public function destroy($id)
     {
         $permission = Permission::findOrFail($id);
         $permission->delete();
-
         return redirect()->back()->with('success', 'Permission deleted successfully.');
     }
 }

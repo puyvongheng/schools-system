@@ -133,6 +133,20 @@
                     </div>
                 </template>
 
+                <!-- Email Verification Column -->
+                <template v-if="column.key === 'email_verified_at'">
+                    <a-tooltip v-if="record.email_verified_at" :title="dayjs(record.email_verified_at).format('YYYY-MM-DD HH:mm:ss')">
+                        <a-tag color="success" class="rounded-pill">
+                            <template #icon><check-circle-outlined /></template>
+                            Verified
+                        </a-tag>
+                    </a-tooltip>
+                    <a-tag v-else color="error" class="rounded-pill">
+                        <template #icon><close-circle-outlined /></template>
+                        Unverified
+                    </a-tag>
+                </template>
+
                 <!-- Roles column -->
                 <template v-if="column.key === 'roles'">
                     <div class="d-flex flex-wrap gap-1">
@@ -158,6 +172,11 @@
                 <!-- Actions -->
                 <template v-if="column.key === 'action'">
                     <a-space>
+                        <a-tooltip :title="t('view_user_details')">
+                            <a-button type="text" shape="circle" size="small" @click="viewUser(record.id)">
+                                <template #icon><EyeOutlined /></template>
+                            </a-button>
+                        </a-tooltip>
                         <a-tooltip :title="t('edit_role')">
                             <BtnEdit @click="openRoleModal(record)" />
                         </a-tooltip>
@@ -280,6 +299,9 @@
         SwapOutlined,
         SearchOutlined,
         FilterOutlined,
+        CheckCircleOutlined,
+        CloseCircleOutlined,
+        EyeOutlined,
     } from '@ant-design/icons-vue';
 
     // Components
@@ -329,6 +351,12 @@
             defaultSortOrder: props.filters.sort_field === 'name'
                 ? (props.filters.sort_order === 'asc' ? 'ascend' : 'descend')
                 : null,
+        },
+        {
+            title: 'Verification',
+            key: 'email_verified_at',
+            align: 'center',
+            width: '130px',
         },
         {
             title: t('role'),
@@ -441,6 +469,10 @@
         router.delete(route('users.destroy', id), {
             onSuccess: () => message.success(t('msg_user_deleted_successfully'))
         });
+    };
+
+    const viewUser = (id) => {
+        router.visit(route('users.show', id));
     };
 
     const getRoleColor = (name) => {

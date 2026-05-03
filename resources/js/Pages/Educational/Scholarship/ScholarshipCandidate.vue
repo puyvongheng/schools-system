@@ -16,6 +16,10 @@ import dayjs from 'dayjs'
 import Layout from '@/Layouts/AuthenticatedLayout.vue'
 import PageHeader from '@/Pages/components/PageHeader.vue'
 import { usePermission } from '@/Pages/Permissions/usePermission'
+import PdfExporter from '@/Pages/components/PdfExporter.vue'
+import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue'
+import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue'
+import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue'
 
 const { hasPermission } = usePermission()
 
@@ -27,6 +31,14 @@ const props = defineProps({
     majorDegreeLevels: Array,
     filters: Object
 })
+
+const exportPdfUrl = computed(() => {
+    const params = new URLSearchParams();
+    if (props.filters?.search) params.append('search', props.filters.search);
+    if (props.filters?.is_claimed !== undefined && props.filters?.is_claimed !== null)
+        params.append('is_claimed', props.filters.is_claimed);
+    return `/educational/scholarships/candidates/export-pdf?${params.toString()}`;
+});
 
 const allColumns = [
     { title: 'បេក្ខជន (សរុប)', key: 'candidate', customFilterDropdown: true },
@@ -152,7 +164,10 @@ const handleSearch = () => {
                     </Button>
                 </Popover>
               
-                  <BtnCreate @click="openAddModal" v-if="hasPermission('create_scholarships')"/>
+                <PdfExporter :pdfUrl="exportPdfUrl">
+                    <template #button-label><span>PDF</span></template>
+                </PdfExporter>
+                <BtnCreate @click="openAddModal" v-if="hasPermission('create_scholarships')"/>
 
             </a-space>
         </template>

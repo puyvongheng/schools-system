@@ -1,6 +1,6 @@
 <?php
 
-namespace Database\Seeders;
+namespace Database\Seeders\Setup;
 
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -42,11 +42,12 @@ class CambodiaGeographySeeder extends Seeder
                 '/^DELIMITER.*/mi',                  // DELIMITER ;;
                 '/DEFINER=[^*]*\*/',                 // DEFINER=`root`@`localhost`
                 '/^USE\s+`?[a-zA-Z0-9_]+`?\s*;/mi',  // USE `database`;
-                '/^\x{EF\xBB\xBF}/u',                // UTF-8 BOM
+                '/^\x{FEFF}/u',                // UTF-8 BOM
             ], '', $sql);
 
             // Split into individual statements and run one by one (safest for huge files)
-            $statements = array_filter(array_map('trim', explode(';', $sql)));
+            // Split by semicolon followed by a newline to avoid splitting inside strings
+            $statements = array_filter(array_map('trim', preg_split('/;(?:\r\n|\r|\n)/', $sql)));
 
             $total = count($statements);
             $this->command->getOutput()->progressStart($total);
@@ -64,7 +65,9 @@ class CambodiaGeographySeeder extends Seeder
             $this->command->info('Cambodia provinces, districts, communes & villages imported successfully!');
         } catch (\Throwable $e) {
             $this->command->error('Import failed: ' . $e->getMessage());
-            $this->command->error('Line: ' . $e->getLine());
+            if (isset($statement)) {
+                $this->command->warn('Failing statement: ' . substr($statement, 0, 300) . '...');
+            }
         } finally {
             DB::statement('SET FOREIGN_KEY_CHECKS=1;');
             DB::statement('SET UNIQUE_CHECKS=1;');

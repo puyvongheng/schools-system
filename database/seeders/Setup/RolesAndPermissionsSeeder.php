@@ -1,6 +1,6 @@
 <?php
 
-namespace Database\Seeders;
+namespace Database\Seeders\Setup;
 
 use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Role;
@@ -50,25 +50,15 @@ class RolesAndPermissionsSeeder extends Seeder
                 'studentstatus' => ['view', 'create', 'edit', 'delete'],
                 'timetables' => ['view', 'create', 'edit', 'delete'],
 
+                'studentpayments' => ['view', 'create', 'edit', 'delete'],
+                'announcements' => ['view', 'create', 'edit', 'delete'],
 
                 'studentpaymentsverifystatus' => ['view', 'create', 'edit', 'delete'],
 
 
-                'studentpayments' => ['edit'],
+            ],
 
 
-            ],
-            // Ecommerce-related permissions
-            'shop' => [
-                'shop' => ['manage'],
-                'permissions' => ['view', 'create', 'edit', 'delete'],
-                'roles' => ['view', 'create', 'edit', 'delete'],
-                'post' => ['view', 'create', 'edit', 'delete'],
-                'sales' => ['view', 'create', 'edit', 'delete', 'manage'],
-                'product' => ['view', 'create', 'edit', 'delete'],
-                'order' => ['view', 'create', 'edit', 'delete'],
-                'inventory' => ['view']
-            ],
         ];
 
         // --- Flatten permissions and seed ---
@@ -89,9 +79,6 @@ class RolesAndPermissionsSeeder extends Seeder
             // System roles
             'Admin' => $allPermissions,
             'Super-Admin' => $allPermissions,
-            'Moderator' => ['view_user', 'edit_user', 'view_post', 'delete_post'],
-            'Editor' => ['view_post', 'create_post', 'edit_post'],
-            'Viewer' => ['view_post'],
             'Guest' => [],
 
             // School roles
@@ -100,16 +87,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'Parent' => ['view_student'],
             'Staff' => ['view_student', 'create_student', 'edit_student', 'view_user'],
             'Accountant' => ['view_student', 'view_user', 'view_post'],
-            'Librarian' => ['view_student', 'view_user', 'view_post'],
-            'Receptionist' => ['view_student', 'create_student', 'view_user'],
 
-            // Ecommerce roles
-            'Seller' => ['view_post', 'create_post'],
-            'BossSeller' => ['view_post', 'create_post', 'edit_post', 'delete_post', 'view_user', 'manage_sales'],
-            'Buyer' => ['view_post'],
-
-            // Generic user
-            'User' => ['view_post'],
         ];
 
         foreach ($roles as $roleName => $rolePermissions) {
@@ -130,6 +108,9 @@ class RolesAndPermissionsSeeder extends Seeder
                 'name' => $adminName,
                 'email' => $adminEmail,
                 'password' => Hash::make($adminPassword),
+                'email_verified_at' => now(),
+
+
             ]);
             $this->command->info("✅ Created admin user: {$adminEmail} (password: {$adminPassword})");
         }

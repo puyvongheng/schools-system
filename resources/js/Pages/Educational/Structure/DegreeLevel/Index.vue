@@ -1,90 +1,229 @@
 <template>
-    <AuthenticatedLayout header-title="Degree Levels">
-        <PageHeader>
-            <template #title>
-                Degree Levels
-            </template>
-            <template #subTitle>
-                All Academic Degree Levels
-            </template>
-
+    <AuthenticatedLayout :header-title="t('degree_levels')">
+        <Programs />
+        <PageHeader 
+            :title="t('degree_levels')"
+            :subTitle="trashedFilter ? t('trash') : t('all_academic_degree_levels')"
+        >
             <template #breadcrumb>
                 <a-breadcrumb>
                     <a-breadcrumb-item>
-                        <Link :href="route('faculties.index')">Faculties</Link>
+                        <Link :href="route('faculties.index')">{{ t('faculties') }}</Link>
                     </a-breadcrumb-item>
-                    <a-breadcrumb-item>Degree Levels</a-breadcrumb-item>
+                    <a-breadcrumb-item>{{ t('degree_levels') }}</a-breadcrumb-item>
                 </a-breadcrumb>
             </template>
 
             <template #extra>
                 <BtnCreate @click="openModal" v-if="hasPermission('create_structure')" />
+                
+                <a-button @click="isDisplayModal = true">
+                    <template #icon><ControlOutlined /></template>
+                </a-button>
+
+                <BtnActivity @click="activityVisible = true" />
             </template>
         </PageHeader>
 
         <!-- Table -->
-        <a-table :dataSource="levels" rowKey="id" bordered>
-            <a-table-column title="#" key="index">
-                <template #default="{ index }">
+        <a-table :dataSource="levels" :columns="columns" rowKey="id" bordered @change="handleTableChange">
+            <template #headerCell="{ column }">
+                <span v-if="column.key === 'name' && filters.search" style="color: #1890ff">{{ t('name') }}</span>
+            </template>
+
+            <template #customFilterDropdown="{ setSelectedKeys, selectedKeys, confirm, clearFilters, column }">
+                <div style="padding: 8px">
+                    <a-input
+                        ref="searchInput"
+                        :placeholder="`Search ${column.title}`"
+                        :value="selectedKeys[0]"
+                        style="width: 188px; margin-bottom: 8px; display: block"
+                        @change="e => setSelectedKeys(e.target.value ? [e.target.value] : [])"
+                        @pressEnter="handleSearch(selectedKeys, confirm, column.dataIndex)"
+                    />
+                    <a-button
+                        type="primary"
+                        size="small"
+                        style="width: 90px; margin-right: 8px"
+                        @click="handleSearch(selectedKeys, confirm, column.dataIndex)"
+                    >
+                        <template #icon><SearchOutlined /></template>
+                        Search
+                    </a-button>
+                    <a-button size="small" style="width: 90px" @click="handleReset(clearFilters, confirm)">
+                        Reset
+                    </a-button>
+                </div>
+            </template>
+
+            <template #customFilterIcon="{ filtered }">
+                <search-outlined :style="{ color: filtered ? '#108ee9' : undefined }" />
+            </template>
+
+            <template #bodyCell="{ text, record, column, index }">
+                <template v-if="column.key === 'index'">
                     {{ index + 1 }}
                 </template>
-            </a-table-column>
 
-            <a-table-column title="Name" dataIndex="name" key="name" />
+                <template v-if="column.key === 'name'">
+                    <span v-if="filters.search">
+                        <template
+                            v-for="(fragment, i) in text
+                                .toString()
+                                .split(new RegExp(`(?<=${filters.search})|(?=${filters.search})`, 'i'))"
+                        >
+                            <mark
+                                v-if="fragment.toLowerCase() === filters.search.toLowerCase()"
+                                :key="i"
+                                style="background-color: #ffc069; padding: 0px"
+                            >
+                                {{ fragment }}
+                            </mark>
+                            <template v-else>{{ fragment }}</template>
+                        </template>
+                    </span>
+                    <template v-else>{{ text }}</template>
+                </template>
 
-            <a-table-column title="Duration (Years)" key="duration_years">
-                <template #default="{ record }">
+                <template v-if="column.key === 'duration_years'">
                     {{ record.duration_years ?? '-' }}
                 </template>
-            </a-table-column>
 
-            <a-table-column title="Actions" key="actions" width="140" v-if="hasPermission(['edit_structure', 'delete_structure'])">
-                <template #default="{ record }">
-                    <a-space>
+                <template v-if="column.key === 'actions'">
+                    <a-space v-if="hasPermission(['edit_structure', 'delete_structure'])">
                         <BtnEdit @click="editLevel(record)" v-if="hasPermission('edit_structure')" />
                         <BtnDelete @click="destroy(record.id)" v-if="hasPermission('delete_structure')" />
                     </a-space>
                 </template>
-            </a-table-column>
+            </template>
         </a-table>
 
         <!-- Add / Edit Modal -->
-        <a-modal v-model:open="isModalVisible" :title="form.id ? 'Edit Degree Level' : 'Add Degree Level'" @ok="submitForm"
-            :confirmLoading="form.processing" okText="Save">
+        <a-modal v-model:open="isModalVisible" :title="form.id ? t('edit_degree_level') : t('add_degree_level')" @ok="submitForm"
+            :confirmLoading="form.processing" :okText="t('save')">
             <a-form layout="vertical">
-                <a-form-item label="Name" required :validate-status="form.errors.name ? 'error' : ''" :help="form.errors.name">
-                    <a-input v-model:value="form.name" placeholder="Enter degree level name" />
+                <a-form-item :label="t('name')" required :validate-status="form.errors.name ? 'error' : ''" :help="form.errors.name">
+                    <a-input v-model:value="form.name" :placeholder="t('ph_degree_level_name')" />
                 </a-form-item>
 
-                <a-form-item label="Duration (Years)" :validate-status="form.errors.duration_years ? 'error' : ''"
+                <a-form-item :label="t('duration_years')" :validate-status="form.errors.duration_years ? 'error' : ''"
                     :help="form.errors.duration_years">
                     <a-input-number v-model:value="form.duration_years" :min="1" :max="10" class="w-full" />
                 </a-form-item>
             </a-form>
         </a-modal>
+
+        <!-- Activity Log Drawer -->
+        <a-drawer
+            v-model:open="activityVisible"
+            :title="t('activity_log')"
+            placement="right"
+            :width="750"
+        >
+            <ActivityTimeline :activities="activities" />
+        </a-drawer>
+
+        <!-- ── MODAL: Display Settings ── -->
+        <a-modal
+            :title="t('settings')"
+            v-model:open="isDisplayModal"
+            :footer="null"
+        >
+            <a-space direction="vertical" :size="16" style="width: 100%">
+                <PdfExporter :pdfUrl="exportPdfUrl">
+                    <template #button-label><span>{{ $t('pdf') }}</span></template>
+                </PdfExporter>
+
+                <a-switch
+                    v-model:checked="trashedFilter"
+                    :checked-children="t('trash')"
+                    :un-checked-children="t('no_trash')"
+                    @change="handleTrashToggle"
+                />
+            </a-space>
+        </a-modal>
     </AuthenticatedLayout>
 </template>
 
 <script setup>
-    import { ref } from 'vue'
+    import { ref, computed } from 'vue'
     import { router, useForm, Link } from '@inertiajs/vue3'
     import { message, Modal } from 'ant-design-vue'
     import { usePermission } from '@/Pages/Permissions/usePermission'
+    import Programs from '@/Pages/Educational/components/programs.vue'
+    import PdfExporter from '@/Pages/components/PdfExporter.vue'
+    import { useI18n } from 'vue-i18n'
+    import { SearchOutlined, ControlOutlined } from '@ant-design/icons-vue'
 
     const { hasPermission } = usePermission()
+    const { t } = useI18n()
 
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
-import PageHeader from '@/Pages/components/PageHeader.vue'
+    import PageHeader from '@/Pages/components/PageHeader.vue'
 
     import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue'
     import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue'
     import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue'
+    import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue'
+    import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue'
 
     const props = defineProps({
         levels: Array,
+        filters: Object,
+        activities: { type: Array, default: () => [] }
     })
 
+    const searchInput = ref(null)
     const isModalVisible = ref(false)
+    const isDisplayModal  = ref(false)
+    const activityVisible = ref(false)
+    const trashedFilter   = ref(props.filters?.trashed === 'true')
+
+    const handleTrashToggle = (checked) => {
+        router.get(route('degree-levels.index'), {
+            ...props.filters,
+            trashed: checked
+        }, {
+            preserveState: true,
+            preserveScroll: true
+        })
+    }
+
+    const columns = computed(() => [
+        {
+            title: '#',
+            key: 'index',
+            width: 80,
+        },
+        {
+            title: t('name'),
+            dataIndex: 'name',
+            key: 'name',
+            sorter: true,
+            sortOrder: props.filters?.sort_field === 'name' ? props.filters.sort_order : null,
+            customFilterDropdown: true,
+        },
+        {
+            title: t('duration_years'),
+            dataIndex: 'duration_years',
+            key: 'duration_years',
+            sorter: true,
+            sortOrder: props.filters?.sort_field === 'duration_years' ? props.filters.sort_order : null,
+        },
+        ...(hasPermission(['edit_structure', 'delete_structure']) ? [{
+            title: t('actions'),
+            key: 'actions',
+            width: 140,
+        }] : []),
+    ])
+
+    const exportPdfUrl = computed(() => {
+        const params = new URLSearchParams();
+        if (props.filters?.search) params.append('search', props.filters.search);
+        if (props.filters?.sort_field) params.append('sort_field', props.filters.sort_field);
+        if (props.filters?.sort_order) params.append('sort_order', props.filters.sort_order);
+        return `/educational/degree-levels-export-pdf?${params.toString()}`;
+    });
 
     const form = useForm({
         id: null,
@@ -111,27 +250,64 @@ import PageHeader from '@/Pages/components/PageHeader.vue'
         form.reset()
     }
 
+    const handleSearch = (selectedKeys, confirm, dataIndex) => {
+        confirm();
+        router.get(
+            route('degree-levels.index'),
+            {
+                ...props.filters,
+                search: selectedKeys[0],
+            },
+            { preserveState: true, preserveScroll: true }
+        );
+    };
+
+    const handleReset = (clearFilters, confirm) => {
+        clearFilters();
+        confirm();
+        router.get(
+            route('degree-levels.index'),
+            {
+                ...props.filters,
+                search: null,
+            },
+            { preserveState: true, preserveScroll: true }
+        );
+    };
+
+    const handleTableChange = (pagination, tableFilters, sorter) => {
+        router.get(
+            route('degree-levels.index'),
+            {
+                ...props.filters,
+                sort_field: sorter.field,
+                sort_order: sorter.order,
+            },
+            { preserveState: true, preserveScroll: true }
+        );
+    };
+
     const submitForm = () => {
         if (form.id) {
             form.put(`/degree-levels/${form.id}`, {
                 onSuccess: () => {
-                    message.success('Degree Level updated successfully')
+                    message.success(t('msg_degree_level_updated'))
                     closeModal()
                 },
                 onError: (err) => {
                     console.error('Update Error:', err)
-                    message.error('Failed to update degree level')
+                    message.error(t('msg_op_failed'))
                 }
             })
         } else {
             form.post('/degree-levels', {
                 onSuccess: () => {
-                    message.success('Degree Level added successfully')
+                    message.success(t('msg_degree_level_added'))
                     closeModal()
                 },
                 onError: (err) => {
                     console.error('Create Error:', err)
-                    message.error('Failed to create degree level')
+                    message.error(t('msg_op_failed'))
                 }
             })
         }
@@ -139,16 +315,16 @@ import PageHeader from '@/Pages/components/PageHeader.vue'
 
     const destroy = (id) => {
         Modal.confirm({
-            title: 'Are you sure you want to delete this degree level?',
+            title: t('delete_degree_level_msg'),
             okType: 'danger',
             onOk() {
                 router.delete(`/degree-levels/${id}`, {
                     onSuccess: () => {
-                        message.success('Degree Level deleted successfully')
+                        message.success(t('msg_degree_level_deleted'))
                     },
                     onError: (err) => {
                         console.error('Delete Error:', err)
-                        message.error('Failed to delete degree level')
+                        message.error(t('msg_op_failed'))
                     }
                 })
             }

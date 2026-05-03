@@ -70,13 +70,16 @@ class UserInformationController extends Controller
 
     public function getTelegramUser(UserInformation $userInformation)
     {
-        // Case 1, 3, 4: Check direct link to user_information_id first
         $telegramUser = $userInformation->telegramUser;
-        // Case 2: Check via User account if not found directly
         if (!$telegramUser && $userInformation->user) {
             $telegramUser = $userInformation->user->telegramUser;
         }
-        return response()->json($telegramUser);
+
+        return response()->json([
+            'data' => $telegramUser,
+            'user_id' => $userInformation->user_id,
+            'bot_username' => config('services.telegram.bot_username', 'tscbot_koy_bot')
+        ]);
     }
 
     public function updateTelegramUser(Request $request, UserInformation $userInformation)

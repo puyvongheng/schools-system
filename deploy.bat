@@ -1,6 +1,9 @@
 @echo off
 SETLOCAL
 
+:: NMU DEPLOYMENT SCRIPT
+:: ==========================================
+
 :: --- CONFIGURATION ---
 set SERVER_IP=198.54.115.155
 set USERNAME=puyvstkh
@@ -20,12 +23,10 @@ git push origin main
 
 echo.
 echo [2/5] Building production assets locally...
-:: This builds your Javascript and CSS files
 call npm run build
 
 echo.
 echo [3/5] Creating folders on server...
-:: This fixes the "No such file" error by making the folders first
 ssh -p %PORT% %USERNAME%@%SERVER_IP% "mkdir -p %REMOTE_PATH%/resources/views/partials/head/ && mkdir -p %REMOTE_PATH%/public/build"
 
 echo.

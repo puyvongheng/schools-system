@@ -56,8 +56,11 @@ class PdfService
             'format' => 'A4-L',  // Landscape A4
             // 'default_font' => 'siemreap',  // Good for default text
 
-            'margin_top' => 35,      // space for header
-            'margin_bottom' => 20,   // space for footer
+            'margin_top' => 10,      // space for header
+            'margin_bottom' => 10,   // space for footer
+            'margin_left' => 10,
+            'margin_right' => 10,
+
             'autoScriptToLang' => true,
             'autoLangToFont' => true,
             'autoArabic' => true,
@@ -77,6 +80,13 @@ class PdfService
                     'R' => 'KHMMOOL.TTF',
                     'useOTL' => 0xFF,
                 ],
+
+                'Moul' => [
+                    'R' => 'KHMMOOL.TTF',
+                    'useOTL' => 0xFF,
+                ],
+
+
                 'siemreap' => [
                     'R' => 'KhmerOSsiemreap.ttf',
                     'useOTL' => 0xFF,

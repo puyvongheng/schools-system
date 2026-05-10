@@ -13,7 +13,7 @@ class UserController extends Controller
 {
     public function index(Request $request)
     {
-        $users = User::with('roles:id,name')
+        $users = User::with(['roles:id,name', 'userInformation:id,user_id,avatar'])
             ->when($request->search, fn($q, $s) => $q->where(fn($q) => $q->where('name', 'like', "%$s%")->orWhere('email', 'like', "%$s%")))
             ->when($request->role_filter, fn($q, $r) => $q->whereHas('roles', fn($q) => $q->whereIn('id', (array) $r)))
             ->orderBy(
@@ -25,8 +25,10 @@ class UserController extends Controller
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
+                'avatar' => $user->userInformation?->avatar ? asset('storage/' . $user->userInformation->avatar) : null,
                 'email_verified_at' => $user->email_verified_at,
                 'created_at' => $user->created_at,
+                'last_seen_at' => \Illuminate\Support\Facades\Cache::get('user-last-seen-' . $user->id),
                 'roles' => $user->roles->map(fn($r) => ['id' => $r->id, 'name' => $r->name]),
             ]);
 

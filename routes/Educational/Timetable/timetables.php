@@ -1,6 +1,6 @@
 <?php
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Educational\timetable\{StudyShiftController, TimeSlotController, TimetableController};
+use App\Http\Controllers\Educational\timetable\{StudyShiftController, TimeSlotController, TimetableController, RoomUsageController};
 Route::get('educational/study-shifts-export-pdf', [StudyShiftController::class, 'pdf'])->name('study-shifts.pdf')->middleware('permission:view_timetables');
 Route::resource('study-shifts', StudyShiftController::class)->middleware('permission:view_timetables');
 Route::get('educational/timeslots-export-pdf', [TimeSlotController::class, 'pdf'])->name('timeslots.pdf')->middleware('permission:view_timetables');
@@ -12,7 +12,12 @@ Route::get('/timetables/export/zip', [TimetableController::class, 'downloadZip']
 
 Route::get('/timetables/public', [TimetableController::class, 'publicIndex'])->name('timetables.public');
 Route::post('/timetables/bulk-update', [TimetableController::class, 'bulkUpdate'])->name('timetables.bulk-update')->middleware('permission:view_timetables');
+Route::get('/timetables/room-usage', [RoomUsageController::class, 'index'])->name('timetables.room-usage')->middleware('permission:view_timetables');
+Route::get('/timetables/room-usage/pdf', [RoomUsageController::class, 'pdf'])->name('timetables.room-usage.pdf')->middleware('permission:view_timetables');
+
 Route::delete('/timetables/bulk-delete', [TimetableController::class, 'bulkDelete'])->name('timetables.bulk-delete')->middleware('permission:view_timetables');
+
+
 
 // CRUD
 Route::resource('timetables', TimetableController::class)->only([

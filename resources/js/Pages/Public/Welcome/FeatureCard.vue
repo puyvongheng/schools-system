@@ -27,7 +27,7 @@ defineProps({
     desc: String,
     color: {
         type: String,
-        default: '#3b82f6'
+        default: '#2d9bd9'
     }
 })
 </script>
@@ -106,3 +106,10 @@ defineProps({
     transform: translateX(4px);
 }
 </style>
+
+
+
+
+
+
+

@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Educational\Score;
 use App\Http\Controllers\Controller;
-use App\Models\Educational\Score\{Score, ScoreType, ScoreGradeSetting};
+use App\Models\Educational\Score\{Score, ScoreType, ScoreGradeSetting, ScoreSummary};
 use App\Models\Educational\Structure\{Major, Subject, MajorDegreeLevel};
 use App\Models\Educational\Calendar\{AcademicYear, Semester};
 use App\Models\Educational\Timetable\{Timetable, StudyShift};
@@ -303,7 +303,7 @@ class MajorTotalScoreController extends Controller
             if ($enrollments->isNotEmpty()) {
                 $scores = Score::join('student_enrollments as se', 'se.id', '=', 'scores.student_enrollment_id')
                     ->whereIn('se.student_id', $enrollments->pluck('student_id'))
-                    ->whereIn('scores.score_period_id', $semesterIds)
+                    ->whereIn('scores.semester_id', $semesterIds)
                     ->select('scores.*', 'se.student_id')
                     ->get()
                     ->groupBy('student_id');
@@ -331,7 +331,7 @@ class MajorTotalScoreController extends Controller
                             $subTotal = 0;
                             // 🔥 CRITICAL: Filter scores by both Subject AND Semester
                             $subjectSemesterScores = $stScores->where('subject_id', $sub->id)
-                                ->where('score_period_id', $semGroup['semester_id']);
+                                ->where('semester_id', $semGroup['semester_id']);
 
                             foreach ($subjectSemesterScores as $sc) {
                                 $subTotal += $sc->score;
@@ -446,7 +446,7 @@ class MajorTotalScoreController extends Controller
             if ($enrollments->isNotEmpty()) {
                 $scores = Score::join('student_enrollments as se', 'se.id', '=', 'scores.student_enrollment_id')
                     ->whereIn('se.student_id', $enrollments->pluck('student_id'))
-                    ->whereIn('scores.score_period_id', $semesterIds)
+                    ->whereIn('scores.semester_id', $semesterIds)
                     ->select('scores.*', 'se.student_id')
                     ->get()
                     ->groupBy('student_id');
@@ -471,7 +471,7 @@ class MajorTotalScoreController extends Controller
                         $semSubCount = 0;
                         foreach ($semGroup['subjects'] as $sub) {
                             $subjectScores = $stScores->where('subject_id', $sub->id)
-                                ->where('score_period_id', $semGroup['semester_id']);
+                                ->where('semester_id', $semGroup['semester_id']);
 
                             // Group by attempt and sum all category scores (Attendance, Midterm, Final, etc.)
                             $attempts = $subjectScores->groupBy('retake_attempt')->map(function ($items) {
@@ -594,7 +594,7 @@ class MajorTotalScoreController extends Controller
                 ->get();
             
             $allScores = Score::whereIn('student_enrollment_id', $enrollments)
-                ->where('score_period_id', $cur->semester_id)
+                ->where('semester_id', $cur->semester_id)
                 ->get()
                 ->groupBy('student_enrollment_id');
 
@@ -711,7 +711,7 @@ class MajorTotalScoreController extends Controller
                     ->get();
                 
                 $studentScoresDetail = Score::whereIn('student_enrollment_id', $enrollments)
-                    ->where('score_period_id', $cur->semester_id)
+                    ->where('semester_id', $cur->semester_id)
                     ->get()
                     ->groupBy('student_enrollment_id');
                 
@@ -911,7 +911,7 @@ class MajorTotalScoreController extends Controller
 
             if ($enrollments->isNotEmpty()) {
                 $scores = Score::whereIn('student_enrollment_id', $enrollments->pluck('enrollment_id'))
-                    ->where('score_period_id', $request->semester_id)->get()->groupBy('student_enrollment_id');
+                    ->where('semester_id', $request->semester_id)->get()->groupBy('student_enrollment_id');
                 $scoreTypes = ScoreType::all()->keyBy('id');
                 $students = $enrollments->map(function ($e) use ($scores, $scoreTypes, $subjects, $gradeSettings, $request) {
                     $stScores = $scores->get($e->enrollment_id, collect());
@@ -1005,6 +1005,136 @@ class MajorTotalScoreController extends Controller
         return response()->json(['success' => true]);
     }
 
+    public function saveSummary(Request $request)
+    {
+        $request->validate([
+            'academic_year_id' => 'required',
+            'semester_id' => 'required',
+            'major_degree_level_id' => 'required',
+        ]);
+
+        // Load grade settings
+        $gradeSettings = ScoreGradeSetting::orderByDesc('min_score')->get()->all();
+
+        // 1. Get enrollments
+        $enrollments = DB::table('student_enrollments as se')
+            ->join('curriculums as c', 'c.id', '=', 'se.curriculum_id')
+            ->where('c.academic_year_id', $request->academic_year_id)
+            ->where('c.major_degree_level_id', $request->major_degree_level_id)
+            ->when($request->generation_id, fn($q, $v) => $q->where('c.generation_id', $v))
+            ->when($request->semester_id, fn($q, $v) => $q->where('c.semester_id', $v))
+            ->when($request->year_level, fn($q, $v) => $q->where('c.year_level', $v))
+            ->when($request->shift_id, fn($q, $v) => $q->where('c.shift_id', $v))
+            ->select(['se.id as enrollment_id', 'se.student_id'])
+            ->get();
+
+        if ($enrollments->isEmpty()) {
+            return back()->with('error', 'រកមិនឃើញទិន្នន័យចុះឈ្មោះនិស្សិតទេ។');
+        }
+
+        // 2. Get subjects (Curriculum -> Timetable -> Score)
+        $curriculumIds = Curriculum::where('academic_year_id', $request->academic_year_id)
+            ->where('major_degree_level_id', $request->major_degree_level_id)
+            ->when($request->semester_id, fn($q, $v) => $q->where('semester_id', $v))
+            ->when($request->year_level, fn($q, $v) => $q->where('year_level', $v))
+            ->when($request->shift_id, fn($q, $v) => $q->where('shift_id', $v))
+            ->pluck('id');
+
+        $subjects = CurriculumSubject::whereIn('curriculum_id', $curriculumIds)
+            ->pluck('subject_id')
+            ->unique();
+
+        if ($subjects->isEmpty()) {
+            $subjects = Timetable::where('academic_year_id', $request->academic_year_id)
+                ->where('semester_id', $request->semester_id)
+                ->where('major_degree_level_id', $request->major_degree_level_id)
+                ->pluck('subject_id')
+                ->unique();
+        }
+
+        // 3. Get Scores
+        $scores = Score::whereIn('student_enrollment_id', $enrollments->pluck('enrollment_id'))
+            ->where('semester_id', $request->semester_id)
+            ->get()
+            ->groupBy('student_enrollment_id');
+
+        // 4. Calculate and Save
+        $studentsData = $enrollments->map(function ($e) use ($scores, $subjects, $gradeSettings, $request) {
+            $stScores = $scores->get($e->enrollment_id, collect());
+            $grandTotal = 0;
+            $subjectScores = [];
+
+            foreach ($subjects as $subId) {
+                $subTotal = $stScores->where('subject_id', $subId)->sum('score');
+                $subjectScores[$subId] = round($subTotal, 2);
+                $grandTotal += $subTotal;
+            }
+
+            $subjectCount = $subjects->count();
+            $avg = $subjectCount > 0 ? round($grandTotal / $subjectCount, 2) : 0;
+            $gradeInfo = $this->resolveGrade($avg, (int) $request->academic_year_id, $gradeSettings);
+
+            return [
+                'enrollment_id' => $e->enrollment_id,
+                'total' => round($grandTotal, 2),
+                'avg' => $avg,
+                'gpa' => $gradeInfo['gpa'],
+                'grade' => $gradeInfo['grade'],
+                'subject_scores' => $subjectScores
+            ];
+        })->sortByDesc('total')->values();
+
+        // Ranks
+        $rank = 0;
+        $last = null;
+        $studentsData = $studentsData->map(function ($row, $i) use (&$rank, &$last) {
+            if ($row['total'] !== $last) $rank = $i + 1;
+            $row['rank'] = $rank;
+            $last = $row['total'];
+            return $row;
+        });
+
+        DB::beginTransaction();
+        try {
+            foreach ($studentsData as $row) {
+                // Save overall semester summary
+                ScoreSummary::updateOrCreate(
+                    [
+                        'student_enrollment_id' => $row['enrollment_id'],
+                        'semester_id' => $request->semester_id,
+                        'subject_id' => null,
+                    ],
+                    [
+                        'total_score' => $row['total'],
+                        'average' => $row['avg'],
+                        'gpa' => $row['gpa'],
+                        'grade' => $row['grade'],
+                        'rank' => $row['rank'],
+                    ]
+                );
+
+                // Save per-subject summary
+                foreach ($row['subject_scores'] as $subId => $total) {
+                    ScoreSummary::updateOrCreate(
+                        [
+                            'student_enrollment_id' => $row['enrollment_id'],
+                            'semester_id' => $request->semester_id,
+                            'subject_id' => $subId,
+                        ],
+                        [
+                            'total_score' => $total,
+                        ]
+                    );
+                }
+            }
+            DB::commit();
+            return back()->with('success', 'រក្សាទុកសង្ខេបពិន្ទុដោយជោគជ័យ។');
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return back()->with('error', 'មានបញ្ហាក្នុងការរក្សាទុក៖ ' . $e->getMessage());
+        }
+    }
+
 
     public function pdf(Request $request)
     {
@@ -1056,7 +1186,7 @@ class MajorTotalScoreController extends Controller
             ->get();
 
         $scoreSubjects = Score::whereIn('student_enrollment_id', $enrollmentIds)
-            ->where('score_period_id', $request->semester_id)
+            ->where('semester_id', $request->semester_id)
             ->join('subjects', 'subjects.id', '=', 'scores.subject_id')
             ->select(['subjects.id', 'subjects.name'])
             ->distinct()
@@ -1099,7 +1229,7 @@ class MajorTotalScoreController extends Controller
 
         // 4️⃣ all scores
         $scores = Score::whereIn('student_enrollment_id', $enrollments->pluck('enrollment_id'))
-            ->where('score_period_id', $request->semester_id)
+            ->where('semester_id', $request->semester_id)
             ->get()
             ->groupBy('student_enrollment_id');
 
@@ -1230,7 +1360,7 @@ class MajorTotalScoreController extends Controller
             ->get();
 
         $scoreSubjects = Score::whereIn('student_enrollment_id', $enrollmentIds)
-            ->whereIn('score_period_id', $semesterIds)
+            ->whereIn('semester_id', $semesterIds)
             ->join('subjects', 'subjects.id', '=', 'scores.subject_id')
             ->select(['subjects.id', 'subjects.name'])
             ->distinct()
@@ -1270,7 +1400,7 @@ class MajorTotalScoreController extends Controller
 
         $scores = Score::join('student_enrollments as se', 'se.id', '=', 'scores.student_enrollment_id')
             ->whereIn('se.student_id', $enrollments->pluck('student_id'))
-            ->whereIn('scores.score_period_id', $semesterIds)
+            ->whereIn('scores.semester_id', $semesterIds)
             ->select('scores.*', 'se.student_id')
             ->get()
             ->groupBy('student_id');
@@ -1412,7 +1542,7 @@ class MajorTotalScoreController extends Controller
                     ->get()->unique('student_id')->values();
 
                 $scores = Score::whereIn('student_enrollment_id', $enrollmentIds)
-                    ->where('score_period_id', $semesterId)
+                    ->where('semester_id', $semesterId)
                     ->get()
                     ->groupBy('student_enrollment_id');
 

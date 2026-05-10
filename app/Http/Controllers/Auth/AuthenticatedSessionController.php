@@ -53,6 +53,8 @@ class AuthenticatedSessionController extends Controller
             ]);
         }
 
+
+
         // 2. Check for other active sessions
         $activeSessionsCount = DB::table('sessions')
             ->where('user_id', $user->id)
@@ -60,17 +62,19 @@ class AuthenticatedSessionController extends Controller
             ->count();
 
         // 3. If active elsewhere, send approval email
-        if ($activeSessionsCount > 0 && !$request->has('approved')) {
-            $approvalUrl = URL::temporarySignedRoute(
-                'login.approve',
-                now()->addMinutes(15),
-                ['user_id' => $user->id, 'remember' => $request->boolean('remember')]
-            );
+        // if ($activeSessionsCount > 0 && !$request->has('approved')) {
+        //     $approvalUrl = URL::temporarySignedRoute(
+        //         'login.approve',
+        //         now()->addMinutes(15),
+        //         ['user_id' => $user->id, 'remember' => $request->boolean('remember')]
+        //     );
 
-            Mail::to($user->email)->send(new LoginApprovalMail($user->name ?? $user->email, $approvalUrl));
+        //     Mail::to($user->email)->send(new LoginApprovalMail($user->name ?? $user->email, $approvalUrl));
 
-            return back()->with('status', 'យើងបានផ្ញើតំណភ្ជាប់សុំការអនុញ្ញាតទៅកាន់អ៊ីមែលរបស់អ្នកហើយ។ សូមពិនិត្យមើលវាដើម្បីបន្តចូលប្រើប្រាស់។');
-        }
+        //     return back()->with('status', 'យើងបានផ្ញើតំណភ្ជាប់សុំការអនុញ្ញាតទៅកាន់អ៊ីមែលរបស់អ្នកហើយ។ សូមពិនិត្យមើលវាដើម្បីបន្តចូលប្រើប្រាស់។');
+        // }
+
+
 
         // 3.5 Check for 2FA (Must be before authenticate)
         if ($user->two_factor_enabled && !$request->has('two_factor_verified')) {
@@ -92,10 +96,10 @@ class AuthenticatedSessionController extends Controller
 
         $request->authenticate();
         $request->session()->regenerate();
-
         $user = Auth::user();
 
         // 5. Send Login Alerts (Respecting security preferences)
+        /*
         $this->sendLoginAlert($user, $request);
 
         activity('user_login')
@@ -107,7 +111,7 @@ class AuthenticatedSessionController extends Controller
                 'user_agent' => $request->userAgent(),
             ])
             ->log("User logged in");
-
+*/
 
         // --- Auto link telegram if passing telegram info from mini-app login ---
         if ($request->filled('telegram_id')) {
@@ -142,6 +146,7 @@ class AuthenticatedSessionController extends Controller
                 ]);
             }
         }
+
 
         return $this->redirectByRole($user);
     }
@@ -266,36 +271,12 @@ class AuthenticatedSessionController extends Controller
         ]);
     }
 
-    /**
-     * Redirect user after login based on their role.
-     */
     private function redirectByRole($user): RedirectResponse
     {
-        // 1. Check for dynamic default_route in roles
-        $roles = $user->roles()->whereNotNull('default_route')->get();
-        if ($roles->isNotEmpty()) {
-            return redirect($roles->first()->default_route);
-        }
-
-        // 2. Fallback to hardcoded logic
-        if ($user->hasRole('Admin') || $user->hasRole('Accountant')) {
-            return redirect()->route('dashboard');
-        }
-        if ($user->hasRole('Teacher')) {
-            return redirect()->route('dashboard.teachers');
-        }
-        if ($user->hasRole('Student')) {
-            return redirect()->route('dashboard.students');
-        }
-        if ($user->hasRole('Parent')) {
-            return redirect()->route('dashboard.parents');
-        }
-        return redirect('/');
+        $role = $user->roles()->whereNotNull('default_route')->first();
+        return redirect($role->default_route ?? '/');
     }
 
-    /**
-     * Send login alerts based on specific security preferences.
-     */
     private function sendLoginAlert($user, $request)
     {
         $agent = new Agent();

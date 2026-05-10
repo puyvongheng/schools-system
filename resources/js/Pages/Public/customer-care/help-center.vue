@@ -1,96 +1,163 @@
-<template>
-    <div class="container py-5">
-        <!-- LANGUAGE SWITCHER -->
-        <div class="text-end mb-3">
-            <button class="btn btn-outline-primary btn-sm me-2" @click="lang = 'en'">EN</button>
-            <button class="btn btn-outline-primary btn-sm" @click="lang = 'kh'">KH</button>
-        </div>
-        <!-- Title Section -->
-        <div class="text-center mb-5">
-            <h1 class="fw-bold">{{ t.title }}</h1>
-            <p class="text-secondary fs-5">{{ t.subtitle }}</p>
-        </div>
-        <!-- Accordion -->
-        <div class="accordion modern-accordion" id="helpAccordion">
-            <div v-for="(item, index) in t.faq" :key="index" class="accordion-item mb-4 shadow-sm border-0 rounded-4">
-                <h2 class="accordion-header">
-                    <button class="accordion-button fw-semibold rounded-4 collapsed" type="button"
-                        data-bs-toggle="collapse" :data-bs-target="'#q' + index">
-                        {{ item.q }}
-                    </button>
-                </h2>
-                <div :id="'q' + index" class="accordion-collapse collapse">
-                    <div class="accordion-body fs-5 text-secondary">
-                        {{ item.a }}
-                    </div>
-                </div>
-            </div>
-
-        </div>
-
-    </div>
-</template>
 <script setup>
-    import { ref, computed } from "vue";
+import { ref, computed } from "vue";
+import { Head } from '@inertiajs/vue3'
+import Master from '@/Layouts/Public/Master.vue'
+import Footer from '@/Layouts/Partials/Footer.vue'
+import { theme } from 'ant-design-vue'
+import { 
+    QuestionCircleOutlined, 
+    SearchOutlined,
+    CustomerServiceOutlined
+} from '@ant-design/icons-vue'
+import Theme from '@/Layouts/Common/Theme.vue'
 
-    const lang = ref("en"); // active language
+const { useToken } = theme
+const { token } = useToken()
 
-    // New dictionary design (EN + KH inside each item)
-    const dict = {
+const lang = ref("kh"); // default to Khmer
 
-        title: {
-            en: "Help Center",
-            kh: "មជ្ឈមណ្ឌលជំនួយ"
+const dict = {
+    title: {
+        en: "Help Center",
+        kh: "មជ្ឈមណ្ឌលជំនួយ"
+    },
+    subtitle: {
+        en: "Find answers to common questions about NMU",
+        kh: "ស្វែងរកចម្លើយចំពោះសំណួរទូទៅអំពី NMU"
+    },
+    faq: [
+        {
+            qe: "How do I register for a course?",
+            qk: "តើខ្ញុំត្រូវចុះឈ្មោះចូលរៀនដោយរបៀបណា?",
+            ae: "You can register through our online portal or visit the Academic Office at the campus.",
+            ak: "អ្នកអាចចុះឈ្មោះតាមរយៈគេហទំព័ររបស់យើង ឬមកកាន់ការិយាល័យសិក្សានៅក្នុងបរិវេណសាលាផ្ទាល់។"
         },
-
-        subtitle: {
-            en: "Find answers to common questions",
-            kh: "ស្វែងរកចម្លើយសម្រាប់សំណួរដែលគេសួរញឹកញាប់"
+        {
+            qe: "What are the scholarship requirements?",
+            qk: "តើលក្ខខណ្ឌក្នុងការទទួលបានអាហារូបករណ៍មានអ្វីខ្លះ?",
+            ae: "Scholarships are based on academic excellence and entrance exam results.",
+            ak: "អាហារូបករណ៍គឺផ្អែកលើលទ្ធផលសិក្សាល្អ និងលទ្ធផលនៃការប្រឡងចូលរៀន។"
         },
+        {
+            qe: "How can I contact my professors?",
+            qk: "តើខ្ញុំអាចទាក់ទងសាស្ត្រាចារ្យរបស់ខ្ញុំបានដោយរបៀបណា?",
+            ae: "You can find professor contact info in your student dashboard or through the faculty office.",
+            ak: "អ្នកអាចស្វែងរកព័ត៌មានទំនាក់ទំនងរបស់សាស្ត្រាចារ្យនៅក្នុងផ្ទាំងគ្រប់គ្រងសិស្ស ឬតាមរយៈការិយាល័យមហាវិទ្យាល័យ។"
+        },
+        {
+            qe: "Where is the university located?",
+            qk: "តើកន្លែងសាលាស្ថិតនៅឯណា?",
+            ae: "NMU is located in Serey Sophorn City, Banteay Meanchey Province.",
+            ak: "NMU ស្ថិតនៅក្នុងក្រុងសិរីសោភ័ណ ខេត្តបន្ទាយមានជ័យ។"
+        }
+    ]
+};
 
-        faq: [
-            {
-                qe: "How do I track my order?",
-                qk: "តើខ្ញុំអាចតាមដានការបញ្ជាទិញបានដូចម្តេច?",
-                ae: "You can track your order in the 'My Orders' section of your account dashboard.",
-                ak: "អ្នកអាចតាមដានការបញ្ជាទិញនៅក្នុងផ្នែក 'ការបញ្ជាទិញរបស់ខ្ញុំ' ក្នុងគណនីរបស់អ្នក។"
-            },
-            {
-                qe: "How do I return a product?",
-                qk: "តើខ្ញុំអាចត្រឡប់ទំនិញបានដូចម្តេច?",
-                ae: "Visit the 'Returns' page and follow the instructions to submit a return request.",
-                ak: "ចូលទៅកាន់ទំព័រ 'ការត្រឡប់ទំនិញ' ហើយអនុវត្តតាមជំហានដើម្បីដាក់ស្នើការត្រឡប់។"
-            },
-            {
-                qe: "What payment methods are accepted?",
-                qk: "តើមានវិធីបង់ប្រាក់អ្វីខ្លះ?",
-                ae: "We accept Visa, MasterCard, JCB, COD, PayPal, and more.",
-                ak: "យើងទទួល Visa, MasterCard, JCB, COD, PayPal និងផ្សេងៗទៀត។"
-            },
-            {
-                qe: "How do I contact customer support?",
-                qk: "ធ្វើដូចម្តេចដើម្បីទាក់ទងមជ្ឈមណ្ឌលបម្រើអតិថិជន?",
-                ae: "You can contact us through the Contact Us page or email our support team.",
-                ak: "អ្នកអាចទាក់ទងយើងតាមទំព័រ Contact Us ឬអ៊ីមែលជូនក្រុមគាំទ្រ។"
-            },
+const activeKey = ref(['0']);
 
-            {
-                qe: "Why is my order delayed?",
-                qk: "ហេតុអ្វីបានជាការបញ្ជាទិញខ្ញុំយឺត?",
-                ae: "Delays may occur due to shipping issues or public holidays.",
-                ak: "ការយឺតអាចបណ្តាលមកពីការដឹកជញ្ជូន ឬថ្ងៃឈប់សម្រាក។"
-            }
-            
-        ]
-    };
-
-    // Computed dictionary
-    const t = computed(() => ({
-        title: dict.title[lang.value],
-        subtitle: dict.subtitle[lang.value],
-        faq: dict.faq.map((item) => ({
-            q: lang.value === "en" ? item.qe : item.qk,
-            a: lang.value === "en" ? item.ae : item.ak
-        }))
-    }));
+const t = computed(() => ({
+    title: dict.title[lang.value],
+    subtitle: dict.subtitle[lang.value],
+    faq: dict.faq.map((item) => ({
+        q: lang.value === "en" ? item.qe : item.qk,
+        a: lang.value === "en" ? item.ae : item.ak
+    }))
+}));
 </script>
+
+<template>
+  <Master>
+    <div class="min-h-screen relative overflow-hidden bg-slate-50 dark:bg-[#0f172a] font-['Kantumruy_Pro']">
+      <Head :title="t.title" />
+
+      <!-- Animated Background Blobs -->
+      <div class="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-[#2d9bd9]/10 rounded-full blur-[120px] animate-pulse"></div>
+      <div class="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-[#253982]/10 rounded-full blur-[120px] animate-pulse" style="animation-delay: 2s;"></div>
+
+      <!-- Hero Header -->
+      <section class="relative z-10 pt-32 pb-20 text-center px-6">
+          <div class="max-w-3xl mx-auto">
+              <div class="inline-flex items-center gap-3 px-5 py-2 rounded-full border text-[11px] font-black uppercase tracking-widest mb-8 transition-all bg-white/10 dark:bg-white/5 backdrop-blur-md border-white/20">
+                  <CustomerServiceOutlined class="text-[#2d9bd9]" />
+                  {{ lang === 'en' ? 'Support Center' : 'មជ្ឈមណ្ឌលគាំទ្រ' }}
+              </div>
+
+              <h1 class="text-4xl md:text-6xl font-black text-slate-900 dark:text-white mb-6">
+                  {{ t.title }}
+              </h1>
+              <p class="text-lg text-slate-500 dark:text-slate-400 leading-relaxed max-w-2xl mx-auto">
+                  {{ t.subtitle }}
+              </p>
+
+              <!-- Language Switcher -->
+              <div class="mt-8 flex justify-center gap-3">
+                  <button 
+                    @click="lang = 'kh'"
+                    class="px-6 py-2 rounded-xl text-sm font-bold transition-all"
+                    :class="lang === 'kh' ? 'bg-[#2d9bd9] text-white shadow-lg' : 'bg-white/50 dark:bg-white/5 text-slate-500'"
+                  >ភាសាខ្មែរ</button>
+                  <button 
+                    @click="lang = 'en'"
+                    class="px-6 py-2 rounded-xl text-sm font-bold transition-all"
+                    :class="lang === 'en' ? 'bg-[#2d9bd9] text-white shadow-lg' : 'bg-white/50 dark:bg-white/5 text-slate-500'"
+                  >English</button>
+              </div>
+          </div>
+      </section>
+
+      <!-- Main Content -->
+      <div class="max-w-4xl mx-auto px-6 pb-24 relative z-10">
+          <div class="bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl rounded-[2.5rem] shadow-2xl border border-white/20 dark:border-slate-700/50 p-8 md:p-12">
+              
+              <div class="mb-10 flex items-center gap-4">
+                  <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-white bg-gradient-to-br from-[#2d9bd9] to-[#253982] shadow-lg">
+                      <QuestionCircleOutlined class="text-xl" />
+                  </div>
+                  <h2 class="text-2xl font-black text-slate-800 dark:text-white">{{ lang === 'en' ? 'Common Questions' : 'សំណួរទូទៅ' }}</h2>
+              </div>
+
+              <a-collapse v-model:activeKey="activeKey" ghost expand-icon-position="right">
+                <a-collapse-panel v-for="(item, index) in t.faq" :key="String(index)" class="custom-collapse-panel">
+                  <template #header>
+                    <span class="text-lg font-bold text-slate-700 dark:text-slate-200">{{ item.q }}</span>
+                  </template>
+                  <div class="text-slate-600 dark:text-slate-400 leading-relaxed text-lg pb-4">
+                    {{ item.a }}
+                  </div>
+                </a-collapse-panel>
+              </a-collapse>
+
+              <div class="mt-12 p-8 rounded-3xl bg-slate-50/50 dark:bg-white/5 border border-slate-100 dark:border-slate-800 text-center">
+                  <h3 class="text-xl font-black text-slate-800 dark:text-white mb-3">{{ lang === 'en' ? 'Still need help?' : 'នៅតែត្រូវការជំនួយ?' }}</h3>
+                  <p class="text-slate-500 dark:text-slate-400 mb-6">{{ lang === 'en' ? 'Contact our support team for further assistance.' : 'សូមទាក់ទងមកក្រុមការងារគាំទ្ររបស់យើងសម្រាប់ព័ត៌មានបន្ថែម។' }}</p>
+                  <a href="/contact">
+                      <a-button type="primary" size="large" class="h-12 px-8 rounded-xl font-bold bg-[#2d9bd9] border-none">
+                          {{ lang === 'en' ? 'Contact Us' : 'ទាក់ទងមកយើង' }}
+                      </a-button>
+                  </a>
+              </div>
+          </div>
+      </div>
+
+      <Footer />
+    </div>
+  </Master>
+</template>
+
+<style scoped>
+:deep(.custom-collapse-panel) {
+  @apply mb-4 border-b border-slate-100 dark:border-slate-800 last:border-none !px-0;
+}
+
+:deep(.ant-collapse-header) {
+  @apply !px-0 !py-6 transition-all;
+}
+
+:deep(.ant-collapse-header:hover) {
+  @apply !translate-x-2;
+}
+
+:deep(.ant-collapse-content-box) {
+  @apply !px-0;
+}
+</style>

@@ -3,9 +3,10 @@
     <div>
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
             <span style="font-weight: 600;"><ReadOutlined /> {{ t('subject') }} ({{ subjects?.length || 0 }})</span>
-            <a-button type="link" size="small" @click="$emit('addSubject')">
-                <template #icon><PlusOutlined /></template> {{ t('add_subject') }}
-            </a-button>
+    
+            <BtnCreate :text="t('add_subject')" @click="$emit('addSubject')" />
+                
+         
         </div>
 
         <a-table 
@@ -129,3 +130,9 @@ const columns = [
 
 defineEmits(['addSubject', 'editSubject', 'removeSubject'])
 </script>
+
+
+
+
+
+

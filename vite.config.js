@@ -1,9 +1,13 @@
 import { defineConfig } from 'vite';
 import laravel from 'laravel-vite-plugin';
 import vue from '@vitejs/plugin-vue';
+import { VitePWA } from 'vite-plugin-pwa';
+import viteCompression from 'vite-plugin-compression';
+import Components from 'unplugin-vue-components/vite';
+import { AntDesignVueResolver } from 'unplugin-vue-components/resolvers';
+import AutoImport from 'unplugin-auto-import/vite';
+
 export default defineConfig({
-
-
     plugins: [
         laravel({
             input: [
@@ -19,6 +23,33 @@ export default defineConfig({
                     includeAbsolute: false,
                 },
             },
+        }),
+        AutoImport({
+            imports: [
+                'vue',
+                {
+                    '@inertiajs/vue3': ['useForm', 'usePage', 'router']
+                }
+            ],
+            dts: false,
+        }),
+        Components({
+            resolvers: [
+                AntDesignVueResolver({
+                    importStyle: false, // css in js
+                }),
+                // Custom resolver for Inertia components
+                (componentName) => {
+                    if (['Link', 'Head'].includes(componentName)) {
+                        return { name: componentName, from: '@inertiajs/vue3' };
+                    }
+                },
+            ],
+            dts: false,
+        }),
+        viteCompression({
+            algorithm: 'gzip',
+            ext: '.gz',
         }),
     ],
     build: {
@@ -50,20 +81,7 @@ export default defineConfig({
     },
 
 
-    // 
-    // ធ្វើការម្នាក់ឯង (Local): មិនបាច់ប្រើ server: ក៏ដើរដែរ។
 
-    // ធ្វើការជាក្រុម ឬ Demo (Tunnel): ត្រូវតែប្រើ server: ដើម្បីឱ្យ Hot Reload និង Assets ដើរតាម Online បាន។
-
-
-    // server: {
-    //     host: '0.0.0.0', // អនុញ្ញាតឱ្យម៉ាស៊ីនខាងក្រៅចូលបាន
-    //     hmr: {
-    //         host: 'dev.koykoy.online', // Domain របស់បង
-    //         protocol: 'wss',           // ប្រើ WebSocket Secure (wss)
-    //         clientPort: 443,           // បង្ខំឱ្យ Browser ហៅតាម Port 443
-    //     },
-    // },
 
 
 });

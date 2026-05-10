@@ -83,54 +83,81 @@
                     {{ (users.current_page - 1) * users.per_page + index + 1 }}
                 </template>
 
-                <!-- User (avatar + name + email with search highlighting) -->
+                <!-- Avatar Column -->
+                <template v-if="column.key === 'avatar'">
+                    <AvatarTable
+                        :avatar="record.avatar"
+                        :name="record.name"
+                        :is-online="activeUserIds.has(record.id)"
+                        :last-seen-at="record.last_seen_at"
+                        :size="40"
+                        shape="circle"
+                        border-radius="50%"
+                    />
+                </template>
+
+                <!-- User Name Column -->
                 <template v-if="column.key === 'name'">
-                    <div class="d-flex align-items-center gap-3 py-1">
-                        <a-avatar
-                            :size="40"
-                            :style="{ backgroundColor: record.roles?.length ? '#1890ff' : '#d9d9d9' }"
-                        >
-                            {{ record.name?.charAt(0).toUpperCase() }}
-                        </a-avatar>
-                        <div>
-                            <!-- Highlighted name -->
-                            <div class="fw-bold">
-                                <template v-if="filters.search">
-                                    <template
-                                        v-for="(fragment, i) in record.name
-                                            .toString()
-                                            .split(new RegExp(`(?<=${filters.search})|(?=${filters.search})`, 'i'))"
-                                        :key="i"
-                                    >
-                                        <mark
-                                            v-if="fragment.toLowerCase() === filters.search.toLowerCase()"
-                                            style="background-color: #ffc069; padding: 0"
-                                        >{{ fragment }}</mark>
-                                        <template v-else>{{ fragment }}</template>
-                                    </template>
+                    <div>
+                        <!-- Highlighted name -->
+                        <div class="fw-bold d-flex align-items-center gap-2">
+                            <template v-if="filters.search">
+                                <template
+                                    v-for="(fragment, i) in record.name
+                                        .toString()
+                                        .split(new RegExp(`(?<=${filters.search})|(?=${filters.search})`, 'i'))"
+                                    :key="i"
+                                >
+                                    <mark
+                                        v-if="fragment.toLowerCase() === filters.search.toLowerCase()"
+                                        style="background-color: #ffc069; padding: 0"
+                                    >{{ fragment }}</mark>
+                                    <template v-else>{{ fragment }}</template>
                                 </template>
-                                <template v-else>{{ record.name }}</template>
-                            </div>
-                            <!-- Highlighted email -->
-                            <a-typography-text type="secondary" class="small">
-                                <template v-if="filters.search">
-                                    <template
-                                        v-for="(fragment, i) in record.email
-                                            .toString()
-                                            .split(new RegExp(`(?<=${filters.search})|(?=${filters.search})`, 'i'))"
-                                        :key="i"
-                                    >
-                                        <mark
-                                            v-if="fragment.toLowerCase() === filters.search.toLowerCase()"
-                                            style="background-color: #ffc069; padding: 0"
-                                        >{{ fragment }}</mark>
-                                        <template v-else>{{ fragment }}</template>
+                            </template>
+                            <template v-else>{{ record.name }}</template>
+
+                            <a-tooltip v-if="activeUserIds.has(record.id)" :title="t('user_is_online') || 'User is online'">
+                                <a-tag color="success" class="!border-none !bg-emerald-500/10 !text-emerald-600 !px-2 !rounded-full !text-[9px] font-black uppercase tracking-tighter">
+                                    <template #icon>
+                                        <span class="inline-block w-1 h-1 rounded-full bg-emerald-500 animate-pulse mr-1 mb-0.5"></span>
                                     </template>
-                                </template>
-                                <template v-else>{{ record.email }}</template>
-                            </a-typography-text>
+                                    Online
+                                </a-tag>
+                            </a-tooltip>
                         </div>
+                        
+                        <!-- Last Active Ant Design Tag -->
+                        <template v-if="!activeUserIds.has(record.id) && record.last_seen_at">
+                            <a-tag :bordered="false" class="!bg-slate-100 dark:!bg-white/5 !text-slate-500 !px-2 !rounded-full !text-[9px] font-medium mt-1">
+                          
+                                {{ t('active') || 'Active' }} {{ dayjs(record.last_seen_at).fromNow() }}
+                                <!-- Reactive key to force update -->
+                                <span v-show="false">{{ currentTime }}</span>
+                            </a-tag>
+                        </template>
                     </div>
+                </template>
+
+                <!-- Email Column -->
+                <template v-if="column.key === 'email'">
+                    <a-typography-text type="secondary" class="text-[12px]">
+                        <template v-if="filters.search">
+                            <template
+                                v-for="(fragment, i) in record.email
+                                    .toString()
+                                    .split(new RegExp(`(?<=${filters.search})|(?=${filters.search})`, 'i'))"
+                                :key="i"
+                            >
+                                <mark
+                                    v-if="fragment.toLowerCase() === filters.search.toLowerCase()"
+                                    style="background-color: #ffc069; padding: 0"
+                                >{{ fragment }}</mark>
+                                <template v-else>{{ fragment }}</template>
+                            </template>
+                        </template>
+                        <template v-else>{{ record.email }}</template>
+                    </a-typography-text>
                 </template>
 
                 <!-- Email Verification Column -->
@@ -284,13 +311,15 @@
 </template>
 
 <script setup>
-    import { ref, computed } from 'vue';
+    import { ref, computed, onMounted, onUnmounted } from 'vue';
     import { router, useForm } from '@inertiajs/vue3';
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
     import PageHeader from '@/Pages/components/PageHeader.vue';
     import { message } from 'ant-design-vue';
     import { useI18n } from 'vue-i18n';
     import dayjs from 'dayjs';
+    import relativeTime from 'dayjs/plugin/relativeTime';
+    dayjs.extend(relativeTime);
     import {
         PlusCircleOutlined,
         EditOutlined,
@@ -310,6 +339,7 @@
     import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue';
     import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue';
     import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue';
+    import AvatarTable from '@/Pages/components/AvatarTable.vue';
 
     const props = defineProps({
         users: Object,
@@ -325,6 +355,40 @@
     const roleModalVisible = ref(false);
     const activityDrawer = ref(false);
     const selectedUser = ref(null);
+
+    // ── Real-time Active Users ────────────────────────────────
+    const activeUserIds = ref(new Set());
+    const currentTime = ref(Date.now());
+    let presenceChannel = null;
+    let timeTicker = null;
+
+    onMounted(() => {
+        if (window.Echo) {
+            // Listen to global online status
+            presenceChannel = window.Echo.join(`presence.online`)
+                .here((users) => {
+                    users.forEach(u => activeUserIds.value.add(u.id));
+                })
+                .joining((user) => {
+                    activeUserIds.value.add(user.id);
+                })
+                .leaving((user) => {
+                    activeUserIds.value.delete(user.id);
+                });
+        }
+
+        // Ticker to force relative time updates every minute
+        timeTicker = setInterval(() => {
+            currentTime.value = Date.now();
+        }, 60000);
+    });
+
+    onUnmounted(() => {
+        if (presenceChannel) {
+            window.Echo.leave(`presence.online`);
+        }
+        if (timeTicker) clearInterval(timeTicker);
+    });
 
     const createForm = useForm({
         name: '', email: '', password: '', roles: []
@@ -343,12 +407,28 @@
             align: 'center',
         },
         {
+            title: '',
+            key: 'avatar',
+            width: '70px',
+            align: 'center',
+        },
+        {
             title: t('user'),
             key: 'name',
             dataIndex: 'name',
             sorter: true,
             customFilterDropdown: true,
             defaultSortOrder: props.filters.sort_field === 'name'
+                ? (props.filters.sort_order === 'asc' ? 'ascend' : 'descend')
+                : null,
+        },
+        {
+            title: t('email') || 'Email',
+            key: 'email',
+            dataIndex: 'email',
+            sorter: true,
+            customFilterDropdown: true,
+            defaultSortOrder: props.filters.sort_field === 'email'
                 ? (props.filters.sort_order === 'asc' ? 'ascend' : 'descend')
                 : null,
         },
@@ -482,3 +562,9 @@
 
 
 </script>
+
+
+
+
+
+

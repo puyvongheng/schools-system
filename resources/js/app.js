@@ -11,7 +11,6 @@ import 'ant-design-vue/dist/reset.css';
 import 'bootstrap/dist/js/bootstrap.bundle.min.js';
 import { i18n } from './plugins/i18n';
 import { ant_them, componentDefaults, componentSize } from './theme/store/theme';
-
 import { createHead } from '@vueuse/head'; // ✅ Import vueuse/head
 const head = createHead();
 
@@ -38,7 +37,7 @@ import TableSkeleton from '@/Pages/components/skeletons/TableSkeleton.vue';
 
 const appName = import.meta.env.VITE_APP_NAME;
 createInertiaApp({
-    title: (title) => `${title} - ${appName}`,
+    title: (title) => title ? `${title} - សាកលវិទ្យាល័យជាតិមានជ័យ (NMU)` : `សាកលវិទ្យាល័យជាតិមានជ័យ (NMU) - National Meanchey University`,
 
     resolve: (name) => {
         const page = resolvePageComponent(`./Pages/${name}.vue`, import.meta.glob('./Pages/**/*.vue'));
@@ -50,6 +49,9 @@ createInertiaApp({
                 'Auth/',
                 'Public/',
                 'Errors/',
+
+                'Events/Public',
+                'Evaluation/Public',
                 'Ecommerce/Public/',
                 'cms/Public',
                 'Educational/PublicRegister',

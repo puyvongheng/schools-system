@@ -182,4 +182,20 @@ class MajorDegreeLevelController extends Controller
         }
     }
 
+    public function batchDestroy(Request $request)
+    {
+        $validated = $request->validate([
+            'ids' => 'required|array',
+            'ids.*' => 'exists:major_degree_levels,id',
+        ]);
+
+        try {
+            MajorDegreeLevel::whereIn('id', $validated['ids'])->delete();
+            return redirect()->back()->with('success', 'បានលុបជម្រើសដោយជោគជ័យ ✅');
+        } catch (\Exception $e) {
+            Log::error("Failed to batch delete major degree levels: " . $e->getMessage());
+            return redirect()->back()->with('error', 'បរាជ័យក្នុងការលុបជម្រើស ❌');
+        }
+    }
+
 }

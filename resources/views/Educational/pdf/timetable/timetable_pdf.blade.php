@@ -3,23 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <style>
-        @page {
-    margin: 10mm; /* កំណត់ Margin នៃសន្លឹក PDF ទាំងមូល */
-}
 
         /* កំណត់ Font ឱ្យចំឈ្មោះក្នុង Controller */
         body { 
             font-family: 'battambang', sans-serif; 
             font-size: 11px; 
-            color: #333; 
-            line-height: 1.4;
-width: 100%;
+            line-height: 1.7;
 
 }
         .muol { font-family: 'muol', serif; }
-        
-        .filter-item { display: inline-block; width: 32%; margin-bottom: 5px; }
-
         table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 
         th, td { 
@@ -131,15 +123,15 @@ foreach ($grouped as $time => $row) {
                                                 @endif
                                                 <table style="width: 100%; font-size: 8pt; border: none !important;">
                                                     <tr style="border: none !important;">
-                                                        <td style="width: 45px; color: #666; border: none !important; padding: 0;">Sub:</td>
+                                                        <td style="width: 45px; color: #666; border: none !important; padding: 0;">    </td>
                                                         <td style="border: none !important; padding: 0; font-weight: bold;">{{ $item['subject'] }}</td>
                                                     </tr>
                                                     <tr style="border: none !important;">
-                                                        <td style="color: #666; border: none !important; padding: 0;">Tea:</td>
+                                                        <td style="color: #666; border: none !important; padding: 0;">  </td>
                                                         <td style="border: none !important; padding: 0;">{{ $item['teacher'] }}</td>
                                                     </tr>
                                                     <tr style="border: none !important;">
-                                                        <td style="color: #666; border: none !important; padding: 0;">Room:</td>
+                                                        <td style="color: #666; border: none !important; padding: 0;">    </td>
                                                         <td style="border: none !important; padding: 0; color: #d32f2f;">{{ $item['room'] }}</td>
                                                     </tr>
                                                 </table>

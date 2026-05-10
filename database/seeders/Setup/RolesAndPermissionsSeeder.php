@@ -14,10 +14,8 @@ class RolesAndPermissionsSeeder extends Seeder
     {
         // Reset cached roles and permissions
         app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
-
         // --- Define permission groups ---
         $permissionGroups = [
-
             'deloper' => [
                 'user' => ['view', 'create', 'edit', 'delete'],
                 'permissions' => ['view', 'create', 'edit', 'delete'],
@@ -27,35 +25,22 @@ class RolesAndPermissionsSeeder extends Seeder
                 'activitylog' => ['view'],
                 'student' => ['view', 'create', 'edit', 'delete'],
                 'teacher' => ['view', 'create', 'edit', 'delete'],
-
+                'attendance' => ['view', 'create', 'edit', 'delete'],
                 'announcments' => ['view', 'create', 'edit', 'delete'],
                 'academic_years' => ['view', 'create', 'edit', 'delete'],
                 'semesters' => ['view', 'create', 'edit', 'delete'],
-
                 'rooms' => ['view', 'create', 'edit', 'delete'],
-
                 'tuitionfees' => ['view', 'create', 'edit', 'delete'],
                 'cms' => ['view', 'create', 'edit', 'delete'],
-
-
                 'scores' => ['view', 'create', 'edit', 'delete'],
                 'scoressettings' => ['view', 'create', 'edit', 'delete'],
-
                 'structure' => ['view', 'create', 'edit', 'delete'],
-
-
                 'scholarships' => ['view', 'create', 'edit', 'delete'],
-
-
                 'studentstatus' => ['view', 'create', 'edit', 'delete'],
                 'timetables' => ['view', 'create', 'edit', 'delete'],
-
                 'studentpayments' => ['view', 'create', 'edit', 'delete'],
                 'announcements' => ['view', 'create', 'edit', 'delete'],
-
                 'studentpaymentsverifystatus' => ['view', 'create', 'edit', 'delete'],
-
-
             ],
 
 
@@ -77,23 +62,55 @@ class RolesAndPermissionsSeeder extends Seeder
         $roles = [
 
             // System roles
-            'Admin' => $allPermissions,
-            'Super-Admin' => $allPermissions,
-            'Guest' => [],
+            // System roles
+            'Admin' => [
+                'permissions' => $allPermissions,
+                'route' => '/dashboard',
+            ],
+            'Super-Admin' => [
+                'permissions' => $allPermissions,
+                'route' => '/dashboard',
+            ],
+            'Guest' => [
+                'permissions' => [],
+                'route' => '/',
+            ],
 
             // School roles
-            'Teacher' => ['view_student', 'create_student', 'edit_student'],
-            'Student' => ['view_student'],
-            'Parent' => ['view_student'],
-            'Staff' => ['view_student', 'create_student', 'edit_student', 'view_user'],
-            'Accountant' => ['view_student', 'view_user', 'view_post'],
+            'Teacher' => [
+                'permissions' => ['view_student', 'create_student', 'edit_student'],
+                'route' => '/dashboard/teachers',
+            ],
+            'Student' => [
+                'permissions' => ['view_student'],
+                'route' => '/dashboard/students',
+            ],
+            'Parent' => [
+                'permissions' => ['view_student'],
+                'route' => '/dashboard/parents',
+            ],
+            'Staff' => [
+                'permissions' => ['view_student', 'create_student', 'edit_student', 'view_user'],
+                'route' => '/dashboard/staff',
+            ],
+            'Accountant' => [
+                'permissions' => ['view_student', 'view_user', 'view_post'],
+                'route' => '/dashboard/accountants',
+            ],
+
+
 
         ];
 
-        foreach ($roles as $roleName => $rolePermissions) {
+        foreach ($roles as $roleName => $data) {
             $role = Role::firstOrCreate(['name' => $roleName]);
-            $role->syncPermissions($rolePermissions);
+
+            $role->default_route = $data['route']; // 🎯 dynamic route
+            $role->save();
+
+            $role->syncPermissions($data['permissions']);
         }
+
 
         // --- Assign Admin role to specific user ---
         $adminEmail = env('ADMIN_EMAIL');

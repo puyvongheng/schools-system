@@ -204,3 +204,9 @@ const typeColor   = (type) => ({ dine_in:'purple', take_away:'geekblue', deliver
     font-weight: 900;
 }
 </style>
+
+
+
+
+
+

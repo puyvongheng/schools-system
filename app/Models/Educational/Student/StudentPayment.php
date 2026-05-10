@@ -55,6 +55,7 @@ class StudentPayment extends Model
         'verified_by',
         'verified_at',
         'remarks',
+        'dms_student_room_assignment_id',
     ];
 
     protected $casts = [
@@ -97,6 +98,11 @@ class StudentPayment extends Model
     public function enrollment()
     {
         return $this->belongsTo(StudentEnrollment::class, 'student_enrollment_id');
+    }
+
+    public function assignment()
+    {
+        return $this->belongsTo(\App\Models\Dms\StudentRoomAssignment::class, 'dms_student_room_assignment_id');
     }
 
     public function registration()

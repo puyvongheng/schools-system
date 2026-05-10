@@ -20,7 +20,7 @@ class ScoreController extends Controller
     {
         $filters = $request->all();
         $academicYears = AcademicYear::orderBy('name', 'desc')->get(['id', 'name', 'generations']);
-        $selectedYearId = $request->academic_year_id ?? $academicYears->first()?->id;
+        $selectedYearId = $request->academic_year_id ?? $request->academic_years_id ?? $academicYears->first()?->id;
 
         // Get subjects from Curriculum based on filters
         $subjects = collect();
@@ -28,8 +28,8 @@ class ScoreController extends Controller
         $curriculumQuery = Curriculum::query();
         $hasCurriculumFilter = false;
 
-        if ($request->academic_year_id) {
-            $curriculumQuery->where('academic_year_id', $request->academic_year_id);
+        if ($request->academic_year_id || $request->academic_years_id) {
+            $curriculumQuery->where('academic_year_id', $request->academic_year_id ?? $request->academic_years_id);
             $hasCurriculumFilter = true;
         }
         if ($request->major_degree_level_id) {
@@ -128,11 +128,10 @@ class ScoreController extends Controller
 
         $students = [];
 
-        if ($request->academic_year_id && $request->major_degree_level_id && $request->subject_id && ($request->semester_id || $request->score_period_id)) {
+        $ayId = $request->academic_year_id ?? $request->academic_years_id;
+        if ($ayId && $request->major_degree_level_id && $request->subject_id && $request->semester_id) {
             $filters = $request->all();
-            if (isset($filters['semester_id']) && !isset($filters['score_period_id'])) {
-                $filters['score_period_id'] = $filters['semester_id'];
-            }
+            $filters['academic_year_id'] = $ayId;
             $students = Score::getRanking($filters, $dropdowns['scoreTypes']);
         }
 
@@ -169,13 +168,12 @@ class ScoreController extends Controller
                 'subject_id' => 'required|exists:subjects,id',
                 'score_type_id' => 'required|exists:score_types,id',
                 'semester_id' => 'nullable|exists:semesters,id',
-                'score_period_id' => 'nullable|exists:score_periods,id',
                 'score' => 'nullable|numeric|min:0|max:100',
             ]);
-            
-            $periodId = $data['score_period_id'] ?? $data['semester_id'];
+
+            $periodId = $data['semester_id'];
             if (!$periodId) {
-                 return response()->json(['success' => false, 'message' => 'Missing score period or semester ID'], 400);
+                return response()->json(['success' => false, 'message' => 'Missing score period or semester ID'], 400);
             }
 
             // CHECK: Financial Status check before entering scores
@@ -235,11 +233,11 @@ class ScoreController extends Controller
                 [
                     'student_enrollment_id' => $data['student_enrollment_id'],
                     'subject_id' => $data['subject_id'],
+                    'semester_id' => $periodId,
                     'score_type_id' => $data['score_type_id'],
                     'retake_attempt' => 1,
                 ],
                 [
-                    'score_period_id' => $periodId,
                     'score' => $data['score'],
                     'teacher_id' => Auth::user()->teacher_id ?? null,
                     'created_by_id' => Auth::id(),
@@ -304,8 +302,8 @@ class ScoreController extends Controller
 
     public function pdf(Request $request)
     {
-        $filters = $request->only(['academic_year_id', 'generation_id', 'semester_id', 'score_period_id', 'major_degree_level_id', 'subject_id', 'year_level', 'shift_id', 'search']);
-        $periodId = $request->score_period_id ?? $request->semester_id;
+        $filters = $request->only(['academic_year_id', 'generation_id', 'semester_id', 'major_degree_level_id', 'subject_id', 'year_level', 'shift_id', 'search']);
+        $periodId = $request->semester_id;
 
         // ២. ទាញយកទិន្នន័យចាំបាច់សម្រាប់ Header របាយការណ៍
         $major = MajorDegreeLevel::find($request->major_degree_level_id)?->major;
@@ -335,7 +333,7 @@ class ScoreController extends Controller
 
         $scores = Score::whereIn('student_enrollment_id', $enrollments->pluck('enrollment_id'))
             ->where('subject_id', $request->subject_id)
-            ->where('score_period_id', $periodId)
+            ->where('semester_id', $periodId)
             ->get()
             ->groupBy('student_enrollment_id');
 
@@ -400,7 +398,7 @@ class ScoreController extends Controller
         $mpdf->SetFontSize(12);
 
 
-        $mpdf->SetFooter('ទំព័រ {PAGENO} នៃ {nbpg} || កាលបរិច្ឆេទ៖ {DATE j-m-Y}');
+        // $mpdf->SetFooter('ទំព័រ {PAGENO} នៃ {nbpg} || កាលបរិច្ឆេទ៖ {DATE j-m-Y}');
         $mpdf->WriteHTML($html);
 
 
@@ -411,7 +409,7 @@ class ScoreController extends Controller
     public function certificatePdf(Request $request)
     {
         $enrollmentId = $request->enrollment_id;
-        $semester_id = $request->score_period_id ?? $request->semester_id;
+        $semester_id = $request->semester_id;
         $rank = $request->rank;
 
         // ── Student / enrollment info ──────────────────────────────
@@ -439,7 +437,7 @@ class ScoreController extends Controller
         if (!$e)
             return abort(404);
 
-        $semester = Semester::find($semester_id) ?? ScorePeriod::find($semester_id);
+        $semester = Semester::find($semester_id);
 
         // ── Calculate Academic Performance using model helpers ─────
         $avgScore = Score::calculateSemesterAverage($enrollmentId, $semester_id);
@@ -447,7 +445,7 @@ class ScoreController extends Controller
         // We still need total for the certificate display
         $totalScore = DB::table('scores')
             ->where('student_enrollment_id', $enrollmentId)
-            ->where('score_period_id', $semester_id)
+            ->where('semester_id', $semester_id)
             ->sum('score');
 
         // ── Resolve grade from ScoreGradeSetting ───────────────────

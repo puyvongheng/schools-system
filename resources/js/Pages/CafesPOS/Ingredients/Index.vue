@@ -177,3 +177,9 @@ const deleteIngredient = (id) => router.delete(route('cafes-pos.products.destroy
 .mt-8 { margin-top: 32px; }
 
 </style>
+
+
+
+
+
+

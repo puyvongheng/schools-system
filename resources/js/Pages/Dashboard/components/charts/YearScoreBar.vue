@@ -22,3 +22,9 @@
 <template>
     <VueApexCharts type="bar" height="300" :options="options" :series="series" />
 </template>
+
+
+
+
+
+

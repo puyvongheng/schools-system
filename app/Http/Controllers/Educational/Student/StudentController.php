@@ -159,7 +159,12 @@ class StudentController extends Controller
             ]);
 
         return Inertia::render('Educational/Student/Index', [
-            'students' => $paginatedStudents->items(), // Keep Array for now to avoid breaking UI, or send full paginator
+            'students' => collect($paginatedStudents->items())->map(function ($student) {
+                $userId = $student->userInformation?->user_id;
+                return array_merge($student->toArray(), [
+                    'last_seen_at' => $userId ? \Illuminate\Support\Facades\Cache::get('user-last-seen-' . $userId) : null,
+                ]);
+            }),
             'pagination' => [
                 'current_page' => $paginatedStudents->currentPage(),
                 'total' => $paginatedStudents->total(),

@@ -286,3 +286,9 @@ const typeColor = (t) => ({ dine_in:'purple', take_away:'geekblue', delivery:'vo
     .col-lg-8 { width: 100% !important; }
 }
 </style>
+
+
+
+
+
+

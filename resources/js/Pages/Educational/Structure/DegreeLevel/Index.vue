@@ -15,18 +15,38 @@
             </template>
 
             <template #extra>
-                <BtnCreate @click="openModal" v-if="hasPermission('create_structure')" />
-                
-                <a-button @click="isDisplayModal = true">
-                    <template #icon><ControlOutlined /></template>
-                </a-button>
+                <a-space>
+                    <a-popconfirm
+                        v-if="selectedRowKeys.length > 0 && hasPermission('delete_structure')"
+                        :title="t('delete_multiple_confirm')"
+                        @confirm="deleteMultiple"
+                    >
+                        <a-button type="primary" danger>
+                            <template #icon><DeleteOutlined /></template>
+                            {{ t('delete_selected') }} ({{ selectedRowKeys.length }})
+                        </a-button>
+                    </a-popconfirm>
 
-                <BtnActivity @click="activityVisible = true" />
+                    <BtnCreate @click="openModal" v-if="hasPermission('create_structure')" />
+                    
+                    <a-button @click="isDisplayModal = true">
+                        <template #icon><ControlOutlined /></template>
+                    </a-button>
+
+                    <BtnActivity @click="activityVisible = true" />
+                </a-space>
             </template>
         </PageHeader>
 
         <!-- Table -->
-        <a-table :dataSource="levels" :columns="columns" rowKey="id" bordered @change="handleTableChange">
+        <a-table 
+            :dataSource="levels" 
+            :columns="columns" 
+            rowKey="id" 
+            bordered 
+            :row-selection="rowSelection"
+            @change="handleTableChange"
+        >
             <template #headerCell="{ column }">
                 <span v-if="column.key === 'name' && filters.search" style="color: #1890ff">{{ t('name') }}</span>
             </template>
@@ -153,7 +173,7 @@
     import Programs from '@/Pages/Educational/components/programs.vue'
     import PdfExporter from '@/Pages/components/PdfExporter.vue'
     import { useI18n } from 'vue-i18n'
-    import { SearchOutlined, ControlOutlined } from '@ant-design/icons-vue'
+    import { SearchOutlined, ControlOutlined, DeleteOutlined } from '@ant-design/icons-vue'
 
     const { hasPermission } = usePermission()
     const { t } = useI18n()
@@ -230,6 +250,27 @@
         name: '',
         duration_years: null,
     })
+
+    // -------------------- Multi-Selection Logic --------------------
+    const selectedRowKeys = ref([])
+    const rowSelection = computed(() => ({
+        selectedRowKeys: selectedRowKeys.value,
+        onChange: (keys) => {
+            selectedRowKeys.value = keys
+        },
+    }))
+
+    const deleteMultiple = () => {
+        router.post(route('degree-levels.batch-destroy'), {
+            ids: selectedRowKeys.value
+        }, {
+            onSuccess: () => {
+                message.success(t('msg_multi_deleted'))
+                selectedRowKeys.value = []
+            },
+            onError: () => message.error(t('msg_op_failed'))
+        })
+    }
 
     const openModal = () => {
         form.reset()
@@ -331,3 +372,9 @@
         })
     }
 </script>
+
+
+
+
+
+

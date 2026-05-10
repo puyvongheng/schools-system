@@ -252,6 +252,22 @@ class SemesterController extends Controller
         }
     }
 
+    public function batchDestroy(Request $request)
+    {
+        $validated = $request->validate([
+            'ids' => 'required|array',
+            'ids.*' => 'exists:semesters,id',
+        ]);
+
+        try {
+            Semester::whereIn('id', $validated['ids'])->delete();
+            return back()->with('success', 'បានលុបឆមាសដែលបានជ្រើសរើសដោយជោគជ័យ ✅');
+        } catch (\Exception $e) {
+            Log::error("Failed to batch delete semesters: " . $e->getMessage());
+            return back()->with('error', 'បរាជ័យក្នុងការលុបឆមាស ❌');
+        }
+    }
+
     public function restore($id)
     {
         try {

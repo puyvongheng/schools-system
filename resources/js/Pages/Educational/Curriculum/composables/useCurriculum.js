@@ -11,6 +11,7 @@ export function getProps() { return _props }
 /* ─── Filters ─────────────────────────────────────────────── */
 export const loadingTable = ref(false)
 export const majorSearch = ref('')
+export const selectedRowKeys = ref([])
 
 export const filterForm = reactive({
     major_degree_level_id: null,
@@ -172,6 +173,20 @@ export function handleDeleteCurriculum(cur) {
                 onError: () => message.error('មានបញ្ហាក្នុងការលុប'),
             })
         },
+    })
+}
+
+export function deleteMultiple() {
+    if (selectedRowKeys.value.length === 0) return
+
+    router.post(route('educational.curriculums.batch-destroy'), {
+        ids: selectedRowKeys.value
+    }, {
+        onSuccess: () => {
+            message.success('បានលុបជោគជ័យ')
+            selectedRowKeys.value = []
+        },
+        onError: () => message.error('បរាជ័យក្នុងការលុប')
     })
 }
 

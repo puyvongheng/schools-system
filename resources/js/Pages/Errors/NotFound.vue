@@ -18,3 +18,9 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 <style scoped>
 /* Optional: styling for your 404 page */
 </style>
+
+
+
+
+
+

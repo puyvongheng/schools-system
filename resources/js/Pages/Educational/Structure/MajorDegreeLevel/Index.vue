@@ -33,13 +33,26 @@
             </template>
 
             <template #extra>
-                <BtnCreate @click="openModal" />
-                
-                <a-button @click="isDisplayModal = true">
-                    <template #icon><ControlOutlined /></template>
-                </a-button>
+                <a-space>
+                    <a-popconfirm
+                        v-if="selectedRowKeys.length > 0"
+                        :title="t('delete_multiple_confirm')"
+                        @confirm="deleteMultiple"
+                    >
+                        <a-button type="primary" danger>
+                            <template #icon><DeleteOutlined /></template>
+                            {{ t('delete_selected') }} ({{ selectedRowKeys.length }})
+                        </a-button>
+                    </a-popconfirm>
 
-                <BtnActivity @click="activityDrawer = true" />
+                    <BtnCreate @click="openModal" />
+                    
+                    <a-button @click="isDisplayModal = true">
+                        <template #icon><ControlOutlined /></template>
+                    </a-button>
+
+                    <BtnActivity @click="activityDrawer = true" />
+                </a-space>
             </template>
         </PageHeader>
 
@@ -48,7 +61,15 @@
 
 
         <!-- Table -->
-       <a-table :data-source="data.data" :columns="columns" row-key="id" bordered :pagination="false" @change="handleTableChange">
+       <a-table 
+            :data-source="data.data" 
+            :columns="columns" 
+            row-key="id" 
+            bordered 
+            :pagination="false" 
+            :row-selection="rowSelection"
+            @change="handleTableChange"
+        >
             <template #headerCell="{ column }">
                 <span v-if="column.key === 'major_id' && filters.search" style="color: #1890ff">
                     {{ column.title }}
@@ -453,6 +474,27 @@
         department_id: null,
     })
 
+    // ---------------- Multi-Selection Logic ----------------
+    const selectedRowKeys = ref([])
+    const rowSelection = computed(() => ({
+        selectedRowKeys: selectedRowKeys.value,
+        onChange: (keys) => {
+            selectedRowKeys.value = keys
+        },
+    }))
+
+    const deleteMultiple = () => {
+        router.post(route('major-degree-levels.batch-destroy'), {
+            ids: selectedRowKeys.value
+        }, {
+            onSuccess: () => {
+                message.success(t('msg_multi_deleted'))
+                selectedRowKeys.value = []
+            },
+            onError: () => message.error(t('msg_op_failed'))
+        })
+    }
+
 
     // ---------------- Table logic ----------------
 
@@ -645,4 +687,10 @@
         })
     }
 </script>
+
+
+
+
+
+
 

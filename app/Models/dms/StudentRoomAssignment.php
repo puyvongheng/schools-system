@@ -15,6 +15,8 @@ class StudentRoomAssignment extends Model
     protected $fillable = [
         'student_id',
         'bed_id',
+        'academic_year_id',
+        'admin_fee',
         'assigned_at',
         'check_out_at',
     ];
@@ -27,5 +29,15 @@ class StudentRoomAssignment extends Model
     public function bed()
     {
         return $this->belongsTo(Bed::class, 'bed_id');
+    }
+
+    public function academicYear()
+    {
+        return $this->belongsTo(\App\Models\Educational\Calendar\AcademicYear::class, 'academic_year_id');
+    }
+
+    public function payments()
+    {
+        return $this->hasMany(\App\Models\Educational\Student\StudentPayment::class, 'dms_student_room_assignment_id');
     }
 }

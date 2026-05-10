@@ -15,7 +15,6 @@
     const confirmUserDeletion = () => {
         confirmingUserDeletion.value = true;
         nextTick(() => {
-            // Ant Design wraps input, might need setTimeout or checking specific ref implementation
             setTimeout(() => passwordInput.value?.focus(), 100);
         });
     };
@@ -40,66 +39,58 @@
 </script>
 
 <template>
-    <div class="delete-account-section">
-        <a-button type="primary" danger size="large" @click="confirmUserDeletion" class="delete-btn">
-            {{ $t('delete_account') }}
-        </a-button>
-
+    <div class="font-['Kantumruy_Pro']">
+        <Btn type="button" 
+            gradient="danger"
+            class="!px-8 !py-6 !rounded-2xl !font-black !text-sm shadow-xl shadow-red-500/30"
+            @click="confirmUserDeletion"
+            :text="$t('delete_account')"
+        />
 
         <!-- Modal -->
-        <a-modal v-model:open="confirmingUserDeletion" :title="$t('confirm_account_delete')"
-            :ok-text="$t('yes_delete_account')" ok-type="danger" :confirm-loading="form.processing" @ok="deleteUser"
-            @cancel="closeModal" centered>
+        <a-modal v-model:open="confirmingUserDeletion" 
+            :title="$t('confirm_account_delete')"
+            :ok-text="$t('yes_delete_account')" 
+            ok-type="danger" 
+            :confirm-loading="form.processing" 
+            @ok="deleteUser"
+            @cancel="closeModal" 
+            centered
+            class="rounded-3xl"
+        >
+            <div class="py-4 space-y-6">
+                <p class="text-slate-500 dark:text-slate-400 text-sm leading-relaxed m-0">
+                    {{ $t('enter_password_to_delete') }}
+                </p>
 
-            <p class="text-gray-600 mb-4">
-                {{ $t('enter_password_to_delete') }}
-            </p>
-
-            <a-form layout="vertical">
-                <a-form-item :label="$t('password')" :validate-status="form.errors.password ? 'error' : ''"
-                    :help="form.errors.password">
-                    <a-input-password ref="passwordInput" v-model:value="form.password" :placeholder="$t('password')"
-                        size="large" @keyup.enter="deleteUser" />
-                </a-form-item>
-            </a-form>
+                <a-form layout="vertical">
+                    <a-form-item :label="$t('password')" :validate-status="form.errors.password ? 'error' : ''"
+                        :help="form.errors.password" class="mb-0">
+                        <a-input-password ref="passwordInput" v-model:value="form.password" :placeholder="$t('password')"
+                            size="large" class="!rounded-xl" @keyup.enter="deleteUser" />
+                    </a-form-item>
+                </a-form>
+            </div>
         </a-modal>
     </div>
 </template>
 
 <style scoped>
-    .glass-card {
-        backdrop-filter: blur(12px);
-        border-radius: 16px;
-        padding: 32px;
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
-        border: 1px solid rgba(255, 255, 255, 0.4);
-    }
-
-    /* Danger Zone Specifics */
-    .danger-card {
-        border-left: 4px solid #ff4d4f;
-        /* Red accent on left */
-    }
-
-    .card-title {
-        font-size: 20px;
-        font-weight: 700;
-        color: #1f1f1f;
-        margin-bottom: 4px;
-    }
-
-    .card-subtitle {
-        font-size: 14px;
-        color: #666;
-        margin-bottom: 20px;
-    }
-
-    .delete-btn {
-        border-radius: 8px;
-        font-weight: 600;
-    }
-
-    .text-red-600 {
-        color: #cf1322;
-    }
+:deep(.ant-modal-content) {
+    @apply !rounded-3xl !overflow-hidden dark:!bg-antdark;
+}
+:deep(.ant-modal-header) {
+    @apply dark:!bg-antdark dark:!border-slate-800;
+}
+:deep(.ant-modal-title) {
+    @apply !font-black dark:!text-white;
+}
+:deep(.ant-modal-footer) {
+    @apply dark:!border-slate-800;
+}
 </style>
+
+
+
+
+

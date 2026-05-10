@@ -1,0 +1,36 @@
+<template>
+  <a-card class="glass-card header-card !bg-white/90 dark:!bg-antdark/90 backdrop-blur-2xl !rounded-[2.5rem] !shadow-2xl !border-white/20 dark:!border-white/10 !mb-8 text-center !p-8" :bordered="false">
+    <div class="school-logo mb-6 flex justify-center">
+       <img src="/img/logo/logo.png" alt="School Logo" class="h-20 w-auto object-contain drop-shadow-xl" />
+    </div>
+    <a-typography-title :level="1" class="portal-title !text-3xl !font-black !text-slate-900 dark:!text-white !mb-3 !tracking-tight italic">{{ title || 'Teacher Performance Evaluation' }}</a-typography-title>
+    <a-typography-paragraph class="portal-desc !text-slate-500 dark:!text-slate-400 !text-base !max-w-xl !mx-auto !mb-8 !leading-relaxed">{{ description || 'Your feedback helps us maintain educational excellence. Please evaluate each criterion honestly.' }}</a-typography-paragraph>
+    
+    <div class="expiry-section flex flex-col items-center gap-4" v-if="expiresAt">
+      <div class="countdown-wrapper bg-red-50 dark:bg-red-500/10 border border-red-100 dark:border-red-500/20 px-8 py-4 rounded-3xl shadow-inner">
+        <div class="countdown-label text-[10px] font-black text-[#F90019] uppercase tracking-widest mb-1">Time Remaining (ពេលវេលានៅសល់):</div>
+        <a-statistic-countdown
+          :value="new Date(expiresAt).getTime()"
+          format="D [Days] H [Hrs] m [Min] s [Sec]"
+          value-style="color: #F90019; font-weight: 900; font-size: 20px; font-style: italic;"
+          @finish="$emit('finish')"
+        />
+      </div>
+    </div>
+  </a-card>
+</template>
+
+<script setup>
+defineProps({
+  title: String,
+  description: String,
+  expiresAt: String
+});
+defineEmits(['finish']);
+</script>
+
+
+
+
+
+

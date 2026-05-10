@@ -237,3 +237,8 @@ const studentColumns = [
     { title: 'សកម្មភាព', key: 'action', align: 'center' },
 ];
 </script>
+
+
+
+
+

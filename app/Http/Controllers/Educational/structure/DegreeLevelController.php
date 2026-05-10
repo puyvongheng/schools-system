@@ -138,6 +138,22 @@ class DegreeLevelController extends Controller
         }
     }
 
+    public function batchDestroy(Request $request)
+    {
+        $validated = $request->validate([
+            'ids' => 'required|array',
+            'ids.*' => 'exists:degree_levels,id',
+        ]);
+
+        try {
+            DegreeLevel::whereIn('id', $validated['ids'])->delete();
+            return back()->with('success', 'បានលុបកម្រិតសិក្សាដែលបានជ្រើសរើសដោយជោគជ័យ ✅');
+        } catch (\Exception $e) {
+            Log::error("Failed to batch delete degree levels: " . $e->getMessage());
+            return back()->with('error', 'បរាជ័យក្នុងការលុបកម្រិតសិក្សា ❌');
+        }
+    }
+
     /**
      * 🔴 Delete degree level
      */

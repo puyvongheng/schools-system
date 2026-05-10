@@ -8,7 +8,7 @@
   const { token } = useToken()
   import { useI18n } from 'vue-i18n'
 
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const collapsed = ref(localStorage.getItem('sidebarCollapsed') === 'true')
   let collapseTimer = null
   const forceSaveSidebar = () => {
@@ -132,6 +132,29 @@
     forceSaveScroll()
   }
 
+  // Multi-Window Sync
+  const syncChannel = new BroadcastChannel('app_state_sync');
+  syncChannel.onmessage = (event) => {
+    if (event.data.type === 'LOGOUT') {
+      window.location.href = '/';
+    } else if (event.data.type === 'LOCALE_CHANGE') {
+      locale.value = event.data.locale;
+      localStorage.setItem('app-locale', event.data.locale);
+    }
+  };
+
+  watch(locale, (newLocale) => {
+    syncChannel.postMessage({ type: 'LOCALE_CHANGE', locale: newLocale });
+  });
+
+  const handleGlobalKeyDown = (e) => {
+    // Ctrl + B: Toggle Sidebar
+    if ((e.ctrlKey || e.metaKey) && e.key === 'b') {
+      e.preventDefault();
+      toggleCollapsed();
+    }
+  };
+
   onMounted(async () => {
     await nextTick()
     restoreScroll()
@@ -146,18 +169,112 @@
 
     window.addEventListener('resize', handleResize)
     window.addEventListener('beforeunload', handleBeforeUnload)
+    window.addEventListener('keydown', handleGlobalKeyDown)
+    
+    // Command Palette Theme Toggle Listener
+    window.addEventListener('toggle-theme-request', () => {
+      const themeSwitch = document.querySelector('.ant-switch'); // Try to find the existing theme switch if any
+      if (themeSwitch) {
+        themeSwitch.click();
+      } else {
+        // Fallback: manually trigger theme store if possible, or just notify user
+        message.info('Theme toggle requested via Command Palette');
+      }
+    });
+
+    // Global Online Presence
+    if (window.Echo) {
+      window.Echo.join('presence.online');
+    }
+
+    // PWA Install Prompt Logic
+    const checkPWAStatus = () => {
+      const status = {
+        serviceWorker: 'serviceWorker' in navigator,
+        pushManager: 'PushManager' in window,
+        notification: 'Notification' in window ? Notification.permission : 'not supported',
+        isStandalone: window.matchMedia('(display-mode: standalone)').matches
+      };
+      
+      let msg = `🛠 PWA Status:\n`;
+      msg += `• SW: ${status.serviceWorker ? '✅' : '❌'}\n`;
+      msg += `• Push: ${status.pushManager ? '✅' : '❌'}\n`;
+      msg += `• Notifications: ${status.notification}\n`;
+      msg += `• Installed: ${status.isStandalone ? '✅' : '❌'}`;
+      
+      message.info({ content: msg, duration: 10, style: { whiteSpace: 'pre-wrap' } });
+      console.log('Diagnostic:', status);
+    };
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      // Prevent the mini-infobar from appearing on mobile
+      e.preventDefault();
+      // Stash the event so it can be triggered later.
+      deferredPrompt.value = e;
+      console.log('✅ PWA: Install Prompt is READY. You should see the Download button now.');
+    });
+
+    // Check if already installed
+    if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
+      console.log('📱 PWA: App is already running as an INSTALLED app.');
+    }
+
+    window.addEventListener('appinstalled', () => {
+      deferredPrompt.value = null;
+      console.log('✅ PWA was installed');
+      message.success(t('msg_app_installed') || 'កម្មវិធីត្រូវបានដំឡើងរួចរាល់!');
+    });
+
+    // Offline Detection
+    const updateOnlineStatus = () => {
+      isOnline.value = navigator.onLine;
+      if (!isOnline.value) {
+        message.error({
+          content: t('msg_no_internet') || 'អ្នកមិនទាន់មានអុីនធឺណិតទេ (No Internet Connection)',
+          key: 'offline_status',
+          duration: 0, // Stay until closed manually or status changes
+        });
+      } else {
+        message.destroy('offline_status');
+        message.success(t('msg_back_online') || 'អុីនធឺណិតដំណើរការវិញហើយ (Back Online)');
+      }
+    };
+
+    window.addEventListener('online', updateOnlineStatus);
+    window.addEventListener('offline', updateOnlineStatus);
+    // Initial check
+    if (!navigator.onLine) updateOnlineStatus();
   })
 
   onBeforeUnmount(() => {
     window.removeEventListener('resize', handleResize)
     window.removeEventListener('beforeunload', handleBeforeUnload)
+    window.removeEventListener('keydown', handleGlobalKeyDown)
+    window.removeEventListener('online', () => {})
+    window.removeEventListener('offline', () => {})
   })
+
+  const isOnline = ref(navigator.onLine);
+  const deferredPrompt = ref(null);
+
+  const handleInstallApp = async () => {
+    if (!deferredPrompt.value) return;
+    deferredPrompt.value.prompt();
+    const { outcome } = await deferredPrompt.value.userChoice;
+    console.log(`User response to the install prompt: ${outcome}`);
+    deferredPrompt.value = null;
+  };
 
   // Components
   import Menu from './Common/Menu.vue'
   import Usermenu from './Common/user_menu.vue'
+    import Logout from './Common/Logout.vue'
+
   import hader from './logo/Sidebar_hader.vue'
   import Nav from './Partials/nav.vue'
+  import Btn from '../Pages/components/buttons/Btn.vue'
+  import CollaborationOverlay from '@/Pages/components/real_time/CollaborationOverlay.vue'
+  import CommandPalette from '@/Pages/components/CommandPalette.vue'
 
   // Props to control layout behavior
   const props = defineProps({
@@ -168,7 +285,7 @@
     show_sider_desktop: { type: Boolean, default: true }, 
     })
 
-import { MenuUnfoldOutlined, MenuFoldOutlined } from '@ant-design/icons-vue';
+import { MenuUnfoldOutlined, MenuFoldOutlined, DisconnectOutlined, DownloadOutlined } from '@ant-design/icons-vue';
 </script>
 
 <style scoped>
@@ -203,7 +320,7 @@ border-radius: v-bind('token.borderRadius + "px"') !important;
   width: 40px;
   height: 40px;
   border: 4px solid #f3f3f3;
-  border-top: 4px solid #1677ff;
+  border-top: 4px solid #2d9bd9;
   border-radius: 50%;
   animation: spin 1s linear infinite;
   margin: 0 auto 10px;
@@ -216,18 +333,33 @@ border-radius: v-bind('token.borderRadius + "px"') !important;
 </style>
 
 <template>
+  <CommandPalette />
   
   <template v-if="isNested">
     <slot />
   </template>
+
+
   
   <div v-else class="app-layout-container">
+
+    
     <div v-if="isLoading" class="loading-overlay">
        <div class="loader-content">
          <div class="spinner"></div>
          <p class="loading-text">Loading...</p>
        </div>
     </div>
+
+    <!-- Offline Alert Banner -->
+    <transition name="page-fade">
+      <div v-if="!isOnline" class="offline-banner">
+        <a-space>
+          <DisconnectOutlined />
+          <span>{{ t('msg_no_internet_short') || 'គ្មានអុីនធឺណិត (Offline Mode)' }}</span>
+        </a-space>
+      </div>
+    </transition>
 
     <a-layout class="bg-transparent" style="height: 100vh;" v-if="$page.props.auth?.user">
       <!-- Desktop Sidebar -->
@@ -240,10 +372,12 @@ border-radius: v-bind('token.borderRadius + "px"') !important;
         :trigger="null" 
         collapsible
       >
-        <div class="p-3" @click="toggleCollapsed">
-          <MenuUnfoldOutlined v-if="collapsed" style="font-size: 20px;" />
-          <MenuFoldOutlined v-else style="font-size: 20px;" />
-        </div>
+      
+        <hader 
+          :collapsed="collapsed" 
+          @sidebar="toggleCollapsed"
+          class="!p-0 !bg-transparent !border-none hover:!bg-transparent" 
+        />
 
         <div ref="menuContainer" class="menu-container custom-scrollbar" @scroll="saveScroll">
           <Menu :collapsed="collapsed" @click="saveScroll" />
@@ -263,17 +397,15 @@ border-radius: v-bind('token.borderRadius + "px"') !important;
         :body-style="{ padding: 0 }"
       >
         <div class="drawer-content ">
-          <hader />
+          <hader :showToggle="false" />
           <div ref="menuContainer" class="menu-container custom-scrollbar" @scroll="saveScroll">
 
             <Menu :collapsed="false" @click="saveScroll"  />
+            <div class="p-2">
+          <Logout />
 
-            <!-- <div class="mt-auto" v-if="$page.props.auth?.user">
-              <Usermenu />
-              <div class="p-4 text-center">
-                <a-typography-text type="secondary">{{ $page.props.auth?.user?.email }}</a-typography-text>
-              </div>
-            </div> -->
+            </div>
+
           </div>
         </div>
       </a-drawer>
@@ -287,11 +419,34 @@ border-radius: v-bind('token.borderRadius + "px"') !important;
           @toggle-drawer="openDrawer" 
         />
         <Nav 
-          v-if="!isMobile && props.nav_top_desktop" 
+          v-if="props.nav_top_desktop" 
           :header-title="headerTitle" :isMobile="isMobile"
           @toggle-drawer="openDrawer" 
           @sidebar="toggleCollapsed" 
-        />
+        >
+          <template #extra-actions>
+              <a-button 
+                v-if="deferredPrompt"
+                type="primary" 
+                size="small" 
+                shape="round"
+                class="!bg-green-600 !border-none !flex !items-center hover:scale-105 transition-transform"
+                @click="handleInstallApp"
+              >
+                <template #icon><DownloadOutlined /></template>
+                {{ t('install_app') || 'ដំឡើងកម្មវិធី' }}
+              </a-button>
+
+              <a-button 
+                type="text" 
+                size="small" 
+                class="!text-gray-400"
+                @click="checkPWAStatus"
+              >
+                <template #icon><ToolOutlined /></template>
+              </a-button>
+          </template>
+        </Nav>
 
         <a-layout-content class="main-content-wrapper" :class="{ 'mobile-padding': isMobile }">
 
@@ -316,6 +471,7 @@ border-radius: v-bind('token.borderRadius + "px"') !important;
 /* Duplicate styles removed for brevity, keep the ones already there */
 /* --- 1. Global Animated Background --- */
   .app-layout-container {
+   --primary-color: v-bind('token.colorPrimary');
    background-color: v-bind("token.colorBgContainer") !important;
    color: v-bind('token.colorText') !important;
     min-height: 100vh;
@@ -359,7 +515,7 @@ border-radius: v-bind('token.borderRadius + "px"') !important;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: v-bind('token.colorPrimary');
+    background: #2d9bd9;
 }
 
 :deep(.ant-layout-sider) {
@@ -421,4 +577,40 @@ border-radius: v-bind('token.borderRadius + "px"') !important;
     opacity: 0;
     transform: translateY(-10px);
 }
+
+.offline-banner {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 32px;
+  background: #ff4d4f;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: bold;
+  z-index: 10001;
+  box-shadow: 0 2px 8px rgba(255, 77, 79, 0.3);
+  backdrop-filter: blur(8px);
+}
+
+.install-btn {
+  background: linear-gradient(135deg, #3a9bdb 0%, #253982 100%);
+  border: none;
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgba(58, 155, 219, 0.3);
+  transition: all 0.3s ease;
+}
+
+.install-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(58, 155, 219, 0.4);
+}
 </style>
+
+
+
+
+

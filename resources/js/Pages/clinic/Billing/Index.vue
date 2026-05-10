@@ -76,3 +76,9 @@ const changePage   = (page) => router.get(route('clinic.billing.index'), { page 
 const fmtDate      = (d) => d ? dayjs(d).format('DD MMM YYYY') : '—';
 const methodColor  = (m) => ({ cash: 'green', aba: 'blue', wing: 'cyan', card: 'purple' }[m] ?? 'default');
 </script>
+
+
+
+
+
+

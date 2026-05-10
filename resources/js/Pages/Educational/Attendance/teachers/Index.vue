@@ -163,6 +163,9 @@ const enrichedAttendances = computed(() => {
     // Append missing sessions as virtual rows
     if (props.sessionProgress?.missing_sessions?.length > 0) {
         props.sessionProgress.missing_sessions.forEach(sNum => {
+            // If filtering by session, only show if it matches
+            if (filters.session && sNum !== filters.session) return
+            
             list.push({
                 id: `missing-${sNum}`,
                 session: sNum,
@@ -457,7 +460,7 @@ const handleModalAcademicYearChange = (val) => {
         </a-row>
 
         <!-- ── Table ── -->
-            <a-empty v-if="attendances.length === 0" class="py-16" description="No teacher attendance records found." />
+            <a-empty v-if="enrichedAttendances.length === 0" class="py-16" description="No teacher attendance records found." />
             <a-table
                 v-else
                 :columns="columns"
@@ -682,3 +685,9 @@ const handleModalAcademicYearChange = (val) => {
         </a-drawer>
     </AuthenticatedLayout>
 </template>
+
+
+
+
+
+

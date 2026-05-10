@@ -105,3 +105,9 @@ const submit = () => {
 
 const del = (id) => router.delete(route('clinic.doctors.destroy', id));
 </script>
+
+
+
+
+
+

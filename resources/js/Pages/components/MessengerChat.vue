@@ -10,7 +10,7 @@
                 </div>
             </div>
             <div class="right">
-                <a-button type="text" size="small" @click="closeWindow">✕</a-button>
+                <Btn type="text" size="small" @click="closeWindow" text="✕" class="!px-2" />
             </div>
         </div>
 
@@ -26,14 +26,15 @@
 
         <!-- Footer -->
         <div class="chat-footer">
-            <a-input v-model:value="draft" placeholder="Type a message..." @pressEnter="send" />
-            <a-button type="primary" @click="send">Send</a-button>
+            <a-input v-model:value="draft" placeholder="Type a message..." @pressEnter="send" class="!rounded-xl" />
+            <Btn type="primary" @click="send" text="Send" class="!rounded-xl" />
         </div>
     </div>
 </template>
 
 <script setup>
     import { ref, nextTick } from 'vue'
+    import Btn from './buttons/Btn.vue'
 
     const props = defineProps({
         id: Number,
@@ -136,3 +137,9 @@
         background: white;
     }
 </style>
+
+
+
+
+
+

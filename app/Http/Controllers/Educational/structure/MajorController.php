@@ -181,4 +181,20 @@ class MajorController extends Controller
             return redirect()->back()->with('error', 'បរាជ័យក្នុងការលុប ❌');
         }
     }
+
+    public function batchDestroy(Request $request)
+    {
+        $validated = $request->validate([
+            'ids' => 'required|array',
+            'ids.*' => 'exists:majors,id',
+        ]);
+
+        try {
+            Major::whereIn('id', $validated['ids'])->delete();
+            return back()->with('success', 'បានលុបជំនាញដែលបានជ្រើសរើសដោយជោគជ័យ ✅');
+        } catch (\Exception $e) {
+            Log::error("Failed to batch delete majors: " . $e->getMessage());
+            return back()->with('error', 'បរាជ័យក្នុងការលុបជំនាញ ❌');
+        }
+    }
 }

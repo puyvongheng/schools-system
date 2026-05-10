@@ -14,12 +14,12 @@ use Laravel\Sanctum\HasApiTokens;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Notifications\ResetPasswordNotification;
 use App\Notifications\VerifyEmailNotification;
-
+use NotificationChannels\WebPush\HasPushSubscriptions;
 
 class User extends Authenticatable implements MustVerifyEmail
 {
 
-    use HasApiTokens, HasRoles, HasFactory, Notifiable, LogsActivity;
+    use HasApiTokens, HasRoles, HasFactory, Notifiable, LogsActivity, HasPushSubscriptions;
 
     public function getActivitylogOptions(): LogOptions
     {

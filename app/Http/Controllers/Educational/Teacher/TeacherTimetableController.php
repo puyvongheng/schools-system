@@ -19,15 +19,26 @@ class TeacherTimetableController extends Controller
 
         $teacher = $user->teacher;
         
-        // Fetch all timetable entries for this teacher
-        $timetables = Timetable::where('teacher_id', $teacher->id)
-            ->with(['room:id,name', 'subject:id,name', 'timeSlot', 'majorDegreeLevel.major', 'semester', 'shift', 'academicYear'])
-            ->get();
+        // Filter inputs
+        $academicYearId = $request->input('academic_year_id');
+        $semesterId = $request->input('semester_id');
 
-        // Get unique time slots to build the grid rows
+        // Fetch all timetable entries for this teacher with filters
+        $query = Timetable::where('teacher_id', $teacher->id)
+            ->with(['room:id,name', 'subject:id,name', 'timeSlot', 'majorDegreeLevel.major', 'semester', 'shift', 'academicYear']);
+
+        if ($academicYearId) {
+            $query->where('academic_year_id', $academicYearId);
+        }
+        if ($semesterId) {
+            $query->where('semester_id', $semesterId);
+        }
+
+        $timetables = $query->get();
+
+        // Get unique time slots to build the grid rows based on filtered timetables
         $timeSlotIds = $timetables->pluck('time_slots_id')->unique();
         
-        // We might want to show standard time slots, but here we only show where the teacher has classes
         $timeSlots = TimeSlot::whereIn('id', $timeSlotIds)
             ->orderBy('session_time_start')
             ->get()
@@ -45,7 +56,6 @@ class TeacherTimetableController extends Controller
                 $grouped[$timeKey] = ['time' => $timeKey, 'days' => []];
             }
             
-            // Multiple classes at the same time (e.g. overlapping shifts) can be possible
             $matchedEntries = $timetables->where('time_slots_id', $ts['id']);
             
             foreach ($matchedEntries as $matched) {
@@ -64,15 +74,20 @@ class TeacherTimetableController extends Controller
             }
         }
 
-        // Current Academic context
-        $currentAY = \App\Models\Educational\Calendar\AcademicYear::with('lastSemester')
-            ->where('start_date', '<=', now())
-            ->where('end_date', '>=', now())
-            ->first();
+        // Fetch all academic years with their semesters for dependent filters
+        $academicYears = \App\Models\Educational\Calendar\AcademicYear::with('semesters')
+            ->orderBy('name', 'desc')
+            ->get();
+        $semesters = \App\Models\Educational\Calendar\Semester::orderBy('name', 'asc')->get();
 
         return Inertia::render('teachers/MyTimetable', [
-            'grouped'   => $grouped,
-            'currentAY' => $currentAY,
+            'grouped'        => $grouped,
+            'academicYears' => $academicYears,
+            'semesters'      => $semesters,
+            'filters'        => [
+                'academic_year_id' => $academicYearId ? (int)$academicYearId : null,
+                'semester_id'      => $semesterId ? (int)$semesterId : null,
+            ],
             'teacher'   => [
                 'id'   => $teacher->id,
                 'code' => $teacher->code,

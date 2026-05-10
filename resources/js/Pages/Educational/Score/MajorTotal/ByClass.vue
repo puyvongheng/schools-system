@@ -284,3 +284,9 @@ const getStudentColumns = (record) => {
     background-color: #f1f5f9 !important;
 }
 </style>
+
+
+
+
+
+

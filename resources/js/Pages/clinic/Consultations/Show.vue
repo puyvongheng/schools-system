@@ -194,3 +194,9 @@ const delPrescription = (id) => router.delete(route('clinic.prescriptions.destro
 const fmtDate    = (d) => dayjs(d).format('DD MMM YYYY HH:mm');
 const statusColor = (s) => ({ pending: 'orange', completed: 'green', cancelled: 'red' }[s] ?? 'default');
 </script>
+
+
+
+
+
+

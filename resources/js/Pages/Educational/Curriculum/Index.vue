@@ -17,16 +17,26 @@
                         <template #subTitle v-if="!trashedFilter && !selectedMajor">
                             <a-tag color="cyan">{{ t('all') }} ({{ curriculums.length }} {{ t('block') }})</a-tag>
                         </template>
-                        <template #extra>
-                                                            <BtnCreate @click="showCurriculumModal()" ></BtnCreate>
+                            <a-space>
+                                <a-popconfirm
+                                    v-if="selectedRowKeys.length > 0"
+                                    :title="t('delete_multiple_confirm')"
+                                    @confirm="deleteMultiple"
+                                >
+                                    <a-button type="primary" danger>
+                                        <template #icon><DeleteOutlined /></template>
+                                        {{ t('delete_selected') }} ({{ selectedRowKeys.length }})
+                                    </a-button>
+                                </a-popconfirm>
+
+                                <BtnCreate @click="showCurriculumModal()" ></BtnCreate>
 
                                 <a-button @click="isDisplayModal = true">
                                     <template #icon><ControlOutlined /></template>
                                 </a-button>
 
-
                                 <BtnActivity @click="activityDrawer = true" />
-                        </template>
+                            </a-space>
                     </PageHeader>
 
                     <!-- Filters -->
@@ -123,6 +133,7 @@
                         size="small"
                         bordered
                         :scroll="{ x: 'max-content' }"
+                        :row-selection="rowSelection"
                     >
                         <!-- 1. ឆ្នាំសិក្សា -->
                         <a-table-column key="academic_year" :title="t('academic_year')"
@@ -583,7 +594,16 @@ import {
     handleRemoveSubject,
     handleOpenAddSubject,
     openCloneModal,
+    selectedRowKeys,
+    deleteMultiple,
 } from './composables/useCurriculum.js'
+
+const rowSelection = computed(() => ({
+    selectedRowKeys: selectedRowKeys.value,
+    onChange: (keys) => {
+        selectedRowKeys.value = keys
+    },
+}))
 
 // Share props with composable (needed for route calls inside composable)
 setProps(props)
@@ -753,4 +773,10 @@ const isTeacherInTimetableForSub = (subjectId, teacherId) => {
     );
 };
 </script>
+
+
+
+
+
+
 

@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Educational\Score\ScoreSetting;
 
 use App\Http\Controllers\Controller;
 use App\Models\Educational\Calendar\AcademicYear;
-use App\Models\Educational\Score\{ScoreAcademicRule, ScoreGradeSetting, ScorePeriod, ScoreSummary, Score};
+use App\Models\Educational\Score\{ScoreAcademicRule, ScoreGradeSetting};
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use App\Services\PdfService;
@@ -62,27 +62,8 @@ class ScoreSettingController extends Controller
         ]);
     }
 
-    public function periodIndex()
-    {
-        return Inertia::render('Educational/Score/ScoreSetting/ScorePeriod', [
-            'periods' => ScorePeriod::with('academicYear')->orderBy('start_date', 'desc')->get(),
-            'academicYears' => AcademicYear::orderByDesc('generations')->get(),
-        ]);
-    }
 
-    public function summaryIndex(Request $request)
-    {
-        $query = ScoreSummary::with(['studentEnrollment.student.userInformation', 'academicYear', 'scorePeriod']);
 
-        if ($request->academic_year_id) {
-            $query->where('academic_year_id', $request->academic_year_id);
-        }
-
-        return Inertia::render('Educational/Score/ScoreSetting/ScoreSummary', [
-            'summaries' => $query->latest()->paginate(20),
-            'academicYears' => AcademicYear::orderByDesc('generations')->get(),
-        ]);
-    }
 
     public function gradePdf(Request $request)
     {
@@ -232,51 +213,9 @@ class ScoreSettingController extends Controller
         return back()->with('success', "បានបង្កើត {$created} ថ្នាក់ (skip ស្ទួន)");
     }
 
-    // ──────────────────── SCORE PERIODS ────────────────────────────
-    public function storePeriod(Request $request)
-    {
-        $data = $request->validate([
-            'name'             => 'required|string|max:255',
-            'type'             => 'required|in:monthly,semester,yearly,other',
-            'start_date'       => 'required|date',
-            'end_date'         => 'required|date|after_or_equal:start_date',
-            'academic_year_id' => 'required|exists:academic_years,id',
-        ]);
 
-        ScorePeriod::create($data);
-        return back()->with('success', 'វគ្គសិក្សាពិន្ទុបានបង្កើតដោយជោគជ័យ');
-    }
-
-    public function updatePeriod(Request $request, ScorePeriod $period)
-    {
-        $data = $request->validate([
-            'name'             => 'required|string|max:255',
-            'type'             => 'required|in:monthly,semester,yearly,other',
-            'start_date'       => 'required|date',
-            'end_date'         => 'required|date|after_or_equal:start_date',
-            'academic_year_id' => 'required|exists:academic_years,id',
-        ]);
-
-        $period->update($data);
-        return back()->with('success', 'វគ្គសិក្សាពិន្ទុបានកែប្រែដោយជោគជ័យ');
-    }
-
-    public function destroyPeriod(ScorePeriod $period)
-    {
-        $period->delete();
-        return back()->with('success', 'វគ្គសិក្សាពិន្ទុត្រូវបានលុប');
-    }
 
     // ──────────────────── SCORE SUMMARIES ────────────────────────────
-    public function recalculateSummary(Request $request)
-    {
-        $request->validate([
-            'academic_year_id' => 'required|exists:academic_years,id',
-            'score_period_id'  => 'nullable|exists:score_periods,id',
-        ]);
 
-        // Logic to trigger batch calculation (this would ideally be a job)
-        // For now, let's just return a success message as a placeholder for the workflow
-        return back()->with('success', 'ការគណនាសង្ខេបពិន្ទុត្រូវបានបញ្ជូនទៅកាន់ Queue');
-    }
+
 }

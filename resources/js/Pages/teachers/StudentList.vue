@@ -1,5 +1,8 @@
 <script setup>
-import { reactive, watch } from 'vue'
+import { reactive, watch, computed, onMounted, onUnmounted, ref } from 'vue'
+import dayjs from 'dayjs'
+import relativeTime from 'dayjs/plugin/relativeTime'
+dayjs.extend(relativeTime)
 import { useI18n } from 'vue-i18n'
 import { Head, router } from '@inertiajs/vue3'
 import { theme } from 'ant-design-vue'
@@ -9,7 +12,12 @@ import AvatarTable from '@/Pages/components/AvatarTable.vue'
 import { 
     TeamOutlined,
     SearchOutlined,
-    AppstoreOutlined,
+    CalendarOutlined,
+    SolutionOutlined,
+    PhoneOutlined,
+    MailOutlined,
+    ManOutlined,
+    WomanOutlined,
     BookOutlined
 } from '@ant-design/icons-vue'
 
@@ -20,11 +28,16 @@ const { t } = useI18n()
 const props = defineProps({
     students: Object,
     classes: Array,
+    activeClass: Object,
+    academicYears: Array,
+    semesters: Array,
     filters: Object
 })
 
 const filters = reactive({
-    curriculum_id: props.filters.curriculum_id ? Number(props.filters.curriculum_id) : (props.classes[0]?.curriculum_id || null),
+    curriculum_id: props.filters.curriculum_id ? Number(props.filters.curriculum_id) : (props.classes[0]?.id || null),
+    academic_year_id: props.filters.academic_year_id ? Number(props.filters.academic_year_id) : null,
+    semester_id: props.filters.semester_id ? Number(props.filters.semester_id) : null,
     search: props.filters.search || ''
 })
 
@@ -36,137 +49,264 @@ const handleFilter = () => {
 }
 
 watch(() => filters.curriculum_id, handleFilter)
-watch(() => filters.search, handleFilter)
+watch(() => [filters.academic_year_id, filters.semester_id], () => {
+    filters.curriculum_id = null
+    handleFilter()
+})
+
+let searchTimeout = null
+watch(() => filters.search, () => {
+    clearTimeout(searchTimeout)
+    searchTimeout = setTimeout(handleFilter, 500)
+})
 
 const columns = [
-    { title: t('student'), key: 'student', width: 250 },
-    { title: t('code'), dataIndex: 'code', key: 'code', width: 150 },
+    { title: '', key: 'avatar', width: 60, align: 'center', fixed: 'left' },
+    { title: t('name') || 'Name', key: 'full_name', minWidth: 180, fixed: 'left' },
+    { title: t('id_code'), dataIndex: 'code', key: 'code', width: 120 },
     { title: t('gender'), key: 'gender', align: 'center', width: 100 },
-    { title: t('contact'), key: 'contact', width: 200 }
+    { title: t('contact_info'), key: 'contact', minWidth: 250 }
 ]
+
+const activeUserIds = ref(new Set());
+const currentTime = ref(Date.now());
+
+onMounted(() => {
+    if (window.Echo) {
+        window.Echo.join('presence.online')
+            .here((users) => {
+                users.forEach(u => activeUserIds.value.add(u.id));
+            })
+            .joining((user) => {
+                activeUserIds.value.add(user.id);
+            })
+            .leaving((user) => {
+                activeUserIds.value.delete(user.id);
+            });
+    }
+
+    const timer = setInterval(() => {
+        currentTime.value = Date.now();
+    }, 60000);
+
+    onUnmounted(() => {
+        clearInterval(timer);
+        if (window.Echo) {
+            window.Echo.leave('presence.online');
+        }
+    });
+});
 </script>
 
 <template>
-    <Head :title="t('student_list') || 'Student List'" />
+
     <AuthenticatedLayout :header-title="t('my_students') || 'My Students'">
-        <PageHeader 
-            :title="t('student_directory') || 'Student Directory'" 
-            :sub-title="t('view_and_manage_students_in_your_classes') || 'View and manage students in your assigned classes'"
-        >
-            <template #title>
-                <div class="d-flex align-items-center gap-3">
-                    <div class="header-icon">
-                        <TeamOutlined />
+            <PageHeader 
+                :title="t('student_directory_kh') || 'បញ្ជីឈ្មោះនិស្សិត (Student Directory)'" 
+                :sub-title="activeClass ? `${activeClass.major_degree_level?.major?.name} (Y${activeClass.year_level})` : ''"
+            >
+                <template #title>
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-2xl bg-primary text-white flex items-center justify-center text-2xl shadow-lg shadow-primary/30"
+                            :style="{ background: `linear-gradient(135deg, ${token.colorPrimary}, ${token.colorPrimaryActive})` }">
+                            <TeamOutlined />
+                        </div>
+                        <span class="text-xl font-black text-slate-900 dark:text-white">{{ t('my_students') }}</span>
                     </div>
-                    <div>
-                        <h2 class="m-0 font-bold text-heading">{{ t('my_students') || 'My Students' }}</h2>
-                    </div>
-                </div>
-            </template>
-        </PageHeader>
-        <div class="p-4 p-md-5">
-            <a-card :bordered="false" class="filter-card mb-4 shadow-sm rounded-4">
-                <div class="row g-3 align-items-end">
-                    <div class="col-12 col-md-5">
-                        <label class="filter-label"><AppstoreOutlined /> {{ t('select_class') || 'Select Class' }}</label>
-                        <a-select
-                            v-model:value="filters.curriculum_id"
-                            class="w-100"
-                            size="large"
-                            :placeholder="t('select_a_class') || 'Select a class'"
-                        >
-                            <a-select-option v-for="c in classes" :key="c.id" :value="c.curriculum_id">
-                                {{ c.curriculum?.major_degree_level?.major?.name }} - {{ c.subject?.name }}
-                            </a-select-option>
-                        </a-select>
-                    </div>
-                    <div class="col-12 col-md-7">
-                        <label class="filter-label"><SearchOutlined /> {{ t('search_student') || 'Search Student' }}</label>
+                </template>
+                <template #extra>
+                    <div class="bg-white dark:bg-white/5 p-1.5 px-4 rounded-2xl border dark:border-slate-800 shadow-sm transition-all focus-within:ring-2 w-full md:w-80"
+                        :style="{ '--tw-ring-color': token.colorPrimary + '20' }">
                         <a-input 
                             v-model:value="filters.search" 
-                            size="large" 
-                            :placeholder="t('search_placeholder_student') || 'Search by name or code...'"
+                            :placeholder="t('search_students') || 'Search students...'"
                             allow-clear
+                            :bordered="false"
+                            class="!font-bold text-xs"
                         >
-                            <template #prefix><SearchOutlined class="text-muted" /></template>
+                            <template #prefix><SearchOutlined class="text-primary" :style="{ color: token.colorPrimary }" /></template>
                         </a-input>
                     </div>
-                </div>
-            </a-card>
+                </template>
+            </PageHeader>
 
-            <a-card :bordered="false" class="table-card shadow-sm rounded-4">
+            <!-- Advanced Filters -->
+            <div class="bg-white dark:bg-antdark rounded-[2.5rem] p-6 shadow-xl border dark:border-slate-800">
+                <div class="flex flex-wrap gap-6 items-center">
+                    <div class="flex items-center gap-2 px-4 py-2 rounded-xl bg-primary/5 text-primary"
+                        :style="{ backgroundColor: token.colorPrimary + '10', color: token.colorPrimary }">
+                        <CalendarOutlined class="text-xs" />
+                        <span class="text-[10px] font-black uppercase tracking-widest">{{ t('academic_year') }}</span>
+                    </div>
+                    
+                    <a-select
+                        v-model:value="filters.academic_year_id"
+                        class="min-w-[200px] !font-bold text-xs"
+                        :placeholder="t('all_academic_years')"
+                        allowClear
+                        :bordered="false"
+                    >
+                        <a-select-option v-for="y in academicYears" :key="y.id" :value="y.id">{{ y.name }}</a-select-option>
+                    </a-select>
+
+                    <div class="h-6 w-px bg-slate-100 dark:bg-slate-800 hidden lg:block"></div>
+
+                    <div class="flex items-center gap-2 px-4 py-2 rounded-xl bg-primary/5 text-primary"
+                        :style="{ backgroundColor: token.colorPrimary + '10', color: token.colorPrimary }">
+                        <SolutionOutlined class="text-xs" />
+                        <span class="text-[10px] font-black uppercase tracking-widest">{{ t('semester') }}</span>
+                    </div>
+
+                    <a-select
+                        v-model:value="filters.semester_id"
+                        class="min-w-[180px] !font-bold text-xs"
+                        :placeholder="t('all_semesters')"
+                        allowClear
+                        :bordered="false"
+                    >
+                        <a-select-option v-for="s in semesters" :key="s.id" :value="s.id">{{ s.name }}</a-select-option>
+                    </a-select>
+                </div>
+            </div>
+
+            <!-- Curriculum Selection Grid -->
+            <div class="space-y-4">
+                <div class="flex items-center gap-3 px-4">
+                    <div class="w-1.5 h-6 rounded-full bg-primary" :style="{ background: token.colorPrimary }"></div>
+                    <h3 class="text-xs font-black text-slate-400 uppercase tracking-[0.2em] m-0">{{ t('curriculum_list_kh') || 'បញ្ជីកម្មវិធីសិក្សា (Curriculum List)' }}</h3>
+                </div>
+                
+                <div v-if="classes.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div v-for="c in classes" :key="c.id" 
+                        @click="filters.curriculum_id = c.id"
+                        class="group relative bg-white dark:bg-antdark rounded-[2rem] border-2 transition-all cursor-pointer overflow-hidden hover:shadow-2xl hover:-translate-y-1"
+                        :class="filters.curriculum_id === c.id ? 'border-primary shadow-xl ring-4 ring-primary/5' : 'border-slate-100 dark:border-slate-800'"
+                        :style="filters.curriculum_id === c.id ? { borderColor: token.colorPrimary } : {}">
+                        
+                        <div class="h-1 w-full bg-slate-100 dark:bg-slate-800 group-hover:bg-primary transition-colors"
+                            :class="{ 'bg-primary': filters.curriculum_id === c.id }"
+                            :style="filters.curriculum_id === c.id ? { background: token.colorPrimary } : {}"></div>
+                        
+                        <div class="p-6 space-y-4">
+                            <div class="flex justify-between items-start">
+                                <span class="text-[9px] font-black text-slate-400 uppercase tracking-widest pe-2 truncate max-w-[150px]">{{ c.major_degree_level?.major?.name }}</span>
+                                <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-[9px] font-black text-primary" :style="{ color: token.colorPrimary }">Y{{ c.year_level }}</span>
+                            </div>
+                            
+                            <h4 class="text-sm font-black text-slate-900 dark:text-white line-clamp-2 m-0 group-hover:text-primary transition-colors h-[2.8em]"
+                                :style="filters.curriculum_id === c.id ? { color: token.colorPrimary } : {}">
+                                {{ c.name || t('unnamed_curriculum') }}
+                            </h4>
+                            
+                            <div class="pt-4 border-t dark:border-slate-800 flex justify-between items-center">
+                                <div class="flex flex-col">
+                                    <span class="text-[8px] font-black text-slate-400 uppercase tracking-tighter">Semester</span>
+                                    <span class="text-[10px] font-black text-slate-600 dark:text-slate-400">{{ c.semester?.name }}</span>
+                                </div>
+                                <div class="flex flex-col items-end">
+                                    <span class="text-[8px] font-black text-slate-400 uppercase tracking-tighter">Shift</span>
+                                    <span class="text-[10px] font-black text-slate-600 dark:text-slate-400">{{ c.study_shift?.name }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div v-else class="p-20 bg-white dark:bg-antdark rounded-[2.5rem] border dark:border-slate-800 flex flex-col items-center justify-center space-y-4">
+                    <BookOutlined class="text-4xl text-slate-200" />
+                    <p class="text-xs font-bold text-slate-400 m-0">{{ t('no_curriculums_found') }}</p>
+                </div>
+            </div>
+
+            <!-- Active Curriculum Summary -->
+            <div v-if="activeClass" class="bg-white dark:bg-antdark rounded-[2.5rem] p-8 shadow-xl border dark:border-slate-800 relative overflow-hidden">
+                <div class="absolute left-0 top-0 bottom-0 w-1.5" :style="{ background: token.colorPrimary }"></div>
+                <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-8">
+                    <div v-for="info in [
+                        { label: t('academic_year'), value: activeClass.academic_year?.name, color: 'primary' },
+                        { label: t('semester'), value: activeClass.semester?.name },
+                        { label: t('generation'), value: activeClass.generation?.name },
+                        { label: t('major'), value: activeClass.major_degree_level?.major?.name },
+                        { label: t('study_shift'), value: activeClass.study_shift?.name, tag: true },
+                        { label: 'Year Level', value: `Year ${activeClass.year_level}` }
+                    ]" :key="info.label" class="space-y-1">
+                        <span class="text-[9px] font-black text-slate-400 uppercase tracking-[0.1em] block">{{ info.label }}</span>
+                        <div v-if="info.tag" class="px-3 py-1 rounded-lg bg-blue-500/10 text-blue-500 text-[10px] font-black uppercase tracking-widest w-fit">
+                            {{ info.value }}
+                        </div>
+                        <span v-else class="text-xs font-black text-slate-900 dark:text-white" :class="{ 'text-primary': info.color === 'primary' }" :style="info.color === 'primary' ? { color: token.colorPrimary } : {}">
+                            {{ info.value }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Student Directory Table -->
+                <div v-if="!activeClass" class="p-20 flex flex-col items-center justify-center space-y-4">
+                    <div class="w-20 h-20 rounded-[1.5rem] bg-slate-50 dark:bg-white/5 flex items-center justify-center text-3xl text-slate-200">
+                        <TeamOutlined />
+                    </div>
+                    <p class="text-xs font-bold text-slate-400 m-0">{{ t('no_curriculum_selected') }}</p>
+                </div>
                 <a-table 
+                    v-else
                     :columns="columns" 
                     :data-source="students.data" 
                     :pagination="{ 
                         total: students.total, 
                         current: students.current_page, 
                         pageSize: students.per_page,
-                        onChange: (page) => router.get(route('teachers.students'), { ...filters, page }, { preserveState: true })
+                        showSizeChanger: false,
+                        class: 'premium-pagination'
                     }"
-                    :scroll="{ x: 800 }"
-                    class="portal-table"
+                    @change="(pag) => router.get(route('teachers.students'), { ...filters, page: pag.current }, { preserveState: true })"
                 >
                     <template #bodyCell="{ column, record }">
-                        <template v-if="column.key === 'student'">
-                            <div class="d-flex align-items-center gap-3">
-                                <AvatarTable 
-                                    :avatar="record.user_information?.avatar" 
-                                    :firstName="record.user_information?.full_name"
-                                />
-                                <div>
-                                    <div class="font-bold text-heading">{{ record.user_information?.full_name }}</div>
-                                    <div class="text-xs text-muted">{{ record.user_information?.latin_full_name }}</div>
-                                </div>
+                        <!-- Avatar Column -->
+                        <template v-if="column.key === 'avatar'">
+                            <AvatarTable 
+                                :avatar="record.user_information?.avatar" 
+                                :name="record.user_information?.full_name"
+                                :is-online="activeUserIds.has(record.user_information?.user_id)"
+                                :last-seen-at="record.last_seen_at"
+                                :size="40"
+                                shape="circle"
+                            />
+                        </template>
+
+                        <!-- Name Column -->
+                        <template v-if="column.key === 'full_name'">
+                            <div class="flex flex-col gap-0.5">
+                                <span class="text-sm font-black text-slate-900 dark:text-white">{{ record.user_information?.full_name }}</span>
+                                <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">{{ record.user_information?.latin_full_name }}</span>
                             </div>
                         </template>
 
                         <template v-if="column.key === 'gender'">
-                            <a-tag :color="record.user_information?.gender === 'female' ? 'pink' : 'blue'" class="rounded-pill px-3">
+                            <span class="px-4 py-1 rounded-full text-[10px] font-black uppercase tracking-widest inline-flex items-center gap-2"
+                                :class="record.user_information?.gender === 'female' ? 'bg-pink-500/10 text-pink-500' : 'bg-blue-500/10 text-blue-500'">
+                                <WomanOutlined v-if="record.user_information?.gender === 'female'" />
+                                <ManOutlined v-else />
                                 {{ record.user_information?.gender === 'female' ? 'Female' : 'Male' }}
-                            </a-tag>
+                            </span>
                         </template>
 
                         <template v-if="column.key === 'contact'">
-                            <div class="text-xs">
-                                <div v-if="record.user_information?.phone"><i class="bi bi-telephone me-1"></i> {{ record.user_information.phone }}</div>
-                                <div v-if="record.user_information?.email" class="text-muted"><i class="bi bi-envelope me-1"></i> {{ record.user_information.email }}</div>
+                            <div class="flex flex-col gap-2">
+                                <div v-if="record.user_information?.phone" class="flex items-center gap-2 text-xs font-black text-slate-600 dark:text-slate-400">
+                                    <PhoneOutlined class="text-primary" :style="{ color: token.colorPrimary }" />
+                                    <span>{{ record.user_information.phone }}</span>
+                                </div>
+                                <div v-if="record.user_information?.email" class="flex items-center gap-2 text-[10px] font-bold text-slate-400">
+                                    <MailOutlined />
+                                    <span>{{ record.user_information.email }}</span>
+                                </div>
                             </div>
                         </template>
                     </template>
                 </a-table>
-            </a-card>
-        </div>
     </AuthenticatedLayout>
 </template>
 
-<style scoped>
-.header-icon {
-    width: 48px;
-    height: 48px;
-    background: linear-gradient(135deg, v-bind('token.colorPrimary'), v-bind('token.colorPrimaryActive'));
-    border-radius: 14px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: white;
-    font-size: 24px;
-    box-shadow: 0 4px 12px v-bind('token.colorPrimary + "40"');
-}
 
-.filter-label {
-    display: block;
-    font-size: 12px;
-    font-weight: 600;
-    margin-bottom: 8px;
-    color: v-bind('token.colorTextDescription');
-}
 
-.portal-table :deep(.ant-table-thead > tr > th) {
-    background: v-bind('token.colorFillAlter');
-    font-weight: 700;
-}
 
-.text-heading { color: v-bind('token.colorTextHeading'); }
-.text-muted { color: v-bind('token.colorTextDescription'); }
-</style>

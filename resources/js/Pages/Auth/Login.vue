@@ -1,11 +1,16 @@
 <script setup>
 import { useI18n } from 'vue-i18n'
-import { onMounted, ref } from 'vue'
-import axios from 'axios'
-import { message } from 'ant-design-vue'
 import { Head, Link, useForm } from '@inertiajs/vue3'
 import { Alert, theme } from 'ant-design-vue'
 import Theme from '@/Layouts/Common/Theme.vue'
+import { 
+    UserOutlined, 
+    LockOutlined, 
+    LoginOutlined, 
+    ArrowLeftOutlined,
+    UserAddOutlined,
+    GlobalOutlined
+} from '@ant-design/icons-vue'
 
 const { t } = useI18n()
 const { useToken } = theme
@@ -16,60 +21,10 @@ defineProps({
     status: String,
 })
 
-const isTelegramMiniApp = ref(false)
-const telegramUser = ref(null)
-
 const form = useForm({
     email: '',
     password: '',
     remember: false,
-    telegram_id: '',
-    telegram_username: '',
-    telegram_first_name: '',
-    telegram_last_name: ''
-})
-
-const handleAutoLogin = async () => {
-    if (form.telegram_id) {
-        try {
-            const res = await axios.post('/public-register/telegram-login', { telegram_id: form.telegram_id })
-            if (res.data.success) {
-                message.loading({ content: 'ចូលគណនីដោយស្វ័យប្រវត្តិ...', key: 'tg_login' })
-                setTimeout(() => window.location.href = '/', 1000)
-            }
-        } catch (e) {
-            console.error('Telegram auto-login failed', e)
-        }
-    }
-}
-
-
-onMounted(() => {
-    if (document.getElementById('telegram-web-app-js') === null) {
-        const script = document.createElement('script')
-        script.id = 'telegram-web-app-js'
-        script.src = 'https://telegram.org/js/telegram-web-app.js'
-        script.onload = () => {
-            if (window.Telegram?.WebApp?.initDataUnsafe?.user) {
-                isTelegramMiniApp.value = true
-                telegramUser.value = window.Telegram.WebApp.initDataUnsafe.user
-                form.telegram_id = telegramUser.value.id
-                form.telegram_username = telegramUser.value.username || ''
-                form.telegram_first_name = telegramUser.value.first_name || ''
-                form.telegram_last_name = telegramUser.value.last_name || ''
-                handleAutoLogin()
-            }
-        }
-        document.head.appendChild(script)
-    } else if (window.Telegram?.WebApp?.initDataUnsafe?.user) {
-        isTelegramMiniApp.value = true
-        telegramUser.value = window.Telegram.WebApp.initDataUnsafe.user
-        form.telegram_id = telegramUser.value.id
-        form.telegram_username = telegramUser.value.username || ''
-        form.telegram_first_name = telegramUser.value.first_name || ''
-        form.telegram_last_name = telegramUser.value.last_name || ''
-        handleAutoLogin()
-    }
 })
 
 const submit = () => {
@@ -77,321 +32,228 @@ const submit = () => {
         onFinish: () => form.reset('password'),
     })
 }
+
+// Dynamic brand colors
+const brandPrimary = '#2d9bd9'
+const brandSecondary = '#253982'
 </script>
 
 <template>
-    <div class="login-wrapper">
-        <Head :title="t('login')" />
-        
-        <!-- Top Actions (Theme Switcher) -->
-        <div class="top-actions">
-            <Theme />
+  <div class="h-screen w-full relative overflow-hidden flex items-center justify-center p-4 md:p-8 bg-slate-50 dark:bg-[#0f172a]">
+    <Head :title="t('login')" />
 
-        </div>
+    <!-- Animated Background Blobs -->
+    <div class="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-[#2d9bd9]/10 rounded-full blur-[120px] animate-pulse"></div>
+    <div class="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-[#253982]/10 rounded-full blur-[120px] animate-pulse" style="animation-delay: 2s;"></div>
 
-        <div class="login-container">
-            <div class="glass-card">
-                <a-row :gutter="[0, 0]" class="full-height">
-                    <!-- Left Side: Visual/Branding -->
-                    <a-col :xs="24" :md="10" class="branding-section">
-                        <div class="branding-content">
-                            <div class="logo-wrapper">
-                                <img src="/img/logo/logo.png" alt="Logo" class="main-logo" />
-                            </div>
-                            <div class="branding-text">
-                                <h1 class="welcome-text">{{ t('welcome_back') }}</h1>
-                                <p class="sub-text">Access your dashboard and manage your projects effortlessly.</p>
-                            </div>
-                        </div>
-                    </a-col>
-
-                    <!-- Right Side: Form -->
-                    <a-col :xs="24" :md="14" class="form-section">
-                        <div class="form-content">
-                         
-
-                            <a-form layout="vertical" @submit.prevent="submit" class="modern-form">
-                                <Alert v-if="status" type="success" :message="status" class="mb-6" show-icon />
-
-                                <a-form-item :validate-status="form.errors.email ? 'error' : ''" :help="form.errors.email">
-                                    <label class="custom-label">{{ t('email') }}</label>
-                                    <a-input v-model:value="form.email" size="large" class="modern-input" placeholder="name@company.com">
-                                        <template #prefix>
-                                            <span class="icon-prefix">@</span>
-                                        </template>
-                                    </a-input>
-                                </a-form-item>
-
-                                <a-form-item :validate-status="form.errors.password ? 'error' : ''" :help="form.errors.password">
-                                    <div class="label-row">
-                                        <label class="custom-label">{{ t('password') }}</label>
-                                        <Link v-if="canResetPassword" :href="route('password.request')" class="forgot-link">
-                                            {{ t('forgot_password') }}?
-                                        </Link>
-                                    </div>
-                                    <a-input-password v-model:value="form.password" size="large" class="modern-input" placeholder="••••••••" />
-                                </a-form-item>
-
-                                <div class="actions-row">
-                                    <a-checkbox v-model:checked="form.remember">
-                                        {{ t('remember_me') }}
-                                    </a-checkbox>
-                                </div>
-
-                                <a-button type="primary" html-type="submit" block :loading="form.processing" size="large" class="submit-btn">
-                                    {{ t('login') }}
-                                </a-button>
-
-                                <div class="footer-links">
-                                    <p>{{ t('no_account') }} <Link :href="route('register')" class="link-text">{{ t('create_account') }}</Link></p>
-                                    <Link :href="'/'" class="back-link">
-                                        ← {{ t('back') }}
-                                    </Link>
-                                </div>
-                            </a-form>
-                        </div>
-                    </a-col>
-                </a-row>
-            </div>
-        </div>
+    <!-- Top Navigation Elements -->
+    <div class="absolute top-6 right-6 z-50 flex items-center gap-4">
+      <Theme />
     </div>
+
+    <div class="w-full max-w-5xl h-full max-h-[720px] z-10 flex flex-col md:flex-row bg-white/80 dark:bg-slate-900/80 backdrop-blur-2xl rounded-[2.5rem] shadow-[0_32px_64px_-16px_rgba(0,0,0,0.1)] overflow-hidden border border-white/20 dark:border-slate-700/50">
+      
+      <!-- Left Side: Brand & Visuals -->
+      <div class="hidden md:flex md:w-[45%] bg-gradient-to-br from-[#253982] via-[#1e2e6b] to-[#2d9bd9] p-12 relative overflow-hidden flex-col justify-between text-white">
+        <!-- Abstract Decoration -->
+        <div class="absolute top-0 left-0 w-full h-full opacity-10">
+          <div class="absolute -top-24 -left-24 w-64 h-64 border-[40px] border-white rounded-full"></div>
+          <div class="absolute -bottom-24 -right-24 w-96 h-96 border-[60px] border-white rounded-full"></div>
+        </div>
+
+        <div class="relative z-10">
+          <div class="flex items-center gap-3 mb-8">
+            <div class="bg-white p-1 rounded-2xl shadow-lg">
+                <img 
+                    src="/img/logo/logo.png" 
+                    alt="NMU Logo" 
+                    class="w-16 h-16 rounded-xl object-cover"
+                />
+            </div>
+            <div>
+                <h2 class="text-xl font-bold leading-tight">NMU</h2>
+                <p class="text-[10px] uppercase tracking-widest opacity-70">Portal System</p>
+            </div>
+          </div>
+
+          <div class="space-y-6">
+            <h1 class="text-4xl font-extrabold leading-tight">
+              សាកលវិទ្យាល័យ<br/><span class="text-[#facc15]">ជាតិមានជ័យ</span>
+            </h1>
+            <p class="text-lg opacity-80 font-light leading-relaxed">
+              National Meanchey University — ឆ្ពោះទៅរកឧត្តមភាពក្នុងការអប់រំ និងការស្រាវជ្រាវ។
+            </p>
+          </div>
+        </div>
+
+        <div class="relative z-10">
+          <div class="flex gap-4 items-center p-4 bg-white/10 backdrop-blur-md rounded-2xl border border-white/10">
+            <div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
+              <GlobalOutlined class="text-xl" />
+            </div>
+            <div>
+              <p class="text-xs opacity-70">Official Website</p>
+              <p class="text-sm font-medium">www.nmu.edu.kh</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Side: Login Form -->
+      <div class="w-full md:w-[55%] p-8 md:p-12 lg:p-16 flex flex-col justify-center overflow-y-auto">
+        <div class="max-w-md mx-auto w-full">
+          <!-- Mobile Logo -->
+          <div class="flex md:hidden justify-center mb-8">
+            <img src="/img/logo/logo.png" alt="Logo" class="w-20 h-20 rounded-2xl shadow-xl" />
+          </div>
+
+          <div class="mb-8">
+            <h2 class="text-3xl font-extrabold text-slate-800 dark:text-white mb-2 tracking-tight">{{ t('login') }}</h2>
+            <p class="text-slate-500 dark:text-slate-400 text-sm">សូមបញ្ចូលគណនីរបស់អ្នកដើម្បីបន្ត</p>
+          </div>
+
+          <a-form layout="vertical" @submit.prevent="submit" class="login-form">
+            <a-alert v-if="status" type="success" :message="status" show-icon class="mb-6 rounded-xl" />
+
+            <a-form-item 
+              :validate-status="form.errors.email ? 'error' : ''" 
+              :help="form.errors.email"
+              class="mb-4"
+            >
+              <template #label>
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">អ៊ីមែល (Email)</span>
+              </template>
+              <a-input 
+                v-model:value="form.email" 
+                size="large" 
+                placeholder="example@nmu.edu.kh" 
+                class="custom-input"
+              >
+                <template #prefix>
+                  <UserOutlined class="text-slate-400" />
+                </template>
+              </a-input>
+            </a-form-item>
+
+            <a-form-item 
+              :validate-status="form.errors.password ? 'error' : ''" 
+              :help="form.errors.password"
+              class="mb-6"
+            >
+              <template #label>
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">លេខសម្ងាត់ (Password)</span>
+              </template>
+              <a-input-password 
+                v-model:value="form.password" 
+                size="large" 
+                placeholder="••••••••" 
+                class="custom-input"
+              >
+                <template #prefix>
+                  <LockOutlined class="text-slate-400" />
+                </template>
+              </a-input-password>
+            </a-form-item>
+
+            <div class="flex items-center justify-between mb-6">
+              <a-checkbox v-model:checked="form.remember" class="dark:text-slate-400">
+                {{ t('remember_me') }}
+              </a-checkbox>
+              <Link v-if="canResetPassword" :href="route('password.request')" class="text-sm font-semibold text-[#2d9bd9] hover:text-[#253982] transition-colors">
+                {{ t('forgot_password') }}?
+              </Link>
+            </div>
+
+            <a-button
+              type="primary"
+              block
+              size="large"
+              html-type="submit"
+              :loading="form.processing"
+              class="h-14 rounded-2xl border-none shadow-lg shadow-[#2d9bd9]/20 hover:shadow-[#2d9bd9]/40 flex items-center justify-center gap-2 group transition-all"
+              style="background: linear-gradient(135deg, #2d9bd9 0%, #253982 100%);"
+            >
+              <span class="text-lg font-bold">{{ t('login') }}</span>
+            </a-button>
+
+            <div class="mt-8 flex flex-col gap-4">
+                <div class="relative py-2">
+                    <div class="absolute inset-0 flex items-center">
+                        <div class="w-full border-t border-slate-200 dark:border-slate-700"></div>
+                    </div>
+                    <div class="relative flex justify-center text-xs uppercase">
+                        <span class="bg-white/0 px-2 text-slate-400 dark:text-slate-500">ឬ (OR)</span>
+                    </div>
+                </div>
+
+                <!-- <Link :href="route('register')" class="w-full">
+                    <a-button block size="large" class="h-12 rounded-2xl border-slate-200 dark:border-slate-700 dark:text-white flex items-center justify-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all">
+                        <UserAddOutlined />
+                        <span>{{ t('create_account') }}</span>
+                    </a-button>
+                </Link>
+
+                <Link href="/" class="self-center">
+                  <a-button type="link" size="small" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 flex items-center gap-2">
+                    <ArrowLeftOutlined />
+                    {{ t('back') }}
+                  </a-button>
+                </Link> -->
+            </div>
+          </a-form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer Credit -->
+    <div class="absolute bottom-6 text-center text-slate-400 text-xs tracking-widest uppercase">
+      © {{ new Date().getFullYear() }} National Meanchey University. All rights reserved.
+    </div>
+  </div>
 </template>
 
 <style scoped>
-/* 1. Modern Background & Container */
-.login-wrapper {
-    min-height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background-color: v-bind('token.colorBgContainer');
-    background-image: 
-        radial-gradient(at 0% 0%, rgba(22, 119, 255, 0.15) 0px, transparent 50%),
-        radial-gradient(at 100% 0%, rgba(0, 185, 107, 0.15) 0px, transparent 50%),
-        radial-gradient(at 100% 100%, rgba(114, 46, 209, 0.15) 0px, transparent 50%),
-        radial-gradient(at 0% 100%, rgba(250, 173, 20, 0.15) 0px, transparent 50%);
-    position: relative;
-    overflow: hidden;
+:deep(.custom-input) {
+  @apply rounded-2xl border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50 transition-all duration-300;
 }
 
-.top-actions {
-    position: absolute;
-    top: 24px;
-    right: 24px;
-    z-index: 10;
+:deep(.custom-input:hover) {
+  @apply border-[#2d9bd9];
 }
 
-/* 2. Glass Card Layout */
-.glass-card {
-    width: 100%;
-    max-width: 1000px;
-    background: v-bind('token.colorBgElevated');
-    border-radius: 24px;
-    overflow: hidden;
-    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
-    border: 1px solid v-bind('token.colorBorderSecondary');
-    backdrop-filter: blur(10px);
+:deep(.custom-input:focus),
+:deep(.custom-input-focused) {
+  @apply border-[#2d9bd9] ring-4 ring-[#2d9bd9]/10 bg-white dark:bg-slate-900;
 }
 
-.full-height {
-    min-height: 100%;
+:deep(.ant-form-item-label) {
+  @apply pb-1;
 }
 
-/* 3. Branding Section (Left) */
-.branding-section {
-    background: linear-gradient(135deg, v-bind('token.colorPrimary') 0%, v-bind('token.colorPrimaryHover') 100%);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 40px;
-    color: white;
-    position: relative;
+:deep(.ant-checkbox-wrapper:hover .ant-checkbox-inner),
+:deep(.ant-checkbox-checked .ant-checkbox-inner) {
+  background-color: #2d9bd9 !important;
+  border-color: #2d9bd9 !important;
 }
 
-.branding-section::before {
-    content: '';
-    position: absolute;
-    width: 100%;
-    height: 100%;
-    background: url("https://www.transparenttextures.com/patterns/cubes.png");
-    opacity: 0.1;
+/* Custom Scrollbar for dark mode */
+.dark ::-webkit-scrollbar {
+  width: 8px;
 }
-
-.branding-content {
-    text-align: center;
-    z-index: 1;
+.dark ::-webkit-scrollbar-track {
+  background: #0f172a;
 }
-
-.logo-wrapper {
-    background: white;
-    width: 100px;
-    height: 100px;
-    border-radius: 24px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin: 0 auto 24px;
-    box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+.dark ::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 4px;
 }
-
-.main-logo {
-    width: 70px;
-    height: 70px;
-    object-fit: contain;
-}
-
-.welcome-text {
-    color: white;
-    font-size: 2rem;
-    font-weight: 700;
-    margin-bottom: 12px;
-}
-
-.sub-text {
-    opacity: 0.9;
-    font-size: 1rem;
-    max-width: 250px;
-    margin: 0 auto;
-}
-
-/* 4. Form Section (Right) */
-.form-section {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 40px;
-}
-
-.form-content {
-    width: 100%;
-    max-width: 400px;
-}
-
-.custom-label {
-    font-weight: 600;
-    margin-bottom: 8px;
-    display: block;
-    color: v-bind('token.colorTextHeading');
-}
-
-.label-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
-.modern-input {
-    border-radius: 10px !important;
-    padding: 10px 14px;
-    border-color: v-bind('token.colorBorderSecondary');
-    transition: all 0.3s;
-}
-
-.modern-input:hover, .modern-input:focus {
-    border-color: v-bind('token.colorPrimary');
-    box-shadow: 0 0 0 2px v-bind('token.colorPrimaryBg');
-}
-
-.icon-prefix {
-    color: v-bind('token.colorTextDisabled');
-    margin-right: 8px;
-}
-
-/* 5. Buttons & Links */
-.submit-btn {
-    height: 50px;
-    border-radius: 12px;
-    font-weight: 600;
-    font-size: 16px;
-    margin-top: 12px;
-    box-shadow: 0 4px 12px v-bind('token.colorPrimaryBg');
-}
-
-.forgot-link {
-    font-size: 13px;
-    color: v-bind('token.colorPrimary');
-}
-
-.footer-links {
-    margin-top: 32px;
-    text-align: center;
-}
-
-.link-text {
-    font-weight: 600;
-    color: v-bind('token.colorPrimary');
-}
-
-.back-link {
-    display: block;
-    margin-top: 20px;
-    color: v-bind('token.colorTextDescription');
-    transition: color 0.3s;
-}
-
-.back-link:hover {
-    color: v-bind('token.colorPrimary');
-}
-
-/* 6. Responsive Adjustments */
-@media (max-width: 1024px) {
-    .glass-card { max-width: 900px; }
-    .branding-section { padding: 30px; }
-    .form-section { padding: 40px 30px; }
-}
-
-@media (max-width: 850px) {
-    .full-height { min-height: auto; }
-    .branding-section { 
-        padding: 40px 20px;
-        border-radius: 0;
-    }
-    .branding-content {
-        display: flex;
-        align-items: center;
-        gap: 20px;
-        text-align: left;
-    }
-    .logo-wrapper { 
-        width: 60px; height: 60px; 
-        border-radius: 12px; margin: 0;
-    }
-    .main-logo { width: 40px; height: 40px; }
-    .welcome-text { font-size: 1.4rem; margin-bottom: 4px; }
-    .sub-text { font-size: 0.9rem; max-width: 100%; margin: 0; }
-}
-
-@media (max-width: 640px) {
-    .login-wrapper { padding: 0; }
-    .glass-card { 
-        max-width: 100%; 
-        min-height: 100vh; 
-        border-radius: 0; 
-        border: none;
-        display: flex;
-        flex-direction: column;
-    }
-    .full-height { flex: 1; display: flex; flex-direction: column; }
-    .branding-section { 
-        padding: 60px 24px 30px; 
-    }
-    .branding-content { flex-direction: column; text-align: center; gap: 16px; }
-    .logo-wrapper { margin: 0 auto; }
-    
-    .form-section { 
-        flex: 1;
-        padding: 30px 24px 60px;
-        align-items: flex-start;
-    }
-    .form-content { max-width: 100%; }
-}
-
-@media (max-height: 700px) and (min-width: 641px) {
-    .glass-card { height: 95vh; overflow-y: auto; }
-}
-
-/* Fix for iOS zoom */
-:deep(.ant-input) {
-    font-size: 16px !important;
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: #475569;
 }
 </style>
+
+
+
+
+
+

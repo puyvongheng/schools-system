@@ -21,4 +21,9 @@ class Dormitory extends Model
     {
         return $this->hasMany(Room::class, 'dormitory_id');
     }
+
+    public function beds()
+    {
+        return $this->hasManyThrough(Bed::class, Room::class, 'dormitory_id', 'room_id');
+    }
 }

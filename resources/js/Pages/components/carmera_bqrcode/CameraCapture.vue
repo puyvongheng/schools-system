@@ -1,6 +1,10 @@
 <script setup>
     import { ref, watch, onUnmounted } from "vue"
     import {  message, } from "ant-design-vue"
+    import { useI18n } from "vue-i18n"
+    import Btn from "../buttons/Btn.vue"
+
+    const { t } = useI18n()
     const props = defineProps({
         visible: Boolean,
     })
@@ -99,47 +103,63 @@
 </script>
 
 <template>
-    <a-modal :open="props.visible" title="Take Photo" @cancel="handleClose" :footer="null" :closable="true"
-        width="600px">
-        <!-- Aspect Ratio -->
-        <a-radio-group v-model:value="aspect" button-style="solid" style="width:100%; margin-bottom: 12px;">
-            <a-radio-button value="4:6" style="width: 50%; text-align:center;">4:6</a-radio-button>
-            <a-radio-button value="1:1" style="width: 50%; text-align:center;">1:1</a-radio-button>
-        </a-radio-group>
+    <a-modal 
+        :open="props.visible" 
+        :title="t('take_photo')" 
+        @cancel="handleClose" 
+        :footer="null" 
+        :closable="true"
+        width="600px"
+        centered
+        class="modern-camera-modal"
+    >
+        <!-- Aspect Ratio Selector -->
+        <div class="mb-4">
+            <a-radio-group v-model:value="aspect" button-style="solid" class="w-full flex">
+                <a-radio-button value="4:6" class="flex-1 text-center font-bold">4:6</a-radio-button>
+                <a-radio-button value="1:1" class="flex-1 text-center font-bold">1:1</a-radio-button>
+            </a-radio-group>
+        </div>
 
-        <!-- Camera container -->
-        <div style="position:relative; display:flex; justify-content:center; align-items:center; max-width:450px; margin:0 auto; overflow:hidden;"
+        <!-- Camera Container -->
+        <div class="relative flex justify-center items-center max-w-[450px] mx-auto overflow-hidden rounded-2xl border-4 border-slate-100 dark:border-slate-800 shadow-xl bg-antdark"
             :style="{ aspectRatio: aspect === '4:6' ? '4/6' : '1/1' }">
-            <video ref="video" autoplay playsinline style="width:100%; height:100%; object-fit:cover;"></video>
+            
+            <video ref="video" autoplay playsinline class="w-full h-full object-cover"></video>
 
-            <!-- Overlay -->
-            <div
-                style="position:absolute; inset:0; display:flex; justify-content:center; align-items:center; pointer-events:none;">
-                <svg viewBox="0 0 24 24" fill="none" stroke="#0fc3ff" >
-                    <path opacity="0.4"
-                        d="M12.1605 10.87C12.0605 10.86 11.9405 10.86 11.8305 10.87C9.45055 10.79 7.56055 8.84 7.56055 6.44C7.56055 3.99 9.54055 2 12.0005 2C14.4505 2 16.4405 3.99 16.4405 6.44C16.4305 8.84 14.5405 10.79 12.1605 10.87Z"
-                        stroke="#055cc7" stroke-width="0.192" stroke-linecap="round" stroke-linejoin="round" />
-                    <path
-                        d="M7.1607 14.56C4.7407 16.18 4.7407 18.82 7.1607 20.43C9.9107 22.27 14.4207 22.27 17.1707 20.43C19.5907 18.81 19.5907 16.17 17.1707 14.56C14.4307 12.73 9.9207 12.73 7.1607 14.56Z"
-                        stroke="#055cc7" stroke-width="0.192" stroke-linecap="round" stroke-linejoin="round" />
+            <!-- Guide Overlay -->
+            <div class="absolute inset-0 flex justify-center items-center pointer-events-none opacity-40">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" class="w-1/2 h-1/2 text-white">
+                    <path d="M12.1605 10.87C12.0605 10.86 11.9405 10.86 11.8305 10.87C9.45055 10.79 7.56055 8.84 7.56055 6.44C7.56055 3.99 9.54055 2 12.0005 2C14.4505 2 16.4405 3.99 16.4405 6.44C16.4305 8.84 14.5405 10.79 12.1605 10.87Z" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round" />
+                    <path d="M7.1607 14.56C4.7407 16.18 4.7407 18.82 7.1607 20.43C9.9107 22.27 14.4207 22.27 17.1707 20.43C19.5907 18.81 19.5907 16.17 17.1707 14.56C14.4307 12.73 9.9207 12.73 7.1607 14.56Z" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
             </div>
 
-            <canvas ref="canvas" style="display:none;"></canvas>
+            <canvas ref="canvas" class="hidden"></canvas>
         </div>
 
-        <!-- Capture Button -->
-        <div style="display:flex; justify-content:center; margin-top:16px;">
-            <a-button type="primary" shape="circle" size="large" :disabled="!cameraStream" @click="capturePhoto"
-                style="width:80px; height:80px; font-size:24px; display:flex; justify-content:center; align-items:center;">
-                📸
-            </a-button>
+        <!-- Capture Button Area -->
+        <div class="flex flex-col items-center gap-4 mt-8">
+            <Btn 
+                type="primary" 
+                size="large" 
+                :disabled="!cameraStream" 
+                @click="capturePhoto"
+                class="!w-20 !h-20 !rounded-full !text-2xl shadow-2xl !flex !items-center !justify-center active:scale-90 transition-transform"
+                text="📸"
+            />
+            <p class="text-slate-400 text-xs font-medium uppercase tracking-widest">{{ t('tap_to_capture') }}</p>
         </div>
 
-        <template #footer>
-            <div style="display:flex; justify-content:flex-end;">
-                <a-button @click="handleClose">Cancel</a-button>
-            </div>
-        </template>
+        <!-- Footer Actions -->
+        <div class="flex justify-end mt-6 pt-4 border-t border-slate-100 dark:border-slate-800">
+            <Btn @click="handleClose" :text="t('cancel')" ghost />
+        </div>
     </a-modal>
 </template>
+
+
+
+
+
+

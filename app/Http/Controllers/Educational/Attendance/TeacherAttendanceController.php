@@ -57,6 +57,10 @@ class TeacherAttendanceController extends Controller
             $query->where('subject_id', $request->subject_id);
         }
 
+        if ($request->session) {
+            $query->where('session', $request->session);
+        }
+
         if ($request->search) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {

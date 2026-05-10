@@ -15,6 +15,10 @@ Route::get('/teacher-portal/students/score', [TeacherPortalController::class, 's
     ->middleware(['role:Teacher|Admin|Super-Admin'])
     ->name('teachers.students.score');
 
+Route::post('/teacher-portal/students/score', [TeacherPortalController::class, 'storeScores'])
+    ->middleware(['role:Teacher|Admin|Super-Admin'])
+    ->name('teachers.students.score.store');
+
 Route::get('/teacher-portal/students/attendance', [TeacherPortalController::class, 'attendance'])
     ->middleware(['role:Teacher|Admin|Super-Admin'])
     ->name('teachers.students.attendance');

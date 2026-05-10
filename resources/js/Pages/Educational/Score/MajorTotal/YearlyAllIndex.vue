@@ -10,6 +10,7 @@ import {
     TableOutlined,
     SafetyCertificateOutlined,
     FireOutlined,
+    InfoCircleOutlined,
 } from '@ant-design/icons-vue'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import PageHeader from '@/Pages/components/PageHeader.vue'
@@ -307,7 +308,45 @@ const exportPdfUrl = computed(() => {
                     </a-tag>
                 </template>
             </template>
+
+            <template #footer v-if="grade_settings?.length">
+                <div class="p-3 border-top rounded-bottom">
+                    <div class="d-flex align-items-center gap-2 mb-2 text-muted">
+                        <InfoCircleOutlined class="text-primary" />
+                        <span class="fw-bold text-uppercase" style="font-size: 11px; letter-spacing: 0.5px;">
+                            ចំណាំ (Note) : Grade & Description
+                        </span>
+                    </div>
+                    <a-row :gutter="[16, 8]">
+                        <a-col v-for="g in grade_settings" :key="g.id" :xs="12" :sm="8" :md="4">
+                            <div class="d-flex align-items-baseline gap-2">
+                                <span 
+                                    class="fw-bolder" 
+                                    :class="g.is_passing ? 'text-primary' : 'text-danger'"
+                                    style="font-size: 14px; min-width: 25px;"
+                                >
+                                    {{ g.grade }}
+                                </span>
+                                <div class="d-flex flex-column line-height-tight">
+                                    <span class=" fw-medium" style="font-size: 11px;">
+                                        {{ g.description }}
+                                    </span>
+                                    <span class="text-muted fst-italic" style="font-size: 10px;">
+                                        ({{ Number(g.min_score) }}-{{ Number(g.max_score) }}%)
+                                    </span>
+                                </div>
+                            </div>
+                        </a-col>
+                    </a-row>
+                </div>
+            </template>
         </a-table>
     </AuthenticatedLayout>
 </template>
+
+
+
+
+
+
 

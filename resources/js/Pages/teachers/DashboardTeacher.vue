@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 import { Link, router } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import PageHeader from '@/Pages/components/PageHeader.vue'
 import { theme } from 'ant-design-vue'
 import {
     CalendarOutlined,
@@ -15,10 +16,12 @@ import {
     FileTextOutlined,
     BellOutlined,
     FilePdfOutlined,
-    ScheduleOutlined
+    ArrowRightOutlined
 } from '@ant-design/icons-vue'
+import WelcomeSection from './components/WelcomeSection.vue'
 import ActionCard from '@/Pages/components/ActionCard.vue'
 import dayjs from 'dayjs'
+import Btn from '@/Pages/components/buttons/Btn.vue'
 
 const { useToken } = theme
 const { token } = useToken()
@@ -45,7 +48,6 @@ const handleFilterChange = () => {
 const teacher = computed(() => props.data.teacher)
 const schedules = computed(() => props.data.schedules || [])
 const announcements = computed(() => props.data.announcements || [])
-const currentAcademicYear = computed(() => props.data.currentAcademicYear)
 
 const detailVisible = ref(false)
 const selectedAnnouncement = ref(null)
@@ -67,17 +69,6 @@ const translateDay = (dayEn) => {
 
 const todayStr = dayjs().format('ddd')
 
-const getCardStyle = (sessionDay) => {
-    if (sessionDay === todayStr) {
-        return { 
-            borderLeft: `4px solid ${token.value.colorPrimary}`, 
-            background: token.value.colorFillTertiary,
-            boxShadow: `0 4px 12px ${token.value.colorPrimary}20`
-        }
-    }
-    return { background: token.value.colorBgContainer }
-}
-
 const getTimetablePdfUrl = (item) => {
     const params = new URLSearchParams({
         major_degree_level_id: item.major_degree_level_id,
@@ -90,623 +81,259 @@ const getTimetablePdfUrl = (item) => {
     return `/timetables/pdf?${params.toString()}`
 }
 
-const getScoresUrl = (item) => {
-    return `/teacher-portal/students/score`
-}
-
-const getAttendanceUrl = (item) => {
-    return `/teacher-portal/students/attendance`
-}
-
-const getStudentsUrl = (item) => {
-    return `/teacher-portal/students`
-}
-
 const hoveredIndex = ref(null)
 </script>
 
 <template>
-    <AuthenticatedLayout>
-     
+    <AuthenticatedLayout :header-title="$t('teacher_portal')">
+        <div class="font-['Kantumruy_Pro'] space-y-8 pb-12">
+            <PageHeader :title="$t('dashboard')" :sub-title="$t('teacher_dashboard_desc')">
+                <template #extra>
+                    <div class="flex flex-wrap items-center gap-4">
+                        <div class="flex items-center gap-2 bg-white dark:bg-white/5 p-1.5 px-4 rounded-2xl border dark:border-slate-800 shadow-sm transition-all focus-within:ring-2"
+                            :style="{ '--tw-ring-color': token.colorPrimary + '20' }">
+                            <CalendarOutlined class="text-slate-400" />
+                            <a-select 
+                                v-model:value="selectedYear" 
+                                placeholder="Academic Year"
+                                class="min-w-[160px] !font-bold text-xs"
+                                @change="() => { selectedSemester = null; handleFilterChange(); }"
+                                :bordered="false"
+                            >
+                                <a-select-option v-for="y in options.academicYears" :key="y.id" :value="y.id">
+                                    {{ y.name }}
+                                </a-select-option>
+                            </a-select>
+                        </div>
 
+                        <div class="flex items-center gap-2 bg-white dark:bg-white/5 p-1.5 px-4 rounded-2xl border dark:border-slate-800 shadow-sm transition-all focus-within:ring-2"
+                            :style="{ '--tw-ring-color': token.colorPrimary + '20' }">
+                            <FileTextOutlined class="text-slate-400" />
+                            <a-select 
+                                v-model:value="selectedSemester" 
+                                placeholder="Semester"
+                                class="min-w-[130px] !font-bold text-xs"
+                                @change="handleFilterChange"
+                                :bordered="false"
+                            >
+                                <a-select-option v-for="s in options.semesters" :key="s.id" :value="s.id">
+                                    {{ s.name }}
+                                </a-select-option>
+                            </a-select>
+                        </div>
+                    </div>
+                </template>
+            </PageHeader>
 
-            <a-row :gutter="[10]">
-                <!-- Welcome Section -->
-                <a-col :span="24" >
-                    <transition name="page-header" appear>
-                        <a-card :bordered="true" class="welcome-glass-card mb-2">
-                            <div class="welcome-gradient-overlay"></div>
-                            <div class="welcome-content">
-                                <div class="welcome-inner-layout">
-                                    <div class="avatar-wrapper">
-                                        <a-avatar :size="80" :src="teacher?.user_information?.avatar ? `/storage/${teacher.user_information.avatar}` : null" class="premium-avatar">
-                                            <template #icon><UserOutlined /></template>
-                                        </a-avatar>
-                                        <div class="avatar-status-dot"></div>
-                                    </div>
-                                    <div class="welcome-text-group">
-                                        <h1 class="greeting" :style="{ color: '#fff' }">
-                                            {{ $t('hello') }} {{ teacher?.user_information?.full_name }}
-                                        </h1>
-                                        <p class="subtitle">{{ $t('welcome_to_nmu_lms') }}</p>
-                                        <div class="badge-row mt-3">
-                                            <div class="glass-badge">
-                                                < BookOutlined /> {{ teacher?.position || $t('teacher') }}
-                                            </div>
-                                            <div class="glass-badge">
-                                                <UserOutlined /> {{ $t('id') }}: {{ teacher?.code }}
-                                            </div>
-                                            <div v-if="currentAcademicYear" class="glass-badge badge-year p-0">
-                                                <a-select 
-                                                    v-model:value="selectedYear" 
-                                                    class="badge-select" 
-                                                    :bordered="false"
-                                                    @change="() => { selectedSemester = null; handleFilterChange(); }"
-                                                >
-                                                    <template #prefix><CalendarOutlined class="mr-1" /></template>
-                                                    <a-select-option v-for="y in options.academicYears" :key="y.id" :value="y.id">
-                                                        {{ y.name }}
-                                                    </a-select-option>
-                                                </a-select>
-                                            </div>
-                                            <div v-if="currentAcademicYear?.semester" class="glass-badge badge-semester p-0">
-                                                <a-select 
-                                                    v-model:value="selectedSemester" 
-                                                    class="badge-select" 
-                                                    :bordered="false"
-                                                    @change="handleFilterChange"
-                                                >
-                                                    <template #prefix><FileTextOutlined class="mr-1" /></template>
-                                                    <a-select-option v-for="s in options.semesters" :key="s.id" :value="s.id">
-                                                        {{ s.name }}
-                                                    </a-select-option>
-                                                </a-select>
-                                            </div>
-                                        </div>
-                                    </div>
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                <!-- Main Column -->
+                <div class="lg:col-span-8 space-y-8">
+                    <WelcomeSection :teacher="teacher" />
+
+                    <!-- Teaching Schedule -->
+                    <div class="bg-white dark:bg-antdark rounded-[2.5rem] shadow-xl border dark:border-slate-800 overflow-hidden">
+                        <div class="p-8 border-b dark:border-slate-800 flex flex-wrap items-center justify-between gap-4 bg-slate-50/50 dark:bg-white/5">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl flex items-center justify-center bg-primary/10 text-primary"
+                                    :style="{ backgroundColor: token.colorPrimary + '15', color: token.colorPrimary }">
+                                    <CalendarOutlined />
                                 </div>
+                                <h3 class="text-base font-black text-slate-900 dark:text-white m-0">{{ $t('teaching_schedule') }}</h3>
                             </div>
-                        </a-card>
-                    </transition>
-                </a-col>
-
-
-                <!-- Left Column: Schedule -->
-                <a-col :xs="24" :lg="16" >
-                    <a-card :bordered="false" class="glass-card full-height">
-                        <template #title>
-                            <span class="card-title" :style="{ color: token.colorTextHeading }">
-                                <CalendarOutlined class="mr-2" /> {{ $t('teaching_schedule') }}
-                            </span>
-                        </template>
-                        <template #extra>
-                            <a-space>
-                                <a-tag :color="token.colorPrimary" class="today-tag">
+                            <div class="flex items-center gap-3">
+                                <span class="px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-500 text-[10px] font-black uppercase tracking-widest">
                                     {{ $t('current_day') }} {{ translateDay(todayStr) }}
-                                </a-tag>
-                                <Link href="/myTimetables_teachers">
-                                    <a-button type="primary" size="small" shape="round">
-                                        <CalendarOutlined /> {{ $t('my_timetable') }}
-                                    </a-button>
-                                </Link>
-                            </a-space>
-                        </template>
-
-                        <div class="schedule-container">
-                            <a-empty v-if="schedules.length === 0" :description="$t('no_teaching_schedule')" />
-                            <div v-else class="schedule-list">
-                                <transition-group name="stagger-list" appear>
-                                    <div v-for="(item, index) in schedules" :key="index" 
-                                         class="schedule-item-card"
-                                         :class="{ 'is-hovered': hoveredIndex === index }"
-                                         :style="[getCardStyle(item.time_slot?.session_day), { transitionDelay: `${index * 100}ms` }]"
-                                         @mouseenter="hoveredIndex = index"
-                                         @mouseleave="hoveredIndex = null">
-                                        <div class="item-header">
-                                            <h3 class="subject-name" :style="{ color: token.colorTextHeading }">{{ item.subject?.name }}</h3>
-                                            <a-tag :color="item.time_slot?.session_day === todayStr ? 'green' : 'blue'" class="day-tag">
-                                                {{ translateDay(item.time_slot?.session_day) }}
-                                            </a-tag>
-                                        </div>
-                                        <div class="item-details">
-                                            <div class="detail-row">
-                                                <span class="detail-item"><ClockCircleOutlined /> {{ item.time_slot?.session_time_start }} - {{ item.time_slot?.session_time_end }}</span>
-                                                <span class="detail-item"><EnvironmentOutlined /> {{ item.room?.name || 'N/A' }}</span>
-                                            </div>
-                                            <div class="detail-row mt-2">
-                                                <span class="major-info">
-                                                    <BookOutlined /> {{ item.major_degree_level?.major?.name }} 
-                                                    <span class="degree-lvl">({{ item.major_degree_level?.degree_level?.name }})</span>
-                                                </span>
-                                                <a-tag v-if="item.semester" class="semester-tag">{{ item.semester.name }}</a-tag>
-                                            </div>
-                                        </div>
-
-                                        <!-- Hover/Mobile Link Overlay -->
-                                        <div class="actions-container" :class="{ 'is-visible': hoveredIndex === index }">
-                                            <a :href="getScoresUrl(item)" class="quick-link-btn btn-scores">
-                                                <FileTextOutlined /> {{ $t('input_scores_action') }}
-                                            </a>
-                                            <a :href="getAttendanceUrl(item)" class="quick-link-btn btn-attendance">
-                                                <CalendarOutlined /> {{ $t('attendance') }}
-                                            </a>
-                                            <a :href="getStudentsUrl(item)" class="quick-link-btn btn-students">
-                                                <UserOutlined /> {{ $t('student_list') }}
-                                            </a>
-                                            <a :href="getTimetablePdfUrl(item)" target="_blank" class="quick-link-btn btn-pdf">
-                                                <FilePdfOutlined /> {{ $t('timetable_pdf') }}
-                                            </a>
-                                        </div>
-                                    </div>
-                                </transition-group>
+                                </span>
+                                <Btn 
+                                    routeName="teachers.myTimetable"
+                                    gradient="primary"
+                                    class="!px-4 !py-1.5 !rounded-full !text-[10px] !font-black !uppercase !tracking-widest shadow-lg shadow-primary/30"
+                                    :icon-name="CalendarOutlined"
+                                    :text="$t('my_timetable')"
+                                />
                             </div>
                         </div>
-                    </a-card>
-                </a-col>
 
-                <!-- Right Column: Announcements & Quick Links -->
-                <a-col :xs="24" :lg="8" >
-                    <transition name="fade-up" appear>
-                    <a-flex vertical gap="middle">
-                        <!-- Quick Links -->
-                        <a-card :bordered="false" class="glass-card">
-                            <template #title>
-                                <span class="card-title" :style="{ color: token.colorTextHeading }">{{ $t('quick_links') }}</span>
-                            </template>
-                            <a-row :gutter="[12, 12]">
-                                <a-col :span="24">
-                                    <ActionCard 
-                                        :title="$t('attendance') || 'វត្តមាន'"
-                                        :description="$t('manage_student_attendance_subtitle') || 'គ្រប់គ្រងវត្តមានសិស្ស'"
-                                        icon="CalendarOutlined"
-                                        bg-class="bg-info"
-                                        href="/teacher-portal/students/attendance"
-                                    />
-                                </a-col>
-                                <a-col :span="24">
-                                    <ActionCard 
-                                        :title="$t('input_scores_action') || 'បញ្ចូលពិន្ទុ'"
-                                        :description="$t('student_grading_subtitle') || 'ការផ្ដល់ពិន្ទុជូនសិស្ស'"
-                                        icon="FileTextOutlined"
-                                        bg-class="bg-success"
-                                        href="/teacher-portal/students/score"
-                                    />
-                                </a-col>
-                                <a-col :span="24">
-                                    <ActionCard 
-                                        :title="$t('my_students') || 'សិស្សរបស់ខ្ញុំ'"
-                                        :description="$t('view_your_student_list') || 'មើលបញ្ជីឈ្មោះសិស្សរបស់អ្នក'"
-                                        icon="UserOutlined"
-                                        bg-class="bg-primary"
-                                        href="/teacher-portal/students"
-                                    />
-                                </a-col>
-                            </a-row>
-                        </a-card>
-
-                        <!-- Announcements -->
-                        <a-card :bordered="false" class="glass-card">
-                            <template #title>
-                                <span class="card-title" :style="{ color: token.colorTextHeading }">
-                                    <BellOutlined class="mr-2" /> {{ $t('notifications') }}
-                                </span>
-                            </template>
-                            <a-empty v-if="announcements.length === 0" />
-                            <div v-else class="ann-list">
-                                <div v-for="item in announcements" :key="item.id" class="ann-item" @click="showDetail(item)">
-                                    <div class="ann-icon" :class="item.type"></div>
-                                    <div class="ann-body">
-                                        <div class="ann-title" :style="{ color: token.colorTextHeading }">{{ item.title }}</div>
-                                        <div class="ann-date">{{ formatDate(item.publish_date) }}</div>
+                        <div class="p-8">
+                            <div v-if="schedules.length === 0" class="py-20 text-center opacity-30">
+                                <a-empty :description="$t('no_teaching_schedule')" />
+                            </div>
+                            <div v-else class="grid grid-cols-1 gap-6">
+                                <div v-for="(item, index) in schedules" :key="index" 
+                                    class="group relative bg-white dark:bg-antdark rounded-3xl p-6 border dark:border-slate-800 transition-all duration-500 hover:translate-x-1"
+                                    :class="item.time_slot?.session_day === todayStr ? 'border-l-4' : ''"
+                                    :style="item.time_slot?.session_day === todayStr ? { borderLeftColor: token.colorPrimary } : {}"
+                                    @mouseenter="hoveredIndex = index"
+                                    @mouseleave="hoveredIndex = null">
+                                    
+                                    <div class="flex items-center justify-between mb-4">
+                                        <h4 class="text-base font-black text-slate-900 dark:text-white m-0">{{ item.subject?.name }}</h4>
+                                        <span class="px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-widest"
+                                            :class="item.time_slot?.session_day === todayStr ? 'bg-emerald-500/10 text-emerald-500' : 'bg-blue-500/10 text-blue-500'">
+                                            {{ translateDay(item.time_slot?.session_day) }}
+                                        </span>
                                     </div>
-                                    <RightOutlined class="ann-arrow" />
+
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div class="flex items-center gap-6">
+                                            <div class="flex items-center gap-2 text-[10px] font-bold text-slate-500 dark:text-slate-400">
+                                                <ClockCircleOutlined class="text-primary" :style="{ color: token.colorPrimary }" />
+                                                {{ item.time_slot?.session_time_start }} - {{ item.time_slot?.session_time_end }}
+                                            </div>
+                                            <div class="flex items-center gap-2 text-[10px] font-bold text-slate-500 dark:text-slate-400">
+                                                <EnvironmentOutlined class="text-primary" :style="{ color: token.colorPrimary }" />
+                                                {{ item.room?.name || 'N/A' }}
+                                            </div>
+                                        </div>
+                                        <div class="flex items-center gap-4">
+                                            <div class="flex items-center gap-2 text-[10px] font-bold text-slate-500 dark:text-slate-400">
+                                                <BookOutlined class="text-primary" :style="{ color: token.colorPrimary }" />
+                                                <span class="truncate">{{ item.major_degree_level?.major?.name }}</span>
+                                            </div>
+                                            <span v-if="item.semester" class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/5 text-[9px] font-black uppercase text-slate-500">
+                                                {{ item.semester.name }}
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Quick Actions Overlay -->
+                                    <div class="absolute inset-0 bg-antdark/80 backdrop-blur-sm flex items-center justify-center gap-3 p-4 rounded-3xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300 z-10">
+                                        <Btn 
+                                            routeName="teachers.students.score"
+                                            gradient="primary"
+                                            class="!px-4 !py-5 !rounded-xl !text-[10px] !font-black !uppercase !tracking-widest shadow-lg shadow-blue-500/30"
+                                            :icon-name="FileTextOutlined"
+                                            :text="$t('input_scores_action')"
+                                        />
+                                        <Btn 
+                                            routeName="teachers.students.attendance"
+                                            gradient="success"
+                                            class="!px-4 !py-5 !rounded-xl !text-[10px] !font-black !uppercase !tracking-widest shadow-lg shadow-emerald-500/30"
+                                            :icon-name="CalendarOutlined"
+                                            :text="$t('attendance')"
+                                        />
+                                        <Btn 
+                                            routeName="teachers.students"
+                                            gradient="warning"
+                                            class="!px-4 !py-5 !rounded-xl !text-[10px] !font-black !uppercase !tracking-widest shadow-lg shadow-amber-500/30"
+                                            :icon-name="UserOutlined"
+                                            :text="$t('student_list')"
+                                        />
+                                        <Btn 
+                                            :href="getTimetablePdfUrl(item)"
+                                            gradient="danger"
+                                            class="!px-4 !py-5 !rounded-xl !text-[10px] !font-black !uppercase !tracking-widest shadow-lg shadow-red-500/30"
+                                            :icon-name="FilePdfOutlined"
+                                            text="PDF"
+                                        />
+                                    </div>
                                 </div>
                             </div>
-                        </a-card>
-                    </a-flex>
-                    </transition>
-                </a-col>
-            </a-row>
-
-            <!-- Premium Announcement Modal -->
-            <a-modal v-model:visible="detailVisible" :title="null" :footer="null" centered width="650px" class="premium-modal">
-                <div v-if="selectedAnnouncement" class="modal-inner">
-                    <div v-if="selectedAnnouncement.image" class="modal-hero">
-                        <img :src="`/storage/${selectedAnnouncement.image}`" alt="announcement" class="hero-img">
-                        <div class="hero-overlay"></div>
+                        </div>
                     </div>
-                    <div class="modal-content-area">
-                        <div class="modal-header">
-                            <a-tag :color="selectedAnnouncement.type === 'global' ? 'blue' : 'orange'" class="mb-2">
+                </div>
+
+                <!-- Sidebar Column -->
+                <div class="lg:col-span-4 space-y-8">
+                    <!-- Quick Links -->
+                    <div class="space-y-4">
+                        <ActionCard 
+                            :title="$t('attendance') || 'វត្តមាន'"
+                            :description="$t('manage_student_attendance_subtitle') || 'គ្រប់គ្រងវត្តមានសិស្ស'"
+                            icon="CalendarOutlined"
+                            bg-class="bg-blue-500"
+                            href="/teacher-portal/students/attendance"
+                            class="!rounded-[2rem] shadow-xl"
+                        />
+                        <ActionCard 
+                            :title="$t('input_scores_action') || 'បញ្ចូលពិន្ទុ'"
+                            :description="$t('student_grading_subtitle') || 'ការផ្ដល់ពិន្ទុជូនសិស្ស'"
+                            icon="FileTextOutlined"
+                            bg-class="bg-emerald-500"
+                            href="/teacher-portal/students/score"
+                            class="!rounded-[2rem] shadow-xl"
+                        />
+                        <ActionCard 
+                            :title="$t('my_students') || 'សិស្សរបស់ខ្ញុំ'"
+                            :description="$t('view_your_student_list') || 'មើលបញ្ជីឈ្មោះសិស្សរបស់អ្នក'"
+                            icon="UserOutlined"
+                            bg-class="bg-amber-500"
+                            href="/teacher-portal/students"
+                            class="!rounded-[2rem] shadow-xl"
+                        />
+                    </div>
+
+                    <!-- Announcements -->
+                    <div class="bg-white dark:bg-antdark rounded-[2.5rem] p-8 shadow-xl border dark:border-slate-800 space-y-8">
+                        <h3 class="text-xs font-black text-slate-400 uppercase tracking-widest m-0 flex items-center gap-2">
+                            <BellOutlined class="text-primary" :style="{ color: token.colorPrimary }" />
+                            {{ $t('notifications') }}
+                        </h3>
+                        
+                        <div v-if="announcements.length === 0" class="py-10 text-center opacity-30">
+                            <a-empty />
+                        </div>
+                        <div v-else class="space-y-4">
+                            <div v-for="item in announcements" :key="item.id" 
+                                class="p-5 rounded-3xl bg-slate-50 dark:bg-white/5 border dark:border-slate-800 group cursor-pointer hover:border-primary/30 transition-all"
+                                @click="showDetail(item)">
+                                <div class="flex items-center justify-between mb-2">
+                                    <div class="flex items-center gap-2">
+                                        <div class="w-2 h-2 rounded-full" :class="item.type === 'global' ? 'bg-blue-500 shadow-lg shadow-blue-500/50' : 'bg-amber-500'"></div>
+                                        <span class="text-[9px] font-black text-slate-400 uppercase tracking-widest">{{ formatDate(item.publish_date) }}</span>
+                                    </div>
+                                    <ArrowRightOutlined class="text-slate-300 group-hover:text-primary transition-colors group-hover:translate-x-1" />
+                                </div>
+                                <div class="text-xs font-black text-slate-900 dark:text-white leading-relaxed line-clamp-2">{{ item.title }}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Announcement Modal -->
+            <a-modal v-model:open="detailVisible" :title="null" :footer="null" centered width="650px" class="premium-modal">
+                <div v-if="selectedAnnouncement" class="py-6 space-y-8">
+                    <img v-if="selectedAnnouncement.image" :src="`/storage/${selectedAnnouncement.image}`" class="w-full h-64 object-cover rounded-[2rem] shadow-xl" />
+                    <div class="space-y-6">
+                        <div class="flex items-center justify-between">
+                            <a-tag :color="selectedAnnouncement.type === 'global' ? 'blue' : 'orange'">
                                 {{ selectedAnnouncement.type === 'global' ? $t('general_news') : $t('internal_news') }}
                             </a-tag>
-                            <h2 class="modal-title" :style="{ color: token.colorTextHeading }">{{ selectedAnnouncement.title }}</h2>
-                            <p class="modal-date"><ClockCircleOutlined /> {{ $t('published_at') }} {{ formatDate(selectedAnnouncement.publish_date) }}</p>
+                            <div class="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1">
+                                <ClockCircleOutlined /> {{ $t('published_at') }} {{ formatDate(selectedAnnouncement.publish_date) }}
+                            </div>
                         </div>
-                        <a-divider />
-                        <div class="modal-text" :style="{ color: token.colorTextSecondary }">
+                        <h2 class="text-2xl font-black text-slate-900 dark:text-white leading-tight m-0">{{ selectedAnnouncement.title }}</h2>
+                        <div class="h-px bg-slate-100 dark:bg-slate-800"></div>
+                        <div class="text-sm text-slate-600 dark:text-slate-400 leading-loose whitespace-pre-wrap">
                             {{ selectedAnnouncement.content }}
                         </div>
                     </div>
                 </div>
             </a-modal>
+        </div>
     </AuthenticatedLayout>
 </template>
 
 <style scoped>
-
-
-/* Background Decorations */
-.glow-orb {
-    position: absolute;
-    border-radius: 50%;
-    filter: blur(80px);
-    z-index: 0;
-    opacity: 0.15;
-    pointer-events: none;
-}
-.orb-1 {
-    width: 400px;
-    height: 400px;
-    background: v-bind('token.colorPrimary');
-    top: -100px;
-    right: -100px;
-}
-.orb-2 {
-    width: 300px;
-    height: 300px;
-    background: #52c41a;
-    bottom: -50px;
-    left: -50px;
+:deep(.ant-select-selector) {
+    @apply !rounded-xl !bg-slate-50 dark:!bg-white/5 !border-none !px-4 !py-1 dark:!text-white;
 }
 
-.relative-content {
-    position: relative;
-    z-index: 1;
+:deep(.ant-modal-content) {
+    @apply !rounded-[3rem] !p-8 dark:!bg-antdark;
 }
-
-/* Glass Cards */
-.glass-card {
-    backdrop-filter: blur(20px);
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    border-radius: 20px;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.05);
-    transition: transform 0.3s ease;
+:deep(.ant-modal-header) {
+    @apply !p-0 !mb-4 dark:!bg-antdark dark:!border-slate-800;
 }
-:deep(.dark-theme) .glass-card {
-    background: rgba(30, 41, 59, 0.7);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-
-.welcome-glass-card {
-    position: relative;
-    overflow: hidden;
-    border-radius: 24px;
-    background: linear-gradient(135deg, v-bind('token.colorPrimary') 0%, #001529 100%);
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
-}
-
-.welcome-gradient-overlay {
-    position: absolute;
-    inset: 0;
-    background: url('https://www.transparenttextures.com/patterns/cubes.png');
-    opacity: 0.5;
-}
-
-.welcome-content {
-    position: relative;
-    z-index: 1;
-    padding: 20px 10px;
-}
-
-.premium-avatar {
-    border: 4px solid rgba(255, 255, 255, 0.3);
-    box-shadow: 0 0 20px rgba(0, 0, 0, 0.2);
-}
-
-.avatar-wrapper {
-    position: relative;
-}
-
-.avatar-status-dot {
-    position: absolute;
-    bottom: 5px;
-    right: 5px;
-    width: 16px;
-    height: 16px;
-    background: #52c41a;
-    border: 3px solid #002766;
-    border-radius: 50%;
-}
-
-.greeting {
-    font-size: 2.2rem;
-    font-weight: 800;
-    letter-spacing: -0.5px;
-}
-
-.subtitle {
-    font-size: 1.1rem;
-    color: rgba(255, 255, 255, 0.8);
-}
-
-.glass-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 16px;
-    background: rgba(255, 255, 255, 0.1);
-    backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 30px;
-    color: #fff;
-    font-size: 13px;
-    margin-right: 10px;
-}
-
-.badge-year     { background: rgba(24, 144, 255, 0.35); border-color: rgba(24, 144, 255, 0.6); }
-.badge-semester { background: rgba(82, 196, 26, 0.30);  border-color: rgba(82, 196, 26, 0.5);  }
-
-.badge-select {
-    color: #fff !important;
-    min-width: 120px;
-}
-
-:deep(.badge-select .ant-select-selection-item),
-:deep(.badge-select .ant-select-arrow) {
-    color: #fff !important;
-}
-
-:deep(.badge-select .ant-select-selection-placeholder) {
-    color: rgba(255, 255, 255, 0.7) !important;
-}
-
-.p-0 { padding: 0 !important; }
-
-
-/* Schedule Items */
-.schedule-item-card {
-    padding: 20px;
-    margin-bottom: 16px;
-    border-radius: 16px;
-    border: 1px solid v-bind('token.colorBorderSecondary');
-    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-    position: relative;
-    overflow: hidden;
-}
-
-/* Actions Wrapper (Desktop Hover / Mobile Static) */
-.actions-container {
-    position: absolute;
-    inset: 0;
-    background: rgba(15, 23, 42, 0.7);
-    backdrop-filter: blur(8px);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    padding: 16px;
-    z-index: 10;
-    opacity: 0;
-    pointer-events: none;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    transform: scale(0.95);
-}
-
-.actions-container.is-visible {
-    opacity: 1;
-    pointer-events: auto;
-    transform: scale(1);
-}
-
-.welcome-inner-layout {
-    display: flex;
-    align-items: center;
-    gap: 32px;
-}
-
-.badge-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-}
-
-.quick-link-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 8px 16px;
-    border-radius: 20px;
-    font-size: 13px;
-    font-weight: 700;
-    text-decoration: none;
-    transition: transform 0.2s, box-shadow 0.2s;
-    white-space: nowrap;
-}
-
-.quick-link-btn:hover { transform: translateY(-3px); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.105); }
-
-.btn-scores     { background: #1890ff; color: #fff; }
-.btn-attendance { background: #52c41a; color: #fff; }
-.btn-students   { background: #faad14; color: #fff; }
-.btn-pdf        { background: #ff4d4f; color: #fff; }
-
-/* Fade-slide transition */
-.fade-slide-enter-active, .fade-slide-leave-active { transition: opacity 0.2s, transform 0.2s; }
-.fade-slide-enter-from, .fade-slide-leave-to { opacity: 0; transform: scale(0.97); }
-
-
-
-.schedule-item-card:hover {
-    transform: translateX(10px);
-    box-shadow: 0 2px 6px rgba(0,0,0,0.03);
-}
-
-/* ══════════════════════════════════════════
-   VUE ANIMATIONS
-   ══════════════════════════════════════════ */
-
-/* Page Header animation */
-.page-header-enter-active {
-    transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-.page-header-enter-from {
-    opacity: 0;
-    transform: translateY(-20px);
-}
-
-/* Stagger List animation */
-.stagger-list-enter-active {
-    transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-.stagger-list-enter-from {
-    opacity: 0;
-    transform: translateX(-30px);
-}
-.stagger-list-move {
-    transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-/* Fade Up animation */
-.fade-up-enter-active {
-    transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.fade-up-enter-from {
-    opacity: 0;
-    transform: translateY(40px);
-}
-
-.subject-name {
-    margin: 0;
-    font-size: 1.2rem;
-    font-weight: 700;
-}
-
-.detail-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 20px;
-}
-
-.detail-item {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    color: v-bind('token.colorTextSecondary');
-    font-size: 14px;
-}
-
-.major-info {
-    font-size: 14px;
-    color: v-bind('token.colorTextSecondary');
-}
-
-.degree-lvl {
-    font-weight: 600;
-    color: v-bind('token.colorPrimary');
-}
-
-
-/* Announcements */
-.ann-item {
-    display: flex;
-    align-items: center;
-    gap: 15px;
-    padding: 15px;
-    border-radius: 12px;
-    cursor: pointer;
-    transition: background 0.3s;
-}
-
-.ann-item:hover {
-    background: v-bind('token.colorFillTertiary');
-}
-
-.ann-icon {
-    width: 8px;
-    height: 40px;
-    border-radius: 4px;
-}
-.ann-icon.global { background: v-bind('token.colorPrimary'); }
-.ann-icon.internal { background: #faad14; }
-
-.ann-body { flex: 1; }
-.ann-title { font-weight: 600; font-size: 15px; margin-bottom: 2px; }
-.ann-date { font-size: 12px; color: v-bind('token.colorTextDescription'); }
-.ann-arrow { color: #d9d9d9; font-size: 12px; }
-
-/* Modal Styles */
-.modal-hero {
-    position: relative;
-    height: 250px;
-    border-radius: 20px 20px 0 0;
-    overflow: hidden;
-}
-
-.hero-img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
-.hero-overlay {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(to bottom, transparent, rgba(0,0,0,0.6));
-}
-
-.modal-content-area {
-    padding: 25px;
-}
-
-.modal-title {
-    font-size: 1.5rem;
-    font-weight: 800;
-    margin: 10px 0;
-}
-
-.modal-text {
-    line-height: 1.8;
-    font-size: 16px;
-    white-space: pre-wrap;
-}
-
-@media (max-width: 992px) {
-    .premium-dashboard { padding: 20px; }
-    .welcome-inner-layout { flex-direction: column; text-align: center; gap: 24px; }
-    .badge-row { justify-content: center; }
-    .greeting { font-size: 1.8rem; }
-}
-
-@media (max-width: 768px) {
-    .premium-dashboard { padding: 12px; }
-    .welcome-content { padding: 10px; }
-    .greeting { font-size: 1.5rem; }
-    .actions-container {
-        position: static;
-        background: transparent;
-        backdrop-filter: none;
-        padding-top: 15px;
-        margin-top: 15px;
-        border-top: 1px solid v-bind('token.colorBorderSecondary');
-        flex-wrap: wrap;
-        opacity: 1;
-        transform: none;
-        display: flex !important;
-        justify-content: flex-start;
-    }
-    .quick-link-btn { flex: 1; justify-content: center; min-width: 140px; }
-    .detail-row { gap: 10px; flex-direction: column; }
-    .badge-row { 
-        display: flex;
-        overflow-x: auto;
-        justify-content: flex-start;
-        padding-bottom: 8px;
-        -ms-overflow-style: none;
-        scrollbar-width: none;
-    }
-    .badge-row::-webkit-scrollbar { display: none; }
-    .glass-badge { white-space: nowrap; flex-shrink: 0; }
+:deep(.ant-modal-title) {
+    @apply !text-xl !font-black dark:!text-white;
 }
 </style>
+
+
+
+
+
+

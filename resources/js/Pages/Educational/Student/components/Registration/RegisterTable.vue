@@ -142,7 +142,7 @@
                         </a-row>
                     </div>
 
-                    <div class="mb-4 p-5 rounded-[24px] bg-slate-900 text-white shadow-xl shadow-slate-200">
+                    <div class="mb-4 p-5 rounded-[24px] bg-antdark text-white shadow-xl shadow-slate-200">
                         <div class="flex flex-wrap items-center justify-between gap-6">
                             <div class="flex items-center gap-4">
                                 <div class="w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center">
@@ -383,3 +383,8 @@
         }
     }
 </script>
+
+
+
+
+

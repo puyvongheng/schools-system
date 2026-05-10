@@ -18,11 +18,9 @@
 
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
     import PageHeader from '@/Pages/components/PageHeader.vue'
-    // import StudentHistory from './StudentHistory.vue'
-    // import StudentTuitionManager from './StudentTuitionManager.vue'
+  
     import StudentRegistrationForm from './components/Registration/StudentRegistrationForm.vue'
     import StudentForm from './components/Profile/StudentForm.vue'
-    import StudentScholarshipManager from './components/Scholarship/StudentScholarshipManager.vue'
 
 
 
@@ -625,3 +623,9 @@
 
     </AuthenticatedLayout>
 </template>
+
+
+
+
+
+

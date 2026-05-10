@@ -5,6 +5,9 @@ import { useI18n } from 'vue-i18n';
 import { message, theme } from 'ant-design-vue';
 import dayjs from 'dayjs';
 
+// Theme Store
+import { isDarkMode } from '@/theme/store/theme';
+
 // Components
 import POSHeader from './components/POSHeader.vue';
 import POSSidebar from './components/POSSidebar.vue';
@@ -28,6 +31,21 @@ const payment_method = ref(null);
 const processing = ref(false);
 const currentTime = ref(dayjs().format('DD MMM YYYY HH:mm:ss'));
 const showPendingModal = ref(false);
+
+/**
+ * FIXED: Removed the direct use of token.colorPrimary in the config provider initialization
+ * to avoid "undefined" color errors during the initial render/theme generation.
+ * We use a safe fallback or let the algorithm handle it.
+ */
+const antTheme = computed(() => ({
+    algorithm: isDarkMode.value ? theme.darkAlgorithm : theme.defaultAlgorithm,
+    token: {
+        // Only override if we have a valid hex color, otherwise let Antdv use its default
+        ...(token?.colorPrimary ? { colorPrimary: token.colorPrimary } : {}),
+        borderRadius: 16,
+        fontFamily: "'Outfit', sans-serif",
+    }
+}));
 
 // Computed
 const occupiedTables = computed(() => props.tables.filter(t => t.status === 'occupied'));
@@ -149,88 +167,179 @@ onMounted(() => {
 </script>
 
 <template>
-    <a-layout style="height: 100vh; overflow: hidden; font-family: 'Outfit', sans-serif;">
-        <!-- HEADER -->
-        <a-layout-header style="height: auto; line-height: normal; padding: 0;" :style="{ background: token.colorBgContainer }">
-            <POSHeader 
-                v-model:searchQuery="searchQuery"
-                :active-order-id="activeOrderId"
-                :current-time="currentTime"
-                :occupied-tables="occupiedTables"
-                :table-id="table_id"
-                @selectTable="selectTable"
-                @showPending="showPendingModal = true"
-            />
-        </a-layout-header>
-
-        <a-layout style="overflow: hidden;">
-            <!-- SIDEBAR -->
-            <a-layout-sider width="100" :style="{ background: token.colorBgContainer }">
-                <POSSidebar 
-                    :categories="categories" 
-                    :selected-category="selectedCategory"
-                    @selectCategory="val => selectedCategory = val"
-                />
-            </a-layout-sider>
-
-            <!-- CONTENT -->
-            <a-layout-content :style="{ display: 'flex', overflow: 'hidden', background: token.colorBgLayout }">
-                <POSProductGrid 
-                    :products="filteredProducts"
-                    @addToCart="addToCart"
-                />
-
-                <!-- CART SIDEBAR -->
-                <POSCart 
-                    v-model:orderType="order_type"
-                    v-model:tableId="table_id"
-                    v-model:paymentMethod="payment_method"
-                    :cart="cart"
-                    :tables="tables"
-                    :subtotal="subtotal"
-                    :total="total"
-                    :processing="processing"
+    <a-config-provider :theme="antTheme">
+        <a-layout class="h-screen overflow-hidden font-['Outfit'] transition-colors duration-300" 
+            :class="{ 'dark': isDarkMode }"
+            :style="{ background: isDarkMode ? '#020617' : '#f8fafc' }"
+        >
+            <!-- HEADER SECTION -->
+            <a-layout-header class="h-auto leading-none p-0 z-50 shadow-sm transition-all duration-300" :style="{ background: token.colorBgContainer }">
+                <POSHeader 
+                    v-model:searchQuery="searchQuery"
                     :active-order-id="activeOrderId"
-                    @reset="resetPOS"
-                    @updateQty="updateQty"
-                    @changeStatus="changeItemStatus"
-                    @checkout="checkout"
+                    :current-time="currentTime"
+                    :occupied-tables="occupiedTables"
+                    :table-id="table_id"
+                    @selectTable="selectTable"
+                    @showPending="showPendingModal = true"
                 />
-            </a-layout-content>
-        </a-layout>
+            </a-layout-header>
 
-        <!-- MODALS -->
-        <a-modal v-model:open="showPendingModal" :title="t('cafe.orders')" width="900px" centered :footer="null">
-            <a-table :data-source="pendingOrders" :pagination="{ pageSize: 5 }" size="middle">
-                <a-table-column title="Order" key="order">
-                    <template #default="{ record }">
-                        <a-typography-text strong :style="{ color: token.colorPrimary }">#{{ record.id }}</a-typography-text>
-                    </template>
-                </a-table-column>
-                <a-table-column title="Location" key="location">
-                    <template #default="{ record }">
-                        <a-typography-text strong>{{ record.table?.table_number ? 'Table ' + record.table.table_number : 'Take Away' }}</a-typography-text>
-                    </template>
-                </a-table-column>
-                <a-table-column title="Progress" key="progress">
-                    <template #default="{ record }">
-                        <a-space wrap :size="[4, 4]">
-                            <a-tag v-for="item in record.items" :key="item.id" :color="getStatusColor(item.status)" style="border-radius: 20px; border: none; font-weight: 900; font-size: 8px; text-transform: uppercase;">
-                                {{ item.product.name }} : {{ item.status }}
-                            </a-tag>
-                        </a-space>
-                    </template>
-                </a-table-column>
-                <a-table-column title="Action" align="right" key="action">
-                    <template #default="{ record }">
-                        <a-button type="primary" shape="round" size="small" @click="selectTableById(record.table_id)">Open</a-button>
-                    </template>
-                </a-table-column>
-            </a-table>
-        </a-modal>
-    </a-layout>
+            <a-layout class="overflow-hidden bg-transparent">
+                <!-- CATEGORY SIDEBAR -->
+                <a-layout-sider width="100" class="shadow-xl z-40 transition-all duration-300" :style="{ background: token.colorBgContainer }">
+                    <POSSidebar 
+                        :categories="categories" 
+                        :selected-category="selectedCategory"
+                        @selectCategory="val => selectedCategory = val"
+                    />
+                </a-layout-sider>
+
+                <!-- MAIN CONTENT AREA -->
+                <a-layout-content class="flex overflow-hidden relative bg-transparent">
+                    <!-- PRODUCT GRID AREA -->
+                    <div class="flex-1 overflow-hidden relative">
+                        <POSProductGrid 
+                            :products="filteredProducts"
+                            @addToCart="addToCart"
+                        />
+                    </div>
+
+                    <!-- CART & CHECKOUT SIDEBAR -->
+                    <div class="w-[420px] h-full shadow-[-10px_0_30px_rgba(0,0,0,0.02)] z-30 transition-all duration-500">
+                        <POSCart 
+                            v-model:orderType="order_type"
+                            v-model:tableId="table_id"
+                            v-model:paymentMethod="payment_method"
+                            :cart="cart"
+                            :tables="tables"
+                            :subtotal="subtotal"
+                            :total="total"
+                            :processing="processing"
+                            :active-order-id="activeOrderId"
+                            @reset="resetPOS"
+                            @updateQty="updateQty"
+                            @changeStatus="changeItemStatus"
+                            @checkout="checkout"
+                        />
+                    </div>
+                </a-layout-content>
+            </a-layout>
+
+            <!-- PENDING ORDERS MODAL -->
+            <a-modal 
+                v-model:open="showPendingModal" 
+                :title="t('cafe.orders')" 
+                width="1000px" 
+                centered 
+                :footer="null"
+                class="premium-modal"
+                :bodyStyle="{ padding: '0' }"
+            >
+                <div class="p-6 bg-slate-50/50 dark:bg-antdark/50 backdrop-blur-xl">
+                    <a-table 
+                        :data-source="pendingOrders" 
+                        :pagination="{ pageSize: 6, showSizeChanger: false }" 
+                        size="middle"
+                        class="premium-table"
+                    >
+                        <a-table-column title="Order Ref" key="order" :width="120">
+                            <template #default="{ record }">
+                                <div class="flex flex-col">
+                                    <span class="text-xs font-black text-slate-400 uppercase tracking-widest">ID</span>
+                                    <a-typography-text strong class="text-lg" :style="{ color: token.colorPrimary }">#{{ record.id }}</a-typography-text>
+                                </div>
+                            </template>
+                        </a-table-column>
+                        
+                        <a-table-column title="Location" key="location" :width="180">
+                            <template #default="{ record }">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-full flex items-center justify-center bg-white dark:bg-slate-800 shadow-sm">
+                                        <i :class="['fa-solid text-xs', record.table ? 'fa-chair' : 'fa-bag-shopping']" :style="{ color: record.table ? token.colorError : token.colorPrimary }"></i>
+                                    </div>
+                                    <span class="font-black text-sm uppercase tracking-tight">
+                                        {{ record.table?.table_number ? 'Table ' + record.table.table_number : 'Take Away' }}
+                                    </span>
+                                </div>
+                            </template>
+                        </a-table-column>
+
+                        <a-table-column title="Items Progress" key="progress">
+                            <template #default="{ record }">
+                                <div class="flex flex-wrap gap-2">
+                                    <a-tag 
+                                        v-for="item in record.items" 
+                                        :key="item.id" 
+                                        :color="getStatusColor(item.status)" 
+                                        class="!rounded-full !border-none !px-3 !py-1 !flex !items-center !gap-2 !m-0"
+                                    >
+                                        <span class="font-black text-[10px] uppercase tracking-wider">{{ item.product.name }}</span>
+                                        <span class="opacity-60 font-medium text-[9px] uppercase italic">{{ item.status }}</span>
+                                    </a-tag>
+                                </div>
+                            </template>
+                        </a-table-column>
+
+                        <a-table-column title="Total" key="total" align="right" :width="120">
+                            <template #default="{ record }">
+                                <span class="font-black text-slate-900 dark:text-white">${{ record.total_amount?.toFixed(2) }}</span>
+                            </template>
+                        </a-table-column>
+
+                        <a-table-column title="Action" align="right" key="action" :width="120">
+                            <template #default="{ record }">
+                                <a-button 
+                                    type="primary" 
+                                    shape="round" 
+                                    class="!h-10 !px-6 !font-black !uppercase !text-[11px] !tracking-widest !shadow-lg hover:!scale-105 transition-all" 
+                                    @click="selectTableById(record.table_id)"
+                                >
+                                    Open POS
+                                </a-button>
+                            </template>
+                        </a-table-column>
+                    </a-table>
+                </div>
+            </a-modal>
+        </a-layout>
+    </a-config-provider>
 </template>
 
-<style>
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;900&display=swap');
+<style scoped>
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap');
+
+:deep(.premium-modal .ant-modal-content) {
+    @apply !rounded-[32px] !overflow-hidden !border !border-white/20 !shadow-2xl;
+}
+
+:deep(.premium-modal .ant-modal-header) {
+    @apply !border-none !p-6 !pb-2 !bg-transparent;
+}
+
+:deep(.premium-modal .ant-modal-title) {
+    @apply !text-2xl !font-black !uppercase !tracking-tighter !text-slate-900 dark:!text-white;
+}
+
+:deep(.premium-table .ant-table) {
+    @apply !bg-transparent;
+}
+
+:deep(.premium-table .ant-table-thead > tr > th) {
+    @apply !bg-transparent !border-b !border-slate-100 dark:!border-slate-800 !text-slate-400 !font-black !uppercase !text-[10px] !tracking-[0.2em] !py-4;
+}
+
+:deep(.premium-table .ant-table-tbody > tr > td) {
+    @apply !border-b !border-slate-50 dark:!border-slate-800/50 !py-5;
+}
+
+:deep(.premium-table .ant-table-tbody > tr:hover > td) {
+    @apply !bg-white/50 dark:!bg-slate-800/50;
+}
 </style>
+
+
+
+
+
+

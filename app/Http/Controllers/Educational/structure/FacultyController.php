@@ -175,6 +175,22 @@ class FacultyController extends Controller
         }
     }
 
+    public function batchDestroy(Request $request)
+    {
+        $validated = $request->validate([
+            'ids' => 'required|array',
+            'ids.*' => 'exists:faculties,id',
+        ]);
+
+        try {
+            Faculty::whereIn('id', $validated['ids'])->delete();
+            return back()->with('success', 'បានលុបមហាវិទ្យាល័យដែលបានជ្រើសរើសដោយជោគជ័យ ✅');
+        } catch (\Exception $e) {
+            Log::error("Failed to batch delete faculties: " . $e->getMessage());
+            return back()->with('error', 'បរា័យក្នុងការលុបមហាវិទ្យាល័យ ❌');
+        }
+    }
+
     public function restore($id)
     {
         try {

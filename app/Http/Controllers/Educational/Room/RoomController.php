@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Educational\Room\Room;
 use Illuminate\Http\Request;
 use App\Services\PdfService;
+use Illuminate\Support\Facades\Log;
 
 class RoomController extends Controller
 {
@@ -82,5 +83,21 @@ class RoomController extends Controller
     {
         $room->delete();
         return back()->with('success', 'បានលុបបន្ទប់ជោគជ័យ ✅');
+    }
+
+    public function batchDestroy(Request $request)
+    {
+        $validated = $request->validate([
+            'ids' => 'required|array',
+            'ids.*' => 'exists:rooms,id',
+        ]);
+
+        try {
+            Room::whereIn('id', $validated['ids'])->delete();
+            return back()->with('success', 'បានលុបបន្ទប់ដែលបានជ្រើសរើសដោយជោគជ័យ ✅');
+        } catch (\Exception $e) {
+            Log::error("Failed to batch delete rooms: " . $e->getMessage());
+            return back()->with('error', 'បរាជ័យក្នុងការលុบบន្ទប់ ❌');
+        }
     }
 }

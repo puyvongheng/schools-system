@@ -107,8 +107,12 @@
                 <template v-if="column.key === 'avatar'">
                     <AvatarTable 
                         :avatar="record.user_information?.avatar" 
-                        :first-name="record.user_information?.first_name"
-                        fallback-char="T"
+                        :name="record.user_information?.first_name + ' ' + record.user_information?.last_name"
+                        :is-online="activeUserIds.has(record.user_information?.user_id)"
+                        :last-seen-at="record.last_seen_at"
+                        :size="40"
+                        shape="circle"
+                        border-radius="50%"
                     />
                 </template>
 
@@ -117,27 +121,47 @@
                     <a-typography-text strong>{{ record.code }}</a-typography-text>
                 </template>
 
-                <!-- Name with search highlight -->
+                <!-- Name with search highlight and online status -->
                 <template v-if="column.key === 'name'">
-                    <a-typography-text strong>
-                        <template v-if="filters.search">
-                            <template
-                                v-for="(fragment, i) in `${record.user_information?.last_name} ${record.user_information?.first_name}`
-                                    .trim()
-                                    .split(new RegExp(`(?<=${filters.search})|(?=${filters.search})`, 'i'))"
-                                :key="i"
-                            >
-                                <mark
-                                    v-if="fragment.toLowerCase() === filters.search.toLowerCase()"
-                                    style="background-color: #ffc069; padding: 0"
-                                >{{ fragment }}</mark>
-                                <template v-else>{{ fragment }}</template>
-                            </template>
+                    <div class="flex flex-col">
+                        <div class="flex items-center gap-2">
+                            <a-typography-text strong>
+                                <template v-if="filters.search">
+                                    <template
+                                        v-for="(fragment, i) in `${record.user_information?.last_name} ${record.user_information?.first_name}`
+                                            .trim()
+                                            .split(new RegExp(`(?<=${filters.search})|(?=${filters.search})`, 'i'))"
+                                        :key="i"
+                                    >
+                                        <mark
+                                            v-if="fragment.toLowerCase() === filters.search.toLowerCase()"
+                                            style="background-color: #ffc069; padding: 0"
+                                        >{{ fragment }}</mark>
+                                        <template v-else>{{ fragment }}</template>
+                                    </template>
+                                </template>
+                                <template v-else>
+                                    {{ record.user_information?.last_name }} {{ record.user_information?.first_name }}
+                                </template>
+                            </a-typography-text>
+
+                            <a-tooltip v-if="activeUserIds.has(record.user_information?.user_id)" :title="t('user_is_online')">
+                                <a-tag color="success" class="!border-none !bg-emerald-500/10 !text-emerald-600 !px-1.5 !rounded-full !text-[8px] font-black uppercase">
+                                    <template #icon><span class="inline-block w-1 h-1 rounded-full bg-emerald-500 animate-pulse mr-1"></span></template>
+                                    Online
+                                </a-tag>
+                            </a-tooltip>
+                        </div>
+
+                        <!-- Last Active Tag for Teachers -->
+                        <template v-if="!activeUserIds.has(record.user_information?.user_id) && record.last_seen_at">
+                            <a-tag :bordered="false" class="!bg-slate-100 dark:!bg-white/5 !text-slate-500 !px-1.5 !rounded-full !text-[8px] font-medium w-fit mt-0.5">
+                                <template #icon><span class="inline-block w-1 h-1 rounded-full bg-slate-400 mr-1"></span></template>
+                                {{ t('active') || 'Active' }} {{ dayjs(record.last_seen_at).fromNow() }}
+                                <span v-show="false">{{ currentTime }}</span>
+                            </a-tag>
                         </template>
-                        <template v-else>
-                            {{ record.user_information?.last_name }} {{ record.user_information?.first_name }}
-                        </template>
-                    </a-typography-text>
+                    </div>
                 </template>
 
                 <!-- Gender -->
@@ -193,20 +217,24 @@
                                 </a-button>
                                 <template #overlay>
                                     <a-menu>
-                                        <a-menu-item key="assign-subjects" @click="openSubjectModal(record)" v-if="hasPermission('edit_teacher')">
+                                        <!-- <a-menu-item key="assign-subjects" @click="openSubjectModal(record)" v-if="hasPermission('edit_teacher')">
                                             <BookOutlined /> {{ t('assign_subjects') }}
-                                        </a-menu-item>
-                                        <a-menu-item key="edit-info" @click="openEditUserInformation(record.user_information?.id)" v-if="hasPermission('edit_teacher')">
+                                        </a-menu-item> -->
+
+                                        <!-- <a-menu-item key="edit-info" @click="openEditUserInformation(record.user_information?.id)" v-if="hasPermission('edit_teacher')">
                                             <BtnEdit size="small" /> {{ t('edit_user_info') }}
-                                        </a-menu-item>
+                                        </a-menu-item> -->
+
                                         <a-menu-item key="edit-teacher" @click="openEditModal(record)" v-if="hasPermission('edit_teacher')">
                                             <BtnEdit size="small" /> {{ t('edit_teacher') }}
                                         </a-menu-item>
+
                                         <a-menu-item key="view" v-if="hasPermission('view_teacher')">
                                             <Link :href="`/teachers/${record.id}`">
                                                 <BtnView size="small" /> {{ t('view_teacher') }}
                                             </Link>
                                         </a-menu-item>
+
                                         <a-menu-divider v-if="hasPermission('edit_teacher') && hasPermission('delete_teacher')" />
                                         <a-menu-item key="delete" danger v-if="hasPermission('delete_teacher')">
                                             <a-popconfirm
@@ -242,22 +270,19 @@
                                     </a-popconfirm>
                                 </template>
                                 <template v-else>
-                                    <a-tooltip :title="t('assign_subjects')" v-if="hasPermission('edit_teacher')">
+
+                                    <!-- <a-tooltip :title="t('assign_subjects')" v-if="hasPermission('edit_teacher')">
                                         <a-button @click="openSubjectModal(record)" size="small">
                                             <template #icon><BookOutlined /></template>
                                         </a-button>
                                     </a-tooltip>
                                     <a-tooltip :title="t('edit_user_info')" v-if="hasPermission('edit_teacher')">
                                         <BtnEdit @click="openEditUserInformation(record.user_information?.id)" />
-                                    </a-tooltip>
-                                    <a-tooltip :title="t('edit_teacher')" v-if="hasPermission('edit_teacher')">
-                                        <BtnEdit @click="openEditModal(record)" />
-                                    </a-tooltip>
-                                    <a-tooltip :title="t('view_teacher')" v-if="hasPermission('view_teacher')">
-                                        <Link :href="`/teachers/${record.id}`">
+                                    </a-tooltip> -->
+                                        <BtnEdit @click="openEditModal(record)" v-if="hasPermission('edit_teacher')" />
+                                        <Link :href="`/teachers/${record.id}`"  v-if="hasPermission('view_teacher')">
                                             <BtnView />
                                         </Link>
-                                    </a-tooltip>
                                     <a-popconfirm
                                         v-if="hasPermission('delete_teacher')"
                                         :title="t('delete_teacher_msg')"
@@ -333,7 +358,7 @@
 </template>
 
 <script setup>
-import { ref, computed, h } from 'vue';
+import { ref, computed, h, onMounted, onUnmounted } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import { message } from 'ant-design-vue';
@@ -587,5 +612,42 @@ const restore = (id) => {
 }
 
 import dayjs from 'dayjs'
+import relativeTime from 'dayjs/plugin/relativeTime'
+dayjs.extend(relativeTime)
+
+const activeUserIds = ref(new Set());
+const currentTime = ref(Date.now());
+
+onMounted(() => {
+    if (window.Echo) {
+        window.Echo.join('presence.online')
+            .here((users) => {
+                users.forEach(u => activeUserIds.value.add(u.id));
+            })
+            .joining((user) => {
+                activeUserIds.value.add(user.id);
+            })
+            .leaving((user) => {
+                activeUserIds.value.delete(user.id);
+            });
+    }
+
+    const timer = setInterval(() => {
+        currentTime.value = Date.now();
+    }, 60000);
+
+    onUnmounted(() => {
+        clearInterval(timer);
+        if (window.Echo) {
+            window.Echo.leave('presence.online');
+        }
+    });
+});
 </script>
+
+
+
+
+
+
 

@@ -45,3 +45,9 @@ watch(() => props.value, (newVal) => {
         <svg ref="barcodeRef"></svg>
     </div>
 </template>
+
+
+
+
+
+

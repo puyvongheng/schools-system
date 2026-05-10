@@ -177,6 +177,22 @@ class DepartmentController extends Controller
         }
     }
 
+    public function batchDestroy(Request $request)
+    {
+        $validated = $request->validate([
+            'ids' => 'required|array',
+            'ids.*' => 'exists:departments,id',
+        ]);
+
+        try {
+            Department::whereIn('id', $validated['ids'])->delete();
+            return back()->with('success', 'បានលុបដេប៉ាតឺម៉ង់ដែលបានជ្រើសរើសដោយជោគជ័យ ✅');
+        } catch (\Exception $e) {
+            Log::error("Failed to batch delete departments: " . $e->getMessage());
+            return back()->with('error', 'បរាជ័យក្នុងការលុបដេប៉ាតឺម៉ង់ ❌');
+        }
+    }
+
     public function departmentsByFaculty($facultyId)
     {
         $departments = Department::where('faculty_id', $facultyId)->get(['id', 'name', 'faculty_id']);

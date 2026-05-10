@@ -38,7 +38,7 @@ class ShopSlideshowController extends Controller
         }
 
         // *សំខាន់*: ដោយសារ update() មិន trigger Model Event, យើងត្រូវ Clear Cache ដោយដៃ
-        Cache::forget('shop_slideshows_all');
+        Slideshow::clearCache();
 
         return response()->json(['success' => true, 'message' => 'Order updated']);
     }

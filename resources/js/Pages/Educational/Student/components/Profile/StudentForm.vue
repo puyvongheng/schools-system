@@ -28,7 +28,7 @@
                     <!-- ─────── Tab: Personal ─────── -->
                     <a-tab-pane key="personal">
                         <template #tab>
-                            <span><i class="fa-solid fa-user me-1" />{{ t('personal_info') }}</span>
+                            <span>{{ t('personal_info') }}</span>
                         </template>
 
                         <a-row :gutter="[16, 16]">
@@ -43,8 +43,8 @@
                                         style="width: 150px; height: 150px;"
                                     />
                                 </a-form-item>
-                                <p class="mt-2 text-gray-400 text-xs">
-                                    <i class="fa-solid fa-camera me-1" />{{ t('student_photo') }}
+                                <p class="mt-2 text-gray-400 text-xs text-center">
+                                    {{ t('student_photo') }}
                                 </p>
                             </a-col>
 
@@ -55,23 +55,21 @@
                                     <!-- Code + Academic Year + Status -->
                                     <a-col :xs="24" :md="8">
                                         <a-form-item :validate-status="v('code')" :help="form.error.code?.[0]">
-                                            <template #label><i class="fa-solid fa-hashtag me-1 text-blue-400" />{{ t('code') }}</template>
-                                            <a-input v-model:value="form.code" :placeholder="t('automatic_ph')">
-                                                <template #prefix><i class="fa-solid fa-hashtag text-gray-300" /></template>
-                                            </a-input>
+                                            <template #label>{{ t('code') }}</template>
+                                            <a-input v-model:value="form.code" :placeholder="t('automatic_ph')" />
                                         </a-form-item>
                                     </a-col>
 
                                     <a-col :xs="24" :md="8">
                                         <a-form-item :validate-status="v('academic_year_id')" :help="form.error.academic_year_id?.[0]" required>
-                                            <template #label><i class="fa-solid fa-calendar-days me-1 text-blue-400" />{{ t('academic_year') }}</template>
+                                            <template #label>{{ t('academic_year') }}</template>
                                             <a-select v-model:value="form.academic_year_id" style="width:100%" :options="academicYearOptions" allow-clear :placeholder="t('ph_select')" />
                                         </a-form-item>
                                     </a-col>
 
                                     <a-col :xs="12" :md="4">
                                         <a-form-item>
-                                            <template #label><i class="fa-solid fa-circle-dot me-1 text-green-500" />{{ t('status') }}</template>
+                                            <template #label>{{ t('status') }}</template>
                                             <a-select v-model:value="form.status" style="width:100%">
                                                 <a-select-option value="active"><a-badge status="success" />{{ t('active') }}</a-select-option>
                                                 <a-select-option value="inactive"><a-badge status="default" />{{ t('inactive') }}</a-select-option>
@@ -84,7 +82,7 @@
 
                                     <a-col :xs="12" :md="4">
                                         <a-form-item>
-                                            <template #label><i class="fa-solid fa-shield-halved me-1 text-purple-500" />{{ t('verification_status') }}</template>
+                                            <template #label>{{ t('verification_status') }}</template>
                                             <a-select v-model:value="form.verification_status" style="width:100%">
                                                 <a-select-option value="pending"><a-badge status="warning" />{{ t('pending') }}</a-select-option>
                                                 <a-select-option value="verified"><a-badge status="success" />{{ t('verified') }}</a-select-option>
@@ -96,64 +94,54 @@
                                     <!-- Names -->
                                     <a-col :xs="12" :md="8">
                                         <a-form-item :validate-status="v('last_name')" :help="form.error.last_name?.[0]" required>
-                                            <template #label><i class="fa-solid fa-font me-1 text-blue-400" />{{ t('last_name') }}</template>
-                                            <a-input v-model:value="form.last_name">
-                                                <template #prefix><i class="fa-solid fa-user text-gray-300" /></template>
-                                            </a-input>
+                                            <template #label>{{ t('last_name') }}</template>
+                                            <a-input v-model:value="form.last_name" />
                                         </a-form-item>
                                     </a-col>
 
                                     <a-col :xs="12" :md="8">
                                         <a-form-item :validate-status="v('first_name')" :help="form.error.first_name?.[0]" required>
-                                            <template #label><i class="fa-solid fa-font me-1 text-blue-400" />{{ t('first_name') }}</template>
-                                            <a-input v-model:value="form.first_name">
-                                                <template #prefix><i class="fa-solid fa-user text-gray-300" /></template>
-                                            </a-input>
+                                            <template #label>{{ t('first_name') }}</template>
+                                            <a-input v-model:value="form.first_name" />
                                         </a-form-item>
                                     </a-col>
 
                                     <a-col :xs="12" :md="8">
                                         <a-form-item :validate-status="v('gender')" :help="form.error.gender?.[0]" required>
-                                            <template #label><i class="fa-solid fa-venus-mars me-1 text-pink-400" />{{ t('gender') }}</template>
+                                            <template #label>{{ t('gender') }}</template>
                                             <a-select v-model:value="form.gender" style="width:100%">
-                                                <a-select-option value="male"><i class="fa-solid fa-mars me-1 text-blue-500" />{{ t('male') }}</a-select-option>
-                                                <a-select-option value="female"><i class="fa-solid fa-venus me-1 text-pink-500" />{{ t('female') }}</a-select-option>
-                                                <a-select-option value="other"><i class="fa-solid fa-genderless me-1 text-gray-400" />{{ t('other') }}</a-select-option>
+                                                <a-select-option value="male">{{ t('male') }}</a-select-option>
+                                                <a-select-option value="female">{{ t('female') }}</a-select-option>
+                                                <a-select-option value="other">{{ t('other') }}</a-select-option>
                                             </a-select>
                                         </a-form-item>
                                     </a-col>
 
                                     <a-col :xs="12" :md="8">
                                         <a-form-item :validate-status="v('latin_last_name')" :help="form.error.latin_last_name?.[0]" required>
-                                            <template #label><i class="fa-solid fa-a me-1 text-indigo-400" />{{ t('latin_last_name') }}</template>
-                                            <a-input v-model:value="form.latin_last_name" placeholder="LAST NAME">
-                                                <template #prefix><i class="fa-solid fa-a text-gray-300" /></template>
-                                            </a-input>
+                                            <template #label>{{ t('latin_last_name') }}</template>
+                                            <a-input v-model:value="form.latin_last_name" placeholder="LAST NAME" />
                                         </a-form-item>
                                     </a-col>
 
                                     <a-col :xs="12" :md="8">
                                         <a-form-item :validate-status="v('latin_first_name')" :help="form.error.latin_first_name?.[0]" required>
-                                            <template #label><i class="fa-solid fa-a me-1 text-indigo-400" />{{ t('latin_first_name') }}</template>
-                                            <a-input v-model:value="form.latin_first_name" placeholder="FIRST NAME">
-                                                <template #prefix><i class="fa-solid fa-a text-gray-300" /></template>
-                                            </a-input>
+                                            <template #label>{{ t('latin_first_name') }}</template>
+                                            <a-input v-model:value="form.latin_first_name" placeholder="FIRST NAME" />
                                         </a-form-item>
                                     </a-col>
 
                                     <a-col :xs="12" :md="8">
                                         <a-form-item :validate-status="v('dob')" :help="form.error.dob?.[0]" required>
-                                            <template #label><i class="fa-solid fa-cake-candles me-1 text-orange-400" />{{ t('dob') }}</template>
+                                            <template #label>{{ t('dob') }}</template>
                                             <a-date-picker v-model:value="form.dob" style="width:100%" value-format="YYYY-MM-DD" />
                                         </a-form-item>
                                     </a-col>
 
                                     <a-col :xs="12" :md="8">
                                         <a-form-item :validate-status="v('phone')" :help="form.error.phone?.[0]" required>
-                                            <template #label><i class="fa-solid fa-phone me-1 text-green-500" />{{ t('phone') }}</template>
-                                            <a-input v-model:value="form.phone">
-                                                <template #prefix><i class="fa-solid fa-phone text-gray-300" /></template>
-                                            </a-input>
+                                            <template #label>{{ t('phone') }}</template>
+                                            <a-input v-model:value="form.phone" />
                                         </a-form-item>
                                     </a-col>
 
@@ -165,11 +153,11 @@
                     <!-- ─────── Tab: Address ─────── -->
                     <a-tab-pane key="address">
                         <template #tab>
-                            <span><i class="fa-solid fa-location-dot me-1" />{{ t('address') }}</span>
+                            <span>{{ t('address') }}</span>
                         </template>
 
                         <a-divider orientation="left">
-                            <i class="fa-solid fa-house me-1 text-blue-500" />{{ t('current_address') }}
+                            {{ t('current_address') }}
                         </a-divider>
                         <LocationSelector
                             :province="form.current_province" :district="form.current_district"
@@ -178,12 +166,12 @@
                             @data="d => handleLocationUpdate('current', d)"
                         />
                         <a-form-item :validate-status="v('current_address')" :help="form.error.current_address?.[0]" required>
-                            <template #label><i class="fa-solid fa-map-pin me-1 text-blue-400" />{{ t('current_address_detail') }}</template>
+                            <template #label>{{ t('current_address_detail') }}</template>
                             <a-textarea v-model:value="form.current_address" :rows="2" />
                         </a-form-item>
 
                         <a-divider orientation="left">
-                            <i class="fa-solid fa-baby me-1 text-purple-500" />{{ t('birth_place') }}
+                            {{ t('birth_place') }}
                         </a-divider>
                         <LocationSelector
                             :province="form.birth_province" :district="form.birth_district"
@@ -192,7 +180,7 @@
                             @data="d => handleLocationUpdate('birth', d)"
                         />
                         <a-form-item :validate-status="v('birth_address')" :help="form.error.birth_address?.[0]" required>
-                            <template #label><i class="fa-solid fa-map-pin me-1 text-purple-400" />{{ t('birth_address_detail') }}</template>
+                            <template #label>{{ t('birth_address_detail') }}</template>
                             <a-textarea v-model:value="form.birth_address" :rows="2" />
                         </a-form-item>
                     </a-tab-pane>
@@ -200,42 +188,34 @@
                     <!-- ─────── Tab: Parents ─────── -->
                     <a-tab-pane key="parents">
                         <template #tab>
-                            <span><i class="fa-solid fa-people-group me-1" />{{ t('guardian') }}</span>
+                            <span>{{ t('guardian') }}</span>
                         </template>
 
                         <a-row :gutter="16">
                             <a-col :xs="24" :md="12">
                                 <a-card size="small">
                                     <template #title>
-                                        <i class="fa-solid fa-person-dress me-1 text-pink-500" />{{ t('mother_info') }}
+                                        {{ t('mother_info') }}
                                     </template>
                                     <a-row :gutter="8">
                                         <a-col :span="12">
                                             <a-form-item :label="t('last_name')" :validate-status="v('parents.mom.last_name')" :help="form.error['parents.mom.last_name']?.[0]" required>
-                                                <a-input v-model:value="form.parents.mom.last_name">
-                                                    <template #prefix><i class="fa-solid fa-user text-gray-300" /></template>
-                                                </a-input>
+                                                <a-input v-model:value="form.parents.mom.last_name" />
                                             </a-form-item>
                                         </a-col>
                                         <a-col :span="12">
                                             <a-form-item :label="t('first_name')" :validate-status="v('parents.mom.first_name')" :help="form.error['parents.mom.first_name']?.[0]" required>
-                                                <a-input v-model:value="form.parents.mom.first_name">
-                                                    <template #prefix><i class="fa-solid fa-user text-gray-300" /></template>
-                                                </a-input>
+                                                <a-input v-model:value="form.parents.mom.first_name" />
                                             </a-form-item>
                                         </a-col>
                                         <a-col :span="24">
                                             <a-form-item :label="t('phone')" :validate-status="v('parents.mom.phone')" :help="form.error['parents.mom.phone']?.[0]">
-                                                <a-input v-model:value="form.parents.mom.phone">
-                                                    <template #prefix><i class="fa-solid fa-phone text-gray-300" /></template>
-                                                </a-input>
+                                                <a-input v-model:value="form.parents.mom.phone" />
                                             </a-form-item>
                                         </a-col>
                                         <a-col :span="12">
                                             <a-form-item :label="t('job')">
-                                                <a-input v-model:value="form.parents.mom.job">
-                                                    <template #prefix><i class="fa-solid fa-briefcase text-gray-300" /></template>
-                                                </a-input>
+                                                <a-input v-model:value="form.parents.mom.job" />
                                             </a-form-item>
                                         </a-col>
                                         <a-col :span="12">
@@ -250,35 +230,27 @@
                             <a-col :xs="24" :md="12">
                                 <a-card size="small">
                                     <template #title>
-                                        <i class="fa-solid fa-person me-1 text-blue-500" />{{ t('father_info') }}
+                                        {{ t('father_info') }}
                                     </template>
                                     <a-row :gutter="8">
                                         <a-col :span="12">
                                             <a-form-item :label="t('last_name')" :validate-status="v('parents.dad.last_name')" :help="form.error['parents.dad.last_name']?.[0]" required>
-                                                <a-input v-model:value="form.parents.dad.last_name">
-                                                    <template #prefix><i class="fa-solid fa-user text-gray-300" /></template>
-                                                </a-input>
+                                                <a-input v-model:value="form.parents.dad.last_name" />
                                             </a-form-item>
                                         </a-col>
                                         <a-col :span="12">
                                             <a-form-item :label="t('first_name')" :validate-status="v('parents.dad.first_name')" :help="form.error['parents.dad.first_name']?.[0]" required>
-                                                <a-input v-model:value="form.parents.dad.first_name">
-                                                    <template #prefix><i class="fa-solid fa-user text-gray-300" /></template>
-                                                </a-input>
+                                                <a-input v-model:value="form.parents.dad.first_name" />
                                             </a-form-item>
                                         </a-col>
                                         <a-col :span="24">
                                             <a-form-item :label="t('phone')" :validate-status="v('parents.dad.phone')" :help="form.error['parents.dad.phone']?.[0]">
-                                                <a-input v-model:value="form.parents.dad.phone">
-                                                    <template #prefix><i class="fa-solid fa-phone text-gray-300" /></template>
-                                                </a-input>
+                                                <a-input v-model:value="form.parents.dad.phone" />
                                             </a-form-item>
                                         </a-col>
                                         <a-col :span="12">
                                             <a-form-item :label="t('job')">
-                                                <a-input v-model:value="form.parents.dad.job">
-                                                    <template #prefix><i class="fa-solid fa-briefcase text-gray-300" /></template>
-                                                </a-input>
+                                                <a-input v-model:value="form.parents.dad.job" />
                                             </a-form-item>
                                         </a-col>
                                         <a-col :span="12">
@@ -295,40 +267,32 @@
                     <!-- ─────── Tab: Education ─────── -->
                     <a-tab-pane key="education">
                         <template #tab>
-                            <span><i class="fa-solid fa-graduation-cap me-1" />{{ t('education') }}</span>
+                            <span>{{ t('education') }}</span>
                         </template>
 
                         <a-row :gutter="[12, 0]">
                             <a-col :xs="24" :md="12">
                                 <a-form-item>
-                                    <template #label><i class="fa-solid fa-school me-1 text-blue-400" />{{ t('high_school_name') }}</template>
-                                    <a-input v-model:value="form.education.high_school_name">
-                                        <template #prefix><i class="fa-solid fa-school text-gray-300" /></template>
-                                    </a-input>
+                                    <template #label>{{ t('high_school_name') }}</template>
+                                    <a-input v-model:value="form.education.high_school_name" />
                                 </a-form-item>
                             </a-col>
                             <a-col :xs="24" :md="6">
                                 <a-form-item>
-                                    <template #label><i class="fa-solid fa-calendar me-1 text-blue-400" />{{ t('graduation_year') }}</template>
-                                    <a-input v-model:value="form.education.high_school_year" placeholder="e.g. 2020" maxlength="4">
-                                        <template #prefix><i class="fa-solid fa-calendar-check text-gray-300" /></template>
-                                    </a-input>
+                                    <template #label>{{ t('graduation_year') }}</template>
+                                    <a-input v-model:value="form.education.high_school_year" placeholder="e.g. 2020" maxlength="4" />
                                 </a-form-item>
                             </a-col>
                             <a-col :xs="24" :md="6">
                                 <a-form-item>
-                                    <template #label><i class="fa-solid fa-star me-1 text-yellow-400" />{{ t('grade') }}</template>
-                                    <a-input v-model:value="form.education.diploma_grade" placeholder="A / B / ...">
-                                        <template #prefix><i class="fa-solid fa-award text-gray-300" /></template>
-                                    </a-input>
+                                    <template #label>{{ t('grade') }}</template>
+                                    <a-input v-model:value="form.education.diploma_grade" placeholder="A / B / ..." />
                                 </a-form-item>
                             </a-col>
                             <a-col :xs="24" :md="12">
                                 <a-form-item>
-                                    <template #label><i class="fa-solid fa-file-certificate me-1 text-green-500" />{{ t('diploma_no') }}</template>
-                                    <a-input v-model:value="form.education.diploma_no" placeholder="Diploma No.">
-                                        <template #prefix><i class="fa-solid fa-id-card text-gray-300" /></template>
-                                    </a-input>
+                                    <template #label>{{ t('diploma_no') }}</template>
+                                    <a-input v-model:value="form.education.diploma_no" placeholder="Diploma No." />
                                 </a-form-item>
                             </a-col>
                         </a-row>
@@ -337,29 +301,26 @@
                     <!-- ─────── Tab: Documents ─────── -->
                     <a-tab-pane key="documents">
                         <template #tab>
-                            <span><i class="fa-solid fa-folder-open me-1" />{{ t('documents') }}</span>
+                            <span>{{ t('documents') }}</span>
                         </template>
 
                         <a-row :gutter="[12, 0]">
                             <a-col :xs="24" :md="12">
                                 <a-form-item>
-                                    <template #label><i class="fa-solid fa-id-card me-1 text-blue-500" />{{ t('id_card_no') }}</template>
-                                    <a-input v-model:value="form.document.identity_card_no" placeholder="Identity card No.">
-                                        <template #prefix><i class="fa-solid fa-credit-card text-gray-300" /></template>
-                                    </a-input>
+                                    <template #label>{{ t('id_card_no') }}</template>
+                                    <a-input v-model:value="form.document.identity_card_no" placeholder="Identity card No." />
                                 </a-form-item>
                             </a-col>
 
                             <a-col :xs="24" :md="12">
                                 <a-form-item>
-                                    <template #label><i class="fa-solid fa-image me-1 text-blue-400" />{{ t('id_card_photo') }}</template>
+                                    <template #label>{{ t('id_card_photo') }}</template>
                                     <a-upload
                                         :before-upload="f => { form.document.identity_card_photo = f; return false }"
                                         :show-upload-list="false"
                                         accept="image/*"
                                     >
                                         <a-button>
-                                            <i class="fa-solid fa-upload me-1" />
                                             {{ form.document.identity_card_photo?.name ?? t('select_image') }}
                                         </a-button>
                                     </a-upload>
@@ -371,14 +332,13 @@
 
                             <a-col :xs="24" :md="12">
                                 <a-form-item>
-                                    <template #label><i class="fa-solid fa-scroll me-1 text-green-500" />{{ t('diploma_image') }}</template>
+                                    <template #label>{{ t('diploma_image') }}</template>
                                     <a-upload
                                         :before-upload="f => { form.document.high_school_diploma_image = f; return false }"
                                         :show-upload-list="false"
                                         accept="image/*"
                                     >
                                         <a-button>
-                                            <i class="fa-solid fa-upload me-1" />
                                             {{ form.document.high_school_diploma_image?.name ?? t('select_image') }}
                                         </a-button>
                                     </a-upload>
@@ -396,11 +356,14 @@
 
         <template #footer>
             <div class="flex justify-end gap-3">
-                <a-button @click="handleCancel">{{ t('back') }}</a-button>
-                <a-button type="primary" :loading="loading" @click="handleSubmit">
-                    <i v-if="!loading" :class="mode === 'edit' ? 'fa-solid fa-pen-to-square' : 'fa-solid fa-floppy-disk'" class="me-1" />
-                    {{ mode === 'edit' ? t('update_student') : t('add_student') }}
-                </a-button>
+                <Btn @click="handleCancel" :text="t('back')" />
+                <Btn 
+                    type="primary" 
+                    :loading="loading" 
+                    @click="handleSubmit" 
+                    :text="mode === 'edit' ? t('update_student') : t('add_student')" 
+                    :gradient="mode === 'edit' ? 'primary' : 'success'"
+                />
             </div>
         </template>
     </a-drawer>
@@ -409,6 +372,7 @@
 <script setup>
 import ImageUploader from '@/Pages/ImageUploader.vue'
 import LocationSelector from '@/Pages/components/LocationSelector.vue'
+import Btn from '@/Pages/components/buttons/Btn.vue'
 import { Link } from '@inertiajs/vue3'
 import { ref, reactive, computed, onMounted, watch } from 'vue'
 import axios from 'axios'
@@ -773,3 +737,9 @@ const handleSubmit = async () => {
     }
 }
 </script>
+
+
+
+
+
+

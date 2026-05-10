@@ -322,3 +322,8 @@ import AvatarTable from '@/Pages/components/AvatarTable.vue'
  
 
 </style>
+
+
+
+
+

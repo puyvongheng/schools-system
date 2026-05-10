@@ -18,18 +18,18 @@ class ScoreTypeController extends Controller
             ->take(20)
             ->get()
             ->map(fn($a) => [
-                'id'          => $a->id,
+                'id' => $a->id,
                 'description' => $a->description,
-                'event'       => $a->event,
+                'event' => $a->event,
                 'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
-                'subject_id'  => $a->subject_id,
-                'properties'  => $a->properties,
-                'created_at'  => $a->created_at?->format('d/m/Y H:i'),
+                'subject_id' => $a->subject_id,
+                'properties' => $a->properties,
+                'created_at' => $a->created_at?->format('d/m/Y H:i'),
             ]);
 
         return Inertia::render('Educational/Score/ScoreType/Index', [
             'score_types' => ScoreType::get(),
-            'activities'  => $activities,
+            'activities' => $activities,
         ]);
     }
 
@@ -40,7 +40,7 @@ class ScoreTypeController extends Controller
         $html = view('Educational.pdf.score.score_types', [
             'scoreTypes' => $scoreTypes,
             'exportedBy' => auth()->user()->email ?? 'System',
-            'date'       => now()->format('d/m/Y'),
+            'date' => now()->format('d/m/Y'),
         ])->render();
 
         $mpdf = PdfService::createMpdf([
@@ -55,12 +55,13 @@ class ScoreTypeController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'name'      => 'required|string',
+            'name' => 'required|string',
             'max_score' => [
-                'required', 'numeric',
+                'required',
+                'numeric',
                 function ($attribute, $value, $fail) {
                     $currentTotal = ScoreType::sum('max_score');
-                    if (($currentTotal + $value) > 100) {
+                    if (round($currentTotal + $value, 2) > 100) {
                         $fail(__('validation.total_max_score_exceeded', ['total' => $currentTotal]));
                     }
                 }
@@ -72,15 +73,19 @@ class ScoreTypeController extends Controller
         return back()->with('success', 'Score type created');
     }
 
-    public function update(Request $request, ScoreType $scoreType)
+    public function update(Request $request, $id)
     {
+        $scoreType = ScoreType::findOrFail($id);
+
         $request->validate([
-            'name'      => 'required|string',
+            'name' => 'required|string',
             'max_score' => [
-                'required', 'numeric',
+                'required',
+                'numeric',
                 function ($attribute, $value, $fail) use ($scoreType) {
                     $currentTotal = ScoreType::where('id', '!=', $scoreType->id)->sum('max_score');
-                    if (($currentTotal + $value) > 100) {
+                    // Use round to avoid floating point issues
+                    if (round($currentTotal + $value, 2) > 100) {
                         $fail(__('validation.total_max_score_exceeded', ['total' => $currentTotal]));
                     }
                 }

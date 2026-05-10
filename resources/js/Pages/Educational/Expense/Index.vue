@@ -366,3 +366,9 @@ const totalExpenses = computed(() => {
 .text-heading { color: v-bind('token.colorTextHeading'); }
 .text-muted { color: v-bind('token.colorTextDescription'); }
 </style>
+
+
+
+
+
+

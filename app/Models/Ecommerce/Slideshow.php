@@ -11,7 +11,7 @@ class Slideshow extends Model
 {
     use HasFactory;
 
-    protected $table = 'slideshows';
+    protected $table = 'shop_slideshows';
 
     protected $fillable = [
         'image',
@@ -31,10 +31,35 @@ class Slideshow extends Model
      */
     public static function getSlides()
     {
-        return Cache::remember('slideshows_all', 3600, function () {
+        return Cache::rememberForever('shop_slideshows_all', function () {
             // ទាញយកតាមលំដាប់ sort_order
             return self::orderBy('sort_order')->get();
         });
+    }
+
+    /**
+     * Get Slides for Public (Homepage) with full URLs and Caching
+     */
+    public static function getPublicSlides()
+    {
+        return Cache::rememberForever('public_welcome_slideshows', function () {
+            return self::getSlides()->map(function ($slide) {
+                return [
+                    'id'    => $slide->id,
+                    'image' => asset('storage/' . $slide->image),
+                    'link'  => $slide->link,
+                ];
+            });
+        });
+    }
+
+    /**
+     * Clear all related caches
+     */
+    public static function clearCache()
+    {
+        Cache::forget('shop_slideshows_all');
+        Cache::forget('public_welcome_slideshows');
     }
 
     /**
@@ -42,12 +67,9 @@ class Slideshow extends Model
      */
     protected static function booted()
     {
-
         // 1. Logic ការពារកុំឱ្យលើស ២០ (Check Limit)
         static::creating(function ($model) {
-            // រាប់ចំនួនដែលមានស្រាប់
             if (self::count() >= 20) {
-                // បើគ្រប់ ២០ ហើយ ឱ្យវាបោះជា Error ទៅវិញភ្លាម
                 throw new \Exception('Can not create more than 20 slides.');
             }
         });
@@ -59,14 +81,9 @@ class Slideshow extends Model
             }
         });
 
-
-        $clearCache = function () {
-            Cache::forget('slideshows_all');
-        };
-
-        // ពេល Save (Create/Update) ឬ Delete វានឹងលុប Cache ចោលភ្លាម
-        static::saved($clearCache);
-        static::deleted($clearCache);
+        // 🗑️ Clear Cache when data changes
+        static::saved(fn () => self::clearCache());
+        static::deleted(fn () => self::clearCache());
     }
 
 

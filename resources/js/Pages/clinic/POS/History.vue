@@ -151,3 +151,9 @@ const viewDetail = (record) => {
     font-family: 'Inter', sans-serif;
 }
 </style>
+
+
+
+
+
+

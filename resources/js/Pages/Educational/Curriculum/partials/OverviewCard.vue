@@ -1,120 +1,3 @@
-<template>
-    <a-card class="premium-overview-card" :bordered="false">
-        <div class="card-header-modern">
-            <div class="icon-gradient">
-                <BookOutlined />
-            </div>
-            <div class="header-main">
-                <a-typography-title :level="4" class="m-0 title-text">
-                    {{ curriculum.name }}
-                </a-typography-title>
-                <a-tag :color="curriculum.is_active ? 'success' : 'error'" class="status-tag">
-                    <template #icon>
-                        <CheckCircleOutlined v-if="curriculum.is_active" />
-                        <CloseCircleOutlined v-else />
-                    </template>
-                    {{ curriculum.is_active ? t('active') : t('inactive') }}
-                </a-tag>
-            </div>
-        </div>
-
-        <a-divider style="margin: 24px 0 20px 0;" />
-
-        <div class="row g-3">
-            <div class="col-12 col-md-6">
-                <div class="info-card-item">
-                    <div class="item-label">
-                        <BankOutlined /> {{ t('major') }}
-                    </div>
-                    <div class="item-value">{{ curriculum.major_degree_level?.major?.name || 'N/A' }}</div>
-                </div>
-            </div>
-            
-            <div class="col-12 col-md-6">
-                <div class="info-card-item">
-                    <div class="item-label">
-                        <TrophyOutlined /> {{ t('degree_level') }}
-                    </div>
-                    <div class="item-value">
-                        <a-tag color="processing" class="m-0 px-2 rounded-sm border-none" style="font-size: 11px;">
-                            {{ curriculum.major_degree_level?.degree_level?.name || 'N/A' }}
-                        </a-tag>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-12 col-md-6">
-                <div class="info-card-item">
-                    <div class="item-label">
-                        <CalendarOutlined /> {{ t('academic_year') }}
-                    </div>
-                    <div class="item-value">{{ curriculum.academic_year?.name || 'N/A' }}</div>
-                </div>
-            </div>
-
-            <div class="col-12 col-md-6">
-                <div class="info-card-item">
-                    <div class="item-label">
-                        <ClockCircleOutlined /> {{ t('semester') }}
-                    </div>
-                    <div class="item-value">{{ curriculum.semester?.name || 'N/A' }}</div>
-                </div>
-            </div>
-
-            <div class="col-12 col-md-6">
-                <div class="info-card-item">
-                    <div class="item-label">
-                        <AppstoreOutlined /> {{ t('year_level') }}
-                    </div>
-                    <div class="item-value">
-                        <a-tag color="warning" class="m-0 px-2 rounded-sm border-none" style="font-size: 11px;">
-                            {{ t('year') }} {{ curriculum.year_level }}
-                        </a-tag>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-12 col-md-6">
-                <div class="info-card-item">
-                    <div class="item-label">
-                        <AimOutlined /> {{ t('study_shift') }}
-                    </div>
-                    <div class="item-value">{{ curriculum.study_shift?.name || 'N/A' }}</div>
-                </div>
-            </div>
-
-            <div class="col-12 col-md-6">
-                <div class="info-card-item">
-                    <div class="item-label">
-                        <IdcardOutlined /> {{ t('group') }}
-                    </div>
-                    <div class="item-value">{{ curriculum.group || 'N/A' }}</div>
-                </div>
-            </div>
-
-            <div class="col-12 col-md-6">
-                <div class="info-card-item highlight">
-                    <div class="item-label">
-                        <UsergroupAddOutlined /> {{ t('capacity') }}
-                    </div>
-                    <div class="item-value vertical">
-                        <div class="d-flex justify-content-between w-100 mb-1">
-                            <span class="text-xs">{{ studentsCount }} / {{ curriculum.max_students || '∞' }}</span>
-                            <span class="text-xs font-bold">{{ Math.min(100, Math.round((studentsCount / (curriculum.max_students || 1)) * 100)) }}%</span>
-                        </div>
-                        <a-progress 
-                            :percent="studentsCount > 0 ? Math.min(100, Math.round((studentsCount / (curriculum.max_students || 1)) * 100)) : 0" 
-                            size="small" 
-                            :show-info="false"
-                            :stroke-color="{ '0%': '#108ee9', '100%': '#87d068' }"
-                        />
-                    </div>
-                </div>
-            </div>
-        </div>
-    </a-card>
-</template>
-
 <script setup>
 import { useI18n } from 'vue-i18n'
 import { theme } from 'ant-design-vue'
@@ -134,122 +17,145 @@ defineProps({
 })
 </script>
 
-<style scoped>
-.premium-overview-card {
-    border-radius: 20px;
-    background: v-bind('token.colorBgContainer');
-    border: 1px solid v-bind('token.colorBorderSecondary');
-    box-shadow: 0 10px 25px -5px v-bind('token.colorFillAlter');
-    transition: all 0.3s ease;
-}
+<template>
+    <a-card 
+        class="!rounded-[32px] overflow-hidden border border-slate-100 dark:border-slate-800 shadow-xl shadow-slate-200/50 dark:shadow-none transition-all duration-500 hover:shadow-2xl"
+        :bordered="false"
+        :body-style="{ padding: '32px' }"
+    >
+        <!-- HEADER SECTION -->
+        <div class="flex items-center gap-5 mb-8">
+            <div class="w-16 h-16 rounded-2xl flex items-center justify-center text-white text-3xl shadow-lg shadow-primary/30 shrink-0"
+                :style="{ background: `linear-gradient(135deg, ${token.colorPrimary}, ${token.colorPrimaryActive})` }">
+                <BookOutlined />
+            </div>
+            <div class="flex flex-col gap-1 min-w-0">
+                <h2 class="m-0 text-2xl font-black text-slate-900 dark:text-white leading-tight truncate tracking-tighter uppercase">
+                    {{ curriculum.name }}
+                </h2>
+                <a-tag :color="curriculum.is_active ? 'success' : 'error'" class="!rounded-full !border-none !px-3 !font-black !text-[10px] !uppercase !tracking-widest !w-fit">
+                    <template #icon>
+                        <CheckCircleOutlined v-if="curriculum.is_active" />
+                        <CloseCircleOutlined v-else />
+                    </template>
+                    {{ curriculum.is_active ? t('active') : t('inactive') }}
+                </a-tag>
+            </div>
+        </div>
 
-.card-header-modern {
-    display: flex;
-    align-items: center;
-    gap: 20px;
-}
+        <div class="h-px bg-slate-100 dark:bg-slate-800 mb-8 opacity-50"></div>
 
-.icon-gradient {
-    width: 56px;
-    height: 56px;
-    background: linear-gradient(135deg, v-bind('token.colorPrimary'), v-bind('token.colorPrimaryActive'));
-    border-radius: 16px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: white;
-    font-size: 28px;
-    box-shadow: 0 8px 16px v-bind('token.colorPrimaryHover + "40"');
-}
+        <!-- INFO GRID -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Major -->
+            <div class="bg-slate-50 dark:bg-antdark/50 p-4 rounded-2xl border border-transparent hover:border-primary/20 hover:bg-white dark:hover:bg-slate-800 transition-all duration-300 group">
+                <div class="flex items-center gap-2 mb-1 text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">
+                    <BankOutlined :style="{ color: token.colorPrimary }" />
+                    {{ t('major') }}
+                </div>
+                <div class="text-sm font-bold text-slate-800 dark:text-slate-200 truncate group-hover:text-primary transition-colors">
+                    {{ curriculum.major_degree_level?.major?.name || 'N/A' }}
+                </div>
+            </div>
 
-.header-main {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
+            <!-- Degree Level -->
+            <div class="bg-slate-50 dark:bg-antdark/50 p-4 rounded-2xl border border-transparent hover:border-primary/20 hover:bg-white dark:hover:bg-slate-800 transition-all duration-300 group">
+                <div class="flex items-center gap-2 mb-1 text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">
+                    <TrophyOutlined :style="{ color: token.colorPrimary }" />
+                    {{ t('degree_level') }}
+                </div>
+                <a-tag color="processing" class="!m-0 !rounded-full !border-none !px-3 !font-black !text-[10px] !uppercase !tracking-wider">
+                    {{ curriculum.major_degree_level?.degree_level?.name || 'N/A' }}
+                </a-tag>
+            </div>
 
-.title-text {
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    color: v-bind('token.colorTextHeading');
-}
+            <!-- Academic Year -->
+            <div class="bg-slate-50 dark:bg-antdark/50 p-4 rounded-2xl border border-transparent hover:border-primary/20 hover:bg-white dark:hover:bg-slate-800 transition-all duration-300 group">
+                <div class="flex items-center gap-2 mb-1 text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">
+                    <CalendarOutlined :style="{ color: token.colorPrimary }" />
+                    {{ t('academic_year') }}
+                </div>
+                <div class="text-sm font-bold text-slate-800 dark:text-slate-200">
+                    {{ curriculum.academic_year?.name || 'N/A' }}
+                </div>
+            </div>
 
-.status-tag {
-    width: fit-content;
-    border-radius: 6px;
-    padding: 0 10px;
-    font-weight: 600;
-    font-size: 11px;
-    text-transform: uppercase;
-}
+            <!-- Semester -->
+            <div class="bg-slate-50 dark:bg-antdark/50 p-4 rounded-2xl border border-transparent hover:border-primary/20 hover:bg-white dark:hover:bg-slate-800 transition-all duration-300 group">
+                <div class="flex items-center gap-2 mb-1 text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">
+                    <ClockCircleOutlined :style="{ color: token.colorPrimary }" />
+                    {{ t('semester') }}
+                </div>
+                <div class="text-sm font-bold text-slate-800 dark:text-slate-200">
+                    {{ curriculum.semester?.name || 'N/A' }}
+                </div>
+            </div>
 
-.info-card-item {
-    background: v-bind('token.colorFillQuaternary');
-    padding: 12px 16px;
-    border-radius: 14px;
-    border: 1px solid transparent;
-    transition: all 0.2s ease;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
+            <!-- Year Level -->
+            <div class="bg-slate-50 dark:bg-antdark/50 p-4 rounded-2xl border border-transparent hover:border-primary/20 hover:bg-white dark:hover:bg-slate-800 transition-all duration-300 group">
+                <div class="flex items-center gap-2 mb-1 text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">
+                    <AppstoreOutlined :style="{ color: token.colorPrimary }" />
+                    {{ t('year_level') }}
+                </div>
+                <a-tag color="warning" class="!m-0 !rounded-full !border-none !px-3 !font-black !text-[10px] !uppercase !tracking-wider">
+                    {{ t('year') }} {{ curriculum.year_level }}
+                </a-tag>
+            </div>
 
-.info-card-item:hover {
-    border-color: v-bind('token.colorPrimaryHover + "40"');
-    background: v-bind('token.colorFillTertiary');
-    transform: translateY(-2px);
-}
+            <!-- Study Shift -->
+            <div class="bg-slate-50 dark:bg-antdark/50 p-4 rounded-2xl border border-transparent hover:border-primary/20 hover:bg-white dark:hover:bg-slate-800 transition-all duration-300 group">
+                <div class="flex items-center gap-2 mb-1 text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">
+                    <AimOutlined :style="{ color: token.colorPrimary }" />
+                    {{ t('study_shift') }}
+                </div>
+                <div class="text-sm font-bold text-slate-800 dark:text-slate-200">
+                    {{ curriculum.study_shift?.name || 'N/A' }}
+                </div>
+            </div>
 
-.info-card-item.highlight {
-    background: v-bind('token.colorPrimary + "08"');
-}
+            <!-- Group -->
+            <div class="bg-slate-50 dark:bg-antdark/50 p-4 rounded-2xl border border-transparent hover:border-primary/20 hover:bg-white dark:hover:bg-slate-800 transition-all duration-300 group">
+                <div class="flex items-center gap-2 mb-1 text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">
+                    <IdcardOutlined :style="{ color: token.colorPrimary }" />
+                    {{ t('group') }}
+                </div>
+                <div class="text-sm font-bold text-slate-800 dark:text-slate-200">
+                    {{ curriculum.group || 'N/A' }}
+                </div>
+            </div>
 
-.item-label {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: v-bind('token.colorTextDescription');
-    font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-}
+            <!-- Capacity Progress -->
+            <div class="bg-primary/5 p-4 rounded-2xl border border-primary/10 transition-all duration-300 col-span-1 md:col-span-2">
+                <div class="flex items-center justify-between mb-2">
+                    <div class="flex items-center gap-2 text-[10px] font-black text-primary uppercase tracking-[0.2em]">
+                        <UsergroupAddOutlined />
+                        {{ t('capacity') }}
+                    </div>
+                    <span class="text-[10px] font-black text-primary bg-white dark:bg-slate-800 px-2 py-0.5 rounded-full shadow-sm">
+                        {{ Math.min(100, Math.round((studentsCount / (curriculum.max_students || 1)) * 100)) }}%
+                    </span>
+                </div>
+                
+                <div class="flex flex-col gap-1">
+                    <a-progress 
+                        :percent="studentsCount > 0 ? Math.min(100, Math.round((studentsCount / (curriculum.max_students || 1)) * 100)) : 0" 
+                        size="small" 
+                        :show-info="false"
+                        :stroke-color="{ '0%': token.colorPrimary, '100%': token.colorSuccess }"
+                        class="!m-0"
+                    />
+                    <div class="flex justify-between items-center px-1">
+                        <span class="text-[9px] font-black text-slate-400 uppercase tracking-wider">{{ studentsCount }} Enrolled</span>
+                        <span class="text-[9px] font-black text-slate-400 uppercase tracking-wider">Limit: {{ curriculum.max_students || '∞' }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </a-card>
+</template>
 
-.item-label :deep(.anticon) {
-    color: v-bind('token.colorPrimary');
-    font-size: 14px;
-}
 
-.item-value {
-    font-weight: 700;
-    color: v-bind('token.colorText');
-    font-size: 14px;
-    word-break: break-word;
-}
 
-.item-value.vertical {
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-}
 
-.text-xs {
-    font-size: 10px;
-    color: v-bind('token.colorTextDescription');
-}
 
-@media (max-width: 768px) {
-    .card-header-modern {
-        gap: 12px;
-    }
-    .icon-gradient {
-        width: 44px;
-        height: 44px;
-        font-size: 20px;
-    }
-    .title-text {
-        font-size: 18px !important;
-    }
-}
-</style>
+

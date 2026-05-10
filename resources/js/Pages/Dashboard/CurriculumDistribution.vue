@@ -263,3 +263,9 @@ const chartSeries = computed(() => {
         </div>
     </AuthenticatedLayout>
 </template>
+
+
+
+
+
+

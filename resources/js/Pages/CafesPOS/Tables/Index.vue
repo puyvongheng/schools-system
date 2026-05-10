@@ -141,3 +141,9 @@ const deleteTable = (id) => router.delete(route('cafes-pos.tables.destroy', id),
 .table-card { transition: all 0.3s ease; }
 .table-card:hover { transform: translateY(-10px); }
 </style>
+
+
+
+
+
+

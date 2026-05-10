@@ -11,6 +11,8 @@ import {
     TeamOutlined,
     SafetyCertificateOutlined,
     FileZipOutlined,
+    SaveOutlined,
+    InfoCircleOutlined,
 } from '@ant-design/icons-vue'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import PdfExporter from '@/Pages/components/PdfExporter.vue'
@@ -176,6 +178,15 @@ const downloadZip = () => {
     Object.keys(filters).forEach(k => { if (filters[k]) params.append(k, filters[k]) })
     window.open(`/educational/scores/major-total/zip?${params.toString()}`, '_blank')
 }
+
+const isSaving = ref(false)
+const saveToSummary = () => {
+    isSaving.value = true
+    router.post(route('educational.scores.major-total.save-summary'), filters, {
+        preserveScroll: true,
+        onFinish: () => (isSaving.value = false),
+    })
+}
 </script>
 
 <template>
@@ -213,6 +224,17 @@ const downloadZip = () => {
                     >
                         <template #icon><FileZipOutlined /></template>
                         Download ZIP
+                    </a-button>
+
+                    <a-button 
+                        v-if="isFilterComplete"
+                        type="primary" 
+                        danger
+                        :loading="isSaving"
+                        @click="saveToSummary"
+                    >
+                        <template #icon><SaveOutlined /></template>
+                        {{ t('save_to_summary') || 'Save to Summary' }}
                     </a-button>
                 </a-space>
             </template>
@@ -375,14 +397,34 @@ const downloadZip = () => {
                 </template>
 
                 <template #footer v-if="grade_settings?.length">
-                    <div class="flex items-center gap-4 py-1">
-                        <span class="text-xs font-bold text-gray-500 uppercase">{{ t('grade_settings') }}:</span>
-                        <div class="flex flex-wrap gap-2">
-                            <a-tag v-for="g in grade_settings" :key="g.id" :color="g.is_passing ? 'blue' : 'red'">
-                                <span class="font-bold">{{ g.grade }}:</span>
-                                {{ Number(g.min_score) }}-{{ Number(g.max_score) }}%
-                            </a-tag>
+                    <div class="p-3 border-top  rounded-bottom">
+                        <div class="d-flex align-items-center gap-2 mb-2 text-muted">
+                             <InfoCircleOutlined class="text-primary" />
+                             <span class="fw-bold text-uppercase" style="font-size: 11px; letter-spacing: 0.5px;">
+                                 ចំណាំ (Note) : Grade & Description
+                             </span>
                         </div>
+                        <a-row :gutter="[16, 8]">
+                            <a-col v-for="g in grade_settings" :key="g.id" :xs="12" :sm="8" :md="4">
+                                <div class="d-flex align-items-baseline gap-2">
+                                    <span 
+                                        class="fw-bolder" 
+                                        :class="g.is_passing ? 'text-primary' : 'text-danger'"
+                                        style="font-size: 14px; min-width: 25px;"
+                                    >
+                                        {{ g.grade }}
+                                    </span>
+                                    <div class="d-flex flex-column line-height-tight">
+                                        <span class=" fw-medium" style="font-size: 11px;">
+                                            {{ g.description }}
+                                        </span>
+                                        <span class="text-muted fst-italic" style="font-size: 10px;">
+                                            ({{ Number(g.min_score) }}-{{ Number(g.max_score) }}%)
+                                        </span>
+                                    </div>
+                                </div>
+                            </a-col>
+                        </a-row>
                     </div>
                 </template>
             </a-table>
@@ -404,3 +446,9 @@ const downloadZip = () => {
   }
 }
 </style>
+
+
+
+
+
+

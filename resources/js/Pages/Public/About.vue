@@ -1,167 +1,157 @@
 <template>
-    <Head :title="t('about.page_title')" />
+    <Head>
+        <title>{{ t('about.page_title') }}</title>
+        <meta name="description" :content="t('about.hero_desc')" />
+        <meta name="keywords" content="NMU About, National Meanchey University History, University Vision, University Mission, NMU Faculties" />
+    </Head>
     <Master>
-        <div class="about-root">
+        <div class="relative min-h-screen font-['Kantumruy_Pro'] overflow-hidden bg-white dark:bg-antdark transition-colors duration-300">
+            
+            <!-- Ambient Background Effects -->
+            <div class="absolute inset-0 pointer-events-none overflow-hidden z-0">
+                <div class="absolute top-[30%] -right-48 w-[700px] h-[700px] rounded-full bg-[#2d9bd9]/10 blur-[120px] dark:bg-[#2d9bd9]/5"></div>
+                <div class="absolute top-[60%] -left-36 w-[500px] h-[500px] rounded-full bg-[#253982]/5 blur-[120px] dark:bg-[#253982]/3"></div>
+                <div class="absolute bottom-10 right-[10%] w-[400px] h-[400px] rounded-full bg-[#519B06]/5 blur-[120px] dark:bg-[#519B06]/3"></div>
+                
+                <div class="absolute inset-0 opacity-[0.03] dark:opacity-[0.06]" 
+                    style="background-image: radial-gradient(#2d9bd9 1px, transparent 1px); background-size: 56px 56px;">
+                </div>
+            </div>
 
-            <!-- ░░ Ambient ░░ -->
-            <div class="bg-orb orb-a" :class="{ dark: isDarkMode }"></div>
-            <div class="bg-orb orb-b" :class="{ dark: isDarkMode }"></div>
-            <div class="bg-orb orb-c" :class="{ dark: isDarkMode }"></div>
-            <div class="bg-grid" :class="{ dark: isDarkMode }"></div>
-
-            <!-- ════════════════════════════
-                 HERO
-            ════════════════════════════ -->
-            <section class="hero-section">
-                <div class="hero-media">
+            <!-- HERO SECTION -->
+            <section class="relative min-h-screen flex items-center overflow-hidden">
+                <!-- Background Media -->
+                <div class="absolute inset-0 z-0">
                     <img
                         src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQEan2MdKi7N57D2ZeaZ7Y3iUauNq99Tdopcw&s"
-                        alt="NMU Campus"
-                        class="hero-img"
+                        alt="Campus"
+                        class="w-full h-full object-cover scale-105 animate-[hero-zoom_20s_infinite_alternate]"
                     />
-                    <div class="hero-gradient"></div>
-                    <!-- Floating decorative shapes -->
-                    <div class="hero-shape shape-1"></div>
-                    <div class="hero-shape shape-2"></div>
+                    <div class="absolute inset-0 bg-gradient-to-tr from-slate-950 via-slate-900/80 to-slate-900/40"></div>
                 </div>
 
-                <div class="hero-body">
-                    <div class="hero-limit">
-                        <div class="hero-badge">
-                            <span class="badge-dot"></span>
+                <div class="relative z-10 w-full max-w-7xl mx-auto px-6 sm:px-10 py-24">
+                    <div class="max-w-4xl">
+                        <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-white/90 text-xs font-bold uppercase tracking-widest mb-8">
+                            <span class="w-2 h-2 rounded-full bg-[#2d9bd9] animate-pulse"></span>
                             {{ t('about.hero_badge') }}
                         </div>
-                        <h1 class="hero-title">
+                        
+                        <h1 class="font-['Playfair_Display'] text-5xl sm:text-7xl lg:text-8xl font-extrabold leading-[1.1] text-white mb-8">
                             <span v-html="t('about.hero_title')"></span>
-                            <em class="title-em">{{ t('about.hero_title_em') }}</em><br />
-                            <span class="title-sub-line">{{ t('about.hero_title_sub') }}</span>
+                            <em class="italic bg-gradient-to-r from-[#2d9bd9] to-[#253982] bg-clip-text text-transparent not-italic">{{ t('about.hero_title_em') }}</em><br />
+                            <span class="text-white/70">{{ t('about.hero_title_sub') }}</span>
                         </h1>
-                        <p class="hero-desc">
+                        
+                        <p class="text-lg sm:text-xl text-white/75 leading-relaxed max-w-2xl mb-10">
                             {{ t('about.hero_desc') }}
                         </p>
-                        <div class="hero-cta-row">
-                            <a href="#about-story" class="cta-primary"
-                                :style="{ background: token.colorPrimary }">
-                                {{ t('about.learn_more') }}
-                                <ArrowDownOutlined />
-                            </a>
-                            <a href="/contact" class="cta-ghost"
-                                :style="{
-                                    borderColor: 'rgba(255,255,255,0.4)',
-                                    color: '#fff'
-                                }">
-                                {{ t('about.contact_us') }}
-                            </a>
+                        
+                        <div class="flex flex-col sm:flex-row gap-4">
+                            <Btn 
+                                href="#about-story"
+                                size="large"
+                                shape="round"
+                                gradient="primary"
+                                :iconName="ArrowDownOutlined"
+                                :text="t('about.learn_more')"
+                                class="!px-8 !py-4"
+                            />
+                            <Btn 
+                                href="/contact"
+                                size="large"
+                                shape="round"
+                                ghost
+                                :text="t('about.contact_us')"
+                                class="!px-8 !py-4 !text-white !border-white/30 hover:!bg-white/20"
+                            />
                         </div>
                     </div>
                 </div>
 
-                <!-- Scroll indicator -->
-                <div class="scroll-indicator">
-                    <div class="scroll-dot"></div>
+                <!-- Scroll Indicator -->
+                <div class="absolute bottom-10 left-1/2 -translate-x-1/2 z-20 hidden md:block">
+                    <div class="w-7 h-11 rounded-full border-2 border-white/30 flex justify-center p-1">
+                        <div class="w-1.5 h-1.5 rounded-full bg-white animate-[scroll-bounce_1.6s_infinite]"></div>
+                    </div>
                 </div>
             </section>
 
-            <!-- ════════════════════════════
-                 STATS BAR
-            ════════════════════════════ -->
-            <div class="stats-bar-wrap">
-                <div class="stats-bar"
-                    :style="{
-                        background: isDarkMode ? 'rgba(15,23,42,0.85)' : 'rgba(255,255,255,0.95)',
-                        borderColor: token.colorBorderSecondary
-                    }">
-                    <div
-                        v-for="(stat, i) in stats"
-                        :key="i"
-                        class="stat-cell"
-                        :style="{
-                            borderRightColor: i < stats.length - 1 ? token.colorBorderSecondary : 'transparent'
-                        }"
-                    >
-                        <div class="stat-icon" :style="{ color: stat.color }">
+            <!-- STATS BAR -->
+            <div class="relative z-20 max-w-7xl mx-auto px-6 sm:px-10 -mt-14">
+                <div class="grid grid-cols-2 md:grid-cols-4 rounded-[2rem] border backdrop-blur-xl shadow-2xl overflow-hidden bg-white/90 dark:bg-antdark/90 dark:border-slate-800">
+                    <div v-for="(stat, i) in stats" :key="i" 
+                        class="p-8 text-center transition-colors hover:bg-slate-50 dark:hover:bg-white/5 border-r last:border-r-0 dark:border-slate-800"
+                        :class="{'md:border-r': i < 3, 'border-b md:border-b-0': i < 2}">
+                        <div class="text-2xl mb-2 flex justify-center" :style="{ color: stat.color }">
                             <component :is="stat.icon" />
                         </div>
-                        <div class="stat-num" :style="{ color: token.colorPrimary }">
+                        <div class="text-3xl font-black mb-1" :style="{ color: token.colorPrimary }">
                             {{ stat.num }}
                         </div>
-                        <div class="stat-label" :style="{ color: token.colorTextDescription }">
+                        <div class="text-[11px] font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400">
                             {{ stat.label }}
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- ════════════════════════════
-                 STORY SECTION
-            ════════════════════════════ -->
-            <section id="about-story" class="story-section">
-                <div class="content-limit">
-                    <div class="story-grid">
+            <!-- STORY SECTION -->
+            <section id="about-story" class="py-24 relative z-10">
+                <div class="max-w-7xl mx-auto px-6 sm:px-10">
+                    <div class="grid lg:grid-cols-2 gap-20 items-center">
+                        
+                        <!-- Visual Stack -->
+                        <div class="relative">
+                            <div class="rounded-3xl overflow-hidden border dark:border-slate-800 shadow-2xl relative z-10 group">
+                                <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQEan2MdKi7N57D2ZeaZ7Y3iUauNq99Tdopcw&s" alt="Story" class="w-full transition-transform duration-700 group-hover:scale-110" />
+                                <div class="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent"></div>
+                            </div>
+                            
+                            <!-- Year Badge -->
+                            <div class="absolute -bottom-8 -right-6 p-6 rounded-3xl text-center text-white shadow-2xl z-20"
+                                :style="{ background: token.colorPrimary }">
+                                <div class="text-3xl font-black leading-none">2007</div>
+                                <div class="text-[10px] font-bold uppercase tracking-widest mt-1 opacity-90">{{ t('about.est_year_label') }}</div>
+                            </div>
 
-                        <!-- Image stack -->
-                        <div class="story-visual">
-                            <div class="img-main"
-                                :style="{ borderColor: token.colorBorderSecondary }">
-                                <img
-                                    src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQEan2MdKi7N57D2ZeaZ7Y3iUauNq99Tdopcw&s"
-                                    alt="University"
-                                />
-                                <div class="img-overlay"></div>
+                            <!-- Decorative elements -->
+                            <div class="absolute -bottom-10 -left-10 w-48 h-48 rounded-3xl bg-primary/10 -z-0"></div>
+                            <div class="absolute -top-6 -left-6 w-32 h-32 opacity-20 dark:opacity-40" 
+                                style="background-image: radial-gradient(circle, #2d9bd9 1.5px, transparent 1.5px); background-size: 16px 16px;">
                             </div>
-                            <!-- Floating year badge -->
-                            <div class="year-badge"
-                                :style="{
-                                    background: token.colorPrimary,
-                                    boxShadow: `0 16px 40px ${token.colorPrimary}50`
-                                }">
-                                <div class="year-num">2007</div>
-                                <div class="year-label">{{ t('about.est_year_label') }}</div>
-                            </div>
-                            <!-- Decorative accent -->
-                            <div class="img-accent"
-                                :style="{ background: token.colorPrimary + '18' }"></div>
-                            <div class="img-dots" :class="{ dark: isDarkMode }"></div>
                         </div>
 
-                        <!-- Text block -->
-                        <div class="story-text">
-                            <div class="section-eyebrow"
-                                :style="{ color: token.colorPrimary }">
-                                <span class="eyebrow-line"
-                                    :style="{ background: token.colorPrimary }"></span>
-                                {{ t('about.story_eyebrow') }}
+                        <!-- Text Block -->
+                        <div>
+                            <div class="flex items-center gap-3 mb-4">
+                                <span class="w-10 h-0.5 rounded-full" :style="{ background: token.colorPrimary }"></span>
+                                <span class="text-xs font-black uppercase tracking-[0.2em]" :style="{ color: token.colorPrimary }">
+                                    {{ t('about.story_eyebrow') }}
+                                </span>
                             </div>
-                            <h2 class="section-title"
-                                :style="{ color: token.colorTextHeading }">
-                                {{ t('about.story_title') }} <em class="title-em-sm"
-                                    :style="{ color: token.colorPrimary }">{{ t('about.story_title_em') }}</em>
+                            <h2 class="font-['Playfair_Display'] text-4xl sm:text-5xl font-extrabold leading-tight mb-8 dark:text-white">
+                                {{ t('about.story_title') }} 
+                                <em class="italic font-normal" :style="{ color: token.colorPrimary }">{{ t('about.story_title_em') }}</em>
                             </h2>
 
-                            <p class="story-para" :style="{ color: token.colorTextDescription }">
-                                {{ t('about.story_p1') }}
-                            </p>
-                            <p class="story-para" :style="{ color: token.colorTextDescription }">
-                                {{ t('about.story_p2') }}
-                            </p>
+                            <div class="space-y-6 mb-12">
+                                <p class="text-lg leading-relaxed text-slate-600 dark:text-slate-400">
+                                    {{ t('about.story_p1') }}
+                                </p>
+                                <p class="text-lg leading-relaxed text-slate-600 dark:text-slate-400">
+                                    {{ t('about.story_p2') }}
+                                </p>
+                            </div>
 
-                            <!-- Core values -->
-                            <div class="values-grid">
-                                <div
-                                    v-for="v in values"
-                                    :key="v.label"
-                                    class="value-pill"
-                                    :style="{
-                                        background: isDarkMode ? v.color + '18' : v.bg,
-                                        borderColor: v.color + '30'
-                                    }"
-                                >
-                                    <component :is="v.icon"
-                                        :style="{ color: v.color, fontSize: '20px' }" />
-                                    <span class="value-label"
-                                        :style="{ color: token.colorTextHeading }">
-                                        {{ v.label }}
-                                    </span>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div v-for="v in values" :key="v.label"
+                                    class="flex items-center gap-4 p-4 rounded-2xl border transition-all hover:-translate-y-1 hover:shadow-lg bg-white dark:bg-antdark dark:border-slate-800">
+                                    <div class="w-10 h-10 rounded-xl flex items-center justify-center text-xl"
+                                        :style="{ background: v.color + '15', color: v.color }">
+                                        <component :is="v.icon" />
+                                    </div>
+                                    <span class="font-bold text-slate-900 dark:text-slate-100">{{ v.label }}</span>
                                 </div>
                             </div>
                         </div>
@@ -169,92 +159,60 @@
                 </div>
             </section>
 
-            <!-- ════════════════════════════
-                 MISSION / VISION
-            ════════════════════════════ -->
-            <section class="mv-section">
-                <div class="content-limit">
-                    <div class="mv-header">
-                        <div class="section-eyebrow"
-                            :style="{ color: token.colorPrimary }">
-                            <span class="eyebrow-line"
-                                :style="{ background: token.colorPrimary }"></span>
-                            {{ t('about.mv_eyebrow') }}
+            <!-- MISSION / VISION -->
+            <section class="py-24 bg-slate-50/50 dark:bg-white/5">
+                <div class="max-w-7xl mx-auto px-6 sm:px-10">
+                    <div class="text-center max-w-3xl mx-auto mb-16">
+                        <div class="flex items-center justify-center gap-3 mb-4">
+                            <span class="w-10 h-0.5 rounded-full" :style="{ background: token.colorPrimary }"></span>
+                            <span class="text-xs font-black uppercase tracking-[0.2em]" :style="{ color: token.colorPrimary }">
+                                {{ t('about.mv_eyebrow') }}
+                            </span>
+                            <span class="w-10 h-0.5 rounded-full" :style="{ background: token.colorPrimary }"></span>
                         </div>
-                        <h2 class="section-title"
-                            :style="{ color: token.colorTextHeading }">
-                            {{ t('about.mv_title') }} <em class="title-em-sm"
-                                :style="{ color: token.colorPrimary }">{{ t('about.mv_title_em') }}</em>
+                        <h2 class="font-['Playfair_Display'] text-4xl sm:text-5xl font-extrabold dark:text-white mb-6">
+                            {{ t('about.mv_title') }} <em class="italic font-normal" :style="{ color: token.colorPrimary }">{{ t('about.mv_title_em') }}</em>
                         </h2>
                     </div>
 
-                    <div class="mv-grid">
+                    <div class="grid lg:grid-cols-[1fr,auto,1fr] items-start gap-10">
                         <!-- Vision -->
-                        <div
-                            class="mv-card mv-vision"
-                            :style="{
-                                background: isDarkMode ? 'rgba(15,23,42,0.7)' : 'rgba(255,255,255,0.95)',
-                                borderColor: token.colorBorderSecondary
-                            }"
-                        >
-                            <div class="mv-top-bar"
-                                :style="{ background: token.colorPrimary }"></div>
-                            <div class="mv-icon-wrap"
-                                :style="{ background: token.colorPrimary + '18' }">
-                                <EyeOutlined :style="{ color: token.colorPrimary, fontSize: '28px' }" />
+                        <div class="group p-10 rounded-[2.5rem] bg-white dark:bg-antdark border dark:border-slate-800 shadow-xl transition-all hover:-translate-y-2 hover:shadow-2xl relative overflow-hidden">
+                            <div class="absolute top-0 left-0 w-full h-1" :style="{ background: token.colorPrimary }"></div>
+                            <div class="w-16 h-16 rounded-2xl flex items-center justify-center text-3xl mb-8 group-hover:scale-110 transition-transform" 
+                                :style="{ background: token.colorPrimary + '15', color: token.colorPrimary }">
+                                <EyeOutlined />
                             </div>
-                            <h3 class="mv-title" :style="{ color: token.colorTextHeading }">
-                                {{ t('about.vision_title') }}
-                            </h3>
-                            <p class="mv-body" :style="{ color: token.colorTextDescription }">
-                                {{ t('about.vision_desc') }}
-                            </p>
-                            <ul class="mv-list">
-                                <li v-for="pt in visionPoints" :key="pt"
-                                    :style="{ color: token.colorTextDescription }">
-                                    <span class="list-dot"
-                                        :style="{ background: token.colorPrimary }"></span>
+                            <h3 class="text-2xl font-black mb-4 dark:text-white">{{ t('about.vision_title') }}</h3>
+                            <p class="text-slate-600 dark:text-slate-400 leading-relaxed mb-8">{{ t('about.vision_desc') }}</p>
+                            <ul class="space-y-4">
+                                <li v-for="pt in visionPoints" :key="pt" class="flex items-center gap-3 text-sm font-bold text-slate-700 dark:text-slate-300">
+                                    <span class="w-2 h-2 rounded-full flex-shrink-0" :style="{ background: token.colorPrimary }"></span>
                                     {{ pt }}
                                 </li>
                             </ul>
                         </div>
 
-                        <!-- Center divider -->
-                        <div class="mv-divider">
-                            <div class="divider-circle"
-                                :style="{
-                                    background: token.colorPrimary,
-                                    boxShadow: `0 0 0 12px ${token.colorPrimary}20`
-                                }">
-                                <StarOutlined style="color:#fff; font-size:20px" />
+                        <!-- Divider -->
+                        <div class="hidden lg:flex flex-col items-center justify-center h-full pt-20">
+                            <div class="w-12 h-12 rounded-full flex items-center justify-center shadow-lg relative z-10 text-white"
+                                :style="{ background: token.colorPrimary, boxShadow: `0 0 0 12px ${token.colorPrimary}20` }">
+                                <StarOutlined class="text-xl" />
                             </div>
+                            <div class="w-0.5 grow bg-slate-200 dark:bg-slate-800 mt-4"></div>
                         </div>
 
                         <!-- Mission -->
-                        <div
-                            class="mv-card mv-mission"
-                            :style="{
-                                background: isDarkMode ? 'rgba(15,23,42,0.7)' : 'rgba(255,255,255,0.95)',
-                                borderColor: token.colorBorderSecondary
-                            }"
-                        >
-                            <div class="mv-top-bar"
-                                :style="{ background: '#7c3aed' }"></div>
-                            <div class="mv-icon-wrap"
-                                :style="{ background: '#7c3aed18' }">
-                                <AimOutlined style="color:#7c3aed; font-size:28px" />
+                        <div class="group p-10 rounded-[2.5rem] bg-white dark:bg-antdark border dark:border-slate-800 shadow-xl transition-all hover:-translate-y-2 hover:shadow-2xl relative overflow-hidden">
+                            <div class="absolute top-0 left-0 w-full h-1 bg-[#253982]"></div>
+                            <div class="w-16 h-16 rounded-2xl flex items-center justify-center text-3xl mb-8 group-hover:scale-110 transition-transform bg-purple-100 text-[#253982] dark:bg-purple-900/20">
+                                <AimOutlined />
                             </div>
-                            <h3 class="mv-title" :style="{ color: token.colorTextHeading }">
-                                {{ t('about.mission_title') }}
-                            </h3>
-                            <p class="mv-body" :style="{ color: token.colorTextDescription }">
-                                {{ t('about.mission_desc') }}
-                            </p>
-                            <ul class="mv-list">
-                                <li v-for="pt in missionPoints" :key="pt"
-                                    :style="{ color: token.colorTextDescription }">
-                                    <span class="list-dot"
-                                        style="background:#7c3aed"></span>
+                            <h3 class="text-2xl font-black mb-4 dark:text-white">{{ t('about.mission_title') }}</h3>
+                            <p class="text-slate-600 dark:text-slate-400 leading-relaxed mb-8">{{ t('about.mission_desc') }}</p>
+                            <ul class="space-y-4">
+                                <li v-for="pt in missionPoints" :key="pt" class="flex items-center gap-3 text-sm font-bold text-slate-700 dark:text-slate-300">
+                                    <span class="w-2 h-2 rounded-full flex-shrink-0 bg-[#253982]"></span>
                                     {{ pt }}
                                 </li>
                             </ul>
@@ -263,51 +221,33 @@
                 </div>
             </section>
 
-            <!-- ════════════════════════════
-                 FACULTIES
-            ════════════════════════════ -->
-            <section class="faculties-section">
-                <div class="content-limit">
-                    <div class="mv-header">
-                        <div class="section-eyebrow"
-                            :style="{ color: token.colorPrimary }">
-                            <span class="eyebrow-line"
-                                :style="{ background: token.colorPrimary }"></span>
-                            {{ t('about.fac_eyebrow') }}
+            <!-- FACULTIES -->
+            <section class="py-24">
+                <div class="max-w-7xl mx-auto px-6 sm:px-10">
+                    <div class="text-center max-w-3xl mx-auto mb-16">
+                        <div class="flex items-center justify-center gap-3 mb-4">
+                            <span class="w-10 h-0.5 rounded-full" :style="{ background: token.colorPrimary }"></span>
+                            <span class="text-xs font-black uppercase tracking-[0.2em]" :style="{ color: token.colorPrimary }">
+                                {{ t('about.fac_eyebrow') }}
+                            </span>
+                            <span class="w-10 h-0.5 rounded-full" :style="{ background: token.colorPrimary }"></span>
                         </div>
-                        <h2 class="section-title"
-                            :style="{ color: token.colorTextHeading }">
-                            {{ t('about.fac_title') }} <em class="title-em-sm"
-                                :style="{ color: token.colorPrimary }">{{ t('about.fac_title_em') }}</em>
+                        <h2 class="font-['Playfair_Display'] text-4xl sm:text-5xl font-extrabold dark:text-white">
+                            {{ t('about.fac_title') }} <em class="italic font-normal" :style="{ color: token.colorPrimary }">{{ t('about.fac_title_em') }}</em>
                         </h2>
                     </div>
 
-                    <div class="faculties-grid">
-                        <div
-                            v-for="(fac, i) in faculties"
-                            :key="i"
-                            class="fac-card"
-                            :style="{
-                                background: isDarkMode ? 'rgba(15,23,42,0.6)' : 'rgba(255,255,255,0.9)',
-                                borderColor: token.colorBorderSecondary,
-                                '--delay': `${i * 70}ms`
-                            }"
-                        >
-                            <div class="fac-top-bar"
-                                :style="{ background: fac.color }"></div>
-                            <div class="fac-icon"
-                                :style="{
-                                    background: isDarkMode ? fac.color + '20' : fac.bg,
-                                    color: fac.color
-                                }">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
+                        <div v-for="(fac, i) in faculties" :key="i"
+                            class="group p-8 rounded-3xl border bg-white dark:bg-antdark dark:border-slate-800 text-center transition-all hover:-translate-y-2 hover:shadow-2xl hover:border-transparent relative overflow-hidden"
+                            :style="{ animationDelay: `${i * 100}ms` }">
+                            <div class="absolute top-0 left-0 w-full h-1" :style="{ background: fac.color }"></div>
+                            <div class="w-16 h-16 rounded-2xl mx-auto flex items-center justify-center text-3xl mb-6 transition-transform group-hover:scale-110 group-hover:-rotate-6"
+                                :style="{ background: fac.color + '15', color: fac.color }">
                                 <component :is="fac.icon" />
                             </div>
-                            <h4 class="fac-title"
-                                :style="{ color: token.colorTextHeading }">
-                                {{ fac.name }}
-                            </h4>
-                            <div class="fac-count"
-                                :style="{ color: fac.color }">
+                            <h4 class="font-black text-[15px] leading-snug mb-3 dark:text-white">{{ fac.name }}</h4>
+                            <div class="text-xs font-bold uppercase tracking-widest" :style="{ color: fac.color }">
                                 {{ fac.majors }} {{ t('about.fac_majors') }}
                             </div>
                         </div>
@@ -315,44 +255,27 @@
                 </div>
             </section>
 
-            <!-- ════════════════════════════
-                 ACCREDITATION STRIP
-            ════════════════════════════ -->
-            <section class="accredit-section"
-                :style="{
-                    background: isDarkMode
-                        ? `linear-gradient(135deg, ${token.colorPrimary}18, rgba(124,58,237,0.12))`
-                        : `linear-gradient(135deg, ${token.colorPrimary}0d, rgba(124,58,237,0.06))`
-                }">
-                <div class="content-limit">
-                    <div class="accredit-inner">
-                        <div class="accredit-text">
-                            <h2 class="accredit-title"
-                                :style="{ color: token.colorTextHeading }">
+            <!-- ACCREDITATION STRIP -->
+            <section class="py-20 bg-gradient-to-br from-blue-50 to-purple-50 dark:from-blue-900/10 dark:to-purple-900/10">
+                <div class="max-w-7xl mx-auto px-6 sm:px-10">
+                    <div class="grid lg:grid-cols-2 gap-16 items-center">
+                        <div>
+                            <h2 class="font-['Playfair_Display'] text-4xl font-extrabold mb-6 dark:text-white">
                                 <span v-html="t('about.acc_title')"></span>
-                                <em :style="{ color: token.colorPrimary }">{{ t('about.acc_title_em') }}</em>
+                                <em class="italic font-normal ml-2" :style="{ color: token.colorPrimary }">{{ t('about.acc_title_em') }}</em>
                             </h2>
-                            <p :style="{ color: token.colorTextDescription }">
+                            <p class="text-lg leading-relaxed text-slate-600 dark:text-slate-400">
                                 {{ t('about.acc_desc') }}
                             </p>
                         </div>
-                        <div class="accredit-badges">
-                            <div
-                                v-for="b in badges"
-                                :key="b.text"
-                                class="accredit-badge"
-                                :style="{
-                                    background: isDarkMode ? 'rgba(15,23,42,0.7)' : 'rgba(255,255,255,0.9)',
-                                    borderColor: token.colorBorderSecondary
-                                }"
-                            >
-                                <div class="badge-icon"
-                                    :style="{ background: b.color + '18', color: b.color }">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div v-for="b in badges" :key="b.text"
+                                class="flex items-center gap-4 p-5 rounded-2xl bg-white/70 dark:bg-antdark/70 backdrop-blur-md border border-white dark:border-slate-800 transition-transform hover:-translate-y-1">
+                                <div class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl shrink-0"
+                                    :style="{ background: b.color + '15', color: b.color }">
                                     <component :is="b.icon" />
                                 </div>
-                                <span :style="{ color: token.colorTextHeading }">
-                                    {{ b.text }}
-                                </span>
+                                <span class="text-xs font-bold uppercase tracking-wide dark:text-slate-100">{{ b.text }}</span>
                             </div>
                         </div>
                     </div>
@@ -376,6 +299,7 @@ import {
     LaptopOutlined, BankOutlined, TrophyOutlined,
     CheckCircleOutlined, HeartOutlined
 } from '@ant-design/icons-vue'
+import Btn from '@/Pages/components/buttons/Btn.vue'
 import { theme } from 'ant-design-vue'
 import { isDarkMode } from '@/theme/store/theme'
 import { computed } from 'vue'
@@ -387,7 +311,7 @@ const { t } = useI18n()
 
 // ── Stats ────────────────────────────────────
 const stats = computed(() => [
-    { icon: BankOutlined,   color: '#2563eb', num: '២០០៧', label: t('about.stat_est')    },
+    { icon: BankOutlined,   color: '#2d9bd9', num: '២០០៧', label: t('about.stat_est')    },
     { icon: TeamOutlined,   color: '#16a34a', num: '៥០០០+', label: t('about.stat_students')   },
     { icon: BookOutlined,   color: '#d97706', num: '៥',     label: t('about.stat_faculties')  },
     { icon: TrophyOutlined, color: '#7c3aed', num: '២០+',   label: t('about.stat_majors')   },
@@ -395,7 +319,7 @@ const stats = computed(() => [
 
 // ── Values ───────────────────────────────────
 const values = computed(() => [
-    { icon: ThunderboltOutlined, color: '#2563eb', bg: '#eff6ff', label: t('about.val_quality')        },
+    { icon: ThunderboltOutlined, color: '#2d9bd9', bg: '#eff6ff', label: t('about.val_quality')        },
     { icon: BulbOutlined,        color: '#d97706', bg: '#fffbeb', label: t('about.val_innovation')  },
     { icon: GlobalOutlined,      color: '#16a34a', bg: '#f0fdf4', label: t('about.val_ethics')    },
     { icon: HeartOutlined,       color: '#dc2626', bg: '#fef2f2', label: t('about.val_care') },
@@ -415,7 +339,7 @@ const missionPoints = computed(() => [
 
 // ── Faculties ────────────────────────────────
 const faculties = computed(() => [
-    { icon: BookOutlined,           color: '#2563eb', bg: '#eff6ff', name: t('about.fac_1'),        majors: 4 },
+    { icon: BookOutlined,           color: '#2d9bd9', bg: '#eff6ff', name: t('about.fac_1'),        majors: 4 },
     { icon: LaptopOutlined,         color: '#0891b2', bg: '#ecfeff', name: t('about.fac_2'),          majors: 5 },
     { icon: ExperimentOutlined,     color: '#7c3aed', bg: '#f5f3ff', name: t('about.fac_3'),      majors: 4 },
     { icon: GlobalOutlined,         color: '#16a34a', bg: '#f0fdf4', name: t('about.fac_4'),        majors: 4 },
@@ -424,7 +348,7 @@ const faculties = computed(() => [
 
 // ── Accreditation badges ─────────────────────
 const badges = computed(() => [
-    { icon: SafetyCertificateOutlined, color: '#2563eb', text: t('about.badge_1')     },
+    { icon: SafetyCertificateOutlined, color: '#2d9bd9', text: t('about.badge_1')     },
     { icon: CheckCircleOutlined,       color: '#16a34a', text: t('about.badge_2')      },
     { icon: TrophyOutlined,            color: '#d97706', text: t('about.badge_3')    },
     { icon: StarOutlined,              color: '#7c3aed', text: t('about.badge_4') },
@@ -432,466 +356,19 @@ const badges = computed(() => [
 </script>
 
 <style scoped>
-@import url('https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,700;0,800;1,700;1,800&display=swap');
-
-/* ════════════════════════════════════
-   ROOT
-════════════════════════════════════ */
-.about-root {
-    min-height: 100vh;
-    font-family: 'Kantumruy Pro', sans-serif;
-    position: relative;
-    overflow-x: hidden;
-}
-
-.content-limit {
-    max-width: 1360px;
-    margin: 0 auto;
-    padding: 0 40px;
-}
-
-/* ── Ambient ── */
-.bg-orb {
-    position: absolute; border-radius: 50%;
-    filter: blur(120px); pointer-events: none; z-index: 0;
-    transition: background 0.4s ease;
-}
-.orb-a { width: 700px; height: 700px; top: 30%; right: -200px; background: rgba(59,130,246,0.09); }
-.orb-b { width: 500px; height: 500px; top: 60%; left: -150px;  background: rgba(124,58,237,0.07); }
-.orb-c { width: 400px; height: 400px; bottom: 5%; right: 10%;  background: rgba(16,185,129,0.06); }
-.orb-a.dark { background: rgba(59,130,246,0.05); }
-.orb-b.dark { background: rgba(124,58,237,0.04); }
-.orb-c.dark { background: rgba(16,185,129,0.03); }
-
-.bg-grid {
-    position: absolute; inset: 0; pointer-events: none; z-index: 0;
-    background-image:
-        linear-gradient(rgba(99,102,241,0.03) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(99,102,241,0.03) 1px, transparent 1px);
-    background-size: 56px 56px;
-}
-.bg-grid.dark {
-    background-image:
-        linear-gradient(rgba(99,102,241,0.055) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(99,102,241,0.055) 1px, transparent 1px);
-}
-
-/* ════════════════════════════════════
-   HERO
-════════════════════════════════════ */
-.hero-section {
-    position: relative; height: 100vh; min-height: 640px;
-    display: flex; align-items: center; overflow: hidden;
-}
-
-.hero-media {
-    position: absolute; inset: 0; z-index: 0;
-}
-.hero-img {
-    width: 100%; height: 100%; object-fit: cover;
-    transform: scale(1.04);
-    animation: heroZoom 20s ease infinite alternate;
-}
-@keyframes heroZoom {
-    from { transform: scale(1.04); }
-    to   { transform: scale(1.12); }
-}
-.hero-gradient {
-    position: absolute; inset: 0;
-    background: linear-gradient(
-        120deg,
-        rgba(10,15,30,0.88) 0%,
-        rgba(10,15,30,0.65) 55%,
-        rgba(10,15,30,0.45) 100%
-    );
-}
-.hero-shape {
-    position: absolute; border-radius: 50%;
-    pointer-events: none;
-}
-.shape-1 {
-    width: 500px; height: 500px;
-    top: -100px; right: -80px;
-    background: rgba(59,130,246,0.12);
-    filter: blur(80px);
-}
-.shape-2 {
-    width: 300px; height: 300px;
-    bottom: -80px; left: 30%;
-    background: rgba(124,58,237,0.1);
-    filter: blur(70px);
-}
-
-.hero-body {
-    position: relative; z-index: 2;
-    width: 100%; padding-top: 90px;
-}
-.hero-limit {
-    max-width: 1360px; margin: 0 auto; padding: 0 40px;
-}
-
-.hero-badge {
-    display: inline-flex; align-items: center; gap: 10px;
-    background: rgba(255,255,255,0.12);
-    backdrop-filter: blur(12px);
-    border: 1px solid rgba(255,255,255,0.2);
-    color: rgba(255,255,255,0.9);
-    padding: 8px 20px; border-radius: 30px;
-    font-size: 12px; font-weight: 700;
-    letter-spacing: 1px; text-transform: uppercase;
-    margin-bottom: 28px;
-}
-.badge-dot {
-    width: 7px; height: 7px; border-radius: 50%;
-    background: #3b82f6;
-    animation: pulse 2s ease infinite;
-}
-@keyframes pulse {
-    0%,100% { opacity:1; transform:scale(1); }
-    50%      { opacity:.4; transform:scale(.75); }
-}
-
-.hero-title {
-    font-family: 'Playfair Display', 'Kantumruy Pro', serif;
-    font-size: clamp(48px, 6.5vw, 88px);
-    font-weight: 800; line-height: 1.1; color: #fff;
-    margin: 0 0 28px;
-}
-.title-em {
-    font-style: italic;
-    background: linear-gradient(90deg, #60a5fa, #a78bfa);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-}
-.title-sub-line { color: rgba(255,255,255,0.7); }
-
-.hero-desc {
-    font-size: 18px; line-height: 1.9;
-    color: rgba(255,255,255,0.75);
-    max-width: 600px; margin: 0 0 40px;
-}
-
-.hero-cta-row { display: flex; gap: 16px; flex-wrap: wrap; }
-.cta-primary {
-    display: inline-flex; align-items: center; gap: 10px;
-    padding: 16px 36px; border-radius: 18px;
-    color: #fff; font-size: 15px; font-weight: 800;
-    text-decoration: none;
-    transition: opacity .2s ease, transform .25s ease, box-shadow .25s ease;
-}
-.cta-primary:hover {
-    opacity: .88; transform: translateY(-3px);
-    box-shadow: 0 16px 32px rgba(59,130,246,0.4);
-}
-.cta-ghost {
-    display: inline-flex; align-items: center; gap: 10px;
-    padding: 16px 36px; border-radius: 18px;
-    border: 1.5px solid; background: rgba(255,255,255,0.08);
-    backdrop-filter: blur(10px);
-    font-size: 15px; font-weight: 700; text-decoration: none;
-    transition: background .2s ease, transform .25s ease;
-}
-.cta-ghost:hover { background: rgba(255,255,255,0.15); transform: translateY(-3px); }
-
-/* Scroll indicator */
-.scroll-indicator {
-    position: absolute; bottom: 36px; left: 50%;
-    transform: translateX(-50%);
-    z-index: 2;
-}
-.scroll-dot {
-    width: 28px; height: 44px;
-    border: 2px solid rgba(255,255,255,0.4);
-    border-radius: 14px;
-    position: relative;
-}
-.scroll-dot::after {
-    content: ''; position: absolute;
-    width: 6px; height: 6px; border-radius: 50%;
-    background: #fff; left: 50%; top: 8px;
-    transform: translateX(-50%);
-    animation: scrollBounce 1.6s ease infinite;
-}
-@keyframes scrollBounce {
-    0%,100% { top: 8px; opacity:1; }
-    80%      { top: 24px; opacity:.3; }
-}
-
-/* ════════════════════════════════════
-   STATS BAR
-════════════════════════════════════ */
-.stats-bar-wrap {
-    position: relative; z-index: 10;
-    padding: 0 40px;
-    margin-top: -56px;
-    max-width: 1360px; margin-left: auto; margin-right: auto;
-    padding: 0 40px;
-}
-.stats-bar {
-    border-radius: 28px; border: 1px solid;
-    display: grid; grid-template-columns: repeat(4, 1fr);
-    backdrop-filter: blur(20px);
-    box-shadow: 0 24px 60px -12px rgba(0,0,0,0.15);
-    overflow: hidden;
-    margin-top: -56px;
-}
-.stat-cell {
-    padding: 32px 24px; text-align: center;
-    border-right: 1px solid;
-    transition: background 0.25s ease;
-}
-.stat-cell:hover { background: rgba(128,128,128,0.04); }
-.stat-icon { font-size: 22px; margin-bottom: 8px; }
-.stat-num  { font-size: 32px; font-weight: 900; line-height: 1; margin-bottom: 6px; }
-.stat-label {
-    font-size: 12px; font-weight: 700;
-    text-transform: uppercase; letter-spacing: 1px;
-}
-
-/* ════════════════════════════════════
-   SHARED SECTION ELEMENTS
-════════════════════════════════════ */
-.section-eyebrow {
-    display: flex; align-items: center; gap: 12px;
-    font-size: 11px; font-weight: 800;
-    text-transform: uppercase; letter-spacing: 2.5px;
-    margin-bottom: 14px;
-}
-.eyebrow-line {
-    width: 36px; height: 2px; border-radius: 2px; opacity: .5;
-}
-.section-title {
-    font-family: 'Playfair Display', 'Kantumruy Pro', serif;
-    font-size: clamp(30px, 3.5vw, 44px);
-    font-weight: 800; line-height: 1.25; margin: 0;
-}
-.title-em-sm { font-style: italic; margin-left: 8px; }
-
-/* ════════════════════════════════════
-   STORY SECTION
-════════════════════════════════════ */
-.story-section {
-    position: relative; z-index: 1;
-    padding: 120px 0 100px;
-}
-.story-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 80px; align-items: center;
-}
-
-/* Visual */
-.story-visual { position: relative; }
-.img-main {
-    border-radius: 28px; overflow: hidden;
-    border: 1px solid; position: relative; z-index: 2;
-    box-shadow: 0 32px 80px -20px rgba(0,0,0,0.18);
-}
-.img-main img { width: 100%; display: block; }
-.img-overlay {
-    position: absolute; inset: 0;
-    background: linear-gradient(to top, rgba(0,0,0,0.18), transparent 50%);
-}
-.year-badge {
-    position: absolute; bottom: -28px; right: -24px;
-    padding: 20px 28px; border-radius: 22px;
-    text-align: center; z-index: 3; color: #fff;
-}
-.year-num   { font-size: 32px; font-weight: 900; line-height: 1; }
-.year-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-top: 4px; opacity: .85; }
-.img-accent {
-    position: absolute; bottom: -40px; left: -32px;
-    width: 220px; height: 220px; border-radius: 28px;
-    z-index: 1;
-}
-.img-dots {
-    position: absolute; top: -20px; left: -20px;
-    width: 120px; height: 120px; z-index: 0;
-    background-image: radial-gradient(circle, rgba(59,130,246,0.25) 1.5px, transparent 1.5px);
-    background-size: 16px 16px;
-}
-.img-dots.dark {
-    background-image: radial-gradient(circle, rgba(59,130,246,0.15) 1.5px, transparent 1.5px);
-}
-
-/* Text */
-.story-text { padding-left: 20px; }
-.story-para {
-    font-size: 16px; line-height: 1.9; margin-bottom: 22px;
-}
-.values-grid {
-    display: grid; grid-template-columns: repeat(2, 1fr);
-    gap: 12px; margin-top: 36px;
-}
-.value-pill {
-    display: flex; align-items: center; gap: 12px;
-    padding: 14px 18px; border-radius: 16px; border: 1px solid;
-    transition: transform 0.25s ease;
-}
-.value-pill:hover { transform: translateY(-3px); }
-.value-label { font-size: 14px; font-weight: 700; }
-
-/* ════════════════════════════════════
-   MISSION / VISION
-════════════════════════════════════ */
-.mv-section {
-    position: relative; z-index: 1;
-    padding: 0 0 100px;
-}
-.mv-header { margin-bottom: 56px; }
-
-.mv-grid {
-    display: grid;
-    grid-template-columns: 1fr 60px 1fr;
-    gap: 0; align-items: start;
-}
-.mv-card {
-    border: 1px solid; border-radius: 28px;
-    overflow: hidden; padding: 44px 40px;
-    backdrop-filter: blur(18px);
-    transition: transform 0.35s cubic-bezier(0.175,.885,.32,1.275),
-                box-shadow 0.35s ease;
-}
-.mv-card:hover {
-    transform: translateY(-8px);
-    box-shadow: 0 28px 64px -16px rgba(0,0,0,0.13);
-}
-.mv-top-bar {
-    height: 3px; border-radius: 3px;
-    margin: -44px -40px 36px; /* bleed to edges */
-}
-.mv-icon-wrap {
-    width: 64px; height: 64px; border-radius: 20px;
-    display: flex; align-items: center; justify-content: center;
-    margin-bottom: 24px;
-}
-.mv-title { font-size: 22px; font-weight: 800; margin: 0 0 16px; }
-.mv-body  { font-size: 15px; line-height: 1.85; margin: 0 0 24px; }
-.mv-list  { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
-.mv-list li {
-    display: flex; align-items: center; gap: 10px;
-    font-size: 14px; font-weight: 600;
-}
-.list-dot {
-    width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
-}
-
-/* Divider */
-.mv-divider {
-    display: flex; align-items: center; justify-content: center;
-    padding-top: 80px;
-}
-.divider-circle {
-    width: 48px; height: 48px; border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-}
-
-/* ════════════════════════════════════
-   FACULTIES
-════════════════════════════════════ */
-.faculties-section {
-    position: relative; z-index: 1; padding: 0 0 100px;
-}
-.faculties-grid {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 20px;
-}
-.fac-card {
-    border: 1px solid; border-radius: 24px;
-    overflow: hidden; padding: 32px 24px;
-    text-align: center;
-    backdrop-filter: blur(16px);
-    transition: transform 0.35s cubic-bezier(0.175,.885,.32,1.275),
-                box-shadow 0.35s ease, border-color 0.3s ease;
-    animation: cardUp 0.5s ease both;
-    animation-delay: var(--delay, 0ms);
-    cursor: default;
-}
-@keyframes cardUp {
-    from { opacity:0; transform:translateY(20px); }
-    to   { opacity:1; transform:translateY(0); }
-}
-.fac-card:hover {
-    transform: translateY(-8px) scale(1.02);
-    box-shadow: 0 24px 48px -12px rgba(0,0,0,0.12);
-}
-.fac-top-bar { height: 3px; margin: -32px -24px 28px; }
-.fac-icon {
-    width: 60px; height: 60px; border-radius: 18px;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 26px; margin: 0 auto 18px;
-    transition: transform 0.3s ease;
-}
-.fac-card:hover .fac-icon { transform: scale(1.12) rotate(-6deg); }
-.fac-title {
-    font-size: 14px; font-weight: 800; line-height: 1.4; margin: 0 0 10px;
-}
-.fac-count { font-size: 12px; font-weight: 700; }
-
-/* ════════════════════════════════════
-   ACCREDITATION
-════════════════════════════════════ */
-.accredit-section {
-    position: relative; z-index: 1; padding: 80px 0 100px;
-}
-.accredit-inner {
-    display: grid; grid-template-columns: 1fr 1fr;
-    gap: 64px; align-items: center;
-}
-.accredit-title {
-    font-family: 'Playfair Display', serif;
-    font-size: clamp(28px, 3vw, 40px);
-    font-weight: 800; line-height: 1.3; margin: 0 0 16px;
-}
-.accredit-title em { font-style: italic; }
-.accredit-section p { font-size: 16px; line-height: 1.8; margin: 0; }
-.accredit-badges {
-    display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px;
-}
-.accredit-badge {
-    display: flex; align-items: center; gap: 14px;
-    padding: 18px 20px; border-radius: 18px; border: 1px solid;
-    backdrop-filter: blur(12px);
-    transition: transform 0.25s ease;
-}
-.accredit-badge:hover { transform: translateY(-4px); }
-.badge-icon {
-    width: 44px; height: 44px; border-radius: 14px; flex-shrink: 0;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 20px;
-}
-.accredit-badge span { font-size: 13px; font-weight: 700; }
-
-/* ════════════════════════════════════
-   RESPONSIVE
-════════════════════════════════════ */
-@media (max-width: 1200px) {
-    .faculties-grid { grid-template-columns: repeat(3, 1fr); }
-}
-@media (max-width: 1024px) {
-    .story-grid { grid-template-columns: 1fr; gap: 60px; }
-    .story-text { padding-left: 0; }
-    .mv-grid { grid-template-columns: 1fr; gap: 24px; }
-    .mv-divider { display: none; }
-    .accredit-inner { grid-template-columns: 1fr; gap: 40px; }
-    .faculties-grid { grid-template-columns: repeat(2, 1fr); }
-}
-@media (max-width: 768px) {
-    .content-limit { padding: 0 20px; }
-    .stats-bar { grid-template-columns: repeat(2, 1fr); }
-    .stat-cell:nth-child(2) { border-right-color: transparent; }
-    .hero-title { font-size: clamp(38px, 10vw, 56px); }
-    .story-section { padding: 80px 0; }
-    .values-grid { grid-template-columns: 1fr; }
-    .faculties-grid { grid-template-columns: repeat(2, 1fr); }
-    .accredit-badges { grid-template-columns: 1fr; }
-    .stats-bar-wrap { padding: 0 20px; }
-}
-@media (max-width: 480px) {
-    .faculties-grid { grid-template-columns: 1fr; }
-    .hero-cta-row { flex-direction: column; }
-    .cta-primary, .cta-ghost { justify-content: center; text-align: center; }
+@keyframes hero-zoom {
+    from { transform: scale(1.05); }
+    to   { transform: scale(1.15); }
+}
+@keyframes scroll-bounce {
+    0%, 100% { transform: translateY(0); opacity: 1; }
+    50%      { transform: translateY(20px); opacity: 0.3; }
 }
 </style>
+
+
+
+
+
+
+

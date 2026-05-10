@@ -111,3 +111,9 @@ const showDetails = (record) => {
         </a-modal>
     </a-config-provider>
 </template>
+
+
+
+
+
+

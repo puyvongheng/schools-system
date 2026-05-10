@@ -95,6 +95,11 @@ class AcademicYear extends Model
         return $this->hasMany(TuitionFee::class, 'academic_year_id');
     }
 
+    public function curriculums()
+    {
+        return $this->hasMany(\App\Models\Educational\Curriculum\Curriculum::class, 'academic_year_id');
+    }
+
     // ───────────────────────────────────────────────
     // Cache Management
     // ───────────────────────────────────────────────

@@ -162,18 +162,6 @@ const exportToPdf = async () => {
             </template>
 
             <template #extra>
-                <a-space align="center" size="middle">
-                    <a-space
-                        style="padding: 6px 12px; border-radius: 8px;"
-                        :style="{
-                            background: token.colorBgContainer,
-                            border: `1px solid ${token.colorBorder}`
-                        }"
-                    >
-                        <FilterOutlined :style="{ color: token.colorPrimary }" />
-                        <a-typography-text type="secondary">
-                            {{ t('dashboard.academic_year') }}
-                        </a-typography-text>
                         <a-select
                             v-model:value="selectedYear"
                             style="min-width: 100px"
@@ -188,7 +176,6 @@ const exportToPdf = async () => {
                                 {{ y }}
                             </a-select-option>
                         </a-select>
-                    </a-space>
 
                     <a-button
                         type="primary"
@@ -211,7 +198,6 @@ const exportToPdf = async () => {
                             <SyncOutlined :spin="isRefreshing" />
                         </template>
                     </a-button>
-                </a-space>
             </template>
         </PageHeader>
 
@@ -330,3 +316,9 @@ const exportToPdf = async () => {
     transform: translateY(40px);
 }
 </style>
+
+
+
+
+
+

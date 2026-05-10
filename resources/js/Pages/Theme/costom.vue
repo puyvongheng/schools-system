@@ -10,12 +10,12 @@
     import { 
         UserOutlined, 
         SettingOutlined, 
-        TagOutlined, 
-        LoadingOutlined, 
-        CheckCircleOutlined, 
-        WarningOutlined,
         ReloadOutlined,
-        BgColorsOutlined
+        BgColorsOutlined,
+        DesktopOutlined,
+        MobileOutlined,
+        AppstoreOutlined,
+        DatabaseOutlined
     } from '@ant-design/icons-vue'
 
     // Layouts
@@ -25,6 +25,7 @@
     import { Head } from '@inertiajs/vue3'
 
     const { useToken } = theme
+    const { token } = useToken()
 
     // Responsive toggle
     const isDesktop = ref(loadViewportMode())
@@ -54,160 +55,258 @@
     <Head :title="t('advanced_theme_customization')" />
 
     <AuthenticatedLayout :header-title="t('advanced_theme_customization')">
-              
-        <a-page-header
-            :title="t('custom_ui_intelligence')"
-            :sub-title="t('theme_control_desc')"
-            style="padding: 0 0 24px 0;"
-        >
-            <template #extra>
-                <a-button type="primary" danger @click="resetCustomTheme" ghost>
-                    <template #icon><ReloadOutlined /></template>
-                    Reset to Default
-                </a-button>
-            </template>
-        </a-page-header>
+        <div class="space-y-8 animate-in fade-in duration-700">
+            <!-- Premium Header Section -->
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 bg-white dark:bg-antdark/50 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/50 rounded-3xl shadow-sm overflow-hidden relative">
+                <div class="absolute -right-20 -top-20 w-64 h-64 bg-primary/5 rounded-full blur-3xl"></div>
+                <div class="absolute -left-20 -bottom-20 w-64 h-64 bg-blue-500/5 rounded-full blur-3xl"></div>
+                
+                <div class="relative z-10">
+                    <h1 class="text-2xl font-bold bg-gradient-to-r from-slate-900 to-slate-500 dark:from-white dark:to-slate-400 bg-clip-text text-transparent">
+                        {{ t('custom_ui_intelligence') }}
+                    </h1>
+                    <p class="text-slate-500 dark:text-slate-400 mt-1 max-w-xl">
+                        {{ t('theme_control_desc') }}
+                    </p>
+                </div>
+                
+                <div class="flex items-center gap-3 relative z-10">
+                    <a-button type="primary" danger @click="resetCustomTheme" ghost class="!rounded-xl !h-11 flex items-center gap-2 hover:!scale-105 transition-transform duration-300">
+                        <template #icon><ReloadOutlined /></template>
+                        {{ t('reset_to_default') || 'Reset to Default' }}
+                    </a-button>
+                </div>
+            </div>
 
-        <div class="">
-            <a-row :gutter="[24, 24]">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
                 <!-- Preview Section -->
-                <a-col :xs="24" :lg="12">
-                    <a-card title="🎨 Global Live Preview" bordered class="shadow-sm rounded-2xl">
-                        <a-tabs default-active-key="1">
-                            <a-tab-pane key="1" tab="Core UI">
-                                <a-space direction="vertical" style="width: 100%" size="large">
-                                    <div class="space-x-2">
-                                        <a-button type="primary">Primary Action</a-button>
-                                        <a-button>Default Action</a-button>
-                                        <a-button type="dashed">Dashed</a-button>
-                                    </div>
-                                    
-                                    <a-input placeholder="Sample Input Field">
-                                        <template #prefix><UserOutlined /></template>
-                                    </a-input>
-
-                                    <a-input-number v-model:value="sliderValue" style="width: 100%" />
-
-                                    <a-date-picker v-model:value="dateValue" style="width: 100%" />
-
-                                    <div class="space-x-4">
-                                        <a-tag color="success">Success Tag</a-tag>
-                                        <a-tag color="warning">Warning Tag</a-tag>
-                                        <a-tag color="error">Error Tag</a-tag>
-                                        <a-tag color="processing">Processing</a-tag>
-                                    </div>
-                                </a-space>
-                            </a-tab-pane>
-
-                            <a-tab-pane key="2" tab="Data & Feedback">
-                                <div class="space-y-4">
-                                    <a-progress :percent="70" status="active" />
-                                    <a-alert message="Success Insight" type="success" show-icon />
-                                    <a-alert message="Warning Alert" type="warning" show-icon />
-                                    <a-table :columns="tableColumns" :data-source="tableData" :pagination="false" size="small" bordered />
+                <div class="lg:col-span-7 space-y-6">
+                    <div class="bg-white dark:bg-antdark/40 backdrop-blur-md border border-slate-200/60 dark:border-slate-700/50 rounded-[32px] shadow-xl shadow-slate-200/40 dark:shadow-none overflow-hidden h-full">
+                        <div class="p-6 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-800/30">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary">
+                                    <BgColorsOutlined class="text-lg" />
                                 </div>
-                            </a-tab-pane>
-                        </a-tabs>
-                    </a-card>
-                </a-col>
+                                <h2 class="text-lg font-bold text-slate-800 dark:text-slate-100">Global Live Preview</h2>
+                            </div>
+                            <div class="flex bg-slate-200/50 dark:bg-slate-800 p-1 rounded-xl">
+                                <button 
+                                    @click="isDesktop = true"
+                                    :class="[isDesktop ? 'bg-white dark:bg-slate-700 shadow-sm text-primary' : 'text-slate-500 hover:text-slate-700']"
+                                    class="p-2 rounded-lg transition-all duration-300"
+                                >
+                                    <DesktopOutlined />
+                                </button>
+                                <button 
+                                    @click="isDesktop = false"
+                                    :class="[!isDesktop ? 'bg-white dark:bg-slate-700 shadow-sm text-primary' : 'text-slate-500 hover:text-slate-700']"
+                                    class="p-2 rounded-lg transition-all duration-300"
+                                >
+                                    <MobileOutlined />
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="p-8">
+                            <a-tabs default-active-key="1" class="custom-preview-tabs">
+                                <a-tab-pane key="1">
+                                    <template #tab>
+                                        <span class="flex items-center gap-2">
+                                            <AppstoreOutlined /> Core UI
+                                        </span>
+                                    </template>
+                                    <div class="space-y-8 py-4">
+                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                            <div class="space-y-4 p-5 rounded-2xl border border-slate-100 dark:border-slate-800 bg-slate-50/30 dark:bg-antdark/20">
+                                                <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Buttons & Interaction</h3>
+                                                <div class="flex flex-wrap gap-3">
+                                                    <a-button type="primary" class="!rounded-lg">Primary</a-button>
+                                                    <a-button class="!rounded-lg">Default</a-button>
+                                                    <a-button type="dashed" class="!rounded-lg">Dashed</a-button>
+                                                </div>
+                                            </div>
+
+                                            <div class="space-y-4 p-5 rounded-2xl border border-slate-100 dark:border-slate-800 bg-slate-50/30 dark:bg-antdark/20">
+                                                <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Status & Tags</h3>
+                                                <div class="flex flex-wrap gap-2">
+                                                    <a-tag color="success" class="!rounded-full px-3">Success</a-tag>
+                                                    <a-tag color="warning" class="!rounded-full px-3">Warning</a-tag>
+                                                    <a-tag color="error" class="!rounded-full px-3">Error</a-tag>
+                                                    <a-tag color="processing" class="!rounded-full px-3">Processing</a-tag>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="space-y-4 p-5 rounded-2xl border border-slate-100 dark:border-slate-800 bg-slate-50/30 dark:bg-antdark/20">
+                                            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Input Components</h3>
+                                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                                <a-input placeholder="Sample Input Field" class="!rounded-lg !h-10">
+                                                    <template #prefix><UserOutlined /></template>
+                                                </a-input>
+                                                <a-date-picker v-model:value="dateValue" class="!rounded-lg !h-10 !w-full" />
+                                                <a-input-number v-model:value="sliderValue" class="!rounded-lg !h-10 !w-full" />
+                                            </div>
+                                        </div>
+                                    </div>
+                                </a-tab-pane>
+
+                                <a-tab-pane key="2">
+                                    <template #tab>
+                                        <span class="flex items-center gap-2">
+                                            <DatabaseOutlined /> Data & Feedback
+                                        </span>
+                                    </template>
+                                    <div class="space-y-6 py-4">
+                                        <div class="p-5 rounded-2xl border border-slate-100 dark:border-slate-800 bg-slate-50/30 dark:bg-antdark/20 space-y-4">
+                                            <a-progress :percent="70" status="active" stroke-linecap="round" />
+                                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                                <a-alert message="Success Insight" type="success" show-icon class="!rounded-xl" />
+                                                <a-alert message="Warning Alert" type="warning" show-icon class="!rounded-xl" />
+                                            </div>
+                                        </div>
+                                        <div class="rounded-2xl overflow-hidden border border-slate-100 dark:border-slate-800 shadow-sm">
+                                            <a-table :columns="tableColumns" :data-source="tableData" :pagination="false" size="small" />
+                                        </div>
+                                    </div>
+                                </a-tab-pane>
+                            </a-tabs>
+                        </div>
+                    </div>
+                </div>
 
                 <!-- Settings Section -->
-                <a-col :xs="24" :lg="12">
-                    <a-card title="⚙️ Advanced Theme Engine" bordered class="shadow-sm rounded-2xl">
-                        <a-collapse ghost expand-icon-position="right" default-active-key="1">
-                            
-                            <!-- Typography & Geometry -->
-                            <a-collapse-panel key="1" header="Typography & Geometry">
-                                <template #extra><SettingOutlined /></template>
-                                <a-form layout="vertical">
-                                    <a-row :gutter="16">
-                                        <a-col :span="12">
-                                            <a-form-item label="Base Font Size">
-                                                <a-input-number v-model:value="customTheme.fontSize" :min="8" :max="48" style="width: 100%" />
-                                            </a-form-item>
-                                        </a-col>
-                                        <a-col :span="12">
-                                            <a-form-item label="Global Border Radius">
-                                                <a-input-number v-model:value="customTheme.borderRadius" :min="0" :max="100" style="width: 100%" />
-                                            </a-form-item>
-                                        </a-col>
-                                        <a-col :span="12">
-                                            <a-form-item label="Base Padding (px)">
-                                                <a-input-number v-model:value="customTheme.paddingLG" :min="0" :max="128" style="width: 100%" />
-                                            </a-form-item>
-                                        </a-col>
-                                        <a-col :span="12">
-                                            <a-form-item label="Base Margin (px)">
-                                                <a-input-number v-model:value="customTheme.marginMD" :min="0" :max="128" style="width: 100%" />
-                                            </a-form-item>
-                                        </a-col>
-                                        <a-col :span="24">
-                                            <a-form-item label="Primary Font Family">
-                                                <a-select v-model:value="customTheme.fontFamily" style="width: 100%">
-                                                    <a-select-option value="'Kantumruy Pro', sans-serif">Kantumruy Pro (Khmer)</a-select-option>
-                                                    <a-select-option value="'Inter', sans-serif">Inter (Modern)</a-select-option>
-                                                    <a-select-option value="'Roboto', sans-serif">Roboto</a-select-option>
-                                                    <a-select-option value="'System-UI', sans-serif">System Default</a-select-option>
-                                                </a-select>
-                                            </a-form-item>
-                                        </a-col>
-                                    </a-row>
-                                </a-form>
-                            </a-collapse-panel>
+                <div class="lg:col-span-5 space-y-6">
+                    <div class="bg-white dark:bg-antdark/40 backdrop-blur-md border border-slate-200/60 dark:border-slate-700/50 rounded-[32px] shadow-xl shadow-slate-200/40 dark:shadow-none overflow-hidden h-full">
+                        <div class="p-6 border-b border-slate-100 dark:border-slate-800 flex items-center gap-3 bg-slate-50/50 dark:bg-slate-800/30">
+                            <div class="w-10 h-10 rounded-2xl bg-indigo-500/10 flex items-center justify-center text-indigo-500">
+                                <SettingOutlined class="text-lg" />
+                            </div>
+                            <h2 class="text-lg font-bold text-slate-800 dark:text-slate-100">Advanced Theme Engine</h2>
+                        </div>
+                        
+                        <div class="p-6">
+                            <a-collapse ghost expand-icon-position="right" default-active-key="1" class="custom-settings-collapse">
+                                <!-- Typography & Geometry -->
+                                <a-collapse-panel key="1">
+                                    <template #header>
+                                        <span class="text-base font-semibold">Typography & Geometry</span>
+                                    </template>
+                                    <template #extra><SettingOutlined class="text-slate-400" /></template>
+                                    
+                                    <div class="space-y-6 pt-2">
+                                        <div class="grid grid-cols-2 gap-4">
+                                            <div class="space-y-2">
+                                                <label class="text-xs font-medium text-slate-500">Base Font Size</label>
+                                                <a-input-number v-model:value="customTheme.fontSize" :min="8" :max="48" class="!w-full !rounded-xl !h-10" />
+                                            </div>
+                                            <div class="space-y-2">
+                                                <label class="text-xs font-medium text-slate-500">Border Radius</label>
+                                                <a-input-number v-model:value="customTheme.borderRadius" :min="0" :max="100" class="!w-full !rounded-xl !h-10" />
+                                            </div>
+                                            <div class="space-y-2">
+                                                <label class="text-xs font-medium text-slate-500">Base Padding</label>
+                                                <a-input-number v-model:value="customTheme.paddingLG" :min="0" :max="128" class="!w-full !rounded-xl !h-10" />
+                                            </div>
+                                            <div class="space-y-2">
+                                                <label class="text-xs font-medium text-slate-500">Base Margin</label>
+                                                <a-input-number v-model:value="customTheme.marginMD" :min="0" :max="128" class="!w-full !rounded-xl !h-10" />
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="space-y-2">
+                                            <label class="text-xs font-medium text-slate-500">Primary Font Family</label>
+                                            <a-select v-model:value="customTheme.fontFamily" class="!w-full custom-select-h-10">
+                                                <a-select-option value="'Kantumruy Pro', sans-serif">Kantumruy Pro (Khmer)</a-select-option>
+                                                <a-select-option value="'Inter', sans-serif">Inter (Modern)</a-select-option>
+                                                <a-select-option value="'Roboto', sans-serif">Roboto</a-select-option>
+                                                <a-select-option value="'System-UI', sans-serif">System Default</a-select-option>
+                                            </a-select>
+                                        </div>
+                                    </div>
+                                </a-collapse-panel>
 
-                            <!-- Color Palette -->
-                            <a-collapse-panel key="2" header="Semantic Color Palette">
-                                <template #extra><BgColorsOutlined /></template>
-                                <a-form layout="vertical">
-                                    <a-row :gutter="[16, 0]">
-                                        <a-col :span="12">
-                                            <a-form-item label="Primary (Brand)">
-                                                <a-input type="color" v-model:value="customTheme.colorPrimary" style="padding: 2px" />
-                                            </a-form-item>
-                                        </a-col>
-                                        <a-col :span="12">
-                                            <a-form-item label="Layout Background">
-                                                <a-input type="color" v-model:value="customTheme.colorBgLayout" style="padding: 2px" />
-                                            </a-form-item>
-                                        </a-col>
-                                        <a-col :span="8">
-                                            <a-form-item label="Success Spirit">
-                                                <a-input type="color" v-model:value="customTheme.colorSuccess" style="padding: 2px" />
-                                            </a-form-item>
-                                        </a-col>
-                                        <a-col :span="8">
-                                            <a-form-item label="Warning Signal">
-                                                <a-input type="color" v-model:value="customTheme.colorWarning" style="padding: 2px" />
-                                            </a-form-item>
-                                        </a-col>
-                                        <a-col :span="8">
-                                            <a-form-item label="Error/Danger">
-                                                <a-input type="color" v-model:value="customTheme.colorError" style="padding: 2px" />
-                                            </a-form-item>
-                                        </a-col>
-                                    </a-row>
-                                </a-form>
-                            </a-collapse-panel>
-
-                            <!-- Localization & Mode -->
-                            <a-collapse-panel key="3" header="Environment & Localization">
-                                <a-space direction="vertical" style="width: 100%">
-                                    <Locale />
-                                    <Theme />
-                                </a-space>
-                            </a-collapse-panel>
-
-                        </a-collapse>
-                    </a-card>
-                </a-col>
-            </a-row>
+                                <!-- Environment & Localization -->
+                                <a-collapse-panel key="3">
+                                    <template #header>
+                                        <span class="text-base font-semibold">Environment & Localization</span>
+                                    </template>
+                                    <div class="space-y-6 pt-4">
+                                        <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 space-y-6">
+                                            <div class="space-y-3">
+                                                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                                                    <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
+                                                    System Language
+                                                </span>
+                                                <Locale />
+                                            </div>
+                                            <div class="h-px bg-slate-200/60 dark:bg-slate-700/50"></div>
+                                            <div class="space-y-3">
+                                                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                                                    <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
+                                                    Appearance Mode
+                                                </span>
+                                                <Theme />
+                                            </div>
+                                        </div>
+                                    </div>
+                                </a-collapse-panel>
+                            </a-collapse>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
     </AuthenticatedLayout>
 </template>
 
 <style scoped>
-    :deep(.ant-collapse-header) {
-        font-weight: 600;
-        padding-left: 0 !important;
+    .custom-settings-collapse :deep(.ant-collapse-item) {
+        border-bottom: 1px solid rgba(0, 0, 0, 0.05) !important;
+        margin-bottom: 8px;
+    }
+    
+    .dark .custom-settings-collapse :deep(.ant-collapse-item) {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+    }
+
+    .custom-settings-collapse :deep(.ant-collapse-header) {
+        padding: 16px 0 !important;
+        transition: all 0.3s ease;
+    }
+
+    .custom-settings-collapse :deep(.ant-collapse-content-box) {
+        padding: 0 0 16px 0 !important;
+    }
+
+    .custom-preview-tabs :deep(.ant-tabs-nav) {
+        margin-bottom: 24px !important;
+    }
+
+    .custom-preview-tabs :deep(.ant-tabs-tab) {
+        padding: 12px 0 !important;
+        font-weight: 500;
+        font-size: 15px;
+    }
+
+    .custom-select-h-10 :deep(.ant-select-selector) {
+        height: 40px !important;
+        border-radius: 12px !important;
+        display: flex;
+        align-items: center;
+    }
+
+    /* Animation utility */
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .animate-in {
+        animation: fadeIn 0.5s ease-out forwards;
     }
 </style>
+
+
+
+
+

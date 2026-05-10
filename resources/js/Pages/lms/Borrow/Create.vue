@@ -187,3 +187,9 @@ const submit = () => {
 :deep(.ant-select-single.ant-select-lg .ant-select-selector) { border-radius: 12px !important; }
 .checkout-history :deep(.ant-list-item-meta-avatar) { margin-right: 12px !important; }
 </style>
+
+
+
+
+
+

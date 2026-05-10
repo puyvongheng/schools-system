@@ -207,3 +207,9 @@ const paymentPercentage = (reg) => {
     perspective: 1000px;
 }
 </style>
+
+
+
+
+
+

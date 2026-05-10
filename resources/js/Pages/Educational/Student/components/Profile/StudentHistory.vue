@@ -88,3 +88,9 @@ onMounted(fetchHistory)
     border-radius: 32px !important;
 }
 </style>
+
+
+
+
+
+

@@ -318,6 +318,10 @@ class TimetableController extends Controller
 
 
 
+
+
+
+
     public function pdf(Request $request)
     {
         $data = $this->prepareExportData($request);

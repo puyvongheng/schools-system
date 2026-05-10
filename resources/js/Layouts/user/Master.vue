@@ -1,11 +1,9 @@
 <template>
-    <div>
+    <div class="min-h-screen bg-gray-50 dark:bg-antdark">
         <Nav />
-        <a-card class="master-layout no-space-card" :bordered="false">
-            <main>
-                <slot />
-            </main>
-        </a-card>
+        <main class="w-full">
+            <slot />
+        </main>
     </div>
 </template>
 
@@ -13,13 +11,8 @@
     import Nav from './nav.vue'
 </script>
 
-<style scoped>
-    .master-layout {
-        display: flex;
-        flex-direction: column;
-        min-height: 100vh;
-        border-radius: 0;
-    }
 
 
-</style>
+
+
+

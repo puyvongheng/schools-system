@@ -431,6 +431,22 @@ class CurriculumController extends Controller
         }
     }
 
+    public function batchDestroy(Request $request)
+    {
+        $validated = $request->validate([
+            'ids' => 'required|array',
+            'ids.*' => 'exists:curriculums,id',
+        ]);
+
+        try {
+            Curriculum::whereIn('id', $validated['ids'])->delete();
+            return back()->with('success', 'បានលុបកម្មវិធីសិក្សាដែលបានជ្រើសរើសដោយជោគជ័យ ✅');
+        } catch (\Exception $e) {
+            Log::error("Failed to batch delete curriculums: " . $e->getMessage());
+            return back()->with('error', 'បរាជ័យក្នុងការលុបកម្មវិធីសិក្សា ❌');
+        }
+    }
+
 
     /**
      * Clone/Duplicate an existing curriculum (with all its subjects).

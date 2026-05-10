@@ -6,7 +6,7 @@
             <!-- ─────── Tab: Personal ─────── -->
             <a-tab-pane key="personal">
                 <template #tab>
-                    <span><i class="fa-solid fa-user me-1" />{{ t('personal_info') }}</span>
+                    <span>{{ t('personal_info') }}</span>
                 </template>
 
                 <a-form layout="vertical">
@@ -101,11 +101,11 @@
             <!-- ─────── Tab: Address ─────── -->
             <a-tab-pane key="address">
                 <template #tab>
-                    <span><i class="fa-solid fa-location-dot me-1" />{{ t('address') }}</span>
+                    <span>{{ t('address') }}</span>
                 </template>
 
                 <a-divider orientation="left">
-                    <i class="fa-solid fa-house me-1 text-blue-500" />{{ t('current_address') }}
+                    {{ t('current_address') }}
                 </a-divider>
                 <LocationSelector
                     :province="form.current_province" :district="form.current_district"
@@ -118,7 +118,7 @@
                 </a-form-item>
 
                 <a-divider orientation="left">
-                    <i class="fa-solid fa-baby me-1 text-purple-500" />{{ t('birth_place') }}
+                    {{ t('birth_place') }}
                 </a-divider>
                 <LocationSelector
                     :province="form.birth_province" :district="form.birth_district"
@@ -133,10 +133,16 @@
         </a-tabs>
 
         <template #footer>
-            <a-button @click="handleCancel">{{ t('cancel') }}</a-button>
-            <a-button type="primary" :loading="form.processing" @click="handleSubmit">
-                {{ form.id ? t('update') : t('save') }}
-            </a-button>
+            <div class="flex justify-end gap-3">
+                <Btn @click="handleCancel" :text="t('cancel')" />
+                <Btn 
+                    type="primary" 
+                    :loading="form.processing" 
+                    @click="handleSubmit"
+                    :text="form.id ? t('update') : t('save')"
+                    :gradient="form.id ? 'primary' : 'success'"
+                />
+            </div>
         </template>
     </a-drawer>
 </template>
@@ -148,6 +154,7 @@ import { message } from 'ant-design-vue';
 import { useI18n } from 'vue-i18n';
 import ImageUploader from '@/Pages/ImageUploader.vue'
 import LocationSelector from '@/Pages/components/LocationSelector.vue'
+import Btn from '@/Pages/components/buttons/Btn.vue'
 
 const { t } = useI18n();
 
@@ -328,3 +335,8 @@ const handleSubmit = () => {
     }
 };
 </script>
+
+
+
+
+

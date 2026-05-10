@@ -104,3 +104,9 @@ import { Link } from '@inertiajs/vue3'
         color: #1677ff;
     }
 </style>
+
+
+
+
+
+

@@ -3,8 +3,9 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Educational\StudentAttendanceController;
-use App\Http\Controllers\lms\{LmsPublicController,LmsBookController,LmsCategoryController,LmsLocationController,LmsBorrowController};
+use App\Http\Controllers\lms\{LmsPublicController, LmsBookController, LmsCategoryController, LmsLocationController, LmsBorrowController, LmsDashboardController};
         Route::prefix('lms')->name('lms.')->group(function () {
+        Route::get('library/Dashboard', [LmsDashboardController::class, 'index'])->name('dashboard')->middleware('role:Admin');
         Route::get('library', [LmsPublicController::class, 'index'])->name('public.index')->middleware('role:Admin');
         Route::get('library/{id}', [LmsPublicController::class, 'show'])->name('public.show')->middleware('role:Admin');
         Route::resource('books', LmsBookController::class)->middleware('role:Admin');

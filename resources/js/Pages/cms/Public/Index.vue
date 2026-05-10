@@ -1,328 +1,263 @@
 <template>
-    <Head :title="t('news.page_title')" />
+    <Head>
+        <title>{{ t('news.page_title') }}</title>
+        <meta name="description" :content="t('news.hero_sub')" />
+        <meta name="keywords" content="NMU News, National Meanchey University Updates, University Events, NMU Announcements" />
+    </Head>
     <Master>
+        <div class="relative min-h-screen font-['Kantumruy_Pro'] bg-white dark:bg-antdark transition-colors duration-300 pb-24 overflow-hidden">
+            
+            <!-- Ambient Background -->
+            <div class="absolute inset-0 pointer-events-none">
+                <div class="absolute top-[-100px] -right-32 w-[700px] h-[700px] rounded-full bg-[#2d9bd9]/10 blur-[120px] dark:bg-[#2d9bd9]/5"></div>
+                <div class="absolute bottom-[15%] -left-24 w-[500px] h-[500px] rounded-full bg-[#253982]/5 blur-[120px] dark:bg-[#253982]/3"></div>
+                <div class="absolute inset-0 opacity-[0.03] dark:opacity-[0.055]" 
+                    style="background-image: linear-gradient(#2d9bd9 1px, transparent 1px), linear-gradient(90deg, #2d9bd9 1px, transparent 1px); background-size: 52px 52px;">
+                </div>
+            </div>
 
-            <div class="bg-grid" :class="{ dark: isDarkMode }"></div>
+            <!-- HERO SECTION -->
+            <section class="relative z-10 pt-32 pb-16 text-center px-6">
+                <div class="max-w-4xl mx-auto">
+                    <div class="inline-flex items-center gap-3 px-5 py-2 rounded-full border text-[11px] font-black uppercase tracking-widest transition-all mb-8"
+                        :style="{ background: token.colorPrimary + '18', borderColor: token.colorPrimary + '35', color: token.colorPrimary }">
+                        <span class="text-base">📰</span>
+                        {{ t('news.hero_label') }}
+                    </div>
 
-            <!-- ════════════════════════════
-                 HERO
-            ════════════════════════════ -->
-            <section class="hero-section">
-                <div class="content-limit">
-                    <div class="hero-inner">
+                    <h1 class="font-['Playfair_Display'] text-4xl md:text-6xl font-black text-slate-900 dark:text-white leading-tight mb-6">
+                        {{ t('news.hero_title') }}
+                        <em class="italic bg-gradient-to-r from-[#2d9bd9] to-[#253982] bg-clip-text text-transparent not-italic block">
+                            {{ t('news.hero_title_em') }}
+                        </em>
+                    </h1>
+                    
+                    <p class="text-slate-500 dark:text-slate-400 text-base md:text-lg leading-relaxed mb-10 max-w-2xl mx-auto">
+                        {{ t('news.hero_sub') }}
+                    </p>
 
-                        <!-- Label -->
-                        <div class="hero-label" :style="{ color: token.colorPrimary }">
-                            <span class="label-icon">📰</span>
-                            <span>{{ t('news.hero_label') }}</span>
+                    <!-- Stats row -->
+                    <div class="flex justify-center flex-wrap gap-4 mb-12">
+                        <div class="flex items-center gap-3 px-6 py-2.5 rounded-full bg-white/50 dark:bg-white/5 backdrop-blur-md border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-700 dark:text-slate-300">
+                            <span class="text-lg font-black" :style="{ color: token.colorPrimary }">{{ posts.total }}</span>
+                            <span>{{ t('news.stat_articles') }}</span>
                         </div>
-
-                        <!-- Title -->
-                        <a-typography-title class="hero-title" :level="1" :style="{ color: token.colorTextHeading }">
-                            {{ t('news.hero_title') }}
-                            <span class="title-highlight" :style="{ color: token.colorPrimary }">
-                                {{ t('news.hero_title_em') }}
-                            </span>
-                        </a-typography-title>
-
-                        <a-typography-paragraph class="hero-sub" :style="{ color: token.colorTextDescription }">
-                            {{ t('news.hero_sub') }}
-                        </a-typography-paragraph>
-
-                        <!-- Stats row -->
-                        <div class="hero-stats">
-                            <div class="stat-pill"
-                                :style="{ background: token.colorFillSecondary, color: token.colorTextHeading }">
-                                <span class="stat-num" :style="{ color: token.colorPrimary }">
-                                    {{ posts.total }}
-                                </span>
-                                <span>{{ t('news.stat_articles') }}</span>
-                            </div>
-                            <div class="stat-pill"
-                                :style="{ background: token.colorFillSecondary, color: token.colorTextHeading }">
-                                <span class="stat-num" :style="{ color: token.colorPrimary }">
-                                    {{ categories.length }}
-                                </span>
-                                <span>{{ t('news.stat_categories') }}</span>
-                            </div>
+                        <div class="flex items-center gap-3 px-6 py-2.5 rounded-full bg-white/50 dark:bg-white/5 backdrop-blur-md border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-700 dark:text-slate-300">
+                            <span class="text-lg font-black" :style="{ color: token.colorPrimary }">{{ categories.length }}</span>
+                            <span>{{ t('news.stat_categories') }}</span>
                         </div>
+                    </div>
 
-                        <!-- Search bar -->
-                        <div class="search-shell"
-                            :style="{
-                                background: isDarkMode ? 'rgba(30,41,59,0.7)' : 'rgba(255,255,255,0.9)',
-                                borderColor: token.colorBorderSecondary,
-                                boxShadow: isDarkMode
-                                    ? '0 20px 48px rgba(0,0,0,0.35)'
-                                    : '0 20px 48px rgba(0,0,0,0.08)'
-                            }">
+                    <!-- Search Bar -->
+                    <div class="max-w-3xl mx-auto group">
+                        <div class="flex flex-col md:flex-row items-center bg-white/95 dark:bg-antdark/90 backdrop-blur-2xl border dark:border-slate-800 rounded-3xl overflow-hidden shadow-2xl transition-all duration-500 group-focus-within:ring-4"
+                            :style="{ '--tw-ring-color': token.colorPrimary + '20' }">
+                            
                             <!-- Search input -->
-                            <div class="search-field">
-                                <SearchOutlined class="search-icon" :style="{ color: token.colorTextDescription }" />
-                                <input
-                                    v-model="filters.search"
-                                    class="search-input"
+                            <div class="flex-1 w-full flex items-center gap-4 px-6 py-4 md:py-0">
+                                <SearchOutlined class="text-slate-400 text-lg" />
+                                <input v-model="filters.search"
+                                    class="w-full bg-transparent border-none outline-none text-slate-900 dark:text-white font-bold text-sm h-14"
                                     :placeholder="t('news.search_placeholder')"
-                                    :style="{ color: token.colorTextHeading }"
-                                    @keyup.enter="handleSearch"
-                                />
+                                    @keyup.enter="handleSearch" />
                             </div>
 
-                            <!-- Divider -->
-                            <div class="search-sep" :style="{ background: token.colorBorderSecondary }"></div>
+                            <div class="hidden md:block w-px h-8 bg-slate-200 dark:bg-slate-800"></div>
 
                             <!-- Category select -->
-                            <div class="select-wrap">
-                                <AppstoreOutlined class="select-icon" :style="{ color: token.colorTextDescription }" />
-                                <a-select
-                                    v-model:value="filters.category"
+                            <div class="w-full md:w-56 flex items-center gap-2 px-6 py-4 md:py-0 border-t md:border-t-0 dark:border-slate-800">
+                                <AppstoreOutlined class="text-slate-400 text-lg shrink-0" />
+                                <a-select v-model:value="filters.category"
                                     :placeholder="t('news.all_categories')"
-                                    :bordered="false"
-                                    allow-clear
+                                    :bordered="false" allow-clear
                                     @change="handleSearch"
-                                    class="cat-select"
-                                    :style="{ color: token.colorTextHeading }"
-                                >
-                                    <a-select-option
-                                        v-for="cat in categories"
-                                        :key="cat.slug"
-                                        :value="cat.slug"
-                                    >{{ cat.name }}</a-select-option>
+                                    class="w-full !font-bold text-sm">
+                                    <a-select-option v-for="cat in categories" :key="cat.slug" :value="cat.slug">
+                                        {{ cat.name }}
+                                    </a-select-option>
                                 </a-select>
                             </div>
 
                             <!-- Search button -->
-                            <button
-                                class="search-btn"
-                                :style="{ background: token.colorPrimary }"
-                                @click="handleSearch"
-                            >
+                            <button @click="handleSearch"
+                                class="w-full md:w-auto px-10 py-5 text-white font-black text-sm flex items-center justify-center gap-3 transition-all hover:brightness-110 active:scale-95 shrink-0"
+                                :style="{ background: token.colorPrimary }">
                                 <SearchOutlined />
                                 <span>{{ t('news.search_btn') }}</span>
                             </button>
                         </div>
+                    </div>
 
-                        <!-- Active category chips -->
-                        <div v-if="categories.length" class="cat-chips">
-                            <span
-                                class="chip chip-all"
-                                :class="{ 'chip-active': !filters.category }"
-                                :style="!filters.category
-                                    ? { background: token.colorPrimary, color: '#fff' }
-                                    : { background: token.colorFillSecondary, color: token.colorTextSecondary }"
-                                @click="clearCategory"
-                            >{{ t('news.chip_all') }}</span>
-                            <span
-                                v-for="cat in categories"
-                                :key="cat.slug"
-                                class="chip"
-                                :class="{ 'chip-active': filters.category === cat.slug }"
-                                :style="filters.category === cat.slug
-                                    ? { background: token.colorPrimary, color: '#fff' }
-                                    : { background: token.colorFillSecondary, color: token.colorTextSecondary }"
-                                @click="selectCategory(cat.slug)"
-                            >{{ cat.name }}</span>
-                        </div>
-
+                    <!-- Active category chips -->
+                    <div v-if="categories.length" class="flex flex-wrap justify-center gap-2.5 mt-10">
+                        <button class="px-5 py-2 rounded-full text-xs font-black transition-all hover:scale-105 active:scale-95"
+                            :class="!filters.category ? 'text-white shadow-lg shadow-primary/20' : 'bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-slate-400'"
+                            :style="!filters.category ? { background: token.colorPrimary } : {}"
+                            @click="clearCategory">
+                            {{ t('news.chip_all') }}
+                        </button>
+                        <button v-for="cat in categories" :key="cat.slug"
+                            class="px-5 py-2 rounded-full text-xs font-black transition-all hover:scale-105 active:scale-95"
+                            :class="filters.category === cat.slug ? 'text-white shadow-lg shadow-primary/20' : 'bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-slate-400'"
+                            :style="filters.category === cat.slug ? { background: token.colorPrimary } : {}"
+                            @click="selectCategory(cat.slug)">
+                            {{ cat.name }}
+                        </button>
                     </div>
                 </div>
             </section>
 
-            <!-- ════════════════════════════
-                 POSTS GRID
-            ════════════════════════════ -->
-            <section class="grid-section">
-                <div class="content-limit">
+            <!-- POSTS GRID -->
+            <div class="max-w-7xl mx-auto px-6 relative z-20">
+                
+                <!-- Results info -->
+                <div v-if="posts.data.length" class="flex items-center justify-between mb-10 pb-6 border-b dark:border-slate-800">
+                    <div class="text-sm font-bold text-slate-500 dark:text-slate-400">
+                        {{ t('news.results_show') }}
+                        <span class="text-slate-900 dark:text-white mx-1">{{ posts.data.length }}</span> / 
+                        <span class="font-black" :style="{ color: token.colorPrimary }">{{ posts.total }}</span>
+                        {{ t('news.results_articles') }}
+                    </div>
+                    <button v-if="filters.search || filters.category"
+                        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[#F90019]/20 bg-[#F90019]/5 text-[#F90019] text-xs font-black transition-all hover:bg-[#F90019]/10 active:scale-95"
+                        @click="resetFilters">
+                        <CloseCircleOutlined /> {{ t('news.reset_filters') }}
+                    </button>
+                </div>
 
-                    <!-- Results info -->
-                    <div v-if="posts.data.length" class="results-bar">
-                        <span class="results-count" :style="{ color: token.colorTextDescription }">
-                            {{ t('news.results_show') }}
-                            <strong :style="{ color: token.colorTextHeading }">{{ posts.data.length }}</strong>
-                            /
-                            <strong :style="{ color: token.colorPrimary }">{{ posts.total }}</strong>
-                            {{ t('news.results_articles') }}
-                        </span>
-                        <button
-                            v-if="filters.search || filters.category"
-                            class="reset-btn"
-                            :style="{ color: token.colorPrimary, borderColor: token.colorPrimary + '40' }"
-                            @click="resetFilters"
-                        >
-                            <CloseCircleOutlined /> {{ t('news.reset_filters') }}
-                        </button>
+                <!-- Featured Post -->
+                <div v-if="posts.data.length" 
+                    class="group relative grid grid-cols-1 lg:grid-cols-2 bg-white dark:bg-antdark rounded-[2.5rem] overflow-hidden shadow-2xl border dark:border-slate-800 cursor-pointer mb-12 transition-all duration-500 hover:-translate-y-2"
+                    @click="router.get(`/news/${posts.data[0].slug}`)">
+                    
+                    <div class="relative h-[300px] lg:h-auto overflow-hidden">
+                        <img v-if="posts.data[0].featured_image"
+                            :src="'/storage/' + posts.data[0].featured_image"
+                            :alt="posts.data[0].title"
+                            class="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110" />
+                        <div v-else class="w-full h-full bg-slate-100 dark:bg-white/5 flex items-center justify-center text-6xl text-slate-300">
+                            <ReadOutlined />
+                        </div>
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-60 group-hover:opacity-80 transition-opacity"></div>
+                        
+                        <!-- Date badge -->
+                        <div class="absolute top-6 left-6 p-4 rounded-2xl bg-white/90 dark:bg-antdark/90 backdrop-blur-md shadow-xl text-center min-w-[70px]">
+                            <div class="text-2xl font-black text-slate-900 dark:text-white leading-none">{{ fmtDay(posts.data[0].created_at) }}</div>
+                            <div class="text-[10px] font-black uppercase tracking-widest mt-1" :style="{ color: token.colorPrimary }">
+                                {{ fmtMonth(posts.data[0].created_at) }}
+                            </div>
+                        </div>
+
+                        <!-- Featured badge -->
+                        <div class="absolute bottom-6 left-6 px-4 py-1.5 rounded-full text-[10px] font-black text-white uppercase tracking-widest shadow-lg"
+                            :style="{ background: token.colorPrimary }">
+                            {{ t('news.featured_badge') }}
+                        </div>
                     </div>
 
-                    <!-- ── Featured first post ── -->
-                    <div
-                        v-if="posts.data.length"
-                        class="featured-row"
-                        @click="router.get(`/news/${posts.data[0].slug}`)"
-                    >
-                        <div class="featured-media">
-                            <img
-                                v-if="posts.data[0].featured_image"
-                                :src="'/storage/' + posts.data[0].featured_image"
-                                :alt="posts.data[0].title"
-                            />
-                            <div v-else class="feat-placeholder"
-                                :style="{ background: token.colorFillSecondary }">
+                    <div class="p-8 lg:p-12 flex flex-col justify-center gap-6">
+                        <div class="flex flex-wrap gap-2">
+                            <span v-for="cat in (posts.data[0].categories ?? [])" :key="cat.id"
+                                class="px-3 py-1 rounded-full bg-[#2d9bd9]/10 text-[#2d9bd9] text-[10px] font-black uppercase tracking-widest">
+                                {{ cat.name }}
+                            </span>
+                        </div>
+
+                        <h2 class="font-['Playfair_Display'] text-2xl lg:text-4xl font-black text-slate-900 dark:text-white leading-tight transition-colors group-hover:text-primary"
+                            :style="{ '--tw-text-opacity': '1' }">
+                            {{ posts.data[0].title }}
+                        </h2>
+
+                        <p class="text-slate-500 dark:text-slate-400 text-base leading-relaxed line-clamp-3">
+                            {{ plainText(posts.data[0].content, 350) }}
+                        </p>
+
+                        <div class="pt-6 border-t dark:border-slate-800 flex items-center justify-between">
+                            <span class="flex items-center gap-2 text-sm font-black transition-all group-hover:gap-4" :style="{ color: token.colorPrimary }">
+                                {{ t('news.read_more') }} <ArrowRightOutlined />
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Remaining Posts Grid -->
+                <div v-if="posts.data.length > 1" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    <div v-for="(post, i) in posts.data.slice(1)" :key="post.id"
+                        class="group bg-white dark:bg-antdark rounded-[2rem] overflow-hidden border dark:border-slate-800 shadow-lg hover:shadow-2xl transition-all duration-500 hover:-translate-y-2 cursor-pointer flex flex-col"
+                        @click="router.get(`/news/${post.slug}`)">
+                        
+                        <div class="relative h-56 overflow-hidden">
+                            <img v-if="post.featured_image"
+                                :src="'/storage/' + post.featured_image"
+                                :alt="post.title"
+                                class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
+                            <div v-else class="w-full h-full bg-slate-100 dark:bg-white/5 flex items-center justify-center text-4xl text-slate-300">
                                 <ReadOutlined />
                             </div>
-                            <div class="feat-overlay"></div>
-
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                            
                             <!-- Date badge -->
-                            <div class="feat-date" :style="{ background: token.colorBgContainer }">
-                                <span class="fd-day"   :style="{ color: token.colorTextHeading }">
-                                    {{ fmtDay(posts.data[0].created_at) }}
-                                </span>
-                                <span class="fd-month" :style="{ color: token.colorPrimary }">
-                                    {{ fmtMonth(posts.data[0].created_at) }}
-                                </span>
-                            </div>
-
-                            <!-- Featured badge -->
-                            <div class="feat-badge" :style="{ background: token.colorPrimary }">
-                                {{ t('news.featured_badge') }}
+                            <div class="absolute bottom-4 left-4 flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/90 dark:bg-antdark/90 backdrop-blur-md shadow-lg text-[10px] font-black">
+                                <span class="text-slate-900 dark:text-white">{{ fmtDay(post.created_at) }}</span>
+                                <span :style="{ color: token.colorPrimary }">{{ fmtMonth(post.created_at) }}</span>
                             </div>
                         </div>
 
-                        <div class="featured-body"
-                            :style="{
-                                background: isDarkMode ? 'rgba(15,23,42,0.7)' : 'rgba(255,255,255,0.95)',
-                                borderColor: token.colorBorderSecondary
-                            }">
-                            <!-- Category tags -->
-                            <div class="feat-cats">
-                                <span
-                                    v-for="cat in (posts.data[0].categories ?? [])"
-                                    :key="cat.id"
-                                    class="feat-cat"
-                                    :style="{ background: token.colorInfoBg, color: token.colorInfoText }"
-                                >{{ cat.name }}</span>
+                        <div class="p-6 flex flex-col flex-1 gap-4">
+                            <div class="flex flex-wrap gap-2">
+                                <span v-for="cat in (post.categories ?? [])" :key="cat.id"
+                                    class="px-2.5 py-0.5 rounded-full bg-[#2d9bd9]/10 text-[#2d9bd9] text-[9px] font-black uppercase tracking-widest">
+                                    {{ cat.name }}
+                                </span>
                             </div>
 
-                            <a-typography-title class="feat-title" :level="2" :style="{ color: token.colorTextHeading, margin: '0 0 18px', fontFamily: '\'Playfair Display\', \'Kantumruy Pro\', serif', fontWeight: 800 }" :ellipsis="{ rows: 3 }">
-                                {{ posts.data[0].title }}
-                            </a-typography-title>
+                            <h3 class="text-lg font-black text-slate-900 dark:text-white leading-snug line-clamp-2 min-h-[3.5rem] group-hover:text-primary transition-colors">
+                                {{ post.title }}
+                            </h3>
 
-                            <a-typography-paragraph class="feat-excerpt" :style="{ color: token.colorTextDescription, flex: 1, fontSize: '15px' }" :ellipsis="{ rows: 3 }">
-                                {{ plainText(posts.data[0].content, 350) }}
-                            </a-typography-paragraph>
+                            <p class="text-slate-500 dark:text-slate-400 text-xs leading-relaxed line-clamp-2 flex-1">
+                                {{ plainText(post.content, 150) }}
+                            </p>
 
-                            <div class="feat-footer" style="justify-content: flex-end;">
-                                <span class="feat-cta" :style="{ color: token.colorPrimary }">
-                                    {{ t('news.read_more') }} <ArrowRightOutlined class="cta-arrow" />
+                            <div class="pt-4 border-t dark:border-slate-800 flex items-center justify-end">
+                                <span class="flex items-center gap-2 text-xs font-black transition-all group-hover:gap-3" :style="{ color: token.colorPrimary }">
+                                    {{ t('news.read_more') }} <ArrowRightOutlined />
                                 </span>
                             </div>
                         </div>
                     </div>
-
-                    <!-- ── Remaining posts grid ── -->
-                    <div v-if="posts.data.length > 1" class="posts-grid">
-                        <div
-                            v-for="(post, i) in posts.data.slice(1)"
-                            :key="post.id"
-                            class="post-card"
-                            :style="{
-                                background: isDarkMode ? 'rgba(15,23,42,0.55)' : 'rgba(255,255,255,0.9)',
-                                borderColor: token.colorBorderSecondary,
-                                animationDelay: `${i * 70}ms`
-                            }"
-                            @click="router.get(`/news/${post.slug}`)"
-                        >
-                            <!-- Thumbnail -->
-                            <div class="card-thumb">
-                                <img
-                                    v-if="post.featured_image"
-                                    :src="'/storage/' + post.featured_image"
-                                    :alt="post.title"
-                                />
-                                <div v-else class="thumb-ph" :style="{ background: token.colorFillSecondary }">
-                                    <ReadOutlined />
-                                </div>
-                                <!-- Date pill -->
-                                <div class="thumb-date" :style="{ background: token.colorBgContainer }">
-                                    <span :style="{ color: token.colorTextHeading }">{{ fmtDay(post.created_at) }}</span>
-                                    <span :style="{ color: token.colorPrimary }">{{ fmtMonth(post.created_at) }}</span>
-                                </div>
-                            </div>
-
-                            <!-- Body -->
-                            <div class="card-body">
-                                <!-- Cats -->
-                                <div class="card-cats">
-                                    <span
-                                        v-for="cat in (post.categories ?? [])"
-                                        :key="cat.id"
-                                        class="card-cat"
-                                        :style="{ background: token.colorInfoBg, color: token.colorInfoText }"
-                                    >{{ cat.name }}</span>
-                                </div>
-
-                                <a-typography-title class="card-title" :level="3" :style="{ color: token.colorTextHeading, margin: 0, fontSize: '16px', fontWeight: 800 }" :ellipsis="{ rows: 2 }">
-                                    {{ post.title }}
-                                </a-typography-title>
-
-                                <a-typography-paragraph class="card-excerpt" :style="{ color: token.colorTextDescription, margin: 0, fontSize: '13px' }" :ellipsis="{ rows: 2 }">
-                                    {{ plainText(post.content, 150) }}
-                                </a-typography-paragraph>
-
-                                <!-- Footer -->
-                                <div class="card-foot"
-                                    :style="{ borderTopColor: token.colorBorderSecondary, justifyContent: 'flex-end' }">
-                                    <span class="card-cta" :style="{ color: token.colorPrimary }">
-                                        {{ t('news.read_more') }} <ArrowRightOutlined />
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- ── Empty state ── -->
-                    <div
-                        v-if="!posts.data.length"
-                        class="empty-box"
-                        :style="{
-                            background: isDarkMode ? 'rgba(15,23,42,0.4)' : 'rgba(255,255,255,0.7)',
-                            borderColor: token.colorBorderSecondary
-                        }"
-                    >
-                        <div class="empty-icon">🔍</div>
-                        <a-typography-title :level="3" :style="{ color: token.colorTextHeading, margin: '0 0 12px', fontSize: '24px', fontWeight: 800 }">
-                            {{ t('news.empty_title') }}
-                        </a-typography-title>
-                        <a-typography-paragraph :style="{ color: token.colorTextDescription, margin: '0 0 28px', fontSize: '15px' }">
-                            {{ t('news.empty_desc') }}
-                        </a-typography-paragraph>
-                        <button
-                            class="reset-full-btn"
-                            :style="{ background: token.colorPrimary }"
-                            @click="resetFilters"
-                        >
-                            {{ t('news.empty_btn') }}
-                        </button>
-                    </div>
-
-                    <!-- ── Pagination ── -->
-                    <div
-                        v-if="posts.total > posts.per_page"
-                        class="pagination-row"
-                    >
-                        <a-pagination
-                            v-model:current="posts.current_page"
-                            :total="posts.total"
-                            :page-size="posts.per_page"
-                            @change="handlePageChange"
-                            show-less-items
-                        />
-                    </div>
-
                 </div>
-            </section>
 
-        <a-back-top />
-        <Footer />
+                <!-- Empty State -->
+                <div v-if="!posts.data.length" 
+                    class="py-24 text-center bg-white/50 dark:bg-white/5 backdrop-blur-xl border-2 border-dashed dark:border-slate-800 rounded-[3rem]">
+                    <div class="text-6xl mb-6">🔍</div>
+                    <h3 class="text-3xl font-black text-slate-900 dark:text-white mb-3">
+                        {{ t('news.empty_title') }}
+                    </h3>
+                    <p class="text-slate-500 dark:text-slate-400 text-lg mb-8 max-w-md mx-auto">
+                        {{ t('news.empty_desc') }}
+                    </p>
+                    <button @click="resetFilters"
+                        class="px-10 py-4 rounded-2xl text-white font-black text-sm transition-all hover:scale-105 active:scale-95 shadow-xl shadow-primary/30"
+                        :style="{ background: token.colorPrimary }">
+                        {{ t('news.empty_btn') }}
+                    </button>
+                </div>
+
+                <!-- Pagination -->
+                <div v-if="posts.total > posts.per_page" class="mt-20 flex justify-center">
+                    <a-pagination v-model:current="posts.current_page"
+                        :total="posts.total"
+                        :page-size="posts.per_page"
+                        @change="handlePageChange"
+                        show-less-items />
+                </div>
+            </div>
+            
+            <a-back-top />
+            <Footer class="mt-24" />
+        </div>
     </Master>
 </template>
 
@@ -357,7 +292,6 @@ const filters = reactive({
     category: props.filters?.category || undefined
 })
 
-// ── Helpers ─────────────────────────────────
 const plainText = (html, limit) => {
     const t = (html ?? '').replace(/<[^>]*>?/gm, '').trim()
     return t.length > limit ? t.substring(0, limit) + '...' : t
@@ -373,7 +307,6 @@ const fmtMonth = (d) => {
     return isNaN(dt) ? '' : dt.toLocaleString('default', { month: 'short' })
 }
 
-// ── Search ───────────────────────────────────
 let _timer
 const handleSearch = () => {
     clearTimeout(_timer)
@@ -415,600 +348,24 @@ const handlePageChange = (page) => {
 </script>
 
 <style scoped>
-/* ════════════════════════════════════
-   ROOT
-════════════════════════════════════ */
-.news-root {
-    min-height: 100vh;
-    position: relative;
-    overflow: hidden;
-    padding-top: 90px;
+:deep(.ant-select-selector) {
+    @apply !bg-transparent !border-none !shadow-none !px-0 !h-auto !flex !items-center !font-bold dark:!text-white;
 }
-
-.content-limit {
-    max-width: 1300px;
-    margin: 0 auto;
-    padding: 0 32px;
+:deep(.ant-pagination-item), :deep(.ant-pagination-prev), :deep(.ant-pagination-next) {
+    @apply !rounded-xl !border-slate-200 dark:!border-slate-800 dark:!bg-antdark dark:!text-slate-400;
 }
-
-/* ── Background ── */
-.bg-orb {
-    position: absolute;
-    border-radius: 50%;
-    filter: blur(110px);
-    pointer-events: none;
-    z-index: 0;
+:deep(.ant-pagination-item-active) {
+    border-color: v-bind('token.colorPrimary') !important;
+    background: v-bind('token.colorPrimary') !important;
 }
-.orb-a {
-    width: 700px; height: 700px;
-    top: -200px; right: -150px;
-    background: rgba(59, 130, 246, 0.12);
-}
-.orb-a.dark { background: rgba(59, 130, 246, 0.06); }
-.orb-b {
-    width: 500px; height: 500px;
-    bottom: 5%; left: -120px;
-    background: rgba(124, 58, 237, 0.09);
-}
-.orb-b.dark { background: rgba(124, 58, 237, 0.05); }
-
-.bg-grid {
-    position: absolute;
-    inset: 0;
-    background-image:
-        linear-gradient(rgba(99, 102, 241, 0.04) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(99, 102, 241, 0.04) 1px, transparent 1px);
-    background-size: 48px 48px;
-    pointer-events: none;
-    z-index: 0;
-}
-
-.bg-grid.dark {
-    background-image:
-        linear-gradient(rgba(99, 101, 241, 0.252) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(99, 101, 241, 0.224) 1px, transparent 1px);
-}
-
-/* ════════════════════════════════════
-   HERO
-════════════════════════════════════ */
-.hero-section {
-    position: relative;
-    z-index: 1;
-    padding: 80px 0 64px;
-}
-
-.hero-inner {
-    max-width: 860px;
-    margin: 0 auto;
-    text-align: center;
-}
-
-/* Label */
-.hero-label {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 11px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 3px;
-    margin-bottom: 24px;
-}
-.label-icon { font-size: 16px; }
-
-/* Title */
-.hero-title {
-    font-family: 'Playfair Display', 'Kantumruy Pro', serif;
-    font-size: clamp(36px, 5vw, 64px);
-    font-weight: 800;
-    line-height: 1.2;
-    margin: 0 0 20px;
-}
-.title-highlight {
-    display: block;
-    font-style: italic;
-}
-
-/* Sub */
-.hero-sub {
-    font-size: 17px;
-    line-height: 1.9;
-    margin: 0 0 32px;
-}
-
-/* Stats */
-.hero-stats {
-    display: flex;
-    justify-content: center;
-    gap: 14px;
-    margin-bottom: 36px;
-}
-.stat-pill {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 20px;
-    border-radius: 30px;
-    font-size: 14px;
-    font-weight: 600;
-    backdrop-filter: blur(8px);
-}
-.stat-num { font-size: 20px; font-weight: 900; }
-
-/* ── Search shell ── */
-.search-shell {
-    display: flex;
-    align-items: center;
-    border: 1px solid;
-    border-radius: 20px;
-    overflow: hidden;
-    backdrop-filter: blur(20px);
-    margin-bottom: 24px;
-    transition: box-shadow 0.3s ease;
-}
-.search-shell:focus-within {
-    box-shadow: 0 0 0 3px v-bind('token.colorPrimary + "30"') !important;
-}
-
-.search-field {
-    flex: 2;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 0 20px;
-    min-width: 0;
-}
-.search-icon { font-size: 16px; flex-shrink: 0; }
-.search-input {
-    flex: 1;
-    border: none;
-    outline: none;
-    background: transparent;
-    font-size: 15px;
-    font-family: 'Kantumruy Pro', sans-serif;
-    font-weight: 500;
-    padding: 18px 0;
-    width: 100%;
-}
-.search-input::placeholder { opacity: 0.5; }
-
-.search-sep {
-    width: 1px;
-    height: 28px;
-    flex-shrink: 0;
-}
-
-.select-wrap {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 0 16px;
-    min-width: 160px;
-}
-.select-icon { font-size: 15px; flex-shrink: 0; }
-.cat-select { flex: 1; }
-.cat-select :deep(.ant-select-selector) {
-    border: none !important;
-    box-shadow: none !important;
-    background: transparent !important;
-    padding: 0 !important;
-    font-family: 'Kantumruy Pro', sans-serif;
-    font-size: 14px;
-}
-
-.search-btn {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 0 32px;
-    height: 60px;
-    border: none;
-    color: #fff;
-    font-size: 15px;
-    font-weight: 700;
-    font-family: 'Kantumruy Pro', sans-serif;
-    cursor: pointer;
-    transition: opacity 0.2s ease, transform 0.2s ease;
-    flex-shrink: 0;
-    letter-spacing: 0.3px;
-}
-.search-btn:hover  { opacity: 0.88; }
-.search-btn:active { transform: scale(0.97); }
-
-/* Category chips */
-.cat-chips {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 10px;
-}
-.chip {
-    padding: 7px 18px;
-    border-radius: 30px;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: all 0.22s ease;
-    user-select: none;
-}
-.chip:hover { opacity: 0.8; transform: translateY(-1px); }
-
-/* ════════════════════════════════════
-   GRID SECTION
-════════════════════════════════════ */
-.grid-section {
-    position: relative;
-    z-index: 1;
-    padding: 0 0 100px;
-}
-
-/* Results bar */
-.results-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 32px;
-}
-.results-count { font-size: 14px; }
-
-.reset-btn {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    background: transparent;
-    border: 1px solid;
-    border-radius: 20px;
-    padding: 6px 16px;
-    font-size: 13px;
-    font-weight: 700;
-    font-family: 'Kantumruy Pro', sans-serif;
-    cursor: pointer;
-    transition: all 0.2s ease;
-}
-.reset-btn:hover { opacity: 0.8; }
-
-/* ════════════════════════════════════
-   FEATURED POST
-════════════════════════════════════ */
-.featured-row {
-    display: grid;
-    grid-template-columns: 1.1fr 1fr;
-    border-radius: 28px;
-    overflow: hidden;
-    cursor: pointer;
-    margin-bottom: 36px;
-    transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275),
-                box-shadow 0.4s ease;
-    border: 1px solid transparent;
-}
-.featured-row:hover {
-    transform: translateY(-6px);
-    box-shadow: 0 36px 72px -20px rgba(0, 0, 0, 0.16);
-}
-
-/* Featured media */
-.featured-media {
-    position: relative;
-    min-height: 480px;
-    overflow: hidden;
-}
-.featured-media img {
-    width: 100%; height: 100%;
-    object-fit: cover;
-    transition: transform 0.7s ease;
-}
-.featured-row:hover .featured-media img { transform: scale(1.06); }
-
-.feat-placeholder {
-    height: 100%;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 80px; color: #cbd5e1;
-}
-
-.feat-overlay {
-    position: absolute; inset: 0;
-    background: linear-gradient(120deg, rgba(0,0,0,0.15), transparent);
-    pointer-events: none;
-}
-
-.feat-date {
-    position: absolute;
-    top: 24px; left: 24px;
-    border-radius: 16px;
-    padding: 12px 16px;
-    display: flex; flex-direction: column; align-items: center;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.15);
-    backdrop-filter: blur(16px);
-    z-index: 2;
-}
-.fd-day   { font-size: 26px; font-weight: 900; line-height: 1; }
-.fd-month { font-size: 12px; font-weight: 700; text-transform: uppercase; margin-top: 3px; }
-
-.feat-badge {
-    position: absolute;
-    bottom: 24px; left: 24px;
-    color: #fff;
-    font-size: 12px; font-weight: 800;
-    padding: 6px 16px;
-    border-radius: 20px;
-    z-index: 2;
-    backdrop-filter: blur(8px);
-}
-
-/* Featured body */
-.featured-body {
-    padding: 48px 44px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    border: 1px solid;
-    border-left: none;
-    border-radius: 0 28px 28px 0;
-    backdrop-filter: blur(20px);
-}
-
-.feat-cats {
-    display: flex; gap: 8px; flex-wrap: wrap;
-    margin-bottom: 20px;
-}
-.feat-cat {
-    font-size: 11px; font-weight: 700;
-    padding: 4px 12px; border-radius: 20px;
-}
-
-.feat-title {
-    font-family: 'Playfair Display', 'Kantumruy Pro', serif;
-    font-size: clamp(22px, 2.5vw, 30px);
-    font-weight: 800;
-    line-height: 1.4;
-    margin: 0 0 18px;
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-}
-
-.feat-excerpt {
-    font-size: 15px;
-    line-height: 1.85;
-    margin: 0 0 32px;
-    flex: 1;
-}
-
-.feat-footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding-top: 24px;
-    border-top: 1px solid rgba(128,128,128,0.15);
-}
-
-.feat-author {
-    display: flex; align-items: center; gap: 12px;
-}
-.author-av {
-    width: 42px; height: 42px;
-    border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    color: #fff; font-weight: 800; font-size: 18px;
-}
-.author-name { font-size: 14px; font-weight: 700; }
-.author-role { font-size: 11px; margin-top: 1px; }
-
-.feat-cta {
-    font-size: 14px; font-weight: 700;
-    display: flex; align-items: center; gap: 8px;
-    cursor: pointer;
-}
-.cta-arrow { transition: transform 0.2s ease; }
-.featured-row:hover .cta-arrow { transform: translateX(5px); }
-
-/* ════════════════════════════════════
-   POSTS GRID
-════════════════════════════════════ */
-.posts-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 24px;
-}
-
-.post-card {
-    border: 1px solid;
-    border-radius: 24px;
-    overflow: hidden;
-    cursor: pointer;
-    backdrop-filter: blur(16px);
-    transition: transform 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275),
-                box-shadow 0.35s ease,
-                border-color 0.3s ease;
-    animation: cardUp 0.5s ease both;
-}
-
-@keyframes cardUp {
-    from { opacity: 0; transform: translateY(24px); }
-    to   { opacity: 1; transform: translateY(0); }
-}
-
-.post-card:hover {
-    transform: translateY(-8px) scale(1.01);
-    box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.13);
-    border-color: v-bind('token.colorPrimary + "60"') !important;
-}
-
-/* Thumbnail */
-.card-thumb {
-    height: 220px;
-    position: relative;
-    overflow: hidden;
-}
-.card-thumb img {
-    width: 100%; height: 100%;
-    object-fit: cover;
-    transition: transform 0.5s ease;
-}
-.post-card:hover .card-thumb img { transform: scale(1.08); }
-
-.thumb-ph {
-    height: 100%;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 48px; color: #cbd5e1;
-}
-
-.thumb-date {
-    position: absolute;
-    top: 14px; left: 14px;
-    border-radius: 12px;
-    padding: 8px 12px;
-    display: flex; flex-direction: column; align-items: center;
-    box-shadow: 0 3px 12px rgba(0,0,0,0.12);
-    backdrop-filter: blur(12px);
-    font-size: 13px; font-weight: 800;
-    line-height: 1.2;
-}
-
-/* Card body */
-.card-body {
-    padding: 24px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-
-.card-cats { display: flex; gap: 6px; flex-wrap: wrap; }
-.card-cat  {
-    font-size: 10px; font-weight: 700;
-    padding: 3px 10px; border-radius: 20px;
-}
-
-.card-title {
-    font-size: 16px; font-weight: 800;
-    line-height: 1.45; margin: 0;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-}
-
-.card-excerpt {
-    font-size: 13px; line-height: 1.75; margin: 0;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-}
-
-.card-foot {
-    display: flex; align-items: center;
-    justify-content: space-between;
-    padding-top: 14px; border-top: 1px solid;
-    margin-top: 4px;
-}
-
-.card-author { display: flex; align-items: center; gap: 8px; }
-.c-av {
-    width: 28px; height: 28px;
-    border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    color: #fff; font-weight: 700; font-size: 13px;
-}
-.c-name { font-size: 12px; font-weight: 600; }
-
-.card-cta {
-    font-size: 12px; font-weight: 700;
-    display: flex; align-items: center; gap: 5px;
-}
-
-/* ════════════════════════════════════
-   EMPTY STATE
-════════════════════════════════════ */
-.empty-box {
-    padding: 100px 40px;
-    border-radius: 32px;
-    border: 2px dashed;
-    text-align: center;
-    backdrop-filter: blur(20px);
-}
-.empty-icon { font-size: 64px; margin-bottom: 20px; }
-.empty-box h3 { font-size: 24px; font-weight: 800; margin: 0 0 12px; }
-.empty-box p  { font-size: 15px; margin: 0 0 28px; }
-
-.reset-full-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    border: none;
-    color: #fff;
-    padding: 14px 36px;
-    border-radius: 16px;
-    font-size: 15px;
-    font-weight: 700;
-    font-family: 'Kantumruy Pro', sans-serif;
-    cursor: pointer;
-    transition: opacity 0.2s ease, transform 0.2s ease;
-}
-.reset-full-btn:hover  { opacity: 0.85; }
-.reset-full-btn:active { transform: scale(0.97); }
-
-/* Pagination */
-.pagination-row {
-    display: flex;
-    justify-content: center;
-    margin-top: 64px;
-}
-
-/* ════════════════════════════════════
-   RESPONSIVE
-════════════════════════════════════ */
-@media (max-width: 1100px) {
-    .posts-grid { grid-template-columns: repeat(2, 1fr); }
-}
-
-@media (max-width: 900px) {
-    .featured-row { grid-template-columns: 1fr; }
-    .featured-media { min-height: 300px; }
-    .featured-body {
-        border-left: 1px solid;
-        border-top: none;
-        border-radius: 0 0 28px 28px;
-    }
-}
-
-@media (max-width: 768px) {
-    .news-root { padding-top: 74px; }
-    .content-limit { padding: 0 20px; }
-    .hero-section { padding: 56px 0 44px; }
-    .hero-sub { font-size: 15px; }
-
-    .search-shell {
-        flex-direction: column;
-        border-radius: 16px;
-        overflow: visible;
-        background: transparent !important;
-        border: none !important;
-        box-shadow: none !important;
-        gap: 12px;
-    }
-    .search-field {
-        border: 1px solid v-bind('token.colorBorderSecondary');
-        border-radius: 14px;
-        background: v-bind('isDarkMode ? "rgba(30,41,59,0.7)" : "rgba(255,255,255,0.9)"');
-        width: 100%;
-    }
-    .search-sep { display: none; }
-    .select-wrap {
-        border: 1px solid v-bind('token.colorBorderSecondary');
-        border-radius: 14px;
-        background: v-bind('isDarkMode ? "rgba(30,41,59,0.7)" : "rgba(255,255,255,0.9)"');
-        width: 100%;
-        padding: 4px 16px;
-    }
-    .search-btn { width: 100%; border-radius: 14px; justify-content: center; }
-
-    .posts-grid { grid-template-columns: 1fr; }
-    .results-bar { flex-direction: column; align-items: flex-start; gap: 12px; }
+:deep(.ant-pagination-item-active a) {
+    @apply !text-white;
 }
 </style>
+
+
+
+
+
+
+

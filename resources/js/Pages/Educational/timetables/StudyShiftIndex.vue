@@ -301,3 +301,9 @@ const deleteShift = (id) => {
         </a-drawer>
     </AuthenticatedLayout>
 </template>
+
+
+
+
+
+

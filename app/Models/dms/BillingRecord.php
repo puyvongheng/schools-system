@@ -13,9 +13,6 @@ class BillingRecord extends Model
 
     protected $fillable = [
         'room_id',
-        'month_year',
-        'electricity_units',
-        'water_units',
         'total_amount',
         'generated_at',
     ];

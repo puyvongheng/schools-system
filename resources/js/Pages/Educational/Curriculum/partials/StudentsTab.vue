@@ -1,10 +1,9 @@
 <template>
     <div>
         <div style="display: flex; justify-content: flex-end; margin-bottom: 16px;">
-            <a-button type="primary" size="middle" @click="openBatchModal" style="border-radius: 8px; box-shadow: 0 4px 10px rgba(24, 144, 255, 0.25);">
-                <template #icon><UsergroupAddOutlined /></template>
-                {{ t('batch_enrollment') }}
-            </a-button>
+     
+            <BtnCreate :text="t('batch_enrollment')" @click="openBatchModal" />
+
         </div>
 
         <a-table 
@@ -183,3 +182,9 @@ const formatDob = (dob) => {
 }
 
 </script>
+
+
+
+
+
+

@@ -10,15 +10,26 @@
             :subTitle="trashedFilter ? t('trash') : t('manage_rooms')"
         >
             <template #extra>
-          
-   
-                <BtnCreate @click="openModal" v-if="hasPermission('create_rooms')" />
-                
-                <a-button @click="isDisplayModal = true">
-                    <template #icon><ControlOutlined /></template>
-                </a-button>
+                <a-space>
+                    <a-popconfirm
+                        v-if="selectedRowKeys.length > 0 && hasPermission('delete_rooms')"
+                        :title="t('delete_multiple_confirm')"
+                        @confirm="deleteMultiple"
+                    >
+                        <a-button type="primary" danger>
+                            <template #icon><DeleteOutlined /></template>
+                            {{ t('delete_selected') }} ({{ selectedRowKeys.length }})
+                        </a-button>
+                    </a-popconfirm>
 
-                <BtnActivity @click="activityVisible = true" />
+                    <BtnCreate @click="openModal" v-if="hasPermission('create_rooms')" />
+                    
+                    <a-button @click="isDisplayModal = true">
+                        <template #icon><ControlOutlined /></template>
+                    </a-button>
+
+                    <BtnActivity @click="activityVisible = true" />
+                </a-space>
             </template>
         </PageHeader>
 
@@ -29,6 +40,7 @@
                 :columns="columns" 
                 rowKey="id" 
                 :pagination="false" 
+                :row-selection="rowSelection"
                 @change="handleTableChange"
             >
                 <template #customFilterDropdown="{ setSelectedKeys, selectedKeys, confirm, clearFilters, column }">
@@ -324,6 +336,27 @@ const restoreLoadingId = ref(null)
 const trashedFilter   = ref(props.filters?.trashed === 'true')
 const errors = reactive({})
 
+// ---------------- Multi-Selection Logic ----------------
+const selectedRowKeys = ref([])
+const rowSelection = computed(() => ({
+    selectedRowKeys: selectedRowKeys.value,
+    onChange: (keys) => {
+        selectedRowKeys.value = keys
+    },
+}))
+
+const deleteMultiple = () => {
+    router.post(route('rooms.batch-destroy'), {
+        ids: selectedRowKeys.value
+    }, {
+        onSuccess: () => {
+            message.success(t('msg_multi_deleted'))
+            selectedRowKeys.value = []
+        },
+        onError: () => message.error(t('msg_op_failed'))
+    })
+}
+
 const form = reactive({
     id: null,
     name: '',
@@ -488,3 +521,9 @@ const restore = (id) => {
 
 import dayjs from 'dayjs'
 </script>
+
+
+
+
+
+

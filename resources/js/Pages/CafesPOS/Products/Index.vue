@@ -494,3 +494,9 @@ const deleteProduct  = (id) => router.delete(route('cafes-pos.products.destroy',
 
 .transition-all { transition: all 0.5s ease; }
 </style>
+
+
+
+
+
+

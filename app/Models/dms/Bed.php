@@ -14,6 +14,8 @@ class Bed extends Model
     protected $fillable = [
         'room_id',
         'bed_number',
+        'type', // single, bunk
+        'position', // top, bottom
     ];
 
     public function room()

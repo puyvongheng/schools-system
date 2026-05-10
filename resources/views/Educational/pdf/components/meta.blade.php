@@ -22,10 +22,10 @@
 <table class="meta-table">
     <tr>
         <td>
-            {{ $left }}
+            {!! $left !!}
         </td>
         <td>
-            {{ $right }}
+            {!! $right !!}
         </td>
     </tr>
 </table>

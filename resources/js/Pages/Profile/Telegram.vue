@@ -39,141 +39,145 @@ const handleConnect = () => {
     <ProfileLayout :title="t('telegram_sync')" :subTitle="t('telegram_notifications_desc')">
         <Head :title="t('telegram_sync')" />
 
-        <a-space direction="vertical" :size="24" style="width: 100%;">
+        <div class="flex flex-col gap-6 w-full font-['Kantumruy_Pro']">
+            
             <!-- 📱 Status Card -->
-            <a-card :bordered="false">
-                <a-row :gutter="[24, 24]" align="middle">
-                    <a-col :xs="24" :md="18">
-                        <a-space direction="vertical" :size="12">
-                            <a-tag v-if="telegramUser" color="success">
-                                <template #icon><CheckCircleOutlined /></template>
-                                {{ t('connected') }}
-                            </a-tag>
-                            <a-tag v-else color="error">
-                                <template #icon><CloseCircleOutlined /></template>
-                                {{ t('not_connected') }}
-                            </a-tag>
-
-                            <a-typography-title :level="4" style="margin: 0;">
+            <div class="bg-white dark:bg-antdark rounded-[2rem] shadow-xl dark:border dark:border-slate-800 overflow-hidden transition-all duration-300">
+                <div class="p-8">
+                    <div class="flex flex-col md:flex-row items-center justify-between gap-8">
+                        <div class="flex-1 text-center md:text-left space-y-4">
+                            <div class="flex justify-center md:justify-start">
+                                <div v-if="telegramUser" class="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-emerald-500/10 text-emerald-500 text-xs font-black uppercase tracking-widest">
+                                    <CheckCircleOutlined /> {{ t('connected') }}
+                                </div>
+                                <div v-else class="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-red-500/10 text-red-500 text-xs font-black uppercase tracking-widest">
+                                    <CloseCircleOutlined /> {{ t('not_connected') }}
+                                </div>
+                            </div>
+                            
+                            <h3 class="text-2xl font-black text-slate-900 dark:text-white m-0">
                                 {{ t('telegram_notifications') }}
-                            </a-typography-title>
-                            <a-typography-paragraph type="secondary" style="margin: 0;">
+                            </h3>
+                            <p class="text-slate-500 dark:text-slate-400 text-sm leading-relaxed max-w-lg">
                                 {{ t('telegram_notifications_desc') }}
-                            </a-typography-paragraph>
-                        </a-space>
-                    </a-col>
-                    <a-col :xs="24" :md="6" style="text-align: center;">
-                        <a-avatar 
-                            :size="72" 
-                            src="https://upload.wikimedia.org/wikipedia/commons/8/82/Telegram_logo.svg"
-                            shape="square"
-                            :style="{ borderRadius: '18px', background: token.colorBgContainer, padding: '12px', border: `1px solid ${token.colorBorderSecondary}` }"
-                        />
-                    </a-col>
-                </a-row>
-            </a-card>
+                            </p>
+                        </div>
+                        <div class="shrink-0">
+                            <div class="w-24 h-24 rounded-[2rem] bg-slate-50 dark:bg-white/5 border dark:border-slate-800 p-5 flex items-center justify-center shadow-inner">
+                                <img src="https://upload.wikimedia.org/wikipedia/commons/8/82/Telegram_logo.svg" 
+                                    class="w-full h-full object-contain" alt="Telegram" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
 
             <!-- 🔗 Connected Info -->
-            <a-card v-if="telegramUser" :bordered="false" :title="t('telegram') + ' ' + t('information')">
-                <template #extra>
-                    <a-tag color="processing"><CheckCircleOutlined /> {{ t('connected') }}</a-tag>
-                </template>
-                <a-row :gutter="[24, 24]">
-                    <a-col :xs="24" :sm="12">
-                        <a-card :bordered="false" :style="{ background: token.colorInfoBg, borderRadius: '16px' }">
-                            <a-space align="center" :size="16">
-                                <a-avatar :size="48" :style="{ background: token.colorInfo }">
-                                    <template #icon><IdcardOutlined /></template>
-                                </a-avatar>
-                                <a-space direction="vertical" :size="0">
-                                    <a-typography-text type="secondary" style="font-size: 12px;">
-                                        TELEGRAM ID
-                                    </a-typography-text>
-                                    <a-typography-text strong style="font-size: 18px; font-family: monospace;">
-                                        {{ telegramUser.telegram_id }}
-                                    </a-typography-text>
-                                </a-space>
-                            </a-space>
-                        </a-card>
-                    </a-col>
-                    <a-col :xs="24" :sm="12" v-if="telegramUser.username">
-                        <a-card :bordered="false" :style="{ background: token.colorSuccessBg, borderRadius: '16px' }">
-                            <a-space align="center" :size="16">
-                                <a-avatar :size="48" :style="{ background: token.colorSuccess }">
-                                    <template #icon><UserOutlined /></template>
-                                </a-avatar>
-                                <a-space direction="vertical" :size="0">
-                                    <a-typography-text type="secondary" style="font-size: 12px;">
-                                        USERNAME
-                                    </a-typography-text>
-                                    <a-typography-text strong style="font-size: 18px; font-family: monospace;">
-                                        @{{ telegramUser.username }}
-                                    </a-typography-text>
-                                </a-space>
-                            </a-space>
-                        </a-card>
-                    </a-col>
-                </a-row>
-            </a-card>
+            <div v-if="telegramUser" class="bg-white dark:bg-antdark rounded-[2rem] shadow-xl dark:border dark:border-slate-800 overflow-hidden transition-all duration-300">
+                <div class="px-8 py-6 border-b dark:border-slate-800 flex items-center justify-between">
+                    <h3 class="text-lg font-black text-slate-900 dark:text-white m-0">
+                        {{ t('telegram') + ' ' + t('information') }}
+                    </h3>
+                    <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/10 text-blue-500 text-[10px] font-black uppercase tracking-widest">
+                        <CheckCircleOutlined /> {{ t('connected') }}
+                    </div>
+                </div>
+                <div class="p-8">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                        <!-- Telegram ID -->
+                        <div class="flex items-center gap-5 p-6 rounded-2xl bg-blue-500/5 border border-blue-500/10 transition-transform hover:-translate-y-1">
+                            <div class="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl bg-blue-500 text-white shadow-lg shadow-blue-500/30">
+                                <IdcardOutlined />
+                            </div>
+                            <div class="space-y-0.5">
+                                <div class="text-[10px] font-black text-blue-500/60 uppercase tracking-widest">TELEGRAM ID</div>
+                                <div class="text-xl font-mono font-black text-slate-900 dark:text-white tracking-tight">
+                                    {{ telegramUser.telegram_id }}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Username -->
+                        <div v-if="telegramUser.username" class="flex items-center gap-5 p-6 rounded-2xl bg-emerald-500/5 border border-emerald-500/10 transition-transform hover:-translate-y-1">
+                            <div class="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl bg-emerald-500 text-white shadow-lg shadow-emerald-500/30">
+                                <UserOutlined />
+                            </div>
+                            <div class="space-y-0.5">
+                                <div class="text-[10px] font-black text-emerald-500/60 uppercase tracking-widest">USERNAME</div>
+                                <div class="text-xl font-mono font-black text-slate-900 dark:text-white tracking-tight">
+                                    @{{ telegramUser.username }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
 
             <!-- 🔌 Connect Action -->
-            <a-card v-else :bordered="false">
-                <a-row justify="center">
-                    <a-col :xs="24" :md="16" :lg="12">
-                        <a-space direction="vertical" :size="20" style="width: 100%; text-align: center;">
-                            <a-avatar :size="80" :style="{ background: token.colorPrimary }">
-                                <template #icon><SendOutlined style="font-size: 36px;" /></template>
-                            </a-avatar>
+            <div v-else class="bg-white dark:bg-antdark rounded-[2rem] shadow-xl dark:border dark:border-slate-800 overflow-hidden transition-all duration-300">
+                <div class="p-12 text-center flex flex-col items-center gap-8 max-w-xl mx-auto">
+                    <div class="w-24 h-24 rounded-[2.5rem] bg-primary flex items-center justify-center text-5xl text-white shadow-2xl shadow-primary/40 animate-pulse"
+                        :style="{ background: token.colorPrimary }">
+                        <SendOutlined />
+                    </div>
 
-                            <a-typography-title :level="4" style="margin: 0;">
-                                {{ t('connect_now') }}
-                            </a-typography-title>
-                            <a-typography-paragraph type="secondary" style="margin: 0;">
-                                {{ t('connect_instr') }}
-                                <a-typography-text strong> @{{ bot_username }}</a-typography-text>
-                            </a-typography-paragraph>
+                    <div class="space-y-3">
+                        <h3 class="text-3xl font-black text-slate-900 dark:text-white m-0">{{ t('connect_now') }}</h3>
+                        <p class="text-slate-500 dark:text-slate-400 text-base leading-relaxed">
+                            {{ t('connect_instr') }}
+                            <span class="font-black text-primary" :style="{ color: token.colorPrimary }"> @{{ bot_username }}</span>
+                        </p>
+                    </div>
 
-                            <a-button 
-                                type="primary" 
-                                size="large" 
-                                block 
-                                @click="handleConnect"
-                                :style="{ height: '50px', borderRadius: '14px', fontWeight: 700, fontSize: '16px' }"
-                            >
-                                <template #icon><LinkOutlined /></template>
-                                {{ t('connect_now') }}
-                            </a-button>
-                        </a-space>
-                    </a-col>
-                </a-row>
-            </a-card>
+                    <Btn @click="handleConnect"
+                        gradient="primary"
+                        class="!w-full !px-10 !py-6 !rounded-2xl !font-black !text-lg shadow-xl shadow-primary/30"
+                        :icon-name="LinkOutlined"
+                        :text="t('connect_now')"
+                    />
+                </div>
+            </div>
 
             <!-- 🛠️ Manual Entry -->
-            <a-card :bordered="false">
+            <div class="bg-white dark:bg-antdark rounded-[2rem] shadow-xl dark:border dark:border-slate-800 overflow-hidden transition-all duration-300">
                 <a-collapse ghost expand-icon-position="right">
-                    <a-collapse-panel key="manual" :header="t('manual_entry')">
+                    <a-collapse-panel key="manual" :header="t('manual_entry')" class="!p-4">
                         <template #extra>
-                            <InfoCircleOutlined />
+                            <InfoCircleOutlined class="text-slate-400" />
                         </template>
 
-                        <a-space direction="vertical" :size="16" style="width: 100%;">
-                            <a-alert
-                                v-if="!telegramUser"
-                                type="info"
-                                show-icon
-                                :message="t('how_to_link')"
-                                :description="t('how_to_link_desc')"
-                            />
+                        <div class="space-y-6 pt-4">
+                            <div v-if="!telegramUser" class="p-6 rounded-2xl bg-blue-50 dark:bg-blue-500/5 border border-blue-100 dark:border-blue-500/20 flex gap-4">
+                                <InfoCircleOutlined class="text-xl text-blue-500 mt-1" />
+                                <div class="space-y-1">
+                                    <div class="font-black text-blue-900 dark:text-blue-300">{{ t('how_to_link') }}</div>
+                                    <p class="text-sm text-blue-800/70 dark:text-blue-400/70 m-0 leading-relaxed">{{ t('how_to_link_desc') }}</p>
+                                </div>
+                            </div>
 
                             <TelegramUsersForm 
                                 v-if="userInfo?.id"
                                 :user-information-id="userInfo.id" 
                                 mode="update"
                             />
-                        </a-space>
+                        </div>
                     </a-collapse-panel>
                 </a-collapse>
-            </a-card>
-        </a-space>
+            </div>
+        </div>
     </ProfileLayout>
 </template>
+
+<style scoped>
+:deep(.ant-collapse-header) {
+    @apply !px-4 !py-4;
+}
+:deep(.ant-collapse-header-text) {
+    @apply !text-lg !font-black !text-slate-900 dark:!text-white;
+}
+</style>
+
+
+
+
+

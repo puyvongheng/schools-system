@@ -378,6 +378,28 @@ class AcademicYearController extends Controller
         }
     }
 
+    public function batchDestroy(Request $request)
+    {
+        $validated = $request->validate([
+            'ids' => 'required|array',
+            'ids.*' => 'exists:academic_years,id',
+        ]);
+
+        try {
+            DB::beginTransaction();
+            AcademicYear::whereIn('id', $validated['ids'])->each(function($year) {
+                $year->semesters()->each(fn($s) => $s->delete());
+                $year->delete();
+            });
+            DB::commit();
+            return back()->with('success', 'បានលុបឆ្នាំសិក្សាដែលបានជ្រើសរើសដោយជោគជ័យ ✅');
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Log::error("Failed to batch delete academic years: " . $e->getMessage());
+            return back()->with('error', 'បរាជ័យក្នុងការលុបឆ្នាំសិក្សា ❌');
+        }
+    }
+
     // ══════════════════════════════════════════════════════
     // RESTORE
     // ══════════════════════════════════════════════════════

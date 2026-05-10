@@ -152,12 +152,8 @@
                             backgroundColor: token.colorBgContainer,
                             borderTop: `1px solid ${token.colorBorderSecondary}`
                         }">
-                            <a-button @click="$inertia.visit('/dashboard')">
-                                {{ t('action.cancel') }}
-                            </a-button>
-                            <a-button type="primary" html-type="submit" :loading="submitting">
-                                <SaveOutlined /> {{ t('action.save_changes') }}
-                            </a-button>
+                            <Btn @click="$inertia.visit('/dashboard')" :text="t('action.cancel')" class="!rounded-xl" />
+                            <Btn html-type="submit" :loading="submitting" gradient="primary" class="!rounded-xl !px-10" :icon-name="SaveOutlined" :text="t('action.save_changes')" />
                         </div>
 
                     </a-form>
@@ -298,3 +294,8 @@
 
 
 </style>
+
+
+
+
+

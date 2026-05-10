@@ -160,6 +160,12 @@ class AdminApplicantController extends Controller
             'degreeLevels'  => DegreeLevel::orderBy('name')->get(['id', 'name']),
             'shifts'        => StudyShift::orderBy('name')->get(['id', 'name']),
             'majorDegreeLevels' => \App\Models\Educational\Structure\MajorDegreeLevel::with(['major', 'degreeLevel'])->get(),
+            'curriculums'   => Curriculum::where('major_degree_level_id', $applicant->major_degree_level_id)
+                                ->where('shift_id', $applicant->shift_id)
+                                ->where('year_level', $applicant->year_level ?: 1)
+                                ->where('is_active', true)
+                                ->with(['academicYear', 'semester', 'studyShift'])
+                                ->get(),
         ];
 
         return Inertia::render('Educational/Applicants/Show', [
@@ -196,6 +202,8 @@ class AdminApplicantController extends Controller
         $request->validate([
             'status' => 'required|in:verified,rejected,admitted,pending',
             'note'   => 'nullable|string|max:500',
+            'curriculum_id' => 'nullable|exists:curriculums,id',
+            'with_registration' => 'nullable|boolean',
         ]);
 
         $applicant = Applicant::with(['details', 'user'])->findOrFail($id);
@@ -203,15 +211,17 @@ class AdminApplicantController extends Controller
         try {
             return DB::transaction(function () use ($request, $applicant) {
 
-                if ($request->status === 'verified' && $applicant->status !== ' ') {
+                if ($request->status === 'verified' && $applicant->status !== 'verified') {
+
+                    $curriculumId = $request->curriculum_id ?? $applicant->curriculum_id;
 
                     // Decrement available seats
-                    if ($applicant->curriculum_id) {
-                        $curriculum = Curriculum::lockForUpdate()->find($applicant->curriculum_id);
+                    if ($curriculumId) {
+                        $curriculum = Curriculum::lockForUpdate()->find($curriculumId);
 
                         if ($curriculum) {
                             if ($curriculum->max_students <= 0) {
-                                throw new \Exception('No seats left for this program.');
+                                throw new \Exception('No seats left for this program/class.');
                             }
                             $curriculum->decrement('max_students');
                         }
@@ -282,8 +292,8 @@ class AdminApplicantController extends Controller
                         $applicant->user->assignRole('Student');
                     }
 
-                    if ($applicant->curriculum_id) {
-                        $curriculum = Curriculum::find($applicant->curriculum_id);
+                    if ($request->with_registration && $curriculumId) {
+                        $curriculum = Curriculum::find($curriculumId);
                         $mdl = $applicant->majorDegreeLevel;
 
                         // 🔍 Find correct fee from tuition_fees table
@@ -321,7 +331,7 @@ class AdminApplicantController extends Controller
                         $studentEnrollment = StudentEnrollment::updateOrCreate(
                             [
                                 'student_id'       => $student->id,
-                                'curriculum_id'    => $applicant->curriculum_id,
+                                'curriculum_id'    => $curriculumId,
                             ],
                             [
                                 'student_registration_id' => $registration->id,

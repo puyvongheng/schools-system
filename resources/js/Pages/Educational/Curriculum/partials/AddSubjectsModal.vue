@@ -41,8 +41,7 @@
                 <div style="max-height:380px; overflow-y:auto; padding-right:4px;">
                     <div
                         v-for="sub in paginatedSubjects" :key="sub.id"
-                        style="display:flex; align-items:center; padding:8px; border-radius:6px; margin-bottom:4px; border: 1px solid #f0f0f0;"
-                        :style="{ background: isChecked(sub.id) ? '#e6f7ff' : '#fafafa' }"
+                        style="display:flex; align-items:center; padding:8px; margin-bottom:4px; "
                     >
                         <a-checkbox
                             :checked="isChecked(sub.id)"
@@ -257,3 +256,9 @@ const isTeacherInTimetableForSub = (subjectId, teacherId) => {
 };
 
 </script>
+
+
+
+
+
+

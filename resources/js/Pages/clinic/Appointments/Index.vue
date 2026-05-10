@@ -114,3 +114,9 @@ const changePage   = (page) => router.get(route('clinic.appointments.index'), { 
 const fmtDate      = (d) => dayjs(d).format('DD MMM YYYY HH:mm');
 const statusColor  = (s) => ({ pending: 'orange', completed: 'green', cancelled: 'red' }[s] ?? 'default');
 </script>
+
+
+
+
+
+

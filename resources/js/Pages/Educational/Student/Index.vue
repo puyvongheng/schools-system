@@ -1,5 +1,8 @@
 <script setup>
-    import { ref,h, reactive, watch, computed } from 'vue'
+    import { ref, h, reactive, watch, computed, onMounted, onUnmounted } from 'vue'
+    import dayjs from 'dayjs'
+    import relativeTime from 'dayjs/plugin/relativeTime'
+    dayjs.extend(relativeTime)
     import { router } from '@inertiajs/vue3'
     import { message,} from 'ant-design-vue'
     import axios from 'axios'
@@ -366,6 +369,34 @@ const handleReset = (clearFilters, confirm) => {
         { preserveState: true, preserveScroll: true }
     )
 }
+const activeUserIds = ref(new Set());
+const currentTime = ref(Date.now());
+
+onMounted(() => {
+    if (window.Echo) {
+        window.Echo.join('presence.online')
+            .here((users) => {
+                users.forEach(u => activeUserIds.value.add(u.id));
+            })
+            .joining((user) => {
+                activeUserIds.value.add(user.id);
+            })
+            .leaving((user) => {
+                activeUserIds.value.delete(user.id);
+            });
+    }
+
+    const timer = setInterval(() => {
+        currentTime.value = Date.now();
+    }, 60000);
+
+    onUnmounted(() => {
+        clearInterval(timer);
+        if (window.Echo) {
+            window.Echo.leave('presence.online');
+        }
+    });
+});
 
 </script>
 
@@ -893,8 +924,12 @@ const handleReset = (clearFilters, confirm) => {
                <template #default="{ record }">
                    <AvatarTable 
                         :avatar="record.user_information?.avatar" 
-                        :first-name="record.user_information?.first_name"
-                        fallback-char="S"
+                        :name="record.user_information?.first_name + ' ' + record.user_information?.last_name"
+                        :is-online="activeUserIds.has(record.user_information?.user_id)"
+                        :last-seen-at="record.last_seen_at"
+                        :size="40"
+                        shape="circle"
+                        border-radius="50%"
                    />
                 </template>
             </a-table-column>
@@ -981,7 +1016,29 @@ const handleReset = (clearFilters, confirm) => {
                 :filtered-value="filters.search ? [filters.search] : null"
             >
                 <template #default="{ record }">
-                    {{ record.user_information.first_name }} {{ record.user_information.last_name }}
+                    <div class="flex flex-col">
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold">
+                                {{ record.user_information.last_name }} {{ record.user_information.first_name }}
+                            </span>
+                            
+                            <a-tooltip v-if="activeUserIds.has(record.user_information?.user_id)" :title="t('user_is_online')">
+                                <a-tag color="success" class="!border-none !bg-emerald-500/10 !text-emerald-600 !px-1.5 !rounded-full !text-[8px] font-black uppercase">
+                                    <template #icon><span class="inline-block w-1 h-1 rounded-full bg-emerald-500 animate-pulse mr-1"></span></template>
+                                    Online
+                                </a-tag>
+                            </a-tooltip>
+                        </div>
+                        
+                        <!-- Last Active Tag for Students -->
+                        <template v-if="!activeUserIds.has(record.user_information?.user_id) && record.last_seen_at">
+                            <a-tag :bordered="false" class="!bg-slate-100 dark:!bg-white/5 !text-slate-500 !px-1.5 !rounded-full !text-[8px] font-medium w-fit mt-0.5">
+                                <template #icon><span class="inline-block w-1 h-1 rounded-full bg-slate-400 mr-1"></span></template>
+                                {{ t('active') || 'Active' }} {{ dayjs(record.last_seen_at).fromNow() }}
+                                <span v-show="false">{{ currentTime }}</span>
+                            </a-tag>
+                        </template>
+                    </div>
                 </template>
             </a-table-column>
 
@@ -1209,3 +1266,9 @@ const handleReset = (clearFilters, confirm) => {
         </a-drawer>
     </AuthenticatedLayout>
 </template>
+
+
+
+
+
+

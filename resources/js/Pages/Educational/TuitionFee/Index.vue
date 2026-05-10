@@ -7,12 +7,24 @@
             :subTitle="trashedFilter ? t('trash') : t('manage_tuition_fees')"
         >
             <template #extra>
-   
-                <BtnCreate @click="openCreate" v-if="hasPermission('create_tuitionfees')"/>
-                <a-button @click="isDisplayModal = true">
-                    <template #icon><ControlOutlined /></template>
-                </a-button>
-                <BtnActivity @click="activityDrawer = true" />
+                <a-space>
+                    <a-popconfirm
+                        v-if="selectedRowKeys.length > 0 && hasPermission('delete_tuitionfees')"
+                        :title="t('delete_multiple_confirm')"
+                        @confirm="deleteMultiple"
+                    >
+                        <a-button type="primary" danger>
+                            <template #icon><DeleteOutlined /></template>
+                            {{ t('delete_selected') }} ({{ selectedRowKeys.length }})
+                        </a-button>
+                    </a-popconfirm>
+
+                    <BtnCreate @click="openCreate" v-if="hasPermission('create_tuitionfees')"/>
+                    <a-button @click="isDisplayModal = true">
+                        <template #icon><ControlOutlined /></template>
+                    </a-button>
+                    <BtnActivity @click="activityDrawer = true" />
+                </a-space>
             </template>
         </PageHeader>
 
@@ -99,7 +111,15 @@
 
             <br>
         <!-- 📊 Table Section -->
-        <a-table :data-source="tuitionFees.data" :loading="isLoading" row-key="id" bordered :pagination="paginationConfig" @change="handleTableChange">
+        <a-table 
+            :data-source="tuitionFees.data" 
+            :loading="isLoading" 
+            row-key="id" 
+            bordered 
+            :pagination="paginationConfig" 
+            :row-selection="rowSelection"
+            @change="handleTableChange"
+        >
             <a-table-column title="#" data-index="id" key="id" width="50px">
                 <template #default="{ index }">{{ index + 1 }}</template>
             </a-table-column>
@@ -197,10 +217,8 @@
             </a-table-column>
         </a-table>
 
-
-
         <!-- 📝 Create/Edit Modal -->
-        <a-modal v-model:open="showModal" :title="isEdit ? 'កែប្រែតម្លៃសិក្សា' : 'បន្ថែមតម្លៃសិក្សានোর'" @ok="submitForm" :confirm-loading="form.processing" width="600px">
+        <a-modal v-model:open="showModal" :title="isEdit ? 'កែប្រែតម្លៃសិក្សា' : 'បន្ថែមតម្លៃសិក្សា'" @ok="submitForm" :confirm-loading="form.processing" width="600px">
             <a-form layout="vertical">
                 <a-row :gutter="[16, 8]">
                     <a-col :span="24" :md="12">
@@ -347,15 +365,18 @@ import {
     ReloadOutlined,
     ControlOutlined,
     UndoOutlined,
+    DeleteOutlined,
 } from '@ant-design/icons-vue';
 import { message } from 'ant-design-vue';
 import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
 import BtnView from '@/Pages/components/buttons/BtnView.vue';
 import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
 import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue';
+import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue';
 import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue';
 import PdfExporter from '@/Pages/components/PdfExporter.vue';
 import { usePermission } from '@/Pages/Permissions/usePermission';
+import axios from 'axios';
 
 const { hasPermission } = usePermission();
 
@@ -424,6 +445,27 @@ const filterForm = reactive({
     sortOrder: props.filters.sortOrder || null,
     per_page: props.filters.per_page ? Number(props.filters.per_page) : 10,
 });
+
+// ---------------- Multi-Selection Logic ----------------
+const selectedRowKeys = ref([])
+const rowSelection = computed(() => ({
+    selectedRowKeys: selectedRowKeys.value,
+    onChange: (keys) => {
+        selectedRowKeys.value = keys
+    },
+}))
+
+const deleteMultiple = () => {
+    router.post(route('educational.structure.tuition-fees.batch-destroy'), {
+        ids: selectedRowKeys.value
+    }, {
+        onSuccess: () => {
+            message.success(t('msg_multi_deleted'))
+            selectedRowKeys.value = []
+        },
+        onError: () => message.error(t('msg_op_failed'))
+    })
+}
 
 const form = useForm({
     major_degree_level_id: null,
@@ -656,5 +698,9 @@ const groupCurriculums = (curriculums) => {
 };
 
 </script>
+
+
+
+
 
 

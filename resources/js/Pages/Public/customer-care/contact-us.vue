@@ -278,7 +278,7 @@ const { token }    = useToken()
 const contactItems = [
     {
         icon:  MailOutlined,
-        color: '#2563eb',
+        color: '#2d9bd9',
         label: 'អ៊ីមែល',
         value: 'support@nmu.edu.kh',
         sub:   'ឆ្លើយតបក្នុងរយៈពេល ២៤ ម៉ោង',
@@ -302,7 +302,7 @@ const contactItems = [
 const socials = [
     { name: 'Facebook',  icon: FacebookFilled,  color: '#1877f2', href: '#' },
     { name: 'YouTube',   icon: YoutubeFilled,   color: '#ef4444', href: '#' },
-    { name: 'Twitter',   icon: TwitterOutlined, color: '#0ea5e9', href: '#' },
+    { name: 'Twitter',   icon: TwitterOutlined, color: '#253982', href: '#' },
     { name: 'LinkedIn',  icon: LinkedinFilled,  color: '#0a66c2', href: '#' },
 ]
 
@@ -703,3 +703,10 @@ const handleSubmit = async () => {
     .form-row-2     { grid-template-columns: 1fr; }
 }
 </style>
+
+
+
+
+
+
+

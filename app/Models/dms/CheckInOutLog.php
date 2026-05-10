@@ -15,6 +15,7 @@ class CheckInOutLog extends Model
     protected $fillable = [
         'student_id',
         'bed_id',
+        'academic_year_id',
         'check_in',
         'check_out',
     ];
@@ -27,5 +28,10 @@ class CheckInOutLog extends Model
     public function bed()
     {
         return $this->belongsTo(Bed::class, 'bed_id');
+    }
+
+    public function academicYear()
+    {
+        return $this->belongsTo(\App\Models\Educational\Calendar\AcademicYear::class, 'academic_year_id');
     }
 }

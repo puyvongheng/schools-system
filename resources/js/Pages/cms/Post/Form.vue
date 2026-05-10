@@ -1,130 +1,160 @@
 <template>
   <AuthenticatedLayout :title="item ? t('edit_post') : t('new_post')">
- 
-
-
-           <PageHeader    :title="item ? t('edit_post') : t('create_new_post')">
-            <template #subTitle>
-            </template>
-            <template #extra>
-             <Link :href="route('cms.posts.index')">
-                <a-button type="default" size="small">
-                    <template #icon><ArrowLeftOutlined /></template>
-                    {{ t('back') }}
-                </a-button>
-            </Link>
-            </template>
-        </PageHeader>
-
+    <div class="font-['Kantumruy_Pro'] space-y-8">
+      <PageHeader :title="item ? t('edit_post') : t('create_new_post')">
+        <template #extra>
+          <Btn 
+            :href="route('cms.posts.index')"
+            shape="round"
+            :iconName="ArrowLeftOutlined"
+            :text="t('back')"
+            class="!px-5 !py-2 !rounded-xl bg-white dark:bg-white/5 !text-slate-700 dark:!text-slate-200 !border-slate-200 dark:!border-slate-700"
+          />
+        </template>
+      </PageHeader>
 
       <a-form layout="vertical" @finish="submit">
-        <a-row :gutter="24">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
           
           <!-- LEFT COLUMN: Main Content -->
-          <a-col :xs="24" :md="16">
-            <a-card :bordered="false" style="box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
-              <a-form-item :label="t('title')" name="title" v-bind="validateInfos.title">
-                <a-input v-model:value="form.title" :placeholder="t('ph_enter_title')" size="large" />
+          <div class="lg:col-span-8 space-y-8">
+            <div class="bg-white dark:bg-antdark rounded-[2.5rem] p-8 lg:p-10 shadow-xl border dark:border-slate-800 space-y-8">
+              <a-form-item :label="t('title')" name="title" v-bind="validateInfos.title" class="!mb-0">
+                <a-input v-model:value="form.title" :placeholder="t('ph_enter_title')" size="large" 
+                  class="!rounded-2xl !bg-slate-50 dark:!bg-white/5 !border-none !px-6 !py-4 !text-lg !font-black dark:!text-white focus:!ring-4"
+                  :style="{ '--tw-ring-color': token.colorPrimary + '20' }" />
               </a-form-item>
 
-              <a-form-item :label="t('content')" name="content">
-                 <a-textarea 
+              <a-form-item :label="t('content')" name="content" class="!mb-0">
+                <a-textarea 
                   v-model:value="form.content" 
                   :placeholder="t('ph_body_content')" 
-                  :rows="15" 
+                  :rows="20" 
+                  class="!rounded-[2rem] !bg-slate-50 dark:!bg-white/5 !border-none !px-6 !py-6 !text-base !font-bold dark:!text-slate-300 focus:!ring-4"
+                  :style="{ '--tw-ring-color': token.colorPrimary + '20' }"
                 />
               </a-form-item>
-            </a-card>
-          </a-col>
+            </div>
+          </div>
 
           <!-- RIGHT COLUMN: Sidebar -->
-          <a-col :xs="24" :md="8">
-            <a-flex vertical gap="24">
+          <div class="lg:col-span-4 space-y-8">
+            <!-- Publish Settings -->
+            <div class="bg-white dark:bg-antdark rounded-[2.5rem] p-8 shadow-xl border dark:border-slate-800 space-y-6">
+              <h3 class="text-xs font-black text-slate-400 uppercase tracking-widest m-0">{{ t('publish_settings') }}</h3>
               
-              <!-- Images -->
-              <a-card :title="t('featured_image')" :bordered="false" style="box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
-                <a-upload
-                  v-model:file-list="featuredFileList"
-                  list-type="picture-card"
-                  :max-count="1"
-                  :before-upload="() => false"
-                  @change="handleFeaturedChange"
-                >
-                  <div v-if="featuredFileList.length < 1">
-                    <PlusOutlined />
-                    <div style="margin-top: 8px">{{ t('upload') }}</div>
-                  </div>
-                </a-upload>
-                <div v-if="item?.featured_image && !featuredFileList.length" style="margin-top: 10px">
-                   <a-typography-text type="secondary">{{ t('current_image') }}:</a-typography-text>
-                   <div class="image-wrapper" style="width: 100%; height: auto; margin-top: 8px">
-                      <img :src="'/storage/' + item.featured_image" style="width: 100%; border-radius: 8px" />
-                      <div class="image-overlay">
-                         <a-button type="primary" danger shape="circle" @click="removeFeatured(item.id)">
-                            <template #icon><DeleteOutlined /></template>
-                         </a-button>
-                      </div>
-                   </div>
-                </div>
-              </a-card>
-
-              <a-card :title="t('gallery_images')" :bordered="false" style="box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
-                <a-upload
-                  v-model:file-list="galleryFileList"
-                  list-type="picture-card"
-                  multiple
-                  :before-upload="() => false"
-                  @change="handleGalleryChange"
-                >
-                  <div>
-                    <PlusOutlined />
-                    <div style="margin-top: 8px">{{ t('upload') }}</div>
-                  </div>
-                </a-upload>
-                <div v-if="item?.images?.length" style="margin-top: 10px">
-                   <a-typography-text type="secondary">Saved Gallery:</a-typography-text>
-                   <a-flex gap="8" wrap="wrap" style="margin-top: 8px">
-                     <div v-for="img in item.images" :key="img.id" class="image-wrapper">
-                        <img :src="'/storage/' + img.image_path" class="gallery-thumb" />
-                        <div class="image-overlay">
-                           <a-button type="primary" danger shape="circle" size="small" @click="removeImage(img.id)">
-                              <template #icon><DeleteOutlined /></template>
-                           </a-button>
-                        </div>
-                     </div>
-                   </a-flex>
-                </div>
-              </a-card>
-
-              <!-- Settings -->
-              <a-card :title="t('publish_settings')" :bordered="false" style="box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
-                <a-form-item :label="t('status')">
-                  <a-select v-model:value="form.status" style="width: 100%">
+              <div class="space-y-4">
+                <a-form-item :label="t('status')" class="!mb-0">
+                  <a-select v-model:value="form.status" class="w-full !rounded-xl overflow-hidden">
                     <a-select-option v-for="opt in status_options" :key="opt.value" :value="opt.value">
                       {{ t(opt.value) }}
                     </a-select-option>
                   </a-select>
                 </a-form-item>
 
-                <a-form-item :label="t('options')">
-                  <a-checkbox v-model:checked="form.is_featured">{{ t('featured_post') }}</a-checkbox>
-                </a-form-item>
-                
-                <a-divider />
-                
-                <a-button type="primary" block size="large" @click="submit" :loading="form.processing">
-                  {{ item ? t('update_post') : t('save_post') }}
-                </a-button>
-              </a-card>
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-white/5 border dark:border-slate-800 flex items-center justify-between">
+                  <span class="text-xs font-bold text-slate-500 dark:text-slate-400">{{ t('featured_post') }}</span>
+                  <a-switch v-model:checked="form.is_featured" />
+                </div>
+              </div>
+              
+              <Btn 
+                @click="submit" 
+                :disabled="form.processing"
+                :loading="form.processing"
+                block
+                size="large"
+                shape="round"
+                gradient="primary"
+                :iconName="form.processing ? LoadingOutlined : null"
+                :text="item ? t('update_post') : t('save_post')"
+                class="!py-4 !rounded-2xl"
+              />
+            </div>
 
-              <!-- Taxonomy -->
-              <a-card :title="t('categorization')" :bordered="false" style="box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
-                <a-form-item :label="t('categories')">
+            <!-- Featured Image -->
+            <div class="bg-white dark:bg-antdark rounded-[2.5rem] p-8 shadow-xl border dark:border-slate-800 space-y-6">
+              <h3 class="text-xs font-black text-slate-400 uppercase tracking-widest m-0">{{ t('featured_image') }}</h3>
+              
+              <div class="relative group">
+                <a-upload
+                  v-model:file-list="featuredFileList"
+                  list-type="picture-card"
+                  :max-count="1"
+                  :before-upload="() => false"
+                  @change="handleFeaturedChange"
+                  class="featured-uploader"
+                >
+                  <div v-if="featuredFileList.length < 1" class="flex flex-col items-center gap-2 text-slate-400">
+                    <PlusOutlined class="text-xl" />
+                    <div class="text-[10px] font-black uppercase tracking-wider">{{ t('upload') }}</div>
+                  </div>
+                </a-upload>
+
+                <div v-if="item?.featured_image && !featuredFileList.length" class="mt-4 space-y-3">
+                  <div class="text-[10px] font-black text-slate-400 uppercase tracking-wider">{{ t('current_image') }}:</div>
+                  <div class="relative rounded-2xl overflow-hidden shadow-lg aspect-video group">
+                    <img :src="'/storage/' + item.featured_image" class="w-full h-full object-cover transition-transform group-hover:scale-110" />
+                    <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                      <Btn @click.stop="removeFeatured(item.id)" 
+                        shape="round"
+                        :iconName="DeleteOutlined"
+                        class="!w-10 !h-10 !rounded-full bg-red-500 !text-white hover:scale-110"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Gallery Images -->
+            <div class="bg-white dark:bg-antdark rounded-[2.5rem] p-8 shadow-xl border dark:border-slate-800 space-y-6">
+              <h3 class="text-xs font-black text-slate-400 uppercase tracking-widest m-0">{{ t('gallery_images') }}</h3>
+              
+              <div class="space-y-6">
+                <a-upload
+                  v-model:file-list="galleryFileList"
+                  list-type="picture-card"
+                  multiple
+                  :before-upload="() => false"
+                  @change="handleGalleryChange"
+                  class="gallery-uploader"
+                >
+                  <div class="flex flex-col items-center gap-2 text-slate-400">
+                    <PlusOutlined class="text-xl" />
+                    <div class="text-[10px] font-black uppercase tracking-wider">{{ t('upload') }}</div>
+                  </div>
+                </a-upload>
+
+                <div v-if="item?.images?.length" class="space-y-3">
+                  <div class="text-[10px] font-black text-slate-400 uppercase tracking-wider">Saved Gallery:</div>
+                  <div class="grid grid-cols-3 gap-3">
+                    <div v-for="img in item.images" :key="img.id" class="relative rounded-xl overflow-hidden shadow-md aspect-square group">
+                      <img :src="'/storage/' + img.image_path" class="w-full h-full object-cover transition-transform group-hover:scale-110" />
+                      <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                        <Btn @click.stop="removeImage(img.id)" 
+                          shape="round"
+                          :iconName="DeleteOutlined"
+                          class="!w-8 !h-8 !rounded-full bg-red-500 !text-white hover:scale-110 !text-xs"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Taxonomy -->
+            <div class="bg-white dark:bg-antdark rounded-[2.5rem] p-8 shadow-xl border dark:border-slate-800 space-y-6">
+              <h3 class="text-xs font-black text-slate-400 uppercase tracking-widest m-0">{{ t('categorization') }}</h3>
+              
+              <div class="space-y-6">
+                <a-form-item :label="t('categories')" class="!mb-0">
                   <a-select 
                     v-model:value="form.category_ids" 
                     mode="multiple" 
                     :placeholder="t('ph_select_categories')" 
-                    style="width: 100%"
+                    class="w-full"
                   >
                     <a-select-option v-for="cat in categories" :key="cat.id" :value="cat.id">
                       {{ cat.name }}
@@ -132,40 +162,42 @@
                   </a-select>
                 </a-form-item>
 
-                <a-form-item :label="t('tags')">
+                <a-form-item :label="t('tags')" class="!mb-0">
                   <a-select 
                     v-model:value="form.tag_ids" 
                     mode="multiple" 
                     :placeholder="t('ph_select_tags')" 
-                    style="width: 100%"
+                    class="w-full"
                   >
                     <a-select-option v-for="tag in tags" :key="tag.id" :value="tag.id">
                       {{ tag.name }}
                     </a-select-option>
                   </a-select>
                 </a-form-item>
-              </a-card>
+              </div>
+            </div>
 
-            </a-flex>
-          </a-col>
-
-        </a-row>
+          </div>
+        </div>
       </a-form>
+    </div>
   </AuthenticatedLayout>
 </template>
 
 <script setup>
 import { ref } from "vue";
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import { useForm, router } from '@inertiajs/vue3';
-import { Form, message, Modal } from 'ant-design-vue';
+import { useForm, router, Link } from '@inertiajs/vue3';
+import { Form, message, Modal, theme } from 'ant-design-vue';
 import { useI18n } from 'vue-i18n';
-import { PlusOutlined, DeleteOutlined, ArrowLeftOutlined } from '@ant-design/icons-vue';
+import { PlusOutlined, DeleteOutlined, ArrowLeftOutlined, LoadingOutlined } from '@ant-design/icons-vue';
+import Btn from '@/Pages/components/buttons/Btn.vue';
 import PageHeader from '@/Pages/components/PageHeader.vue';
-import { Link } from '@inertiajs/vue3';
-
-const { t } = useI18n();
 import axios from 'axios';
+
+const { useToken } = theme;
+const { token } = useToken();
+const { t } = useI18n();
 
 const props = defineProps({
   item: Object,
@@ -239,7 +271,6 @@ const { validate, validateInfos } = useFormAnt(form, rules);
 const submit = () => {
   validate().then(() => {
     if (props.item) {
-      // Use .post with _method: put because PHP doesn't handle files on native PUT
       form.post(route('cms.posts.update', props.item.id), {
         forceFormData: true,
         onSuccess: () => message.success(t('msg_post_updated')),
@@ -257,32 +288,22 @@ const submit = () => {
 </script>
 
 <style scoped>
-.image-wrapper {
-  position: relative;
-  width: 60px;
-  height: 60px;
-  border-radius: 4px;
-  overflow: hidden;
+:deep(.ant-upload.ant-upload-select-picture-card) {
+  @apply !w-full !aspect-video !rounded-2xl !bg-slate-50 dark:!bg-white/5 !border-2 !border-dashed !border-slate-200 dark:!border-slate-800 !m-0;
 }
-.gallery-thumb {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+:deep(.gallery-uploader .ant-upload.ant-upload-select-picture-card) {
+  @apply !aspect-square !w-24 !h-24;
 }
-.image-overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(0,0,0,0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  opacity: 0;
-  transition: opacity 0.3s;
+:deep(.ant-select-selector) {
+  @apply !rounded-xl !bg-slate-50 dark:!bg-white/5 !border-none !px-4 !py-1 dark:!text-white;
 }
-.image-wrapper:hover .image-overlay {
-  opacity: 1;
+:deep(.ant-form-item-label label) {
+  @apply !text-[10px] !font-black !text-slate-400 !uppercase !tracking-widest;
 }
 </style>
+
+
+
+
+
+

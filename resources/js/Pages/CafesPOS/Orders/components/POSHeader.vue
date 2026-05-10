@@ -3,7 +3,9 @@ import { Link } from '@inertiajs/vue3'
 import { 
     CoffeeOutlined, 
     SearchOutlined, 
-    HistoryOutlined 
+    HistoryOutlined,
+    ClockCircleOutlined,
+    EnvironmentOutlined
 } from '@ant-design/icons-vue'
 import { useI18n } from 'vue-i18n'
 import { theme } from 'ant-design-vue'
@@ -25,80 +27,103 @@ const updateSearch = (val) => emit('update:searchQuery', val)
 </script>
 
 <template>
-    <header :style="{ 
-        borderBottom: `1px solid ${token.colorBorderSecondary}`, 
-        padding: '8px 24px', 
-        background: token.colorBgContainer,
-        position: 'relative',
-        zIndex: 100
-    }">
-        <a-row justify="space-between" align="middle">
-            <a-col>
-                <a-space align="center" :size="24">
-                    <Link :href="route('cafes-pos.dashboard')">
-                        <a-avatar 
-                            :size="40" 
-                            shape="square" 
-                            :style="{ background: token.colorPrimaryBg, borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center' }"
-                        >
-                            <template #icon><CoffeeOutlined :style="{ color: token.colorPrimary, fontSize: '20px' }" /></template>
-                        </a-avatar>
-                    </Link>
-                    <a-space direction="vertical" :size="0">
-                        <a-space :size="8" align="center">
-                            <a-typography-title :level="5" style="margin: 0; font-weight: 900; text-transform: uppercase; letter-spacing: -1px;">
-                                {{ t('cafe.cafe') }} POS
-                            </a-typography-title>
-                            <a-tag v-if="activeOrderId" color="orange" style="font-weight: 700; border: none;">
-                                UPDATING ORDER #{{ activeOrderId }}
-                            </a-tag>
-                        </a-space>
-                        <a-typography-text type="secondary" style="font-size: 12px; font-weight: 700;">{{ currentTime }}</a-typography-text>
-                    </a-space>
-                </a-space>
-            </a-col>
+    <header class="relative px-6 py-3 flex items-center justify-between z-[100] border-b transition-all duration-300"
+        :style="{ 
+            borderColor: token.colorBorderSecondary, 
+            background: token.colorBgContainer 
+        }">
+        
+        <!-- LEFT: LOGO & TIME -->
+        <div class="flex items-center gap-6">
+            <Link :href="route('cafes-pos.dashboard')" class="group">
+                <div class="w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-300 group-hover:rotate-6 group-hover:scale-110 shadow-lg shadow-primary/20"
+                    :style="{ background: token.colorPrimary }">
+                    <CoffeeOutlined class="text-white text-2xl" />
+                </div>
+            </Link>
 
-            <a-col>
-                <a-space align="center" :size="16">
-                    <a-input 
-                        :value="searchQuery" 
-                        @input="e => updateSearch(e.target.value)"
-                        :placeholder="t('cafe.search')" 
-                        allow-clear
-                        style="width: 300px; border-radius: 20px;"
-                        :style="{ background: token.colorBgLayout }"
-                    >
-                        <template #prefix><SearchOutlined style="opacity: 0.45" /></template>
-                    </a-input>
+            <div class="flex flex-col">
+                <div class="flex items-center gap-3">
+                    <h1 class="m-0 text-xl font-[900] uppercase tracking-tighter leading-none text-slate-900 dark:text-white">
+                        {{ t('cafe.cafe') }} <span :style="{ color: token.colorPrimary }">POS</span>
+                    </h1>
+                    <a-tag v-if="activeOrderId" color="orange" class="!border-none !rounded-full !px-3 !font-black !text-[10px] !uppercase !tracking-wider animate-pulse">
+                        ORDER #{{ activeOrderId }}
+                    </a-tag>
+                </div>
+                <div class="flex items-center gap-2 mt-1 opacity-60">
+                    <ClockCircleOutlined class="text-[10px]" />
+                    <span class="text-[11px] font-black uppercase tracking-widest leading-none">{{ currentTime }}</span>
+                </div>
+            </div>
+        </div>
 
-                    <!-- Occupied Tables -->
-                    <a-space :size="8" style="max-width: 400px; overflow-x: auto;">
-                        <a-tag 
-                            v-for="t in occupiedTables" :key="t.id" 
-                            @click="emit('selectTable', t)"
-                            :color="tableId === t.id ? 'error' : undefined"
-                            :style="{ 
-                                cursor: 'pointer', 
-                                fontWeight: 900, 
-                                fontSize: '11px', 
-                                borderRadius: '20px',
-                                background: tableId !== t.id ? token.colorErrorBg : undefined,
-                                color: tableId !== t.id ? token.colorError : undefined,
-                                borderColor: tableId !== t.id ? token.colorErrorBorder : undefined
-                            }"
-                        >
-                            TABLE {{ t.table_number }}
-                        </a-tag>
-                    </a-space>
+        <!-- RIGHT: SEARCH & TOOLS -->
+        <div class="flex items-center gap-4">
+            <!-- SEARCH -->
+            <div class="relative group">
+                <a-input 
+                    :value="searchQuery" 
+                    @input="e => updateSearch(e.target.value)"
+                    :placeholder="t('cafe.search')" 
+                    allow-clear
+                    class="!w-[320px] !h-11 !rounded-2xl !border-none !px-4 !shadow-inner !transition-all !duration-300 focus:!ring-2"
+                    :style="{ background: token.colorBgLayout, '--tw-ring-color': token.colorPrimary + '40' }"
+                >
+                    <template #prefix><SearchOutlined class="mr-2 opacity-30 text-lg" /></template>
+                </a-input>
+            </div>
 
-                    <a-button @click="emit('showPending')" style="border-radius: 20px; font-weight: 700;">
-                        <template #icon><HistoryOutlined /></template>
-                        {{ t('cafe.orders') }}
-                    </a-button>
+            <!-- OCCUPIED TABLES SCROLLER -->
+            <div class="flex items-center gap-2 max-w-[300px] overflow-x-auto no-scrollbar py-1">
+                <div 
+                    v-for="t in occupiedTables" :key="t.id" 
+                    @click="emit('selectTable', t)"
+                    class="flex-shrink-0 h-9 px-4 rounded-xl flex items-center gap-2 cursor-pointer transition-all duration-300 border hover:scale-105 active:scale-95"
+                    :class="tableId === t.id ? 'shadow-lg shadow-error/20 translate-y-[-2px]' : 'opacity-70 hover:opacity-100'"
+                    :style="{ 
+                        background: tableId === t.id ? token.colorError : token.colorErrorBg,
+                        borderColor: tableId === t.id ? 'transparent' : token.colorErrorBorder,
+                        color: tableId === t.id ? '#fff' : token.colorError
+                    }"
+                >
+                    <EnvironmentOutlined class="text-xs" />
+                    <span class="font-black text-[10px] uppercase tracking-wider">T{{ t.table_number }}</span>
+                </div>
+            </div>
 
-                    <a-avatar src="/img/avatars/user.png" :size="38" />
-                </a-space>
-            </a-col>
-        </a-row>
+            <!-- ACTIONS -->
+            <div class="flex items-center gap-3 border-l pl-4 ml-2" :style="{ borderColor: token.colorBorderSecondary }">
+                <a-button 
+                    @click="emit('showPending')" 
+                    class="!h-11 !px-6 !rounded-2xl !font-black !uppercase !text-[11px] !tracking-widest !border-none !shadow-lg hover:!scale-105 transition-all"
+                    :style="{ background: token.colorBgLayout, color: token.colorText }"
+                >
+                    <template #icon><HistoryOutlined class="mr-1" /></template>
+                    {{ t('cafe.orders') }}
+                </a-button>
+
+                <div class="relative">
+                    <a-avatar src="/img/avatars/user.png" :size="44" class="!shadow-md !border-2 !border-white dark:!border-slate-800" />
+                    <div class="absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-white dark:border-slate-800" :style="{ background: token.colorSuccess }"></div>
+                </div>
+            </div>
+        </div>
     </header>
 </template>
+
+<style scoped>
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+</style>
+
+
+
+
+
+

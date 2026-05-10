@@ -15,5 +15,5 @@ axios.interceptors.request.use(config => {
     return Promise.reject(error);
 });
 
-import 'bootstrap/dist/css/bootstrap.min.css';   // Bootstrap CSS
-import 'bootstrap/dist/js/bootstrap.bundle.min.js'; // Bootstrap JS
+// import 'bootstrap/dist/css/bootstrap.min.css';   
+// import 'bootstrap/dist/js/bootstrap.bundle.min.js'; 

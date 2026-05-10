@@ -23,15 +23,14 @@ class ScoreSeeder extends Seeder
     {
         // 1. Seed Score Types (ប្រភេទពិន្ទុ)
         $scoreTypes = [
-            ['name' => 'វត្តមាន (Attendance)', 'max_score' => 10, 'min_score' => 0],
-            ['name' => 'កិច្ចការផ្ទះ (Homework)', 'max_score' => 10, 'min_score' => 0],
-            ['name' => 'តេស្តខ្លីៗ (Quiz)', 'max_score' => 10, 'min_score' => 0],
-            ['name' => 'ប្រឡងពាក់កណ្តាលឆមាស (Midterm Exam)', 'max_score' => 30, 'min_score' => 0],
-            ['name' => 'ប្រឡងបញ្ចប់ឆមាស (Final Exam)', 'max_score' => 40, 'min_score' => 0],
+            ['id' => 3, 'name' => 'Final exams', 'max_score' => 50, 'min_score' => 30],
+            ['id' => 4, 'name' => '-Assignment group', 'max_score' => 20, 'min_score' => 12],
+            ['id' => 5, 'name' => 'Midterm exam', 'max_score' => 15, 'min_score' => 9],
+            ['id' => 7, 'name' => 'Attendance', 'max_score' => 15, 'min_score' => 9],
         ];
 
         foreach ($scoreTypes as $type) {
-            ScoreType::updateOrCreate(['name' => $type['name']], $type);
+            ScoreType::updateOrCreate(['id' => $type['id']], $type);
         }
 
         // 2. Seed Academic Rules (ច្បាប់សិក្សា)

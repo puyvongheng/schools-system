@@ -28,8 +28,8 @@ class StudentLeaderController extends Controller
             return redirect()->route('dashboard.students')->with('error', 'You are not assigned as a leader for any class.');
         }
 
-        return Inertia::render('students/LeaderBoard', [
-            'positions' => $leadershipPositions,
+        return Inertia::render('students/Leader/LeaderBoard', [
+            'leadershipPositions' => $leadershipPositions,
             'student' => $user->student->load('userInformation')
         ]);
     }
@@ -86,13 +86,14 @@ class StudentLeaderController extends Controller
             ], $scoreTypes);
         }
 
-        return Inertia::render('students/LeaderScore', [
+        return Inertia::render('students/Leader/LeaderScore', [
             'curriculum' => $curriculum,
+            'leadershipPositions' => CurriculumLeader::where('student_id', $student->id)->where('is_active', true)->with(['curriculum.academicYear', 'curriculum.semester'])->get(),
             'subjects' => $subjects,
             'periods' => $periods,
             'scoreTypes' => $scoreTypes,
             'ranking' => $ranking,
-            'filters' => $filters
+            'filters' => array_merge($filters, ['curriculum_id' => $targetCurriculumId])
         ]);
     }
 
@@ -146,11 +147,12 @@ class StudentLeaderController extends Controller
             ])->toArray() : null;
         }
 
-        return Inertia::render('students/LeaderTimetable', [
+        return Inertia::render('students/Leader/LeaderTimetable', [
             'curriculum' => $curriculum,
+            'leadershipPositions' => CurriculumLeader::where('student_id', $student->id)->where('is_active', true)->with(['curriculum.academicYear', 'curriculum.semester'])->get(),
             'grouped' => $grouped,
             'timeSlots' => $timeSlots,
-            'filters' => $request->all()
+            'filters' => array_merge($request->all(), ['curriculum_id' => $targetCurriculumId])
         ]);
     }
 
@@ -239,13 +241,14 @@ class StudentLeaderController extends Controller
             }
         }
 
-        return Inertia::render('students/LeaderTeacherAttendance', [
+        return Inertia::render('students/Leader/LeaderTeacherAttendance', [
             'curriculum' => $curriculum,
+            'leadershipPositions' => CurriculumLeader::where('student_id', $student->id)->where('is_active', true)->with(['curriculum.academicYear', 'curriculum.semester'])->get(),
             'attendances' => $attendances,
             'subjects' => $curriculum->subjects,
             'teachers' => \App\Models\Educational\Teacher\Teacher::with('userInformation')->get(),
             'sessionProgress' => $sessionProgress,
-            'filters' => array_merge($request->all(), ['month' => $monthStr])
+            'filters' => array_merge($request->all(), ['month' => $monthStr, 'curriculum_id' => $targetCurriculumId])
         ]);
     }
 
@@ -349,12 +352,13 @@ class StudentLeaderController extends Controller
             }
         }
 
-        return Inertia::render('students/LeaderStudentAttendance', [
+        return Inertia::render('students/Leader/LeaderStudentAttendance', [
             'curriculum' => $curriculum,
+            'leadershipPositions' => CurriculumLeader::where('student_id', $student->id)->where('is_active', true)->with(['curriculum.academicYear', 'curriculum.semester'])->get(),
             'students' => $students,
             'subjects' => $curriculum->subjects,
             'sessionProgress' => $sessionProgress,
-            'filters' => array_merge($request->all(), ['month' => $monthStr])
+            'filters' => array_merge($request->all(), ['month' => $monthStr, 'curriculum_id' => $targetCurriculumId])
         ]);
     }
 
@@ -397,10 +401,11 @@ class StudentLeaderController extends Controller
             ->orderBy('code')
             ->get();
 
-        return Inertia::render('students/LeaderStudentList', [
+        return Inertia::render('students/Leader/LeaderStudentList', [
             'curriculum' => $curriculum,
+            'leadershipPositions' => CurriculumLeader::where('student_id', $student->id)->where('is_active', true)->with(['curriculum.academicYear', 'curriculum.semester'])->get(),
             'students' => $students,
-            'filters' => $request->only(['search'])
+            'filters' => array_merge($request->only(['search']), ['curriculum_id' => $targetCurriculumId])
         ]);
     }
 }

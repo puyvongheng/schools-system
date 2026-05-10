@@ -15,7 +15,7 @@ class ScoreSummary extends Model
 
     protected $fillable = [
         'student_enrollment_id',
-        'score_period_id',
+        'semester_id',
         'subject_id',
         'total_score',
         'average',
@@ -25,14 +25,26 @@ class ScoreSummary extends Model
         'teacher_comment',
     ];
 
-    public function enrollment()
+    public function studentEnrollment()
     {
         return $this->belongsTo(StudentEnrollment::class, 'student_enrollment_id');
     }
 
     public function period()
     {
-        return $this->belongsTo(ScorePeriod::class, 'score_period_id');
+        return $this->belongsTo(\App\Models\Educational\Calendar\Semester::class, 'semester_id');
+    }
+
+    public function academicYear()
+    {
+        return $this->hasOneThrough(
+            \App\Models\Educational\Calendar\AcademicYear::class,
+            \App\Models\Educational\Calendar\Semester::class,
+            'id', 
+            'id', 
+            'semester_id', 
+            'academic_year_id'
+        );
     }
 
     public function subject()

@@ -1,5 +1,5 @@
 <script setup>
-import { AppstoreOutlined, CoffeeOutlined } from '@ant-design/icons-vue'
+import { AppstoreOutlined, CoffeeOutlined, FireOutlined, ExperimentOutlined } from '@ant-design/icons-vue'
 import { theme } from 'ant-design-vue'
 
 const { useToken } = theme
@@ -12,72 +12,87 @@ const props = defineProps({
 
 const emit = defineEmits(['selectCategory'])
 
+const icons = [
+    { name: 'coffee', icon: CoffeeOutlined },
+    { name: 'drink', icon: CoffeeOutlined },
+    { name: 'food', icon: FireOutlined },
+    { name: 'bakery', icon: ExperimentOutlined }
+]
+
 const getCategoryIcon = (name) => {
     const n = name.toLowerCase();
-    if (n.includes('coffee') || n.includes('drink')) return CoffeeOutlined;
-    return AppstoreOutlined;
+    const match = icons.find(i => n.includes(i.name));
+    return match ? match.icon : AppstoreOutlined;
 };
 </script>
 
 <template>
-    <aside :style="{ 
-        width: '100px', 
-        display: 'flex', 
-        flexDirection: 'column', 
-        gap: '16px', 
-        padding: '12px',
-        background: token.colorBgContainer,
-        borderRight: `1px solid ${token.colorBorderSecondary}`
-    }">
-        <!-- All category button -->
-        <div 
-            @click="emit('selectCategory', null)"
-            :style="{
-                aspectRatio: '1/1',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '4px',
-                padding: '12px',
-                borderRadius: '16px',
-                cursor: 'pointer',
-                transition: 'all 0.3s ease',
-                backgroundColor: !selectedCategory ? token.colorPrimary : token.colorBgLayout,
-                color: !selectedCategory ? '#fff' : token.colorTextSecondary,
-                boxShadow: !selectedCategory ? `0 8px 20px -5px ${token.colorPrimary}66` : 'none',
-                border: `1px solid ${!selectedCategory ? 'transparent' : token.colorBorderSecondary}`
-            }"
-        >
-            <AppstoreOutlined style="font-size: 24px" />
-            <a-typography-text strong style="font-size: 10px; text-transform: uppercase; color: inherit;">All</a-typography-text>
+    <aside class="w-full h-full flex flex-col gap-4 p-3 overflow-y-auto no-scrollbar border-r transition-all duration-300"
+        :style="{ 
+            background: token.colorBgContainer,
+            borderColor: token.colorBorderSecondary
+        }">
+        
+        <!-- HEADER LABEL -->
+        <div class="px-1 mb-2">
+            <span class="text-[9px] font-black uppercase tracking-[0.2em] text-slate-400 dark:text-slate-500">Menu</span>
         </div>
 
-        <!-- Category buttons -->
+        <!-- ALL CATEGORY -->
+        <div 
+            @click="emit('selectCategory', null)"
+            class="aspect-square flex flex-col items-center justify-center gap-2 p-3 rounded-[24px] cursor-pointer transition-all duration-500 group relative overflow-hidden"
+            :class="!selectedCategory ? 'shadow-xl shadow-primary/30 -translate-y-1' : 'hover:bg-slate-100 dark:hover:bg-white/5 opacity-60 hover:opacity-100 hover:scale-105'"
+            :style="{
+                backgroundColor: !selectedCategory ? token.colorPrimary : 'transparent',
+                color: !selectedCategory ? '#fff' : token.colorTextSecondary
+            }"
+        >
+            <div class="z-10 flex flex-col items-center gap-1">
+                <AppstoreOutlined class="text-2xl transition-transform duration-500 group-hover:scale-110" />
+                <span class="text-[9px] font-black uppercase tracking-wider">All</span>
+            </div>
+            <!-- Animated background for active state -->
+            <div v-if="!selectedCategory" class="absolute inset-0 bg-white/10 animate-pulse"></div>
+        </div>
+
+        <!-- DIVIDER -->
+        <div class="h-px w-8 mx-auto bg-slate-100 dark:bg-slate-800 opacity-50 my-1"></div>
+
+        <!-- DYNAMIC CATEGORIES -->
         <div 
             v-for="cat in categories" :key="cat.id"
             @click="emit('selectCategory', cat.id)"
+            class="aspect-square flex flex-col items-center justify-center gap-2 p-3 rounded-[24px] cursor-pointer transition-all duration-500 group relative overflow-hidden"
+            :class="selectedCategory === cat.id ? 'shadow-xl shadow-primary/30 -translate-y-1' : 'hover:bg-slate-100 dark:hover:bg-white/5 opacity-60 hover:opacity-100 hover:scale-105'"
             :style="{
-                aspectRatio: '1/1',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '4px',
-                padding: '12px',
-                borderRadius: '16px',
-                cursor: 'pointer',
-                transition: 'all 0.3s ease',
-                backgroundColor: selectedCategory === cat.id ? token.colorPrimary : token.colorBgLayout,
-                color: selectedCategory === cat.id ? '#fff' : token.colorTextSecondary,
-                boxShadow: selectedCategory === cat.id ? `0 8px 20px -5px ${token.colorPrimary}66` : 'none',
-                border: `1px solid ${selectedCategory === cat.id ? 'transparent' : token.colorBorderSecondary}`
+                backgroundColor: selectedCategory === cat.id ? token.colorPrimary : 'transparent',
+                color: selectedCategory === cat.id ? '#fff' : token.colorTextSecondary
             }"
         >
-            <component :is="getCategoryIcon(cat.name)" style="font-size: 24px" />
-            <a-typography-text strong style="font-size: 8px; text-transform: uppercase; text-align: center; color: inherit; overflow: hidden; text-overflow: ellipsis; width: 100%;">
-                {{ cat.name }}
-            </a-typography-text>
+            <div class="z-10 flex flex-col items-center gap-1 w-full text-center">
+                <component :is="getCategoryIcon(cat.name)" class="text-2xl transition-transform duration-500 group-hover:scale-110" />
+                <span class="text-[8px] font-black uppercase tracking-tight leading-tight truncate w-full px-1">
+                    {{ cat.name }}
+                </span>
+            </div>
+            <div v-if="selectedCategory === cat.id" class="absolute inset-0 bg-white/10 animate-pulse"></div>
         </div>
     </aside>
 </template>
+
+<style scoped>
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+</style>
+
+
+
+
+
+

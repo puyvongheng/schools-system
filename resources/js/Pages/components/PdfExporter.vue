@@ -1,19 +1,15 @@
 <template>
     <div class="pdf-exporter-container inline-block">
         <!-- 🟢 Modern Trigger Button -->
-        <a-button 
-            type="primary" 
+        <Btn 
+            :type="type" 
             @click="startGeneration" 
             :loading="isGenerating"
-            :style="buttonStyle"
-            class="modern-trigger-btn"
+            :gradient="isPdf ? 'danger' : 'success'"
+            :icon-name="isPdf ? FilePdfOutlined : FileExcelOutlined"
         >
-            <template #icon>
-                <FilePdfOutlined v-if="isPdf" />
-                <FileExcelOutlined v-else />
-            </template>
             <slot name="button-label">{{ defaultButtonLabel }}</slot>
-        </a-button>
+        </Btn>
 
         <!-- 🟡 Modern Progress Modal -->
         <a-modal 
@@ -51,21 +47,17 @@
             <template #extra>
                 <a-space size="middle">
                     <a-tooltip title="បើកក្នុង Tab ថ្មី (New Tab)">
-                        <a-button @click="openInNewTabAction" class="action-btn">
-                            <template #icon>
-                                <ExportOutlined />
-                            </template>
-                            New Tab
-                        </a-button>
+                        <Btn @click="openInNewTabAction" :icon-name="ExportOutlined" text="New Tab" />
                     </a-tooltip>
 
                     <a-tooltip title="ទាញយកឯកសារ (Download)">
-                        <a-button type="primary" @click="downloadFileAction" :style="buttonStyle" class="action-btn-primary">
-                            <template #icon>
-                                <DownloadOutlined />
-                            </template>
-                            Download
-                        </a-button>
+                        <Btn 
+                            type="primary" 
+                            @click="downloadFileAction" 
+                            :gradient="isPdf ? 'danger' : 'success'"
+                            :icon-name="DownloadOutlined" 
+                            text="Download"
+                        />
                     </a-tooltip>
                 </a-space>
             </template>
@@ -91,6 +83,7 @@
     import { ref, computed, onUnmounted } from 'vue'
     import { FilePdfOutlined, FileExcelOutlined, DownloadOutlined, ExportOutlined } from '@ant-design/icons-vue'
     import { message } from 'ant-design-vue'
+    import Btn from './buttons/Btn.vue'
 
     const props = defineProps({
         pdfUrl: { type: String, required: true },
@@ -295,3 +288,8 @@
         transform: translateY(-1px);
     }
 </style>
+
+
+
+
+

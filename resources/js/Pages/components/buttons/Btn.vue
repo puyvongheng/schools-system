@@ -28,6 +28,9 @@ const props = defineProps({
     
     // Icon
     iconName: { type: Object },       // Ant Design Icon Component
+    
+    // Custom Color
+    color: { type: String },          // Custom background color (e.g. #ff0000 or blue)
 });
 
 const emit = defineEmits(['click']);
@@ -82,6 +85,7 @@ const slots = useSlots();
             :ghost="ghost"
             :block="block"
             :class="buttonClass"
+            :style="color ? { backgroundColor: color, borderColor: color, color: 'white' } : {}"
             @click="handleClick"
         >
             <template #icon v-if="slots.icon || iconName">
@@ -104,6 +108,7 @@ const slots = useSlots();
         :ghost="ghost"
         :block="block"
         :class="buttonClass"
+        :style="color ? { backgroundColor: color, borderColor: color, color: 'white' } : {}"
         @click="handleClick"
     >
         <template #icon v-if="slots.icon || iconName">
@@ -135,7 +140,7 @@ const slots = useSlots();
 
 /* Gradients */
 .btn-gradient-primary {
-    background: linear-gradient(135deg, #1890ff, #40a9ff) !important;
+    background: linear-gradient(135deg, #2d9bd9, #253982) !important;
     border: none !important;
     color: white !important;
 }
@@ -177,4 +182,22 @@ const slots = useSlots();
 :deep(.anticon) + span {
     margin-left: 6px;
 }
+
+/* បន្ថែម Transition ឱ្យ Icon */
+.btn-premium :deep(.anticon) {
+    transition: transform 0.3s ease;
+}
+
+/* នៅពេល Hover ឱ្យវាបង្វិល 45 ដឺក្រេ */
+.btn-premium:not(:disabled):hover :deep(.anticon) {
+    transform: rotate(12deg);
+    
+    
+}
 </style>
+
+
+
+
+
+

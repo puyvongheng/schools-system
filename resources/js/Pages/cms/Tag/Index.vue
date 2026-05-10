@@ -1,36 +1,63 @@
 <template>
   <AuthenticatedLayout title="CMS - Tags">
-      
-      <PageHeader title="Tags" sub-title="Manage content tags">
-        <template #extra>
-          <BtnCreate  @click="showModal()"/>
-        </template>
-      </PageHeader>
-
-        <a-table :columns="columns" :data-source="items" :pagination="{ pageSize: 20 }">
-          <template #bodyCell="{ column, record }">
-            <template v-if="column.key === 'actions'">
-              <a-space>
-                <BtnEdit   @click="showModal(record)"/>
-                <a-popconfirm title="Delete this tag?" @confirm="deleteItem(record.id)">
-                  <BtnDelete/>
-                </a-popconfirm>
-              </a-space>
+      <div class="font-['Kantumruy_Pro'] space-y-8">
+          <PageHeader title="Tags" sub-title="Manage content tags">
+            <template #extra>
+              <Btn @click="showModal()" 
+                shape="round"
+                gradient="primary"
+                :iconName="PlusOutlined"
+                :text="t('create_new') || 'Create New'"
+                class="!px-6 !py-2.5 !rounded-xl"
+              />
             </template>
-          </template>
-        </a-table>
+          </PageHeader>
+
+          <div class="bg-white dark:bg-antdark rounded-[2rem] shadow-xl border dark:border-slate-800 overflow-hidden">
+            <a-table :columns="columns" :data-source="items" :pagination="{ pageSize: 20 }" class="premium-table">
+              <template #bodyCell="{ column, record }">
+                <template v-if="column.key === 'name'">
+                  <span class="font-black text-slate-900 dark:text-white">{{ record.name }}</span>
+                </template>
+                <template v-if="column.key === 'slug'">
+                  <code class="px-2 py-1 rounded-md bg-slate-100 dark:bg-white/5 text-slate-500 text-[11px] font-mono">{{ record.slug }}</code>
+                </template>
+                <template v-if="column.key === 'actions'">
+                  <div class="flex justify-end gap-2">
+                    <Btn @click="showModal(record)" 
+                      shape="round"
+                      :iconName="EditOutlined"
+                      class="!p-2 !h-auto !rounded-xl bg-blue-500/10 !text-blue-500 hover:!bg-blue-500 hover:!text-white"
+                    />
+                    <a-popconfirm title="Delete this tag?" @confirm="deleteItem(record.id)" placement="topRight">
+                      <Btn 
+                        shape="round"
+                        :iconName="DeleteOutlined"
+                        class="!p-2 !h-auto !rounded-xl bg-red-500/10 !text-red-500 hover:!bg-red-500 hover:!text-white"
+                      />
+                    </a-popconfirm>
+                  </div>
+                </template>
+              </template>
+            </a-table>
+          </div>
+      </div>
 
       <a-modal 
         v-model:open="modal.visible" 
         :title="modal.isEdit ? 'Edit Tag' : 'Create Tag'" 
         @ok="handleOk"
         :confirm-loading="form.processing"
+        centered
+        class="rounded-3xl"
       >
-        <a-form layout="vertical">
-          <a-form-item label="Name" required>
-            <a-input v-model:value="form.name" />
-          </a-form-item>
-        </a-form>
+        <div class="py-4 space-y-6">
+            <a-form layout="vertical">
+              <a-form-item label="Name" required class="mb-0">
+                <a-input v-model:value="form.name" class="!rounded-xl" size="large" placeholder="Enter tag name" />
+              </a-form-item>
+            </a-form>
+        </div>
       </a-modal>
   </AuthenticatedLayout>
 </template>
@@ -40,26 +67,24 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import PageHeader from '@/Pages/components/PageHeader.vue';
 import { reactive } from 'vue';
 import { useForm, router } from '@inertiajs/vue3';
-import { message } from 'ant-design-vue';
+import { message, theme } from 'ant-design-vue';
 import axios from 'axios';
+import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons-vue';
+import Btn from '@/Pages/components/buttons/Btn.vue';
+import { useI18n } from 'vue-i18n';
 
-    import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
-    import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
-    import BtnView from '@/Pages/components/buttons/BtnView.vue';
-    import BtnSave from '@/Pages/components/buttons/BtnSave.vue';
-    import BtnCancel from '@/Pages/components/buttons/BtnCancel.vue';
-    import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue';
-
-    
+const { useToken } = theme;
+const { token } = useToken();
+const { t } = useI18n();
 
 const props = defineProps({
   items: Array
 });
 
 const columns = [
-  { title: 'Name', dataIndex: 'name', key: 'name' },
-  { title: 'Slug', dataIndex: 'slug', key: 'slug' },
-  { title: 'Actions', key: 'actions', align: 'right' },
+  { title: 'Name', key: 'name', width: '40%' },
+  { title: 'Slug', key: 'slug', width: '40%' },
+  { title: 'Actions', key: 'actions', align: 'right', width: 120 },
 ];
 
 const modal = reactive({
@@ -115,3 +140,33 @@ const deleteItem = async (id) => {
   }
 };
 </script>
+
+<style scoped>
+:deep(.ant-table-thead > tr > th) {
+    @apply !bg-slate-50 dark:!bg-slate-800/50 !text-slate-400 !font-black !text-[10px] !uppercase !tracking-widest !border-b dark:!border-slate-800;
+}
+:deep(.ant-table-row) {
+    @apply hover:!bg-slate-50/50 dark:hover:!bg-white/5;
+}
+:deep(.ant-table-cell) {
+    @apply dark:!text-slate-300 dark:!border-slate-800 !py-4;
+}
+:deep(.ant-modal-content) {
+    @apply !rounded-[2.5rem] !overflow-hidden dark:!bg-antdark;
+}
+:deep(.ant-modal-header) {
+    @apply dark:!bg-antdark dark:!border-slate-800;
+}
+:deep(.ant-modal-title) {
+    @apply !font-black dark:!text-white;
+}
+:deep(.ant-modal-footer) {
+    @apply dark:!border-slate-800;
+}
+</style>
+
+
+
+
+
+

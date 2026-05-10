@@ -1,7 +1,9 @@
 <script setup>
 import { ref } from 'vue'
-import { router } from '@inertiajs/vue3'
+import { router, Link } from '@inertiajs/vue3'
+import { theme } from 'ant-design-vue'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import PageHeader from '@/Pages/components/PageHeader.vue'
 import { 
     DollarCircleOutlined,
     CalendarOutlined,
@@ -12,6 +14,13 @@ import {
     BankOutlined,
     ArrowLeftOutlined
 } from '@ant-design/icons-vue'
+import { useI18n } from 'vue-i18n'
+import Btn from '@/Pages/components/buttons/Btn.vue'
+import BtnBack from '@/Pages/components/buttons/BtnBack.vue'
+
+const { t } = useI18n()
+const { useToken } = theme
+const { token } = useToken()
 
 const props = defineProps({
     payments: { type: Object, default: () => ({}) },
@@ -23,7 +32,7 @@ const columns = [
     { title: 'ជំនាញ/វគ្គសិក្សា', key: 'major' },
     { title: 'វិធីសាស្ត្រ', dataIndex: 'payment_method', key: 'method' },
     { title: 'លេខយោង', dataIndex: 'transaction_ref', key: 'ref' },
-    { title: 'ទឹកប្រាក់បង់ ($)', dataIndex: 'amount_paid', key: 'amount', align: 'right' },
+    { title: 'ទឹកប្រាក់បង់ ($)', dataIndex: 'amount_paid', key: 'amount', align: 'center' },
     { title: 'ស្ថានភាព', key: 'status', align: 'center' },
     { title: 'សកម្មភាព', key: 'action', align: 'center' }
 ]
@@ -42,44 +51,43 @@ const handleTableChange = (pag) => {
 const printReceipt = (record) => {
     window.open(`/invoice/pdf?student_payment_id=${record.id}`, '_blank')
 }
-
-const goBack = () => {
-    router.get(route('student.home'))
-}
 </script>
 
 <template>
-    <AuthenticatedLayout title="ប្រវត្តិបង់ប្រាក់">
-        <div class="max-w-7xl mx-auto p-4 md:p-8">
-            <!-- Header Section -->
-            <div class="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
-                <div>
-                    <a-button type="link" class="!px-0 mb-2 flex items-center gap-2 text-slate-500 hover:text-blue-600" @click="goBack">
-                        <ArrowLeftOutlined /> ត្រឡប់ទៅផ្ទាំងគ្រប់គ្រង
-                    </a-button>
-                    <a-typography-title :level="2" class="!m-0 !font-black !text-slate-800 flex items-center gap-3">
-                        <HistoryOutlined class="text-blue-600" /> ប្រវត្តិបង់ប្រាក់សិក្សា
-                    </a-typography-title>
-                    <a-typography-text type="secondary" class="text-sm font-medium">
-                        ពិនិត្យមើលរាល់ប្រតិបត្តិការបង់ប្រាក់ទាំងអស់របស់អ្នក
-                    </a-typography-text>
-                </div>
-                
-                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex items-center gap-4">
-                    <div class="w-12 h-12 rounded-xl bg-green-50 text-green-600 flex items-center justify-center text-xl">
-                        <DollarCircleOutlined />
+    <AuthenticatedLayout :header-title="t('payment_history') || 'ប្រវត្តិបង់ប្រាក់'">
+        <div class="font-['Kantumruy_Pro'] space-y-8 pb-12">
+            <PageHeader :title="t('study_payment_history_kh') || 'ប្រវត្តិបង់ប្រាក់សិក្សា (Payment History)'">
+                <template #title>
+                    <div class="flex flex-col gap-2">
+                        <BtnBack 
+                            routeName="student.home" 
+                            class="!p-0 !h-auto !bg-transparent !border-none !shadow-none !text-[10px] !font-black !text-slate-400 !uppercase !tracking-widest hover:!text-primary transition-colors"
+                        />
+                        <div class="flex items-center gap-4">
+                            <div class="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center text-xl shadow-lg shadow-primary/5"
+                                :style="{ backgroundColor: token.colorPrimary + '15', color: token.colorPrimary }">
+                                <HistoryOutlined />
+                            </div>
+                            <span class="text-xl font-black text-slate-900 dark:text-white">{{ t('study_payment_history_kh') || 'ប្រវត្តិបង់ប្រាក់សិក្សា' }}</span>
+                        </div>
                     </div>
-                    <div>
-                        <a-typography-text type="secondary" class="text-[10px] font-black uppercase tracking-widest block">សរុបបានបង់</a-typography-text>
-                        <a-typography-title :level="4" class="!m-0 !font-black text-slate-800">
-                            {{ formatCurrency(student.total_paid_all || 0) }}
-                        </a-typography-title>
+                </template>
+                <template #extra>
+                    <div class="bg-white dark:bg-white/5 p-4 rounded-[2rem] border dark:border-slate-800 shadow-xl flex items-center gap-4 group hover:border-emerald-500/30 transition-all">
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center text-xl group-hover:scale-110 transition-transform">
+                            <DollarCircleOutlined />
+                        </div>
+                        <div>
+                            <span class="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] block mb-0.5">សរុបបានបង់ (Total Paid)</span>
+                            <span class="text-lg font-black text-slate-900 dark:text-white leading-tight">
+                                {{ formatCurrency(student.total_paid_all || 0) }}
+                            </span>
+                        </div>
                     </div>
-                </div>
-            </div>
+                </template>
+            </PageHeader>
 
-            <!-- Table Card -->
-            <a-card :bordered="false" class="premium-table-card !rounded-[32px] shadow-xl shadow-slate-200/50 overflow-hidden">
+            <div class="bg-white dark:bg-antdark rounded-[2.5rem] shadow-xl border dark:border-slate-800 overflow-hidden">
                 <a-table 
                     :columns="columns" 
                     :data-source="payments.data" 
@@ -87,94 +95,95 @@ const goBack = () => {
                         current: payments.current_page,
                         total: payments.total,
                         pageSize: payments.per_page,
-                        showSizeChanger: false
+                        showSizeChanger: false,
+                        class: 'premium-pagination'
                     }"
                     @change="handleTableChange"
                     row-key="id"
-                    :scroll="{ x: 800 }"
+                    class="premium-table"
                 >
-                    <!-- Date Column -->
                     <template #bodyCell="{ column, record }">
                         <template v-if="column.key === 'date'">
-                            <div class="flex items-center gap-3">
-                                <div class="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+                            <div class="flex items-center gap-4">
+                                <div class="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center shadow-sm">
                                     <CalendarOutlined />
                                 </div>
-                                <div class="flex flex-col">
-                                    <span class="font-bold text-slate-700">{{ record.payment_date }}</span>
-                                    <span class="text-[10px] text-slate-400 uppercase font-bold tracking-tighter">Transaction Date</span>
+                                <div class="flex flex-col gap-0.5 leading-tight">
+                                    <span class="text-sm font-black text-slate-900 dark:text-white">{{ record.payment_date }}</span>
+                                    <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none">Transaction Date</span>
                                 </div>
                             </div>
                         </template>
 
-                        <!-- Major/Course Column -->
                         <template v-if="column.key === 'major'">
-                            <div class="max-w-[200px]">
-                                <a-typography-text strong class="block truncate text-slate-700">
+                            <div class="flex flex-col gap-1 min-w-[200px]">
+                                <span class="text-xs font-black text-slate-900 dark:text-white truncate">
                                     {{ record.registration?.major_degree_level?.major?.name || record.enrollment?.curriculum?.major_degree_level?.major?.name || 'N/A' }}
-                                </a-typography-text>
-                                <a-typography-text type="secondary" class="text-[11px]">
-                                    {{ record.registration?.academic_year?.name || 'Academic Year' }}
-                                </a-typography-text>
+                                </span>
+                                <span class="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none">
+                                    {{ record.registration?.academic_year?.name || record.enrollment?.curriculum?.academic_year?.name || 'Academic Year' }}
+                                </span>
                             </div>
                         </template>
 
-                        <!-- Amount Column -->
+                        <template v-if="column.key === 'method'">
+                            <div class="flex items-center gap-2">
+                                <BankOutlined class="text-slate-400 text-xs" />
+                                <span class="text-[10px] font-black text-slate-600 dark:text-slate-400 uppercase tracking-widest">{{ record.payment_method }}</span>
+                            </div>
+                        </template>
+
                         <template v-if="column.key === 'amount'">
-                            <span class="font-black text-slate-800 text-lg">
-                                ${{ parseFloat(record.amount_paid).toLocaleString() }}
+                            <div class="flex items-center justify-center gap-1.5 px-4 py-1.5 rounded-2xl bg-emerald-500/10 text-emerald-500 w-fit mx-auto">
+                                <span class="text-base font-black leading-none">${{ parseFloat(record.amount_paid).toLocaleString() }}</span>
+                            </div>
+                        </template>
+
+                        <template v-if="column.key === 'status'">
+                            <span v-if="record.verify_status === 'verified'" class="px-4 py-1 rounded-full bg-emerald-500/10 text-emerald-500 text-[10px] font-black uppercase tracking-widest flex items-center gap-2 w-fit mx-auto">
+                                <CheckCircleOutlined class="text-xs" /> {{ t('verified_kh') || 'ជោគជ័យ' }}
+                            </span>
+                            <span v-else class="px-4 py-1 rounded-full bg-amber-500/10 text-amber-500 text-[10px] font-black uppercase tracking-widest flex items-center gap-2 w-fit mx-auto">
+                                <ClockCircleOutlined class="text-xs" /> {{ t('pending_kh') || 'រង់ចាំពិនិត្យ' }}
                             </span>
                         </template>
 
-                        <!-- Status Column -->
-                        <template v-if="column.key === 'status'">
-                            <a-tag v-if="record.verify_status === 'verified'" color="success" class="!rounded-full px-4 py-1 !border-none font-bold">
-                                <template #icon><CheckCircleOutlined /></template> ជោគជ័យ
-                            </a-tag>
-                            <a-tag v-else color="warning" class="!rounded-full px-4 py-1 !border-none font-bold">
-                                <template #icon><ClockCircleOutlined /></template> រង់ចាំពិនិត្យ
-                            </a-tag>
-                        </template>
-
-                        <!-- Action Column -->
                         <template v-if="column.key === 'action'">
-                            <a-button type="default" shape="round" class="hover:!text-blue-600 hover:!border-blue-600" @click="printReceipt(record)">
-                                <template #icon><PrinterOutlined /></template> បោះពុម្ព
-                            </a-button>
+                            <div class="flex justify-center">
+                                <Btn @click="printReceipt(record)"
+                                    class="!bg-slate-100 dark:!bg-white/5 !text-slate-600 dark:!text-slate-300 !font-black !text-[10px] !uppercase !tracking-widest shadow-sm"
+                                    :icon-name="PrinterOutlined"
+                                    :text="t('print_kh') || 'បោះពុម្ព'"
+                                />
+                            </div>
                         </template>
                     </template>
                 </a-table>
-            </a-card>
+            </div>
         </div>
     </AuthenticatedLayout>
 </template>
 
+
+
 <style scoped>
-.premium-table-card :deep(.ant-table-thead > tr > th) {
-    background: #f8fafc;
-    color: #64748b;
-    font-size: 11px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    border-bottom: 2px solid #f1f5f9;
+:deep(.ant-table-thead > tr > th) {
+    @apply !bg-slate-50 dark:!bg-slate-800/50 !text-slate-400 !font-black !text-[10px] !uppercase !tracking-widest !border-b dark:!border-slate-800;
+}
+:deep(.ant-table-row) {
+    @apply hover:!bg-slate-50/50 dark:hover:!bg-white/5;
+}
+:deep(.ant-table-cell) {
+    @apply dark:!text-slate-300 dark:!border-slate-800 !py-6;
 }
 
-.premium-table-card :deep(.ant-table-tbody > tr > td) {
-    padding: 16px 16px;
-    border-bottom: 1px solid #f8fafc;
-}
-
-.premium-table-card :deep(.ant-table-tbody > tr:hover > td) {
-    background: #f1f5f9 !important;
-}
-
-.premium-table-card :deep(.ant-pagination-item-active) {
-    border-color: #2563eb;
-    background: #2563eb;
-}
-
-.premium-table-card :deep(.ant-pagination-item-active a) {
-    color: #fff;
+:deep(.premium-pagination) {
+    @apply !m-8;
 }
 </style>
+
+
+
+
+
+

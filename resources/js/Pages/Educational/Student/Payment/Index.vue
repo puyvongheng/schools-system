@@ -800,3 +800,8 @@ const uploadGlobalReceipt = async (file, record) => {
 
 <style scoped>
 </style>
+
+
+
+
+

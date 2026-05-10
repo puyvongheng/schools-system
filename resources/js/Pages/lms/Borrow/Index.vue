@@ -43,105 +43,109 @@ const getStatusColor = (status) => {
 </script>
 
 <template>
-    <AuthenticatedLayout :header-title="t('my_borrows') || 'My Borrows'">
-        <PageHeader :title="t('library_activity') || 'Library Activity'" />
+    <AuthenticatedLayout :header-title="t('my_borrows')">
+        <PageHeader :title="t('library_activity')" />
 
-        <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
-            <!-- STATS SIDEBAR -->
-            <div class="lg:col-span-1 space-y-6">
-                <div class="text-[10px] text-gray-400 font-black uppercase tracking-widest px-1">{{ t('summary') || 'Summary' }}</div>
-                
-                <a-card class="stats-card border-0 shadow-sm" :body-style="{ padding: '20px' }">
-                    <div class="flex items-center gap-3 mb-2">
-                        <div class="icon-box bg-blue-50 text-blue-600">
-                            <BookOutlined />
-                        </div>
-                        <span class="text-xs text-gray-400 font-bold uppercase">{{ t('currently_borrowed') || 'Borrowed' }}</span>
+        <div class="container-fluid py-4">
+            <div class="row g-4">
+                <!-- STATS SIDEBAR -->
+                <div class="col-12 col-lg-3">
+                    <div class="vstack gap-4 sticky-top" style="top: 2rem;">
+                        <span class="text-uppercase tracking-widest fw-black text-muted small px-1">{{ t('summary') }}</span>
+                        
+                        <a-card class="stats-sidebar-card border-0 shadow-sm rounded-4">
+                            <div class="d-flex align-items-center gap-3 mb-2">
+                                <div class="icon-square bg-primary bg-opacity-10 text-primary rounded-3 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">
+                                    <BookOutlined />
+                                </div>
+                                <span class="text-uppercase tracking-widest fw-bold text-muted" style="font-size: 10px;">{{ t('currently_borrowed') }}</span>
+                            </div>
+                            <div class="h2 fw-black text-dark mb-0">{{ borrowedCount }}</div>
+                        </a-card>
+
+                        <a-card class="stats-sidebar-card border-0 shadow-sm rounded-4">
+                            <div class="d-flex align-items-center gap-3 mb-2">
+                                <div class="icon-square bg-danger bg-opacity-10 text-danger rounded-3 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">
+                                    <WarningOutlined />
+                                </div>
+                                <span class="text-uppercase tracking-widest fw-bold text-muted" style="font-size: 10px;">{{ t('late_books') }}</span>
+                            </div>
+                            <div class="h2 fw-black text-danger mb-0">{{ lateCount }}</div>
+                        </a-card>
                     </div>
-                    <div class="text-3xl font-black text-gray-800">{{ borrowedCount }}</div>
-                </a-card>
+                </div>
 
-                <a-card class="stats-card border-0 shadow-sm" :body-style="{ padding: '20px' }">
-                    <div class="flex items-center gap-3 mb-2">
-                        <div class="icon-box bg-red-50 text-red-600">
-                            <WarningOutlined />
-                        </div>
-                        <span class="text-xs text-gray-400 font-bold uppercase">{{ t('late_books') || 'Overdue' }}</span>
-                    </div>
-                    <div class="text-3xl font-black text-red-600">{{ lateCount }}</div>
-                </a-card>
-            </div>
-
-            <!-- ACTIVITY LIST -->
-            <div class="lg:col-span-3">
-                <div class="text-[10px] text-gray-400 font-black uppercase tracking-widest px-1 mb-6">{{ t('recent_loans_history') || 'Recent Loans & History' }}</div>
-                <a-card :body-style="{ padding: 0 }" class="overflow-hidden shadow-sm border-0 rounded-4">
-                    <a-list
-                        item-layout="horizontal"
-                        :data-source="borrows.data"
-                        class="borrow-list"
-                    >
-                        <template #renderItem="{ item }">
-                            <a-list-item class="p-4 transition-all hover:bg-gray-50/50 border-b border-gray-100 last:border-0">
-                                <template #actions>
-                                    <div class="flex flex-col items-end gap-2">
-                                        <a-tag :color="getStatusColor(item.status)" class="m-0 border-none font-black text-[10px] px-2 leading-tight uppercase">
-                                            {{ t(item.status) || item.status }}
-                                        </a-tag>
-                                        <div v-if="item.status === 'borrowed'" class="text-[10px] text-blue-600 font-bold flex items-center gap-1">
-                                            <CalendarOutlined class="text-[9px]" /> DUE: {{ item.due_date }}
-                                        </div>
-                                        <div v-else-if="item.status === 'late'" class="text-[10px] text-red-600 font-black animate-pulse flex items-center gap-1 uppercase">
-                                            <WarningOutlined class="text-[9px]" /> OVERDUE
-                                        </div>
-                                        <a-button 
-                                            v-if="['borrowed', 'late'].includes(item.status)" 
-                                            type="primary" 
-                                            size="small"
-                                            class="rounded-4 h-8 px-4"
-                                            @click="handleReturn(item.id)"
-                                        >
-                                            {{ t('return_book') || 'Return Book' }}
-                                        </a-button>
-                                    </div>
-                                </template>
-                                <a-list-item-meta>
-                                    <template #avatar>
-                                        <div class="relative group">
-                                            <a-image 
-                                                :width="64" 
-                                                :src="item.book_copy.book.cover_image ? '/storage/' + item.book_copy.book.cover_image : null" 
-                                                class="rounded-4 shadow-sm border border-gray-100"
+                <!-- ACTIVITY LIST -->
+                <div class="col-12 col-lg-9">
+                    <span class="d-block text-uppercase tracking-widest fw-black text-muted small px-1 mb-4">{{ t('recent_loans_history') }}</span>
+                    <a-card :body-style="{ padding: 0 }" class="overflow-hidden shadow-sm border-0 rounded-4">
+                        <a-list
+                            item-layout="horizontal"
+                            :data-source="borrows.data"
+                            class="borrow-history-list"
+                        >
+                            <template #renderItem="{ item }">
+                                <a-list-item class="p-4 transition-all hover-bg-light border-bottom">
+                                    <template #actions>
+                                        <div class="d-flex flex-column align-items-end gap-2" style="min-width: 120px;">
+                                            <a-tag :color="getStatusColor(item.status)" class="m-0 border-0 fw-black text-uppercase small px-2 rounded-pill" style="font-size: 9px;">
+                                                {{ t(item.status) || item.status }}
+                                            </a-tag>
+                                            <div v-if="item.status === 'borrowed'" class="small text-primary fw-bold d-flex align-items-center gap-1" style="font-size: 10px;">
+                                                <CalendarOutlined style="font-size: 9px;" /> DUE: {{ item.due_date }}
+                                            </div>
+                                            <div v-else-if="item.status === 'late'" class="small text-danger fw-black d-flex align-items-center gap-1 text-uppercase animate-pulse" style="font-size: 10px;">
+                                                <WarningOutlined style="font-size: 9px;" /> OVERDUE
+                                            </div>
+                                            <a-button 
+                                                v-if="['borrowed', 'late'].includes(item.status)" 
+                                                type="primary" 
+                                                size="small"
+                                                class="rounded-3 h-auto py-1 px-3 fw-bold small text-uppercase tracking-wider"
+                                                @click="handleReturn(item.id)"
                                             >
-                                                <template #fallback>
-                                                    <div class="w-[64px] h-[90px] bg-gray-50 flex flex-col items-center justify-center text-gray-300 border border-gray-100 rounded-4">
-                                                        <BookOutlined style="font-size: 20px" />
-                                                    </div>
-                                                </template>
-                                            </a-image>
+                                                {{ t('return_book') }}
+                                            </a-button>
                                         </div>
                                     </template>
-                                    <template #title>
-                                        <div class="font-bold text-gray-800 text-sm mb-1">{{ item.book_copy.book.title }}</div>
-                                    </template>
-                                    <template #description>
-                                        <div class="flex flex-col gap-1">
-                                            <div class="text-[11px] text-gray-500 flex items-center gap-1">
-                                                <ClockCircleOutlined class="text-[10px]" /> {{ t('borrowed_on') || 'Borrowed on' }}: {{ item.borrow_date }}
+                                    <a-list-item-meta>
+                                        <template #avatar>
+                                            <div class="position-relative">
+                                                <a-image 
+                                                    :width="64" 
+                                                    :src="item.book_copy.book.cover_image ? '/storage/' + item.book_copy.book.cover_image : null" 
+                                                    class="rounded-3 shadow-sm border"
+                                                >
+                                                    <template #fallback>
+                                                        <div class="bg-light d-flex flex-column align-items-center justify-content-center text-muted border rounded-3" style="width: 64px; height: 90px;">
+                                                            <BookOutlined class="fs-4" />
+                                                        </div>
+                                                    </template>
+                                                </a-image>
                                             </div>
-                                            <div v-if="item.fine" class="text-[11px] text-red-500 font-bold flex items-center gap-1">
-                                                <DollarCircleOutlined class="text-[10px]" /> {{ t('fine') || 'Fine' }}: ${{ item.fine.amount }}
+                                        </template>
+                                        <template #title>
+                                            <div class="fw-bold text-dark mb-1">{{ item.book_copy.book.title }}</div>
+                                        </template>
+                                        <template #description>
+                                            <div class="vstack gap-1">
+                                                <div class="small text-muted d-flex align-items-center gap-2">
+                                                    <ClockCircleOutlined class="small" /> {{ t('borrowed_on') }}: {{ item.borrow_date }}
+                                                </div>
+                                                <div v-if="item.fine" class="small text-danger fw-bold d-flex align-items-center gap-2">
+                                                    <DollarCircleOutlined class="small" /> {{ t('fine') }}: ${{ item.fine.amount }}
+                                                </div>
+                                                <div class="text-uppercase tracking-widest fw-black text-muted mt-1" style="font-size: 9px;">
+                                                    BARCODE: <span class="bg-light px-2 py-0.5 border rounded text-secondary">{{ item.book_copy.barcode }}</span>
+                                                </div>
                                             </div>
-                                            <div class="text-[10px] text-gray-400 font-medium uppercase mt-1">
-                                                BARCODE: <span class="bg-gray-100 px-1 rounded text-gray-500">{{ item.book_copy.barcode }}</span>
-                                            </div>
-                                        </div>
-                                    </template>
-                                </a-list-item-meta>
-                            </a-list-item>
-                        </template>
-                    </a-list>
-                </a-card>
+                                        </template>
+                                    </a-list-item-meta>
+                                </a-list-item>
+                            </template>
+                        </a-list>
+                    </a-card>
+                </div>
             </div>
         </div>
     </AuthenticatedLayout>
@@ -154,3 +158,9 @@ const getStatusColor = (status) => {
 .icon-box { width: 32px; height: 32px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 16px; }
 :deep(.ant-list-item-meta-title) { margin-bottom: 0 !important; }
 </style>
+
+
+
+
+
+

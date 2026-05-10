@@ -32,13 +32,26 @@
               </a-breadcrumb>
             </template>
              <template #extra>
-                <BtnCreate @click="openCreate" v-if="hasPermission('create_structure')" />
-                
-                <a-button @click="isDisplayModal = true">
-                    <template #icon><ControlOutlined /></template>
-                </a-button>
+                <a-space>
+                    <a-popconfirm
+                        v-if="selectedRowKeys.length > 0 && hasPermission('delete_structure')"
+                        :title="t('delete_multiple_confirm')"
+                        @confirm="deleteMultiple"
+                    >
+                        <a-button type="primary" danger>
+                            <template #icon><DeleteOutlined /></template>
+                            {{ t('delete_selected') }} ({{ selectedRowKeys.length }})
+                        </a-button>
+                    </a-popconfirm>
 
-                <BtnActivity @click="activityDrawer = true" v-if="hasPermission('view_activitylog')" />
+                    <BtnCreate @click="openCreate" v-if="hasPermission('create_structure')" />
+                    
+                    <a-button @click="isDisplayModal = true">
+                        <template #icon><ControlOutlined /></template>
+                    </a-button>
+
+                    <BtnActivity @click="activityDrawer = true" v-if="hasPermission('view_activitylog')" />
+                </a-space>
             </template>
         </PageHeader>
 
@@ -49,7 +62,15 @@
 
 
         <!-- Table -->
-        <a-table :data-source="subjects.data" :columns="columns" row-key="id" bordered :pagination="false" @change="handleTableChange">
+        <a-table 
+            :data-source="subjects.data" 
+            :columns="columns" 
+            row-key="id" 
+            bordered 
+            :pagination="false" 
+            :row-selection="rowSelection"
+            @change="handleTableChange"
+        >
             <template #headerCell="{ column }">
                 <span v-if="(column.key === 'name' || column.key === 'code') && filters.search" style="color: #1890ff">
                     {{ column.title }}
@@ -504,6 +525,27 @@
         teacher_ids: [],
     })
 
+    // ---------------- Multi-Selection Logic ----------------
+    const selectedRowKeys = ref([])
+    const rowSelection = computed(() => ({
+        selectedRowKeys: selectedRowKeys.value,
+        onChange: (keys) => {
+            selectedRowKeys.value = keys
+        },
+    }))
+
+    const deleteMultiple = () => {
+        router.post(route('subjects.batch-destroy'), {
+            ids: selectedRowKeys.value
+        }, {
+            onSuccess: () => {
+                message.success(t('msg_multi_deleted'))
+                selectedRowKeys.value = []
+            },
+            onError: () => message.error(t('msg_op_failed'))
+        })
+    }
+
 
     const handleSearch = (selectedKeys, confirm, dataIndex) => {
         confirm();
@@ -716,3 +758,9 @@
         })
     }
 </script>
+
+
+
+
+
+

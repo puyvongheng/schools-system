@@ -419,4 +419,20 @@ class TuitionFeeController extends Controller
             return redirect()->back()->with('error', 'បរាជ័យក្នុងការលុបតម្លៃសិក្សា ❌');
         }
     }
+
+    public function batchDestroy(Request $request)
+    {
+        $validated = $request->validate([
+            'ids' => 'required|array',
+            'ids.*' => 'exists:tuition_fees,id',
+        ]);
+
+        try {
+            TuitionFee::whereIn('id', $validated['ids'])->delete();
+            return back()->with('success', 'បានលុបតម្លៃសិក្សាដែលបានជ្រើសរើសដោយជោគជ័យ ✅');
+        } catch (\Exception $e) {
+            Log::error("Failed to batch delete tuition fees: " . $e->getMessage());
+            return back()->with('error', 'បរាជ័យក្នុងការលុបតម្លៃសិក្សា ❌');
+        }
+    }
 }

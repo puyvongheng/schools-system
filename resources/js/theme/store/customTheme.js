@@ -3,16 +3,11 @@ import { reactive, watch } from 'vue';
 
 // User-customizable theme variables expanded for geometry and spacing
 export const customTheme = reactive({
-  colorPrimary: '#1890ff',
-  colorSuccess: '#52c41a',
-  colorWarning: '#faad14',
-  colorError: '#ff4d4f',
-  colorBgLayout: '#f0f2f5',
+  colorPrimary: '#2d9bd9',
 
   // Typography
   fontSize: 12,
   fontFamily: "'Kantumruy Pro', 'Noto Sans Khmer', 'Khmer OS', sans-serif",
-
   // Geometry & Spacing
   borderRadius: 16,
   paddingLG: 24, // Base vertical/horizontal spacing for large screens
@@ -42,11 +37,7 @@ if (savedTheme) {
 
 // Reset function
 export function resetCustomTheme() {
-  customTheme.colorPrimary = '#1890ff';
-  customTheme.colorSuccess = '#52c41a';
-  customTheme.colorWarning = '#faad14';
-  customTheme.colorError = '#ff4d4f';
-  customTheme.colorBgLayout = '#f0f2f5';
+
   customTheme.fontSize = 12;
   customTheme.borderRadius = 16;
   customTheme.paddingLG = 24;

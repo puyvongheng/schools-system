@@ -285,3 +285,9 @@ const gradeCols = computed(() => [
 .gp-letter { font-size: 40px; font-weight: 900; min-width: 50px; text-align: center; }
 .gp-info   { font-size: 13px; color: #4b5563; display: flex; flex-direction: column; gap: 4px; }
 </style>
+
+
+
+
+
+

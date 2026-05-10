@@ -38,6 +38,14 @@
             major_degree_level_id: props.applicant.major_degree_level_id,
         });
 
+        const approvalModalVisible = ref(false);
+        const approvalForm = useForm({
+            status: 'verified',
+            curriculum_id: props.applicant.curriculum_id,
+            with_registration: true,
+            note: ''
+        });
+
         const handleEdit = () => {
             editModalVisible.value = true;
         };
@@ -68,6 +76,11 @@
 
         // 3. Handle Status Update with Reason Input
         const handleUpdateStatus = (newStatus) => {
+            if (newStatus === 'verified') {
+                approvalModalVisible.value = true;
+                return;
+            }
+
             let noteValue = ''; // Variable to hold the input text
             let title = t('confirm_action');
             let okType = 'primary';
@@ -125,6 +138,18 @@
                         onSuccess: () => message.success(t('msg_status_updated')),
                         onError: () => message.error(t('msg_status_failed'))
                     });
+                }
+            });
+        };
+
+        const submitApproval = () => {
+            approvalForm.post(route('admin.applicants.update-status', props.applicant.id), {
+                onSuccess: () => {
+                    approvalModalVisible.value = false;
+                    message.success(t('msg_status_updated'));
+                },
+                onError: (err) => {
+                    message.error(err.message || t('msg_status_failed'));
                 }
             });
         };
@@ -647,4 +672,43 @@
                 </a-row>
             </a-form>
         </a-modal>
-    </template>
+
+        <!-- Approval Modal -->
+        <a-modal v-model:open="approvalModalVisible" :title="$t('verify_approve_title') || 'បញ្ជាក់ និងអនុម័តការចុះឈ្មោះ'" @ok="submitApproval" :confirmLoading="approvalForm.processing" width="600px">
+            <div class="mb-4">
+                <a-alert type="info" show-icon>
+                    <template #message>
+                        {{ $t('approval_notice') || 'ការអនុម័តនេះនឹងបង្កើតគណនីសិស្ស និងកត់ត្រាការចូលរៀន។' }}
+                    </template>
+                </a-alert>
+            </div>
+
+            <a-form layout="vertical">
+                <a-form-item :label="$t('select_class') || 'ជ្រើសរើសថ្នាក់សិក្សា (Select Class)'" required>
+                    <a-select v-model:value="approvalForm.curriculum_id" style="width: 100%" placeholder="ជ្រើសរើសថ្នាក់សិក្សា">
+                        <a-select-option v-for="curr in dropdowns.curriculums" :key="curr.id" :value="curr.id">
+                            {{ curr.academic_year?.name }} - {{ curr.semester?.name }} - {{ curr.study_shift?.name }} (ក្រុម៖ {{ curr.group }})
+                        </a-select-option>
+                    </a-select>
+                    <div v-if="dropdowns.curriculums && dropdowns.curriculums.length === 0" class="mt-1 text-red-500 text-xs">
+                        * មិនទាន់មានថ្នាក់សិក្សាដែលត្រូវគ្នាត្រូវបានបង្កើតនៅឡើយទេ។
+                    </div>
+                </a-form-item>
+
+                <a-form-item>
+                    <a-checkbox v-model:checked="approvalForm.with_registration">
+                        {{ $t('verify_with_registration') || 'បញ្ជាក់ការចុះឈ្មោះជាមួយហិរញ្ញវត្ថុ (Verify with Registration)' }}
+                    </a-checkbox>
+                </a-form-item>
+
+                <a-form-item :label="$t('admin_note') || 'កំណត់សម្គាល់ (Note)'">
+                    <a-textarea v-model:value="approvalForm.note" :rows="3" :placeholder="$t('ph_reason_placeholder')" />
+                </a-form-item>
+            </a-form>
+        </a-modal>
+    </template>
+
+
+
+
+

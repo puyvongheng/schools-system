@@ -172,3 +172,9 @@ const countWithoutTimetable = computed(() => props.stats.filter(i => !i.has_time
 .font-kantumruy { font-family: 'Kantumruy Pro', sans-serif; }
 .font-moul { font-family: 'Moul', cursive; }
 </style>
+
+
+
+
+
+

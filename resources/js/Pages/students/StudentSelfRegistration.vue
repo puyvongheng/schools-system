@@ -142,16 +142,15 @@
 
                       <a-divider />
 
-                      <a-button 
+                      <Btn 
                         type="primary" 
                         size="large" 
-                        block 
                         @click="submitAll" 
                         :loading="loading" 
                         :disabled="!regForm.academic_year_id || !regForm.major_degree_level_id"
-                      >
-                        {{ regForm.pay_now ? 'ចុះឈ្មោះ និងបង់ប្រាក់' : 'រក្សាទុកការចុះឈ្មោះ' }}
-                      </a-button>
+                        class="!w-full !py-6"
+                        :text="regForm.pay_now ? 'ចុះឈ្មោះ និងបង់ប្រាក់' : 'រក្សាទុកការចុះឈ្មោះ'"
+                      />
                     </a-card>
                   </a-col>
                 </a-row>
@@ -197,6 +196,7 @@ import {
 } from '@ant-design/icons-vue'
 import StudentSelfRegistrationHistoryStep from './StudentSelfRegistrationHistoryStep.vue'
 import RegistrationPaymentModal from '../Educational/Student/components/Registration/RegistrationPaymentModal.vue'
+import Btn from '@/Pages/components/buttons/Btn.vue'
 
 const props = defineProps({
   studentId: { type: Number, required: true },
@@ -323,3 +323,8 @@ const submitPayment = async () => {
   } catch (e) { message.error(e.response?.data?.message || 'បរាជ័យ'); } finally { loadingPay.value = false }
 }
 </script>
+
+
+
+
+

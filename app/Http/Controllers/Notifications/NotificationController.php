@@ -309,4 +309,37 @@ class NotificationController extends Controller
             'message' => 'Notification settings updated successfully'
         ]);
     }
+
+    /**
+     * Store the Push Subscription.
+     */
+    public function updateSubscription(Request $request)
+    {
+        $this->validate($request, [
+            'endpoint'    => 'required',
+            'keys.auth'   => 'required',
+            'keys.p256dh' => 'required'
+        ]);
+
+        $request->user()->updatePushSubscription(
+            $request->endpoint,
+            $request->keys['p256dh'],
+            $request->keys['auth']
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Push subscription updated successfully'
+        ]);
+    }
+
+    /**
+     * Get the VAPID public key.
+     */
+    public function vapidPublicKey()
+    {
+        return response()->json([
+            'publicKey' => config('webpush.vapid.public_key')
+        ]);
+    }
 }

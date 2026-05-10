@@ -121,7 +121,6 @@ class SubjectController extends Controller
         return $mpdf->Output('subjects_report.pdf', 'I');
     }
 
-
     public function assignTeachers(Request $request, Subject $subject)
     {
         $request->validate([
@@ -141,42 +140,31 @@ class SubjectController extends Controller
         }
     }
 
-
-
-
     public function store(Request $request)
     {
         $request->validate([
             'name' => [
-                            'required',
-                            'string',
-                            'max:255',
-                            // Unique name within the context of a major (if major_id is provided)
-                            Rule::unique('subjects')->where(function ($query) use ($request) {
-                                return $query->where('major_id', $request->major_id);
-                            })
-                        ],
-
-
-             'code' => [ // Assuming 'code' should be globally unique or unique within major
-                'nullable', // Or 'required' if every subject must have a code
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('subjects')->where(function ($query) use ($request) {
+                    return $query->where('major_id', $request->major_id);
+                })
+            ],
+            'code' => [
+                'nullable',
                 'string',
                 'max:50',
                 Rule::unique('subjects')->where(function ($query) use ($request) {
-                    // Make code unique globally if major_id is null, or unique within major
                     if ($request->major_id) {
                         return $query->where('major_id', $request->major_id);
                     }
-                    return $query->whereNotNull('code'); // Check global uniqueness if no major_id
+                    return $query->whereNotNull('code');
                 })
             ],
-
-
             'major_id' => 'nullable|exists:majors,id',
-
-            
-
         ]);
+
         try {
             $exists = Subject::where('name', $request->name)
                 ->where('major_id', $request->major_id)
@@ -202,11 +190,8 @@ class SubjectController extends Controller
             return back()->with('error', 'បរាជ័យក្នុងការបង្កើតមុខវិជ្ជា ❌');
         }
     }
-    
 
-
-
-  public function update(Request $request, Subject $subject)
+    public function update(Request $request, Subject $subject)
     {
         $validated = $request->validate([
             'name' => [
@@ -215,10 +200,10 @@ class SubjectController extends Controller
                 'max:255',
                 Rule::unique('subjects')->where(function ($query) use ($request) {
                     return $query->where('major_id', $request->major_id);
-                })->ignore($subject->id) // Ignore current subject
+                })->ignore($subject->id)
             ],
             'code' => [
-                'nullable', // Or 'required'
+                'nullable',
                 'string',
                 'max:50',
                 Rule::unique('subjects')->where(function ($query) use ($request) {
@@ -226,12 +211,11 @@ class SubjectController extends Controller
                         return $query->where('major_id', $request->major_id);
                     }
                     return $query->whereNotNull('code');
-                })->ignore($subject->id) // Ignore current subject
+                })->ignore($subject->id)
             ],
             'major_id' => 'nullable|exists:majors,id',
-            'credits'  => 'nullable|integer|min:0|max:10', // Example
-            'description' => 'nullable|string', // Example
-            // Add other subject-specific fields here
+            'credits'  => 'nullable|integer|min:0|max:10',
+            'description' => 'nullable|string',
         ]);
 
         try {
@@ -254,16 +238,13 @@ class SubjectController extends Controller
                 }
             }
 
-            $subject->update($validated); // Use $validated array
+            $subject->update($validated);
             return back()->with('success', 'មុខវិជ្ជាត្រូវបានធ្វើបច្ចុប្បន្នភាពដោយជោគជ័យ ✅');
         } catch (\Exception $e) {
             Log::error("Failed to update subject: " . $e->getMessage(), ['subject_id' => $subject->id, 'request' => $request->all()]);
             return back()->with('error', 'បរាជ័យក្នុងការធ្វើបច្ចុប្បន្នភាពមុខវិជ្ជា ❌');
         }
     }
-
-
-
 
     public function destroy(Subject $subject)
     {
@@ -272,6 +253,22 @@ class SubjectController extends Controller
             return back()->with('success', 'មុខវិជ្ជាត្រូវបានលុបដោយជោគជ័យ ✅');
         } catch (\Exception $e) {
             Log::error("Failed to delete subject: " . $e->getMessage(), ['subject_id' => $subject->id]);
+            return back()->with('error', 'បរាជ័យក្នុងការលុបមុខវិជ្ជា ❌');
+        }
+    }
+
+    public function batchDestroy(Request $request)
+    {
+        $validated = $request->validate([
+            'ids' => 'required|array',
+            'ids.*' => 'exists:subjects,id',
+        ]);
+
+        try {
+            Subject::whereIn('id', $validated['ids'])->delete();
+            return back()->with('success', 'បានលុបមុខវិជ្ជាដែលបានជ្រើសរើសដោយជោគជ័យ ✅');
+        } catch (\Exception $e) {
+            Log::error("Failed to batch delete subjects: " . $e->getMessage());
             return back()->with('error', 'បរាជ័យក្នុងការលុបមុខវិជ្ជា ❌');
         }
     }

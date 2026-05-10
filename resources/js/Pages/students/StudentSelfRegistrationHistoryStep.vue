@@ -64,31 +64,23 @@
               <!-- Actions -->
               <a-col :xs="24" :md="4">
                   <a-space :size="8" wrap>
-                    <a-tooltip title="មើលលម្អិត">
-                      <a-button @click="showDetail(record)">
-                        មើលលម្អិត
-                      </a-button>
+                    <a-tooltip :title="t('view_details') || 'មើលលម្អិត'">
+                      <Btn @click="showDetail(record)" :text="t('view_details') || 'មើលលម្អិត'" />
                     </a-tooltip>
-                    <a-tooltip title="ទាញយកពាក្យសុំ">
-                      <a-button @click="downloadPdf(record)">
-                        <template #icon><PrinterOutlined /></template>
-                        ទាញយកពាក្យ
-                      </a-button>
+                    <a-tooltip :title="t('download_form') || 'ទាញយកពាក្យសុំ'">
+                      <Btn @click="downloadPdf(record)" :icon-name="PrinterOutlined" :text="t('download_form') || 'ទាញយកពាក្យ'" />
                     </a-tooltip>
-                    <a-tooltip title="ប្រវត្តិបង់ប្រាក់">
-                      <a-button @click="showPaymentHistory(record)">
-                        ប្រវត្តិបង់ប្រាក់
-                      </a-button>
+                    <a-tooltip :title="t('payment_history') || 'ប្រវត្តិបង់ប្រាក់'">
+                      <Btn @click="showPaymentHistory(record)" :text="t('payment_history') || 'ប្រវត្តិបង់ប្រាក់'" />
                     </a-tooltip>
-                    <a-button 
+                    <Btn 
                       v-if="record.balance > 0" 
                       type="primary" 
                       shape="round" 
-                      class="quick-pay-btn"
+                      class="quick-pay-btn !rounded-full"
                       @click="$emit('open-payment', record)"
-                    >
-                      បង់ប្រាក់
-                    </a-button>
+                      :text="t('pay_now') || 'បង់ប្រាក់'"
+                    />
                   </a-space>
               </a-col>
             </a-row>
@@ -113,9 +105,7 @@
       <div v-if="selectedReg" class="modal-inner">
         <div class="modal-header">
           <a-typography-title :level="4" style="margin: 0">ព័ត៌មានលម្អិត</a-typography-title>
-          <a-button type="text" shape="circle" @click="detailVisible = false">
-            <template #icon><CloseOutlined /></template>
-          </a-button>
+          <Btn @click="detailVisible = false" :icon-name="CloseOutlined" class="!border-none !shadow-none !bg-transparent !text-slate-400" />
         </div>
         
         <a-descriptions :column="1" bordered size="small" class="mt-4">
@@ -178,9 +168,7 @@
               </a-tag>
             </template>
             <template v-if="column.key === 'action'">
-              <a-button type="link" size="small" @click="printInvoice(record.id)">
-                <template #icon><PrinterOutlined /></template> បោះពុម្ព
-              </a-button>
+              <Btn @click="printInvoice(record.id)" :icon-name="PrinterOutlined" :text="t('print') || 'បោះពុម្ព'" class="!border-none !shadow-none !bg-transparent !text-primary" />
             </template>
           </template>
         </a-table>
@@ -194,6 +182,7 @@ import {
   BankOutlined, HistoryOutlined, PrinterOutlined, 
   EyeOutlined, ReloadOutlined, CloseOutlined 
 } from '@ant-design/icons-vue'
+import Btn from '@/Pages/components/buttons/Btn.vue'
 
 const props = defineProps({
   history: { type: Array, default: () => [] }
@@ -248,4 +237,10 @@ const formatCurrency = (val) => {
   }).format(val || 0)
 }
 </script>
+
+
+
+
+
+
 

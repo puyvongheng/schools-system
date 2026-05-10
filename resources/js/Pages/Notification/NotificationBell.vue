@@ -1,73 +1,90 @@
 <template>
   <a-dropdown :trigger="['click']" placement="bottomRight" :open="open" @openChange="open = $event">
     
-    <a-badge :count="unreadCount" :offset="[-2, 2]" size="small" style="cursor: pointer; ">
-      <BellOutlined :class="{ 'ringing': unreadCount > 0 }" style="font-size: 20px; color: #64748b" />
+    <a-badge :count="unreadCount" :offset="[-2, 2]" size="small" class="cursor-pointer">
+      <BellOutlined 
+        :class="{ 'ringing': unreadCount > 0 }" 
+        class="text-xl transition-colors text-gray-500 dark:text-gray-400 hover:text-primary" 
+      />
     </a-badge>
 
 
     <template #overlay>
-      <a-card :bordered="false" style="width: 380px; box-shadow: 0 6px 16px rgba(0,0,0,0.08);" :body-style="{ padding: 0 }">
+      <a-card 
+        :bordered="false" 
+        class="w-[380px] shadow-2xl !rounded-2xl overflow-hidden border dark:bg-gray-800 dark:border-gray-700" 
+        :body-style="{ padding: 0 }"
+      >
         <template #title>
-          <a-flex align="center" justify="space-between">
+          <div class="flex items-center justify-between">
             <a-space>
-              <a-typography-text strong>{{ t('notifications') }}</a-typography-text>
-              <a-badge v-if="unreadCount > 0" :count="unreadCount" :number-style="{ backgroundColor: '#ff4d4f' }" size="small" />
+              <span class="font-bold text-[15px] dark:text-gray-100">{{ t('notifications') }}</span>
+              <a-badge v-if="unreadCount > 0" :count="unreadCount" class="!bg-red-500" size="small" />
             </a-space>
-            <a-button type="text" size="small" @click="markAllRead" :disabled="unreadCount === 0">
+            <a-button type="text" size="small" @click="markAllRead" :disabled="unreadCount === 0" class="!flex !items-center !justify-center">
               <template #icon><CheckOutlined /></template>
             </a-button>
-          </a-flex>
+          </div>
         </template>
 
-        <div style="max-height: 450px; overflow-y: auto;">
+        <div class="max-h-[450px] overflow-y-auto">
           <a-list item-layout="horizontal" :data-source="notifications" :split="false">
             <template #renderItem="{ item }">
               <a-list-item 
                 @click="openItem(item)" 
-                style="padding: 12px 16px; transition: background 0.3s; cursor: pointer;"
-                class="noti-item-hover"
+                class="!px-4 !py-3 cursor-pointer transition-colors hover:bg-gray-50 dark:hover:bg-gray-700/50"
+                :class="{ 'bg-blue-50/30 dark:bg-blue-900/10': !item.read_at }"
               >
                 <a-list-item-meta>
                   <template #avatar>
                     <a-badge :dot="!item.read_at" color="blue" :offset="[-2, 2]">
-                      <a-avatar :size="40" :src="item.payload.avatar"><template #icon><NotificationOutlined /></template></a-avatar>
+                      <a-avatar :size="40" :src="item.payload.avatar" class="border border-gray-100 dark:border-gray-700">
+                        <template #icon><NotificationOutlined /></template>
+                      </a-avatar>
                     </a-badge>
                   </template>
                   <template #title>
-                    <a-flex justify="space-between" align="baseline">
-                      <a-typography-text :strong="!item.read_at" style="font-size: 14px">{{ item.payload.title }}</a-typography-text>
-                      <a-typography-text type="secondary" style="font-size: 11px">{{ timeAgo(item.time) }}</a-typography-text>
-                    </a-flex>
+                    <div class="flex justify-between items-baseline gap-2">
+                      <span class="text-sm dark:text-gray-200" :class="!item.read_at ? 'font-bold' : 'font-medium'">
+                        {{ item.payload.title }}
+                      </span>
+                      <span class="text-[11px] text-gray-400 whitespace-nowrap">{{ timeAgo(item.time) }}</span>
+                    </div>
                   </template>
                   <template #description>
-                    <a-flex vertical gap="8">
-                      <a-typography-paragraph type="secondary" ellipsis :content="item.payload.message" style="margin: 0; font-size: 13px" />
-              <a-space v-if="item.payload.actions?.length" @click.stop>
-    <Link 
-      v-for="(btn, i) in item.payload.actions" 
-      :key="i" 
-      :href="btn.url || '#'" 
-      @click="runAction(item, btn)"
-    >
-      <a-button size="small" :type="btn.type === 'primary' ? 'primary' : 'default'">
-        {{ btn.label }}
-      </a-button>
-    </Link>
-  </a-space>
-                    </a-flex>
+                    <div class="flex flex-col gap-2">
+                      <div class="text-xs text-gray-500 dark:text-gray-400 line-clamp-2 leading-relaxed">
+                        {{ item.payload.message }}
+                      </div>
+                      <a-space v-if="item.payload.actions?.length" @click.stop>
+                        <Link 
+                          v-for="(btn, i) in item.payload.actions" 
+                          :key="i" 
+                          :href="btn.url || '#'" 
+                          @click="runAction(item, btn)"
+                        >
+                          <Btn size="small" 
+                            :gradient="btn.type === 'primary' ? 'primary' : ''"
+                            class="!text-[11px] !h-7 !rounded-lg !px-3"
+                            :text="btn.label"
+                          />
+                        </Link>
+                      </a-space>
+                    </div>
                   </template>
                 </a-list-item-meta>
               </a-list-item>
             </template>
             <template #emptyText>
-              <div style="padding: 40px 0;"><a-empty :image="Empty.PRESENTED_IMAGE_SIMPLE" :description="t('notificationsempty')" /></div>
+              <div class="py-10">
+                <a-empty :image="Empty.PRESENTED_IMAGE_SIMPLE" :description="t('notificationsempty')" class="dark:opacity-50" />
+              </div>
             </template>
           </a-list>
         </div>
 
         <template #actions>
-          <a-button type="link" block @click="goToAll">{{ t('view_all_history') }}</a-button>
+          <Btn type="link" block @click="goToAll" class="!font-bold" :text="t('view_all_history')" />
         </template>
       </a-card>
     </template>
@@ -75,7 +92,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, computed } from "vue";
+import { ref, onMounted, onUnmounted, computed, h } from "vue";
 import { router } from '@inertiajs/vue3'
 import axios from "axios";
 import { BellOutlined, NotificationOutlined, CheckOutlined } from "@ant-design/icons-vue";
@@ -83,15 +100,14 @@ import { message, notification, Empty } from "ant-design-vue";
 import { usePage, Link } from "@inertiajs/vue3";
 import { useI18n } from 'vue-i18n';
 import { setFaviconBadge } from "@/utils/browser/favicon";
+import Btn from '@/Pages/components/buttons/Btn.vue';
 
 const notifications = ref([]);
 const unreadCount = ref(0);
 const open = ref(false);
 
-// Track current subscription to prevent duplicate listeners
 let currentSubscribedUserId = null;
 
-// Update browser tab title with unread count
 const updateTitle = (count) => {
     const base = document.title.replace(/^\(\d+\)\s*/, '');
     document.title = count > 0 ? `(${count}) ${base}` : base;
@@ -102,14 +118,14 @@ const page = usePage();
 const userId = computed(() => page.props.auth?.user?.id);
 
 const timeAgo = (dateString) => dateString; 
+
 const loadNotifications = async () => {
-    if (!userId.value) return; // ✅ Security check
+    if (!userId.value) return;
     try {
         const { data } = await axios.get("/notifications/data");
         const list = Array.isArray(data) ? data : (data.data || []); 
         notifications.value = list.map(n => ({ ...n, time: new Date(n.created_at).toLocaleString() }));
         unreadCount.value = notifications.value.filter(n => !n.read_at).length;
-        // updateTitle(unreadCount.value);
         setFaviconBadge(unreadCount.value);
     } catch (err) { console.error(err); }
 };
@@ -164,36 +180,163 @@ const showToast = (payload) => {
     notification.success({ message: payload.title, description: payload.message, placement: "bottomRight" });
 };
 
-// Sound notification
 const notificationAudio = typeof Audio !== 'undefined' ? new Audio('/sounds/notification.mp3') : null;
-const playNotificationSound = () => {
-    if (notificationAudio) {
-        notificationAudio.currentTime = 0;
-        notificationAudio.play().catch(err => console.warn('Audio playback delayed or blocked by browser policy:', err));
+const isAudioUnlocked = ref(false);
+
+const unlockAudio = () => {
+    if (notificationAudio && !isAudioUnlocked.value) {
+        notificationAudio.play().then(() => {
+            notificationAudio.pause();
+            notificationAudio.currentTime = 0;
+            isAudioUnlocked.value = true;
+            // Remove all triggers once unlocked
+            document.removeEventListener('click', unlockAudio);
+            document.removeEventListener('touchstart', unlockAudio);
+            console.log('Audio successfully unlocked for this session');
+        }).catch(err => console.log('Audio unlock failed:', err));
     }
 };
 
-// Subscribe to Echo private channel, with retry in case Echo loads slightly late
+const playNotificationSound = () => {
+    console.log('🔔 Attempting to play notification sound...');
+    if (notificationAudio) {
+        notificationAudio.currentTime = 0;
+        notificationAudio.play()
+            .then(() => console.log('✅ Sound played successfully'))
+            .catch(err => {
+                console.warn('❌ Audio playback blocked by phone policy. Tap the screen to enable sound.', err);
+            });
+    }
+    
+    // Vibrate the phone (if supported)
+    if ('vibrate' in navigator) {
+        navigator.vibrate([200, 100, 200]); // Vibrate for 200ms, pause 100ms, vibrate 200ms
+        console.log('📳 Phone vibration triggered');
+    }
+};
+
+const requestNotificationPermission = async () => {
+    if ('Notification' in window) {
+        return await Notification.requestPermission();
+    }
+    return 'default';
+};
+
+const checkAndPromptPermission = () => {
+    if ('Notification' in window && Notification.permission === 'default') {
+        const key = `notif-prompt-${Date.now()}`;
+        notification.info({
+            message: t('enable_notifications') || 'អនុញ្ញាតការជូនដំណឹង (Enable Notifications)',
+            description: t('enable_notifications_desc') || 'សូមអនុញ្ញាតការជូនដំណឹង ដើម្បីទទួលបានព័ត៌មានថ្មីៗនៅលើទូរស័ព្ទរបស់អ្នក ទោះបីជាអ្នកបិទកម្មវិធីក៏ដោយ។',
+            btn: () => h(
+                'a-button',
+                {
+                    type: 'primary',
+                    size: 'small',
+                    style: { borderRadius: '6px', background: '#3a9bdb', borderColor: '#3a9bdb' },
+                    onClick: () => {
+                        notification.destroy(key);
+                        requestNotificationPermission().then((permission) => {
+                            if (permission === 'granted') {
+                                subscribePush();
+                                message.success(t('msg_notifications_enabled') || 'ការជូនដំណឹងត្រូវបានបើកដោយជោគជ័យ!');
+                            }
+                        });
+                    },
+                },
+                t('enable_btn') || 'យល់ព្រមបើក (Enable Now)'
+            ),
+            key,
+            duration: 0, // Stay until clicked
+            placement: 'bottomRight',
+            style: { borderRadius: '12px' }
+        });
+    }
+};
+
+const showNativeNotification = (payload) => {
+    if ('Notification' in window && Notification.permission === 'granted' && document.visibilityState !== 'visible') {
+        new Notification(payload.title, {
+            body: payload.message,
+            icon: '/img/logo/logo.png',
+            tag: 'nmu-notification',
+            badge: '/img/logo/logo.png'
+        });
+    }
+};
+
+// --- Web Push Subscription Logic ---
+
+function urlBase64ToUint8Array(base64String) {
+    const padding = '='.repeat((4 - base64String.length % 4) % 4);
+    const base64 = (base64String + padding)
+        .replace(/\-/g, '+')
+        .replace(/_/g, '/');
+    const rawData = window.atob(base64);
+    const outputArray = new Uint8Array(rawData.length);
+    for (let i = 0; i < rawData.length; ++i) {
+        outputArray[i] = rawData.charCodeAt(i);
+    }
+    return outputArray;
+}
+
+const subscribePush = async () => {
+    if (!('serviceWorker' in navigator)) {
+        console.warn('❌ PWA: Service Worker is not supported on this browser.');
+        return;
+    }
+    if (!('PushManager' in window)) {
+        console.warn('❌ PWA: Push Manager is not supported. (On iPhone, you MUST use "Add to Home Screen")');
+        return;
+    }
+
+    try {
+        const registration = await navigator.serviceWorker.ready;
+        console.log('📦 PWA: Service Worker is ready for Push');
+        
+        // Check if subscription already exists
+        const existingSubscription = await registration.pushManager.getSubscription();
+        if (existingSubscription) {
+            console.log('✅ PWA: Already subscribed to Push');
+            return;
+        }
+
+        const { data } = await axios.get('/notifications/vapid-key');
+        if (!data.publicKey) {
+            console.error('❌ PWA: Could not retrieve VAPID Public Key from server');
+            return;
+        }
+        
+        console.log('🔑 PWA: Subscribing with Public Key...');
+        const subscription = await registration.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(data.publicKey)
+        });
+
+        await axios.post('/notifications/subscription', subscription);
+        console.log('🚀 PWA: Successfully subscribed to Web Push!');
+    } catch (err) {
+        console.error('❌ PWA: Web Push subscription failed:', err);
+    }
+};
+
 const subscribeEcho = () => {
-    if (!userId.value) return; // ✅ Security check
+    if (!userId.value) return;
     if (!window.Echo) {
         setTimeout(subscribeEcho, 500);
         return;
     }
 
-    // Prevent duplicate listeners for the same user
     if (currentSubscribedUserId === userId.value) return;
 
-    // Cleanup previous listener if user changed
     if (currentSubscribedUserId) {
         window.Echo.leave(`notification.user.${currentSubscribedUserId}`);
     }
 
     currentSubscribedUserId = userId.value;
-    console.log("Subscribing to Echo for user:", userId.value);
 
     window.Echo.private(`notification.user.${userId.value}`)
-        .stopListening('.system.notification') // Ensure no other listener on this channel for this event
+        .stopListening('.system.notification')
         .listen('.system.notification', (e) => {
             const newItem = {
                 id: crypto.randomUUID(),
@@ -207,6 +350,7 @@ const subscribeEcho = () => {
             updateTitle(unreadCount.value);
             setFaviconBadge(unreadCount.value);
             showToast(e.payload);
+            showNativeNotification(e.payload);
             playNotificationSound();
         });
 };
@@ -215,6 +359,18 @@ onMounted(() => {
     if (page.props.auth?.user) {
         loadNotifications();
         subscribeEcho();
+        
+        // Use a small delay to ensure UI is ready, then check permission
+        setTimeout(() => {
+            if (Notification.permission === 'default') {
+                checkAndPromptPermission();
+            } else if (Notification.permission === 'granted') {
+                subscribePush();
+            }
+        }, 2000);
+
+        document.addEventListener('click', unlockAudio);
+        document.addEventListener('touchstart', unlockAudio);
     }
 });
 
@@ -227,8 +383,6 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.noti-item-hover:hover { background: rgba(0,0,0,0.02) !important; }
-
 .ringing {
   animation: bell-swing 2s ease-in-out infinite;
   transform-origin: top center;
@@ -242,3 +396,9 @@ onUnmounted(() => {
   50% { transform: rotate(0); }
 }
 </style>
+
+
+
+
+
+

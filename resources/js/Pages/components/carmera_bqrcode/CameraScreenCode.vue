@@ -2,6 +2,10 @@
         import { ref, watch, onMounted, onUnmounted, nextTick } from "vue";
         import { message, Modal } from "ant-design-vue";
         import { Html5Qrcode, Html5QrcodeSupportedFormats } from "html5-qrcode";
+        import { useI18n } from "vue-i18n";
+        import Btn from "../buttons/Btn.vue";
+
+        const { t } = useI18n();
 
         // Props
         const props = defineProps({
@@ -90,17 +94,64 @@
     </script>
 
     <template>
-        <a-modal v-model:open="isOpen" :footer="null" width="400px" centered>
-            <div class="flex flex-col items-center">
-                <div :id="scannerId" class="w-full rounded-lg border border-gray-300" style="height: 300px;"></div>
+        <a-modal 
+            v-model:open="isOpen" 
+            :footer="null" 
+            width="450px" 
+            centered
+            :title="t('scan_qr_barcode')"
+            class="modern-scanner-modal"
+        >
+            <div class="flex flex-col items-center gap-6 py-4">
+                <!-- Scanner Container -->
+                <div class="relative w-full aspect-[4/3] rounded-2xl overflow-hidden border-4 border-slate-100 dark:border-slate-800 shadow-xl bg-antdark">
+                    <div :id="scannerId" class="w-full h-full"></div>
+                    
+                    <!-- Scanner Animation Overlay -->
+                    <div class="absolute inset-x-0 top-0 h-1 bg-indigo-500 shadow-[0_0_15px_rgba(99,102,241,0.8)] animate-scan-line z-10"></div>
+                    
+                    <!-- Corner Brackets -->
+                    <div class="absolute inset-8 pointer-events-none border-2 border-indigo-500/30 rounded-xl">
+                        <div class="absolute -top-1 -left-1 w-6 h-6 border-t-4 border-l-4 border-indigo-500 rounded-tl-lg"></div>
+                        <div class="absolute -top-1 -right-1 w-6 h-6 border-t-4 border-r-4 border-indigo-500 rounded-tr-lg"></div>
+                        <div class="absolute -bottom-1 -left-1 w-6 h-6 border-b-4 border-l-4 border-indigo-500 rounded-bl-lg"></div>
+                        <div class="absolute -bottom-1 -right-1 w-6 h-6 border-b-4 border-r-4 border-indigo-500 rounded-br-lg"></div>
+                    </div>
+                </div>
+
+                <p class="text-slate-500 text-sm font-medium">{{ t('align_code_within_frame') }}</p>
+
+                <!-- Footer Actions -->
+                <div class="w-full flex justify-end pt-4 border-t border-slate-100 dark:border-slate-800">
+                    <Btn @click="isOpen = false" :text="t('cancel')" ghost />
+                </div>
             </div>
         </a-modal>
     </template>
 
     <style scoped>
-        #qr-scanner {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
+        :deep(#qr-scanner) {
+            width: 100% !important;
+            height: 100% !important;
+            border: none !important;
+        }
+        :deep(#qr-scanner video) {
+            object-fit: cover !important;
+            width: 100% !important;
+            height: 100% !important;
+        }
+        
+        @keyframes scan-line {
+            0% { top: 0; }
+            100% { top: 100%; }
+        }
+        .animate-scan-line {
+            animation: scan-line 2s linear infinite;
         }
     </style>
+
+
+
+
+
+

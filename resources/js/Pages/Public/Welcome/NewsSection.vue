@@ -1,44 +1,45 @@
 <template>
-    <section class="news-section">
-        <div class="content-limit">
+    <section class="relative z-10 py-24 font-['Kantumruy_Pro'] px-6">
+        <div class="max-w-7xl mx-auto">
 
             <!-- Section Header -->
-            <div class="news-header">
-                <div class="header-left">
-                    <div class="pre-label" :style="{ color: token.colorPrimary }">
-                        <span class="label-dot" :style="{ background: token.colorPrimary }"></span>
+            <div class="flex flex-col md:flex-row justify-between items-end gap-6 mb-16" data-aos="fade-up">
+                <div class="max-w-2xl">
+                    <div class="flex items-center gap-3 text-[11px] font-black uppercase tracking-[0.2em] mb-4" :style="{ color: token.colorPrimary }">
+                        <span class="w-2 h-2 rounded-full animate-pulse" :style="{ background: token.colorPrimary }"></span>
                         {{ t('welcome.news_events') }}
                     </div>
-                    <h2 class="news-heading" :style="{ color: token.colorTextHeading }">
-                        {{ t('welcome.latest_news') }}<br />
-                        <em class="heading-em" :style="{ color: token.colorPrimary }">{{ t('welcome.updates_news') }}</em>
+                    <h2 class="font-['Playfair_Display'] text-4xl md:text-5xl font-black leading-tight mb-4 dark:text-white">
+                        {{ t('welcome.latest_news') }}<br class="hidden sm:block" />
+                        <em class="italic font-normal" :style="{ color: token.colorPrimary }">{{ t('welcome.updates_news') }}</em>
                     </h2>
-                    <p class="news-sub" :style="{ color: token.colorTextDescription }" v-html="t('welcome.news_desc')"></p>
+                    <p class="text-slate-500 dark:text-slate-400 leading-relaxed text-sm md:text-base" v-html="t('welcome.news_desc')"></p>
                 </div>
 
-                <a-button
-                    type="primary"
+                <Btn
+                    href="/news"
                     size="large"
-                    class="view-all-btn"
-                    @click="() => router.visit('/news')"
-                >
-                    {{ t('view_all') }}
-                    <ArrowRightOutlined />
-                </a-button>
+                    shape="round"
+                    gradient="primary"
+                    :iconName="ArrowRightOutlined"
+                    :text="t('view_all')"
+                    class="w-full md:w-auto !px-8 !py-4"
+                />
             </div>
 
             <!-- Cards Grid -->
-            <div v-if="safePosts.length" class="news-grid">
+            <div v-if="safePosts.length" class="grid grid-cols-1 lg:grid-cols-2 gap-8" data-aos="fade-up">
                 <!-- Featured (first card) -->
-                <NewsCard
-                    v-if="safePosts[0]"
-                    :post="safePosts[0]"
-                    :featured="true"
-                    class="news-featured"
-                />
+                <div class="h-full">
+                    <NewsCard
+                        v-if="safePosts[0]"
+                        :post="safePosts[0]"
+                        :featured="true"
+                    />
+                </div>
 
                 <!-- Side cards -->
-                <div v-if="safePosts.length > 1" class="news-side">
+                <div v-if="safePosts.length > 1" class="flex flex-col gap-6">
                     <NewsCard
                         v-for="(post, i) in safePosts.slice(1, 4)"
                         :key="post.id"
@@ -51,8 +52,7 @@
             <!-- Empty State -->
             <div
                 v-else
-                class="news-empty"
-                :style="{ background: token.colorBgContainer, borderColor: token.colorBorderSecondary }"
+                class="py-24 rounded-[3rem] border-2 border-dashed border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-white/5 flex flex-col items-center justify-center"
             >
                 <a-empty :description="t('welcome.no_news_yet')" />
             </div>
@@ -68,6 +68,7 @@ import NewsCard from './NewsCard.vue'
 import { ArrowRightOutlined } from '@ant-design/icons-vue'
 import { theme } from 'ant-design-vue'
 import { useI18n } from 'vue-i18n'
+import Btn from '@/Pages/components/buttons/Btn.vue'
 
 const { t } = useI18n()
 
@@ -81,133 +82,16 @@ const props = defineProps({
     }
 })
 
-// Always a safe array — never undefined/null
 const safePosts = computed(() => Array.isArray(props.posts) ? props.posts : [])
 </script>
 
 <style scoped>
-@import url('https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@300;400;500;600;700&family=Playfair+Display:wght@700;800&display=swap');
-
-.news-section {
-    position: relative;
-    z-index: 1;
-    padding: 80px 0 100px;
-    font-family: 'Kantumruy Pro', sans-serif;
-}
-
-.content-limit {
-    max-width: 1400px;
-    margin: 0 auto;
-    padding: 0 32px;
-}
-
-/* ── Header ── */
-.news-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    margin-bottom: 60px;
-    gap: 24px;
-}
-
-.pre-label {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 12px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 2px;
-    margin-bottom: 16px;
-}
-
-.label-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    flex-shrink: 0;
-    animation: pulse 2s ease infinite;
-}
-
-@keyframes pulse {
-    0%, 100% { opacity: 1; transform: scale(1); }
-    50%       { opacity: 0.5; transform: scale(0.75); }
-}
-
-.news-heading {
-    font-family: 'Playfair Display', 'Kantumruy Pro', serif;
-    font-size: clamp(32px, 3.5vw, 48px);
-    font-weight: 800;
-    line-height: 1.2;
-    margin: 0 0 16px;
-}
-
-.heading-em {
-    font-style: italic;
-}
-
-.news-sub {
-    font-size: 15px;
-    line-height: 1.8;
-    margin: 0;
-}
-
-.view-all-btn {
-    height: 52px !important;
-    padding: 0 32px !important;
-    border-radius: 16px !important;
-    font-weight: 700 !important;
-    font-size: 15px !important;
-    white-space: nowrap;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-/* ── Grid ── */
-.news-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 28px;
-    align-items: start;
-}
-
-.news-featured {
-    height: 100%;
-}
-
-.news-side {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-}
-
-/* ── Empty ── */
-.news-empty {
-    padding: 100px 0;
-    border-radius: 32px;
-    border: 2px dashed;
-    text-align: center;
-}
-
-/* ── Responsive ── */
-@media (max-width: 1024px) {
-    .news-grid {
-        grid-template-columns: 1fr;
-    }
-}
-
-@media (max-width: 768px) {
-    .news-section { padding: 60px 0; }
-    .content-limit { padding: 0 20px; }
-    .news-header {
-        flex-direction: column;
-        align-items: flex-start;
-    }
-    .view-all-btn {
-        width: 100% !important;
-        justify-content: center;
-    }
-}
+/* Scoped styles migrated to Tailwind */
 </style>
+
+
+
+
+
+
+

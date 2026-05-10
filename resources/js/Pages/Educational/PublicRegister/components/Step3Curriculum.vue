@@ -1,5 +1,43 @@
 <template>
     <a-col :span="24">
+        <a-card :bordered="false" class="shadow-sm mb-4" :body-style="{ padding: '24px' }">
+            <div class="row g-3 align-items-end">
+                <div class="col-12 col-md-5">
+                    <label class="d-block text-uppercase tracking-widest fw-black text-muted small mb-2 px-1">ឆ្នាំសិក្សា (Academic Year)</label>
+                    <a-select 
+                        v-model:value="filterForm.academic_year_id" 
+                        class="w-100 h-100 custom-select"
+                        placeholder="ជ្រើសរើសឆ្នាំសិក្សា"
+                        @change="handleYearChange"
+                    >
+                        <a-select-option v-for="year in dropdowns.academicYears" :key="year.id" :value="year.id">
+                            {{ year.name }}
+                        </a-select-option>
+                    </a-select>
+                </div>
+                <div class="col-12 col-md-5">
+                    <label class="d-block text-uppercase tracking-widest fw-black text-muted small mb-2 px-1">ឆមាស (Semester)</label>
+                    <a-select 
+                        v-model:value="filterForm.semester_id" 
+                        class="w-100 h-100 custom-select"
+                        :placeholder="!filterForm.academic_year_id ? 'សូមជ្រើសរើសឆ្នាំសិក្សាជាមុន' : 'គ្រប់ឆមាស'"
+                        allow-clear
+                        @change="handleFilterChange"
+                        :disabled="!filterForm.academic_year_id"
+                    >
+                        <a-select-option v-for="sem in dropdowns.semesters" :key="sem.id" :value="sem.id">
+                            {{ sem.name }}
+                        </a-select-option>
+                    </a-select>
+                </div>
+                <div class="col-12 col-md-2">
+                    <a-button @click="resetFilters" block class="h-100 rounded-3">
+                        Reset
+                    </a-button>
+                </div>
+            </div>
+        </a-card>
+
         <a-card :bordered="false" class="shadow-sm">
             <a-divider style="border-color: #7cb305" dashed>ជំនាញ និងកម្រិតសិក្សា (Major & Degree)</a-divider>
 
@@ -71,7 +109,8 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, reactive, computed, watch } from 'vue'
+import { router } from '@inertiajs/vue3'
 
 const props = defineProps({
     form: {
@@ -80,7 +119,11 @@ const props = defineProps({
     },
     dropdowns: {
         type: Object,
-        default: () => ({ shifts: [], curriculums: [], majors: [], academic_years: [] })
+        default: () => ({ shifts: [], curriculums: [], majors: [], academic_years: [], semesters: [] })
+    },
+    filters: {
+        type: Object,
+        default: () => ({ academic_year_id: null, semester_id: null })
     },
     selectedDegreeId: {
         type: [Number, String],
@@ -91,6 +134,30 @@ const props = defineProps({
         required: true
     }
 })
+
+const filterForm = reactive({
+    academic_year_id: props.filters?.academic_year_id,
+    semester_id: props.filters?.semester_id
+})
+
+const handleYearChange = () => {
+    filterForm.semester_id = null
+    handleFilterChange()
+}
+
+const handleFilterChange = () => {
+    router.get(route('register.index'), filterForm, {
+        preserveState: true,
+        preserveScroll: true,
+        only: ['dropdowns', 'filters']
+    })
+}
+
+const resetFilters = () => {
+    filterForm.academic_year_id = props.dropdowns.academicYears?.[0]?.id
+    filterForm.semester_id = null
+    handleFilterChange()
+}
 
 const emit = defineEmits(['update:selectedDegreeId'])
 
@@ -179,6 +246,13 @@ watch(() => props.form.curriculum_id, (newId) => {
 </script>
 
 <style scoped>
+.custom-select :deep(.ant-select-selector) {
+    height: 44px !important;
+    border-radius: 10px !important;
+    display: flex;
+    align-items: center;
+}
+
 /* 🎨 New UX Enhancements */
 .shift-grid, .major-grid {
     width: 100%;
@@ -306,3 +380,9 @@ watch(() => props.form.curriculum_id, (newId) => {
     background: #f7fee7 !important;
 }
 </style>
+
+
+
+
+
+

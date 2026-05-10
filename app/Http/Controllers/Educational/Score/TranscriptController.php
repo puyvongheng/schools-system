@@ -6,6 +6,8 @@ use App\Models\Educational\Structure\Major;
 use App\Models\Educational\Calendar\{AcademicYear, Semester};
 use App\Models\Educational\Student\Student;
 use App\Models\Educational\Score\Score;
+use App\Models\Evaluation\Evaluation;
+use App\Models\Evaluation\EvaluationForm;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
@@ -14,6 +16,24 @@ use Mpdf\Mpdf;
 
 class TranscriptController extends Controller
 {
+    /**
+     * Authorize that the current user can view the requested student's transcript.
+     * #comment: Allow admins/teachers with view_scores permission or the student themselves.
+     */
+    private function authorizeStudentView($student_id)
+    {
+        $user = Auth::user();
+        if ($user->can('view_scores')) {
+            return true;
+        }
+
+        if ($user->student && $user->student->id == $student_id) {
+            return true;
+        }
+
+        abort(403, 'This action is unauthorized.');
+    }
+
     public function index(Request $request)
     {
         // 1. Get Filters
@@ -29,13 +49,13 @@ class TranscriptController extends Controller
         $isAdmin = $user && $user->hasRole(['admin', 'Admin', 'Super-Admin']);
         $teacherId = $user?->teacher->id ?? null;
 
-        $majors = $isAdmin 
-            ? Major::select('id', 'name')->get() 
+        $majors = $isAdmin
+            ? Major::select('id', 'name')->get()
             : ($teacherId ? Major::getMyMajor($teacherId) : collect());
 
         $academicYears = AcademicYear::orderBy('name', 'desc')->get();
 
-        $mdlData = $isAdmin 
+        $mdlData = $isAdmin
             ? MajorDegreeLevel::with('degreeLevel', 'major')->get()
             : ($teacherId ? MajorDegreeLevel::getMyMajorDegreeLevel($teacherId) : collect());
 
@@ -394,6 +414,15 @@ class TranscriptController extends Controller
             ->whereIn('student_enrollment_id', $enrollmentIds)
             ->get();
 
+        // 2.5 Fetch student's evaluations to check compliance (Using Hash for Privacy)
+        $salt = config('app.key');
+        $studentToken = hash('sha256', $student_id . $salt);
+        
+        $doneEvaluations = Evaluation::where('hashed_student_token', $studentToken)
+            ->get()
+            ->groupBy('semester_id')
+            ->map(fn($evs) => $evs->pluck('teacher_id')->unique()->toArray());
+
         // Build a lookup map for CurriculumSubject (curriculum_id -> subject_id -> curriculumSubject)
         $csMap = [];
         foreach ($student->enrollments as $enrollment) {
@@ -407,15 +436,62 @@ class TranscriptController extends Controller
         $grouped = $rawScores->groupBy(function ($score) {
             $year = $score->semester?->academicYear?->name ?? 'Unknown Year';
             return $year;
-        })->map(function ($scoresInYear, $year) use ($csMap) {
+        })->map(function ($scoresInYear, $year) use ($csMap, $doneEvaluations, $student) {
 
             // Inside Year, Group by Semester
             // Inside Year, Group by Semester ID for stable sorting
-            $semesters = $scoresInYear->groupBy('score_period_id')->map(function ($scoresInSem, $semId) use ($csMap) {
+            $semesters = $scoresInYear->groupBy('semester_id')->map(function ($scoresInSem, $semId) use ($csMap, $doneEvaluations, $student) {
 
                 $firstScore = $scoresInSem->first();
                 $semName = $firstScore->semester->name ?? 'Unknown Semester';
                 $semDate = $firstScore->semester->start_date ?? '';
+
+                // Check if all teachers in this semester have been evaluated
+                $teachersInSem = $scoresInSem->pluck('teacher_id')->filter()->unique()->toArray();
+
+                // Fallback: If scores don't have teacher_id, find teachers from Timetable
+                if (empty($teachersInSem)) {
+                    $enrollment = $student->enrollments->first(); // Assuming student's current enrollment
+                    if ($enrollment && $enrollment->curriculum) {
+                        $teachersInSem = \App\Models\Educational\Timetable\Timetable::where('semester_id', $semId)
+                            ->where('major_degree_level_id', $enrollment->curriculum->major_degree_level_id)
+                            ->pluck('teacher_id')
+                            ->filter()
+                            ->unique()
+                            ->toArray();
+                    }
+                }
+
+                // Check if an active evaluation form exists for this context
+                $activeForm = \App\Models\Evaluation\EvaluationForm::where('is_active', true)
+                    ->where('academic_year_id', $firstScore->semester->academic_year_id)
+                    ->where('semester_id', $semId)
+                    ->where(function ($q) use ($student) {
+                        $enrollment = $student->enrollments->first();
+                        if ($enrollment && $enrollment->curriculum) {
+                            $q->whereNull('major_degree_level_id')
+                                ->orWhere('major_degree_level_id', $enrollment->curriculum->major_degree_level_id);
+                        }
+                    })
+                    ->first();
+
+                $hasActiveForm = !!$activeForm;
+                $evaluationSlug = $activeForm?->slug;
+
+                $evaluatedTeachers = $doneEvaluations->get($semId, []);
+
+                // If any teacher is not evaluated, block the semester's scores
+                $needsEvaluation = false;
+                if ($hasActiveForm && !empty($teachersInSem)) {
+                    foreach ($teachersInSem as $tId) {
+                        if (!in_array($tId, $evaluatedTeachers)) {
+                            $needsEvaluation = true;
+                            break;
+                        }
+                    }
+                }
+
+                $noEvaluationForm = !$hasActiveForm && !empty($teachersInSem);
 
                 // Inside Semester, Group by Subject
                 $subjects = $scoresInSem->groupBy('subject_id')->map(function ($subjectScores) use ($csMap) {
@@ -462,12 +538,24 @@ class TranscriptController extends Controller
                 $totalCredits = $subjects->sum('credits');
                 $gpa = $totalCredits > 0 ? round($totalPoints / $totalCredits, 2) : 0;
 
+                $enrollment = $firstScore->studentEnrollment;
+                $shiftId = $enrollment->curriculum->shift_id ?? null;
+                $yearLevel = $enrollment->curriculum->year_level ?? null;
+
                 return [
+                    'semester_id' => $semId,
                     'semester_name' => $semName,
                     'start_date' => $semDate,
+                    'academic_year_id' => $firstScore->semester->academic_year_id ?? null,
+                    'major_degree_level_id' => $student->enrollments->first()?->curriculum?->major_degree_level_id ?? null,
+                    'study_shift_id' => $shiftId,
+                    'year_level' => $yearLevel,
                     'gpa' => $gpa,
                     'credits' => $totalCredits,
-                    'courses' => $subjects->values()
+                    'courses' => ($needsEvaluation || $noEvaluationForm) ? [] : $subjects->values(),
+                    'needs_evaluation' => $needsEvaluation,
+                    'no_evaluation_form' => $noEvaluationForm,
+                    'evaluation_slug' => $evaluationSlug
                 ];
             })->sortBy('start_date')->values();
 
@@ -504,6 +592,7 @@ class TranscriptController extends Controller
 
     public function show($student_id)
     {
+        $this->authorizeStudentView($student_id);
         // 1. Fetch Student
         $student = Student::with([
             'userInformation',
@@ -544,7 +633,7 @@ class TranscriptController extends Controller
         })->map(function ($scoresInYear, $year) use ($csMap) {
 
             // Inside Year, Group by Semester ID
-            $semesters = $scoresInYear->groupBy('score_period_id')->map(function ($scoresInSem, $semId) use ($csMap) {
+            $semesters = $scoresInYear->groupBy('semester_id')->map(function ($scoresInSem, $semId) use ($csMap) {
 
                 $firstScore = $scoresInSem->first();
                 $semName = $firstScore->semester->name ?? 'Unknown Semester';
@@ -643,6 +732,7 @@ class TranscriptController extends Controller
 
     public function showPdf($student_id)
     {
+        $this->authorizeStudentView($student_id);
         // 1. Fetch Student
         $student = Student::with([
             'userInformation',
@@ -660,6 +750,42 @@ class TranscriptController extends Controller
             ->whereIn('student_enrollment_id', $enrollmentIds)
             ->get();
 
+        // Check evaluation requirement for students
+        $user = auth()->user();
+        if ($user && $user->student && $user->student->id == $student_id && !$user->can('view_scores')) {
+            $salt = config('app.key');
+            $studentToken = hash('sha256', $student_id . $salt);
+            $doneEvaluations = \App\Models\Evaluation\Evaluation::where('hashed_student_token', $studentToken)
+                ->get()
+                ->groupBy('semester_id')
+                ->map(fn($evs) => $evs->pluck('teacher_id')->unique()->toArray());
+
+            foreach ($rawScores->groupBy('semester_id') as $semId => $scoresInSem) {
+                $teachersInSem = $scoresInSem->pluck('teacher_id')->filter()->unique()->toArray();
+
+                // Fallback: Timetable lookup
+                if (empty($teachersInSem)) {
+                    $enrollment = $student->enrollments->first();
+                    if ($enrollment && $enrollment->curriculum) {
+                        $teachersInSem = \App\Models\Educational\Timetable\Timetable::where('semester_id', $semId)
+                            ->where('major_degree_level_id', $enrollment->curriculum->major_degree_level_id)
+                            ->pluck('teacher_id')
+                            ->filter()
+                            ->unique()
+                            ->toArray();
+                    }
+                }
+
+                $evaluatedTeachers = $doneEvaluations->get($semId, []);
+
+                foreach ($teachersInSem as $tId) {
+                    if (!in_array($tId, $evaluatedTeachers)) {
+                        return response('សូមបំពេញការវាយតម្លៃគ្រូបង្រៀនជាមុនសិន ទើបអាចទាញយកព្រឹត្តិបត្រពិន្ទុបាន។', 403);
+                    }
+                }
+            }
+        }
+
         // Build lookup map
         $csMap = [];
         foreach ($student->enrollments as $enrollment) {
@@ -675,7 +801,7 @@ class TranscriptController extends Controller
         })->map(function ($scoresInYear, $year) use ($csMap) {
 
             // Inside Year, Group by Semester ID
-            $semesters = $scoresInYear->groupBy('score_period_id')->map(function ($scoresInSem, $semId) use ($csMap) {
+            $semesters = $scoresInYear->groupBy('semester_id')->map(function ($scoresInSem, $semId) use ($csMap) {
 
                 $firstScore = $scoresInSem->first();
                 $semName = $firstScore->semester->name ?? 'Unknown Semester';
@@ -789,6 +915,7 @@ class TranscriptController extends Controller
 
     public function showPdfDetail($student_id)
     {
+        $this->authorizeStudentView($student_id);
         // 1. Fetch Student
         $student = Student::with([
             'userInformation',
@@ -806,6 +933,42 @@ class TranscriptController extends Controller
             ->whereIn('student_enrollment_id', $enrollmentIds)
             ->get();
 
+        // Check evaluation requirement for students
+        $user = auth()->user();
+        if ($user && $user->student && $user->student->id == $student_id && !$user->can('view_scores')) {
+            $salt = config('app.key');
+            $studentToken = hash('sha256', $student_id . $salt);
+            $doneEvaluations = Evaluation::where('hashed_student_token', $studentToken)
+                ->get()
+                ->groupBy('semester_id')
+                ->map(fn($evs) => $evs->pluck('teacher_id')->unique()->toArray());
+
+            foreach ($rawScores->groupBy('semester_id') as $semId => $scoresInSem) {
+                $teachersInSem = $scoresInSem->pluck('teacher_id')->filter()->unique()->toArray();
+
+                // Fallback: Timetable lookup
+                if (empty($teachersInSem)) {
+                    $enrollment = $student->enrollments->first();
+                    if ($enrollment && $enrollment->curriculum) {
+                        $teachersInSem = \App\Models\Educational\Timetable\Timetable::where('semester_id', $semId)
+                            ->where('major_degree_level_id', $enrollment->curriculum->major_degree_level_id)
+                            ->pluck('teacher_id')
+                            ->filter()
+                            ->unique()
+                            ->toArray();
+                    }
+                }
+
+                $evaluatedTeachers = $doneEvaluations->get($semId, []);
+
+                foreach ($teachersInSem as $tId) {
+                    if (!in_array($tId, $evaluatedTeachers)) {
+                        return response('សូមបំពេញការវាយតម្លៃគ្រូបង្រៀនជាមុនសិន ទើបអាចទាញយកព្រឹត្តិបត្រពិន្ទុលម្អិតបាន។', 403);
+                    }
+                }
+            }
+        }
+
         // Build lookup map
         $csMap = [];
         foreach ($student->enrollments as $enrollment) {
@@ -820,7 +983,7 @@ class TranscriptController extends Controller
             return $score->semester?->academicYear?->name ?? 'Unknown Year';
         })->map(function ($scoresInYear, $year) use ($csMap) {
 
-            $semesters = $scoresInYear->groupBy('score_period_id')->map(function ($scoresInSem, $semId) use ($csMap) {
+            $semesters = $scoresInYear->groupBy('semester_id')->map(function ($scoresInSem, $semId) use ($csMap) {
 
                 $firstScore = $scoresInSem->first();
                 $semName = $firstScore->semester->name ?? 'Unknown Semester';
@@ -983,7 +1146,7 @@ class TranscriptController extends Controller
         if (!$user) {
             return response()->json(['message' => 'Unauthenticated'], 401);
         }
-        
+
         if (!$user->student) {
             return response()->json(['message' => 'Student record not found'], 404);
         }
@@ -999,11 +1162,26 @@ class TranscriptController extends Controller
             'academicYear'
         ])->findOrFail($student_id);
 
+        $majorName = $student->enrollments->first()?->curriculum?->majorDegreeLevel?->major?->name ?? 'N/A';
+        $degreeName = $student->enrollments->first()?->curriculum?->majorDegreeLevel?->degreeLevel?->name ?? 'N/A';
+        $facultyName = $student->enrollments->first()?->curriculum?->majorDegreeLevel?->major?->department?->faculty?->name ?? 'N/A';
+        $yearName = $student->academicYear?->name ?? 'N/A';
+        $generationName = $student->academicYear?->generations ?? 'N/A';
+
         // Fetch Scores
         $enrollmentIds = $student->enrollments->pluck('id');
         $rawScores = Score::with(['subject', 'scoreType', 'semester.academicYear', 'studentEnrollment'])
             ->whereIn('student_enrollment_id', $enrollmentIds)
             ->get();
+
+        // 2.5 Fetch student's evaluations to check compliance (Using Hash)
+        $salt = config('app.key');
+        $studentToken = hash('sha256', $student_id . $salt);
+
+        $doneEvaluations = Evaluation::where('hashed_student_token', $studentToken)
+            ->get()
+            ->groupBy('semester_id')
+            ->map(fn($evs) => $evs->pluck('teacher_id')->unique()->toArray());
 
         // Build lookup map
         $csMap = [];
@@ -1017,20 +1195,63 @@ class TranscriptController extends Controller
 
         $grouped = $rawScores->groupBy(function ($score) {
             return $score->semester?->academicYear?->name ?? 'Unknown Year';
-        })->map(function ($scoresInYear, $year) use ($csMap) {
-            $semesters = $scoresInYear->groupBy('score_period_id')->map(function ($scoresInSem, $semId) use ($csMap) {
+        })->map(function ($scoresInYear, $year) use ($csMap, $doneEvaluations, $student) {
+            $semesters = $scoresInYear->groupBy('semester_id')->map(function ($scoresInSem, $semId) use ($csMap, $doneEvaluations, $student) {
                 $firstScore = $scoresInSem->first();
                 $semName = $firstScore->semester->name ?? 'Unknown Semester';
                 $semDate = $firstScore->semester->start_date ?? '';
+
+                // Evaluation Logic
+                $teachersInSem = $scoresInSem->pluck('teacher_id')->filter()->unique()->toArray();
+                if (empty($teachersInSem)) {
+                    $enrollment = $student->enrollments->first();
+                    if ($enrollment && $enrollment->curriculum) {
+                        $teachersInSem = \App\Models\Educational\Timetable\Timetable::where('semester_id', $semId)
+                            ->where('major_degree_level_id', $enrollment->curriculum->major_degree_level_id)
+                            ->pluck('teacher_id')
+                            ->filter()
+                            ->unique()
+                            ->toArray();
+                    }
+                }
+
+                $activeForm = EvaluationForm::where('is_active', true)
+                    ->where('academic_year_id', $firstScore->semester->academic_year_id)
+                    ->where('semester_id', $semId)
+                    ->where(function ($q) use ($student) {
+                        $enrollment = $student->enrollments->first();
+                        if ($enrollment && $enrollment->curriculum) {
+                            $q->whereNull('major_degree_level_id')
+                                ->orWhere('major_degree_level_id', $enrollment->curriculum->major_degree_level_id);
+                        }
+                    })
+                    ->first();
+
+                $hasActiveForm = !!$activeForm;
+                $evaluationSlug = $activeForm?->slug;
+                $evaluatedTeachers = $doneEvaluations->get($semId, []);
+
+                $needsEvaluation = false;
+                if ($hasActiveForm && !empty($teachersInSem)) {
+                    foreach ($teachersInSem as $tId) {
+                        if (!in_array($tId, $evaluatedTeachers)) {
+                            $needsEvaluation = true;
+                            break;
+                        }
+                    }
+                }
+                $noEvaluationForm = !$hasActiveForm && !empty($teachersInSem);
 
                 $subjects = $scoresInSem->groupBy('subject_id')->map(function ($subjectScores) use ($csMap) {
                     $firstScore = $subjectScores->first();
                     $subject = $firstScore->subject;
                     $enrollment = $firstScore->studentEnrollment;
-                    if (!$subject) return null;
+                    if (!$subject)
+                        return null;
 
                     $cs = $csMap[$enrollment->curriculum_id ?? 0][$subject->id ?? 0] ?? null;
-                    if (!$cs) return null;
+                    if (!$cs)
+                        return null;
 
                     $credits = $cs->credit ?? 0;
                     $totalScore = $subjectScores->sum('score');
@@ -1049,11 +1270,17 @@ class TranscriptController extends Controller
                 $gpa = $totalCredits > 0 ? round($totalPoints / $totalCredits, 2) : 0;
 
                 return [
+                    'semester_id' => $semId,
                     'semester_name' => $semName,
                     'start_date' => $semDate,
+                    'academic_year_id' => $firstScore->semester->academic_year_id ?? null,
+                    'major_degree_level_id' => $student->enrollments->first()?->curriculum?->major_degree_level_id ?? null,
                     'gpa' => $gpa,
                     'credits' => $totalCredits,
-                    'courses' => $subjects->values()
+                    'courses' => ($needsEvaluation || $noEvaluationForm) ? [] : $subjects->values(),
+                    'needs_evaluation' => $needsEvaluation,
+                    'no_evaluation_form' => $noEvaluationForm,
+                    'evaluation_slug' => $evaluationSlug
                 ];
             })->sortBy('start_date')->values();
 
@@ -1066,15 +1293,10 @@ class TranscriptController extends Controller
                 'year' => $year,
                 'annual_gpa' => $annualGPA,
                 'total_credits' => $annualCredits,
+                'semester_count' => $semesters->count(),
                 'semesters' => $semesters
             ];
         })->filter(fn($group) => $group['year'] !== 'Unknown Year')->sortByDesc('year')->values();
-
-        $majorName = $student->enrollments->first()?->curriculum?->majorDegreeLevel?->major?->name ?? 'N/A';
-        $degreeName = $student->enrollments->first()?->curriculum?->majorDegreeLevel?->degreeLevel?->name ?? 'N/A';
-        $facultyName = $student->enrollments->first()?->curriculum?->majorDegreeLevel?->major?->department?->faculty?->name ?? 'N/A';
-        $yearName = $student->academicYear?->name ?? 'N/A';
-        $generationName = $student->academicYear?->generations ?? 'N/A';
 
         return response()->json([
             'student' => [
@@ -1137,10 +1359,11 @@ class TranscriptController extends Controller
             if (str_contains($token, '|')) {
                 $token = explode('|', $token)[1];
             }
-            $user = \App\Models\User::whereHas('tokens', function($q) use ($token) {
+            $user = \App\Models\User::whereHas('tokens', function ($q) use ($token) {
                 $q->where('token', hash('sha256', $token));
             })->first();
-            if ($user) auth()->login($user);
+            if ($user)
+                auth()->login($user);
         }
 
         $user = auth()->user();

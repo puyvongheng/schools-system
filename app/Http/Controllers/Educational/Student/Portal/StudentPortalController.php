@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Educational\Student\Portal;
 
 use App\Http\Controllers\Controller;
-use App\Models\Educational\Student\{Student, StudentPayment, StudentRegistration};
+use App\Models\Educational\Student\{Student, StudentPayment, StudentRegistration, StudentAttendance};
 use App\Models\Educational\Structure\Subject;
 use App\Models\UserInformation\Wallet;
 use Illuminate\Http\Request;
@@ -118,7 +118,18 @@ class StudentPortalController extends Controller
         }
 
         $student = $user->student;
-        $filters = $request->only(['month', 'subject_id']);
+        
+        // Get all enrollments for Academic Year / Semester dropdown
+        $enrollments = $student->enrollments()
+            ->with(['curriculum.academicYear', 'curriculum.semester'])
+            ->get();
+
+        $filters = $request->only(['month', 'subject_id', 'curriculum_id']);
+
+        // Default curriculum to the most recent one if not provided
+        if (empty($filters['curriculum_id'])) {
+            $filters['curriculum_id'] = $enrollments->last()?->curriculum_id;
+        }
 
         if (empty($filters['month'])) {
             $filters['month'] = now()->format('Y-m');
@@ -127,8 +138,14 @@ class StudentPortalController extends Controller
         $year = substr($filters['month'], 0, 4);
         $monthNum = substr($filters['month'], 5, 2);
 
-        // Fetch attendance records for the student using the relationship
-        $attendances = $student->attendances()->with(['subject'])
+        // Fetch attendance records filtered by enrollment/curriculum
+        $attendances = StudentAttendance::where('student_id', $student->id)
+            ->when($filters['curriculum_id'], function($q) use ($filters) {
+                $q->whereHas('enrollment', function($sq) use ($filters) {
+                    $sq->where('curriculum_id', $filters['curriculum_id']);
+                });
+            })
+            ->with(['subject'])
             ->whereYear('attendance_date', $year)
             ->whereMonth('attendance_date', $monthNum)
             ->when($filters['subject_id'] ?? null, fn($q) => $q->where('subject_id', $filters['subject_id']))
@@ -136,7 +153,7 @@ class StudentPortalController extends Controller
             ->get();
 
         // Get subjects for filtering
-        $subjectIds = $student->attendances()->pluck('subject_id')->unique();
+        $subjectIds = StudentAttendance::where('student_id', $student->id)->pluck('subject_id')->unique();
         $subjects = Subject::whereIn('id', $subjectIds)->select('id', 'name')->get();
 
         // Summary Statistics
@@ -147,10 +164,10 @@ class StudentPortalController extends Controller
             'late' => $attendances->where('status', 'late')->count(),
         ];
 
-
         return Inertia::render('students/MyAttendance', [
             'attendances' => $attendances,
             'subjects' => $subjects,
+            'enrollments' => $enrollments,
             'filters' => $filters,
             'stats' => $stats,
             'student' => [

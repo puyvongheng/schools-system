@@ -1,189 +1,255 @@
 <template>
-    <AuthenticatedLayout :header-title="t('my_transcript')">
-        <a-page-header class="responsive-header" :title="t('academic_operation_summary')">
-                    <template #tags>
-                        <a-tag color="blue">{{ t('active_student') }}</a-tag>
-                    </template>
-                    <template #extra>
-                        <a-space wrap style="justify-content: flex-end;">
-                            <a-button type="primary" style="background-color: #52c41a; border-color: #52c41a; border-radius: 6px;" @click="downloadPdf">
-                                <template #icon><FilePdfOutlined /></template>
-                                {{ t('download_pdf') }}
-                            </a-button>
-                        </a-space>
-                    </template>
+    <AuthenticatedLayout :header-title="t('my_transcript') || 'My Transcript'">
+        <div class="font-['Kantumruy_Pro'] space-y-8 pb-12">
+            <PageHeader :title="t('academic_operation_summary_kh') || 'សេចក្តីសង្ខេបនៃប្រតិបត្តិការសិក្សា (Academic Summary)'">
+                <template #extra>
+                    <Btn @click="downloadPdf"
+                        gradient="success"
+                        class="!px-6 !py-5 !rounded-xl !font-black !text-sm shadow-lg shadow-emerald-500/30"
+                        :icon-name="FilePdfOutlined"
+                        :text="t('download_pdf')"
+                    />
+                </template>
+                <template #extra-content>
+                    <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6 mt-8">
+                        <div v-for="info in [
+                            { label: t('student_name'), value: student.name, bold: true },
+                            { label: t('student_id'), value: student.code, copyable: true },
+                            { label: t('major'), value: student.major, color: 'primary' },
+                            { label: t('degree'), value: student.degree, color: 'primary' },
+                            { label: t('faculty'), value: student.faculty, color: 'primary' },
+                            { label: t('enrollment_year'), value: student.year, color: 'primary' },
+                            { label: t('generation'), value: student.generation, color: 'primary' }
+                        ]" :key="info.label" class="space-y-1">
+                            <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest block">{{ info.label }}</span>
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-black" :class="[info.bold ? 'text-slate-900 dark:text-white' : 'text-slate-600 dark:text-slate-400', info.color === 'primary' ? 'text-primary' : '']" :style="info.color === 'primary' ? { color: token.colorPrimary } : {}">
+                                    {{ info.value }}
+                                </span>
+                                <a-typography-text v-if="info.copyable" copyable :content="info.value" class="!text-[10px]" />
+                            </div>
+                        </div>
+                    </div>
+                </template>
+            </PageHeader>
 
-                    <a-descriptions size="small" :column="{ xs: 1, sm: 2, md: 3, lg: 3 }">
-                        <a-descriptions-item :label="t('student_name')">
-                            <strong style="color: #000;">{{ student.name }}</strong>
-                        </a-descriptions-item>
-                        <a-descriptions-item :label="t('student_id')">
-                            <a-typography-text copyable>{{ student.code }}</a-typography-text>
-                        </a-descriptions-item>
-                        <a-descriptions-item :label="t('major')">
-                            <span style="color: #1890ff; font-weight: 500;">{{ student.major }}</span>
-                        </a-descriptions-item>
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                <!-- Academic History Timeline -->
+                <div class="lg:col-span-8 space-y-8">
+                    <div class="bg-white dark:bg-antdark rounded-[2.5rem] p-8 shadow-xl border dark:border-slate-800">
+                        <h3 class="text-base font-black text-slate-900 dark:text-white mb-10 flex items-center gap-2">
+                            <CalendarOutlined class="text-primary" :style="{ color: token.colorPrimary }" />
+                            {{ t('academic_history') }}
+                        </h3>
 
-                        <a-descriptions-item :label="t('degree')">
-                            <span style="color: #1890ff; font-weight: 500;">{{ student.degree }}</span>
-                        </a-descriptions-item>
-                        <a-descriptions-item :label="t('faculty')">
-                            <span style="color: #1890ff; font-weight: 500;">{{ student.faculty }}</span>
-                        </a-descriptions-item>
-
-                        <a-descriptions-item :label="t('enrollment_year')">
-                            <span style="color: #1890ff; font-weight: 500;">{{ student.year }}</span>
-                        </a-descriptions-item>
-                        <a-descriptions-item :label="t('generation')">
-                            <span style="color: #1890ff; font-weight: 500;">{{ student.generation }}</span>
-                        </a-descriptions-item>
-                    </a-descriptions>
-                </a-page-header>
-
-
-
-            <a-row :gutter="[24, 24]">
-                <a-col :xs="24" :lg="16">
-                    <a-card :bordered="false" style="border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
-                        <template #title>
-                            <span style="font-size: 18px; font-weight: 600;">📅 {{ t('academic_history') }}</span>
-                        </template>
-                        <a-timeline mode="left" style="padding-top: 20px;">
-                            <template v-for="yearGroup in academic_history" :key="yearGroup.year">
-
-
-
-                                <a-timeline-item v-for="semester in yearGroup.semesters" :key="semester.semester_name" color="blue">
-                                    <a-card size="small" :bordered="true" hoverable class="responsive-timeline-card" style="margin-bottom: 16px; border-radius: 8px;">
-                                        <template #title>
-                                            <a-space wrap align="center">
-                                                <a-tag color="cyan" style="font-weight: 600;">{{ yearGroup.year }}</a-tag>
-                                                <span class="font-bold text-gray-700">{{ semester.semester_name }}</span>
-                                            </a-space>
-                                        </template>
-
-                                        <template #extra>
-                                            <a-statistic :title="t('gpa')" :value="semester.gpa" class="gpa-statistic"
-                                                :value-style="{ color: '#3f8600', fontSize: '18px', fontWeight: 'bold' }" />
-                                        </template>
-
-                                        <div style="margin-bottom: 12px;">
-                                            <a-tag color="blue-inverse" style="border-radius: 4px;">{{ t('credits_earned') }}: {{ semester.credits }}</a-tag>
+                        <div class="space-y-12">
+                            <div v-for="yearGroup in academic_history" :key="yearGroup.year" class="relative pl-8 border-l-2 border-slate-100 dark:border-slate-800 last:border-none">
+                                <div class="absolute -left-2.5 top-0 w-5 h-5 rounded-full bg-primary border-4 border-white dark:border-slate-900 shadow-lg" :style="{ background: token.colorPrimary }"></div>
+                                
+                                <div class="space-y-8">
+                                    <h4 class="text-lg font-black text-slate-900 dark:text-white m-0">{{ t('academic_year_label') }} {{ yearGroup.year }}</h4>
+                                    
+                                    <div v-for="semester in yearGroup.semesters" :key="semester.semester_name" 
+                                        class="group bg-slate-50/50 dark:bg-white/[0.02] rounded-[2rem] border dark:border-slate-800 overflow-hidden hover:border-primary/30 transition-all">
+                                        <div class="p-6 border-b dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
+                                            <div class="flex items-center gap-3">
+                                                <span class="px-3 py-1 rounded-lg bg-primary/10 text-primary text-[10px] font-black uppercase tracking-widest"
+                                                    :style="{ backgroundColor: token.colorPrimary + '15', color: token.colorPrimary }">
+                                                    {{ yearGroup.year }}
+                                                </span>
+                                                <span class="text-sm font-black text-slate-900 dark:text-white">{{ semester.semester_name }}</span>
+                                            </div>
+                                            <div class="flex items-center gap-6">
+                                                <div class="flex flex-col items-end">
+                                                    <span class="text-[9px] font-black text-slate-400 uppercase tracking-widest">GPA</span>
+                                                    <span class="text-base font-black text-emerald-500 leading-tight">{{ semester.gpa }}</span>
+                                                </div>
+                                                <div class="flex flex-col items-end">
+                                                    <span class="text-[9px] font-black text-slate-400 uppercase tracking-widest">{{ t('credits') }}</span>
+                                                    <span class="text-base font-black text-primary leading-tight" :style="{ color: token.colorPrimary }">{{ semester.credits }}</span>
+                                                </div>
+                                            </div>
                                         </div>
 
-                                        <a-table 
-                                            :dataSource="semester.courses" 
-                                            :columns="courseColumns"
-                                            :pagination="false" 
-                                            rowKey="subject" 
-                                            size="small" 
-                                            :scroll="{ x: 'max-content' }"
-                                            class="course-table">
-                                            <template #bodyCell="{ column, record }">
-                                                <template v-if="column.key === 'grade'">
-                                                    <a-tag :color="getGradeTagColor(record.grade)" style="min-width: 30px; text-align: center; font-weight: bold;">
-                                                        {{ record.grade }}
-                                                    </a-tag>
+                                        <div class="p-6">
+                                            <div v-if="semester.no_evaluation_form" class="p-10 rounded-[1.5rem] bg-slate-500/5 border-2 border-dashed border-slate-500/20 text-center space-y-6">
+                                                 <div class="w-16 h-16 rounded-full bg-slate-500/10 text-slate-500 flex items-center justify-center text-2xl mx-auto">
+                                                     <HourglassOutlined />
+                                                 </div>
+                                                 <div>
+                                                     <h5 class="text-sm font-black text-slate-900 dark:text-white m-0">ចាមសិនមិនទានមានកាដាក់អោយវាយតម្លែទេ</h5>
+                                                     <p class="text-xs font-bold text-slate-500 mt-2">Wait a moment, the school has not yet posted the evaluation form for this semester.</p>
+                                                 </div>
+                                             </div>
+
+                                             <div v-else-if="semester.needs_evaluation" class="p-10 rounded-[1.5rem] bg-amber-500/5 border-2 border-dashed border-amber-500/20 text-center space-y-6">
+                                                <div class="w-16 h-16 rounded-full bg-amber-500/10 text-amber-500 flex items-center justify-center text-2xl mx-auto">
+                                                    <ExclamationCircleOutlined />
+                                                </div>
+                                                <div>
+                                                    <h5 class="text-sm font-black text-slate-900 dark:text-white m-0">{{ t('evaluation_required') }}</h5>
+                                                    <p class="text-xs font-bold text-slate-500 mt-2">{{ t('evaluation_required_desc') }}</p>
+                                                </div>
+                                                <Btn @click="goToEvaluation(semester)"
+                                                    gradient="primary"
+                                                    class="!px-8 !py-5 !rounded-xl !font-black !text-xs shadow-lg shadow-primary/30"
+                                                    :text="t('go_to_evaluation')"
+                                                />
+                                            </div>
+
+                                            <a-table 
+                                                v-else
+                                                :dataSource="semester.courses" 
+                                                :columns="courseColumns"
+                                                :pagination="false" 
+                                                rowKey="subject" 
+                                                size="small" 
+                                                class="premium-table"
+                                            >
+                                                <template #bodyCell="{ column, record }">
+                                                    <template v-if="column.key === 'subject'">
+                                                        <span class="text-xs font-bold text-slate-700 dark:text-slate-300">{{ record.subject }}</span>
+                                                    </template>
+                                                    <template v-else-if="column.key === 'score'">
+                                                        <span class="text-xs font-black text-slate-900 dark:text-white">{{ record.score }}</span>
+                                                    </template>
+                                                    <template v-if="column.key === 'grade'">
+                                                        <span class="px-3 py-1 rounded-lg text-[10px] font-black uppercase tracking-widest w-12 text-center inline-block"
+                                                            :class="{
+                                                                'bg-emerald-500/10 text-emerald-500': ['A', 'A+'].includes(record.grade),
+                                                                'bg-blue-500/10 text-blue-500': ['B', 'B+'].includes(record.grade),
+                                                                'bg-amber-500/10 text-amber-500': ['C', 'C+'].includes(record.grade),
+                                                                'bg-red-500/10 text-red-500': ['D', 'E'].includes(record.grade)
+                                                            }">
+                                                            {{ record.grade }}
+                                                        </span>
+                                                    </template>
+                                                    <template v-else-if="column.key === 'action'">
+                                                        <div class="flex justify-end">
+                                                            <Btn @click="openModal(record)"
+                                                                class="!w-8 !h-8 !p-0 !rounded-lg !flex !items-center !justify-center !bg-slate-100 dark:!bg-white/10 !text-slate-400 hover:!text-primary transition-all"
+                                                                :icon-name="EyeOutlined"
+                                                            />
+                                                        </div>
+                                                    </template>
                                                 </template>
-                                                <template v-else-if="column.key === 'action'">
-                                                    <a-button type="link" size="small" @click="openModal(record)">
-                                                        <template #icon><EyeOutlined /></template>
-                                                        {{ t('view') }}
-                                                    </a-button>
-                                                </template>
-                                            </template>
-                                        </a-table>
-                                    </a-card>
-                                </a-timeline-item>
-                            </template>
-                        </a-timeline>
-                    </a-card>
-                </a-col>
-
-                <a-col :xs="24" :lg="8">
-                    <div style="position: sticky; top: 24px;">
-                        <a-typography-title :level="4" style="margin-top: 0; margin-bottom: 20px;">
-                            📈 {{ t('annual_summary') }}
-                        </a-typography-title>
-
-
-                        <a-space direction="vertical" style="width: 100%;" size="middle">
-                            <a-card v-for="year in academic_history" :key="'summary-' + year.year" hoverable
-                                :bordered="false" style="border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
-                                <template #title>
-                                    <span style="color: #003a8c; font-weight: 600;">{{ t('academic_year_label') }} {{ year.year }}</span>
-                                </template>
-
-                                <a-row :gutter="16">
-                                    <a-col :span="12">
-                                        <a-statistic :title="t('annual_gpa')" :value="year.annual_gpa" :precision="2"
-                                            :value-style="{ color: '#3f8600' }">
-                                            <template #prefix>🎓</template>
-                                        </a-statistic>
-                                    </a-col>
-                                    <a-col :span="12">
-                                        <a-statistic :title="t('total_credits')" :value="year.total_credits"
-                                            :value-style="{ color: '#1890ff' }">
-                                        </a-statistic>
-                                    </a-col>
-                                </a-row>
-
-                                <a-divider style="margin: 16px 0;" />
-                                <a-typography-text type="secondary" style="font-size: 13px;">
-                                    {{ t('completed_semesters', { n: year.semester_count }) }}
-                                </a-typography-text>
-                            </a-card>
-                        </a-space>
+                                            </a-table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                </a-col>
-            </a-row>
+                </div>
 
-            <a-modal v-model:open="isModalVisible" :footer="null" width="600px" centered>
-                <template #title>
-                    <a-space>
-                        <BookOutlined /> <span style="font-weight: 600;">{{ selectedCourse?.subject }}</span>
-                    </a-space>
-                </template>
+                <!-- Annual Summary Sidebar -->
+                <div class="lg:col-span-4 space-y-8">
+                    <div class="sticky top-8 space-y-8">
+                        <div class="flex items-center gap-3 px-4">
+                            <div class="w-1.5 h-6 rounded-full bg-primary" :style="{ background: token.colorPrimary }"></div>
+                            <h3 class="text-xs font-black text-slate-400 uppercase tracking-[0.2em] m-0">{{ t('annual_summary') }}</h3>
+                        </div>
 
-                <div v-if="selectedCourse">
-                    <a-alert :message="t('score_breakdown')" type="info" show-icon style="margin-bottom: 20px; border-radius: 8px;" />
-                    <a-table :dataSource="selectedCourse.details" :columns="detailColumns" :pagination="false"
-                        size="middle" bordered :scroll="{ x: 'max-content' }" style="border-radius: 8px; overflow: hidden;">
-                        <template #bodyCell="{ column, record }">
-                            <template v-if="column.key === 'score'">
-                                <a-typography-text strong type="success">{{ record.score }}</a-typography-text>
+                        <div v-for="year in academic_history" :key="'summary-' + year.year" 
+                            class="p-8 rounded-[2.5rem] bg-white dark:bg-antdark shadow-xl border dark:border-slate-800 space-y-6 group hover:translate-x-1 transition-all">
+                            <div class="flex items-center justify-between">
+                                <h4 class="text-sm font-black text-slate-900 dark:text-white m-0">AY {{ year.year }}</h4>
+                                <span class="px-3 py-1 rounded-lg bg-slate-100 dark:bg-white/10 text-[9px] font-black uppercase text-slate-400">
+                                    {{ t('completed_semesters', { n: year.semester_count }) }}
+                                </span>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="p-5 rounded-3xl bg-emerald-500/5 border border-emerald-500/10 flex flex-col items-center justify-center gap-2">
+                                    <span class="text-[9px] font-black text-emerald-500 uppercase tracking-widest">{{ t('annual_gpa') }}</span>
+                                    <span class="text-xl font-black text-emerald-500">{{ year.annual_gpa }}</span>
+                                </div>
+                                <div class="p-5 rounded-3xl bg-primary/5 border border-primary/10 flex flex-col items-center justify-center gap-2"
+                                    :style="{ backgroundColor: token.colorPrimary + '08', borderColor: token.colorPrimary + '15' }">
+                                    <span class="text-[9px] font-black text-primary uppercase tracking-widest" :style="{ color: token.colorPrimary }">{{ t('total_credits') }}</span>
+                                    <span class="text-xl font-black text-primary" :style="{ color: token.colorPrimary }">{{ year.total_credits }}</span>
+                                </div>
+                            </div>
+
+                            <div class="h-px bg-slate-100 dark:bg-slate-800"></div>
+                            <div class="flex items-center justify-center gap-2 text-[9px] font-black text-slate-400 uppercase tracking-widest">
+                                <CheckCircleOutlined class="text-emerald-500" /> Academic Progress Complete
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Score Breakdown Modal -->
+            <a-modal v-model:open="isModalVisible" :title="null" :footer="null" width="650px" centered class="premium-modal">
+                <div v-if="selectedCourse" class="py-6 space-y-8">
+                    <div class="flex items-center gap-6 p-6 rounded-[2.5rem] bg-slate-50 dark:bg-white/5 border dark:border-slate-800">
+                        <div class="w-16 h-16 rounded-2xl bg-primary/10 text-primary flex items-center justify-center text-2xl"
+                            :style="{ backgroundColor: token.colorPrimary + '15', color: token.colorPrimary }">
+                            <BookOutlined />
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <h4 class="text-xl font-black text-slate-900 dark:text-white m-0 leading-tight">{{ selectedCourse.subject }}</h4>
+                            <p class="text-xs font-bold text-slate-500 mt-1 m-0">Score Breakdown & Analysis</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-white dark:bg-antdark rounded-[2rem] border dark:border-slate-800 overflow-hidden">
+                        <a-table :dataSource="selectedCourse.details" :columns="detailColumns" :pagination="false"
+                            size="middle" class="premium-table">
+                            <template #bodyCell="{ column, record }">
+                                <template v-if="column.key === 'type'">
+                                    <span class="text-xs font-black text-slate-600 dark:text-slate-400 uppercase tracking-wider">{{ record.type }}</span>
+                                </template>
+                                <template v-if="column.key === 'score'">
+                                    <span class="text-sm font-black text-emerald-500">{{ record.score }}</span>
+                                </template>
+                                <template v-if="column.key === 'max'">
+                                    <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">/ {{ record.max }}</span>
+                                </template>
                             </template>
-                            <template v-if="column.key === 'max'">
-                                <a-typography-text type="secondary">/ {{ record.max }}</a-typography-text>
-                            </template>
-                        </template>
-                        <template #summary>
-                            <a-table-summary fixed>
-                                <a-table-summary-row>
-                                    <a-table-summary-cell :index="0"><strong>{{ t('total_score') }}</strong></a-table-summary-cell>
+                            <template #summary>
+                                <a-table-summary-row class="bg-slate-50 dark:bg-white/5">
+                                    <a-table-summary-cell :index="0" class="!py-6">
+                                        <span class="text-xs font-black text-slate-900 dark:text-white uppercase tracking-widest px-4">{{ t('total_score') }}</span>
+                                    </a-table-summary-cell>
                                     <a-table-summary-cell :index="1" :align="'right'">
-                                        <a-typography-title :level="4" style="margin: 0; color: #1890ff;">
+                                        <span class="text-2xl font-black text-primary px-4" :style="{ color: token.colorPrimary }">
                                             {{ selectedCourse.score }}
-                                        </a-typography-title>
+                                        </span>
                                     </a-table-summary-cell>
                                     <a-table-summary-cell :index="2" />
                                 </a-table-summary-row>
-                            </a-table-summary>
-                        </template>
-                    </a-table>
+                            </template>
+                        </a-table>
+                    </div>
                 </div>
             </a-modal>
+        </div>
     </AuthenticatedLayout>
 </template>
 
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import PageHeader from '@/Pages/components/PageHeader.vue';
 import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { FilePdfOutlined, EyeOutlined, BookOutlined } from '@ant-design/icons-vue';
+import { theme } from 'ant-design-vue';
+import { 
+    FilePdfOutlined, 
+    EyeOutlined, 
+    BookOutlined,
+    CalendarOutlined,
+    ExclamationCircleOutlined,
+    HourglassOutlined,
+    CheckCircleOutlined
+} from '@ant-design/icons-vue';
 import { router } from '@inertiajs/vue3';
 import dayjs from 'dayjs';
+import Btn from '@/Pages/components/buttons/Btn.vue';
 
+const { useToken } = theme;
+const { token } = useToken();
 const { t } = useI18n();
 
 const props = defineProps({
@@ -199,59 +265,54 @@ const courseColumns = computed(() => [
     { title: t('subject'), dataIndex: 'subject', key: 'subject' },
     { title: t('score'), dataIndex: 'score', key: 'score', align: 'center', width: 80 },
     { title: t('grade'), dataIndex: 'grade', key: 'grade', align: 'center', width: 80 },
-    { title: t('detail'), key: 'action', align: 'right', width: 100 }
+    { title: t('detail'), key: 'action', align: 'right', width: 80 }
 ]);
 
 const detailColumns = computed(() => [
     { title: t('type'), dataIndex: 'type', key: 'type' },
-    { title: t('score'), dataIndex: 'score', key: 'score', align: 'right' },
-    { title: t('max'), dataIndex: 'max', key: 'max', align: 'right' },
+    { title: t('score'), dataIndex: 'score', key: 'score', align: 'right', width: 100 },
+    { title: t('max'), dataIndex: 'max', key: 'max', align: 'right', width: 80 },
 ]);
 
 const isModalVisible = ref(false);
 const selectedCourse = ref(null);
 
-const openModal = (course) => {
-    selectedCourse.value = course;
-    isModalVisible.value = true;
-};
-
-const getGradeTagColor = (grade) => {
-    if (['A', 'A+'].includes(grade)) return 'success';
-    if (['B', 'B+'].includes(grade)) return 'processing';
-    if (['C', 'C+'].includes(grade)) return 'warning';
-    if (['D', 'E'].includes(grade)) return 'error';
-    return 'default';
+const goToEvaluation = (semester) => {
+    localStorage.setItem('evaluation_context', JSON.stringify({
+        academic_year_id: semester.academic_year_id,
+        semester_id: semester.semester_id,
+        major_degree_level_id: semester.major_degree_level_id,
+        study_shift_id: semester.study_shift_id,
+        year_level: semester.year_level
+    }));
+    router.visit(route('evaluation.custom', { slug: semester.evaluation_slug }));
 };
 </script>
 
 <style scoped>
-.course-table :deep(.ant-table-thead > tr > th) {
-    background-color: #fafafa;
-    font-weight: 600;
+:deep(.ant-table-thead > tr > th) {
+    @apply !bg-slate-50 dark:!bg-slate-800/50 !text-slate-400 !font-black !text-[10px] !uppercase !tracking-widest !border-b dark:!border-slate-800;
+}
+:deep(.ant-table-row) {
+    @apply hover:!bg-slate-50/50 dark:hover:!bg-white/5;
+}
+:deep(.ant-table-cell) {
+    @apply dark:!text-slate-300 dark:!border-slate-800 !py-4;
 }
 
-@media (max-width: 576px) {
-    .responsive-header :deep(.ant-page-header-heading) {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 12px;
-    }
-    .responsive-header :deep(.ant-page-header-heading-extra) {
-        margin: 0;
-        width: 100%;
-        display: flex;
-        justify-content: flex-start;
-    }
-    :deep(.responsive-timeline-card .ant-card-head-wrapper) {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 8px;
-    }
-    :deep(.responsive-timeline-card .ant-card-extra) {
-        width: 100%;
-        text-align: left;
-        padding-bottom: 8px;
-    }
+:deep(.ant-modal-content) {
+    @apply !rounded-[3rem] !p-8 dark:!bg-antdark;
+}
+:deep(.ant-modal-header) {
+    @apply !p-0 !mb-4 dark:!bg-antdark dark:!border-slate-800;
+}
+:deep(.ant-modal-title) {
+    @apply !text-xl !font-black dark:!text-white;
 }
 </style>
+
+
+
+
+
+

@@ -12,9 +12,14 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     // បន្ថែម middleware ទៅ web group, run រៀងរាល់ web request
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->web(prepend: [
+            \App\Http\Middleware\FixSignedUrl::class,
+        ]);
+
         $middleware->web(append: [
             \App\Http\Middleware\SetLocale::class,
             \App\Http\Middleware\HandleInertiaRequests::class,
+            \App\Http\Middleware\UpdateUserLastSeen::class,
             \Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets::class,
             // \App\Http\Middleware\AntiSpamMiddleware::class,
         ]);
@@ -40,4 +45,11 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->trustProxies(at: '*');
-    })->withExceptions(function (Exceptions $exceptions): void { })->create();
+
+    })->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->render(function (\Illuminate\Routing\Exceptions\InvalidSignatureException $e) {
+            return \Inertia\Inertia::render('Errors/Forbidden', [
+                'message' => 'តំណភ្ជាប់ផ្ទៀងផ្ទាត់មិនត្រឹមត្រូវ ឬហួសសុពលភាព។ (Invalid or expired verification link.)',
+            ])->toResponse(request())->setStatusCode(403);
+        });
+    })->create();

@@ -102,3 +102,9 @@ defineProps({
     selectedMajorId:   Number,
 })
 </script>
+
+
+
+
+
+

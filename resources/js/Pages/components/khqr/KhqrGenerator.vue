@@ -9,9 +9,7 @@
         </a-form>
 
         <!-- Generate Button -->
-        <a-button type="primary" block @click="generateQr" :loading="loading">
-            Generate QR
-        </a-button>
+        <Btn type="primary" block @click="generateQr" :loading="loading" text="Generate QR" class="!rounded-xl" />
 
 
         <div v-if="qrString" class="text-center mt-4 m-3">
@@ -43,9 +41,7 @@
 
 
 
-                    <a-button type="success" block class="mt-4" @click="startChecking">
-                        Check Payment
-                    </a-button>
+                    <Btn gradient="success" block class="mt-4 !rounded-xl" @click="startChecking" text="Check Payment" />
 
                     <a-alert v-if="status === 'PAID'" message="សូមអរគុណ… បង់លុយជោគជ័យ!" type="success" show-icon
                         class="mt-3" />
@@ -70,6 +66,7 @@
     import { ref, h, watch } from "vue";
     import axios from "axios";
     import KhqrQrBox from "./KhqrQrBox.vue";
+    import Btn from "../buttons/Btn.vue";
 
     const deadline = ref(null);
 
@@ -135,7 +132,7 @@
         if (info.status === "expired") {
             return h("div", [
                 h("p", "QR expired"),
-                h("a-button", { type: "link", onClick: info.onRefresh }, "Refresh")
+                h(Btn, { type: "link", onClick: info.onRefresh, text: "Refresh" })
             ]);
         }
 
@@ -182,3 +179,9 @@
 </script>
 
 <style scoped></style>
+
+
+
+
+
+

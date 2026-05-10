@@ -76,49 +76,50 @@ const deleteCategory = (id) => {
 </script>
 
 <template>
-    <AuthenticatedLayout :header-title="t('book_categories') || 'Book Categories'">
-        <PageHeader :title="t('category_management') || 'Category Management'">
+    <AuthenticatedLayout :header-title="t('book_categories')">
+        <PageHeader :title="t('category_management')">
             <template #extra>
-                <a-button type="primary" @click="showModal()" class="flex items-center gap-1">
-                    <PlusOutlined /> {{ t('add_category') || 'Add Category' }}
+                <a-button type="primary" @click="showModal()" class="d-flex align-items-center gap-2">
+                    <PlusOutlined /> {{ t('add_category') }}
                 </a-button>
             </template>
         </PageHeader>
 
-        <a-card size="small" :body-style="{ padding: 0 }" class="overflow-hidden shadow-sm border-0 rounded-4">
-            <a-table 
-                :columns="columns" 
-                :dataSource="categories" 
-                row-key="id" 
-                size="middle"
-                bordered
-                :scroll="{ x: 'max-content' }"
-            >
-                <template #bodyCell="{ column, record }">
-                    <template v-if="column.key === 'name'">
-                        <div class="flex items-center gap-3 py-1">
-                            <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
-                                <TagsOutlined />
+        <div class="container-fluid py-4">
+            <a-card size="small" :body-style="{ padding: 0 }" class="overflow-hidden shadow-sm border-0 rounded-4">
+                <a-table 
+                    :columns="columns" 
+                    :dataSource="categories" 
+                    row-key="id" 
+                    size="middle"
+                    :scroll="{ x: 'max-content' }"
+                >
+                    <template #bodyCell="{ column, record }">
+                        <template v-if="column.key === 'name'">
+                            <div class="d-flex align-items-center gap-3 py-2 px-1">
+                                <div class="bg-primary bg-opacity-10 text-primary rounded-3 d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
+                                    <TagsOutlined class="fs-5" />
+                                </div>
+                                <span class="fw-bold text-dark">{{ record.name }}</span>
                             </div>
-                            <span class="font-bold text-gray-800">{{ record.name }}</span>
-                        </div>
-                    </template>
-                    
-                    <template v-else-if="column.key === 'description'">
-                        <span class="text-gray-500 text-xs">{{ record.description || '-' }}</span>
-                    </template>
+                        </template>
+                        
+                        <template v-else-if="column.key === 'description'">
+                            <span class="text-muted small">{{ record.description || '-' }}</span>
+                        </template>
 
-                    <template v-else-if="column.key === 'actions'">
-                        <div class="flex gap-2 justify-center">
-                            <BtnEdit @click="showModal(record)" size="small" />
-                            <a-popconfirm :title="t('confirm_delete') || 'Are you sure?'" @confirm="deleteCategory(record.id)" placement="left">
-                                <BtnDelete size="small" />
-                            </a-popconfirm>
-                        </div>
+                        <template v-else-if="column.key === 'actions'">
+                            <div class="d-flex gap-2 justify-content-center py-2">
+                                <BtnEdit @click="showModal(record)" size="small" />
+                                <a-popconfirm :title="t('confirm_delete')" @confirm="deleteCategory(record.id)" placement="left">
+                                    <BtnDelete size="small" />
+                                </a-popconfirm>
+                            </div>
+                        </template>
                     </template>
-                </template>
-            </a-table>
-        </a-card>
+                </a-table>
+            </a-card>
+        </div>
 
         <!-- MODAL FOR CREATE/EDIT -->
         <a-modal
@@ -128,13 +129,14 @@ const deleteCategory = (id) => {
             :confirm-loading="form.processing"
             class="rounded-4 overflow-hidden"
             :body-style="{ paddingTop: '12px' }"
+            width="500px"
         >
-            <a-form layout="vertical">
+            <a-form layout="vertical" class="px-2">
                 <a-form-item :label="t('category_name')" required>
-                    <a-input v-model:value="form.name" :placeholder="t('enter_category_name')" class="rounded-4" />
+                    <a-input v-model:value="form.name" :placeholder="t('enter_category_name')" class="rounded-3" />
                 </a-form-item>
                 <a-form-item :label="t('description')" class="mb-0">
-                    <a-textarea v-model:value="form.description" :placeholder="t('enter_category_description')" :rows="4" class="rounded-4" />
+                    <a-textarea v-model:value="form.description" :placeholder="t('enter_category_description')" :rows="4" class="rounded-3" />
                 </a-form-item>
             </a-form>
         </a-modal>
@@ -147,3 +149,9 @@ const deleteCategory = (id) => {
 :deep(.ant-modal-header) { margin-bottom: 0; padding: 20px 24px; border-bottom: 1px solid #f0f0f0; }
 :deep(.ant-modal-body) { padding: 24px; }
 </style>
+
+
+
+
+
+

@@ -17,18 +17,54 @@ class StudentTimetableController extends Controller
         }
 
         $student = $user->student;
-        // Fetch latest active enrollment
-        $enrollment = $student->enrollments()
-            ->with(['curriculum.majorDegreeLevel.major', 'curriculum.academicYear', 'curriculum.semester', 'curriculum.studyShift'])
-            ->latest()
-            ->first();
+
+        $academicYearId = $request->input('academic_year_id');
+        $semesterId = $request->input('semester_id');
+
+        // Fetch enrollment. If filtered, try to find enrollment for that year/semester.
+        // Otherwise, fetch latest enrollment.
+        $enrollmentQuery = $student->enrollments()
+            ->with(['curriculum.majorDegreeLevel.major', 'curriculum.academicYear', 'curriculum.semester', 'curriculum.studyShift']);
+
+        if ($academicYearId) {
+            $enrollmentQuery->whereHas('curriculum', function ($q) use ($academicYearId) {
+                $q->where('academic_year_id', $academicYearId);
+            });
+        }
+        if ($semesterId) {
+            $enrollmentQuery->whereHas('curriculum', function ($q) use ($semesterId) {
+                $q->where('semester_id', $semesterId);
+            });
+        }
+
+        $enrollment = $enrollmentQuery->latest()->first();
+
+        // If no enrollment found for filter, but we have filters, maybe they just want to see that year/semester
+        // even if they aren't enrolled in it? No, student timetable usually depends on enrollment.
+        // But let's allow them to see what they are enrolled in.
 
         if (!$enrollment || !$enrollment->curriculum) {
+            // We still want to provide academicYears and semesters for the filter even if no timetable is found
+            $academicYears = \App\Models\Educational\Calendar\AcademicYear::with('semesters')
+                ->orderBy('name', 'desc')
+                ->get();
+            $semesters = \App\Models\Educational\Calendar\Semester::orderBy('name', 'asc')->get();
+
             return Inertia::render('students/MyTimetable', [
                 'grouped' => [],
                 'timeSlots' => [],
-                'student' => $student,
-                'message' => 'No active enrollment found.'
+                'academicYears' => $academicYears,
+                'semesters' => $semesters,
+                'filters' => [
+                    'academic_year_id' => $academicYearId ? (int) $academicYearId : null,
+                    'semester_id' => $semesterId ? (int) $semesterId : null,
+                ],
+                'student' => [
+                    'id' => $student->id,
+                    'code' => $student->code,
+                    'name' => ($student->userInformation->last_name ?? '') . ' ' . ($student->userInformation->first_name ?? '')
+                ],
+                'message' => 'No enrollment found for the selected criteria.'
             ]);
         }
 
@@ -81,10 +117,25 @@ class StudentTimetableController extends Controller
             ] : null;
         }
 
+        $academicYears = \App\Models\Educational\Calendar\AcademicYear::with('semesters')
+            ->orderBy('name', 'desc')
+            ->get();
+        $semesters = \App\Models\Educational\Calendar\Semester::orderBy('name', 'asc')->get();
+
         return Inertia::render('students/MyTimetable', [
             'grouped' => $grouped,
             'timeSlots' => $timeSlots,
-            'student' => $student,
+            'academicYears' => $academicYears,
+            'semesters' => $semesters,
+            'filters' => [
+                'academic_year_id' => $academicYearId ? (int) $academicYearId : null,
+                'semester_id' => $semesterId ? (int) $semesterId : null,
+            ],
+            'student' => [
+                'id' => $student->id,
+                'code' => $student->code,
+                'name' => ($student->userInformation->last_name ?? '') . ' ' . ($student->userInformation->first_name ?? '')
+            ],
             'enrollment' => $enrollment,
             'currentAY' => $enrollment->curriculum->academicYear ?? null,
             'message' => count($grouped) > 0 ? '' : 'No timetable found for your current enrollment.'
@@ -99,7 +150,7 @@ class StudentTimetableController extends Controller
         if (!$student) {
             return response()->json([
                 'error' => 'Student record not found',
-                'message' => 'The authenticated user ('.$user->email.') is not associated with any student record in the database.'
+                'message' => 'The authenticated user (' . $user->email . ') is not associated with any student record in the database.'
             ], 403);
         }
 
@@ -152,11 +203,11 @@ class StudentTimetableController extends Controller
             if (str_contains($token, '|')) {
                 $token = explode('|', $token)[1];
             }
-            
-            $user = \App\Models\User::whereHas('tokens', function($q) use ($token) {
+
+            $user = \App\Models\User::whereHas('tokens', function ($q) use ($token) {
                 $q->where('token', hash('sha256', $token));
             })->first();
-            
+
             if ($user) {
                 auth()->login($user);
             } else {
@@ -165,8 +216,9 @@ class StudentTimetableController extends Controller
         }
 
         $user = auth()->user();
-        if (!$user) return response()->json(['error' => 'Unauthenticated'], 401);
-        
+        if (!$user)
+            return response()->json(['error' => 'Unauthenticated'], 401);
+
         $student = $user->student;
         if (!$student) {
             return response()->json([
@@ -176,13 +228,14 @@ class StudentTimetableController extends Controller
         }
 
         $enrollment = $student->enrollments()->latest()->first();
-        if (!$enrollment) return response()->json(['error' => 'No enrollment'], 404);
+        if (!$enrollment)
+            return response()->json(['error' => 'No enrollment'], 404);
 
         $curriculum = $enrollment->curriculum;
-        
+
         // Use the same logic as the main TimetableController but with student's curriculum
         $timetableController = app(\App\Http\Controllers\Educational\timetable\TimetableController::class);
-        
+
         $request->merge([
             'major_degree_level_id' => $curriculum->major_degree_level_id,
             'academic_years_id' => $curriculum->academic_year_id,

@@ -1,495 +1,332 @@
 <template>
-    <Head :title="post.title" />
+    <Head>
+        <title>{{ post.title }}</title>
+        <meta name="description" :content="plainContent.substring(0, 160)" />
+        <meta name="keywords" :content="post.tags?.map(t => t.name).join(', ') || 'NMU News'" />
+        <meta property="og:image" :content="'/storage/' + post.featured_image" v-if="post.featured_image" />
+    </Head>
     <Master>
-        <div class="article-root" :style="{ background: token.colorBgLayout }">
-
+        <div class="relative min-h-screen font-['Kantumruy_Pro'] bg-white dark:bg-antdark transition-colors duration-300 pb-24 overflow-hidden">
+            
             <!-- ░░ Read progress bar ░░ -->
-            <div class="read-progress-track">
-                <div class="read-progress-fill"
+            <div class="fixed top-0 left-0 right-0 h-1 z-[2100] bg-slate-100 dark:bg-white/5">
+                <div class="h-full transition-all duration-100 ease-linear"
                     :style="{ width: readProgress + '%', background: token.colorPrimary }" />
             </div>
 
             <!-- ░░ Ambient background ░░ -->
-            <div class="bg-orb orb-a" :class="{ dark: isDarkMode }"></div>
-            <div class="bg-orb orb-b" :class="{ dark: isDarkMode }"></div>
+            <div class="absolute inset-0 pointer-events-none">
+                <div class="absolute top-[-100px] -right-32 w-[700px] h-[700px] rounded-full bg-[#2d9bd9]/10 blur-[120px] dark:bg-[#2d9bd9]/5"></div>
+                <div class="absolute bottom-[15%] -left-24 w-[500px] h-[500px] rounded-full bg-[#253982]/5 blur-[120px] dark:bg-[#253982]/3"></div>
+            </div>
 
-            <!-- ════════════════════════════
-                 HERO HEADER
-            ════════════════════════════ -->
-            <header class="article-hero">
-                <div class="hero-limit">
-
+            <!-- HERO HEADER -->
+            <header class="relative z-10 pt-32 pb-12 px-6">
+                <div class="max-w-4xl mx-auto">
                     <!-- Breadcrumb -->
-                    <div class="breadcrumb-row">
-                        <Link href="/news" class="bc-link" :style="{ color: token.colorTextDescription }">
-                            {{ t('news.bc_news') }}
-                        </Link>
-                        <span class="bc-sep" :style="{ color: token.colorBorderSecondary }">›</span>
-                        <span class="bc-current" :style="{ color: token.colorPrimary }">
+                    <div class="flex items-center gap-2 mb-8 text-xs font-black uppercase tracking-widest text-slate-400">
+                        <Link href="/news" class="hover:text-primary transition-colors">{{ t('news.bc_news') }}</Link>
+                        <span class="opacity-30">/</span>
+                        <span class="text-primary" :style="{ color: token.colorPrimary }">
                             {{ post.categories?.[0]?.name || t('news.cat_general') }}
                         </span>
                     </div>
 
                     <!-- Category pills -->
-                    <div class="hero-cats">
-                        <a-tag
-                            v-for="cat in (post.categories ?? [])"
-                            :key="cat.id"
-                            :color="token.colorPrimary"
-                            :style="{ fontSize: '12px', padding: '4px 12px', borderRadius: '16px', border: 'none', background: token.colorPrimary + '18', color: token.colorPrimary }"
-                        >
+                    <div class="flex flex-wrap gap-2 mb-6">
+                        <span v-for="cat in (post.categories ?? [])" :key="cat.id"
+                            class="px-4 py-1 rounded-full text-[10px] font-black uppercase tracking-widest"
+                            :style="{ background: token.colorPrimary + '15', color: token.colorPrimary }">
                             {{ cat.name }}
-                        </a-tag>
+                        </span>
                     </div>
 
                     <!-- Title -->
-                    <a-typography-title class="article-title" :level="1" :style="{ color: token.colorTextHeading, margin: '0 0 36px', fontFamily: '\'Playfair Display\', \'Kantumruy Pro\', serif', fontWeight: 800 }">
+                    <h1 class="font-['Playfair_Display'] text-4xl md:text-6xl font-black text-slate-900 dark:text-white leading-tight mb-10">
                         {{ post.title }}
-                    </a-typography-title>
+                    </h1>
 
                     <!-- Meta row -->
-                    <div class="meta-row" style="justify-content: flex-end;">
-                        <div class="meta-actions">
-                            <!-- Date -->
-                            <a-tag
-                                :style="{ background: token.colorFillSecondary, color: token.colorTextDescription, padding: '4px 14px', borderRadius: '20px', border: 'none', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px' }"
-                            >
+                    <div class="flex flex-wrap items-center justify-between gap-6 pb-8 border-b dark:border-slate-800">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <div class="flex items-center gap-2 px-5 py-2 rounded-full bg-slate-50 dark:bg-white/5 border dark:border-slate-800 text-xs font-bold text-slate-500 dark:text-slate-400">
                                 <CalendarOutlined /> {{ formatDate(post.created_at) }}
-                            </a-tag>
-
-                            <!-- Like -->
-                            <a-button
+                            </div>
+                                         <Btn @click="handleLike"
                                 shape="round"
-                                :danger="liked"
-                                :type="liked ? 'primary' : 'default'"
-                                :ghost="liked"
-                                :style="{ background: liked ? '#fef2f2' : token.colorFillSecondary, display: 'flex', alignItems: 'center', gap: '6px' }"
-                                @click="handleLike"
-                            >
-                                <template #icon>
-                                    <HeartFilled v-if="liked" />
-                                    <HeartOutlined v-else />
-                                </template>
-                                {{ currentLikes }}
-                            </a-button>
-
-                            <!-- Share -->
-                            <a-button
+                                :color="liked ? '#ef4444' : ''"
+                                :iconName="liked ? HeartFilled : HeartOutlined"
+                                :text="currentLikes"
+                                class="!px-5 !py-2 !h-auto !text-xs !font-black shadow-lg"
+                                :class="!liked ? 'bg-slate-50 dark:bg-white/5 border dark:border-slate-800 !text-slate-500 dark:!text-slate-400' : '!text-white'"
+                            />
+                            
+                            <Btn @click="copyLink"
                                 shape="round"
-                                :style="{ background: token.colorFillSecondary, color: token.colorTextDescription, borderColor: token.colorBorderSecondary, display: 'flex', alignItems: 'center', gap: '6px' }"
-                                @click="copyLink"
-                            >
-                                <template #icon><ShareAltOutlined /></template>
-                                {{ t('news.share_btn') }}
-                            </a-button>
+                                :iconName="ShareAltOutlined"
+                                :text="t('news.share_btn')"
+                                class="!px-5 !py-2 !h-auto !text-xs !font-black bg-slate-50 dark:bg-white/5 border dark:border-slate-800 !text-slate-500 dark:!text-slate-400"
+                            />
                         </div>
                     </div>
                 </div>
             </header>
 
-            <!-- ════════════════════════════
-                 FEATURED IMAGE
-            ════════════════════════════ -->
-            <div v-if="post.featured_image" class="featured-wrap">
-                <div class="featured-limit">
-                    <div class="featured-frame">
-                        <a-image
-                            :src="'/storage/' + post.featured_image"
-                            :alt="post.title"
-                            class="featured-img"
-                            :preview="true"
-                        />
-                        <div class="featured-shine"></div>
-                    </div>
+            <!-- FEATURED IMAGE -->
+            <div v-if="post.featured_image" class="relative z-10 max-w-6xl mx-auto px-6 mb-16">
+                <div class="rounded-[3rem] overflow-hidden shadow-2xl border-8 border-white dark:border-slate-900 ring-1 ring-slate-100 dark:ring-slate-800 group">
+                    <a-image :src="'/storage/' + post.featured_image" :alt="post.title"
+                        class="w-full h-auto object-cover transition-transform duration-1000 group-hover:scale-105" :preview="true" />
                 </div>
             </div>
 
-            <!-- ════════════════════════════
-                 ARTICLE BODY + SIDEBAR
-            ════════════════════════════ -->
-            <div class="body-layout">
-                <div class="body-limit">
-                    <div class="body-grid">
-
-                        <!-- ── Main content ── -->
-                        <article class="article-content">
-
-                            <!-- Content -->
-                            <div
-                                class="prose"
-                                :style="{ color: token.colorText }"
-                                v-html="post.content"
-                            ></div>
-
-                            <!-- Gallery -->
-                            <div v-if="post.images?.length" class="gallery-block">
-                                <div class="block-label" :style="{ color: token.colorTextDescription }">
-                                    <span class="label-line" :style="{ background: token.colorBorderSecondary }"></span>
-                                    <span>{{ t('news.gallery_title') }}</span>
-                                    <span class="label-line" :style="{ background: token.colorBorderSecondary }"></span>
-                                </div>
-                                <div class="gallery-grid">
-                                    <div
-                                        v-for="img in post.images"
-                                        :key="img.id"
-                                        class="gallery-item"
-                                    >
-                                        <a-image
-                                            :src="'/storage/' + img.image_path"
-                                            class="gallery-img"
-                                        />
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Tags -->
-                            <div v-if="post.tags?.length" class="tags-row">
-                                <a-tag
-                                    v-for="tag in post.tags"
-                                    :key="tag.id"
-                                    :style="{ padding: '4px 12px', fontSize: '13px', borderRadius: '16px', background: token.colorFillSecondary, borderColor: token.colorBorderSecondary }"
-                                >
-                                    #{{ tag.name }}
-                                </a-tag>
-                            </div>
-
-                            <!-- Article footer actions -->
-                            <div class="article-actions-bar"
-                                :style="{
-                                    background: isDarkMode ? 'rgba(30,41,59,0.6)' : 'rgba(248,250,252,0.9)',
-                                    borderColor: token.colorBorderSecondary
-                                }">
-                                <span class="action-label" :style="{ color: token.colorTextDescription }">
-                                    {{ t('news.helpful_q') }}
-                                </span>
-                                <div class="bar-actions">
-                                    <button
-                                        class="bar-btn like-bar-btn"
-                                        :class="{ liked }"
-                                        :style="{
-                                            background: liked ? '#ef4444' : token.colorPrimary,
-                                        }"
-                                        @click="handleLike"
-                                    >
-                                        <HeartFilled v-if="liked" />
-                                        <HeartOutlined v-else />
-                                        {{ liked ? t('news.liked') : t('news.like') }} ({{ currentLikes }})
-                                    </button>
-                                    <button
-                                        class="bar-btn share-bar-btn"
-                                        :style="{
-                                            borderColor: token.colorBorderSecondary,
-                                            color: token.colorTextSecondary
-                                        }"
-                                        @click="copyLink"
-                                    >
-                                        <ShareAltOutlined /> {{ t('news.share_btn') }}
-                                    </button>
-                                </div>
-                            </div>
-
-                            <!-- Divider -->
-                            <div class="section-divider" :style="{ background: token.colorBorderSecondary }"></div>
-
-                            <!-- ── Comments ── -->
-                            <section id="comments" class="comments-section">
-                                <div class="comments-header">
-                                    <a-typography-title class="comments-title" :level="2" :style="{ color: token.colorTextHeading, margin: 0, fontSize: '22px', fontWeight: 800 }">
-                                        <MessageOutlined />
-                                        {{ t('news.comments_title') }}
-                                        <span class="comment-count"
-                                            :style="{ background: token.colorPrimary + '18', color: token.colorPrimary }">
-                                            {{ post.comments?.length ?? 0 }}
-                                        </span>
-                                    </a-typography-title>
-                                    <button
-                                        class="scroll-to-form-btn"
-                                        :style="{ background: token.colorPrimary }"
-                                        @click="scrollToForm"
-                                    >
-                                        <EditOutlined /> {{ t('news.comment_btn') }}
-                                    </button>
-                                </div>
-
-                                <!-- Comment list -->
-                                <div
-                                    v-if="post.comments?.length"
-                                    class="comment-list"
-                                >
-                                    <div
-                                        v-for="(c, ci) in post.comments"
-                                        :key="c.id"
-                                        class="comment-item"
-                                        :style="{
-                                            background: isDarkMode ? 'rgba(30,41,59,0.5)' : 'rgba(248,250,252,0.8)',
-                                            borderColor: token.colorBorderSecondary,
-                                            animationDelay: `${ci * 60}ms`
-                                        }"
-                                    >
-                                        <div class="comment-av"
-                                            :style="{ background: commentColor(c.name) }">
-                                            {{ c.name?.charAt(0)?.toUpperCase() ?? '?' }}
-                                        </div>
-                                        <div class="comment-body">
-                                            <div class="comment-top">
-                                                <span class="comment-name"
-                                                    :style="{ color: token.colorTextHeading }">
-                                                    {{ c.name }}
-                                                </span>
-                                                <span class="comment-time"
-                                                    :style="{ color: token.colorTextDescription }">
-                                                    {{ formatDateShort(c.created_at) }}
-                                                </span>
-                                            </div>
-                                            <a-typography-paragraph class="comment-msg"
-                                                :style="{ color: token.colorText, margin: 0, fontSize: '14px', lineHeight: 1.75 }">
-                                                {{ c.message }}
-                                            </a-typography-paragraph>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div v-else class="no-comments"
-                                    :style="{ borderColor: token.colorBorderSecondary, color: token.colorTextDescription }">
-                                    <span style="font-size:32px">💬</span>
-                                    <p>{{ t('news.no_comments') }}</p>
-                                </div>
-
-                                <!-- Comment form -->
-                                <div
-                                    id="comment-form"
-                                    class="comment-form-card"
-                                    :style="{
-                                        background: isDarkMode ? 'rgba(15,23,42,0.7)' : 'rgba(255,255,255,0.95)',
-                                        borderColor: token.colorBorderSecondary
-                                    }"
-                                >
-                                    <a-typography-title class="form-title" :level="3" :style="{ color: token.colorTextHeading, margin: '0 0 28px', fontSize: '20px', fontWeight: 800 }">
-                                        {{ t('news.form_title') }}
-                                    </a-typography-title>
-
-                                    <div class="form-group">
-                                        <label class="form-label"
-                                            :style="{ color: token.colorTextDescription }">
-                                            {{ t('news.form_name') }}
-                                        </label>
-                                        <input
-                                            v-model="commentForm.name"
-                                            class="form-input"
-                                            :placeholder="t('news.form_name_ph')"
-                                            :style="{
-                                                background: token.colorBgContainer,
-                                                borderColor: token.colorBorderSecondary,
-                                                color: token.colorTextHeading
-                                            }"
-                                        />
-                                    </div>
-
-                                    <div class="form-group">
-                                        <label class="form-label"
-                                            :style="{ color: token.colorTextDescription }">
-                                            {{ t('news.form_msg') }}
-                                        </label>
-                                        <textarea
-                                            v-model="commentForm.message"
-                                            class="form-textarea"
-                                            :placeholder="t('news.form_msg_ph')"
-                                            rows="4"
-                                            :style="{
-                                                background: token.colorBgContainer,
-                                                borderColor: token.colorBorderSecondary,
-                                                color: token.colorTextHeading
-                                            }"
-                                        ></textarea>
-                                    </div>
-
-                                    <button
-                                        class="submit-btn"
-                                        :style="{ background: token.colorPrimary }"
-                                        :disabled="commentForm.processing"
-                                        @click="submitComment"
-                                    >
-                                        <template v-if="commentForm.processing">
-                                            <LoadingOutlined /> {{ t('news.sending') }}
-                                        </template>
-                                        <template v-else>
-                                            <SendOutlined /> {{ t('news.send_comment') }}
-                                        </template>
-                                    </button>
-                                </div>
-                            </section>
+            <!-- CONTENT LAYOUT -->
+            <div class="relative z-10 max-w-7xl mx-auto px-6">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-12">
+                    
+                    <!-- Main Content -->
+                    <div class="lg:col-span-8">
+                        <article class="prose prose-lg dark:prose-invert max-w-none font-['Kantumruy_Pro'] leading-relaxed text-slate-700 dark:text-slate-300
+                            prose-headings:font-black prose-headings:text-slate-900 dark:prose-headings:text-white
+                            prose-a:text-primary prose-img:rounded-[2rem] prose-img:shadow-xl prose-blockquote:border-primary prose-blockquote:bg-slate-50 dark:prose-blockquote:bg-white/5 prose-blockquote:p-8 prose-blockquote:rounded-3xl"
+                            v-html="post.content">
                         </article>
 
-                        <!-- ── Sidebar ── -->
-                        <aside class="article-sidebar">
-
-                            <!-- Table of contents stub / article info -->
-                            <div class="sidebar-card"
-                                :style="{
-                                    background: isDarkMode ? 'rgba(15,23,42,0.6)' : 'rgba(255,255,255,0.9)',
-                                    borderColor: token.colorBorderSecondary
-                                }">
-                                <div class="sidebar-card-title"
-                                    :style="{ color: token.colorTextDescription }">
-                                    {{ t('news.info_title') }}
+                        <!-- Gallery -->
+                        <div v-if="post.images?.length" class="mt-16 space-y-10">
+                            <div class="flex items-center gap-6">
+                                <div class="h-px flex-1 bg-slate-200 dark:bg-slate-800"></div>
+                                <h3 class="text-xs font-black uppercase tracking-[0.2em] text-slate-400">{{ t('news.gallery_title') }}</h3>
+                                <div class="h-px flex-1 bg-slate-200 dark:bg-slate-800"></div>
+                            </div>
+                            <div class="grid grid-cols-2 md:grid-cols-3 gap-6">
+                                <div v-for="img in post.images" :key="img.id" 
+                                    class="rounded-3xl overflow-hidden shadow-lg border-4 border-white dark:border-slate-900 hover:scale-105 transition-transform duration-500">
+                                    <a-image :src="'/storage/' + img.image_path" class="w-full h-full object-cover aspect-square" />
                                 </div>
+                            </div>
+                        </div>
 
-                                <div class="info-row" :style="{ borderBottomColor: token.colorBorderSecondary }">
-                                    <span :style="{ color: token.colorTextDescription }">
-                                        <CalendarOutlined /> {{ t('news.info_published') }}
-                                    </span>
-                                    <span :style="{ color: token.colorTextHeading }">
-                                        {{ formatDateShort(post.created_at) }}
-                                    </span>
-                                </div>
+                        <!-- Tags -->
+                        <div v-if="post.tags?.length" class="mt-12 flex flex-wrap gap-2">
+                            <span v-for="tag in post.tags" :key="tag.id"
+                                class="px-4 py-1.5 rounded-xl bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-slate-400 text-xs font-bold transition-colors hover:bg-primary/10 hover:text-primary cursor-default">
+                                #{{ tag.name }}
+                            </span>
+                        </div>
 
-                                <div class="info-row" :style="{ borderBottomColor: token.colorBorderSecondary }">
-                                    <span :style="{ color: token.colorTextDescription }">
-                                        <HeartOutlined /> {{ t('news.like') }}
-                                    </span>
-                                    <span :style="{ color: token.colorPrimary, fontWeight: 800 }">
-                                        {{ currentLikes }}
-                                    </span>
-                                </div>
+                        <!-- Post Actions Bar -->
+                        <div class="mt-16 p-8 rounded-[2.5rem] bg-slate-50 dark:bg-white/5 border dark:border-slate-800 flex flex-col md:flex-row items-center justify-between gap-6">
+                            <span class="text-sm font-black text-slate-500 dark:text-slate-400">
+                                {{ t('news.helpful_q') }}
+                            </span>
+                            <div class="flex items-center gap-4 w-full md:w-auto">
+                                <Btn @click="handleLike"
+                                    shape="round"
+                                    :color="liked ? '#ef4444' : token.colorPrimary"
+                                    :iconName="liked ? HeartFilled : HeartOutlined"
+                                    :text="(liked ? t('news.liked') : t('news.like')) + ` (${currentLikes})`"
+                                    class="flex-1 md:flex-none !px-8 !py-3.5 !rounded-2xl !text-white !text-sm !font-black shadow-xl shadow-primary/30"
+                                />
+                                <Btn @click="copyLink"
+                                    shape="round"
+                                    :iconName="ShareAltOutlined"
+                                    :text="t('news.share_btn')"
+                                    class="flex-1 md:flex-none !px-8 !py-3.5 !rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-white/5 !text-slate-700 dark:!text-slate-200 !text-sm !font-black"
+                                />
+                            </div>
+                        </div>
 
-                                <div class="info-row" :style="{ borderBottomColor: token.colorBorderSecondary }">
-                                    <span :style="{ color: token.colorTextDescription }">
-                                        <MessageOutlined /> {{ t('news.comments_title') }}
-                                    </span>
-                                    <span :style="{ color: token.colorTextHeading }">
+                        <!-- COMMENTS SECTION -->
+                        <section id="comments" class="mt-24 space-y-12">
+                            <div class="flex items-center justify-between border-b dark:border-slate-800 pb-8">
+                                <h2 class="text-2xl font-black text-slate-900 dark:text-white m-0 flex items-center gap-4">
+                                    <MessageOutlined class="text-primary" :style="{ color: token.colorPrimary }" />
+                                    {{ t('news.comments_title') }}
+                                    <span class="px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-black" :style="{ color: token.colorPrimary }">
                                         {{ post.comments?.length ?? 0 }}
                                     </span>
-                                </div>
-
-                                <div class="info-row no-border">
-                                    <span :style="{ color: token.colorTextDescription }">
-                                        <ClockCircleOutlined /> {{ t('news.info_read_time') }}
-                                    </span>
-                                    <span :style="{ color: token.colorTextHeading }">
-                                        {{ readTime }} {{ t('news.info_minutes') }}
-                                    </span>
-                                </div>
+                                </h2>
+                                <Btn @click="scrollToForm"
+                                    shape="round"
+                                    gradient="primary"
+                                    :iconName="EditOutlined"
+                                    :text="t('news.comment_btn')"
+                                    class="!px-6 !py-2.5 !rounded-xl !text-white !text-xs !font-black shadow-lg"
+                                />
                             </div>
 
-                            <!-- Categories -->
-                            <div class="sidebar-card"
-                                :style="{
-                                    background: isDarkMode ? 'rgba(15,23,42,0.6)' : 'rgba(255,255,255,0.9)',
-                                    borderColor: token.colorBorderSecondary
-                                }">
-                                <div class="sidebar-card-title"
-                                    :style="{ color: token.colorTextDescription }">
-                                    {{ t('news.sidebar_cats') }}
-                                </div>
-                                <div class="sidebar-cats">
-                                    <a-tag
-                                        v-for="cat in (post.categories ?? [])"
-                                        :key="cat.id"
-                                        :color="token.colorPrimary"
-                                        :style="{ borderRadius: '12px', padding: '2px 10px', background: token.colorPrimary + '14', color: token.colorPrimary, border: 'none' }"
-                                    >
-                                        {{ cat.name }}
-                                    </a-tag>
+                            <!-- Comment List -->
+                            <div v-if="post.comments?.length" class="space-y-6">
+                                <div v-for="(c, ci) in post.comments" :key="c.id"
+                                    class="flex gap-5 p-6 rounded-[2rem] bg-slate-50 dark:bg-white/5 border dark:border-slate-800 transition-all hover:shadow-xl">
+                                    <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-white font-black text-xl shrink-0 shadow-lg"
+                                        :style="{ background: commentColor(c.name) }">
+                                        {{ c.name?.charAt(0)?.toUpperCase() ?? '?' }}
+                                    </div>
+                                    <div class="flex-1 space-y-2">
+                                        <div class="flex items-center justify-between">
+                                            <span class="text-sm font-black text-slate-900 dark:text-white">{{ c.name }}</span>
+                                            <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">{{ formatDateShort(c.created_at) }}</span>
+                                        </div>
+                                        <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed m-0">{{ c.message }}</p>
+                                    </div>
                                 </div>
                             </div>
-
-                            <!-- Share panel -->
-                            <div class="sidebar-card share-card"
-                                :style="{
-                                    background: `linear-gradient(135deg, ${token.colorPrimary}18, ${token.colorPrimary}08)`,
-                                    borderColor: token.colorPrimary + '30'
-                                }">
-                                <div class="sidebar-card-title"
-                                    :style="{ color: token.colorTextDescription }">
-                                    {{ t('news.share_title') }}
-                                </div>
-                                <button
-                                    class="share-full-btn"
-                                    :style="{ background: token.colorPrimary }"
-                                    @click="copyLink"
-                                >
-                                    <LinkOutlined /> {{ t('news.copy_link') }}
-                                </button>
+                            <div v-else class="py-20 text-center bg-slate-50 dark:bg-white/5 rounded-[2.5rem] border-2 border-dashed dark:border-slate-800 text-slate-400">
+                                <span class="text-4xl block mb-4">💬</span>
+                                <p class="font-bold">{{ t('news.no_comments') }}</p>
                             </div>
 
-                        </aside>
+                            <!-- Comment Form -->
+                            <div id="comment-form" class="p-8 lg:p-12 rounded-[3rem] bg-white dark:bg-antdark border dark:border-slate-800 shadow-2xl space-y-8">
+                                <h3 class="text-xl font-black text-slate-900 dark:text-white m-0">
+                                    {{ t('news.form_title') }}
+                                </h3>
+
+                                <div class="space-y-6">
+                                    <div class="space-y-2">
+                                        <label class="text-xs font-black text-slate-400 uppercase tracking-widest">{{ t('news.form_name') }}</label>
+                                        <input v-model="commentForm.name"
+                                            class="w-full bg-slate-50 dark:bg-white/5 border dark:border-slate-800 rounded-2xl px-6 py-4 text-sm font-bold text-slate-900 dark:text-white focus:ring-4 outline-none transition-all"
+                                            :style="{ '--tw-ring-color': token.colorPrimary + '20' }"
+                                            :placeholder="t('news.form_name_ph')" />
+                                    </div>
+
+                                    <div class="space-y-2">
+                                        <label class="text-xs font-black text-slate-400 uppercase tracking-widest">{{ t('news.form_msg') }}</label>
+                                        <textarea v-model="commentForm.message"
+                                            class="w-full bg-slate-50 dark:bg-white/5 border dark:border-slate-800 rounded-3xl px-6 py-5 text-sm font-bold text-slate-900 dark:text-white focus:ring-4 outline-none transition-all min-h-[150px]"
+                                            :style="{ '--tw-ring-color': token.colorPrimary + '20' }"
+                                            :placeholder="t('news.form_msg_ph')"></textarea>
+                                    </div>
+
+                                    <Btn @click="submitComment"
+                                        block
+                                        size="large"
+                                        shape="round"
+                                        gradient="primary"
+                                        :loading="commentForm.processing"
+                                        :disabled="commentForm.processing"
+                                        :iconName="commentForm.processing ? LoadingOutlined : SendOutlined"
+                                        :text="commentForm.processing ? t('news.sending') : t('news.send_comment')"
+                                        class="!py-5 !rounded-2xl !text-white !text-sm !font-black shadow-xl shadow-primary/30"
+                                    />
+                                </div>
+                            </div>
+                        </section>
                     </div>
+
+                    <!-- Sidebar -->
+                    <aside class="lg:col-span-4 space-y-8">
+                        <!-- Article Info Card -->
+                        <div class="p-8 rounded-[2.5rem] bg-white dark:bg-antdark border dark:border-slate-800 shadow-xl space-y-6">
+                            <h4 class="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-4">{{ t('news.info_title') }}</h4>
+                            
+                            <div class="space-y-4">
+                                <div class="flex items-center justify-between py-3 border-b dark:border-slate-800 last:border-0">
+                                    <span class="text-xs font-bold text-slate-400 flex items-center gap-2"><CalendarOutlined /> {{ t('news.info_published') }}</span>
+                                    <span class="text-sm font-black text-slate-900 dark:text-white">{{ formatDateShort(post.created_at) }}</span>
+                                </div>
+                                <div class="flex items-center justify-between py-3 border-b dark:border-slate-800 last:border-0">
+                                    <span class="text-xs font-bold text-slate-400 flex items-center gap-2"><HeartOutlined /> {{ t('news.like') }}</span>
+                                    <span class="text-sm font-black text-primary" :style="{ color: token.colorPrimary }">{{ currentLikes }}</span>
+                                </div>
+                                <div class="flex items-center justify-between py-3 border-b dark:border-slate-800 last:border-0">
+                                    <span class="text-xs font-bold text-slate-400 flex items-center gap-2"><MessageOutlined /> {{ t('news.comments_title') }}</span>
+                                    <span class="text-sm font-black text-slate-900 dark:text-white">{{ post.comments?.length ?? 0 }}</span>
+                                </div>
+                                <div class="flex items-center justify-between py-3 border-b dark:border-slate-800 last:border-0">
+                                    <span class="text-xs font-bold text-slate-400 flex items-center gap-2"><ClockCircleOutlined /> {{ t('news.info_read_time') }}</span>
+                                    <span class="text-sm font-black text-slate-900 dark:text-white">{{ readTime }} {{ t('news.info_minutes') }}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Categories Card -->
+                        <div class="p-8 rounded-[2.5rem] bg-white dark:bg-antdark border dark:border-slate-800 shadow-xl">
+                            <h4 class="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-6">{{ t('news.sidebar_cats') }}</h4>
+                            <div class="flex flex-wrap gap-2">
+                                <span v-for="cat in (post.categories ?? [])" :key="cat.id"
+                                    class="px-4 py-1.5 rounded-xl bg-primary/10 text-primary text-xs font-black transition-all hover:scale-105"
+                                    :style="{ color: token.colorPrimary }">
+                                    {{ cat.name }}
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Share Card -->
+                        <div class="p-8 rounded-[2.5rem] bg-primary/5 border dark:border-primary/20 space-y-6"
+                            :style="{ background: `linear-gradient(135deg, ${token.colorPrimary}18, ${token.colorPrimary}08)` }">
+                            <h4 class="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">{{ t('news.share_title') }}</h4>
+                            <Btn @click="copyLink"
+                                block
+                                shape="round"
+                                gradient="primary"
+                                :iconName="LinkOutlined"
+                                :text="t('news.copy_link')"
+                                class="!py-4 !rounded-2xl !text-white !text-sm !font-black shadow-xl shadow-primary/30"
+                            />
+                        </div>
+                    </aside>
                 </div>
             </div>
 
-            <!-- ════════════════════════════
-                 RELATED POSTS
-            ════════════════════════════ -->
-            <section v-if="relatedPosts?.length" class="related-section"
-                :style="{ borderTopColor: token.colorBorderSecondary }">
-                <div class="related-limit">
-
-                    <div class="related-header">
-
+            <!-- RELATED POSTS -->
+            <section v-if="relatedPosts?.length" class="mt-24 pt-24 border-t dark:border-slate-800 relative z-10 px-6">
+                <div class="max-w-7xl mx-auto">
+                    <div class="flex items-center justify-between mb-12">
                         <div>
-                            <div class="related-eyebrow"
-                                :style="{ color: token.colorPrimary }">
+                            <div class="text-xs font-black uppercase tracking-[0.2em] text-primary mb-3" :style="{ color: token.colorPrimary }">
                                 {{ t('news.related_eyebrow') }}
                             </div>
-                            <a-typography-title class="related-title" :level="2"
-                                :style="{ color: token.colorTextHeading, margin: 0, fontSize: '36px', fontWeight: 800, fontFamily: '\'Playfair Display\', serif' }">
+                            <h2 class="font-['Playfair_Display'] text-4xl font-black text-slate-900 dark:text-white m-0">
                                 {{ t('news.related_title') }}
-                            </a-typography-title>
+                            </h2>
                         </div>
-                        <Link href="/news" class="related-all"
-                            :style="{ color: token.colorPrimary, borderColor: token.colorPrimary + '40' }">
+                        <Link href="/news" class="hidden md:flex items-center gap-3 px-6 py-3 rounded-2xl border dark:border-slate-800 text-sm font-black text-primary transition-all hover:gap-5"
+                            :style="{ color: token.colorPrimary }">
                             {{ t('news.view_all') }} <ArrowRightOutlined />
                         </Link>
                     </div>
 
-                    <div class="related-grid">
-                        <div
-                            v-for="(rel, ri) in relatedPosts"
-                            :key="rel.id"
-                            class="related-card"
-                            :style="{
-                                background: isDarkMode ? 'rgba(15,23,42,0.6)' : 'rgba(255,255,255,0.9)',
-                                borderColor: token.colorBorderSecondary,
-                                animationDelay: `${ri * 80}ms`
-                            }"
-                            @click="router.get(`/news/${rel.slug}`)"
-                        >
-                            <div class="related-thumb">
-                                <img
-                                    v-if="rel.featured_image"
-                                    :src="'/storage/' + rel.featured_image"
-                                    :alt="rel.title"
-                                />
-                                <div v-else class="related-ph"
-                                    :style="{ background: token.colorFillSecondary }">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                        <div v-for="(rel, ri) in relatedPosts" :key="rel.id"
+                            class="group bg-white dark:bg-antdark rounded-[2rem] overflow-hidden border dark:border-slate-800 shadow-lg hover:shadow-2xl transition-all duration-500 hover:-translate-y-2 cursor-pointer flex flex-col"
+                            @click="router.get(`/news/${rel.slug}`)">
+                            
+                            <div class="relative h-48 overflow-hidden">
+                                <img v-if="rel.featured_image" :src="'/storage/' + rel.featured_image" :alt="rel.title"
+                                    class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
+                                <div v-else class="w-full h-full bg-slate-100 dark:bg-white/5 flex items-center justify-center text-4xl text-slate-300">
                                     <ReadOutlined />
                                 </div>
-                                <div class="related-overlay"></div>
+                                <div class="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
                             </div>
-                            <div class="related-body">
-                                <div class="related-date"
-                                    :style="{ color: token.colorPrimary }">
-                                    <CalendarOutlined />
-                                    {{ formatDateShort(rel.created_at) }}
+
+                            <div class="p-6 flex flex-col flex-1 gap-4">
+                                <div class="flex items-center gap-2 text-[10px] font-black text-primary uppercase tracking-widest" :style="{ color: token.colorPrimary }">
+                                    <CalendarOutlined /> {{ formatDateShort(rel.created_at) }}
                                 </div>
-                                <a-typography-title class="related-post-title" :level="4"
-                                    :style="{ color: token.colorTextHeading, margin: '0 0 14px', fontSize: '15px', fontWeight: 800 }" :ellipsis="{ rows: 2 }">
+
+                                <h3 class="text-base font-black text-slate-900 dark:text-white leading-snug line-clamp-2 min-h-[3rem] group-hover:text-primary transition-colors">
                                     {{ rel.title }}
-                                </a-typography-title>
-                                <span class="related-cta"
-                                    :style="{ color: token.colorPrimary }">
-                                    {{ t('news.read_more_arrow') }}
-                                </span>
+                                </h3>
+
+                                <div class="pt-4 border-t dark:border-slate-800 flex items-center justify-end">
+                                    <span class="flex items-center gap-2 text-xs font-black transition-all group-hover:gap-3" :style="{ color: token.colorPrimary }">
+                                        {{ t('news.read_more_arrow') }}
+                                    </span>
+                                </div>
                             </div>
                         </div>
                     </div>
-
                 </div>
             </section>
-
+            
+            <a-back-top />
+            <Footer class="mt-24" />
         </div>
-        <a-back-top />
-        <Footer />
     </Master>
 </template>
 
@@ -506,6 +343,7 @@ import {
     SendOutlined, LoadingOutlined,
     ClockCircleOutlined, LinkOutlined
 } from '@ant-design/icons-vue'
+import Btn from '@/Pages/components/buttons/Btn.vue'
 import axios from 'axios'
 import { message, theme } from 'ant-design-vue'
 import { isDarkMode } from '@/theme/store/theme'
@@ -532,7 +370,6 @@ const commentForm = useForm({
     name: page.props.auth?.user?.name || ''
 })
 
-// ── Read progress ───────────────────────────
 const onScroll = () => {
     const el     = document.documentElement
     const winS   = el.scrollTop || document.body.scrollTop
@@ -542,7 +379,6 @@ const onScroll = () => {
 onMounted(()  => window.addEventListener('scroll', onScroll, { passive: true }))
 onUnmounted(() => window.removeEventListener('scroll', onScroll))
 
-// ── Helpers ─────────────────────────────────
 const plainContent = computed(() =>
     (props.post?.content ?? '').replace(/<[^>]*>?/gm, '').trim()
 )
@@ -561,13 +397,12 @@ const formatDateShort = (d) =>
     })
 
 const commentColor = (name) => {
-    const palette = ['#3b82f6','#8b5cf6','#10b981','#f59e0b','#ef4444','#0891b2']
+    const palette = ['#2d9bd9','#253982','#519B06','#F3CC57','#ef4444','#0891b2']
     let h = 0
     for (const c of (name ?? 'N')) h = c.charCodeAt(0) + ((h << 5) - h)
     return palette[Math.abs(h) % palette.length]
 }
 
-// ── Actions ─────────────────────────────────
 const handleLike = async () => {
     if (!page.props.auth?.user) {
         message.warning(t('news.warn_login'))
@@ -604,576 +439,14 @@ const scrollToForm = () =>
 </script>
 
 <style scoped>
-
-/* ════════════════════════════════════
-   ROOT
-════════════════════════════════════ */
-.article-root {
-    min-height: 100vh;
-    font-family: 'Kantumruy Pro', sans-serif;
-    padding-top: 90px;
-    position: relative;
-    overflow-x: hidden;
-}
-
-/* ── Read progress ── */
-.read-progress-track {
-    position: fixed;
-    top: 0; left: 0; right: 0;
-    height: 3px;
-    background: rgba(128,128,128,0.15);
-    z-index: 2100;
-}
-.read-progress-fill {
-    height: 100%;
-    border-radius: 0 3px 3px 0;
-    transition: width 0.1s linear;
-}
-
-/* ── Orbs ── */
-.bg-orb {
-    position: absolute;
-    border-radius: 50%;
-    filter: blur(110px);
-    pointer-events: none;
-    z-index: 0;
-    transition: background 0.4s ease;
-}
-.orb-a {
-    width: 600px; height: 600px;
-    top: -150px; right: -100px;
-    background: rgba(59,130,246,0.1);
-}
-.orb-a.dark { background: rgba(59,130,246,0.05); }
-.orb-b {
-    width: 400px; height: 400px;
-    top: 300px; left: -80px;
-    background: rgba(124,58,237,0.08);
-}
-.orb-b.dark { background: rgba(124,58,237,0.04); }
-
-/* ════════════════════════════════════
-   HERO
-════════════════════════════════════ */
-.article-hero {
-    position: relative;
-    z-index: 1;
-    padding: 56px 0 40px;
-}
-.hero-limit {
-    max-width: 860px;
-    margin: 0 auto;
-    padding: 0 32px;
-}
-
-/* Breadcrumb */
-.breadcrumb-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 24px;
-    font-size: 13px;
-    font-weight: 600;
-}
-.bc-link { text-decoration: none; transition: opacity 0.2s; }
-.bc-link:hover { opacity: 0.7; }
-.bc-sep { opacity: 0.4; }
-.bc-current { font-weight: 700; }
-
-/* Hero cats */
-.hero-cats { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
-.hero-cat {
-    font-size: 11px; font-weight: 800;
-    padding: 5px 14px; border-radius: 20px;
-    text-transform: uppercase; letter-spacing: 0.5px;
-}
-
-/* Article title */
-.article-title {
-    font-family: 'Playfair Display', 'Kantumruy Pro', serif;
-    font-size: clamp(30px, 4.5vw, 52px);
-    font-weight: 800;
-    line-height: 1.25;
-    margin: 0 0 36px;
-}
-
-/* Meta row */
-.meta-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 16px;
-    padding-bottom: 32px;
-    border-bottom: 1px solid rgba(128,128,128,0.12);
-}
-
-.author-chip {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 18px 10px 10px;
-    border-radius: 50px;
-    border: 1px solid;
-}
-.author-av {
-    width: 40px; height: 40px;
-    border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    color: #fff; font-weight: 800; font-size: 18px;
-}
-.author-name { font-size: 14px; font-weight: 700; line-height: 1.2; }
-.author-role { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
-
-.meta-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-
-.meta-pill {
-    display: flex; align-items: center; gap: 7px;
-    padding: 8px 16px; border-radius: 30px;
-    font-size: 13px; font-weight: 600;
-}
-
-.action-pill {
-    display: flex; align-items: center; gap: 7px;
-    padding: 8px 16px; border-radius: 30px;
-    font-size: 13px; font-weight: 700;
-    border: 1px solid; cursor: pointer;
-    font-family: 'Kantumruy Pro', sans-serif;
-    transition: transform 0.2s ease, opacity 0.2s ease;
-}
-.action-pill:hover { transform: translateY(-2px); opacity: 0.85; }
-.action-pill.liked { animation: heartPop 0.35s ease; }
-
-@keyframes heartPop {
-    0%   { transform: scale(1); }
-    50%  { transform: scale(1.25); }
-    100% { transform: scale(1); }
-}
-
-/* ════════════════════════════════════
-   FEATURED IMAGE
-════════════════════════════════════ */
-.featured-wrap { position: relative; z-index: 1; padding: 0 0 56px; }
-.featured-limit {
-    max-width: 1100px;
-    margin: 0 auto;
-    padding: 0 32px;
-}
-.featured-frame {
-    border-radius: 28px;
-    overflow: hidden;
-    position: relative;
-    box-shadow: 0 30px 80px -20px rgba(0,0,0,0.2);
-}
-:deep(.featured-img) { width: 100%; height: auto; display: block; }
-.featured-shine {
-    position: absolute;
-    top: 0; left: 0; right: 0;
-    height: 40%;
-    background: linear-gradient(to bottom, rgba(255,255,255,0.07), transparent);
-    pointer-events: none;
-}
-
-/* ════════════════════════════════════
-   BODY LAYOUT
-════════════════════════════════════ */
-.body-layout {
-    position: relative;
-    z-index: 1;
-    padding-bottom: 80px;
-}
-.body-limit {
-    max-width: 1240px;
-    margin: 0 auto;
-    padding: 0 32px;
-}
-
-.body-grid {
-    display: grid;
-    grid-template-columns: 1fr 320px;
-    gap: 48px;
-    align-items: start;
-}
-
-/* ════════════════════════════════════
-   PROSE (Article body)
-════════════════════════════════════ */
-.prose {
-    font-size: 18px;
-    line-height: 1.9;
-    margin-bottom: 48px;
-}
-:deep(.prose p)           { margin-bottom: 26px; }
-:deep(.prose h2)          { font-family: 'Playfair Display', serif; font-size: 28px; font-weight: 800; margin: 52px 0 24px; }
-:deep(.prose h3)          { font-size: 22px; font-weight: 700; margin: 40px 0 18px; }
-:deep(.prose img)         { max-width: 100%; border-radius: 16px; margin: 28px 0; }
-:deep(.prose blockquote)  {
-    border-left: 4px solid v-bind('token.colorPrimary');
-    padding: 16px 24px;
-    margin: 40px 0;
-    font-style: italic;
-    font-size: 20px;
-    border-radius: 0 12px 12px 0;
-    background: v-bind('token.colorPrimary + "0c"');
-}
-:deep(.prose a)           { color: v-bind('token.colorPrimary'); text-decoration: underline; text-underline-offset: 3px; }
-:deep(.prose ul)          { padding-left: 24px; margin-bottom: 24px; }
-:deep(.prose li)          { margin-bottom: 10px; }
-
-/* Gallery */
-.gallery-block { margin: 56px 0; }
-.block-label {
-    display: flex; align-items: center; gap: 16px;
-    font-size: 12px; font-weight: 800;
-    text-transform: uppercase; letter-spacing: 1.5px;
-    margin-bottom: 24px;
-}
-.label-line { flex: 1; height: 1px; }
-
-.gallery-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 14px;
-}
-.gallery-item { border-radius: 14px; overflow: hidden; aspect-ratio: 4/3; }
-:deep(.gallery-img) { width: 100%; height: 100%; object-fit: cover; }
-
-/* Tags */
-.tags-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 48px; }
-.tag-pill {
-    padding: 6px 16px; border-radius: 30px;
-    font-size: 13px; font-weight: 600;
-    border: 1px solid; cursor: pointer;
-    transition: all 0.2s ease;
-}
-.tag-pill:hover { transform: translateY(-2px); }
-
-/* Article actions bar */
-.article-actions-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 16px;
-    padding: 20px 28px;
-    border-radius: 20px;
-    border: 1px solid;
-    backdrop-filter: blur(16px);
-    margin-bottom: 48px;
-}
-.action-label { font-size: 14px; font-weight: 600; }
-.bar-actions { display: flex; gap: 12px; }
-
-.bar-btn {
-    display: flex; align-items: center; gap: 8px;
-    padding: 10px 22px; border-radius: 14px;
-    font-size: 14px; font-weight: 700;
-    font-family: 'Kantumruy Pro', sans-serif;
-    cursor: pointer; transition: all 0.2s ease;
-    border: none;
-}
-.like-bar-btn { color: #fff; }
-.like-bar-btn:hover { opacity: 0.88; transform: translateY(-2px); }
-
-.share-bar-btn {
-    background: transparent;
-    border: 1px solid;
-}
-.share-bar-btn:hover { opacity: 0.8; transform: translateY(-2px); }
-
-/* Divider */
-.section-divider { height: 1px; border-radius: 1px; margin: 0 0 56px; }
-
-/* ════════════════════════════════════
-   COMMENTS
-════════════════════════════════════ */
-.comments-header {
-    display: flex; align-items: center;
-    justify-content: space-between;
-    margin-bottom: 32px; flex-wrap: wrap; gap: 16px;
-}
-.comments-title {
-    display: flex; align-items: center; gap: 12px;
-    font-size: 22px; font-weight: 800; margin: 0;
-}
-.comment-count {
-    font-size: 13px; font-weight: 800;
-    padding: 4px 12px; border-radius: 20px;
-}
-
-.scroll-to-form-btn {
-    display: flex; align-items: center; gap: 8px;
-    padding: 10px 22px; border-radius: 14px;
-    border: none; color: #fff;
-    font-size: 14px; font-weight: 700;
-    font-family: 'Kantumruy Pro', sans-serif;
-    cursor: pointer; transition: opacity 0.2s ease, transform 0.2s ease;
-}
-.scroll-to-form-btn:hover { opacity: 0.85; transform: translateY(-2px); }
-
-/* Comment list */
-.comment-list { display: flex; flex-direction: column; gap: 16px; margin-bottom: 40px; }
-
-.comment-item {
-    display: flex;
-    gap: 14px;
-    padding: 20px 22px;
-    border-radius: 18px;
-    border: 1px solid;
-    backdrop-filter: blur(12px);
-    animation: commentIn 0.4s ease both;
-}
-@keyframes commentIn {
-    from { opacity: 0; transform: translateY(14px); }
-    to   { opacity: 1; transform: translateY(0); }
-}
-
-.comment-av {
-    width: 44px; height: 44px; flex-shrink: 0;
-    border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    color: #fff; font-weight: 800; font-size: 18px;
-}
-.comment-body { flex: 1; min-width: 0; }
-.comment-top  {
-    display: flex; align-items: center;
-    justify-content: space-between;
-    margin-bottom: 8px;
-}
-.comment-name { font-size: 14px; font-weight: 800; }
-.comment-time { font-size: 11px; }
-.comment-msg  { font-size: 14px; line-height: 1.75; margin: 0; }
-
-.no-comments {
-    padding: 48px 24px; border-radius: 18px;
-    border: 2px dashed;
-    text-align: center; margin-bottom: 32px;
-    font-size: 15px;
-}
-.no-comments p { margin: 12px 0 0; }
-
-/* Comment form */
-.comment-form-card {
-    padding: 36px;
-    border-radius: 24px;
-    border: 1px solid;
-    backdrop-filter: blur(20px);
-    margin-top: 16px;
-}
-.form-title {
-    font-size: 20px; font-weight: 800;
-    margin: 0 0 28px;
-}
-.form-group  { margin-bottom: 20px; }
-.form-label  {
-    display: block;
-    font-size: 13px; font-weight: 700;
-    text-transform: uppercase; letter-spacing: 0.5px;
-    margin-bottom: 8px;
-}
-
-.form-input,
-.form-textarea {
-    width: 100%;
-    border: 1px solid;
-    border-radius: 14px;
-    padding: 14px 18px;
-    font-size: 15px;
-    font-family: 'Kantumruy Pro', sans-serif;
-    outline: none;
-    transition: box-shadow 0.2s ease, border-color 0.2s ease;
-    box-sizing: border-box;
-    resize: vertical;
-}
-.form-input:focus,
-.form-textarea:focus {
-    box-shadow: 0 0 0 3px v-bind('token.colorPrimary + "28"');
-    border-color: v-bind('token.colorPrimary') !important;
-}
-
-.submit-btn {
-    display: inline-flex; align-items: center; gap: 10px;
-    padding: 14px 36px; border-radius: 16px;
-    border: none; color: #fff;
-    font-size: 15px; font-weight: 700;
-    font-family: 'Kantumruy Pro', sans-serif;
-    cursor: pointer;
-    transition: opacity 0.2s ease, transform 0.2s ease;
-}
-.submit-btn:hover    { opacity: 0.88; transform: translateY(-2px); }
-.submit-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
-
-/* ════════════════════════════════════
-   SIDEBAR
-════════════════════════════════════ */
-.article-sidebar {
-    position: sticky;
-    top: 110px;
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-}
-
-.sidebar-card {
-    border: 1px solid;
-    border-radius: 20px;
-    padding: 24px;
-    backdrop-filter: blur(16px);
-}
-.sidebar-card-title {
-    font-size: 11px; font-weight: 800;
-    text-transform: uppercase; letter-spacing: 1.5px;
-    margin-bottom: 18px;
-}
-.info-row {
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 12px 0;
-    border-bottom: 1px solid;
-    font-size: 13px;
-}
-.info-row.no-border { border-bottom: none; padding-bottom: 0; }
-.info-row span:first-child {
-    display: flex; align-items: center; gap: 7px;
-    font-weight: 600;
-}
-.info-row span:last-child { font-weight: 700; }
-
-.sidebar-cats { display: flex; flex-wrap: wrap; gap: 8px; }
-.sidebar-cat {
-    font-size: 12px; font-weight: 700;
-    padding: 5px 14px; border-radius: 20px;
-}
-
-.share-full-btn {
-    width: 100%; padding: 12px;
-    border-radius: 14px; border: none;
-    color: #fff; font-size: 14px; font-weight: 700;
-    font-family: 'Kantumruy Pro', sans-serif;
-    cursor: pointer; display: flex; align-items: center;
-    justify-content: center; gap: 8px;
-    transition: opacity 0.2s ease;
-}
-.share-full-btn:hover { opacity: 0.85; }
-
-/* ════════════════════════════════════
-   RELATED POSTS
-════════════════════════════════════ */
-.related-section {
-    position: relative; z-index: 1;
-    border-top: 1px solid;
-    padding: 80px 0 100px;
-}
-.related-limit {
-    max-width: 1240px;
-    margin: 0 auto;
-    padding: 0 32px;
-}
-.related-header {
-    display: flex; justify-content: space-between;
-    align-items: flex-end; margin-bottom: 48px;
-    flex-wrap: wrap; gap: 20px;
-}
-.related-eyebrow {
-    font-size: 11px; font-weight: 800;
-    text-transform: uppercase; letter-spacing: 2px;
-    margin-bottom: 8px;
-}
-.related-title {
-    font-family: 'Playfair Display', serif;
-    font-size: 36px; font-weight: 800; margin: 0;
-}
-.related-all {
-    display: flex; align-items: center; gap: 8px;
-    font-size: 14px; font-weight: 700;
-    text-decoration: none;
-    padding: 10px 22px; border-radius: 30px; border: 1px solid;
-    transition: all 0.2s ease;
-}
-.related-all:hover { opacity: 0.8; transform: translateX(3px); }
-
-.related-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 24px;
-}
-
-.related-card {
-    border: 1px solid;
-    border-radius: 22px;
-    overflow: hidden;
-    cursor: pointer;
-    backdrop-filter: blur(12px);
-    transition: transform 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275),
-                box-shadow 0.35s ease;
-    animation: cardUp 0.5s ease both;
-}
-@keyframes cardUp {
-    from { opacity: 0; transform: translateY(20px); }
-    to   { opacity: 1; transform: translateY(0); }
-}
-.related-card:hover {
-    transform: translateY(-8px);
-    box-shadow: 0 24px 48px -12px rgba(0,0,0,0.14);
-}
-
-.related-thumb {
-    height: 200px; position: relative; overflow: hidden;
-}
-.related-thumb img {
-    width: 100%; height: 100%;
-    object-fit: cover; transition: transform 0.5s ease;
-}
-.related-card:hover .related-thumb img { transform: scale(1.08); }
-.related-ph {
-    height: 100%; display: flex; align-items: center;
-    justify-content: center; font-size: 48px; color: #cbd5e1;
-}
-.related-overlay {
-    position: absolute; inset: 0;
-    background: linear-gradient(to top, rgba(0,0,0,0.2), transparent 60%);
-}
-
-.related-body { padding: 22px 24px; }
-.related-date {
-    display: flex; align-items: center; gap: 6px;
-    font-size: 12px; font-weight: 600;
-    margin-bottom: 10px;
-}
-.related-post-title {
-    font-size: 15px; font-weight: 800;
-    line-height: 1.45; margin: 0 0 14px;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-}
-.related-cta { font-size: 13px; font-weight: 700; }
-
-/* ════════════════════════════════════
-   RESPONSIVE
-════════════════════════════════════ */
-@media (max-width: 1024px) {
-    .body-grid { grid-template-columns: 1fr; }
-    .article-sidebar {
-        position: static;
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 16px;
-    }
-    .related-grid { grid-template-columns: repeat(2, 1fr); }
-}
-
-@media (max-width: 768px) {
-    .article-root { padding-top: 74px; }
-    .hero-limit, .featured-limit,
-    .body-limit, .related-limit { padding: 0 20px; }
-    .article-title { font-size: clamp(26px, 6vw, 38px); }
-    .meta-row { flex-direction: column; align-items: flex-start; }
-    .article-sidebar { grid-template-columns: 1fr; }
-    .related-grid { grid-template-columns: 1fr; }
-    .article-actions-bar { flex-direction: column; align-items: flex-start; }
-    .gallery-grid { grid-template-columns: repeat(2, 1fr); }
-    .comment-form-card { padding: 24px 20px; }
+:deep(.prose img) {
+    @apply mx-auto block;
 }
 </style>
+
+
+
+
+
+
+

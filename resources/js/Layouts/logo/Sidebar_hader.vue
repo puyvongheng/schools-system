@@ -1,161 +1,115 @@
 <template>
-    <div ref="logoContainer" class="sidebar-header" @click="goHome">
-        <!-- Logo Icon -->
-        <div class="logo-icon-wrapper" :style="{ background: token.colorBgContainer, borderColor: token.colorBorderSecondary }">
-            <img src="/img/logo/logo.png" alt="Logo" class="logo-img" />
-        </div>
+  <div class="flex items-center w-full gap-2 px-2 h-20 overflow-hidden  
+             bg-gradient-to-r
+             from-[#2d9bd9]
+             to-[#253982]
+             
+             relative">
+    <!-- LOGO CARD -->
+    <div    v-if="!collapsed"
+      ref="logoContainer"
+      class="group relative flex items-center gap-3
+             overflow-hidden cursor-pointer
+             rounded-2xl flex-1
+             p-2
+             transition-all duration-300 ease-out
 
-        <!-- Logo Text (Hides when collapsed based on fontSize logic) -->
-        <div class="logo-text-wrapper" :class="{ 'collapsed': fontSize === 0 }">
-            <h1 class="logo-title" :style="{ color: token.colorTextHeading }">
-                {{ appName || 'NMU' }}
-            </h1>
-            <span class="logo-subtitle" :style="{ color: token.colorPrimary }">
-                Management System
-            </span>
+"
+      @click="goHome"
+    >
+      <!-- Glow Overlay -->
+      <div
+        class="absolute inset-0 bg-white/5 opacity-0
+               group-hover:opacity-100
+               transition duration-300"
+      ></div>
+
+      <!-- Logo -->
+      <div
+        class="relative w-10 h-10 shrink-0
+               rounded-xl
+               flex items-center justify-center
+
+               bg-white/15
+               backdrop-blur-xl
+
+               border border-white/20
+               shadow-md
+
+               transition-all duration-300
+
+               group-hover:scale-110
+               group-hover:rotate-3
+               group-hover:shadow-xl"
+      >
+        <img
+          src="/img/logo/logo.png"
+          alt="Logo"
+          class="w-7 h-7 object-contain drop-shadow-md"
+        />
+      </div>
+
+
+
+      <!-- TEXT -->
+      <Transition name="fade-slide">
+        <div
+          v-if="!collapsed"
+          class="relative flex flex-col justify-center
+                 whitespace-nowrap overflow-hidden"
+        >
+          <!-- APP NAME -->
+          <h1
+            class="m-0 text-[17px]
+                   font-black leading-none
+                   tracking-tight
+                   text-white"
+          >
+            {{ appName || 'NMU' }}
+          </h1>
         </div>
+      </Transition>
+
     </div>
+
+    <!-- TOGGLE BUTTON -->
+    <Btn 
+      v-if="showToggle"
+      @click="$emit('sidebar')"
+      class="!bg-white/10 !border-white/10 !text-white hover:!bg-white/20 shadow-sm m-2"
+      :class="{ 'mx-auto': collapsed }"
+      :icon-name="collapsed ? MenuUnfoldOutlined : MenuFoldOutlined"
+    />
+  </div>
 </template>
 
 <script setup>
-    const appName = import.meta.env.VITE_APP_NAME;
+import { router } from '@inertiajs/vue3'
+import { MenuUnfoldOutlined, MenuFoldOutlined } from '@ant-design/icons-vue'
+import Btn from '@/Pages/components/buttons/Btn.vue'
 
-    import { theme } from 'ant-design-vue';
-    import { router } from '@inertiajs/vue3';
-    import { ref, onMounted, onUnmounted } from 'vue';
+defineProps({
+  collapsed: {
+    type: Boolean,
+    default: false,
+  },
+  showToggle: {
+    type: Boolean,
+    default: true,
+  }
+})
 
-    // Get Ant Design Vue theme token
-    const { useToken } = theme;
-    const { token } = useToken();
+defineEmits(['sidebar'])
 
-    const yieldTask = () => {
-        return new Promise(resolve => {
-            if (window.scheduler?.yield) {
-                window.scheduler.yield().then(resolve);
-            } else {
-                setTimeout(resolve, 0);
-            }
-        });
-    }
+const appName = import.meta.env.VITE_APP_NAME
 
-    const goHome = async () => {
-        await yieldTask();
-        router.visit('/');
-    }
-
-    const logoContainer = ref(null);
-    const fontSize = ref(16); // default font size
-
-    let resizeTimer = null;
-    const resizeObserver = new ResizeObserver(entries => {
-        if (resizeTimer) return;
-        
-        resizeTimer = setTimeout(() => {
-            for (let entry of entries) {
-                const width = entry.contentRect.width;
-                // Adjust font size based on width
-                if (width < 80) fontSize.value = 0;
-                else fontSize.value = 16;
-            }
-            resizeTimer = null;
-        }, 50); // Small debounce to avoid thrashing during rapid resize animations
-    });
-
-    onMounted(() => {
-        if (logoContainer.value) resizeObserver.observe(logoContainer.value);
-    });
-
-    onUnmounted(() => {
-        if (logoContainer.value) resizeObserver.unobserve(logoContainer.value);
-    });
+const goHome = () => {
+  router.visit('/')
+}
 </script>
 
-<style scoped>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800&display=swap');
 
-.sidebar-header {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 16px;
-    cursor: pointer;
-    transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
-    border-bottom: 1px solid transparent; /* Keeps layout stable */
-    overflow: hidden;
-}
 
-.sidebar-header:hover {
-    background: rgba(0, 0, 0, 0.02);
-}
 
-/* Logo Icon */
-.logo-icon-wrapper {
-    width: 44px;
-    height: 44px;
-    flex-shrink: 0;
-    border-radius: 12px;
-    border: 1px solid;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: #fff;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
-    transition: all 0.3s ease;
-}
 
-.sidebar-header:hover .logo-icon-wrapper {
-    transform: scale(1.05);
-    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.08);
-}
 
-.logo-img {
-    width: 32px;
-    height: 32px;
-    object-fit: contain;
-    transition: transform 0.3s ease;
-}
-
-/* Logo Text */
-.logo-text-wrapper {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    white-space: nowrap;
-    opacity: 1;
-    transition: opacity 0.2s ease, transform 0.2s ease;
-    transform: translateX(0);
-}
-
-.logo-text-wrapper.collapsed {
-    opacity: 0;
-    pointer-events: none;
-    transform: translateX(-10px);
-    width: 0;
-}
-
-.logo-title {
-    margin: 0;
-    font-size: 18px;
-    font-weight: 800;
-    line-height: 1.1;
-    font-family: 'Inter', sans-serif;
-    letter-spacing: -0.5px;
-}
-
-.logo-subtitle {
-    font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    margin-top: 2px;
-}
-
-/* Dark mode subtle adjustments */
-:global(.dark-mode) .sidebar-header:hover {
-    background: rgba(255, 255, 255, 0.03);
-}
-
-:global(.dark-mode) .logo-icon-wrapper {
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
-}
-</style>

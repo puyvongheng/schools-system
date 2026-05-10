@@ -1,7 +1,9 @@
 <script setup>
 import { Head, useForm } from '@inertiajs/vue3'
 import { message, theme } from 'ant-design-vue'
+import { SafetyCertificateTwoTone, ArrowLeftOutlined, SendOutlined } from '@ant-design/icons-vue'
 import { useI18n } from 'vue-i18n'
+import Theme from '@/Layouts/Common/Theme.vue'
 
 const { t } = useI18n()
 const { useToken } = theme
@@ -31,130 +33,108 @@ const submit = () => {
 </script>
 
 <template>
-    <div class="verify-wrapper">
-        <Head title="2FA Verification" />
+  <div class="min-h-screen relative overflow-hidden flex items-center justify-center p-4 bg-slate-50 dark:bg-[#0f172a]">
+    <Head title="2FA Verification" />
 
-        <div class="verify-container">
-            <div class="glass-card">
-                <div class="form-content">
-                    <div class="icon-header">
-                        <div class="icon-circle">
-                            <span style="font-size: 32px;">🛡️</span>
-                        </div>
-                        <h1 class="title">ផ្ទៀងផ្ទាត់សុវត្ថិភាព</h1>
-                        <p class="subtitle">យើងបានផ្ញើលេខកូដ ៦ ខ្ទង់ទៅកាន់អ៊ីមែលរបស់អ្នក៖ <br><strong>{{ email }}</strong></p>
-                    </div>
+    <!-- Animated Background Blobs -->
+    <div class="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-[#2d9bd9]/10 rounded-full blur-[120px] animate-pulse"></div>
+    <div class="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-[#253982]/10 rounded-full blur-[120px] animate-pulse" style="animation-delay: 2s;"></div>
 
-                    <a-form layout="vertical" @submit.prevent="submit" class="modern-form">
-                        <a-form-item :validate-status="form.errors.code ? 'error' : ''" :help="form.errors.code">
-                            <label class="custom-label">លេខកូដផ្ទៀងផ្ទាត់ (Verification Code)</label>
-                            <a-input 
-                                v-model:value="form.code" 
-                                size="large" 
-                                class="otp-input" 
-                                placeholder="000000"
-                                maxlength="6"
-                                autofocus
-                            />
-                        </a-form-item>
-
-                        <a-button type="primary" html-type="submit" block :loading="form.processing" size="large" class="submit-btn">
-                            បញ្ជាក់ (Verify)
-                        </a-button>
-
-                        <div class="footer-links">
-                            <p>មិនបានទទួលលេខកូដ? <a href="#" @click.prevent="submit" class="link-text">ផ្ញើម្តងទៀត</a></p>
-                        </div>
-                    </a-form>
-                </div>
-            </div>
-        </div>
+    <!-- Top Navigation -->
+    <div class="absolute top-6 right-6 z-50 flex items-center gap-4">
+      <Theme />
     </div>
+
+    <div class="w-full max-w-md z-10 bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl rounded-[2.5rem] shadow-2xl overflow-hidden border border-white/20 dark:border-slate-700/50 p-8 md:p-12 text-center">
+      
+      <div class="mb-8 flex justify-center">
+        <div class="p-4 bg-white dark:bg-slate-800 rounded-[2rem] shadow-xl border border-slate-100 dark:border-slate-700">
+          <img src="/img/logo/logo.png" alt="NMU Logo" class="w-20 h-20 rounded-2xl object-cover" />
+        </div>
+      </div>
+
+      <div class="mb-8">
+        <h1 class="text-3xl font-bold text-slate-800 dark:text-white mb-4">ផ្ទៀងផ្ទាត់សុវត្ថិភាព</h1>
+        <p class="text-slate-500 dark:text-slate-400 text-sm leading-relaxed">
+          យើងបានផ្ញើលេខកូដ ៦ ខ្ទង់ទៅកាន់អ៊ីមែលរបស់អ្នក៖ <br><strong class="text-slate-800 dark:text-slate-200">{{ email }}</strong>
+        </p>
+      </div>
+
+      <a-form layout="vertical" @submit.prevent="submit">
+        <a-form-item 
+          :validate-status="form.errors.code ? 'error' : ''" 
+          :help="form.errors.code"
+          class="mb-8"
+        >
+          <template #label>
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">លេខកូដផ្ទៀងផ្ទាត់ (Verification Code)</span>
+          </template>
+          <a-input 
+            v-model:value="form.code" 
+            size="large" 
+            class="otp-input custom-input" 
+            placeholder="000000"
+            maxlength="6"
+            autofocus
+          />
+        </a-form-item>
+
+        <a-button 
+            type="primary" 
+            block 
+            size="large" 
+            html-type="submit"
+            class="h-14 rounded-2xl border-none shadow-lg shadow-[#2d9bd9]/20 hover:shadow-[#2d9bd9]/40 flex items-center justify-center gap-2 group transition-all"
+            style="background: linear-gradient(135deg, #2d9bd9 0%, #253982 100%);"
+            :loading="form.processing"
+        >
+            <span class="text-lg font-bold">បញ្ជាក់ (Verify)</span>
+            <SafetyCertificateTwoTone two-tone-color="#fff" class="text-xl" />
+        </a-button>
+
+        <div class="mt-10 flex flex-col items-center gap-4">
+            <p class="text-sm text-slate-500">មិនបានទទួលលេខកូដ? 
+                <a href="#" @click.prevent="submit" class="font-bold text-[#2d9bd9] hover:text-[#253982] transition-colors flex items-center justify-center gap-1 mt-2">
+                    <SendOutlined /> ផ្ញើម្តងទៀត
+                </a>
+            </p>
+        </div>
+      </a-form>
+    </div>
+
+    <!-- Footer Credit -->
+    <div class="absolute bottom-6 text-center text-slate-400 text-xs tracking-widest uppercase">
+      © {{ new Date().getFullYear() }} National Meanchey University.
+    </div>
+  </div>
 </template>
 
 <style scoped>
-.verify-wrapper {
-    min-height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background-color: v-bind('token.colorBgContainer');
-    background-image: 
-        radial-gradient(at 0% 0%, rgba(22, 119, 255, 0.1) 0px, transparent 50%),
-        radial-gradient(at 100% 100%, rgba(114, 46, 209, 0.1) 0px, transparent 50%);
-}
-
-.glass-card {
-    width: 100%;
-    max-width: 450px;
-    background: v-bind('token.colorBgElevated');
-    border-radius: 24px;
-    padding: 40px;
-    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
-    border: 1px solid v-bind('token.colorBorderSecondary');
-    backdrop-filter: blur(10px);
-}
-
-.icon-header {
-    text-align: center;
-    margin-bottom: 32px;
-}
-
-.icon-circle {
-    width: 80px;
-    height: 80px;
-    background: v-bind('token.colorPrimaryBg');
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin: 0 auto 20px;
-}
-
-.title {
-    font-size: 24px;
-    font-weight: 700;
-    color: v-bind('token.colorTextHeading');
-    margin-bottom: 8px;
-}
-
-.subtitle {
-    color: v-bind('token.colorTextDescription');
-    font-size: 14px;
-}
-
-.custom-label {
-    font-weight: 600;
-    margin-bottom: 8px;
-    display: block;
-    color: v-bind('token.colorTextHeading');
-}
-
 .otp-input {
     text-align: center;
-    font-size: 24px;
-    letter-spacing: 10px;
-    font-weight: 700;
-    border-radius: 12px !important;
-    height: 60px;
+    font-size: 28px;
+    letter-spacing: 12px;
+    font-weight: 800;
+    height: 70px !important;
 }
 
-.submit-btn {
-    height: 50px;
-    border-radius: 12px;
-    font-weight: 600;
-    font-size: 16px;
-    margin-top: 12px;
+:deep(.custom-input) {
+  @apply rounded-2xl border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50 transition-all duration-300;
 }
 
-.footer-links {
-    margin-top: 24px;
-    text-align: center;
-    font-size: 14px;
+:deep(.custom-input:hover) {
+  @apply border-[#2d9bd9];
 }
 
-.link-text {
-    font-weight: 600;
-    color: v-bind('token.colorPrimary');
+:deep(.custom-input:focus),
+:deep(.custom-input-focused) {
+  @apply border-[#2d9bd9] ring-4 ring-[#2d9bd9]/10 bg-white dark:bg-slate-900;
 }
 </style>
+
+
+
+
+
+
+

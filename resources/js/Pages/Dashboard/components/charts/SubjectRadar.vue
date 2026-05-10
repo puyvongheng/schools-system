@@ -23,3 +23,9 @@
 <template>
     <VueApexCharts type="radar" height="350" :options="options" :series="series" />
 </template>
+
+
+
+
+
+

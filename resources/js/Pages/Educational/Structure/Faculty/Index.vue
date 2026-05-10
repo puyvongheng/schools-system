@@ -6,17 +6,37 @@
             :title="t('faculties')" 
             :subTitle="trashedFilter ? t('trash') : ''"  >
             <template #extra>
-                <BtnCreate @click="openModal" v-if="hasPermission('create_structure')" />
-                
-                <a-button @click="isDisplayModal = true">
-                    <template #icon><ControlOutlined /></template>
-                </a-button>
+                <a-space>
+                    <a-popconfirm
+                        v-if="selectedRowKeys.length > 0 && hasPermission('delete_structure')"
+                        :title="t('delete_multiple_confirm')"
+                        @confirm="deleteMultiple"
+                    >
+                        <a-button type="primary" danger>
+                            <template #icon><DeleteOutlined /></template>
+                            {{ t('delete_selected') }} ({{ selectedRowKeys.length }})
+                        </a-button>
+                    </a-popconfirm>
 
-                <BtnActivity @click="activityDrawer = true" v-if="hasPermission('view_activitylog')" />
+                    <BtnCreate @click="openModal" v-if="hasPermission('create_structure')" />
+                    
+                    <a-button @click="isDisplayModal = true">
+                        <template #icon><ControlOutlined /></template>
+                    </a-button>
+
+                    <BtnActivity @click="activityDrawer = true" v-if="hasPermission('view_activitylog')" />
+                </a-space>
             </template>
         </PageHeader>
         <!-- Table -->
-       <a-table :dataSource="faculties.data" :columns="columns" rowKey="id" :pagination="false" @change="handleTableChange">
+       <a-table 
+            :dataSource="faculties.data" 
+            :columns="columns" 
+            rowKey="id" 
+            :pagination="false" 
+            :row-selection="rowSelection"
+            @change="handleTableChange"
+        >
             <!-- Header Cell -->
             <template #headerCell="{ column }">
                 <span v-if="column.key === 'name' && filters.search" style="color: #1890ff">{{ t('name') }}</span>
@@ -168,6 +188,7 @@ import { message, Modal } from 'ant-design-vue'
         SearchOutlined,
         ControlOutlined,
         UndoOutlined,
+        DeleteOutlined,
     } from '@ant-design/icons-vue'
     import { computed } from 'vue'
 
@@ -236,6 +257,27 @@ import { message, Modal } from 'ant-design-vue'
         id: null,
         name: '',
     })
+
+    // -------------------- Multi-Selection Logic --------------------
+    const selectedRowKeys = ref([])
+    const rowSelection = computed(() => ({
+        selectedRowKeys: selectedRowKeys.value,
+        onChange: (keys) => {
+            selectedRowKeys.value = keys
+        },
+    }))
+
+    const deleteMultiple = () => {
+        router.post(route('faculties.batch-destroy'), {
+            ids: selectedRowKeys.value
+        }, {
+            onSuccess: () => {
+                message.success(t('msg_multi_deleted'))
+                selectedRowKeys.value = []
+            },
+            onError: () => message.error(t('msg_op_failed'))
+        })
+    }
 
     const openModal = () => {
         resetForm()
@@ -359,4 +401,10 @@ import { message, Modal } from 'ant-design-vue'
     
     import dayjs from 'dayjs'
 </script>
+
+
+
+
+
+
 

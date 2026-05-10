@@ -16,6 +16,7 @@ import {
 import { ref, onMounted } from 'vue';
 import { message, Modal } from 'ant-design-vue';
 import axios from 'axios';
+import Btn from '@/Pages/components/buttons/Btn.vue';
 
 const props = defineProps({
     sessions: Array
@@ -83,14 +84,8 @@ onMounted(() => {
         >
             <template #extra>
                 <a-space>
-                    <a-button @click="fetchSessions" :loading="loading">
-                        <template #icon><SyncOutlined /></template>
-                        Refresh
-                    </a-button>
-                    <a-button danger @click="logoutOtherSessions" type="primary">
-                        <template #icon><DeleteOutlined /></template>
-                        Sign out other devices
-                    </a-button>
+                    <Btn @click="fetchSessions" :loading="loading" :icon-name="SyncOutlined" text="Refresh" />
+                    <Btn danger @click="logoutOtherSessions" gradient="danger" :icon-name="DeleteOutlined" text="Sign out other devices" />
                 </a-space>
             </template>
         </PageHeader>
@@ -266,3 +261,9 @@ onMounted(() => {
         </div>
     </a-config-provider>
 </template>
+
+
+
+
+
+

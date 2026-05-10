@@ -183,3 +183,9 @@ const itemStatusColor = (s) => ({ pending:'default', preparing:'warning', ready:
 }
 :deep(.ant-table) { background: transparent !important; }
 </style>
+
+
+
+
+
+

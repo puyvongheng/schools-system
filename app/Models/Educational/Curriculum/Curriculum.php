@@ -150,4 +150,9 @@ class Curriculum extends Model
     {
         return $this->hasMany(StudentEnrollment::class, 'curriculum_id');
     }
+
+    public function telegrams()
+    {
+        return $this->hasMany(CurriculumTelegram::class, 'curriculum_id');
+    }
 }

@@ -10,17 +10,26 @@
             :subTitle="trashedFilter ? t('trash') : ''"
         >
             <template #extra>
-                <BtnCreate @click="openModal()" v-if="hasPermission('create_academic_years')" />
+                <a-space>
+                    <a-popconfirm
+                        v-if="selectedRowKeys.length > 0 && hasPermission('delete_academic_years')"
+                        :title="t('delete_multiple_confirm')"
+                        @confirm="deleteMultiple"
+                    >
+                        <a-button type="primary" danger>
+                            <template #icon><DeleteOutlined /></template>
+                            {{ t('delete_selected') }} ({{ selectedRowKeys.length }})
+                        </a-button>
+                    </a-popconfirm>
 
-                <a-button @click="isDisplayModal = true">
-                    <template #icon><ControlOutlined /></template>
-                </a-button>
+                    <BtnCreate @click="openModal()" v-if="hasPermission('create_academic_years')" />
 
-  
+                    <a-button @click="isDisplayModal = true">
+                        <template #icon><ControlOutlined /></template>
+                    </a-button>
 
-
-
-                <BtnActivity @click="activityDrawer = true" />
+                    <BtnActivity @click="activityDrawer = true" />
+                </a-space>
             </template>
         </PageHeader>
 
@@ -31,6 +40,7 @@
             :pagination="false"
             rowKey="id"
             :loading="isLoading"
+            :row-selection="rowSelection"
             @change="handleTableChange"
             :scroll="{ x: 'max-content' }"
         >
@@ -261,7 +271,7 @@
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
     import PageHeader from '@/Pages/components/PageHeader.vue'
     import { Head, useForm, router } from '@inertiajs/vue3'
-    import { ref,  computed } from 'vue'
+    import { ref, computed, onMounted, onUnmounted } from 'vue'
     import { message } from 'ant-design-vue'
     import { useI18n } from 'vue-i18n'
     import {
@@ -270,6 +280,7 @@
         UndoOutlined,
         ControlOutlined,
         FilterOutlined,
+        DeleteOutlined,
     } from '@ant-design/icons-vue'
     import dayjs from 'dayjs'
 
@@ -372,6 +383,87 @@
         start_date: null,
         end_date: null,
     })
+
+    // ── Global Keyboard Shortcuts ──────────────────────────────
+    const handleGlobalShortcuts = (e) => {
+        // Shift + N: Open Create Modal
+        if (e.shiftKey && (e.key === 'N' || e.key === 'n')) {
+            const isTyping = document.activeElement.tagName === 'INPUT' || 
+                           document.activeElement.tagName === 'TEXTAREA' || 
+                           document.activeElement.isContentEditable;
+                           
+            if (!isTyping) {
+                e.preventDefault();
+                if (hasPermission('create_academic_years')) {
+                    openModal();
+                }
+            }
+        }
+        
+        // Ctrl + A: Toggle Select All Rows
+        if ((e.ctrlKey || e.metaKey) && e.key === 'a') {
+            const isTyping = document.activeElement.tagName === 'INPUT' || 
+                           document.activeElement.tagName === 'TEXTAREA' || 
+                           document.activeElement.isContentEditable;
+                           
+            if (!isTyping) {
+                e.preventDefault();
+                const allIds = props.academicYears.data.map(item => item.id);
+                
+                if (selectedRowKeys.value.length === allIds.length) {
+                    selectedRowKeys.value = [];
+                    message.info(t('selection_cleared') || 'Selection cleared');
+                } else {
+                    selectedRowKeys.value = allIds;
+                    message.info(t('all_rows_selected') || 'All rows selected');
+                }
+            }
+        }
+
+
+        // Ctrl + S: Save / Submit Form
+        if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+            e.preventDefault();
+            if (isModalVisible.value) {
+                submitForm();
+            }
+        }
+
+        // Ctrl + L: Toggle Activity Drawer (Log)
+        if ((e.ctrlKey || e.metaKey) && e.key === 'l') {
+            e.preventDefault();
+            activityDrawer.value = !activityDrawer.value;
+        }
+    };
+
+    onMounted(() => {
+        window.addEventListener('keydown', handleGlobalShortcuts);
+    });
+
+    onUnmounted(() => {
+        window.removeEventListener('keydown', handleGlobalShortcuts);
+    });
+
+    // -------------------- Multi-Selection Logic --------------------
+    const selectedRowKeys = ref([])
+    const rowSelection = computed(() => ({
+        selectedRowKeys: selectedRowKeys.value,
+        onChange: (keys) => {
+            selectedRowKeys.value = keys
+        },
+    }))
+
+    const deleteMultiple = () => {
+        router.post(route('academic-years.batch-destroy'), {
+            ids: selectedRowKeys.value
+        }, {
+            onSuccess: () => {
+                message.success(t('msg_multi_deleted'))
+                selectedRowKeys.value = []
+            },
+            onError: () => message.error(t('msg_op_failed'))
+        })
+    }
 
     const updateNameFromYears = () => {
         if (form.startYear && form.endYear) {
@@ -560,3 +652,9 @@
         validateStatus: form.errors[field] ? 'error' : ''
     })
 </script>
+
+
+
+
+
+

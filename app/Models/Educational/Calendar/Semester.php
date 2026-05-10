@@ -55,6 +55,11 @@ class Semester extends Model
         return $this->belongsTo(AcademicYear::class);
     }
 
+    public function curriculums()
+    {
+        return $this->hasMany(\App\Models\Educational\Curriculum\Curriculum::class, 'semester_id');
+    }
+
     /**
      * The "booted" method of the model.
      * Automatically clear cache when a semester is created, updated, deleted or restored.

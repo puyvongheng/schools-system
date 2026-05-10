@@ -54,6 +54,15 @@ class TeacherController extends Controller
                 'created_at' => $a->created_at?->format('d/m/Y H:i'),
             ]);
 
+        $teachers->setCollection(
+            collect($teachers->items())->map(function ($teacher) {
+                $userId = $teacher->userInformation?->user_id;
+                return array_merge($teacher->toArray(), [
+                    'last_seen_at' => $userId ? \Illuminate\Support\Facades\Cache::get('user-last-seen-' . $userId) : null,
+                ]);
+            })
+        );
+
         return Inertia::render('Educational/Teacher/Index', [
             'teachers' => $teachers,
             'stats' => $stats,

@@ -1,182 +1,3 @@
-<template>
-    <AuthenticatedLayout>
-        <PageHeader :title="curriculum.name" :sub-title="curriculum.code">
-            <template #breadcrumb>
-                <a-breadcrumb>
-                    <a-breadcrumb-item><Link href="/educational/curriculums">{{ t('curriculum_management') }}</Link></a-breadcrumb-item>
-                    <a-breadcrumb-item>{{ t('details') }}</a-breadcrumb-item>
-                    <a-breadcrumb-item>{{ curriculum.name }}</a-breadcrumb-item>
-                </a-breadcrumb>
-            </template>
-
-            <template #extra>
-                <a-space>
-                    <a-tag v-if="curriculum.is_active" color="success">{{ t('active') }}</a-tag>
-                    <a-button key="1" type="primary" @click="handleOpenAddSubject(null, curriculum)">
-                        <template #icon><BookOutlined /></template>
-                        {{ t('add_subject') }}
-                    </a-button>
-                </a-space>
-            </template>
-        </PageHeader>
-
-  
-        <a-row :gutter="[24, 24]">
-            <!-- ─── Curriculum Overview ────────────────────────────── -->
-            <a-col :xs="24" :lg="8">
-                <OverviewCard :curriculum="curriculum" :students-count="students.length" />
-            </a-col>
-
-            <!-- ─── Subjects & Students Tabs ──────────────────────── -->
-            <a-col :xs="24" :lg="16">
-                <a-card class="content-card" :bordered="false">
-                    <a-tabs v-model:activeKey="activeTab">
-                        <!-- Subjects Tab -->
-                        <a-tab-pane key="subjects" :tab="t('subject')">
-                            <SubjectsTab 
-                                :subjects="curriculum.subjects" 
-                                :common-filters="commonFilters"
-                                @add-subject="handleOpenAddSubject(null, curriculum)"
-                                @edit-subject="editSubjectPivot"
-                                @remove-subject="sub => handleRemoveSubject(curriculum, sub)"
-                            />
-                        </a-tab-pane>
-
-                        <!-- Students Tab -->
-                        <a-tab-pane key="students">
-                            <template #tab>
-                                <span><TeamOutlined /> {{ t('student') }} ({{ students.length }})</span>
-                            </template>
-                            <StudentsTab :curriculum="curriculum" :students="students" />
-                        </a-tab-pane>
-
-                        <!-- Leaders Tab -->
-                        <a-tab-pane key="leaders" :tab="t('class_leader')">
-                            <template #tab>
-                                <span><StarOutlined /> {{ t('class_leader') }} ({{ curriculum.leaders?.length || 0 }})</span>
-                            </template>
-                            <LeadersTab 
-                                :curriculum-id="curriculum.id"
-                                :leaders="curriculum.leaders" 
-                                :students="students" 
-                                @remove="removeLeader"
-                                @toggle-status="toggleLeaderStatus"
-                            />
-                        </a-tab-pane>
-                    </a-tabs>
-                </a-card>
-            </a-col>
-        </a-row>
-        
-        <!-- ─── Batch Enrollment Modal ───────────────────────── -->
-        <a-modal
-            v-model:visible="batchModalVisible"
-            :title="`${t('batch_enrollment')} - ${curriculum.name}`"
-            width="800px"
-            @ok="submitBatchEnrollment"
-            :confirm-loading="batchSubmitting"
-            :ok-text="t('enroll_to_class')"
-            :cancel-text="t('cancel')"
-            destroy-on-close
-        >
-            <div class="mb-4 text-gray-500 italic text-sm">
-                {{ t('batch_enrollment_hint') }}
-            </div>
-
-            <a-table 
-                :row-selection="{ selectedRowKeys: selectedStudentIds, onChange: onBatchSelectChange }"
-                :data-source="eligibleStudents" 
-                :columns="eligibleColumns" 
-                :loading="batchLoading"
-                :pagination="{ pageSize: 10 }"
-                size="small"
-                row-key="student_id"
-                :scroll="{ y: 400 }"
-            >
-                <template #bodyCell="{ column, record }">
-                    <template v-if="column.key === 'student'">
-                        <a-space>
-                            <a-avatar :src="record.avatar" :size="32" style="background-color: #f0f5ff; color: #1890ff;">
-                                {{ record.name?.charAt(0) || 'S' }}
-                            </a-avatar>
-                            <div>
-                                <div style="font-weight: 600; font-size: 13px;">{{ record.name }}</div>
-                                <div style="font-size: 11px; color: #8c8c8c;">{{ record.code }}</div>
-                            </div>
-                        </a-space>
-                    </template>
-                    <template v-if="column.key === 'status'">
-                        <a-tag :color="record.status === 'paid' || record.status === 'completed' ? 'success' : 'processing'">
-                            {{ record.status.toUpperCase() }}
-                        </a-tag>
-                    </template>
-                </template>
-            </a-table>
-        </a-modal>
-
-        <!-- Edit Subject Pivot Modal -->
-        <a-modal
-            v-model:visible="editPivotModal.visible"
-            :title="t('edit_subject_details')"
-            @ok="handleUpdatePivot"
-            :confirm-loading="updatingPivot"
-        >
-            <a-form layout="vertical">
-                <a-form-item :label="t('subject')">
-                    <a-input :value="editPivotModal.subject?.name" disabled />
-                </a-form-item>
-                <a-row :gutter="16">
-                    <a-col :span="8">
-                        <a-form-item :label="t('credits')">
-                            <a-input-number v-model:value="editPivotModal.form.credit" style="width:100%" />
-                        </a-form-item>
-                    </a-col>
-                    <a-col :span="8">
-                        <a-form-item :label="t('hours')">
-                            <a-input-number v-model:value="editPivotModal.form.hours" style="width:100%" />
-                        </a-form-item>
-                    </a-col>
-                    <a-col :span="8">
-                        <a-form-item :label="t('sessions')">
-                            <a-input-number v-model:value="editPivotModal.form.sessions" style="width:100%" />
-                        </a-form-item>
-                    </a-col>
-                </a-row>
-                <a-form-item :label="t('teacher')">
-                    <a-select
-                        v-model:value="editPivotModal.form.teacher_id"
-                        show-search
-                        option-filter-prop="label"
-                        allow-clear
-                        :placeholder="t('select_teacher')"
-                    >
-                        <a-select-option 
-                            v-for="t in filteredTeachers(editPivotModal.subject?.id)" 
-                            :key="t.id" 
-                            :value="t.id" 
-                            :label="t.user_information?.first_name + ' ' + t.user_information?.last_name"
-                        >
-                            <div style="display: flex; justify-content: space-between; align-items: center;">
-                                <span>{{ t.user_information?.first_name }} {{ t.user_information?.last_name }} ({{ t.code }})</span>
-                                <a-tag v-if="isTeacherInTimetableForSub(editPivotModal.subject?.id, t.id)" color="blue" size="small" style="font-size: 10px;">Scheduled</a-tag>
-                            </div>
-                        </a-select-option>
-
-                    </a-select>
-                </a-form-item>
-                <a-form-item>
-                    <a-checkbox v-model:checked="editPivotModal.form.is_required">
-                        {{ t('required_subject') }}
-                    </a-checkbox>
-                </a-form-item>
-            </a-form>
-        </a-modal>
-
-        <AddSubjectsModal :subjects="allSubjects" :teachers="teachers" :timetable-entries="timetableEntries" />
-
-    </AuthenticatedLayout>
-</template>
-
 <script setup>
 import { ref, reactive, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -205,24 +26,12 @@ watch(() => page.props.flash, (flash) => {
 const { t } = useI18n()
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import { 
-    UserOutlined,
     BookOutlined, 
-    EditOutlined, 
-    DeleteOutlined, 
-    ReadOutlined, 
     TeamOutlined, 
-    BankOutlined,
-    TrophyOutlined, 
-    CalendarOutlined, 
-    ClockCircleOutlined,
-    UsergroupAddOutlined, 
-    AppstoreOutlined,
-    IdcardOutlined, 
-    AimOutlined, 
-    StarOutlined
+    StarOutlined,
+    PlusOutlined,
 } from '@ant-design/icons-vue'
 import PageHeader from '@/Pages/components/PageHeader.vue'
-import CurriculumFormModal from './partials/CurriculumFormModal.vue'
 import AddSubjectsModal    from './partials/AddSubjectsModal.vue'
 import { handleOpenAddSubject, handleRemoveSubject } from './composables/useCurriculum.js'
 
@@ -231,6 +40,8 @@ import OverviewCard from './partials/OverviewCard.vue'
 import SubjectsTab  from './partials/SubjectsTab.vue'
 import StudentsTab  from './partials/StudentsTab.vue'
 import LeadersTab   from './partials/LeadersTab.vue'
+import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue'
+import BtnBack from '@/Pages/components/buttons/BtnBack.vue'
 
 const props = defineProps({
     curriculum: Object,
@@ -241,12 +52,7 @@ const props = defineProps({
     commonFilters: { type: String, default: '' },
 })
 
-
 const activeTab = ref('subjects')
-
-
-// Leaders management moved to LeadersTab component.
-
 
 const removeLeader = (leader) => {
     router.delete(route('educational.curriculums.leaders.destroy', leader.id), {
@@ -315,113 +121,172 @@ const isTeacherInTimetableForSub = (subjectId, teacherId) => {
         t.teacher_id === teacherId
     );
 };
-
-
 </script>
 
-<style scoped>
-.header-descriptions-card {
-    background: v-bind('token.colorBgContainer');
-    padding: 16px 24px;
-    border-radius: 16px;
-    margin-bottom: 24px;
-    border: 1px solid v-bind('token.colorBorderSecondary');
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
-}
+<template>
+    <AuthenticatedLayout>
+        <!-- PAGE HEADER -->
+        <PageHeader 
+            :title="curriculum.name" 
+            :sub-title="curriculum.code"
+        >
+            <template #breadcrumb>
+                <a-breadcrumb >
+                    <a-breadcrumb-item><Link href="/educational/curriculums" class="hover:text-primary transition-colors">{{ t('curriculum_management') }}</Link></a-breadcrumb-item>
+                    <a-breadcrumb-item>{{ t('details') }}</a-breadcrumb-item>
+                    <a-breadcrumb-item class="text-primary">{{ curriculum.name }}</a-breadcrumb-item>
+                </a-breadcrumb>
+            </template>
 
-.detail-card {
-    border-radius: 16px;
-    box-shadow: 0 8px 30px v-bind('token.colorFillAlter');
-    backdrop-filter: blur(20px);
-    border: 1px solid v-bind('token.colorBorderSecondary');
-    transition: all 0.3s ease;
-}
+            <template #extra>
+                    <a-tag v-if="curriculum.is_active" color="success" class="!rounded-full !border-none !px-4 !py-1 !font-black !uppercase !tracking-widest !text-[10px] animate-pulse">
+                        {{ t('active') }}
+                    </a-tag>
 
-.detail-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 12px 40px v-bind('token.colorFillTertiary');
-}
+                    
 
-.card-header {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    padding-bottom: 8px;
-}
+                    <BtnBack />
+              
+                
+            </template>
+        </PageHeader>
 
-.icon-box {
-    width: 48px;
-    height: 48px;
-    background: linear-gradient(135deg, #1890ff, #096dd9);
-    border-radius: 14px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: white;
-    font-size: 24px;
-    box-shadow: 0 6px 16px rgba(24, 144, 255, 0.25);
-}
+        <!-- MAIN CONTENT AREA -->
+        <div class="flex flex-col lg:flex-row gap-8 p-1">
+            <!-- SIDE OVERVIEW -->
+            <div class="w-full lg:w-[400px] shrink-0">
+                <OverviewCard :curriculum="curriculum" :students-count="students.length" />
+            </div>
 
-.info-grid {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
+            <!-- TABS CONTENT -->
+            <div class="flex-1 min-w-0">
+                <a-card 
+                    class="!rounded-[32px] overflow-hidden border border-slate-100 dark:border-slate-800 shadow-xl shadow-slate-200/30 dark:shadow-none transition-all duration-500" 
+                    :bordered="false"
+                    :body-style="{ padding: '32px' }"
+                >
+                    <a-tabs v-model:activeKey="activeTab" class="premium-tabs">
+                        <!-- Subjects Tab -->
+                        <a-tab-pane key="subjects">
+                            <template #tab>
+                                <div class="flex items-center gap-2">
+                                    <BookOutlined />
+                                    <span class="font-black uppercase tracking-widest text-[11px]">{{ t('subject') }}</span>
+                                </div>
+                            </template>
+                            <div class="pt-6">
+                                <SubjectsTab 
+                                    :subjects="curriculum.subjects" 
+                                    :common-filters="commonFilters"
+                                    @add-subject="handleOpenAddSubject(null, curriculum)"
+                                    @edit-subject="editSubjectPivot"
+                                    @remove-subject="sub => handleRemoveSubject(curriculum, sub)"
+                                />
+                            </div>
+                        </a-tab-pane>
 
-.info-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 10px 12px;
-    border-radius: 10px;
-    transition: background 0.2s ease;
-}
+                        <!-- Students Tab -->
+                        <a-tab-pane key="students">
+                            <template #tab>
+                                <a-space :size="6">
+                                    <TeamOutlined />
+                                    {{ t('student') }} ({{ students.length }})
+                                </a-space>
+                            </template>
+                            <div class="pt-6">
+                                <StudentsTab :curriculum="curriculum" :students="students" />
+                            </div>
+                        </a-tab-pane>
 
-.info-item:hover {
-    background: rgba(0,0,0,0.02);
-}
+                        <!-- Leaders Tab -->
+                        <a-tab-pane key="leaders">
+                            <template #tab>
+                                <div class="flex items-center gap-2">
+                                    <StarOutlined />
+                                    <span class="font-black uppercase tracking-widest text-[11px]">{{ t('class_leader') }} ({{ curriculum.leaders?.length || 0 }})</span>
+                                </div>
+                            </template>
+                            <div class="pt-6">
+                                <LeadersTab 
+                                    :curriculum-id="curriculum.id"
+                                    :leaders="curriculum.leaders" 
+                                    :students="students" 
+                                    @remove="removeLeader"
+                                    @toggle-status="toggleLeaderStatus"
+                                />
+                            </div>
+                        </a-tab-pane>
+                    </a-tabs>
+                </a-card>
+            </div>
+        </div>
 
-.label {
-    color: #595959;
-    font-size: 13px;
-    display: flex;
-    align-items: center;
-}
+        <!-- MODALS -->
+        <!-- Edit Subject Pivot Modal -->
+        <a-modal
+            v-model:open="editPivotModal.visible"
+            :title="t('edit_subject_details')"
+            @ok="handleUpdatePivot"
+            :confirm-loading="updatingPivot"
+            class="premium-modal"
+            centered
+            width="600px"
+        >
+            <div class="p-6">
+                <a-form layout="vertical" class="premium-form">
+                    <a-form-item :label="t('subject')">
+                        <a-input :value="editPivotModal.subject?.name" disabled class="!rounded-xl !bg-slate-50 dark:!bg-antdark !border-none !font-bold" />
+                    </a-form-item>
+                    <div class="grid grid-cols-3 gap-4">
+                        <a-form-item :label="t('credits')">
+                            <a-input-number v-model:value="editPivotModal.form.credit" class="!w-full !rounded-xl !border-slate-100 dark:!border-slate-800" />
+                        </a-form-item>
+                        <a-form-item :label="t('hours')">
+                            <a-input-number v-model:value="editPivotModal.form.hours" class="!w-full !rounded-xl !border-slate-100 dark:!border-slate-800" />
+                        </a-form-item>
+                        <a-form-item :label="t('sessions')">
+                            <a-input-number v-model:value="editPivotModal.form.sessions" class="!w-full !rounded-xl !border-slate-100 dark:!border-slate-800" />
+                        </a-form-item>
+                    </div>
+                    <a-form-item :label="t('teacher')">
+                        <a-select
+                            v-model:value="editPivotModal.form.teacher_id"
+                            show-search
+                            option-filter-prop="label"
+                            allow-clear
+                            :placeholder="t('select_teacher')"
+                            class="premium-select"
+                        >
+                            <a-select-option 
+                                v-for="t in filteredTeachers(editPivotModal.subject?.id)" 
+                                :key="t.id" 
+                                :value="t.id" 
+                                :label="t.user_information?.first_name + ' ' + t.user_information?.last_name"
+                            >
+                                <div class="flex items-center justify-between gap-4">
+                                    <span class="font-bold">{{ t.user_information?.first_name }} {{ t.user_information?.last_name }} ({{ t.code }})</span>
+                                    <a-tag v-if="isTeacherInTimetableForSub(editPivotModal.subject?.id, t.id)" color="blue" class="!m-0 !rounded-full !text-[9px] !font-black !uppercase">Scheduled</a-tag>
+                                </div>
+                            </a-select-option>
+                        </a-select>
+                    </a-form-item>
+                    <a-form-item class="!mb-0">
+                        <a-checkbox v-model:checked="editPivotModal.form.is_required" class="!font-bold">
+                            {{ t('required_subject') }}
+                        </a-checkbox>
+                    </a-form-item>
+                </a-form>
+            </div>
+        </a-modal>
 
-.info-icon {
-    margin-right: 8px;
-    color: #1890ff;
-    font-size: 14px;
-    opacity: 0.8;
-}
+        <!-- ADD SUBJECTS MODAL -->
+        <AddSubjectsModal :subjects="allSubjects" :teachers="teachers" :timetable-entries="timetableEntries" />
 
-.value {
-    font-weight: 500;
-    color: #262626;
-    display: flex;
-    align-items: center;
-}
-
-.value.highlight {
-    color: #d48806;
-    font-weight: 700;
-    font-size: 16px;
-}
-
-.style-capacity .value {
-    display: flex;
-    align-items: center;
-}
+    </AuthenticatedLayout>
+</template>
 
 
 
-@media (max-width: 576px) {
-    :deep(.ant-table-wrapper) {
-        max-width: 100%;
-        overflow-x: auto;
-    }
-}
 
 
 
-</style>

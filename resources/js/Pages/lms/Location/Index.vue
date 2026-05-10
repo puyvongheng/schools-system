@@ -81,58 +81,59 @@ const deleteLocation = (id) => {
 </script>
 
 <template>
-    <AuthenticatedLayout :header-title="t('book_locations') || 'Book Locations'">
-        <PageHeader :title="t('location_management') || 'Location Management'">
+    <AuthenticatedLayout :header-title="t('book_locations')">
+        <PageHeader :title="t('location_management')">
             <template #extra>
-                <a-button type="primary" @click="showModal()" class="flex items-center gap-1">
-                    <PlusOutlined /> {{ t('add_location') || 'Add Location' }}
+                <a-button type="primary" @click="showModal()" class="d-flex align-items-center gap-2">
+                    <PlusOutlined /> {{ t('add_location') }}
                 </a-button>
             </template>
         </PageHeader>
 
-        <a-card size="small" :body-style="{ padding: 0 }" class="overflow-hidden shadow-sm border-0 rounded-4">
-            <a-table 
-                :columns="columns" 
-                :dataSource="locations" 
-                row-key="id" 
-                size="middle"
-                bordered
-                :scroll="{ x: 'max-content' }"
-            >
-                <template #bodyCell="{ column, record }">
-                    <template v-if="column.key === 'room'">
-                        <div class="flex items-center gap-3 py-1">
-                            <div class="w-8 h-8 rounded-lg bg-green-50 text-green-600 flex items-center justify-center">
-                                <HomeOutlined />
+        <div class="container-fluid py-4">
+            <a-card size="small" :body-style="{ padding: 0 }" class="overflow-hidden shadow-sm border-0 rounded-4">
+                <a-table 
+                    :columns="columns" 
+                    :dataSource="locations" 
+                    row-key="id" 
+                    size="middle"
+                    :scroll="{ x: 'max-content' }"
+                >
+                    <template #bodyCell="{ column, record }">
+                        <template v-if="column.key === 'room'">
+                            <div class="d-flex align-items-center gap-3 py-2 px-1">
+                                <div class="bg-success bg-opacity-10 text-success rounded-3 d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
+                                    <HomeOutlined class="fs-5" />
+                                </div>
+                                <span class="fw-bold text-dark">{{ record.room }}</span>
                             </div>
-                            <span class="font-bold text-gray-800">{{ record.room }}</span>
-                        </div>
-                    </template>
-                    
-                    <template v-else-if="column.key === 'shelf'">
-                        <div class="flex items-center gap-2">
-                            <BlockOutlined class="text-gray-300" />
-                            <span class="text-gray-600 font-medium">{{ record.shelf }}</span>
-                        </div>
-                    </template>
+                        </template>
+                        
+                        <template v-else-if="column.key === 'shelf'">
+                            <div class="d-flex align-items-center gap-2 px-1">
+                                <BlockOutlined class="text-muted opacity-50" />
+                                <span class="text-secondary fw-medium">{{ record.shelf }}</span>
+                            </div>
+                        </template>
 
-                    <template v-else-if="column.key === 'floor'">
-                        <a-tag color="orange" class="m-0 border-none font-black text-[10px] px-2 rounded-pill uppercase">
-                            {{ t('floor') }} {{ record.floor }}
-                        </a-tag>
-                    </template>
+                        <template v-else-if="column.key === 'floor'">
+                            <a-tag color="orange" class="m-0 border-0 fw-black text-uppercase px-2 rounded-pill" style="font-size: 9px;">
+                                {{ t('floor') }} {{ record.floor }}
+                            </a-tag>
+                        </template>
 
-                    <template v-else-if="column.key === 'actions'">
-                        <div class="flex gap-2 justify-center">
-                            <BtnEdit @click="showModal(record)" size="small" />
-                            <a-popconfirm :title="t('confirm_delete') || 'Are you sure?'" @confirm="deleteLocation(record.id)" placement="left">
-                                <BtnDelete size="small" />
-                            </a-popconfirm>
-                        </div>
+                        <template v-else-if="column.key === 'actions'">
+                            <div class="d-flex gap-2 justify-content-center py-2">
+                                <BtnEdit @click="showModal(record)" size="small" />
+                                <a-popconfirm :title="t('confirm_delete')" @confirm="deleteLocation(record.id)" placement="left">
+                                    <BtnDelete size="small" />
+                                </a-popconfirm>
+                            </div>
+                        </template>
                     </template>
-                </template>
-            </a-table>
-        </a-card>
+                </a-table>
+            </a-card>
+        </div>
 
         <!-- MODAL FOR CREATE/EDIT -->
         <a-modal
@@ -142,31 +143,32 @@ const deleteLocation = (id) => {
             :confirm-loading="form.processing"
             class="rounded-4 overflow-hidden"
             :body-style="{ paddingTop: '12px' }"
+            width="500px"
         >
-            <a-form layout="vertical">
-                <a-row :gutter="16">
-                    <a-col :span="12">
+            <a-form layout="vertical" class="px-2">
+                <div class="row g-3">
+                    <div class="col-6">
                         <a-form-item :label="t('room')" required>
-                            <a-input v-model:value="form.room" :placeholder="t('enter_room_placeholder')" class="rounded-4">
-                                <template #prefix><HomeOutlined class="text-gray-300" /></template>
+                            <a-input v-model:value="form.room" :placeholder="t('enter_room_placeholder')" class="rounded-3">
+                                <template #prefix><HomeOutlined class="text-muted" /></template>
                             </a-input>
                         </a-form-item>
-                    </a-col>
-                    <a-col :span="12">
+                    </div>
+                    <div class="col-6">
                         <a-form-item :label="t('floor')" required>
-                            <a-input v-model:value="form.floor" :placeholder="t('enter_floor_placeholder')" class="rounded-4">
-                                <template #prefix><ColumnHeightOutlined class="text-gray-300" /></template>
+                            <a-input v-model:value="form.floor" :placeholder="t('enter_floor_placeholder')" class="rounded-3">
+                                <template #prefix><ColumnHeightOutlined class="text-muted" /></template>
                             </a-input>
                         </a-form-item>
-                    </a-col>
-                    <a-col :span="24">
+                    </div>
+                    <div class="col-12">
                         <a-form-item :label="t('shelf')" required class="mb-0">
-                            <a-input v-model:value="form.shelf" :placeholder="t('enter_shelf_placeholder')" class="rounded-4">
-                                <template #prefix><BlockOutlined class="text-gray-300" /></template>
+                            <a-input v-model:value="form.shelf" :placeholder="t('enter_shelf_placeholder')" class="rounded-3">
+                                <template #prefix><BlockOutlined class="text-muted" /></template>
                             </a-input>
                         </a-form-item>
-                    </a-col>
-                </a-row>
+                    </div>
+                </div>
             </a-form>
         </a-modal>
     </AuthenticatedLayout>
@@ -178,3 +180,9 @@ const deleteLocation = (id) => {
 :deep(.ant-modal-header) { margin-bottom: 0; padding: 20px 24px; border-bottom: 1px solid #f0f0f0; }
 :deep(.ant-modal-body) { padding: 24px; }
 </style>
+
+
+
+
+
+

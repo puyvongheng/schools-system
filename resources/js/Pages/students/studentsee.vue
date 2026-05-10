@@ -17,6 +17,7 @@
         IdcardOutlined,
         SmileOutlined,
     } from '@ant-design/icons-vue'
+    import Btn from '@/Pages/components/buttons/Btn.vue'
 
     const { t } = useI18n()
 
@@ -100,58 +101,59 @@
 </script>
 
 <template>
-    <AuthenticatedLayout title="Dashboard សិស្ស">
+    <AuthenticatedLayout :header-title="t('financial_portal')">
+        <div class="container-fluid py-4">
             <!-- Header section -->
-            <a-row justify="space-between" align="middle" class="mb-8 animate-fade-in" :gutter="[16, 16]">
-                <a-col :xs="24" :md="14">
-                    <a-typography-title :level="2" class="!m-0 !font-black !text-slate-800">
-                        {{ t('hello') }}, {{ studentUser.first_name }}! <SmileOutlined class="text-yellow-500" />
-                    </a-typography-title>
-                    <a-typography-text type="secondary" class="uppercase tracking-widest text-[11px] font-bold mt-1 block">
+            <div class="row align-items-center mb-5 g-4">
+                <div class="col-12 col-md-7">
+                    <h1 class="fw-bold text-dark mb-1">
+                        {{ t('hello') }}, {{ studentUser.first_name }}! <SmileOutlined class="text-warning" />
+                    </h1>
+                    <p class="text-muted text-uppercase fw-bold small tracking-wider mb-0">
                         {{ t('welcome_portal_desc') }}
-                    </a-typography-text>
-                </a-col>
+                    </p>
+                </div>
                 
-                <a-col :xs="24" :md="10" class="flex md:justify-end">
-                    <a-space size="middle" class="flex-wrap justify-center">
-                        <a-button type="primary" size="large" shape="round" @click="openRegistration('new')" 
-                                   class="!h-12 !px-8 !bg-slate-900 !border-none !font-bold shadow-lg shadow-slate-200">
-                            <template #icon><ReadOutlined class="text-blue-400 mr-2" /></template>
-                            {{ t('new_enrollment') }}
-                        </a-button>
+                <div class="col-12 col-md-5 d-flex justify-content-md-end">
+                    <div class="d-flex flex-wrap gap-2 justify-content-center">
+                        <Btn @click="openRegistration('new')" 
+                                   gradient="purple"
+                                   class="!h-full !px-4 !fw-bold !shadow-sm !rounded-full !border-none"
+                                   :icon-name="ReadOutlined"
+                                   :text="t('new_enrollment')"
+                        />
 
-                        <a-button type="default" size="large" shape="round" @click="openRegistration('history')"
-                                   class="!h-12 !px-8 !border-slate-200 !font-bold hover:!border-blue-500">
-                            <template #icon><HistoryOutlined class="text-slate-400 mr-2" /></template>
-                            {{ t('academic_history') }}
-                        </a-button>
+                        <Btn @click="openRegistration('history')"
+                                   class="!h-full !px-4 !fw-bold !rounded-full !bg-white !text-slate-600 !border-slate-200"
+                                   :icon-name="HistoryOutlined"
+                                   :text="t('academic_history')"
+                        />
                         
-                        <a-button type="primary" size="large" shape="round" @click="showPaymentDrawer = true" 
-                                   class="!h-12 !px-8 !bg-blue-600 !border-none !font-bold shadow-lg shadow-blue-200">
-                            <template #icon><WalletOutlined class="mr-2" /></template>
-                            {{ t('pay_tuition') }}
-                        </a-button>
-                    </a-space>
-                </a-col>
-            </a-row>
+                        <Btn @click="showPaymentDrawer = true" 
+                                   gradient="primary"
+                                   class="!h-full !px-4 !fw-bold !shadow-sm !rounded-full !border-none"
+                                   :icon-name="WalletOutlined"
+                                   :text="t('pay_tuition')"
+                        />
+                    </div>
+                </div>
+            </div>
 
             <!-- Financial Dashboard Summary -->
-            <div class="mb-10">
-                <a-space align="center" class="mb-4">
-                    <a-typography-title :level="4" class="!m-0 !font-bold !text-slate-700">{{ t('financial_report') }}</a-typography-title>
-                    <a-tag color="processing" class="!rounded-full px-3">Live Overview</a-tag>
-                </a-space>
+            <div class="mb-5">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <h4 class="fw-bold text-secondary mb-0">{{ t('financial_report') }}</h4>
+                    <a-tag color="processing" class="rounded-pill px-3">Live Overview</a-tag>
+                </div>
                 
                 <DashboardStats :stats="financialStats" :lg="8" :xl="8" />
             </div>
 
-
-
             <!-- Dashboard Stats Grid (Secondary) -->
-            <div class="mb-12">
+            <div class="mb-5">
                 <DashboardStats :stats="academicStats" :lg="8" :xl="8" />
             </div>
-
+        </div>
 
             <!-- Modals & Drawers -->
             <a-modal v-model:open="showTuitionModal" width="900px" :footer="null" destroy-on-close :closable="true">
@@ -187,3 +189,9 @@
             </a-drawer>
     </AuthenticatedLayout>
 </template>
+
+
+
+
+
+

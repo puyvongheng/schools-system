@@ -172,3 +172,9 @@ const chartSeries = computed(() => [
 .font-kantumruy { font-family: 'Kantumruy Pro', sans-serif; }
 .font-moul { font-family: 'Moul', cursive; }
 </style>
+
+
+
+
+
+

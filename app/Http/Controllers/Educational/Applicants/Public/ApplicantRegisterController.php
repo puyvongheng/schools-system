@@ -45,111 +45,90 @@ class ApplicantRegisterController extends Controller
         $currentStep = 0;
         $shifts = StudyShift::all();
         $majorDegreeLevels = \App\Models\Educational\Structure\MajorDegreeLevel::all();
+        $academicYears = \App\Models\Educational\Calendar\AcademicYear::orderByDesc('id')->get();
+        $semesters = \App\Models\Educational\Calendar\Semester::all();
 
+        $selectedYearId = request('academic_year_id');
+        $selectedSemesterId = request('semester_id');
 
-        $latestAcademicYear = \App\Models\Educational\Calendar\AcademicYear::where('status', true)->orderByDesc('id')->first();
-
-
-
-        $curriculums = collect();
-        if ($latestAcademicYear) {
-            $curriculums = \App\Models\Educational\Curriculum\Curriculum::with([
-                'academicYear',
-                'semester',
-                'studyShift',
-                'majorDegreeLevel.major',
-                'majorDegreeLevel.degreeLevel'
-            ])->where('is_active', true)
-                ->where('academic_year_id', $latestAcademicYear->id)
-                ->get();
+        if (!$selectedYearId) {
+            $latestAcademicYear = \App\Models\Educational\Calendar\AcademicYear::where('status', true)->orderByDesc('id')->first();
+            $selectedYearId = $latestAcademicYear?->id;
         }
 
+        $curriculums = \App\Models\Educational\Curriculum\Curriculum::with([
+            'academicYear',
+            'semester',
+            'studyShift',
+            'majorDegreeLevel.major',
+            'majorDegreeLevel.degreeLevel'
+        ])->where('is_active', true);
 
+        if ($selectedYearId) {
+            $curriculums->where('academic_year_id', $selectedYearId);
+        }
+
+        if ($selectedSemesterId) {
+            $curriculums->where('semester_id', $selectedSemesterId);
+        }
+
+        $curriculums = $curriculums->get();
 
         if (Auth::check()) {
             $user = Auth::user();
             $applicant = Applicant::where('user_id', $user->id)->with('details')->first();
 
-
             $userData = [
                 'user_id' => $user->id,
                 'email' => $user->email,
-                // photo
                 'photo' => $applicant?->photo,
                 'note' => $applicant?->note,
-
                 'applicant_id' => $applicant?->id,
-
                 'first_name' => $applicant?->first_name,
                 'last_name' => $applicant?->last_name,
-
                 'latin_first_name' => $applicant?->latin_first_name,
                 'latin_last_name' => $applicant?->latin_last_name,
-
-
                 'job' => $applicant?->job,
                 'phone' => $applicant?->phone,
-
-
-
                 'gender' => $applicant?->gender,
                 'dob' => $applicant?->dob,
                 'major_degree_level_id' => $applicant?->major_degree_level_id ?? $majorDegreeLevels->first()->id,
                 'curriculum_id' => $applicant?->curriculum_id,
-
                 'shift_id' => $applicant?->shift_id ?? 1,
                 'year_level' => $applicant?->year_level ?? 1,
-
                 'high_school_name' => $applicant?->details?->high_school_name,
-
-
                 'high_school_year' => $applicant?->details?->high_school_year,
                 'diploma_grade' => $applicant?->details?->diploma_grade,
                 'identity_card_photo' => $applicant?->details?->identity_card_photo,
                 'high_school_diploma_image' => $applicant?->details?->high_school_diploma_image,
-
-
-
-
                 'father_first_name' => $applicant?->details?->father_first_name,
                 'father_last_name' => $applicant?->details?->father_last_name,
                 'father_phone' => $applicant?->details?->father_phone,
                 'father_job' => $applicant?->details?->father_job,
-
-
-
                 'mother_first_name' => $applicant?->details?->mother_first_name,
                 'mother_last_name' => $applicant?->details?->mother_last_name,
                 'mother_phone' => $applicant?->details?->mother_phone,
                 'mother_job' => $applicant?->details?->mother_job,
-
-
                 'pob_province' => $applicant?->details?->pob_province,
                 'pob_district' => $applicant?->details?->pob_district,
                 'pob_commune' => $applicant?->details?->pob_commune,
                 'pob_village' => $applicant?->details?->pob_village,
                 'pob_address_detail' => $applicant?->details?->pob_address_detail,
-
                 'current_province' => $applicant?->details?->current_province,
                 'current_district' => $applicant?->details?->current_district,
                 'current_commune' => $applicant?->details?->current_commune,
                 'current_village' => $applicant?->details?->current_village,
                 'current_address_detail' => $applicant?->details?->current_address_detail,
-
-
             ];
 
-            if ($applicant?->details)
-                $currentStep = 2;
-            if ($applicant->status == 'pending')
-                $currentStep = 3;
-            elseif ($applicant)
-                $currentStep = 1;
+            if ($applicant?->details) $currentStep = 2;
+            if ($applicant && $applicant->status == 'pending') $currentStep = 3;
+            elseif ($applicant) $currentStep = 1;
         }
 
         $tuitionFees = collect();
-        if ($latestAcademicYear) {
-            $tuitionFees = \App\Models\Educational\TuitionFee\TuitionFee::where('academic_year_id', $latestAcademicYear->id)
+        if ($selectedYearId) {
+            $tuitionFees = \App\Models\Educational\TuitionFee\TuitionFee::where('academic_year_id', $selectedYearId)
                 ->where('is_active', true)
                 ->get();
         }
@@ -157,11 +136,17 @@ class ApplicantRegisterController extends Controller
         return Inertia::render('Educational/PublicRegister/Register', [
             'existingData' => $userData,
             'initialStep' => $currentStep,
+            'filters' => [
+                'academic_year_id' => (int)$selectedYearId,
+                'semester_id' => $selectedSemesterId ? (int)$selectedSemesterId : null,
+            ],
             'dropdowns' => [
                 'shifts' => $shifts,
                 'majorDegreeLevels' => $majorDegreeLevels,
                 'curriculums' => $curriculums,
                 'tuitionFees' => $tuitionFees,
+                'academicYears' => $academicYears,
+                'semesters' => $semesters,
             ],
         ]);
     }

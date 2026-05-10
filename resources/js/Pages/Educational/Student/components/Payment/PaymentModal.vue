@@ -343,3 +343,8 @@ const submitPayment = async () => {
 .payment-details-box { border-radius: 12px; padding: 20px; border: 1px dashed #d9d9d9; margin-top: 16px; }
 .cash-icon-circle { width: 64px; height: 64px; color: #52c41a; border-radius: 50%; margin: 0 auto 16px; display: flex; align-items: center; justify-content: center; font-size: 32px; }
 </style>
+
+
+
+
+

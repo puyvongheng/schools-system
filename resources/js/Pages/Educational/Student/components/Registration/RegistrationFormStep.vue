@@ -367,3 +367,9 @@ const onPayNowChange = (val) => {
     font-weight: bold !important;
 }
 </style>
+
+
+
+
+
+

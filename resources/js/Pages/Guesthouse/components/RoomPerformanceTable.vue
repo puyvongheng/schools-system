@@ -48,3 +48,9 @@ const getTypeColor = (type) => {
 :deep(.ant-table) { background: transparent !important; }
 :deep(.ant-table-thead > tr > th) { background: transparent !important; border-bottom: 2px solid rgba(0,0,0,0.05) !important; }
 </style>
+
+
+
+
+
+

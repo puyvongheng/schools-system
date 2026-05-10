@@ -14,6 +14,7 @@ Route::prefix('educational')->name('educational.')->middleware(['auth'])->group(
     Route::get('/curriculums/pdf', [CurriculumController::class, 'pdf'])->name('curriculums.pdf');
     Route::get('/curriculums/excel', [CurriculumController::class, 'excel'])->name('curriculums.excel');
     Route::get('/curriculums/zip', [CurriculumController::class, 'zip'])->name('curriculums.zip');
+    Route::post('/curriculums/batch-destroy', [CurriculumController::class, 'batchDestroy'])->name('curriculums.batch-destroy');
     Route::resource('curriculums', CurriculumController::class);
     Route::post('curriculums/{curriculum}/add-subject', [CurriculumSubjectController::class, 'addSubject'])->name('curriculums.add-subject');
     Route::put('curriculums/{curriculum}/update-subject/{subjectId}', [CurriculumSubjectController::class, 'updateSubject'])->name('curriculums.update-subject');

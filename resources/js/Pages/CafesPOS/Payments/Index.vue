@@ -65,3 +65,9 @@ const changePage  = (page) => router.get(route('cafes-pos.payments.index'), { pa
 .letter-tight { letter-spacing: -2px; }
 :deep(.ant-table) { background: transparent !important; }
 </style>
+
+
+
+
+
+

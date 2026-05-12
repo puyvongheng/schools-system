@@ -1,30 +1,47 @@
-# 🎓 ប្រព័ន្ធវាយតម្លៃគ្រូ
-
 <p align="center">
-  <a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="250" alt="Laravel Logo"></a>
-  <br><br>
-  <a href="https://vuejs.org/" target="_blank"><img src="https://raw.githubusercontent.com/vuejs/art/master/logo.png" width="40" alt="Vue Logo"></a>
-  &nbsp;&nbsp;
-  <a href="https://inertiajs.com/" target="_blank"><img src="https://raw.githubusercontent.com/inertiajs/inertia/master/logo/logo.svg" width="40" alt="Inertia Logo"></a>
-  &nbsp;&nbsp;
-  <a href="https://antdv.com/" target="_blank"><img src="https://gw.alipayobjects.com/zos/rmsportal/KDpgvguMpGfqaHPjicRK.svg" width="40" alt="Ant Design Vue Logo"></a>
-  &nbsp;&nbsp;
-  <a href="https://getbootstrap.com/" target="_blank"><img src="https://raw.githubusercontent.com/twbs/bootstrap/main/site/content/docs/5.3/assets/brand/bootstrap-logo.svg" width="45" alt="Bootstrap Logo"></a>
+  <img src="./public/img/banner.png" width="100%" alt="Teacher Evaluation System Banner">
 </p>
 
 <p align="center">
-  <strong>ប្រព័ន្ធវាយតម្លៃគ្រូ (មានវាយតម្លៃគ្រូ ដាក់ពិន្ទុនិស្សិត និងការវិភាគ...)</strong>
+  <a href="https://git.io/typing-svg"><img src="https://readme-typing-svg.herokuapp.com?font=Inter&weight=700&size=40&pause=1000&color=4F46E5&center=true&vCenter=true&width=800&lines=%E1%9E%94%E1%9F%92%E1%9E%9A%E1%9E%94%E1%9F%92%E1%9E%90%E1%9F%90%E1%9E%93%E1%9F%92%E1%9E%9A%E1%9E%9C%E1%9E%B6%E1%9E%99%E1%9E%82%E1%9F%92%E1%9E%9A%E1%9E%BC+%E1%9E%91%E1%9F%86%E1%9E%93%E1%9F%80%E1%9E%94;Teacher+Evaluation+System;Empowering+Education+Through+Data" alt="Typing SVG" /></a>
 </p>
 
-## 📋 អំពីគម្រោង
+<p align="center">
+  <img src="https://img.shields.io/github/stars/puyvongheng/schools-system?style=for-the-badge&logo=github&color=4F46E5" alt="Stars">
+  <img src="https://img.shields.io/github/forks/puyvongheng/schools-system?style=for-the-badge&logo=github&color=4F46E5" alt="Forks">
+  <img src="https://img.shields.io/github/license/puyvongheng/schools-system?style=for-the-badge&color=4F46E5" alt="License">
+</p>
 
-ប្រព័ន្ធវាយតម្លៃគ្រូ គឺជាកម្មវិធីគ្រប់គ្រងដ៏ទូលំទូលាយមួយដែលផ្តោតលើ:
+<p align="center">
+  <img src="https://raw.githubusercontent.com/kyeotic/kyeotic/master/assets/wave.svg" width="100%">
+</p>
+
+## 📋 អំពីគម្រោង (About Project)
+
+<div align="justify">
+ប្រព័ន្ធវាយតម្លៃគ្រូ គឺជាដំណោះស្រាយបច្ចេកវិទ្យាដ៏ទំនើបដែលត្រូវបានរចនាឡើងដើម្បីលើកកម្ពស់គុណភាពអប់រំតាមរយៈការវិភាគទិន្នន័យ និងការវាយតម្លៃច្បាស់លាស់។ យើងរួមបញ្ចូលគ្នានូវបច្ចេកវិទ្យា Backend ដ៏រឹងមាំជាមួយ Frontend ដ៏ទាក់ទាញ ដើម្បីផ្តល់នូវបទពិសោធន៍អ្នកប្រើប្រាស់ដ៏ល្អឥតខ្ចោះ។
+</div>
+
+<br>
+
+<div align="center">
+  <table border="0">
+    <tr>
+      <td align="center">👨‍🏫<br><b>Evaluation</b></td>
+      <td align="center">📊<br><b>Analytics</b></td>
+      <td align="center">📅<br><b>Events</b></td>
+      <td align="center">🏆<br><b>Ranking</b></td>
+    </tr>
+  </table>
+</div>
+
+<br>
 
 - 👨‍🏫 **ប្រព័ន្ធវាយតម្លៃគ្រូ** (Teacher Evaluation System)
 - 📊 **ការដាក់ពិន្ទុ និងវិភាគ** (Student Grading & Analysis)
 - 🎓 **ប្រព័ន្ធគ្រប់គ្រងសិក្សា** (Educational Management System)
-- 🛒 **ប្រព័ន្ធពាណិជ្ជកម្មអេឡិចត្រូនិក** (E-commerce Platform)
-- 💼 **ប្រព័ន្ធ POS** (Point of Sale System)
+- 📅 **ការគ្រប់គ្រងព្រឹត្តិការណ៍** (Events Management)
+- 🏆 **ការគ្រប់គ្រងអាហាររូបករណ៍** (Scholarship Management)
 
 កម្មវិធីនេះត្រូវបានបង្កើតឡើងដោយប្រើ **Laravel** សម្រាប់ Backend និង **Vue.js** ជាមួយ **Inertia.js** សម្រាប់ Frontend ដើម្បីផ្តល់នូវបទពិសោធន៍អ្នកប្រើប្រាស់ដ៏ទំនើប និងរហ័ស។
 
@@ -50,30 +67,31 @@
 - **បង្កើតរូបភាព AI**: ប្រើ Google Gemini និង Imagen 3 ដើម្បីបង្កើតរូបភាពប្រភេទ
 - **Markdown Support**: ការពិពណ៌នាផលិតផលជា Markdown format
 
-### 💼 ម៉ូឌុល POS (Point of Sale Module)
-
-- **ចំណុចលក់**: ចំណុចប្រព័ន្ធលក់ទំនើប
-- **គ្រប់គ្រងស្តុក**: តាមដានស្តុកផលិតផល
-- **របាយការណ៍ការលក់**: វិភាគការលក់ប្រចាំថ្ងៃ ខែ និងឆ្នាំ
+<p align="center">
+  <img src="https://raw.githubusercontent.com/kyeotic/kyeotic/master/assets/wave.svg" width="100%" style="transform: rotate(180deg);">
+</p>
 
 ## 🛠️ បច្ចេកវិទ្យាដែលប្រើ (Tech Stack)
 
-<p align="left">
+<p align="center">
   <img src="https://img.shields.io/badge/Laravel-FF2D20?style=for-the-badge&logo=laravel&logoColor=white" alt="Laravel">
   <img src="https://img.shields.io/badge/Vue.js-35495E?style=for-the-badge&logo=vuedotjs&logoColor=4FC08D" alt="Vue.js">
   <img src="https://img.shields.io/badge/Inertia.js-9553E9?style=for-the-badge&logo=inertia&logoColor=white" alt="Inertia.js">
   <img src="https://img.shields.io/badge/Ant%20Design-0170FE?style=for-the-badge&logo=antdesign&logoColor=white" alt="Ant Design">
   <img src="https://img.shields.io/badge/Bootstrap-563D7C?style=for-the-badge&logo=bootstrap&logoColor=white" alt="Bootstrap">
-  <img src="https://img.shields.io/badge/MySQL-4479A1?style=for-the-badge&logo=mysql&logoColor=white" alt="MySQL">
 </p>
 
-- **Backend**: Laravel 10.x
-- **Frontend**: Vue.js 3 + Inertia.js
-- **UI Framework**: Ant Design Vue, Bootstrap 5
-- **AI Integration**: Google Gemini API, Imagen 3
-- **Notifications**: Telegram Bot API
-- **File Storage**: Laravel Storage
-- **Authentication**: Laravel Sanctum
+<div align="center">
+
+| Core | Integration |
+| :--- | :--- |
+| **Backend**: Laravel 10.x | **AI**: Gemini API + Imagen 3 |
+| **Frontend**: Vue.js 3 + Inertia | **Notify**: Telegram Bot |
+| **UI**: Ant Design + Bootstrap | **Storage**: Laravel Storage |
+
+</div>
+
+<br>
 
 ## 📦 ការដំឡើង
 
@@ -192,28 +210,30 @@ npm run dev
 
 ## 📱 មុខងារសំខាន់ៗ
 
-### ការរុករកសិស្ស (Student Explorer)
+### 👨‍🏫 ប្រព័ន្ធវាយតម្លៃគ្រូ (Teacher Evaluation)
 
-- ស្វែងរកសិស្សតាមឈ្មោះ អត្តលេខ ឬថ្នាក់
-- តម្រៀបសិស្សតាមថ្នាក់រៀន និងកម្រងឯកសារ
-- មើលព័ត៌មានលម្អិតសិស្ស ពិន្ទុ និងការចូលរៀន
-- បង្កើត និងទាញយកកាលវិភាគ PDF
-- បញ្ជូនរបាយការណ៍ និងវិញ្ញាបនប័ត្រ
+- **ការវាយតម្លៃពហុជ្រុង**: សិស្ស និងអ្នកគ្រប់គ្រងអាចផ្តល់មតិ និងវាយតម្លៃគ្រូ។
+- **វិភាគទិន្នន័យ**: បង្ហាញក្រាហ្វ និងតារាងវិភាគលើសមត្ថភាពបង្រៀន។
+- **មតិកែលម្អ**: ប្រព័ន្ធផ្ញើមតិកែលម្អទៅកាន់គ្រូដើម្បីកែលម្អការបង្រៀន។
 
-### ទំព័រផលិតផល (Product Pages)
+### 📊 គ្រប់គ្រងពិន្ទុ និងចំណាត់ថ្នាក់ (Score & Ranking)
 
-- បង្ហាញផលិតផលជា grid responsive
-- ការពិនិត្យមើលផលិតផលជាមួយរូបភាព
-- ប្រព័ន្ធពិន្ទុផ្កាយ និងមតិយោបល់
-- Flash sale banners និងបញ្ចុះតម្លៃ
-- ការពិពណ៌នាផលិតផលជា Markdown
+- **ដាក់ពិន្ទុស្វ័យប្រវត្តិ**: បញ្ចូលពិន្ទុ និងគណនាមធ្យមភាគដោយស្វ័យប្រវត្តិ។
+- **ចំណាត់ថ្នាក់**: បង្កើតតារាងចំណាត់ថ្នាក់សិស្សប្រចាំខែ ឆមាស និងឆ្នាំ។
+- **របាយការណ៍**: បង្កើតសន្លឹកពិន្ទុ និងវិញ្ញាបនប័ត្រជា PDF។
 
-### ប្រព័ន្ធកម្មង់ (Order System)
+### 📅 គ្រប់គ្រងព្រឹត្តិការណ៍ (Events Management)
 
-- តាមដានស្ថានភាពកម្មង់
-- ការជូនដំណឹងតាម Telegram ស្វ័យប្រវត្តិ
-- តំណតាមដានកម្មង់
-- របាយការណ៍ការលក់
+- **បង្កើតព្រឹត្តិការណ៍**: រៀបចំសិក្ខាសាលា កម្មវិធីកម្សាន្ត និងព្រឹត្តិការណ៍សាលា។
+- **ចុះឈ្មោះ**: ប្រព័ន្ធចុះឈ្មោះអ្នកចូលរួមពីខាងក្រៅ និងខាងក្នុង។
+- **Check-in**: ប្រើប្រាស់ QR Code សម្រាប់ស្កែនវត្តមានអ្នកចូលរួម។
+
+### 🎓 ម៉ូឌុលគ្រប់គ្រងសាលា (School Management)
+
+- **រុករកសិស្ស**: ស្វែងរក និងគ្រប់គ្រងព័ត៌មានសិស្សតាមថ្នាក់ និងជំនាញ។
+- **គ្រប់គ្រងគ្រូ**: តាមដានព័ត៌មានគ្រូ និងម៉ោងបង្រៀន។
+- **ការចូលរៀន**: តាមដានវត្តមានប្រចាំថ្ងៃ និងបង្កើតរបាយការណ៍អវត្តមាន។
+- **អាហាររូបករណ៍**: គ្រប់គ្រងសិស្សដែលទទួលបានអាហាររូបករណ៍ និងការបញ្ចុះតម្លៃ។
 
 ## 🎨 ការរចនា UI/UX
 
@@ -232,20 +252,23 @@ npm run dev
 - [Ant Design Vue](https://antdv.com/components/overview)
 - [Bootstrap 5 Documentation](https://getbootstrap.com/docs/5.3/)
 
-## 🤝 ការចូលរួមចំណែក
+## 🤝 ការចូលរួមចំណែក (Contributions)
 
-យើងសូមស្វាគមន៍ការចូលរួមចំណែករបស់អ្នក! សូមមើល guidelines ការចូលរួមចំណែក។
+<p align="center">
+  <img src="https://raw.githubusercontent.com/kyeotic/kyeotic/master/assets/wave.svg" width="100%">
+</p>
 
-## 🔒 សុវត្ថិភាព
+<p align="center">
+  យើងសូមស្វាគមន៍ការចូលរួមចំណែករបស់អ្នក! <br>
+  បង្កើតដោយ ❤️ ដើម្បីអនាគតនៃការអប់រំ។
+</p>
 
-ប្រសិនបើអ្នករកឃើញបញ្ហាសុវត្ថិភាព សូមទាក់ទងយើងភ្លាមៗ។
-
-## 📄 អាជ្ញាប័ណ្ណ
-
-គម្រោងនេះត្រូវបានផ្តល់អាជ្ញាប័ណ្ណក្រោម [MIT license](https://opensource.org/licenses/MIT).
+<p align="center">
+  <img src="https://views.whatilearened.today/views/github/puyvongheng/schools-system.svg" alt="Views">
+</p>
 
 ---
 
 <p align="center">
-  បង្កើតដោយ ❤️ ដើម្បីការអប់រំ និងពាណិជ្ជកម្មទំនើប
+  © 2026 Teacher Evaluation System - Built with Passion
 </p>

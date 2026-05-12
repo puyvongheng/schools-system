@@ -67,7 +67,7 @@ const t = computed(() => ({
 
 <template>
   <Master>
-    <div class="min-h-screen relative overflow-hidden bg-slate-50 dark:bg-[#0f172a] font-['Kantumruy_Pro']">
+    <div class="min-h-screen relative overflow-hidden bg-slate-50 dark:bg-[#0f172a]">
       <Head :title="t.title" />
 
       <!-- Animated Background Blobs -->
@@ -77,28 +77,28 @@ const t = computed(() => ({
       <!-- Hero Header -->
       <section class="relative z-10 pt-32 pb-20 text-center px-6">
           <div class="max-w-3xl mx-auto">
-              <div class="inline-flex items-center gap-3 px-5 py-2 rounded-full border text-[11px] font-black uppercase tracking-widest mb-8 transition-all bg-white/10 dark:bg-white/5 backdrop-blur-md border-white/20">
+              <div class="inline-flex items-center gap-3 px-5 py-2 rounded-full border text-[11px] mb-8 transition-all bg-white/10 dark:bg-white/5 backdrop-blur-md border-white/20">
                   <CustomerServiceOutlined class="text-[#2d9bd9]" />
-                  {{ lang === 'en' ? 'Support Center' : 'មជ្ឈមណ្ឌលគាំទ្រ' }}
+                  <a-typography-text class="!text-[11px] !text-slate-600 dark:!text-slate-300">{{ lang === 'en' ? 'Support Center' : 'មជ្ឈមណ្ឌលគាំទ្រ' }}</a-typography-text>
               </div>
 
-              <h1 class="text-4xl md:text-6xl font-black text-slate-900 dark:text-white mb-6">
+              <a-typography-title :level="1" class="!text-4xl md:!text-6xl dark:!text-white !mb-6">
                   {{ t.title }}
-              </h1>
-              <p class="text-lg text-slate-500 dark:text-slate-400 leading-relaxed max-w-2xl mx-auto">
+              </a-typography-title>
+              <a-typography-paragraph class="text-lg text-slate-500 dark:text-slate-400 leading-relaxed max-w-2xl mx-auto">
                   {{ t.subtitle }}
-              </p>
+              </a-typography-paragraph>
 
               <!-- Language Switcher -->
               <div class="mt-8 flex justify-center gap-3">
                   <button 
                     @click="lang = 'kh'"
-                    class="px-6 py-2 rounded-xl text-sm font-bold transition-all"
+                    class="px-6 py-2 rounded-xl text-sm transition-all"
                     :class="lang === 'kh' ? 'bg-[#2d9bd9] text-white shadow-lg' : 'bg-white/50 dark:bg-white/5 text-slate-500'"
                   >ភាសាខ្មែរ</button>
                   <button 
                     @click="lang = 'en'"
-                    class="px-6 py-2 rounded-xl text-sm font-bold transition-all"
+                    class="px-6 py-2 rounded-xl text-sm transition-all"
                     :class="lang === 'en' ? 'bg-[#2d9bd9] text-white shadow-lg' : 'bg-white/50 dark:bg-white/5 text-slate-500'"
                   >English</button>
               </div>
@@ -113,25 +113,25 @@ const t = computed(() => ({
                   <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-white bg-gradient-to-br from-[#2d9bd9] to-[#253982] shadow-lg">
                       <QuestionCircleOutlined class="text-xl" />
                   </div>
-                  <h2 class="text-2xl font-black text-slate-800 dark:text-white">{{ lang === 'en' ? 'Common Questions' : 'សំណួរទូទៅ' }}</h2>
+                  <a-typography-title :level="2" class="!text-2xl !text-slate-800 dark:!text-white !m-0">{{ lang === 'en' ? 'Common Questions' : 'សំណួរទូទៅ' }}</a-typography-title>
               </div>
 
               <a-collapse v-model:activeKey="activeKey" ghost expand-icon-position="right">
                 <a-collapse-panel v-for="(item, index) in t.faq" :key="String(index)" class="custom-collapse-panel">
                   <template #header>
-                    <span class="text-lg font-bold text-slate-700 dark:text-slate-200">{{ item.q }}</span>
+                    <a-typography-text class="!text-lg !text-slate-700 dark:!text-slate-200">{{ item.q }}</a-typography-text>
                   </template>
-                  <div class="text-slate-600 dark:text-slate-400 leading-relaxed text-lg pb-4">
+                  <a-typography-paragraph class="text-slate-600 dark:text-slate-400 leading-relaxed text-lg pb-4">
                     {{ item.a }}
-                  </div>
+                  </a-typography-paragraph>
                 </a-collapse-panel>
               </a-collapse>
 
               <div class="mt-12 p-8 rounded-3xl bg-slate-50/50 dark:bg-white/5 border border-slate-100 dark:border-slate-800 text-center">
-                  <h3 class="text-xl font-black text-slate-800 dark:text-white mb-3">{{ lang === 'en' ? 'Still need help?' : 'នៅតែត្រូវការជំនួយ?' }}</h3>
-                  <p class="text-slate-500 dark:text-slate-400 mb-6">{{ lang === 'en' ? 'Contact our support team for further assistance.' : 'សូមទាក់ទងមកក្រុមការងារគាំទ្ររបស់យើងសម្រាប់ព័ត៌មានបន្ថែម។' }}</p>
+                  <a-typography-title :level="3" class="!text-xl !text-slate-800 dark:!text-white !mb-3">{{ lang === 'en' ? 'Still need help?' : 'នៅតែត្រូវការជំនួយ?' }}</a-typography-title>
+                  <a-typography-paragraph class="text-slate-500 dark:text-slate-400 mb-6">{{ lang === 'en' ? 'Contact our support team for further assistance.' : 'សូមទាក់ទងមកក្រុមការងារគាំទ្ររបស់យើងសម្រាប់ព័ត៌មានបន្ថែម។' }}</a-typography-paragraph>
                   <a href="/contact">
-                      <a-button type="primary" size="large" class="h-12 px-8 rounded-xl font-bold bg-[#2d9bd9] border-none">
+                      <a-button type="primary" size="large" class="h-12 px-8 rounded-xl bg-[#2d9bd9] border-none">
                           {{ lang === 'en' ? 'Contact Us' : 'ទាក់ទងមកយើង' }}
                       </a-button>
                   </a>

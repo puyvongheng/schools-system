@@ -214,11 +214,11 @@ const translateDay = (dayEn) => {
                                 </div>
                                 <div class="space-y-1">
                                     <div class="flex items-center gap-2">
-                                        <a-tag color="warning" class="!m-0 !px-3 !py-0.5 !rounded-lg !text-[10px] !font-black !uppercase !tracking-widest !border-none !bg-amber-500 !text-white shadow-lg shadow-amber-500/20">
+                                        <a-tag color="warning" class="!m-0 !px-3 !py-0.5 !rounded-lg !text-[10px] !border-none !bg-amber-500 !text-white shadow-lg shadow-amber-500/20">
                                             {{ $t('payment_incomplete') }}
                                         </a-tag>
                                     </div>
-                                    <div class="text-xs font-bold text-amber-600 dark:text-amber-500 opacity-80">{{ $t('payment_alert_desc') }}</div>
+                                    <a-typography-text type="secondary" class="!text-xs !block !text-amber-600 dark:!text-amber-500">{{ $t('payment_alert_desc') }}</a-typography-text>
                                 </div>
                             </div>
                             <Btn 
@@ -241,7 +241,7 @@ const translateDay = (dayEn) => {
                         :options="options"
                     />
 
-                    <!-- Timetable Section
+                    <!-- Timetable Section -->
 
                     <div class="bg-white dark:bg-antdark rounded-[2.5rem] shadow-xl border dark:border-slate-800 overflow-hidden">
                         <div class="p-8 border-b dark:border-slate-800 flex flex-wrap items-center justify-between gap-4 bg-slate-50/50 dark:bg-white/5">
@@ -251,9 +251,9 @@ const translateDay = (dayEn) => {
                                     <ClockCircleOutlined v-if="viewType === 'list'" />
                                     <CalendarOutlined v-else />
                                 </div>
-                                <h3 class="text-base font-black text-slate-900 dark:text-white m-0">
+                                <a-typography-text class="!text-base !text-slate-900 dark:!text-white !m-0">
                                     {{ viewType === 'list' ? $t('timetable') : 'កាលវិភាគសិក្សាទម្រង់ Calendar' }}
-                                </h3>
+                                </a-typography-text>
                             </div>
                             <div class="flex items-center gap-3">
                                 <a-radio-group v-model:value="viewType" button-style="solid" size="small" class="premium-radio">
@@ -264,14 +264,14 @@ const translateDay = (dayEn) => {
                                 <Btn 
                                     v-if="viewType === 'list'" 
                                     @click="showAllTimetable = !showAllTimetable"
-                                    class="!p-0 !h-auto !bg-transparent !border-none !shadow-none !text-[10px] !font-black !text-slate-400 !uppercase !tracking-widest hover:!text-primary transition-colors"
+                                    class="!p-0 !h-auto !bg-transparent !border-none !shadow-none !text-[10px] !text-slate-400 hover:!text-primary transition-colors"
                                     :text="showAllTimetable ? $t('show_less') : $t('show_all')"
                                 />
 
                                 <Btn 
                                     routeName="student.myTimetable"
                                     gradient="primary"
-                                    class="!px-4 !py-1.5 !rounded-full !text-[10px] !font-black !uppercase !tracking-widest shadow-lg shadow-primary/30"
+                                    class="!px-4 !py-1.5 !rounded-full !text-[10px] shadow-lg shadow-primary/30"
                                     :text="$t('my_timetable')"
                                 />
                             </div>
@@ -282,8 +282,8 @@ const translateDay = (dayEn) => {
                                 <a-calendar v-model:value="calendarValue">
                                     <template #dateCellRender="{ current }">
                                         <div class="h-full w-full cursor-pointer p-1" @click="showDayDetail(current)">
-                                            <div v-for="item in getListData(current)" :key="item.content" 
-                                                class="text-[9px] truncate bg-primary/10 text-primary px-1.5 py-0.5 rounded-md mb-1 font-bold"
+                                             <div v-for="item in getListData(current)" :key="item.content" 
+                                                class="text-[9px] truncate bg-primary/10 text-primary px-1.5 py-0.5 rounded-md mb-1"
                                                 :style="{ backgroundColor: token.colorPrimary + '15', color: token.colorPrimary }"
                                                 @click.stop="showClassDetail(item.originalItem)">
                                                 {{ item.content }}
@@ -304,33 +304,32 @@ const translateDay = (dayEn) => {
                                         : 'bg-slate-50 dark:bg-white/5 border-slate-100 dark:border-slate-800'
                                     ]">
                                     <div class="w-24 shrink-0">
-                                        <div class="text-sm font-black text-primary" :style="{ color: token.colorPrimary }">{{ translateDay(item.time_slot.session_day) }}</div>
-                                        <div class="text-[10px] font-bold text-slate-400 mt-1 uppercase">{{ item.time_slot.session_time_start }} - {{ item.time_slot.session_time_end }}</div>
+                                        <a-typography-text class="!text-sm !text-primary !block" :style="{ color: token.colorPrimary }">{{ translateDay(item.time_slot.session_day) }}</a-typography-text>
+                                        <a-typography-text type="secondary" class="!text-[10px] !block !mt-1">{{ item.time_slot.session_time_start }} - {{ item.time_slot.session_time_end }}</a-typography-text>
                                     </div>
                                     <div class="flex-1 min-w-0">
-                                        <div class="text-sm font-black text-slate-900 dark:text-white truncate">{{ item.subject?.name }}</div>
-                                        <div class="text-[10px] font-bold text-slate-500 dark:text-slate-400 mt-1">{{ $t('teacher_with_colon') }} {{ item.teacher?.full_name }}</div>
+                                        <a-typography-text class="!text-sm !text-slate-900 dark:!text-white !truncate !block">{{ item.subject?.name }}</a-typography-text>
+                                        <a-typography-text type="secondary" class="!text-[10px] !block !mt-1">{{ $t('teacher_with_colon') }} {{ item.teacher?.full_name }}</a-typography-text>
                                     </div>
                                     <div class="shrink-0">
-                                        <div class="px-3 py-1 rounded-full bg-blue-500/10 text-blue-500 text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5">
+                                        <a-tag class="!px-3 !py-1 !rounded-full !bg-blue-500/10 !text-blue-500 !text-[10px] !flex !items-center !gap-1.5 !border-none">
                                             <EnvironmentOutlined /> {{ item.room?.name }}
-                                        </div>
+                                        </a-tag>
                                     </div>
                                 </div>
                             </div>
                         </div>
                     </div>
-                     -->
                 </div>
 
                 <!-- Right Column -->
                 <div class="lg:col-span-4 space-y-8">
                     <!-- Academic Results -->
                     <div class="bg-white dark:bg-antdark rounded-[2.5rem] p-8 shadow-xl border dark:border-slate-800 space-y-8">
-                        <h3 class="text-xs font-black text-slate-400 uppercase tracking-widest m-0 flex items-center gap-2">
+                        <a-typography-text class="!text-xs !text-slate-400 !m-0 !flex !items-center !gap-2">
                             <CheckCircleOutlined class="text-primary" :style="{ color: token.colorPrimary }" />
                             {{ $t('academic_results') }}
-                        </h3>
+                        </a-typography-text>
                         
                         <div v-if="subjects.length === 0" class="py-10 text-center opacity-30">
                             <a-empty />
@@ -366,15 +365,11 @@ const translateDay = (dayEn) => {
                                     />
                                 </div>
                                 <div class="flex-1 min-w-0">
-                                    <div class="text-xs font-black text-slate-900 dark:text-white leading-snug truncate">{{ sub.name }}</div>
-                                    <div v-if="sub.grade" class="mt-2 inline-flex px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-widest"
-                                        :class="[
-                                            sub.color === 'success' ? 'bg-emerald-500/10 text-emerald-500' : 
-                                            sub.color === 'error' ? 'bg-red-500/10 text-red-500' : 
-                                            'bg-slate-200 dark:bg-white/10 text-slate-500'
-                                        ]">
+                                    <a-typography-text class="!text-xs !text-slate-900 dark:!text-white !leading-snug !truncate !block">{{ sub.name }}</a-typography-text>
+                                    <a-tag v-if="sub.grade" class="!mt-2 !px-2.5 !py-0.5 !rounded-lg !text-[10px] !border-none"
+                                        :color="sub.color === 'success' ? 'success' : (sub.color === 'error' ? 'error' : 'default')">
                                         {{ sub.grade }}
-                                    </div>
+                                    </a-tag>
                                 </div>
                             </div>
                         </div>
@@ -382,10 +377,10 @@ const translateDay = (dayEn) => {
 
                     <!-- Announcements -->
                     <div class="bg-white dark:bg-antdark rounded-[2.5rem] p-8 shadow-xl border dark:border-slate-800 space-y-8">
-                        <h3 class="text-xs font-black text-slate-400 uppercase tracking-widest m-0 flex items-center gap-2">
+                        <a-typography-text class="!text-xs !text-slate-400 !m-0 !flex !items-center !gap-2">
                             <FileTextOutlined class="text-primary" :style="{ color: token.colorPrimary }" />
                             {{ $t('latest_announcements') }}
-                        </h3>
+                        </a-typography-text>
                         
                         <div v-if="announcements.length === 0" class="py-10 text-center opacity-30">
                             <a-empty />
@@ -398,11 +393,11 @@ const translateDay = (dayEn) => {
                                 <div class="flex items-center justify-between mb-2">
                                     <div class="flex items-center gap-2">
                                         <div class="w-2 h-2 rounded-full" :class="ann.type === 'global' ? 'bg-blue-500 shadow-lg shadow-blue-500/50' : 'bg-amber-500'"></div>
-                                        <span class="text-[9px] font-black text-slate-400 uppercase tracking-widest">{{ formatDate(ann.publish_date).text }}</span>
+                                        <a-typography-text type="secondary" class="!text-[9px]">{{ formatDate(ann.publish_date).text }}</a-typography-text>
                                     </div>
                                     <ArrowRightOutlined class="text-slate-300 group-hover:text-primary transition-colors group-hover:translate-x-1" />
                                 </div>
-                                <div class="text-xs font-black text-slate-900 dark:text-white leading-relaxed line-clamp-2">{{ ann.title }}</div>
+                                 <a-typography-text class="!text-xs !text-slate-900 dark:!text-white !leading-relaxed !line-clamp-2 !block">{{ ann.title }}</a-typography-text>
                             </div>
                         </div>
                     </div>
@@ -415,12 +410,12 @@ const translateDay = (dayEn) => {
                     <img v-if="selectedAnnouncement.image" :src="`/storage/${selectedAnnouncement.image}`" class="w-full h-64 object-cover rounded-[2rem] shadow-xl" />
                     <div class="space-y-6">
                         <div class="flex items-center justify-between">
-                            <div class="px-3 py-1 rounded-full bg-primary/10 text-primary text-[10px] font-black uppercase tracking-widest"
+                            <a-tag class="!px-3 !py-1 !rounded-full !bg-primary/10 !text-primary !text-[10px] !border-none"
                                 :style="{ backgroundColor: token.colorPrimary + '15', color: token.colorPrimary }">
                                 {{ formatDate(selectedAnnouncement.publish_date).text }}
-                            </div>
+                            </a-tag>
                         </div>
-                        <h2 class="text-2xl font-black text-slate-900 dark:text-white leading-tight m-0">{{ selectedAnnouncement.title }}</h2>
+                        <a-typography-title :level="2" class="!text-2xl !text-slate-900 dark:!text-white !leading-tight !m-0">{{ selectedAnnouncement.title }}</a-typography-title>
                         <div class="h-px bg-slate-100 dark:bg-slate-800"></div>
                         <p class="text-sm text-slate-600 dark:text-slate-400 leading-loose whitespace-pre-wrap">{{ selectedAnnouncement.content }}</p>
                     </div>
@@ -435,10 +430,9 @@ const translateDay = (dayEn) => {
                             :style="{ background: token.colorPrimary }">
                             <BookOutlined />
                         </div>
-                        <h3 class="text-xl font-black text-slate-900 dark:text-white m-0">{{ selectedClass.subject?.name }}</h3>
+                        <a-typography-title :level="3" class="!text-xl !text-slate-900 dark:!text-white !m-0">{{ selectedClass.subject?.name }}</a-typography-title>
                     </div>
-
-                    <div class="space-y-4">
+                    <div class="space-y-3">
                         <div v-for="item in [
                             { icon: UserOutlined, label: $t('teacher'), value: selectedClass.teacher?.user_information?.full_name || selectedClass.teacher?.full_name, highlight: true },
                             { icon: EnvironmentOutlined, label: $t('room'), value: selectedClass.room?.name, tag: 'blue' },
@@ -448,18 +442,18 @@ const translateDay = (dayEn) => {
                             class="flex items-center justify-between p-4 rounded-2xl bg-slate-50 dark:bg-white/5 border dark:border-slate-800">
                             <div class="flex items-center gap-3">
                                 <component :is="item.icon" class="text-slate-400" />
-                                <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">{{ item.label }}</span>
+                                <a-typography-text type="secondary" class="!text-xs !block">{{ item.label }}</a-typography-text>
                             </div>
-                            <div class="text-xs font-black text-slate-900 dark:text-white">
-                                <span v-if="item.tag" class="px-2.5 py-1 rounded-full bg-blue-500/10 text-blue-500 text-[10px] font-black uppercase tracking-widest">{{ item.value }}</span>
-                                <span v-else :class="item.highlight ? 'text-primary' : ''" :style="item.highlight ? { color: token.colorPrimary } : {}">{{ item.value }}</span>
+                            <div class="text-xs">
+                                <a-tag v-if="item.tag" class="!px-2.5 !py-1 !rounded-full !bg-blue-500/10 !text-blue-500 !text-[10px] !border-none">{{ item.value }}</a-tag>
+                                <a-typography-text v-else class="!text-xs !block" :class="item.highlight ? '!text-primary' : '!text-slate-900 dark:!text-white'" :style="item.highlight ? { color: token.colorPrimary } : {}">{{ item.value }}</a-typography-text>
                             </div>
                         </div>
                     </div>
 
                     <Btn @click="classDetailVisible = false"
                         gradient="primary"
-                        class="!w-full !py-6 !rounded-2xl !font-black !text-sm shadow-xl shadow-primary/30"
+                        class="!w-full !py-6 !rounded-2xl !text-sm shadow-xl shadow-primary/30"
                         :text="$t('close') || 'បិទ'"
                     />
                 </div>
@@ -492,11 +486,11 @@ export default {
     @apply !p-0 !mb-4 dark:!bg-antdark dark:!border-slate-800;
 }
 :deep(.ant-modal-title) {
-    @apply !text-xl !font-black dark:!text-white;
+    @apply !text-xl dark:!text-white;
 }
 
 :deep(.premium-radio .ant-radio-button-wrapper) {
-    @apply !h-auto !py-1.5 !px-4 !rounded-xl !border-none !bg-slate-100 dark:!bg-white/5 !text-[10px] !font-black !uppercase !tracking-widest !text-slate-400 transition-all !mx-0.5;
+    @apply !h-auto !py-1.5 !px-4 !rounded-xl !border-none !bg-slate-100 dark:!bg-white/5 !text-[10px] !text-slate-400 transition-all !mx-0.5;
 }
 :deep(.premium-radio .ant-radio-button-wrapper-checked) {
     background-color: v-bind('token.colorPrimary + "1a"') !important;

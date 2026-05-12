@@ -2,50 +2,48 @@
     <Head title="សេវាកម្មនិស្សិត | Student Services - National Meanchey University" />
 
     <Master>
-        <div class="min-h-screen bg-slate-50 dark:bg-antdark font-['Kantumruy_Pro'] transition-colors duration-300 pb-24">
+        <div class="min-h-screen bg-slate-50 dark:bg-antdark transition-colors duration-300 pb-24">
             <!-- Hero -->
             <section class="bg-gradient-to-br from-slate-900 to-slate-950 pt-32 pb-44 text-center px-6 overflow-hidden relative">
                 <div class="absolute inset-0 opacity-10 pointer-events-none" 
                     style="background-image: radial-gradient(#2d9bd9 1px, transparent 1px); background-size: 40px 40px;"></div>
                 
                 <div class="max-w-4xl mx-auto relative z-10" data-aos="fade-up">
-                    <span class="inline-block px-5 py-2 rounded-full bg-[#2d9bd9]/10 border border-[#2d9bd9]/20 text-[#2d9bd9] text-sm font-bold uppercase tracking-widest mb-8">
-                        Student Support Center
-                    </span>
-                    <h1 class="text-4xl md:text-6xl font-black text-white mb-8">
+      
+                    <a-typography-title :level="1" class="!text-4xl md:!text-6xl !text-white !mb-8">
                         សេវាកម្ម និងការគាំទ្រនិស្សិត
-                    </h1>
-                    <p class="text-lg md:text-xl text-slate-400 max-w-2xl mx-auto leading-relaxed">
+                    </a-typography-title>
+                    <a-typography-paragraph class="text-lg md:text-xl text-slate-400 max-w-2xl mx-auto leading-relaxed">
                         យើងផ្តល់ជូននូវសេវាកម្មចម្រុះ ដើម្បីជួយសម្រួលដល់ការសិក្សា និងការរស់នៅរបស់និស្សិតក្នុងសាកលវិទ្យាល័យ។
-                    </p>
+                    </a-typography-paragraph>
                 </div>
             </section>
 
             <div class="max-w-7xl mx-auto px-6 -mt-24 relative z-20">
                 <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
                     <div v-for="(service, index) in services" :key="index" 
-                        class="group bg-white dark:bg-antdark rounded-[2.5rem] p-10 border dark:border-slate-800 shadow-xl transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl hover:border-[#2d9bd9] dark:hover:border-[#2d9bd9] flex flex-col h-full"
-                        data-aos="zoom-in" :data-aos-delay="index * 100">
+                        class="group bg-white dark:bg-antdark p-10 border dark:border-slate-800 shadow-xl transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl hover:border-[#2d9bd9] dark:hover:border-[#2d9bd9] flex flex-col h-full"
+                        data-aos="zoom-in" :data-aos-delay="index * 100" :style="{ borderRadius: token.borderRadiusLG * 4 + 'px' }">
                         
-                        <div class="w-16 h-16 rounded-2xl flex items-center justify-center text-3xl mb-8 transition-transform group-hover:scale-110 group-hover:-rotate-6"
-                            :class="service.colorClasses">
+                        <div class="w-16 h-16 flex items-center justify-center text-3xl mb-8 transition-transform group-hover:scale-110 group-hover:-rotate-6"
+                            :class="service.colorClasses" :style="{ borderRadius: token.borderRadiusLG + 'px' }">
                             <component :is="service.icon" />
                         </div>
                         
-                        <h3 class="text-2xl font-black text-slate-900 dark:text-white mb-4 group-hover:text-[#2d9bd9] transition-colors">
+                        <a-typography-title :level="3" class="!text-2xl !text-slate-900 dark:!text-white !mb-4 group-hover:!text-primary transition-colors">
                             {{ service.title }}
-                        </h3>
+                        </a-typography-title>
                         
-                        <p class="text-slate-600 dark:text-slate-400 leading-relaxed mb-8 flex-grow">
+                        <a-typography-paragraph class="text-slate-600 dark:text-slate-400 leading-relaxed mb-8 flex-grow">
                             {{ service.description }}
-                        </p>
+                        </a-typography-paragraph>
                         
                         <Btn 
                             type="link"
                             shape="round"
                             :iconName="ArrowRightOutlined"
                             text="មើលលម្អិត"
-                            class="!p-0 !h-auto !flex !items-center !gap-2 !text-[#2d9bd9] !font-black !uppercase !text-xs !tracking-widest transition-all group-hover:gap-4"
+                            class="!p-0 !h-auto !flex !items-center !gap-2 !text-[#2d9bd9] !text-xs transition-all group-hover:gap-4"
                         />
                     </div>
                 </div>
@@ -72,6 +70,10 @@ import {
 import Btn from '@/Pages/components/buttons/Btn.vue'
 import AOS from 'aos'
 import 'aos/dist/aos.css'
+import { theme } from 'ant-design-vue'
+
+const { useToken } = theme
+const { token } = useToken()
 
 const services = [
     {

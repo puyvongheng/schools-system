@@ -79,7 +79,7 @@ onMounted(() => {
 </script>
 
 <template>
-    <div class="space-y-8 font-['Kantumruy_Pro']">
+    <div class="space-y-8">
         <!-- Header Actions -->
         <div class="flex flex-col sm:flex-row items-center justify-between gap-6">
             <div class="flex items-center gap-4">
@@ -88,20 +88,20 @@ onMounted(() => {
                     <SafetyCertificateOutlined />
                 </div>
                 <div class="space-y-0.5">
-                    <h3 class="text-lg font-black text-slate-900 dark:text-white m-0">{{ t('active_login_sessions') }}</h3>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 m-0">{{ t('active_sessions_subtitle') || 'Manage devices currently logged into your account' }}</p>
+                    <a-typography-title :level="3" class="!text-lg !text-slate-900 dark:!text-white !m-0">{{ t('active_login_sessions') }}</a-typography-title>
+                    <a-typography-paragraph class="text-xs text-slate-500 dark:text-slate-400 !m-0">{{ t('active_sessions_subtitle') || 'Manage devices currently logged into your account' }}</a-typography-paragraph>
                 </div>
             </div>
             
             <div class="flex items-center gap-3 w-full sm:w-auto">
                 <button @click="fetchSessions" 
-                    class="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-white/5 hover:bg-slate-50 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 text-xs font-bold transition-all active:scale-95 disabled:opacity-50"
+                    class="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-white/5 hover:bg-slate-50 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 text-xs transition-all active:scale-95 disabled:opacity-50"
                     :disabled="loading">
                     <SyncOutlined :class="{ 'animate-spin': loading }" />
                     {{ t('action.refresh') }}
                 </button>
                 <button @click="logoutOtherSessions"
-                    class="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-red-500 hover:bg-red-600 text-white text-xs font-bold transition-all active:scale-95 shadow-lg shadow-red-500/30">
+                    class="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-red-500 hover:bg-red-600 text-white text-xs transition-all active:scale-95 shadow-lg shadow-red-500/30">
                     <DisconnectOutlined />
                     {{ t('action.sign_out_others') || 'Sign out other devices' }}
                 </button>
@@ -116,7 +116,7 @@ onMounted(() => {
                 
                 <!-- Card Ribbon for Current Device -->
                 <div v-if="item.is_current_device" 
-                    class="absolute top-4 right-4 z-10 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500 text-white text-[10px] font-black uppercase tracking-widest shadow-lg shadow-emerald-500/30">
+                    class="absolute top-4 right-4 z-10 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500 text-white text-[10px] shadow-lg shadow-emerald-500/30">
                     <SafetyCertificateOutlined /> {{ t('this_device') }}
                 </div>
 
@@ -128,23 +128,23 @@ onMounted(() => {
                             <MobileOutlined v-else />
                         </div>
                         <div class="space-y-0.5">
-                            <div class="text-base font-black text-slate-900 dark:text-white">{{ item.agent_info?.platform }}</div>
-                            <div class="text-xs text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider">{{ item.agent_info?.browser }}</div>
+                            <a-typography-text class="!text-base !text-slate-900 dark:!text-white !block">{{ item.agent_info?.platform }}</a-typography-text>
+                            <a-typography-text class="!text-xs !text-slate-500 dark:!text-slate-400 !block">{{ item.agent_info?.browser }}</a-typography-text>
                         </div>
                     </div>
 
                     <div class="space-y-3 pt-2">
                         <div class="flex items-center justify-between text-xs">
-                            <div class="flex items-center gap-2 text-slate-400 font-bold uppercase tracking-widest">
+                            <div class="flex items-center gap-2 text-slate-400 text-xs">
                                 <EnvironmentOutlined /> {{ t('location') }}
                             </div>
-                            <div class="font-black text-slate-900 dark:text-white">
+                            <a-typography-text class="!text-slate-900 dark:!text-white !text-xs">
                                 {{ item.location?.city || 'Unknown' }}, {{ item.location?.country || 'Unknown' }}
-                            </div>
+                            </a-typography-text>
                         </div>
 
                         <div class="flex items-center justify-between text-xs">
-                            <div class="flex items-center gap-2 text-slate-400 font-bold uppercase tracking-widest">
+                            <div class="flex items-center gap-2 text-slate-400 text-xs">
                                 <CompassOutlined /> {{ t('ip_address') }}
                             </div>
                             <div class="font-mono bg-slate-100 dark:bg-white/5 px-2 py-1 rounded-md text-slate-600 dark:text-slate-300">
@@ -153,12 +153,12 @@ onMounted(() => {
                         </div>
 
                         <div class="flex items-center justify-between text-xs">
-                            <div class="flex items-center gap-2 text-slate-400 font-bold uppercase tracking-widest">
+                            <div class="flex items-center gap-2 text-slate-400 text-xs">
                                 <ClockCircleOutlined /> {{ t('last_seen') }}
                             </div>
-                            <div class="font-black" :class="item.is_current_device ? 'text-emerald-500' : 'text-slate-900 dark:text-white'">
+                            <a-typography-text class="!text-xs" :class="item.is_current_device ? '!text-emerald-500' : '!text-slate-900 dark:!text-white'">
                                 {{ item.is_current_device ? t('active_now') : (item.last_active_human || 'Just now') }}
-                            </div>
+                            </a-typography-text>
                         </div>
                     </div>
 
@@ -170,7 +170,7 @@ onMounted(() => {
                                 @confirm="deleteSession(item.id)"
                                 placement="topRight"
                             >
-                                <button class="w-full py-3 rounded-xl border border-red-200 dark:border-red-900/30 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 text-xs font-black transition-all active:scale-95">
+                                <button class="w-full py-3 rounded-xl border border-red-200 dark:border-red-900/30 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 text-xs transition-all active:scale-95">
                                     <DeleteOutlined class="mr-2" />
                                     {{ t('action.terminate_session') || 'Terminate Session' }}
                                 </button>
@@ -178,7 +178,7 @@ onMounted(() => {
                         </template>
                         <div v-else class="flex items-center justify-center gap-3 py-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
                             <div class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
-                            <span class="text-xs font-black text-emerald-500 uppercase tracking-widest">{{ t('currently_active') }}</span>
+                            <a-typography-text class="!text-xs !text-emerald-500">{{ t('currently_active') }}</a-typography-text>
                         </div>
                     </div>
                 </div>

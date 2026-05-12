@@ -40,21 +40,19 @@ Route::any('/telegram/webhook', [\App\Http\Controllers\Notifications\TelegramWeb
 foreach (glob(__DIR__ . '/Public/*.php') as $routeFile) {
     require $routeFile;
 }
-foreach (glob(__DIR__ . '/Evaluation/*.php') as $routeFile) {
-    require $routeFile;
-}
-foreach (glob(__DIR__ . '/Events/*.php') as $routeFile) {
-    require $routeFile;
-}
 
-Route::middleware(['auth', 'verified'])->group(function () {
-    $educationalPath = __DIR__ . '/Educational';
+// --- Dynamic Route Loading (Educational Module) ---
+$educationalPath = __DIR__ . '/Educational';
+if (is_dir($educationalPath)) {
     $it = new RecursiveDirectoryIterator($educationalPath);
     foreach (new RecursiveIteratorIterator($it) as $file) {
         if ($file->isFile() && $file->getExtension() === 'php') {
             require $file->getPathname();
         }
     }
+}
+
+Route::middleware(['auth', 'verified'])->group(function () {
     foreach (glob(__DIR__ . '/Ecommerce/*.php') as $routeFile) {
         require $routeFile;
     }
@@ -73,23 +71,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         require $routeFile;
     }
 
-    foreach (glob(__DIR__ . '/CafesPOS/*.php') as $routeFile) {
-        require $routeFile;
-    }
-
-    foreach (glob(__DIR__ . '/clinic/*.php') as $routeFile) {
-        require $routeFile;
-    }
-
     foreach (glob(__DIR__ . '/students/*.php') as $routeFile) {
-        require $routeFile;
-    }
-
-    foreach (glob(__DIR__ . '/teachers/*.php') as $routeFile) {
-        require $routeFile;
-    }
-
-    foreach (glob(__DIR__ . '/DigitalMarketplace/*.php') as $routeFile) {
         require $routeFile;
     }
 });
@@ -109,7 +91,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
 
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\File; // បន្ថែមនេះដើម្បីអាន File
+use Illuminate\Support\Facades\File;
 
 Route::get('/test-bunny', function () {
     $storageZone = 'koykoy';

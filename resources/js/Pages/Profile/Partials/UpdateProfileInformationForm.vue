@@ -52,16 +52,16 @@
             <!-- Verification Alert -->
             <div v-if="mustVerifyEmail && !user.email_verified_at"
                 class="mb-6 p-4 bg-orange-50 rounded-lg border border-orange-100">
-                <p class="text-orange-700 text-sm mb-2">
+                <a-typography-paragraph class="!text-orange-700 !text-sm !mb-2">
                     {{ $t('email_unverified') }}
-                </p>
+                </a-typography-paragraph>
                 <Link :href="route('verification.send')" method="post" as="button"
-                    class="text-sm font-bold text-orange-600 hover:text-orange-800 underline">
+                    class="text-sm text-orange-600 hover:text-orange-800 underline">
                     {{ $t('resend_verification') }}
                 </Link>
-                <div v-if="status === 'verification-link-sent'" class="mt-2 text-green-600 text-sm font-medium">
+                <a-typography-text v-if="status === 'verification-link-sent'" class="!mt-2 !text-green-600 !text-sm !block">
                     {{ $t('verification_link_sent') }}
-                </div>
+                </a-typography-text>
             </div>
 
             <!-- Action -->
@@ -71,7 +71,7 @@
                 </a-button>
 
                 <transition name="fade">
-                    <span v-if="form.recentlySuccessful" class="text-sm text-gray-500">{{ $t('saved') }}</span>
+                    <a-typography-text v-if="form.recentlySuccessful" class="!text-sm !text-gray-500">{{ $t('saved') }}</a-typography-text>
                 </transition>
             </div>
    </a-form>

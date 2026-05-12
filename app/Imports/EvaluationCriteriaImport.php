@@ -2,7 +2,7 @@
 
 namespace App\Imports;
 
-use App\Models\Evaluation\EvaluationCriteria;
+use App\Models\Educational\Evaluation\EvaluationCriteria;
 use Maatwebsite\Excel\Concerns\ToModel;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use Maatwebsite\Excel\Concerns\WithUpserts;

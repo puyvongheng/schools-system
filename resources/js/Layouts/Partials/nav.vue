@@ -26,13 +26,12 @@
         </Btn>
 
 
-        <!-- BRAND -->
-        <!-- <Link href="/" class="transition hover:scale-[1.02] active:scale-95"  v-if="isMobile" >
+      <Link href="/" class="transition hover:scale-[1.02] active:scale-95"  v-if="isMobile" >
           <DrawerBrand v-if="isStudent" :collapsed="collapsed && !isMobile" />
           <SystemBrand v-else :collapsed="collapsed && !isMobile" />
 
 
-        </Link> -->
+        </Link> 
 
         <!-- LOADING -->
         <transition name="fade">

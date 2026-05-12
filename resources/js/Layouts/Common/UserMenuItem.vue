@@ -3,7 +3,7 @@
     <div class="flex justify-between items-center w-full">
       <div class="flex items-center gap-3">
         <UserMenuIcon :gradient="gradient" :icon-name="iconName" :image-src="imageSrc" />
-        <span class="text-sm font-medium">{{ title }}</span>
+        <a-typography-text>{{ title }}</a-typography-text>
       </div>
       <slot name="trailing">
         <CheckOutlined v-if="active" class="text-primary" />

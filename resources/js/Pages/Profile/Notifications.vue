@@ -42,14 +42,14 @@ const updateSetting = (key) => {
     <ProfileLayout :title="t('notification_settings')" :subTitle="t('manage_notification_desc') || 'Choose how you want to be notified about important events'">
         <Head :title="t('notification_settings')" />
 
-        <div class="flex flex-col gap-6 w-full font-['Kantumruy_Pro']">
+        <div class="flex flex-col gap-6 w-full">
             
             <!-- 📢 General Notifications -->
             <div class="bg-white dark:bg-antdark rounded-[2rem] shadow-xl dark:border dark:border-slate-800 overflow-hidden transition-all duration-300">
                 <div class="px-8 py-6 border-b dark:border-slate-800 flex items-center justify-between">
-                    <h3 class="text-lg font-black text-slate-900 dark:text-white m-0">
+                    <a-typography-title :level="3" class="!text-lg !text-slate-900 dark:!text-white !m-0">
                         {{ t('general_notifications') || 'ការជូនដំណឹងទូទៅ' }}
-                    </h3>
+                    </a-typography-title>
                     <BellOutlined class="text-xl text-slate-400" />
                 </div>
                 
@@ -60,9 +60,9 @@ const updateSetting = (key) => {
                             <div class="w-12 h-12 rounded-xl flex items-center justify-center text-xl bg-blue-500/10 text-blue-500 shrink-0">
                                 <SendOutlined />
                             </div>
-                            <div class="space-y-0.5">
-                                <div class="text-sm font-black text-slate-900 dark:text-white">{{ t('telegram_notification') }}</div>
-                                <div class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">{{ t('telegram_notification_desc') }}</div>
+                             <div class="space-y-0.5">
+                                <a-typography-text class="!text-sm !text-slate-900 dark:!text-white !block">{{ t('telegram_notification') }}</a-typography-text>
+                                <a-typography-text class="!text-xs text-slate-500 dark:text-slate-400 leading-relaxed !block">{{ t('telegram_notification_desc') }}</a-typography-text>
                             </div>
                         </div>
                         <a-switch v-model:checked="form.notify_telegram" @change="updateSetting('notify_telegram')" />
@@ -75,8 +75,8 @@ const updateSetting = (key) => {
                                 <MailOutlined />
                             </div>
                             <div class="space-y-0.5">
-                                <div class="text-sm font-black text-slate-900 dark:text-white">{{ t('email_notification') }}</div>
-                                <div class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">{{ t('email_notification_desc') }}</div>
+                                <a-typography-text class="!text-sm !text-slate-900 dark:!text-white !block">{{ t('email_notification') }}</a-typography-text>
+                                <a-typography-text class="!text-xs text-slate-500 dark:text-slate-400 leading-relaxed !block">{{ t('email_notification_desc') }}</a-typography-text>
                             </div>
                         </div>
                         <a-switch v-model:checked="form.notify_email" @change="updateSetting('notify_email')" />
@@ -88,9 +88,9 @@ const updateSetting = (key) => {
                             <div class="w-12 h-12 rounded-xl flex items-center justify-center text-xl bg-amber-500/10 text-amber-500 shrink-0">
                                 <AppstoreOutlined />
                             </div>
-                            <div class="space-y-0.5">
-                                <div class="text-sm font-black text-slate-900 dark:text-white">{{ t('system_notification') }}</div>
-                                <div class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">{{ t('system_notification_desc') }}</div>
+                             <div class="space-y-0.5">
+                                <a-typography-text class="!text-sm !text-slate-900 dark:!text-white !block">{{ t('system_notification') }}</a-typography-text>
+                                <a-typography-text class="!text-xs text-slate-500 dark:text-slate-400 leading-relaxed !block">{{ t('system_notification_desc') }}</a-typography-text>
                             </div>
                         </div>
                         <a-switch v-model:checked="form.notify_system" @change="updateSetting('notify_system')" />
@@ -101,9 +101,9 @@ const updateSetting = (key) => {
             <!-- 🛡️ Security Alerts -->
             <div class="bg-white dark:bg-antdark rounded-[2rem] shadow-xl dark:border dark:border-slate-800 overflow-hidden transition-all duration-300">
                 <div class="px-8 py-6 border-b dark:border-slate-800 flex items-center justify-between">
-                    <h3 class="text-lg font-black text-slate-900 dark:text-white m-0">
+                    <a-typography-title :level="3" class="!text-lg !text-slate-900 dark:!text-white !m-0">
                         {{ t('security_alerts') }}
-                    </h3>
+                    </a-typography-title>
                     <SecurityScanOutlined class="text-xl text-slate-400" />
                 </div>
                 
@@ -115,8 +115,8 @@ const updateSetting = (key) => {
                                 <LockOutlined />
                             </div>
                             <div class="space-y-0.5">
-                                <div class="text-sm font-black text-slate-900 dark:text-white">{{ t('login_alert_email') }}</div>
-                                <div class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">ទទួលបានការជូនដំណឹងតាម Email រាល់ពេលមានការចូលប្រើប្រាស់ថ្មី។</div>
+                                <a-typography-text class="!text-sm !text-slate-900 dark:!text-white !block">{{ t('login_alert_email') }}</a-typography-text>
+                                <a-typography-text class="!text-xs text-slate-500 dark:text-slate-400 leading-relaxed !block">ទទួលបានការជូនដំណឹងតាម Email រាល់ពេលមានការចូលប្រើប្រាស់ថ្មី។</a-typography-text>
                             </div>
                         </div>
                         <a-switch v-model:checked="form.notify_login_email" @change="updateSetting('notify_login_email')" />
@@ -128,9 +128,9 @@ const updateSetting = (key) => {
                             <div class="w-12 h-12 rounded-xl flex items-center justify-center text-xl bg-red-500/10 text-red-500 shrink-0">
                                 <LockOutlined />
                             </div>
-                            <div class="space-y-0.5">
-                                <div class="text-sm font-black text-slate-900 dark:text-white">{{ t('login_alert_telegram') }}</div>
-                                <div class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">ទទួលបានការជូនដំណឹងតាម Telegram រាល់ពេលមានការចូលប្រើប្រាស់ថ្មី។</div>
+                             <div class="space-y-0.5">
+                                <a-typography-text class="!text-sm !text-slate-900 dark:!text-white !block">{{ t('login_alert_telegram') }}</a-typography-text>
+                                <a-typography-text class="!text-xs text-slate-500 dark:text-slate-400 leading-relaxed !block">ទទួលបានការជូនដំណឹងតាម Telegram រាល់ពេលមានការចូលប្រើប្រាស់ថ្មី។</a-typography-text>
                             </div>
                         </div>
                         <a-switch v-model:checked="form.notify_login_telegram" @change="updateSetting('notify_login_telegram')" />
@@ -143,8 +143,8 @@ const updateSetting = (key) => {
                                 <LockOutlined />
                             </div>
                             <div class="space-y-0.5">
-                                <div class="text-sm font-black text-slate-900 dark:text-white">{{ t('login_alert_system') }}</div>
-                                <div class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">ទទួលបានការជូនដំណឹងក្នុងប្រព័ន្ធរាល់ពេលមានការចូលប្រើប្រាស់ថ្មី។</div>
+                                <a-typography-text class="!text-sm !text-slate-900 dark:!text-white !block">{{ t('login_alert_system') }}</a-typography-text>
+                                <a-typography-text class="!text-xs text-slate-500 dark:text-slate-400 leading-relaxed !block">ទទួលបានការជូនដំណឹងក្នុងប្រព័ន្ធរាល់ពេលមានការចូលប្រើប្រាស់ថ្មី។</a-typography-text>
                             </div>
                         </div>
                         <a-switch v-model:checked="form.notify_login_system" @change="updateSetting('notify_login_system')" />

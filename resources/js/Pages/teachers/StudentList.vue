@@ -111,7 +111,7 @@ onMounted(() => {
                             :style="{ background: `linear-gradient(135deg, ${token.colorPrimary}, ${token.colorPrimaryActive})` }">
                             <TeamOutlined />
                         </div>
-                        <span class="text-xl font-black text-slate-900 dark:text-white">{{ t('my_students') }}</span>
+                        <a-typography-text class="!text-xl !text-slate-900 dark:!text-white">{{ t('my_students') }}</a-typography-text>
                     </div>
                 </template>
                 <template #extra>
@@ -122,7 +122,7 @@ onMounted(() => {
                             :placeholder="t('search_students') || 'Search students...'"
                             allow-clear
                             :bordered="false"
-                            class="!font-bold text-xs"
+                            class="text-xs"
                         >
                             <template #prefix><SearchOutlined class="text-primary" :style="{ color: token.colorPrimary }" /></template>
                         </a-input>
@@ -136,12 +136,12 @@ onMounted(() => {
                     <div class="flex items-center gap-2 px-4 py-2 rounded-xl bg-primary/5 text-primary"
                         :style="{ backgroundColor: token.colorPrimary + '10', color: token.colorPrimary }">
                         <CalendarOutlined class="text-xs" />
-                        <span class="text-[10px] font-black uppercase tracking-widest">{{ t('academic_year') }}</span>
+                        <a-typography-text class="!text-[10px] !text-primary">{{ t('academic_year') }}</a-typography-text>
                     </div>
                     
                     <a-select
                         v-model:value="filters.academic_year_id"
-                        class="min-w-[200px] !font-bold text-xs"
+                        class="min-w-[200px] text-xs"
                         :placeholder="t('all_academic_years')"
                         allowClear
                         :bordered="false"
@@ -154,12 +154,12 @@ onMounted(() => {
                     <div class="flex items-center gap-2 px-4 py-2 rounded-xl bg-primary/5 text-primary"
                         :style="{ backgroundColor: token.colorPrimary + '10', color: token.colorPrimary }">
                         <SolutionOutlined class="text-xs" />
-                        <span class="text-[10px] font-black uppercase tracking-widest">{{ t('semester') }}</span>
+                        <a-typography-text class="!text-[10px] !text-primary">{{ t('semester') }}</a-typography-text>
                     </div>
 
                     <a-select
                         v-model:value="filters.semester_id"
-                        class="min-w-[180px] !font-bold text-xs"
+                        class="min-w-[180px] text-xs"
                         :placeholder="t('all_semesters')"
                         allowClear
                         :bordered="false"
@@ -173,7 +173,7 @@ onMounted(() => {
             <div class="space-y-4">
                 <div class="flex items-center gap-3 px-4">
                     <div class="w-1.5 h-6 rounded-full bg-primary" :style="{ background: token.colorPrimary }"></div>
-                    <h3 class="text-xs font-black text-slate-400 uppercase tracking-[0.2em] m-0">{{ t('curriculum_list_kh') || 'បញ្ជីកម្មវិធីសិក្សា (Curriculum List)' }}</h3>
+                    <a-typography-text class="!text-xs !text-slate-400 !m-0">{{ t('curriculum_list_kh') || 'បញ្ជីកម្មវិធីសិក្សា (Curriculum List)' }}</a-typography-text>
                 </div>
                 
                 <div v-if="classes.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -189,23 +189,23 @@ onMounted(() => {
                         
                         <div class="p-6 space-y-4">
                             <div class="flex justify-between items-start">
-                                <span class="text-[9px] font-black text-slate-400 uppercase tracking-widest pe-2 truncate max-w-[150px]">{{ c.major_degree_level?.major?.name }}</span>
-                                <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-[9px] font-black text-primary" :style="{ color: token.colorPrimary }">Y{{ c.year_level }}</span>
+                                <a-typography-text class="!text-[9px] !text-slate-400 !pe-2 !truncate !max-w-[150px] !block">{{ c.major_degree_level?.major?.name }}</a-typography-text>
+                                <a-tag class="!px-2 !py-0.5 !rounded !bg-slate-100 dark:!bg-white/10 !text-[9px] !text-primary !border-none" :style="{ color: token.colorPrimary }">Y{{ c.year_level }}</a-tag>
                             </div>
                             
-                            <h4 class="text-sm font-black text-slate-900 dark:text-white line-clamp-2 m-0 group-hover:text-primary transition-colors h-[2.8em]"
+                            <a-typography-text class="!text-sm !text-slate-900 dark:!text-white !line-clamp-2 !m-0 group-hover:text-primary transition-colors !h-[2.8em] !block"
                                 :style="filters.curriculum_id === c.id ? { color: token.colorPrimary } : {}">
                                 {{ c.name || t('unnamed_curriculum') }}
-                            </h4>
+                            </a-typography-text>
                             
                             <div class="pt-4 border-t dark:border-slate-800 flex justify-between items-center">
                                 <div class="flex flex-col">
-                                    <span class="text-[8px] font-black text-slate-400 uppercase tracking-tighter">Semester</span>
-                                    <span class="text-[10px] font-black text-slate-600 dark:text-slate-400">{{ c.semester?.name }}</span>
+                                    <a-typography-text class="!text-[8px] !text-slate-400 !block">Semester</a-typography-text>
+                                    <a-typography-text class="!text-[10px] !text-slate-600 dark:!text-slate-400 !block">{{ c.semester?.name }}</a-typography-text>
                                 </div>
                                 <div class="flex flex-col items-end">
-                                    <span class="text-[8px] font-black text-slate-400 uppercase tracking-tighter">Shift</span>
-                                    <span class="text-[10px] font-black text-slate-600 dark:text-slate-400">{{ c.study_shift?.name }}</span>
+                                    <a-typography-text class="!text-[8px] !text-slate-400 !block">Shift</a-typography-text>
+                                    <a-typography-text class="!text-[10px] !text-slate-600 dark:!text-slate-400 !block">{{ c.study_shift?.name }}</a-typography-text>
                                 </div>
                             </div>
                         </div>
@@ -213,7 +213,7 @@ onMounted(() => {
                 </div>
                 <div v-else class="p-20 bg-white dark:bg-antdark rounded-[2.5rem] border dark:border-slate-800 flex flex-col items-center justify-center space-y-4">
                     <BookOutlined class="text-4xl text-slate-200" />
-                    <p class="text-xs font-bold text-slate-400 m-0">{{ t('no_curriculums_found') }}</p>
+                    <a-typography-text class="!text-xs !text-slate-400 !m-0">{{ t('no_curriculums_found') }}</a-typography-text>
                 </div>
             </div>
 
@@ -229,13 +229,13 @@ onMounted(() => {
                         { label: t('study_shift'), value: activeClass.study_shift?.name, tag: true },
                         { label: 'Year Level', value: `Year ${activeClass.year_level}` }
                     ]" :key="info.label" class="space-y-1">
-                        <span class="text-[9px] font-black text-slate-400 uppercase tracking-[0.1em] block">{{ info.label }}</span>
-                        <div v-if="info.tag" class="px-3 py-1 rounded-lg bg-blue-500/10 text-blue-500 text-[10px] font-black uppercase tracking-widest w-fit">
+                        <a-typography-text class="!text-[9px] !text-slate-400 !block">{{ info.label }}</a-typography-text>
+                        <div v-if="info.tag" class="px-3 py-1 rounded-lg bg-blue-500/10 text-blue-500 text-[10px] w-fit">
                             {{ info.value }}
                         </div>
-                        <span v-else class="text-xs font-black text-slate-900 dark:text-white" :class="{ 'text-primary': info.color === 'primary' }" :style="info.color === 'primary' ? { color: token.colorPrimary } : {}">
+                        <a-typography-text v-else class="!text-xs !text-slate-900 dark:!text-white !block" :class="{ 'text-primary': info.color === 'primary' }" :style="info.color === 'primary' ? { color: token.colorPrimary } : {}">
                             {{ info.value }}
-                        </span>
+                        </a-typography-text>
                     </div>
                 </div>
             </div>
@@ -245,7 +245,7 @@ onMounted(() => {
                     <div class="w-20 h-20 rounded-[1.5rem] bg-slate-50 dark:bg-white/5 flex items-center justify-center text-3xl text-slate-200">
                         <TeamOutlined />
                     </div>
-                    <p class="text-xs font-bold text-slate-400 m-0">{{ t('no_curriculum_selected') }}</p>
+                    <a-typography-text class="!text-xs !text-slate-400 !m-0">{{ t('no_curriculum_selected') }}</a-typography-text>
                 </div>
                 <a-table 
                     v-else
@@ -260,8 +260,7 @@ onMounted(() => {
                     }"
                     @change="(pag) => router.get(route('teachers.students'), { ...filters, page: pag.current }, { preserveState: true })"
                 >
-                    <template #bodyCell="{ column, record }">
-                        <!-- Avatar Column -->
+                     <template #bodyCell="{ column, record }">
                         <template v-if="column.key === 'avatar'">
                             <AvatarTable 
                                 :avatar="record.user_information?.avatar" 
@@ -273,32 +272,31 @@ onMounted(() => {
                             />
                         </template>
 
-                        <!-- Name Column -->
-                        <template v-if="column.key === 'full_name'">
+                        <template v-else-if="column.key === 'full_name'">
                             <div class="flex flex-col gap-0.5">
-                                <span class="text-sm font-black text-slate-900 dark:text-white">{{ record.user_information?.full_name }}</span>
-                                <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">{{ record.user_information?.latin_full_name }}</span>
+                                <a-typography-text class="!text-sm !text-slate-900 dark:!text-white !block">{{ record.user_information?.full_name }}</a-typography-text>
+                                <a-typography-text class="!text-[10px] !text-slate-400 !block">{{ record.user_information?.latin_full_name }}</a-typography-text>
                             </div>
                         </template>
 
-                        <template v-if="column.key === 'gender'">
-                            <span class="px-4 py-1 rounded-full text-[10px] font-black uppercase tracking-widest inline-flex items-center gap-2"
-                                :class="record.user_information?.gender === 'female' ? 'bg-pink-500/10 text-pink-500' : 'bg-blue-500/10 text-blue-500'">
+                        <template v-else-if="column.key === 'gender'">
+                            <a-tag class="!px-4 !py-1 !rounded-full !text-[10px] !border-none !inline-flex !items-center !gap-2"
+                                :color="record.user_information?.gender === 'female' ? 'pink' : 'blue'">
                                 <WomanOutlined v-if="record.user_information?.gender === 'female'" />
                                 <ManOutlined v-else />
                                 {{ record.user_information?.gender === 'female' ? 'Female' : 'Male' }}
-                            </span>
+                            </a-tag>
                         </template>
 
-                        <template v-if="column.key === 'contact'">
+                        <template v-else-if="column.key === 'contact'">
                             <div class="flex flex-col gap-2">
-                                <div v-if="record.user_information?.phone" class="flex items-center gap-2 text-xs font-black text-slate-600 dark:text-slate-400">
+                                <div v-if="record.user_information?.phone" class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
                                     <PhoneOutlined class="text-primary" :style="{ color: token.colorPrimary }" />
-                                    <span>{{ record.user_information.phone }}</span>
+                                    <a-typography-text class="!text-xs">{{ record.user_information.phone }}</a-typography-text>
                                 </div>
-                                <div v-if="record.user_information?.email" class="flex items-center gap-2 text-[10px] font-bold text-slate-400">
+                                <div v-if="record.user_information?.email" class="flex items-center gap-2 text-[10px] text-slate-400">
                                     <MailOutlined />
-                                    <span>{{ record.user_information.email }}</span>
+                                    <a-typography-text class="!text-[10px]">{{ record.user_information.email }}</a-typography-text>
                                 </div>
                             </div>
                         </template>

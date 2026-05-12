@@ -19,7 +19,7 @@
                 class="drawer-text"
             >
                 <a-typography-text
-                    class="drawer-brand-km fw-bold"
+                    class="drawer-brand-km"
                 >
                     {{ $t('nmu') }}
                 </a-typography-text>
@@ -99,9 +99,6 @@ defineProps({
 /* english title */
 .drawer-brand-en {
     font-size: 9px;
-    font-weight: 600;
-    letter-spacing: 0.4px;
-    text-transform: uppercase;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;

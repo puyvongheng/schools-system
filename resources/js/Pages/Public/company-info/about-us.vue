@@ -45,7 +45,7 @@
         </div>
 
         <!-- Section: About Me -->
-        <div class="card  border-0 mb-4">
+        <div class="card border-0 mb-4" :style="{ borderRadius: token.borderRadiusLG + 'px' }">
             <div class="card-body">
                 <h3 class="fw-bold mb-3">About Me</h3>
 
@@ -64,24 +64,24 @@
         </div>
 
         <!-- Section: Skills -->
-        <div class="card  border-0 mb-4">
+        <div class="card border-0 mb-4" :style="{ borderRadius: token.borderRadiusLG + 'px' }">
             <div class="card-body">
                 <h3 class="fw-bold mb-3">My Skills</h3>
 
                 <ul class="list-group">
-                    <li class="list-group-item">✔ Laravel / PHP</li>
+                    <li class="list-group-item" :style="{ borderTopLeftRadius: token.borderRadius + 'px', borderTopRightRadius: token.borderRadius + 'px' }">✔ Laravel / PHP</li>
                     <li class="list-group-item">✔ Vue.js / Inertia</li>
                     <li class="list-group-item">✔ Flutter Mobile Development</li>
                     <li class="list-group-item">✔ Flask / Python Backend</li>
                     <li class="list-group-item">✔ MySQL / Database Design</li>
                     <li class="list-group-item">✔ API Development</li>
-                    <li class="list-group-item">✔ Automation & Playwright</li>
+                    <li class="list-group-item" :style="{ borderBottomLeftRadius: token.borderRadius + 'px', borderBottomRightRadius: token.borderRadius + 'px' }">✔ Automation & Playwright</li>
                 </ul>
             </div>
         </div>
 
         <!-- Section: Mission -->
-        <div class="card  border-0 mb-4">
+        <div class="card border-0 mb-4" :style="{ borderRadius: token.borderRadiusLG + 'px' }">
             <div class="card-body">
                 <h3 class="fw-bold mb-3">My Mission</h3>
 
@@ -103,7 +103,7 @@
         </div>
 
         <!-- Section: Contact -->
-        <div class="card  border-0">
+        <div class="card border-0" :style="{ borderRadius: token.borderRadiusLG + 'px' }">
             <div class="card-body">
                 <h3 class="fw-bold mb-3">Contact Information</h3>
 
@@ -126,7 +126,10 @@
 
 <script setup>
     import { Head } from '@inertiajs/vue3'
+    import { theme } from 'ant-design-vue'
 
+    const { useToken } = theme
+    const { token } = useToken()
 </script>
 
 

@@ -4,8 +4,8 @@
         <a-card :bordered="false" style="border-radius: 16px;">
             <template #title>
                 <a-flex align="center" :gap="8">
-                    <UsergroupAddOutlined style="color: v-bind('token.colorPrimary')" />
-                    <span style="font-weight: 700; font-size: 14px;">{{ t('assign_new_leader') }}</span>
+                     <UsergroupAddOutlined style="color: v-bind('token.colorPrimary')" />
+                    <a-typography-text class="!text-sm">{{ t('assign_new_leader') }}</a-typography-text>
                 </a-flex>
             </template>
 
@@ -35,8 +35,8 @@
                                             <template #icon><UserOutlined /></template>
                                             {{ stu.user_information?.first_name?.charAt(0) }}
                                         </a-avatar>
-                                        <a-flex vertical style="line-height: 1.3;">
-                                            <span style="font-size: 12px; font-weight: 700;">{{ stu.user_information?.first_name }} {{ stu.user_information?.last_name }}</span>
+                                         <a-flex vertical style="line-height: 1.3;">
+                                            <a-typography-text class="!text-[12px]">{{ stu.user_information?.first_name }} {{ stu.user_information?.last_name }}</a-typography-text>
                                             <a-typography-text type="secondary" style="font-size: 10px;">{{ stu.code }}</a-typography-text>
                                         </a-flex>
                                     </a-flex>
@@ -91,7 +91,7 @@
             size="middle"
         >
             <template #headerCell="{ column }">
-                <a-typography-text type="secondary" style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;">
+                 <a-typography-text type="secondary" style="font-size: 11px;">
                     {{ column.title }}
                 </a-typography-text>
             </template>
@@ -105,17 +105,17 @@
                             fallback-char="L"
                             :size="40"
                         />
-                        <a-flex vertical>
-                            <span style="font-weight: 700; font-size: 13px;">{{ record.student?.user_information?.first_name }} {{ record.student?.user_information?.last_name }}</span>
+                         <a-flex vertical>
+                            <a-typography-text class="!text-[13px]">{{ record.student?.user_information?.first_name }} {{ record.student?.user_information?.last_name }}</a-typography-text>
                             <a-typography-text type="secondary" style="font-size: 11px;">{{ record.student?.code || 'N/A' }}</a-typography-text>
                         </a-flex>
                     </a-flex>
                 </template>
 
                 <template v-if="column.key === 'role'">
-                    <a-tag
+                     <a-tag
                         :color="record.role === 'monitor' ? 'gold' : 'blue'"
-                        style="border-radius: 6px; padding: 2px 12px; font-weight: 700; border: none; font-size: 11px; text-transform: uppercase;"
+                        class="!rounded-md !px-3 !py-0.5 !border-none !text-[11px]"
                     >
                         {{ record.role === 'monitor' ? t('monitor') : t('vice_monitor') }}
                     </a-tag>

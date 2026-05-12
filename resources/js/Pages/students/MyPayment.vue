@@ -55,20 +55,20 @@ const printReceipt = (record) => {
 
 <template>
     <AuthenticatedLayout :header-title="t('payment_history') || 'ប្រវត្តិបង់ប្រាក់'">
-        <div class="font-['Kantumruy_Pro'] space-y-8 pb-12">
+        <div class="space-y-8 pb-12">
             <PageHeader :title="t('study_payment_history_kh') || 'ប្រវត្តិបង់ប្រាក់សិក្សា (Payment History)'">
                 <template #title>
                     <div class="flex flex-col gap-2">
                         <BtnBack 
                             routeName="student.home" 
-                            class="!p-0 !h-auto !bg-transparent !border-none !shadow-none !text-[10px] !font-black !text-slate-400 !uppercase !tracking-widest hover:!text-primary transition-colors"
+                            class="!p-0 !h-auto !bg-transparent !border-none !shadow-none !text-[10px] !text-slate-400 hover:!text-primary transition-colors"
                         />
                         <div class="flex items-center gap-4">
-                            <div class="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center text-xl shadow-lg shadow-primary/5"
+                             <div class="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center text-xl shadow-lg shadow-primary/5"
                                 :style="{ backgroundColor: token.colorPrimary + '15', color: token.colorPrimary }">
                                 <HistoryOutlined />
                             </div>
-                            <span class="text-xl font-black text-slate-900 dark:text-white">{{ t('study_payment_history_kh') || 'ប្រវត្តិបង់ប្រាក់សិក្សា' }}</span>
+                            <a-typography-text class="!text-xl !text-slate-900 dark:!text-white">{{ t('study_payment_history_kh') || 'ប្រវត្តិបង់ប្រាក់សិក្សា' }}</a-typography-text>
                         </div>
                     </div>
                 </template>
@@ -77,11 +77,11 @@ const printReceipt = (record) => {
                         <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center text-xl group-hover:scale-110 transition-transform">
                             <DollarCircleOutlined />
                         </div>
-                        <div>
-                            <span class="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] block mb-0.5">សរុបបានបង់ (Total Paid)</span>
-                            <span class="text-lg font-black text-slate-900 dark:text-white leading-tight">
+                         <div>
+                            <a-typography-text type="secondary" class="!text-[9px] !block !mb-0.5">សរុបបានបង់ (Total Paid)</a-typography-text>
+                            <a-typography-text class="!text-lg !text-slate-900 dark:!text-white !leading-tight !block">
                                 {{ formatCurrency(student.total_paid_all || 0) }}
-                            </span>
+                            </a-typography-text>
                         </div>
                     </div>
                 </template>
@@ -108,50 +108,50 @@ const printReceipt = (record) => {
                                 <div class="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center shadow-sm">
                                     <CalendarOutlined />
                                 </div>
-                                <div class="flex flex-col gap-0.5 leading-tight">
-                                    <span class="text-sm font-black text-slate-900 dark:text-white">{{ record.payment_date }}</span>
-                                    <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none">Transaction Date</span>
+                                 <div class="flex flex-col gap-0.5 leading-tight">
+                                    <a-typography-text class="!text-sm !text-slate-900 dark:!text-white !block">{{ record.payment_date }}</a-typography-text>
+                                    <a-typography-text type="secondary" class="!text-[10px] !block !leading-none">Transaction Date</a-typography-text>
                                 </div>
                             </div>
                         </template>
 
-                        <template v-if="column.key === 'major'">
+                         <template v-if="column.key === 'major'">
                             <div class="flex flex-col gap-1 min-w-[200px]">
-                                <span class="text-xs font-black text-slate-900 dark:text-white truncate">
+                                <a-typography-text class="!text-xs !text-slate-900 dark:!text-white !truncate !block">
                                     {{ record.registration?.major_degree_level?.major?.name || record.enrollment?.curriculum?.major_degree_level?.major?.name || 'N/A' }}
-                                </span>
-                                <span class="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none">
+                                </a-typography-text>
+                                <a-typography-text type="secondary" class="!text-[9px] !block !leading-none">
                                     {{ record.registration?.academic_year?.name || record.enrollment?.curriculum?.academic_year?.name || 'Academic Year' }}
-                                </span>
+                                </a-typography-text>
                             </div>
                         </template>
 
-                        <template v-if="column.key === 'method'">
+                         <template v-if="column.key === 'method'">
                             <div class="flex items-center gap-2">
                                 <BankOutlined class="text-slate-400 text-xs" />
-                                <span class="text-[10px] font-black text-slate-600 dark:text-slate-400 uppercase tracking-widest">{{ record.payment_method }}</span>
+                                <a-typography-text type="secondary" class="!text-[10px] !block">{{ record.payment_method }}</a-typography-text>
                             </div>
                         </template>
 
-                        <template v-if="column.key === 'amount'">
+                         <template v-if="column.key === 'amount'">
                             <div class="flex items-center justify-center gap-1.5 px-4 py-1.5 rounded-2xl bg-emerald-500/10 text-emerald-500 w-fit mx-auto">
-                                <span class="text-base font-black leading-none">${{ parseFloat(record.amount_paid).toLocaleString() }}</span>
+                                <a-typography-text class="!text-base !text-emerald-500 !leading-none !block">${{ parseFloat(record.amount_paid).toLocaleString() }}</a-typography-text>
                             </div>
                         </template>
 
-                        <template v-if="column.key === 'status'">
-                            <span v-if="record.verify_status === 'verified'" class="px-4 py-1 rounded-full bg-emerald-500/10 text-emerald-500 text-[10px] font-black uppercase tracking-widest flex items-center gap-2 w-fit mx-auto">
+                         <template v-if="column.key === 'status'">
+                            <a-tag v-if="record.verify_status === 'verified'" class="!px-4 !py-1 !rounded-full !bg-emerald-500/10 !text-emerald-500 !text-[10px] !flex !items-center !gap-2 !w-fit !mx-auto !border-none">
                                 <CheckCircleOutlined class="text-xs" /> {{ t('verified_kh') || 'ជោគជ័យ' }}
-                            </span>
-                            <span v-else class="px-4 py-1 rounded-full bg-amber-500/10 text-amber-500 text-[10px] font-black uppercase tracking-widest flex items-center gap-2 w-fit mx-auto">
+                            </a-tag>
+                            <a-tag v-else class="!px-4 !py-1 !rounded-full !bg-amber-500/10 !text-amber-500 !text-[10px] !flex !items-center !gap-2 !w-fit !mx-auto !border-none">
                                 <ClockCircleOutlined class="text-xs" /> {{ t('pending_kh') || 'រង់ចាំពិនិត្យ' }}
-                            </span>
+                            </a-tag>
                         </template>
 
-                        <template v-if="column.key === 'action'">
+                         <template v-if="column.key === 'action'">
                             <div class="flex justify-center">
                                 <Btn @click="printReceipt(record)"
-                                    class="!bg-slate-100 dark:!bg-white/5 !text-slate-600 dark:!text-slate-300 !font-black !text-[10px] !uppercase !tracking-widest shadow-sm"
+                                    class="!bg-slate-100 dark:!bg-white/5 !text-slate-600 dark:!text-slate-300 !text-[10px] shadow-sm"
                                     :icon-name="PrinterOutlined"
                                     :text="t('print_kh') || 'បោះពុម្ព'"
                                 />
@@ -167,8 +167,8 @@ const printReceipt = (record) => {
 
 
 <style scoped>
-:deep(.ant-table-thead > tr > th) {
-    @apply !bg-slate-50 dark:!bg-slate-800/50 !text-slate-400 !font-black !text-[10px] !uppercase !tracking-widest !border-b dark:!border-slate-800;
+ :deep(.ant-table-thead > tr > th) {
+    @apply !bg-slate-50 dark:!bg-slate-800/50 !text-slate-400 !text-[10px] !border-b dark:!border-slate-800;
 }
 :deep(.ant-table-row) {
     @apply hover:!bg-slate-50/50 dark:hover:!bg-white/5;

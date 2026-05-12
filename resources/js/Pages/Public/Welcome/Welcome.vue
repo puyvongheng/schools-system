@@ -6,7 +6,7 @@
     </Head>
 
     <Master>
-        <div class="relative overflow-hidden font-['Kantumruy_Pro'] bg-white dark:bg-antdark transition-colors duration-300">
+        <div class="relative overflow-hidden bg-white dark:bg-antdark transition-colors duration-300">
             
             <!-- Dynamic Background Orbs -->
             <div class="absolute top-[-100px] -right-24 w-[500px] h-[500px] rounded-full bg-[#2d9bd9]/10 blur-[100px] pointer-events-none z-0"></div>

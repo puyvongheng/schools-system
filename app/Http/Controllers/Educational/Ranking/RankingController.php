@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Educational\Ranking;
 use App\Http\Controllers\Controller;
 use App\Models\Educational\Student\{Student, StudentAttendance, StudentEnrollment};
 use App\Models\Educational\Teacher\{Teacher, TeacherAttendance};
-use App\Models\Evaluation\{Evaluation, EvaluationScore};
+use App\Models\Educational\Evaluation\{Evaluation, EvaluationScore};
 use App\Models\Educational\Score\Score;
 use Illuminate\Http\Request;
 use Inertia\Inertia;

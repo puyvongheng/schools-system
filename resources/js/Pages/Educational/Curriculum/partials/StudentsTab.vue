@@ -21,11 +21,11 @@
                         fallback-char="S"
                     />
                 </template>
-                <template v-if="column.key === 'first_name'">
-                    <div style="font-weight: 600; font-size: 13px;">{{ record.user_information?.first_name }}</div>
+                 <template v-if="column.key === 'first_name'">
+                    <a-typography-text class="!text-[13px]">{{ record.user_information?.first_name }}</a-typography-text>
                 </template>
-                <template v-if="column.key === 'last_name'">
-                    <div style="font-weight: 600; font-size: 13px;">{{ record.user_information?.last_name }}</div>
+                 <template v-if="column.key === 'last_name'">
+                    <a-typography-text class="!text-[13px]">{{ record.user_information?.last_name }}</a-typography-text>
                 </template>
                 <template v-if="column.key === 'dob'">
                     {{ formatDob(record.user_information?.dob) }}
@@ -67,15 +67,15 @@
                             <a-avatar :src="record.avatar" :size="32" style="background-color: #f0f5ff; color: #1890ff;">
                                 {{ record.name?.charAt(0) || 'S' }}
                             </a-avatar>
-                            <div>
-                                <div style="font-weight: 600; font-size: 13px;">{{ record.name }}</div>
-                                <div style="font-size: 11px; color: #8c8c8c;">{{ record.code }}</div>
+                             <div>
+                                <a-typography-text class="!text-[13px] !block">{{ record.name }}</a-typography-text>
+                                <a-typography-text type="secondary" class="!text-[11px]">{{ record.code }}</a-typography-text>
                             </div>
                         </a-space>
                     </template>
                     <template v-if="column.key === 'status'">
-                        <a-tag :color="record.status === 'paid' || record.status === 'completed' ? 'success' : 'processing'">
-                            {{ record.status.toUpperCase() }}
+                         <a-tag :color="record.status === 'paid' || record.status === 'completed' ? 'success' : 'processing'">
+                            {{ record.status }}
                         </a-tag>
                     </template>
                 </template>

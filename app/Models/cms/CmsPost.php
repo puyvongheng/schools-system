@@ -8,8 +8,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use App\Models\User;
 
+use RalphJSmit\Laravel\SEO\Support\HasSEO;
+
 class CmsPost extends Model
 {
+    use HasSEO;
+
     protected $table = 'cms_posts';
 
     protected $fillable = [
@@ -44,10 +48,6 @@ class CmsPost extends Model
         return $this->belongsToMany(CmsTag::class, 'cms_post_tag', 'post_id', 'tag_id');
     }
 
-    public function comments(): HasMany
-    {
-        return $this->hasMany(CmsComment::class, 'post_id')->where('is_approved', true);
-    }
 
     public function images(): HasMany
     {

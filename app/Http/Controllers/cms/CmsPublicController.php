@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\cms\CmsPost;
 use App\Models\cms\CmsCategory;
 use App\Models\cms\CmsTag;
-use App\Models\cms\CmsComment;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Auth;
@@ -41,15 +40,18 @@ class CmsPublicController extends Controller
 
     public function show($slug)
     {
-        $post = CmsPost::with(['categories', 'tags', 'user', 'images', 'comments' => function($q) {
-                $q->latest();
-            }])
+        $post = CmsPost::with(['categories', 'tags', 'user', 'images', 'seo'])
             ->where('slug', $slug)
             ->where('status', 'published')
             ->firstOrFail();
 
         return Inertia::render('cms/Public/Show', [
             'post' => $post,
+            'seo' => [
+                'title' => $post->seo?->title,
+                'description' => $post->seo?->description,
+                'image' => $post->seo?->image ? asset('storage/' . $post->seo->image) : null,
+            ],
             'isLiked' => $post->isLikedBy(Auth::user()),
             'likesCount' => $post->likes()->count(),
             'relatedPosts' => CmsPost::where('status', 'published')
@@ -83,21 +85,4 @@ class CmsPublicController extends Controller
         ]);
     }
 
-    public function storeComment(Request $request, $id)
-    {
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'message' => 'required|string',
-        ]);
-
-        CmsComment::create([
-            'post_id' => $id,
-            'name' => $request->name,
-            'email' => Auth::user()?->email,
-            'message' => $request->message,
-            'is_approved' => true, // Auto-approve for now or set to false for moderator
-        ]);
-
-        return redirect()->back()->with('success', 'Comment posted!');
-    }
 }

@@ -39,7 +39,7 @@
 </script>
 
 <template>
-    <a-form layout="vertical" @submit.prevent="updatePassword" class="space-y-6 font-['Kantumruy_Pro']">
+    <a-form layout="vertical" @submit.prevent="updatePassword" class="space-y-6">
         <!-- Current Password -->
         <a-form-item :label="$t('current_password')" :validate-status="form.errors.current_password ? 'error' : ''"
             :help="form.errors.current_password" class="mb-0">
@@ -65,16 +65,16 @@
         <div class="flex items-center gap-4 pt-2">
             <Btn html-type="submit" 
                 gradient="primary"
-                class="!px-10 !py-6 !rounded-2xl !font-black !text-sm shadow-xl shadow-primary/30"
+                class="!px-10 !py-6 !rounded-2xl !text-sm shadow-xl shadow-primary/30"
                 :loading="form.processing"
                 :text="$t('update_password')"
             />
 
             <transition name="fade">
-                <span v-if="form.recentlySuccessful" class="text-sm font-bold text-emerald-500 flex items-center gap-2">
+                <a-typography-text v-if="form.recentlySuccessful" class="!text-sm !text-emerald-500 flex items-center gap-2">
                     <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
                     {{ $t('saved') }}
-                </span>
+                </a-typography-text>
             </transition>
         </div>
     </a-form>

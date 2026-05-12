@@ -67,7 +67,7 @@ const onCoverChange = (e) => {
 
 <template>
     <ProfileLayout :showBack="false">
-        <div class="flex flex-col gap-6 w-full font-['Kantumruy_Pro']">
+        <div class="flex flex-col gap-6 w-full">
             
             <!-- 🖼️ Cover & Avatar Section -->
             <div class="relative bg-white dark:bg-antdark rounded-[2rem] overflow-hidden shadow-xl dark:border dark:border-slate-800 transition-all duration-300" data-aos="fade-down">
@@ -81,7 +81,7 @@ const onCoverChange = (e) => {
                     
                     <div class="absolute bottom-4 right-4 z-10">
                         <Btn @click="handleCoverClick" 
-                            class="!rounded-full !bg-white/10 hover:!bg-white/20 backdrop-blur-md border border-white/30 !text-white !text-xs !font-bold !px-6"
+                            class="!rounded-full !bg-white/10 hover:!bg-white/20 backdrop-blur-md border border-white/30 !text-white !text-xs !px-6"
                             :icon-name="CameraOutlined"
                             :text="t('change_cover')"
                         />
@@ -110,19 +110,19 @@ const onCoverChange = (e) => {
                             <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
                                 
                                 <div class="space-y-1">
-                                    <div class="flex items-center justify-center md:justify-start gap-2 text-slate-500 dark:text-slate-400 text-sm font-medium mb-1">
+                                    <div class="flex items-center justify-center md:justify-start gap-2 text-slate-500 dark:text-slate-400 text-sm mb-1">
                                         <MailOutlined />
-                                        <span>{{ record.email }}</span>
+                                        <a-typography-text class="!text-slate-500 dark:!text-slate-400 !text-sm">{{ record.email }}</a-typography-text>
                                         <a-tooltip :title="record.email_verified_at ? 'ផ្ទៀងផ្ទាត់រួច' : 'មិនទាន់ផ្ទៀងផ្ទាត់'">
                                             <CheckCircleOutlined v-if="record.email_verified_at" class="text-emerald-500" />
-                                            <Link v-else :href="route('verification.notice')" class="text-blue-500 text-xs hover:underline">
-                                                (ផ្ទៀងផ្ទាត់ឥឡូវនេះ)
+                                            <Link v-else :href="route('verification.notice')" class="text-blue-500 hover:underline">
+                                                <a-typography-text class="!text-blue-500 !text-xs">(ផ្ទៀងផ្ទាត់ឥឡូវនេះ)</a-typography-text>
                                             </Link>
                                         </a-tooltip>
                                     </div>
-                                    <h1 class="text-3xl md:text-4xl font-black text-slate-900 dark:text-white leading-tight m-0">
+                                    <a-typography-title :level="1" class="!text-3xl md:!text-4xl !text-slate-900 dark:!text-white !leading-tight !m-0">
                                         {{ userInfo?.full_name_kh || record.name }}
-                                    </h1>
+                                    </a-typography-title>
                                 </div>
 
                                 <!-- Action Buttons -->

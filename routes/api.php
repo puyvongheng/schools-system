@@ -42,7 +42,6 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('/tags/{id}', [\App\Http\Controllers\cms\CmsTagController::class, 'destroy']);
         // Social
         Route::post('/posts/{id}/like', [\App\Http\Controllers\cms\CmsPublicController::class, 'toggleLike']);
-        Route::post('/posts/{id}/comment', [\App\Http\Controllers\cms\CmsPublicController::class, 'storeComment']);
 
         // Management
         Route::delete('/posts/featured-image', [\App\Http\Controllers\cms\CmsPostController::class, 'removeFeaturedImage']);

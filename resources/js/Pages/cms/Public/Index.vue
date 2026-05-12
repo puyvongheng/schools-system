@@ -19,39 +19,34 @@
             <!-- HERO SECTION -->
             <section class="relative z-10 pt-32 pb-16 text-center px-6">
                 <div class="max-w-4xl mx-auto">
-                    <div class="inline-flex items-center gap-3 px-5 py-2 rounded-full border text-[11px] font-black uppercase tracking-widest transition-all mb-8"
-                        :style="{ background: token.colorPrimary + '18', borderColor: token.colorPrimary + '35', color: token.colorPrimary }">
-                        <span class="text-base">📰</span>
-                        {{ t('news.hero_label') }}
-                    </div>
-
-                    <h1 class="font-['Playfair_Display'] text-4xl md:text-6xl font-black text-slate-900 dark:text-white leading-tight mb-6">
+                
+                    <a-typography-title :level="1" class="!text-4xl md:!text-6xl !text-slate-900 dark:!text-white !leading-tight !mb-6">
                         {{ t('news.hero_title') }}
                         <em class="italic bg-gradient-to-r from-[#2d9bd9] to-[#253982] bg-clip-text text-transparent not-italic block">
                             {{ t('news.hero_title_em') }}
                         </em>
-                    </h1>
+                    </a-typography-title>
                     
-                    <p class="text-slate-500 dark:text-slate-400 text-base md:text-lg leading-relaxed mb-10 max-w-2xl mx-auto">
+                    <a-typography-paragraph class="text-slate-500 dark:text-slate-400 text-base md:text-lg leading-relaxed mb-10 max-w-2xl mx-auto">
                         {{ t('news.hero_sub') }}
-                    </p>
+                    </a-typography-paragraph>
 
                     <!-- Stats row -->
                     <div class="flex justify-center flex-wrap gap-4 mb-12">
-                        <div class="flex items-center gap-3 px-6 py-2.5 rounded-full bg-white/50 dark:bg-white/5 backdrop-blur-md border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-700 dark:text-slate-300">
-                            <span class="text-lg font-black" :style="{ color: token.colorPrimary }">{{ posts.total }}</span>
-                            <span>{{ t('news.stat_articles') }}</span>
+                        <div class="flex items-center gap-3 px-6 py-2.5 bg-white/50 dark:bg-white/5 backdrop-blur-md border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-700 dark:text-slate-300" :style="{ borderRadius: token.borderRadiusLG + 'px' }">
+                            <span class="text-lg" :style="{ color: token.colorPrimary }">{{ posts.total }}</span>
+                            <a-typography-text>{{ t('news.stat_articles') }}</a-typography-text>
                         </div>
-                        <div class="flex items-center gap-3 px-6 py-2.5 rounded-full bg-white/50 dark:bg-white/5 backdrop-blur-md border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-700 dark:text-slate-300">
-                            <span class="text-lg font-black" :style="{ color: token.colorPrimary }">{{ categories.length }}</span>
-                            <span>{{ t('news.stat_categories') }}</span>
+                        <div class="flex items-center gap-3 px-6 py-2.5 bg-white/50 dark:bg-white/5 backdrop-blur-md border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-700 dark:text-slate-300" :style="{ borderRadius: token.borderRadiusLG + 'px' }">
+                            <span class="text-lg" :style="{ color: token.colorPrimary }">{{ categories.length }}</span>
+                            <a-typography-text>{{ t('news.stat_categories') }}</a-typography-text>
                         </div>
                     </div>
 
                     <!-- Search Bar -->
                     <div class="max-w-3xl mx-auto group">
-                        <div class="flex flex-col md:flex-row items-center bg-white/95 dark:bg-antdark/90 backdrop-blur-2xl border dark:border-slate-800 rounded-3xl overflow-hidden shadow-2xl transition-all duration-500 group-focus-within:ring-4"
-                            :style="{ '--tw-ring-color': token.colorPrimary + '20' }">
+                        <div class="flex flex-col md:flex-row items-center bg-white/95 dark:bg-antdark/90 backdrop-blur-2xl border dark:border-slate-800 overflow-hidden shadow-2xl transition-all duration-500 group-focus-within:ring-4"
+                            :style="{ '--tw-ring-color': token.colorPrimary + '20', borderRadius: token.borderRadiusLG * 3 + 'px' }">
                             
                             <!-- Search input -->
                             <div class="flex-1 w-full flex items-center gap-4 px-6 py-4 md:py-0">
@@ -83,23 +78,23 @@
                                 class="w-full md:w-auto px-10 py-5 text-white font-black text-sm flex items-center justify-center gap-3 transition-all hover:brightness-110 active:scale-95 shrink-0"
                                 :style="{ background: token.colorPrimary }">
                                 <SearchOutlined />
-                                <span>{{ t('news.search_btn') }}</span>
+                                <a-typography-text class="!text-white !text-sm">{{ t('news.search_btn') }}</a-typography-text>
                             </button>
                         </div>
                     </div>
 
                     <!-- Active category chips -->
                     <div v-if="categories.length" class="flex flex-wrap justify-center gap-2.5 mt-10">
-                        <button class="px-5 py-2 rounded-full text-xs font-black transition-all hover:scale-105 active:scale-95"
+                        <button class="px-5 py-2 text-xs font-black transition-all hover:scale-105 active:scale-95"
                             :class="!filters.category ? 'text-white shadow-lg shadow-primary/20' : 'bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-slate-400'"
-                            :style="!filters.category ? { background: token.colorPrimary } : {}"
+                            :style="!filters.category ? { background: token.colorPrimary, borderRadius: token.borderRadiusLG + 'px' } : { borderRadius: token.borderRadiusLG + 'px' }"
                             @click="clearCategory">
                             {{ t('news.chip_all') }}
                         </button>
                         <button v-for="cat in categories" :key="cat.slug"
-                            class="px-5 py-2 rounded-full text-xs font-black transition-all hover:scale-105 active:scale-95"
+                            class="px-5 py-2 text-xs font-black transition-all hover:scale-105 active:scale-95"
                             :class="filters.category === cat.slug ? 'text-white shadow-lg shadow-primary/20' : 'bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-slate-400'"
-                            :style="filters.category === cat.slug ? { background: token.colorPrimary } : {}"
+                            :style="filters.category === cat.slug ? { background: token.colorPrimary, borderRadius: token.borderRadiusLG + 'px' } : { borderRadius: token.borderRadiusLG + 'px' }"
                             @click="selectCategory(cat.slug)">
                             {{ cat.name }}
                         </button>
@@ -119,15 +114,17 @@
                         {{ t('news.results_articles') }}
                     </div>
                     <button v-if="filters.search || filters.category"
-                        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[#F90019]/20 bg-[#F90019]/5 text-[#F90019] text-xs font-black transition-all hover:bg-[#F90019]/10 active:scale-95"
+                        class="inline-flex items-center gap-2 px-4 py-2 border border-[#F90019]/20 bg-[#F90019]/5 text-[#F90019] text-xs font-black transition-all hover:bg-[#F90019]/10 active:scale-95"
+                        :style="{ borderRadius: token.borderRadius + 'px' }"
                         @click="resetFilters">
-                        <CloseCircleOutlined /> {{ t('news.reset_filters') }}
+                        <CloseCircleOutlined /> <a-typography-text class="!text-[#F90019] !text-xs">{{ t('news.reset_filters') }}</a-typography-text>
                     </button>
                 </div>
 
                 <!-- Featured Post -->
                 <div v-if="posts.data.length" 
-                    class="group relative grid grid-cols-1 lg:grid-cols-2 bg-white dark:bg-antdark rounded-[2.5rem] overflow-hidden shadow-2xl border dark:border-slate-800 cursor-pointer mb-12 transition-all duration-500 hover:-translate-y-2"
+                    class="group relative grid grid-cols-1 lg:grid-cols-2 bg-white dark:bg-antdark overflow-hidden shadow-2xl border dark:border-slate-800 cursor-pointer mb-12 transition-all duration-500 hover:-translate-y-2"
+                    :style="{ borderRadius: token.borderRadiusLG * 4 + 'px' }"
                     @click="router.get(`/news/${posts.data[0].slug}`)">
                     
                     <div class="relative h-[300px] lg:h-auto overflow-hidden">
@@ -141,49 +138,52 @@
                         <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-60 group-hover:opacity-80 transition-opacity"></div>
                         
                         <!-- Date badge -->
-                        <div class="absolute top-6 left-6 p-4 rounded-2xl bg-white/90 dark:bg-antdark/90 backdrop-blur-md shadow-xl text-center min-w-[70px]">
-                            <div class="text-2xl font-black text-slate-900 dark:text-white leading-none">{{ fmtDay(posts.data[0].created_at) }}</div>
-                            <div class="text-[10px] font-black uppercase tracking-widest mt-1" :style="{ color: token.colorPrimary }">
+                        <div class="absolute top-6 left-6 p-4 bg-white/90 dark:bg-antdark/90 backdrop-blur-md shadow-xl text-center min-w-[70px]" :style="{ borderRadius: token.borderRadiusLG + 'px' }">
+                            <div class="text-2xl text-slate-900 dark:text-white leading-none">{{ fmtDay(posts.data[0].created_at) }}</div>
+                            <a-typography-text class="text-[10px] mt-1" :style="{ color: token.colorPrimary }">
                                 {{ fmtMonth(posts.data[0].created_at) }}
-                            </div>
+                            </a-typography-text>
                         </div>
 
                         <!-- Featured badge -->
-                        <div class="absolute bottom-6 left-6 px-4 py-1.5 rounded-full text-[10px] font-black text-white uppercase tracking-widest shadow-lg"
-                            :style="{ background: token.colorPrimary }">
-                            {{ t('news.featured_badge') }}
+                        <div class="absolute bottom-6 left-6 px-4 py-1.5 text-white shadow-lg"
+                            :style="{ background: token.colorPrimary, borderRadius: token.borderRadiusLG * 2 + 'px', fontSize: '10px' }">
+                            <a-typography-text class="!text-white">{{ t('news.featured_badge') }}</a-typography-text>
                         </div>
                     </div>
 
                     <div class="p-8 lg:p-12 flex flex-col justify-center gap-6">
                         <div class="flex flex-wrap gap-2">
                             <span v-for="cat in (posts.data[0].categories ?? [])" :key="cat.id"
-                                class="px-3 py-1 rounded-full bg-[#2d9bd9]/10 text-[#2d9bd9] text-[10px] font-black uppercase tracking-widest">
-                                {{ cat.name }}
+                                class="px-3 py-1 bg-[#2d9bd9]/10 text-[#2d9bd9] text-[10px]" :style="{ borderRadius: token.borderRadiusLG + 'px' }">
+                                <a-typography-text class="!text-[#2d9bd9] !text-[10px]">{{ cat.name }}</a-typography-text>
                             </span>
                         </div>
 
-                        <h2 class="font-['Playfair_Display'] text-2xl lg:text-4xl font-black text-slate-900 dark:text-white leading-tight transition-colors group-hover:text-primary"
+                        <a-typography-title :level="2" class=" !text-slate-900 dark:!text-white !leading-tight "
                             :style="{ '--tw-text-opacity': '1' }">
                             {{ posts.data[0].title }}
-                        </h2>
+                        </a-typography-title>
 
-                        <p class="text-slate-500 dark:text-slate-400 text-base leading-relaxed line-clamp-3">
+                        <a-typography-paragraph class="text-slate-500 dark:text-slate-400 text-base leading-relaxed line-clamp-3">
                             {{ plainText(posts.data[0].content, 350) }}
-                        </p>
+                        </a-typography-paragraph>
 
                         <div class="pt-6 border-t dark:border-slate-800 flex items-center justify-between">
-                            <span class="flex items-center gap-2 text-sm font-black transition-all group-hover:gap-4" :style="{ color: token.colorPrimary }">
-                                {{ t('news.read_more') }} <ArrowRightOutlined />
+                            <span class="flex items-center gap-2 text-sm transition-all group-hover:gap-4" :style="{ color: token.colorPrimary }">
+                                <a-typography-text class="!text-sm !text-primary" :style="{ color: token.colorPrimary }">{{ t('news.read_more') }}</a-typography-text> <ArrowRightOutlined />
                             </span>
                         </div>
                     </div>
                 </div>
 
+
+
                 <!-- Remaining Posts Grid -->
                 <div v-if="posts.data.length > 1" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                     <div v-for="(post, i) in posts.data.slice(1)" :key="post.id"
-                        class="group bg-white dark:bg-antdark rounded-[2rem] overflow-hidden border dark:border-slate-800 shadow-lg hover:shadow-2xl transition-all duration-500 hover:-translate-y-2 cursor-pointer flex flex-col"
+                        class="group bg-white dark:bg-antdark overflow-hidden border dark:border-red-800 shadow-lg  cursor-pointer flex flex-col"
+                        :style="{ borderRadius: token.borderRadiusLG * 3 + 'px' }"
                         @click="router.get(`/news/${post.slug}`)">
                         
                         <div class="relative h-56 overflow-hidden">
@@ -197,27 +197,29 @@
                             <div class="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
                             
                             <!-- Date badge -->
-                            <div class="absolute bottom-4 left-4 flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/90 dark:bg-antdark/90 backdrop-blur-md shadow-lg text-[10px] font-black">
+                            <div class="absolute bottom-4 left-4 flex items-center gap-2 px-3 py-1.5 bg-white/90 dark:bg-antdark/90 backdrop-blur-md shadow-lg text-[10px] font-black" :style="{ borderRadius: token.borderRadius + 'px' }">
                                 <span class="text-slate-900 dark:text-white">{{ fmtDay(post.created_at) }}</span>
                                 <span :style="{ color: token.colorPrimary }">{{ fmtMonth(post.created_at) }}</span>
                             </div>
                         </div>
 
                         <div class="p-6 flex flex-col flex-1 gap-4">
+
                             <div class="flex flex-wrap gap-2">
                                 <span v-for="cat in (post.categories ?? [])" :key="cat.id"
-                                    class="px-2.5 py-0.5 rounded-full bg-[#2d9bd9]/10 text-[#2d9bd9] text-[9px] font-black uppercase tracking-widest">
-                                    {{ cat.name }}
+                                    class="px-2.5 py-0.5 bg-[#2d9bd9]/10 text-[#2d9bd9] text-[9px]" :style="{ borderRadius: token.borderRadiusLG + 'px' }">
+                                    <a-typography-text class="!text-[#2d9bd9] !text-[9px]">{{ cat.name }}</a-typography-text>
                                 </span>
                             </div>
 
-                            <h3 class="text-lg font-black text-slate-900 dark:text-white leading-snug line-clamp-2 min-h-[3.5rem] group-hover:text-primary transition-colors">
-                                {{ post.title }}
-                            </h3>
 
-                            <p class="text-slate-500 dark:text-slate-400 text-xs leading-relaxed line-clamp-2 flex-1">
+                            <a-typography-title :level="3" class=" !text-slate-900 dark:!text-white !leading-tight ">
+                                {{ post.title }}
+                            </a-typography-title>
+
+                            <a-typography-paragraph class="text-slate-500 dark:text-slate-400 text-xs leading-relaxed line-clamp-2 flex-1">
                                 {{ plainText(post.content, 150) }}
-                            </p>
+                            </a-typography-paragraph>
 
                             <div class="pt-4 border-t dark:border-slate-800 flex items-center justify-end">
                                 <span class="flex items-center gap-2 text-xs font-black transition-all group-hover:gap-3" :style="{ color: token.colorPrimary }">
@@ -230,18 +232,18 @@
 
                 <!-- Empty State -->
                 <div v-if="!posts.data.length" 
-                    class="py-24 text-center bg-white/50 dark:bg-white/5 backdrop-blur-xl border-2 border-dashed dark:border-slate-800 rounded-[3rem]">
+                    class="py-24 text-center bg-white/50 dark:bg-white/5 backdrop-blur-xl border-2 border-dashed dark:border-slate-800" :style="{ borderRadius: token.borderRadiusLG * 4 + 'px' }">
                     <div class="text-6xl mb-6">🔍</div>
-                    <h3 class="text-3xl font-black text-slate-900 dark:text-white mb-3">
+                    <a-typography-title :level="3" class="!text-3xl !text-slate-900 dark:!text-white !mb-3">
                         {{ t('news.empty_title') }}
-                    </h3>
-                    <p class="text-slate-500 dark:text-slate-400 text-lg mb-8 max-w-md mx-auto">
+                    </a-typography-title>
+                    <a-typography-paragraph class="text-slate-500 dark:text-slate-400 text-lg mb-8 max-w-md mx-auto">
                         {{ t('news.empty_desc') }}
-                    </p>
+                    </a-typography-paragraph>
                     <button @click="resetFilters"
-                        class="px-10 py-4 rounded-2xl text-white font-black text-sm transition-all hover:scale-105 active:scale-95 shadow-xl shadow-primary/30"
-                        :style="{ background: token.colorPrimary }">
-                        {{ t('news.empty_btn') }}
+                        class="px-10 py-4 text-white text-sm transition-all hover:scale-105 active:scale-95 shadow-xl shadow-primary/30"
+                        :style="{ background: token.colorPrimary, borderRadius: token.borderRadiusLG + 'px' }">
+                        <a-typography-text class="!text-white !text-sm">{{ t('news.empty_btn') }}</a-typography-text>
                     </button>
                 </div>
 

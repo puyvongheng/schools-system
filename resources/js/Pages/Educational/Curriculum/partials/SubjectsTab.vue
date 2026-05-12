@@ -2,7 +2,7 @@
 <template>
     <div>
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-            <span style="font-weight: 600;"><ReadOutlined /> {{ t('subject') }} ({{ subjects?.length || 0 }})</span>
+             <a-typography-text strong><ReadOutlined /> {{ t('subject') }} ({{ subjects?.length || 0 }})</a-typography-text>
     
             <BtnCreate :text="t('add_subject')" @click="$emit('addSubject')" />
                 
@@ -28,11 +28,11 @@
                 </template>
                 <template v-if="column.key === 'attendance'">
                     <div style="display: flex; flex-direction: column; align-items: center; gap: 4px;">
-                        <div style="font-size: 11px; font-weight: 600;">
+                         <a-typography-text class="!text-[11px]">
                             {{ record.attendance_count || 0 }} / {{ record.pivot?.sessions || 0 }} sessions
-                        </div>
-                        <a-tag v-if="record.attendance_count >= record.pivot?.sessions" color="success" style="margin: 0; font-size: 10px;">
-                            គ្រប់ហើយ (Complete)
+                        </a-typography-text>
+                         <a-tag v-if="record.attendance_count >= record.pivot?.sessions" color="success" class="!m-0">
+                            <a-typography-text class="!text-[10px] !text-green-600">គ្រប់ហើយ (Complete)</a-typography-text>
                         </a-tag>
                         <a-progress 
                             v-else
@@ -42,18 +42,18 @@
                             style="width: 80px; margin: 0;"
                             :status="record.attendance_count >= record.pivot?.sessions ? 'success' : 'active'"
                         />
-                        <Link :href="`/educational/attendance?${commonFilters}&subject_id=${record.id}`" style="font-size: 10px;">
-                            បង្ហាញវត្តមាន
+                        <Link :href="`/educational/attendance?${commonFilters}&subject_id=${record.id}`">
+                             <a-typography-text type="secondary" class="!text-[10px] !hover:text-primary !transition-colors">បង្ហាញវត្តមាន</a-typography-text>
                         </Link>
                     </div>
                 </template>
                 <template v-if="column.key === 'score'">
-                    <div style="display: flex; flex-direction: column; align-items: center; gap: 4px;">
-                        <a-tag :color="record.score_count > 0 ? 'processing' : 'default'" style="margin: 0; font-size: 11px;">
-                            {{ record.score_count || 0 }} {{ t('student') }}
+                     <div style="display: flex; flex-direction: column; align-items: center; gap: 4px;">
+                        <a-tag :color="record.score_count > 0 ? 'processing' : 'default'" class="!m-0">
+                            <a-typography-text class="!text-[10px]" :type="record.score_count > 0 ? 'primary' : 'secondary'">{{ record.score_count || 0 }} {{ t('student') }}</a-typography-text>
                         </a-tag>
-                        <Link :href="`/educational/scores?${commonFilters}&subject_id=${record.id}`" style="font-size: 10px;">
-                            បង្ហាញពិន្ទុ
+                        <Link :href="`/educational/scores?${commonFilters}&subject_id=${record.id}`">
+                             <a-typography-text type="secondary" class="!text-[10px] !hover:text-primary !transition-colors">បង្ហាញពិន្ទុ</a-typography-text>
                         </Link>
                     </div>
                 </template>
@@ -65,11 +65,13 @@
                             fallback-char="T"
                         />
                         
-                        <Link :href="`/teachers/${record.pivot.teacher.id}`" style="font-weight: 500; color: #1890ff;">
-                            {{ record.pivot.teacher.user_information?.first_name }} {{ record.pivot.teacher.user_information?.last_name }}
+                         <Link :href="`/teachers/${record.pivot.teacher.id}`">
+                            <a-typography-text class="!text-blue-500">
+                                {{ record.pivot.teacher.user_information?.first_name }} {{ record.pivot.teacher.user_information?.last_name }}
+                            </a-typography-text>
                         </Link>
                     </div>
-                    <span v-else style="color: #bfbfbf; font-style: italic; font-size: 12px;">{{ t('not_assigned') }}</span>
+                     <a-typography-text type="secondary" italic class="!text-xs">{{ t('not_assigned') }}</a-typography-text>
                 </template>
                 <template v-if="column.key === 'type'">
                     <a-tag :color="record.pivot?.is_required ? 'blue' : 'orange'">
@@ -77,9 +79,9 @@
                     </a-tag>
                 </template>
                 <template v-if="column.key === 'timetable'">
-                    <Link :href="`/timetables?${commonFilters}&subject_id=${record.id}`">
-                        <a-tag :color="record.has_timetable ? 'success' : 'warning'" style="font-size: 11px; cursor: pointer;">
-                            {{ record.has_timetable ? 'មានកាវិភាគហើយ' : 'មិនទាន់មានកាវិភាគ' }}
+                     <Link :href="`/timetables?${commonFilters}&subject_id=${record.id}`">
+                        <a-tag :color="record.has_timetable ? 'success' : 'warning'" class="!cursor-pointer">
+                            <a-typography-text class="!text-[10px]" :type="record.has_timetable ? 'success' : 'warning'">{{ record.has_timetable ? 'មានកាវិភាគហើយ' : 'មិនទាន់មានកាវិភាគ' }}</a-typography-text>
                         </a-tag>
                     </Link>
                 </template>

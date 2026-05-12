@@ -39,10 +39,10 @@
 </script>
 
 <template>
-    <div class="font-['Kantumruy_Pro']">
+    <div>
         <Btn type="button" 
             gradient="danger"
-            class="!px-8 !py-6 !rounded-2xl !font-black !text-sm shadow-xl shadow-red-500/30"
+            class="!px-8 !py-6 !rounded-2xl !text-sm shadow-xl shadow-red-500/30"
             @click="confirmUserDeletion"
             :text="$t('delete_account')"
         />
@@ -59,9 +59,9 @@
             class="rounded-3xl"
         >
             <div class="py-4 space-y-6">
-                <p class="text-slate-500 dark:text-slate-400 text-sm leading-relaxed m-0">
+                <a-typography-paragraph class="text-slate-500 dark:text-slate-400 text-sm leading-relaxed !m-0">
                     {{ $t('enter_password_to_delete') }}
-                </p>
+                </a-typography-paragraph>
 
                 <a-form layout="vertical">
                     <a-form-item :label="$t('password')" :validate-status="form.errors.password ? 'error' : ''"
@@ -83,7 +83,7 @@
     @apply dark:!bg-antdark dark:!border-slate-800;
 }
 :deep(.ant-modal-title) {
-    @apply !font-black dark:!text-white;
+    @apply dark:!text-white;
 }
 :deep(.ant-modal-footer) {
     @apply dark:!border-slate-800;

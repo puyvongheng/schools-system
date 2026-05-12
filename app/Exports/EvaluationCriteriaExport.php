@@ -2,7 +2,7 @@
 
 namespace App\Exports;
 
-use App\Models\Evaluation\EvaluationCriteria;
+use App\Models\Educational\Evaluation\EvaluationCriteria;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;

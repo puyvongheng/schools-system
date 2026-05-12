@@ -1,16 +1,16 @@
-﻿export default {
+export default {
 
 
   school: '/icons/school.png',
   shop: `
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18">
   <defs>
-    <!-- 🌈 Gradient for Active -->
+    <!-- ?? Gradient for Active -->
     <linearGradient id="gradShopActive" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#F43F5E"/>  <!-- rose -->
       <stop offset="100%" stop-color="#F59E0B"/> <!-- amber -->
     </linearGradient>
-    <!-- ⚪ Gradient for Inactive -->
+    <!-- ? Gradient for Inactive -->
     <linearGradient id="gradShopInactive" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#9CA3AF"/>
       <stop offset="100%" stop-color="#6B7280"/>
@@ -73,12 +73,12 @@
   school: `
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18">
   <defs>
-    <!-- Gradient ពេល Active -->
+    <!-- Gradient ??? Active -->
     <linearGradient id="gradSchoolActive" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#2563EB" />   <!-- blue -->
       <stop offset="100%" stop-color="#06B6D4" /> <!-- cyan -->
     </linearGradient>
-    <!-- Gradient ពេល Inactive -->
+    <!-- Gradient ??? Inactive -->
     <linearGradient id="gradSchoolInactive" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#9CA3AF" />
       <stop offset="100%" stop-color="#6B7280" />
@@ -97,7 +97,7 @@
 `
   ,
 
-  // ⚙️ SETTINGS
+  // ?? SETTINGS
   settings: `
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18">
   <defs>
@@ -114,7 +114,7 @@
 </svg>
 `,
 
-  // 🎨 THEME UI (custom theme)
+  // ?? THEME UI (custom theme)
   themeui: `
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18">
   <defs>
@@ -132,7 +132,7 @@
 </svg>
 `,
 
-  // 🛡️ PERMISSION / PROMOTION
+  // ??? PERMISSION / PROMOTION
   promotion: `
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18">
   <defs>

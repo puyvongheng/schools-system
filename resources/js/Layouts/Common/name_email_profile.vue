@@ -11,12 +11,12 @@
             alt="User Avatar" 
         />
         <div class="flex flex-col ml-3">
-            <span class="font-bold text-[14px] leading-tight">
+            <a-typography-text class="!text-[14px] !leading-tight">
                 {{ $page.props.auth?.user?.name }}
-            </span>
-            <span class="text-[12px] text-gray-500 dark:text-gray-400">
+            </a-typography-text>
+            <a-typography-text class="!text-[12px] !text-gray-500 dark:!text-gray-400">
                 {{ $page.props.auth?.user?.email }}
-            </span>
+            </a-typography-text>
         </div>
     </div>
 </template>

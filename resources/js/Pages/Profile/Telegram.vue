@@ -39,7 +39,7 @@ const handleConnect = () => {
     <ProfileLayout :title="t('telegram_sync')" :subTitle="t('telegram_notifications_desc')">
         <Head :title="t('telegram_sync')" />
 
-        <div class="flex flex-col gap-6 w-full font-['Kantumruy_Pro']">
+        <div class="flex flex-col gap-6 w-full">
             
             <!-- 📱 Status Card -->
             <div class="bg-white dark:bg-antdark rounded-[2rem] shadow-xl dark:border dark:border-slate-800 overflow-hidden transition-all duration-300">
@@ -47,20 +47,20 @@ const handleConnect = () => {
                     <div class="flex flex-col md:flex-row items-center justify-between gap-8">
                         <div class="flex-1 text-center md:text-left space-y-4">
                             <div class="flex justify-center md:justify-start">
-                                <div v-if="telegramUser" class="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-emerald-500/10 text-emerald-500 text-xs font-black uppercase tracking-widest">
-                                    <CheckCircleOutlined /> {{ t('connected') }}
+                                <div v-if="telegramUser" class="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-emerald-500/10 text-emerald-500 text-xs">
+                                    <CheckCircleOutlined /> <a-typography-text class="!text-emerald-500 !text-xs">{{ t('connected') }}</a-typography-text>
                                 </div>
-                                <div v-else class="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-red-500/10 text-red-500 text-xs font-black uppercase tracking-widest">
-                                    <CloseCircleOutlined /> {{ t('not_connected') }}
+                                <div v-else class="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-red-500/10 text-red-500 text-xs">
+                                    <CloseCircleOutlined /> <a-typography-text class="!text-red-500 !text-xs">{{ t('not_connected') }}</a-typography-text>
                                 </div>
                             </div>
                             
-                            <h3 class="text-2xl font-black text-slate-900 dark:text-white m-0">
+                            <a-typography-title :level="3" class="!text-2xl !text-slate-900 dark:!text-white !m-0">
                                 {{ t('telegram_notifications') }}
-                            </h3>
-                            <p class="text-slate-500 dark:text-slate-400 text-sm leading-relaxed max-w-lg">
+                            </a-typography-title>
+                            <a-typography-paragraph class="text-slate-500 dark:text-slate-400 text-sm leading-relaxed max-w-lg">
                                 {{ t('telegram_notifications_desc') }}
-                            </p>
+                            </a-typography-paragraph>
                         </div>
                         <div class="shrink-0">
                             <div class="w-24 h-24 rounded-[2rem] bg-slate-50 dark:bg-white/5 border dark:border-slate-800 p-5 flex items-center justify-center shadow-inner">
@@ -75,11 +75,11 @@ const handleConnect = () => {
             <!-- 🔗 Connected Info -->
             <div v-if="telegramUser" class="bg-white dark:bg-antdark rounded-[2rem] shadow-xl dark:border dark:border-slate-800 overflow-hidden transition-all duration-300">
                 <div class="px-8 py-6 border-b dark:border-slate-800 flex items-center justify-between">
-                    <h3 class="text-lg font-black text-slate-900 dark:text-white m-0">
+                    <a-typography-title :level="3" class="!text-lg !text-slate-900 dark:!text-white !m-0">
                         {{ t('telegram') + ' ' + t('information') }}
-                    </h3>
-                    <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/10 text-blue-500 text-[10px] font-black uppercase tracking-widest">
-                        <CheckCircleOutlined /> {{ t('connected') }}
+                    </a-typography-title>
+                    <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/10 text-blue-500 text-[10px]">
+                        <CheckCircleOutlined /> <a-typography-text class="!text-blue-500 !text-[10px]">{{ t('connected') }}</a-typography-text>
                     </div>
                 </div>
                 <div class="p-8">
@@ -90,10 +90,10 @@ const handleConnect = () => {
                                 <IdcardOutlined />
                             </div>
                             <div class="space-y-0.5">
-                                <div class="text-[10px] font-black text-blue-500/60 uppercase tracking-widest">TELEGRAM ID</div>
-                                <div class="text-xl font-mono font-black text-slate-900 dark:text-white tracking-tight">
+                                <a-typography-text class="!text-[10px] !text-blue-500/60">TELEGRAM ID</a-typography-text>
+                                <a-typography-text class="!text-xl !font-mono !text-slate-900 dark:!text-white !block">
                                     {{ telegramUser.telegram_id }}
-                                </div>
+                                </a-typography-text>
                             </div>
                         </div>
                         
@@ -103,10 +103,10 @@ const handleConnect = () => {
                                 <UserOutlined />
                             </div>
                             <div class="space-y-0.5">
-                                <div class="text-[10px] font-black text-emerald-500/60 uppercase tracking-widest">USERNAME</div>
-                                <div class="text-xl font-mono font-black text-slate-900 dark:text-white tracking-tight">
+                                <a-typography-text class="!text-[10px] !text-emerald-500/60">USERNAME</a-typography-text>
+                                <a-typography-text class="!text-xl !font-mono !text-slate-900 dark:!text-white !block">
                                     @{{ telegramUser.username }}
-                                </div>
+                                </a-typography-text>
                             </div>
                         </div>
                     </div>
@@ -122,16 +122,16 @@ const handleConnect = () => {
                     </div>
 
                     <div class="space-y-3">
-                        <h3 class="text-3xl font-black text-slate-900 dark:text-white m-0">{{ t('connect_now') }}</h3>
-                        <p class="text-slate-500 dark:text-slate-400 text-base leading-relaxed">
+                        <a-typography-title :level="3" class="!text-3xl !text-slate-900 dark:!text-white !m-0">{{ t('connect_now') }}</a-typography-title>
+                        <a-typography-paragraph class="text-slate-500 dark:text-slate-400 text-base leading-relaxed">
                             {{ t('connect_instr') }}
-                            <span class="font-black text-primary" :style="{ color: token.colorPrimary }"> @{{ bot_username }}</span>
-                        </p>
+                            <a-typography-text class="!text-primary" :style="{ color: token.colorPrimary }"> @{{ bot_username }}</a-typography-text>
+                        </a-typography-paragraph>
                     </div>
 
                     <Btn @click="handleConnect"
                         gradient="primary"
-                        class="!w-full !px-10 !py-6 !rounded-2xl !font-black !text-lg shadow-xl shadow-primary/30"
+                        class="!w-full !px-10 !py-6 !rounded-2xl !text-lg shadow-xl shadow-primary/30"
                         :icon-name="LinkOutlined"
                         :text="t('connect_now')"
                     />
@@ -150,8 +150,8 @@ const handleConnect = () => {
                             <div v-if="!telegramUser" class="p-6 rounded-2xl bg-blue-50 dark:bg-blue-500/5 border border-blue-100 dark:border-blue-500/20 flex gap-4">
                                 <InfoCircleOutlined class="text-xl text-blue-500 mt-1" />
                                 <div class="space-y-1">
-                                    <div class="font-black text-blue-900 dark:text-blue-300">{{ t('how_to_link') }}</div>
-                                    <p class="text-sm text-blue-800/70 dark:text-blue-400/70 m-0 leading-relaxed">{{ t('how_to_link_desc') }}</p>
+                                    <a-typography-text class="!text-blue-900 dark:!text-blue-300">{{ t('how_to_link') }}</a-typography-text>
+                                    <a-typography-paragraph class="text-sm text-blue-800/70 dark:text-blue-400/70 !m-0 leading-relaxed">{{ t('how_to_link_desc') }}</a-typography-paragraph>
                                 </div>
                             </div>
 
@@ -173,7 +173,7 @@ const handleConnect = () => {
     @apply !px-4 !py-4;
 }
 :deep(.ant-collapse-header-text) {
-    @apply !text-lg !font-black !text-slate-900 dark:!text-white;
+    @apply !text-lg !text-slate-900 dark:!text-white;
 }
 </style>
 

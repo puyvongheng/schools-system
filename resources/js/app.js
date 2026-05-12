@@ -43,19 +43,17 @@ createInertiaApp({
         const page = resolvePageComponent(`./Pages/${name}.vue`, import.meta.glob('./Pages/**/*.vue'));
 
         page.then((module) => {
-            // Only apply AuthenticatedLayout to private/app pages
-            // Exclude Auth, Public, Errors, Welcome screen, and Full-screen POS
             const publicFolders = [
                 'Auth/',
                 'Public/',
                 'Errors/',
+                'Evaluation/Public',
+
 
                 'Events/Public',
-                'Evaluation/Public',
                 'Ecommerce/Public/',
                 'cms/Public',
                 'Educational/PublicRegister',
-                'CafesPOS/Orders/POS' // POS is full-screen specialized
             ];
 
             const isPublic = publicFolders.some(path => name.startsWith(path)) || name === 'Welcome';

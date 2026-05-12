@@ -1,7 +1,7 @@
 <template>
     <Head title="ជំនាញសិក្សា | Our Majors" />
     <Master>
-        <div class="relative min-h-screen font-['Kantumruy_Pro'] overflow-hidden bg-white dark:bg-antdark transition-colors duration-300">
+        <div class="relative min-h-screen overflow-hidden bg-white dark:bg-antdark transition-colors duration-300">
             
             <!-- Ambient Background -->
             <div class="absolute inset-0 z-0 pointer-events-none overflow-hidden">
@@ -15,21 +15,21 @@
             <!-- HERO SECTION -->
             <section class="relative z-10 pt-32 pb-20 text-center px-6">
                 <div class="max-w-3xl mx-auto">
-                    <div class="inline-flex items-center gap-3 px-5 py-2 rounded-full border text-[11px] font-black uppercase tracking-widest mb-8 transition-all"
+                    <div class="inline-flex items-center gap-3 px-5 py-2 rounded-full border text-[11px] mb-8 transition-all"
                         :style="{ background: token.colorPrimary + '10', borderColor: token.colorPrimary + '20', color: token.colorPrimary }">
                         <span class="w-2 h-2 rounded-full animate-pulse" :style="{ background: token.colorPrimary }"></span>
-                        សាកលវិទ្យាល័យជាតិមានជ័យ
+                        <a-typography-text :style="{ color: token.colorPrimary }">សាកលវិទ្យាល័យជាតិមានជ័យ</a-typography-text>
                     </div>
 
-                    <h1 class="font-['Playfair_Display'] text-5xl sm:text-7xl font-black leading-tight mb-6 dark:text-white">
+                    <a-typography-title :level="1" class="!text-5xl sm:!text-7xl !leading-tight !mb-6 dark:!text-white">
                         ជំនាញសិក្សា
                         <em class="italic bg-gradient-to-r from-[#2d9bd9] to-[#253982] bg-clip-text text-transparent not-italic block sm:inline ml-2">និងមហាវិទ្យាល័យ</em>
-                    </h1>
+                    </a-typography-title>
 
-                    <p class="text-lg sm:text-xl text-slate-500 dark:text-slate-400 leading-relaxed mb-10 max-w-2xl mx-auto">
+                    <a-typography-paragraph class="text-lg sm:text-xl text-slate-500 dark:text-slate-400 leading-relaxed mb-10 max-w-2xl mx-auto">
                         ស្វែងរកអាជីព និងអនាគតរបស់អ្នកតាមរយៈ
                         <br class="hidden sm:block" />កម្មវិធីសិក្សាដ៏សម្បូរបែប និងទំនើបកម្ម។
-                    </p>
+                    </a-typography-paragraph>
 
                     <!-- Quick stats -->
                     <div class="flex justify-center flex-wrap gap-4">
@@ -39,8 +39,8 @@
                             { num: '៤', label: 'ឆ្នាំរៀន' }
                         ]" :key="si"
                             class="flex items-center gap-3 px-6 py-3 rounded-full bg-slate-100/50 dark:bg-white/5 backdrop-blur-md border border-transparent dark:border-white/5 transition-all hover:scale-105">
-                            <span class="text-2xl font-black" :style="{ color: token.colorPrimary }">{{ stat.num }}</span>
-                            <span class="text-xs font-bold text-slate-500 dark:text-slate-400">{{ stat.label }}</span>
+                            <a-typography-text class="!text-2xl" :style="{ color: token.colorPrimary }">{{ stat.num }}</a-typography-text>
+                            <a-typography-text class="!text-xs !text-slate-500 dark:!text-slate-400">{{ stat.label }}</a-typography-text>
                         </div>
                     </div>
                 </div>
@@ -81,16 +81,16 @@
                                     <BankOutlined class="text-3xl" />
                                 </div>
                                 <div class="flex-1">
-                                    <div class="text-[11px] font-black uppercase tracking-wider text-slate-400 mb-1">
+                                    <a-typography-text class="!text-[11px] !text-slate-400 !mb-1 block">
                                         មហាវិទ្យាល័យ
-                                    </div>
-                                    <h2 class="font-['Playfair_Display'] text-3xl md:text-4xl font-black dark:text-white">
+                                    </a-typography-text>
+                                    <a-typography-title :level="2" class="!text-3xl md:!text-4xl dark:!text-white !m-0">
                                         {{ selectedFaculty.name }}
-                                    </h2>
+                                    </a-typography-title>
                                 </div>
-                                <div class="px-6 py-2.5 rounded-full text-sm font-black"
+                                <div class="px-6 py-2.5 rounded-full text-sm"
                                     :style="{ background: token.colorPrimary + '15', color: token.colorPrimary }">
-                                    {{ countMajorsInFaculty(selectedFaculty) }} ជំនាញ
+                                    <a-typography-text class="!text-sm" :style="{ color: token.colorPrimary }">{{ countMajorsInFaculty(selectedFaculty) }} ជំនាញ</a-typography-text>
                                 </div>
                             </div>
 
@@ -99,9 +99,9 @@
                                 <!-- Dept label -->
                                 <div class="flex items-center gap-4 mb-8">
                                     <div class="w-1 h-8 rounded-full" :style="{ background: token.colorPrimary }"></div>
-                                    <h3 class="text-2xl font-black dark:text-white">{{ dept.name }}</h3>
-                                    <div class="px-3 py-1 rounded-full bg-slate-100 dark:bg-white/5 text-[11px] font-bold text-slate-500 dark:text-slate-400">
-                                        {{ dept.majors?.length ?? 0 }} ជំនាញ
+                                    <a-typography-title :level="3" class="!text-2xl dark:!text-white !m-0">{{ dept.name }}</a-typography-title>
+                                    <div class="px-3 py-1 rounded-full bg-slate-100 dark:bg-white/5 text-[11px]">
+                                        <a-typography-text class="!text-[11px] !text-slate-500 dark:!text-slate-400">{{ dept.majors?.length ?? 0 }} ជំនាញ</a-typography-text>
                                     </div>
                                 </div>
 
@@ -121,32 +121,32 @@
                                             <ReadOutlined class="text-2xl" :style="{ color: token.colorPrimary }" />
                                         </div>
 
-                                        <h4 class="text-xl font-black text-slate-900 dark:text-white mb-4 group-hover:text-[#2d9bd9] transition-colors">
+                                        <a-typography-title :level="4" class="!text-xl !text-slate-900 dark:!text-white !mb-4 group-hover:!text-primary transition-colors">
                                             {{ major.name }}
-                                        </h4>
+                                        </a-typography-title>
 
                                         <!-- Meta badges -->
                                         <div class="flex flex-wrap gap-2 mb-6">
-                                            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-blue-50 dark:bg-blue-900/20 text-[#2d9bd9] dark:text-[#2d9bd9] text-[11px] font-bold">
+                                            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-blue-50 dark:bg-blue-900/20 text-[#2d9bd9] dark:text-[#2d9bd9] text-[11px]">
                                                 <CalendarOutlined />
-                                                {{ major.duration_years || 4 }} ឆ្នាំ
+                                                <a-typography-text class="!text-[11px] !text-primary">{{ major.duration_years || 4 }} ឆ្នាំ</a-typography-text>
                                             </span>
-                                            <span v-if="major.degree_type" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-purple-50 dark:bg-purple-900/20 text-[#253982] dark:text-[#253982] text-[11px] font-bold">
+                                            <span v-if="major.degree_type" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-purple-50 dark:bg-purple-900/20 text-[#253982] dark:text-[#253982] text-[11px]">
                                                 <SafetyCertificateOutlined />
-                                                {{ major.degree_type }}
+                                                <a-typography-text class="!text-[11px] !text-[#253982]">{{ major.degree_type }}</a-typography-text>
                                             </span>
                                         </div>
 
-                                        <p class="text-sm leading-relaxed text-slate-500 dark:text-slate-400 mb-8 flex-grow">
+                                        <a-typography-paragraph class="text-sm leading-relaxed text-slate-500 dark:text-slate-400 mb-8 flex-grow">
                                             {{ major.description || 'កម្មវិធីសិក្សាដែលផ្ដោតលើគុណភាព និងជំនាញបច្ចេកទេសពិតប្រាកដ។' }}
-                                        </p>
+                                        </a-typography-paragraph>
 
                                         <Btn
                                             block
                                             shape="round"
                                             :iconName="ArrowRightOutlined"
                                             text="ព័ត៌មានលម្អិត"
-                                            class="!py-3.5 !h-auto !text-sm !font-black"
+                                            class="!py-3.5 !h-auto !text-sm"
                                             :style="{ borderColor: token.colorPrimary + '30', color: token.colorPrimary }"
                                         />
                                     </div>
@@ -155,9 +155,9 @@
                                 <!-- Empty dept -->
                                 <div v-else class="flex flex-col items-center justify-center p-12 rounded-3xl border-2 border-dashed border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-white/5">
                                     <InboxOutlined class="text-5xl text-slate-300 dark:text-slate-700 mb-4" />
-                                    <p class="text-sm font-bold text-slate-500 dark:text-slate-400">
+                                    <a-typography-text class="!text-sm !text-slate-500 dark:!text-slate-400">
                                         មិនទាន់មានជំនាញក្នុងដេប៉ាតឺម៉ង់នេះ
-                                    </p>
+                                    </a-typography-text>
                                 </div>
                             </div>
 
@@ -166,8 +166,8 @@
                         <!-- No selection -->
                         <div v-else class="flex flex-col items-center justify-center py-32 rounded-[3rem] border-2 border-dashed border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-white/5">
                             <CompassOutlined class="text-7xl text-slate-200 dark:text-slate-800 mb-8 animate-pulse" />
-                            <h3 class="text-2xl font-black text-slate-900 dark:text-white mb-3">ជ្រើសរើសមហាវិទ្យាល័យ</h3>
-                            <p class="text-slate-500 dark:text-slate-400 max-w-sm text-center">ចុចលើប្រភេទមហាវិទ្យាល័យខាងលើ ដើម្បីមើលជំនាញសិក្សា</p>
+                            <a-typography-title :level="3" class="!text-2xl !text-slate-900 dark:!text-white !mb-3">ជ្រើសរើសមហាវិទ្យាល័យ</a-typography-title>
+                            <a-typography-paragraph class="text-slate-500 dark:text-slate-400 max-w-sm text-center">ចុចលើប្រភេទមហាវិទ្យាល័យខាងលើ ដើម្បីមើលជំនាញសិក្សា</a-typography-paragraph>
                         </div>
                     </transition>
                 </div>

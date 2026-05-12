@@ -20,7 +20,7 @@
       <!-- Glow Overlay -->
       <div
         class="absolute inset-0 bg-white/5 opacity-0
-               group-hover:opacity-100
+             
                transition duration-300"
       ></div>
 
@@ -51,6 +51,8 @@
 
 
 
+
+
       <!-- TEXT -->
       <Transition name="fade-slide">
         <div
@@ -59,18 +61,27 @@
                  whitespace-nowrap overflow-hidden"
         >
           <!-- APP NAME -->
-          <h1
-            class="m-0 text-[17px]
-                   font-black leading-none
-                   tracking-tight
-                   text-white"
+          <a-typography-text
+            class="
+                   !font-black !leading-none
+                   !tracking-tight
+                   !text-white block"
           >
-            {{ appName || 'NMU' }}
-          </h1>
+             National Meanchey University 
+          </a-typography-text>
         </div>
       </Transition>
 
+
+
+
+
+
+
+
     </div>
+
+
 
     <!-- TOGGLE BUTTON -->
     <Btn 

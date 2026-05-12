@@ -35,11 +35,22 @@ const submit = () => {
       <Theme />
     </div>
 
-    <div class="w-full max-w-md z-10 bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl rounded-[2.5rem] shadow-2xl overflow-hidden border border-white/20 dark:border-slate-700/50 p-8 md:p-12 text-center">
+    <div 
+        class="w-full max-w-md z-10 bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl shadow-2xl overflow-hidden border border-white/20 dark:border-slate-700/50 p-8 md:p-12 text-center"
+        :style="{ borderRadius: token.borderRadiusLG * 4 + 'px' }"
+    >
       
       <div class="mb-8 flex justify-center">
-        <div class="p-4 bg-white dark:bg-slate-800 rounded-[2rem] shadow-xl border border-slate-100 dark:border-slate-700">
-          <img src="/img/logo/logo.png" alt="NMU Logo" class="w-20 h-20 rounded-2xl object-cover" />
+        <div 
+            class="p-4 bg-white dark:bg-slate-800 shadow-xl border border-slate-100 dark:border-slate-700"
+            :style="{ borderRadius: token.borderRadiusLG * 2 + 'px' }"
+        >
+          <img 
+            src="/img/logo/logo.png" 
+            alt="NMU Logo" 
+            class="w-20 h-20 object-cover" 
+            :style="{ borderRadius: token.borderRadiusLG + 'px' }"
+          />
         </div>
       </div>
 
@@ -77,8 +88,9 @@ const submit = () => {
             block 
             size="large" 
             html-type="submit"
-            class="h-14 rounded-2xl border-none shadow-lg shadow-[#2d9bd9]/20 hover:shadow-[#2d9bd9]/40 flex items-center justify-center gap-2 group transition-all"
+            class="h-14 border-none shadow-lg shadow-[#2d9bd9]/20 hover:shadow-[#2d9bd9]/40 flex items-center justify-center gap-2 group transition-all"
             style="background: linear-gradient(135deg, #2d9bd9 0%, #253982 100%);"
+            :style="{ borderRadius: token.borderRadiusLG + 'px' }"
             :loading="form.processing"
         >
             <span class="text-lg font-bold">បញ្ជាក់ (Confirm)</span>
@@ -96,7 +108,8 @@ const submit = () => {
 
 <style scoped>
 :deep(.custom-input) {
-  @apply rounded-2xl border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50 transition-all duration-300;
+  @apply border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50 transition-all duration-300;
+  border-radius: v-bind('token.borderRadiusLG + "px"') !important;
 }
 
 :deep(.custom-input:hover) {

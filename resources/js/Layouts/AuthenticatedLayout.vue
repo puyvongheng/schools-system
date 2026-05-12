@@ -396,6 +396,12 @@ border-radius: v-bind('token.borderRadius + "px"') !important;
         :header-style="{ display: 'none' }" 
         :body-style="{ padding: 0 }"
       >
+
+
+
+
+
+
         <div class="drawer-content ">
           <hader :showToggle="false" />
           <div ref="menuContainer" class="menu-container custom-scrollbar" @scroll="saveScroll">
@@ -412,12 +418,13 @@ border-radius: v-bind('token.borderRadius + "px"') !important;
 
       <!-- Main Body -->
       <a-layout class="bg-transparent">
-        <Nav 
+        <!-- <Nav 
           v-if="isMobile && props.nav_top_phone" 
           :header-title="headerTitle" 
           :isMobile="isMobile"
           @toggle-drawer="openDrawer" 
-        />
+        /> -->
+
         <Nav 
           v-if="props.nav_top_desktop" 
           :header-title="headerTitle" :isMobile="isMobile"

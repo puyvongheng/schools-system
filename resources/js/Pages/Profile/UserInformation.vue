@@ -1,34 +1,34 @@
 <template>
     <a-spin :spinning="loading" size="large">
-        <div v-if="userInfo" class="font-['Kantumruy_Pro']">
+        <div v-if="userInfo">
             <div class="space-y-8">
                 <!-- 📋 Basic Details -->
                 <div class="space-y-6">
-                    <h3 class="text-lg font-black text-slate-900 dark:text-white m-0 border-l-4 border-primary pl-4" :style="{ borderColor: token.colorPrimary }">
+                    <a-typography-title :level="3" class="!text-lg !text-slate-900 dark:!text-white !m-0 !border-l-4 !border-primary !pl-4" :style="{ borderColor: token.colorPrimary }">
                         ព័ត៌មានលម្អិត
-                    </h3>
+                    </a-typography-title>
                     
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div v-for="field in basicFields" :key="field.label" class="space-y-1.5">
-                            <div class="text-[10px] font-black text-slate-400 uppercase tracking-widest">{{ field.label }}</div>
-                            <div class="text-sm font-bold text-slate-900 dark:text-white">{{ field.value || '—' }}</div>
+                            <a-typography-text class="!text-[10px] !text-slate-400 !block">{{ field.label }}</a-typography-text>
+                            <a-typography-text class="!text-sm !text-slate-900 dark:!text-white !block">{{ field.value || '—' }}</a-typography-text>
                         </div>
 
                         <div class="space-y-1.5">
-                            <div class="text-[10px] font-black text-slate-400 uppercase tracking-widest">ភេទ</div>
-                            <div class="text-sm font-bold text-slate-900 dark:text-white">{{ genderText }}</div>
+                            <a-typography-text class="!text-[10px] !text-slate-400 !block">ភេទ</a-typography-text>
+                            <a-typography-text class="!text-sm !text-slate-900 dark:!text-white !block">{{ genderText }}</a-typography-text>
                         </div>
 
                         <div class="space-y-1.5">
-                            <div class="text-[10px] font-black text-slate-400 uppercase tracking-widest">ស្ថានភាពសិស្ស/គ្រូ</div>
+                            <a-typography-text class="!text-[10px] !text-slate-400 !block">ស្ថានភាពសិស្ស/គ្រូ</a-typography-text>
                             <div class="flex gap-2">
-                                <div v-if="userInfo.student" class="inline-flex items-center px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-500 text-[10px] font-black">
+                                <div v-if="userInfo.student" class="inline-flex items-center px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-500 text-[10px]">
                                     សិស្ស
                                 </div>
-                                <div v-if="userInfo.teacher" class="inline-flex items-center px-3 py-1 rounded-full bg-blue-500/10 text-blue-500 text-[10px] font-black">
+                                <div v-if="userInfo.teacher" class="inline-flex items-center px-3 py-1 rounded-full bg-blue-500/10 text-blue-500 text-[10px]">
                                     គ្រូបង្រៀន
                                 </div>
-                                <div v-if="!userInfo.student && !userInfo.teacher" class="text-sm font-bold text-slate-400">—</div>
+                                <a-typography-text v-if="!userInfo.student && !userInfo.teacher" class="!text-sm !text-slate-400">—</a-typography-text>
                             </div>
                         </div>
                     </div>
@@ -36,26 +36,26 @@
 
                 <!-- 📚 Student Info -->
                 <div v-if="userInfo.student" class="space-y-6 pt-6 border-t dark:border-slate-800">
-                    <h3 class="text-lg font-black text-slate-900 dark:text-white m-0 border-l-4 border-emerald-500 pl-4">
+                    <a-typography-title :level="3" class="!text-lg !text-slate-900 dark:!text-white !m-0 !border-l-4 !border-emerald-500 !pl-4">
                         ព័ត៌មានសិស្ស
-                    </h3>
+                    </a-typography-title>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div class="space-y-1.5">
-                            <div class="text-[10px] font-black text-slate-400 uppercase tracking-widest">School</div>
-                            <div class="text-sm font-bold text-slate-900 dark:text-white">{{ userInfo.student.school || '—' }}</div>
+                            <a-typography-text class="!text-[10px] !text-slate-400 !block">School</a-typography-text>
+                            <a-typography-text class="!text-sm !text-slate-900 dark:!text-white !block">{{ userInfo.student.school || '—' }}</a-typography-text>
                         </div>
                     </div>
                 </div>
 
                 <!-- 📚 Teacher Info -->
                 <div v-if="userInfo.teacher" class="space-y-6 pt-6 border-t dark:border-slate-800">
-                    <h3 class="text-lg font-black text-slate-900 dark:text-white m-0 border-l-4 border-blue-500 pl-4">
+                    <a-typography-title :level="3" class="!text-lg !text-slate-900 dark:!text-white !m-0 !border-l-4 !border-blue-500 !pl-4">
                         ព័ត៌មានគ្រូបង្រៀន
-                    </h3>
+                    </a-typography-title>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div class="space-y-1.5">
-                            <div class="text-[10px] font-black text-slate-400 uppercase tracking-widest">School</div>
-                            <div class="text-sm font-bold text-slate-900 dark:text-white">{{ userInfo.teacher.school || '—' }}</div>
+                            <a-typography-text class="!text-[10px] !text-slate-400 !block">School</a-typography-text>
+                            <a-typography-text class="!text-sm !text-slate-900 dark:!text-white !block">{{ userInfo.teacher.school || '—' }}</a-typography-text>
                         </div>
                     </div>
                 </div>

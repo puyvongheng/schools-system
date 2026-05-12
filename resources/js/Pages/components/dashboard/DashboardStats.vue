@@ -66,9 +66,9 @@ const props = defineProps({
     justify-content: center; 
     font-size: 18px; 
 }
-.stat-label-text { font-weight: 600; font-size: 12px; display: block; margin-bottom: 2px; }
-.stat-number { font-weight: 850 !important; margin: 0 !important; font-size: 18px !important; }
-.stat-suffix-text { font-size: 11px; font-weight: 500; margin-left: 4px; }
+.stat-label-text { font-size: 12px; display: block; margin-bottom: 2px; }
+.stat-number { margin: 0 !important; font-size: 18px !important; }
+.stat-suffix-text { font-size: 11px; margin-left: 4px; }
 
 @media (max-width: 576px) {
     .modern-antd-stat-card {

@@ -157,14 +157,14 @@
                             <template #default="{ record }">
                                 <a-space direction="vertical" :size="2">
                                     <a-tag color="blue">{{ t(`year_${record.year_level}`) }}</a-tag>
-                                    <div v-if="filterForm.tuition_fees_show_details === 1 && record.tuition_fee_amount !== null">
+                                     <div v-if="filterForm.tuition_fees_show_details === 1 && record.tuition_fee_amount !== null">
                                         <Link :href="route('educational.structure.tuition-fees.index', { academic_year_id: record.academic_year_id, major_id: record.major_degree_level?.major?.id, year_level: record.year_level })">
-                                            <a-tag color="green" class="cursor-pointer hover:opacity-80 m-0" style="font-size: 10px;">
-                                                ${{ Number(record.tuition_fee_amount).toFixed(2) }}
+                                            <a-tag color="green" class="cursor-pointer hover:opacity-80 m-0">
+                                                <a-typography-text class="!text-[10px] !text-green-600">${{ Number(record.tuition_fee_amount).toFixed(2) }}</a-typography-text>
                                             </a-tag>
                                         </Link>
                                     </div>
-                                    <span v-else-if="filterForm.tuition_fees_show_details === 1" class="text-gray-300 italic text-[10px]">គ្មានការកំណត់</span>
+                                     <a-typography-text type="secondary" italic v-else class="!text-[10px]">គ្មានការកំណត់</a-typography-text>
                                 </a-space>
                             </template>
                         </a-table-column>
@@ -173,9 +173,9 @@
                         <a-table-column key="major" :title="t('major')"
                             :customCell="cellProps('major_degree_level_id')">
                             <template #default="{ record }">
-                                <div style="font-size:12px; font-weight:600;">
+                                <a-typography-text class="!text-xs">
                                     {{ record.major_degree_level?.major?.name || record.name || 'N/A' }}
-                                </div>
+                                </a-typography-text>
                             </template>
                         </a-table-column>
 
@@ -223,17 +223,18 @@
 
                         <!-- 9. អតិបរមា -->
                         <a-table-column key="details" :title="t('max_students_label')">
-                            <template #default="{ record }">
-                                <div style="font-size: 11px;">
-                                    <div>{{ t('max_students_label') }} <a-tag>{{ record.max_students || 'N/A' }}</a-tag></div>
-                                </div>
+                             <template #default="{ record }">
+                                <a-flex vertical :gap="4">
+                                    <a-typography-text class="!text-[10px] !text-slate-400">{{ t('max_students_label') }}</a-typography-text>
+                                    <a-tag class="!m-0 !w-fit">{{ record.max_students || 'N/A' }}</a-tag>
+                                </a-flex>
                             </template>
                         </a-table-column>
 
                         <!-- Total Student -->
                         <a-table-column v-if="filterForm.enrollment_show_details === 1" key="total_student" :title="t('total_student')" align="center">
-                            <template #default="{ record }">
-                                <a-tag color="blue" style="font-weight: bold;">
+                             <template #default="{ record }">
+                                <a-tag color="blue">
                                     {{ record.enrollments_count ?? 0 }}
                                 </a-tag>
                             </template>
@@ -241,8 +242,8 @@
 
                         <!-- Total Scholarship -->
                         <a-table-column v-if="filterForm.scholarship_show_details === 1" key="scholarship" :title="t('scholarship')" align="center">
-                            <template #default="{ record }">
-                                <a-tag v-if="(record.scholarship_students_count ?? 0) > 0" color="orange" style="font-weight: bold;">
+                             <template #default="{ record }">
+                                <a-tag v-if="(record.scholarship_students_count ?? 0) > 0" color="orange">
                                     {{ record.scholarship_students_count }}
                                 </a-tag>
                                 <span v-else class="text-gray-300">-</span>
@@ -256,27 +257,27 @@
                                     <template #renderItem="{ item }">
                                         <a-list-item style="padding: 4px 8px;">
                                             <div style="width: 100%;">
-                                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                                                    <span style="font-weight: 600;">{{ item.name }}</span>
-                                                    <a-tag :color="item.pivot?.is_required ? 'blue' : 'default'" size="small" style="font-size: 10px; margin: 0;">
-                                                        {{ item.pivot?.is_required ? t('required') : t('optional') }}
+                                                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                                                     <a-typography-text>{{ item.name }}</a-typography-text>
+                                                    <a-tag :color="item.pivot?.is_required ? 'blue' : 'default'" size="small" class="!m-0">
+                                                        <a-typography-text class="!text-[10px]">{{ item.pivot?.is_required ? t('required') : t('optional') }}</a-typography-text>
                                                     </a-tag>
                                                 </div>
                                                 
-                                                <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #8c8c8c;">
+                                                  <a-flex align="center" justify="space-between">
                                                     <a-space :size="8">
-                                                        <span><strong>CR:</strong> {{ item.pivot?.credit || 0 }}</span>
+                                                        <a-typography-text type="secondary" class="!text-[10px]">CR: {{ item.pivot?.credit || 0 }}</a-typography-text>
                                                         <a-divider type="vertical" />
-                                                        <span><strong>Hrs:</strong> {{ item.pivot?.hours || 0 }}</span>
+                                                        <a-typography-text type="secondary" class="!text-[10px]">Hrs: {{ item.pivot?.hours || 0 }}</a-typography-text>
                                                         <a-divider type="vertical" />
-                                                        <span><strong>Sess:</strong> {{ item.pivot?.sessions || 0 }}</span>
+                                                        <a-typography-text type="secondary" class="!text-[10px]">Sess: {{ item.pivot?.sessions || 0 }}</a-typography-text>
                                                     </a-space>
                                                     
                                                     <div v-if="item.pivot?.teacher" style="display: flex; align-items: center; gap: 4px;">
-                                                        <UserOutlined style="font-size: 10px;" />
-                                                        <span>{{ item.pivot.teacher.user_information?.first_name }}</span>
+                                                        <UserOutlined class="!text-[10px] !text-slate-400" />
+                                                        <a-typography-text type="secondary" class="!text-[10px]">{{ item.pivot.teacher.user_information?.first_name }}</a-typography-text>
                                                     </div>
-                                                </div>
+                                                </a-flex>
                                             </div>
                                             <template #actions>
                                                 <a-button type="text" size="small" @click="editSubjectPivot(record, item)" style="padding: 0; height: auto;">
@@ -509,9 +510,11 @@
                             :value="t.id" 
                             :label="t.user_information?.first_name + ' ' + t.user_information?.last_name"
                         >
-                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                             <div style="display: flex; justify-content: space-between; align-items: center;">
                                 <span>{{ t.user_information?.first_name }} {{ t.user_information?.last_name }} ({{ t.code }})</span>
-                                <a-tag v-if="isTeacherInTimetableForSub(editPivotModal.subject?.id, t.id)" color="blue" size="small" style="font-size: 10px;">Scheduled</a-tag>
+                                <a-tag v-if="isTeacherInTimetableForSub(editPivotModal.subject?.id, t.id)" color="blue" size="small">
+                                    <a-typography-text class="!text-[10px] !text-blue-600">Scheduled</a-typography-text>
+                                </a-tag>
                             </div>
                         </a-select-option>
 

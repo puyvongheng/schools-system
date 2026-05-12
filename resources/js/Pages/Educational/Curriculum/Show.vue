@@ -139,7 +139,7 @@ const isTeacherInTimetableForSub = (subjectId, teacherId) => {
             </template>
 
             <template #extra>
-                    <a-tag v-if="curriculum.is_active" color="success" class="!rounded-full !border-none !px-4 !py-1 !font-black !uppercase !tracking-widest !text-[10px] animate-pulse">
+                     <a-tag v-if="curriculum.is_active" color="success" class="!rounded-full !border-none !px-4 !py-1 !text-[10px] animate-pulse">
                         {{ t('active') }}
                     </a-tag>
 
@@ -169,9 +169,9 @@ const isTeacherInTimetableForSub = (subjectId, teacherId) => {
                         <!-- Subjects Tab -->
                         <a-tab-pane key="subjects">
                             <template #tab>
-                                <div class="flex items-center gap-2">
+                                 <div class="flex items-center gap-2">
                                     <BookOutlined />
-                                    <span class="font-black uppercase tracking-widest text-[11px]">{{ t('subject') }}</span>
+                                    <a-typography-text class="!text-[11px]">{{ t('subject') }}</a-typography-text>
                                 </div>
                             </template>
                             <div class="pt-6">
@@ -201,9 +201,9 @@ const isTeacherInTimetableForSub = (subjectId, teacherId) => {
                         <!-- Leaders Tab -->
                         <a-tab-pane key="leaders">
                             <template #tab>
-                                <div class="flex items-center gap-2">
+                                 <div class="flex items-center gap-2">
                                     <StarOutlined />
-                                    <span class="font-black uppercase tracking-widest text-[11px]">{{ t('class_leader') }} ({{ curriculum.leaders?.length || 0 }})</span>
+                                    <a-typography-text class="!text-[11px]">{{ t('class_leader') }} ({{ curriculum.leaders?.length || 0 }})</a-typography-text>
                                 </div>
                             </template>
                             <div class="pt-6">
@@ -234,8 +234,8 @@ const isTeacherInTimetableForSub = (subjectId, teacherId) => {
         >
             <div class="p-6">
                 <a-form layout="vertical" class="premium-form">
-                    <a-form-item :label="t('subject')">
-                        <a-input :value="editPivotModal.subject?.name" disabled class="!rounded-xl !bg-slate-50 dark:!bg-antdark !border-none !font-bold" />
+                     <a-form-item :label="t('subject')">
+                        <a-input :value="editPivotModal.subject?.name" disabled class="!rounded-xl !bg-slate-50 dark:!bg-antdark !border-none" />
                     </a-form-item>
                     <div class="grid grid-cols-3 gap-4">
                         <a-form-item :label="t('credits')">
@@ -263,15 +263,15 @@ const isTeacherInTimetableForSub = (subjectId, teacherId) => {
                                 :value="t.id" 
                                 :label="t.user_information?.first_name + ' ' + t.user_information?.last_name"
                             >
-                                <div class="flex items-center justify-between gap-4">
-                                    <span class="font-bold">{{ t.user_information?.first_name }} {{ t.user_information?.last_name }} ({{ t.code }})</span>
-                                    <a-tag v-if="isTeacherInTimetableForSub(editPivotModal.subject?.id, t.id)" color="blue" class="!m-0 !rounded-full !text-[9px] !font-black !uppercase">Scheduled</a-tag>
+                                 <div class="flex items-center justify-between gap-4">
+                                    <a-typography-text>{{ t.user_information?.first_name }} {{ t.user_information?.last_name }} ({{ t.code }})</a-typography-text>
+                                    <a-tag v-if="isTeacherInTimetableForSub(editPivotModal.subject?.id, t.id)" color="blue" class="!m-0 !rounded-full !text-[9px]">Scheduled</a-tag>
                                 </div>
                             </a-select-option>
                         </a-select>
                     </a-form-item>
-                    <a-form-item class="!mb-0">
-                        <a-checkbox v-model:checked="editPivotModal.form.is_required" class="!font-bold">
+                     <a-form-item class="!mb-0">
+                        <a-checkbox v-model:checked="editPivotModal.form.is_required">
                             {{ t('required_subject') }}
                         </a-checkbox>
                     </a-form-item>

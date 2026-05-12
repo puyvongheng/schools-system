@@ -86,7 +86,7 @@ const hoveredIndex = ref(null)
 
 <template>
     <AuthenticatedLayout :header-title="$t('teacher_portal')">
-        <div class="font-['Kantumruy_Pro'] space-y-8 pb-12">
+        <div class="space-y-8 pb-12">
             <PageHeader :title="$t('dashboard')" :sub-title="$t('teacher_dashboard_desc')">
                 <template #extra>
                     <div class="flex flex-wrap items-center gap-4">
@@ -94,9 +94,9 @@ const hoveredIndex = ref(null)
                             :style="{ '--tw-ring-color': token.colorPrimary + '20' }">
                             <CalendarOutlined class="text-slate-400" />
                             <a-select 
-                                v-model:value="selectedYear" 
+                                 v-model:value="selectedYear" 
                                 placeholder="Academic Year"
-                                class="min-w-[160px] !font-bold text-xs"
+                                class="min-w-[160px] text-xs"
                                 @change="() => { selectedSemester = null; handleFilterChange(); }"
                                 :bordered="false"
                             >
@@ -110,9 +110,9 @@ const hoveredIndex = ref(null)
                             :style="{ '--tw-ring-color': token.colorPrimary + '20' }">
                             <FileTextOutlined class="text-slate-400" />
                             <a-select 
-                                v-model:value="selectedSemester" 
+                                 v-model:value="selectedSemester" 
                                 placeholder="Semester"
-                                class="min-w-[130px] !font-bold text-xs"
+                                class="min-w-[130px] text-xs"
                                 @change="handleFilterChange"
                                 :bordered="false"
                             >
@@ -138,16 +138,16 @@ const hoveredIndex = ref(null)
                                     :style="{ backgroundColor: token.colorPrimary + '15', color: token.colorPrimary }">
                                     <CalendarOutlined />
                                 </div>
-                                <h3 class="text-base font-black text-slate-900 dark:text-white m-0">{{ $t('teaching_schedule') }}</h3>
+                                 <a-typography-text class="!text-base !text-slate-900 dark:!text-white !m-0">{{ $t('teaching_schedule') }}</a-typography-text>
                             </div>
-                            <div class="flex items-center gap-3">
-                                <span class="px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-500 text-[10px] font-black uppercase tracking-widest">
+                             <div class="flex items-center gap-3">
+                                <a-tag class="!px-3 !py-1 !rounded-full !bg-emerald-500/10 !text-emerald-500 !text-[10px] !border-none">
                                     {{ $t('current_day') }} {{ translateDay(todayStr) }}
-                                </span>
+                                </a-tag>
                                 <Btn 
-                                    routeName="teachers.myTimetable"
+                                     routeName="teachers.myTimetable"
                                     gradient="primary"
-                                    class="!px-4 !py-1.5 !rounded-full !text-[10px] !font-black !uppercase !tracking-widest shadow-lg shadow-primary/30"
+                                    class="!px-4 !py-1.5 !rounded-full !text-[10px] shadow-lg shadow-primary/30"
                                     :icon-name="CalendarOutlined"
                                     :text="$t('my_timetable')"
                                 />
@@ -166,63 +166,63 @@ const hoveredIndex = ref(null)
                                     @mouseenter="hoveredIndex = index"
                                     @mouseleave="hoveredIndex = null">
                                     
-                                    <div class="flex items-center justify-between mb-4">
-                                        <h4 class="text-base font-black text-slate-900 dark:text-white m-0">{{ item.subject?.name }}</h4>
-                                        <span class="px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-widest"
-                                            :class="item.time_slot?.session_day === todayStr ? 'bg-emerald-500/10 text-emerald-500' : 'bg-blue-500/10 text-blue-500'">
+                                     <div class="flex items-center justify-between mb-4">
+                                        <a-typography-text class="!text-base !text-slate-900 dark:!text-white !m-0 !block">{{ item.subject?.name }}</a-typography-text>
+                                        <a-tag class="!px-2.5 !py-0.5 !rounded-lg !text-[10px] !border-none"
+                                            :color="item.time_slot?.session_day === todayStr ? 'success' : 'processing'">
                                             {{ translateDay(item.time_slot?.session_day) }}
-                                        </span>
+                                        </a-tag>
                                     </div>
 
                                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        <div class="flex items-center gap-6">
-                                            <div class="flex items-center gap-2 text-[10px] font-bold text-slate-500 dark:text-slate-400">
+                                         <div class="flex items-center gap-6">
+                                            <div class="flex items-center gap-2 text-[10px] text-slate-500 dark:text-slate-400">
                                                 <ClockCircleOutlined class="text-primary" :style="{ color: token.colorPrimary }" />
                                                 {{ item.time_slot?.session_time_start }} - {{ item.time_slot?.session_time_end }}
                                             </div>
-                                            <div class="flex items-center gap-2 text-[10px] font-bold text-slate-500 dark:text-slate-400">
+                                            <div class="flex items-center gap-2 text-[10px] text-slate-500 dark:text-slate-400">
                                                 <EnvironmentOutlined class="text-primary" :style="{ color: token.colorPrimary }" />
                                                 {{ item.room?.name || 'N/A' }}
                                             </div>
                                         </div>
                                         <div class="flex items-center gap-4">
-                                            <div class="flex items-center gap-2 text-[10px] font-bold text-slate-500 dark:text-slate-400">
+                                            <div class="flex items-center gap-2 text-[10px] text-slate-500 dark:text-slate-400">
                                                 <BookOutlined class="text-primary" :style="{ color: token.colorPrimary }" />
-                                                <span class="truncate">{{ item.major_degree_level?.major?.name }}</span>
+                                                <a-typography-text type="secondary" class="!text-[10px] !truncate !block">{{ item.major_degree_level?.major?.name }}</a-typography-text>
                                             </div>
-                                            <span v-if="item.semester" class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/5 text-[9px] font-black uppercase text-slate-500">
+                                             <a-tag v-if="item.semester" class="!px-2 !py-0.5 !rounded-md !bg-slate-100 dark:!bg-white/5 !text-[9px] !text-slate-500 !border-none">
                                                 {{ item.semester.name }}
-                                            </span>
+                                            </a-tag>
                                         </div>
                                     </div>
 
                                     <!-- Quick Actions Overlay -->
                                     <div class="absolute inset-0 bg-antdark/80 backdrop-blur-sm flex items-center justify-center gap-3 p-4 rounded-3xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300 z-10">
-                                        <Btn 
+                                         <Btn 
                                             routeName="teachers.students.score"
                                             gradient="primary"
-                                            class="!px-4 !py-5 !rounded-xl !text-[10px] !font-black !uppercase !tracking-widest shadow-lg shadow-blue-500/30"
+                                            class="!px-4 !py-5 !rounded-xl !text-[10px] shadow-lg shadow-blue-500/30"
                                             :icon-name="FileTextOutlined"
                                             :text="$t('input_scores_action')"
                                         />
-                                        <Btn 
+                                         <Btn 
                                             routeName="teachers.students.attendance"
                                             gradient="success"
-                                            class="!px-4 !py-5 !rounded-xl !text-[10px] !font-black !uppercase !tracking-widest shadow-lg shadow-emerald-500/30"
+                                            class="!px-4 !py-5 !rounded-xl !text-[10px] shadow-lg shadow-emerald-500/30"
                                             :icon-name="CalendarOutlined"
                                             :text="$t('attendance')"
                                         />
-                                        <Btn 
+                                         <Btn 
                                             routeName="teachers.students"
                                             gradient="warning"
-                                            class="!px-4 !py-5 !rounded-xl !text-[10px] !font-black !uppercase !tracking-widest shadow-lg shadow-amber-500/30"
+                                            class="!px-4 !py-5 !rounded-xl !text-[10px] shadow-lg shadow-amber-500/30"
                                             :icon-name="UserOutlined"
                                             :text="$t('student_list')"
                                         />
-                                        <Btn 
+                                         <Btn 
                                             :href="getTimetablePdfUrl(item)"
                                             gradient="danger"
-                                            class="!px-4 !py-5 !rounded-xl !text-[10px] !font-black !uppercase !tracking-widest shadow-lg shadow-red-500/30"
+                                            class="!px-4 !py-5 !rounded-xl !text-[10px] shadow-lg shadow-red-500/30"
                                             :icon-name="FilePdfOutlined"
                                             text="PDF"
                                         />
@@ -265,10 +265,10 @@ const hoveredIndex = ref(null)
 
                     <!-- Announcements -->
                     <div class="bg-white dark:bg-antdark rounded-[2.5rem] p-8 shadow-xl border dark:border-slate-800 space-y-8">
-                        <h3 class="text-xs font-black text-slate-400 uppercase tracking-widest m-0 flex items-center gap-2">
+                         <a-typography-text class="!text-xs !text-slate-400 !m-0 !flex !items-center !gap-2">
                             <BellOutlined class="text-primary" :style="{ color: token.colorPrimary }" />
                             {{ $t('notifications') }}
-                        </h3>
+                        </a-typography-text>
                         
                         <div v-if="announcements.length === 0" class="py-10 text-center opacity-30">
                             <a-empty />
@@ -277,14 +277,14 @@ const hoveredIndex = ref(null)
                             <div v-for="item in announcements" :key="item.id" 
                                 class="p-5 rounded-3xl bg-slate-50 dark:bg-white/5 border dark:border-slate-800 group cursor-pointer hover:border-primary/30 transition-all"
                                 @click="showDetail(item)">
-                                <div class="flex items-center justify-between mb-2">
+                                 <div class="flex items-center justify-between mb-2">
                                     <div class="flex items-center gap-2">
                                         <div class="w-2 h-2 rounded-full" :class="item.type === 'global' ? 'bg-blue-500 shadow-lg shadow-blue-500/50' : 'bg-amber-500'"></div>
-                                        <span class="text-[9px] font-black text-slate-400 uppercase tracking-widest">{{ formatDate(item.publish_date) }}</span>
+                                        <a-typography-text type="secondary" class="!text-[9px]">{{ formatDate(item.publish_date) }}</a-typography-text>
                                     </div>
                                     <ArrowRightOutlined class="text-slate-300 group-hover:text-primary transition-colors group-hover:translate-x-1" />
                                 </div>
-                                <div class="text-xs font-black text-slate-900 dark:text-white leading-relaxed line-clamp-2">{{ item.title }}</div>
+                                 <a-typography-text class="!text-xs !text-slate-900 dark:!text-white !leading-relaxed !line-clamp-2 !block">{{ item.title }}</a-typography-text>
                             </div>
                         </div>
                     </div>
@@ -297,14 +297,16 @@ const hoveredIndex = ref(null)
                     <img v-if="selectedAnnouncement.image" :src="`/storage/${selectedAnnouncement.image}`" class="w-full h-64 object-cover rounded-[2rem] shadow-xl" />
                     <div class="space-y-6">
                         <div class="flex items-center justify-between">
-                            <a-tag :color="selectedAnnouncement.type === 'global' ? 'blue' : 'orange'">
+                             <a-tag :color="selectedAnnouncement.type === 'global' ? 'blue' : 'orange'">
                                 {{ selectedAnnouncement.type === 'global' ? $t('general_news') : $t('internal_news') }}
                             </a-tag>
-                            <div class="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1">
-                                <ClockCircleOutlined /> {{ $t('published_at') }} {{ formatDate(selectedAnnouncement.publish_date) }}
+                            <div class="flex items-center gap-1">
+                                <a-typography-text type="secondary" class="!text-[10px]">
+                                    <ClockCircleOutlined /> {{ $t('published_at') }} {{ formatDate(selectedAnnouncement.publish_date) }}
+                                </a-typography-text>
                             </div>
                         </div>
-                        <h2 class="text-2xl font-black text-slate-900 dark:text-white leading-tight m-0">{{ selectedAnnouncement.title }}</h2>
+                         <a-typography-title :level="2" class="!text-2xl !text-slate-900 dark:!text-white !leading-tight !m-0">{{ selectedAnnouncement.title }}</a-typography-title>
                         <div class="h-px bg-slate-100 dark:bg-slate-800"></div>
                         <div class="text-sm text-slate-600 dark:text-slate-400 leading-loose whitespace-pre-wrap">
                             {{ selectedAnnouncement.content }}
@@ -327,13 +329,6 @@ const hoveredIndex = ref(null)
 :deep(.ant-modal-header) {
     @apply !p-0 !mb-4 dark:!bg-antdark dark:!border-slate-800;
 }
-:deep(.ant-modal-title) {
-    @apply !text-xl !font-black dark:!text-white;
-}
 </style>
-
-
-
-
 
 

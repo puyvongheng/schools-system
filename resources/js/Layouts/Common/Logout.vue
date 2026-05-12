@@ -7,7 +7,6 @@
     gradient="danger"
     :icon-name="LogoutOutlined"
     :text="isLoggingOut ? t('signing_out') : t('logout')"
-    class="!rounded-xl !font-bold"
   />
 </template>
 

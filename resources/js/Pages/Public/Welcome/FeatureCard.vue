@@ -1,14 +1,14 @@
 <template>
-    <div class="feature-card" :style="{ background: token.colorBgContainer, borderColor: token.colorBorderSecondary }">
+    <div class="feature-card" :style="{ background: token.colorBgContainer, borderColor: token.colorBorderSecondary, borderRadius: token.borderRadiusLG * 3 + 'px' }">
         <div class="card-accent" :style="{ background: color }"></div>
         <div class="card-content">
-            <div class="icon-wrapper" :style="{ background: `${color}15`, color: color }">
+            <div class="icon-wrapper" :style="{ background: `${color}15`, color: color, borderRadius: token.borderRadiusLG + 'px' }">
                 <slot name="icon"></slot>
             </div>
-            <h3 class="feature-title" :style="{ color: token.colorTextHeading }">{{ title }}</h3>
-            <p class="feature-desc" :style="{ color: token.colorTextDescription }">{{ desc }}</p>
+            <a-typography-title :level="3" class="feature-title" :style="{ color: token.colorTextHeading }">{{ title }}</a-typography-title>
+            <a-typography-paragraph class="feature-desc" :style="{ color: token.colorTextDescription }">{{ desc }}</a-typography-paragraph>
             <div class="card-action">
-                <span class="action-text" :style="{ color: color }">ស្វែងយល់បន្ថែម</span>
+                <a-typography-text class="action-text" :style="{ color: color }">ស្វែងយល់បន្ថែម</a-typography-text>
                 <ArrowRightOutlined class="action-arrow" :style="{ color: color }" />
             </div>
         </div>
@@ -36,7 +36,6 @@ defineProps({
 .feature-card {
     position: relative;
     border: 1px solid;
-    border-radius: 24px;
     padding: 40px;
     height: 100%;
     overflow: hidden;
@@ -61,7 +60,6 @@ defineProps({
 .icon-wrapper {
     width: 64px;
     height: 64px;
-    border-radius: 18px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -76,7 +74,6 @@ defineProps({
 
 .feature-title {
     font-size: 20px;
-    font-weight: 700;
     margin-bottom: 12px;
 }
 
@@ -95,7 +92,6 @@ defineProps({
 
 .action-text {
     font-size: 14px;
-    font-weight: 700;
 }
 
 .action-arrow {

@@ -1,12 +1,12 @@
 <template>
   <div :class="[
-    'w-7 h-7 rounded-lg flex items-center justify-center shadow-sm overflow-hidden flex-shrink-0 transition-all duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:scale-110 hover:rotate-[15deg] hover:shadow-xl active:scale-95',
-    gradient || 'bg-gradient-to-br from-blue-500 to-indigo-600'
-  ]">
+    'w-7 h-7 flex items-center justify-center shadow-sm overflow-hidden flex-shrink-0 transition-all duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:scale-110 hover:rotate-[15deg] hover:shadow-xl active:scale-95',
+    gradient || 'bg-gradient-to-br from-sky-700 to-sky-400'
+  ]" :style="{ borderRadius: token.borderRadiusLG + 'px' }">
     <Transition name="icon-pop" mode="out-in">
       <div :key="iconName || imageSrc" class="flex items-center justify-center w-full h-full">
         <template v-if="imageSrc">
-          <img :src="imageSrc" class="w-full h-full object-cover p-0.5 rounded-full" />
+          <img :src="imageSrc" class="w-full h-full object-cover p-0.5" :style="{ borderRadius: token.borderRadius + 'px' }" />
         </template>
         
         <template v-else-if="iconName">
@@ -36,6 +36,10 @@
 
 <script setup>
 import * as Icons from '@ant-design/icons-vue'
+import { theme } from 'ant-design-vue'
+
+const { useToken } = theme
+const { token } = useToken()
 
 defineProps({
   gradient: String,

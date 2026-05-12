@@ -38,14 +38,14 @@ const toggleTwoFactor = () => {
 
 <template>
     <ProfileLayout :title="t('authentication')" :subTitle="t('manage_auth_desc') || 'Secure your account with a strong password and 2FA'">
-        <div class="flex flex-col gap-6 w-full font-['Kantumruy_Pro']">
+        <div class="flex flex-col gap-6 w-full">
             
             <!-- 🔐 Change Password Section -->
             <div class="bg-white dark:bg-antdark rounded-[2rem] shadow-xl dark:border dark:border-slate-800 overflow-hidden transition-all duration-300">
                 <div class="px-8 py-6 border-b dark:border-slate-800 flex items-center justify-between">
-                    <h3 class="text-lg font-black text-slate-900 dark:text-white m-0">
+                    <a-typography-title :level="3" class="!text-lg !text-slate-900 dark:!text-white !m-0">
                         {{ t('change_password') || 'ប្តូរពាក្យសម្ងាត់ (Change Password)' }}
-                    </h3>
+                    </a-typography-title>
                     <LockOutlined class="text-xl text-slate-400" />
                 </div>
                 <div class="p-8">
@@ -56,23 +56,23 @@ const toggleTwoFactor = () => {
             <!-- 🛡️ 2FA Section -->
             <div class="bg-white dark:bg-antdark rounded-[2rem] shadow-xl dark:border dark:border-slate-800 overflow-hidden transition-all duration-300">
                 <div class="px-8 py-6 border-b dark:border-slate-800 flex items-center justify-between">
-                    <h3 class="text-lg font-black text-slate-900 dark:text-white m-0">
+                    <a-typography-title :level="3" class="!text-lg !text-slate-900 dark:!text-white !m-0">
                         {{ t('two_factor_auth') || 'ផ្ទៀងផ្ទាត់ ២ ជាន់ (Two-Factor Authentication)' }}
-                    </h3>
+                    </a-typography-title>
                     <SecurityScanOutlined class="text-xl text-slate-400" />
                 </div>
                 <div class="p-8">
                     <div class="flex flex-col sm:flex-row items-center justify-between gap-6 p-6 rounded-2xl bg-slate-50 dark:bg-white/5 border dark:border-slate-800">
                         <div class="space-y-1 text-center sm:text-left">
-                            <h4 class="text-base font-black text-slate-900 dark:text-white m-0">Email 2FA</h4>
-                            <p class="text-sm text-slate-500 dark:text-slate-400 m-0">
+                            <a-typography-title :level="4" class="!text-base !text-slate-900 dark:!text-white !m-0">Email 2FA</a-typography-title>
+                            <a-typography-paragraph class="text-sm text-slate-500 dark:text-slate-400 !m-0">
                                 ទទួលបានលេខកូដ OTP តាមអ៊ីមែលរាល់ពេលចូលប្រើប្រាស់។
-                            </p>
+                            </a-typography-paragraph>
                         </div>
                         <div class="flex items-center gap-4">
-                            <span class="text-xs font-bold uppercase tracking-widest text-slate-400" :class="{ 'text-emerald-500': record.two_factor_enabled }">
+                            <a-typography-text class="!text-xs !text-slate-400" :class="{ '!text-emerald-500': record.two_factor_enabled }">
                                 {{ record.two_factor_enabled ? 'Enabled' : 'Disabled' }}
-                            </span>
+                            </a-typography-text>
                             <a-switch 
                                 :checked="record.two_factor_enabled" 
                                 :loading="isProcessing"

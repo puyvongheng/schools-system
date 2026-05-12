@@ -31,7 +31,7 @@ const submit = () => {
 </script>
 
 <template>
-  <div class="min-h-screen relative overflow-hidden flex items-center justify-center p-4 bg-slate-50 dark:bg-[#0f172a]">
+  <div class="h-screen w-full relative overflow-hidden flex items-center justify-center p-0 md:p-8 bg-slate-50 dark:bg-[#0f172a]">
     <Head :title="t('register')" />
 
     <!-- Animated Background Blobs -->
@@ -43,7 +43,10 @@ const submit = () => {
       <Theme />
     </div>
 
-    <div class="w-full max-w-5xl z-10 flex flex-col md:flex-row bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl rounded-[2.5rem] shadow-2xl overflow-hidden border border-white/20 dark:border-slate-700/50">
+    <div 
+        class="w-full max-w-5xl h-full md:h-auto md:max-h-[90vh] z-10 flex flex-col md:flex-row bg-white md:bg-white/70 dark:bg-slate-900 dark:md:bg-slate-900/70 backdrop-blur-xl rounded-none md:shadow-2xl overflow-hidden md:border border-none border-white/20 dark:md:border-slate-700/50"
+        :style="{ borderRadius: token.borderRadiusLG * 4 + 'px' }"
+    >
       
       <!-- Left Side: Brand & Visuals -->
       <div class="hidden md:flex md:w-[45%] bg-gradient-to-br from-[#253982] via-[#1e2e6b] to-[#2d9bd9] p-12 relative overflow-hidden flex-col justify-between text-white">
@@ -55,11 +58,15 @@ const submit = () => {
 
         <div class="relative z-10">
           <div class="flex items-center gap-3 mb-8">
-            <div class="bg-white p-1 rounded-2xl shadow-lg">
+            <div 
+                class="bg-white p-1 shadow-lg"
+                :style="{ borderRadius: token.borderRadiusLG + 'px' }"
+            >
                 <img 
                     src="/img/logo/logo.png" 
                     alt="NMU Logo" 
-                    class="w-16 h-16 rounded-xl object-cover"
+                    class="w-16 h-16 object-cover"
+                    :style="{ borderRadius: token.borderRadius + 'px' }"
                 />
             </div>
             <div>
@@ -79,7 +86,10 @@ const submit = () => {
         </div>
 
         <div class="relative z-10">
-          <div class="flex gap-4 items-center p-4 bg-white/10 backdrop-blur-md rounded-2xl border border-white/10">
+          <div 
+            class="flex gap-4 items-center p-4 bg-white/10 backdrop-blur-md border border-white/10"
+            :style="{ borderRadius: token.borderRadiusLG + 'px' }"
+          >
             <div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
               <GlobalOutlined class="text-xl" />
             </div>
@@ -92,11 +102,16 @@ const submit = () => {
       </div>
 
       <!-- Right Side: Register Form -->
-      <div class="w-full md:w-[55%] p-8 md:p-12 flex flex-col justify-center">
+      <div class="w-full md:w-[55%] p-8 md:p-12 flex flex-col justify-center overflow-y-auto">
         <div class="max-w-md mx-auto w-full">
           <!-- Mobile Logo -->
           <div class="flex md:hidden justify-center mb-6">
-            <img src="/img/logo/logo.png" alt="Logo" class="w-16 h-16 rounded-2xl shadow-xl" />
+            <img 
+                src="/img/logo/logo.png" 
+                alt="Logo" 
+                class="w-16 h-16 shadow-xl" 
+                :style="{ borderRadius: token.borderRadiusLG + 'px' }"
+            />
           </div>
 
           <div class="mb-8 text-center md:text-left">
@@ -170,8 +185,9 @@ const submit = () => {
               size="large"
               html-type="submit"
               :loading="form.processing"
-              class="h-14 rounded-2xl border-none shadow-lg shadow-[#2d9bd9]/20 hover:shadow-[#2d9bd9]/40 flex items-center justify-center gap-2 group transition-all mt-4"
+              class="h-14 border-none shadow-lg shadow-[#2d9bd9]/20 hover:shadow-[#2d9bd9]/40 flex items-center justify-center gap-2 group transition-all mt-4"
               style="background: linear-gradient(135deg, #2d9bd9 0%, #253982 100%);"
+              :style="{ borderRadius: token.borderRadiusLG + 'px' }"
             >
               <span class="text-lg font-bold">{{ t('register') }}</span>
               <UserAddOutlined class="text-xl group-hover:scale-110 transition-transform" />
@@ -206,7 +222,8 @@ const submit = () => {
 
 <style scoped>
 :deep(.custom-input) {
-  @apply rounded-2xl border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50 transition-all duration-300;
+  @apply border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50 transition-all duration-300;
+  border-radius: v-bind('token.borderRadiusLG + "px"') !important;
 }
 
 :deep(.custom-input:hover) {

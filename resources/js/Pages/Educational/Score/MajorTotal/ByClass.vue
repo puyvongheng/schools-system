@@ -144,9 +144,9 @@ const getStudentColumns = (record) => {
                 <template #expandedRowRender="{ record }">
                     <div class="px-10 py-4 bg-gray-50 border-t border-b border-gray-100">
                         <div class="mb-3 flex items-center justify-between">
-                            <div class="flex items-center gap-2">
+                             <div class="flex items-center gap-2">
                                 <TeamOutlined class="text-blue-500" />
-                                <span class="font-bold text-gray-700">Student List ({{ record.students?.length }})</span>
+                                <a-typography-text class="!text-gray-700">Student List ({{ record.students?.length }})</a-typography-text>
                             </div>
                         </div>
                         
@@ -168,28 +168,28 @@ const getStudentColumns = (record) => {
                                         <a-avatar :size="24" :src="st.avatar ? `/storage/${st.avatar}` : null" class="border shadow-sm">
                                             {{ st.name?.charAt(0) }}
                                         </a-avatar>
-                                        <div class="flex flex-col leading-tight">
-                                            <span class="font-bold text-xs">{{ st.name }}</span>
-                                            <span class="text-[10px] text-gray-400 uppercase tracking-tighter">{{ st.latin_name }}</span>
+                                         <div class="flex flex-col leading-tight">
+                                            <a-typography-text class="!text-xs">{{ st.name }}</a-typography-text>
+                                            <a-typography-text type="secondary" class="!text-[10px]">{{ st.latin_name }}</a-typography-text>
                                         </div>
                                     </div>
                                 </template>
 
-                                <template v-if="column.key === 'avg'">
+                                 <template v-if="column.key === 'avg'">
                                     <div class="flex flex-col items-center leading-none">
-                                        <span class="font-bold text-sm" :class="st.is_passing ? 'text-blue-600' : 'text-red-500'">{{ st.avg }}%</span>
-                                        <a-tag size="small" :color="st.is_passing ? 'success' : 'error'" class="m-0 text-[10px] border-none font-black px-2 h-4 leading-4">
+                                        <a-typography-text :type="st.is_passing ? 'primary' : 'danger'" class="!text-sm">{{ st.avg }}%</a-typography-text>
+                                        <a-tag size="small" :color="st.is_passing ? 'success' : 'error'" class="!m-0 !text-[10px] !border-none !px-2 !h-4 !leading-4">
                                             {{ st.grade }}
                                         </a-tag>
                                     </div>
                                 </template>
 
-                                <template v-if="column.key.startsWith('sub_')">
+                                 <template v-if="column.key.startsWith('sub_')">
                                     <div class="flex flex-col items-center">
-                                         <span class="text-xs font-bold" :class="st.scores[column.key].score < 50 ? 'text-red-500' : 'text-gray-700'">
+                                         <a-typography-text :type="st.scores[column.key].score < 50 ? 'danger' : ''" class="!text-xs">
                                             {{ st.scores[column.key].score }}
-                                         </span>
-                                         <span class="text-[10px] text-gray-400 font-bold uppercase">{{ st.scores[column.key].grade }}</span>
+                                         </a-typography-text>
+                                         <a-typography-text type="secondary" class="!text-[10px]">{{ st.scores[column.key].grade }}</a-typography-text>
                                     </div>
                                 </template>
                             </template>
@@ -198,33 +198,32 @@ const getStudentColumns = (record) => {
                 </template>
 
                 <template #bodyCell="{ column, record }">
-                    <template v-if="column.key === 'year_level'">
-                        <a-tag color="blue" class="border-none font-bold">Year {{ record.year_level }}</a-tag>
+                     <template v-if="column.key === 'year_level'">
+                        <a-tag color="blue" class="!border-none">Year {{ record.year_level }}</a-tag>
                     </template>
 
-                    <template v-if="column.key === 'student_count'">
+                     <template v-if="column.key === 'student_count'">
                         <a-space>
                             <TeamOutlined class="text-gray-400" />
-                            <span class="font-bold text-blue-600">{{ record.student_count }}</span>
+                            <a-typography-text strong class="!text-blue-600">{{ record.student_count }}</a-typography-text>
                         </a-space>
                     </template>
 
-                    <template v-if="column.key === 'subject_count'">
+                     <template v-if="column.key === 'subject_count'">
                         <a-space>
                             <BookOutlined class="text-gray-400" />
-                            <span class="font-medium">{{ record.subject_count }}</span>
+                            <a-typography-text>{{ record.subject_count }}</a-typography-text>
                         </a-space>
                     </template>
 
-                    <template v-if="column.key === 'avg_score'">
+                     <template v-if="column.key === 'avg_score'">
                         <div class="flex flex-col items-center">
-                            <span :class="[
-                                'text-base font-bold',
-                                record.avg_score >= 80 ? 'text-green-600' : 
-                                record.avg_score >= 50 ? 'text-blue-600' : 'text-red-600'
-                            ]">
+                            <a-typography-text 
+                                :type="record.avg_score >= 80 ? 'success' : (record.avg_score >= 50 ? 'primary' : 'danger')"
+                                class="!text-base"
+                            >
                                 {{ record.avg_score }}%
-                            </span>
+                            </a-typography-text>
                             <a-progress 
                                 :percent="record.avg_score" 
                                 size="small" 
@@ -236,12 +235,12 @@ const getStudentColumns = (record) => {
                         </div>
                     </template>
 
-                    <template v-if="column.key === 'passing_count'">
+                     <template v-if="column.key === 'passing_count'">
                         <div class="flex flex-col items-center leading-tight">
                             <a-tooltip :title="`${record.passing_count} Passing / ${record.failing_count} Failing`">
-                                <span class="text-green-600 font-bold text-base">
+                                <a-typography-text type="success" class="!text-base">
                                     {{ record.passing_count }}
-                                </span>
+                                </a-typography-text>
                                 <span class="text-[10px] text-gray-400">
                                     ({{ Math.round((record.passing_count / record.student_count) * 100) }}%)
                                 </span>
@@ -258,18 +257,24 @@ const getStudentColumns = (record) => {
                     </template>
                 </template>
 
-                <template #summary>
+                 <template #summary>
                     <a-table-summary-row>
-                        <a-table-summary-cell :index="0" :col-span="6" class="text-right font-bold bg-gray-50">Total Aggregates:</a-table-summary-cell>
-                        <a-table-summary-cell :index="1" class="text-center font-bold bg-gray-50">
-                            {{ classes.reduce((sum, c) => sum + c.student_count, 0) }}
+                        <a-table-summary-cell :index="0" :col-span="6" class="text-right bg-gray-50">
+                            <a-typography-text strong>Total Aggregates:</a-typography-text>
+                        </a-table-summary-cell>
+                        <a-table-summary-cell :index="1" class="text-center bg-gray-50">
+                            <a-typography-text strong>{{ classes.reduce((sum, c) => sum + c.student_count, 0) }}</a-typography-text>
                         </a-table-summary-cell>
                         <a-table-summary-cell :index="2" class="text-center bg-gray-50">—</a-table-summary-cell>
-                        <a-table-summary-cell :index="3" class="text-center font-bold bg-gray-50 text-blue-600">
-                            {{ Math.round(classes.reduce((sum, c) => sum + (c.avg_score * c.student_count), 0) / (classes.reduce((sum, c) => sum + c.student_count, 0) || 1) * 100) / 100 }}%
+                        <a-table-summary-cell :index="3" class="text-center bg-gray-50">
+                            <a-typography-text strong class="!text-blue-600">
+                                {{ Math.round(classes.reduce((sum, c) => sum + (c.avg_score * c.student_count), 0) / (classes.reduce((sum, c) => sum + c.student_count, 0) || 1) * 100) / 100 }}%
+                            </a-typography-text>
                         </a-table-summary-cell>
-                        <a-table-summary-cell :index="4" class="text-center font-bold text-green-600 bg-gray-50">
-                            {{ classes.reduce((sum, c) => sum + c.passing_count, 0) }}
+                        <a-table-summary-cell :index="4" class="text-center bg-gray-50">
+                            <a-typography-text strong type="success">
+                                {{ classes.reduce((sum, c) => sum + c.passing_count, 0) }}
+                            </a-typography-text>
                         </a-table-summary-cell>
                         <a-table-summary-cell :index="5" class="bg-gray-50"></a-table-summary-cell>
                     </a-table-summary-row>

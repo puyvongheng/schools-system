@@ -8,7 +8,7 @@
         </div>
 
         <!-- Intro -->
-        <div class="card  mb-4 border-0">
+        <div class="card mb-4 border-0" :style="{ borderRadius: token.borderRadiusLG + 'px' }">
             <div class="card-body">
                 <p class="fs-5 text-secondary">
                     This Privacy Policy explains how we collect, use, disclose, and protect your personal information
@@ -19,7 +19,7 @@
         </div>
 
         <!-- Section 1: Information We Collect -->
-        <div class="card  border-0 mb-4">
+        <div class="card border-0 mb-4" :style="{ borderRadius: token.borderRadiusLG + 'px' }">
             <div class="card-body">
                 <h3 class="fw-bold mb-3">1. Information We Collect</h3>
 
@@ -36,7 +36,7 @@
         </div>
 
         <!-- Section 2: How We Use Your Information -->
-        <div class="card  border-0 mb-4">
+        <div class="card border-0 mb-4" :style="{ borderRadius: token.borderRadiusLG + 'px' }">
             <div class="card-body">
                 <h3 class="fw-bold mb-3">2. How We Use Your Information</h3>
 
@@ -52,7 +52,7 @@
         </div>
 
         <!-- Section 3: Sharing Your Information -->
-        <div class="card  border-0 mb-4">
+        <div class="card border-0 mb-4" :style="{ borderRadius: token.borderRadiusLG + 'px' }">
             <div class="card-body">
                 <h3 class="fw-bold mb-3">3. Sharing Your Information</h3>
 
@@ -70,7 +70,7 @@
         </div>
 
         <!-- Section 4: Data Security -->
-        <div class="card  border-0 mb-4">
+        <div class="card border-0 mb-4" :style="{ borderRadius: token.borderRadiusLG + 'px' }">
             <div class="card-body">
                 <h3 class="fw-bold mb-3">4. Data Security</h3>
 
@@ -82,7 +82,7 @@
         </div>
 
         <!-- Section 5: Data Retention -->
-        <div class="card  border-0 mb-4">
+        <div class="card border-0 mb-4" :style="{ borderRadius: token.borderRadiusLG + 'px' }">
             <div class="card-body">
                 <h3 class="fw-bold mb-3">5. Data Retention</h3>
 
@@ -94,7 +94,7 @@
         </div>
 
         <!-- Section 6: Your Rights -->
-        <div class="card  border-0 mb-4">
+        <div class="card border-0 mb-4" :style="{ borderRadius: token.borderRadiusLG + 'px' }">
             <div class="card-body">
                 <h3 class="fw-bold mb-3">6. Your Rights</h3>
 
@@ -112,7 +112,7 @@
         </div>
 
         <!-- Section 7: Cookies -->
-        <div class="card  border-0 mb-5">
+        <div class="card border-0 mb-5" :style="{ borderRadius: token.borderRadiusLG + 'px' }">
             <div class="card-body">
                 <h3 class="fw-bold mb-3">7. Cookies</h3>
 
@@ -124,7 +124,7 @@
         </div>
 
         <!-- Section 8: Contact -->
-        <div class="card  border-0">
+        <div class="card border-0" :style="{ borderRadius: token.borderRadiusLG + 'px' }">
             <div class="card-body">
                 <h3 class="fw-bold mb-3">Contact Us</h3>
 
@@ -146,6 +146,10 @@
 </template>
 
 <script setup>
+import { theme } from 'ant-design-vue'
+
+const { useToken } = theme
+const { token } = useToken()
 </script>
 
 

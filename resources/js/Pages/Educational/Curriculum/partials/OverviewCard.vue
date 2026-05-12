@@ -30,10 +30,10 @@ defineProps({
                 <BookOutlined />
             </div>
             <div class="flex flex-col gap-1 min-w-0">
-                <h2 class="m-0 text-2xl font-black text-slate-900 dark:text-white leading-tight truncate tracking-tighter uppercase">
+                <a-typography-title :level="2" class="!m-0 !text-2xl !leading-tight truncate">
                     {{ curriculum.name }}
-                </h2>
-                <a-tag :color="curriculum.is_active ? 'success' : 'error'" class="!rounded-full !border-none !px-3 !font-black !text-[10px] !uppercase !tracking-widest !w-fit">
+                </a-typography-title>
+                 <a-tag :color="curriculum.is_active ? 'success' : 'error'" class="!rounded-full !border-none !px-3 !text-[10px] !w-fit">
                     <template #icon>
                         <CheckCircleOutlined v-if="curriculum.is_active" />
                         <CloseCircleOutlined v-else />
@@ -48,92 +48,92 @@ defineProps({
         <!-- INFO GRID -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <!-- Major -->
-            <div class="bg-slate-50 dark:bg-antdark/50 p-4 rounded-2xl border border-transparent hover:border-primary/20 hover:bg-white dark:hover:bg-slate-800 transition-all duration-300 group">
-                <div class="flex items-center gap-2 mb-1 text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">
+             <div class="bg-slate-50 dark:bg-antdark/50 p-4 rounded-2xl border border-transparent hover:border-primary/20 hover:bg-white dark:hover:bg-slate-800 transition-all duration-300 group">
+                <div class="flex items-center gap-2 mb-1">
                     <BankOutlined :style="{ color: token.colorPrimary }" />
-                    {{ t('major') }}
+                    <a-typography-text type="secondary" class="!text-[10px]">{{ t('major') }}</a-typography-text>
                 </div>
-                <div class="text-sm font-bold text-slate-800 dark:text-slate-200 truncate group-hover:text-primary transition-colors">
+                <a-typography-text class="!text-sm truncate group-hover:!text-primary transition-colors">
                     {{ curriculum.major_degree_level?.major?.name || 'N/A' }}
-                </div>
+                </a-typography-text>
             </div>
 
             <!-- Degree Level -->
-            <div class="bg-slate-50 dark:bg-antdark/50 p-4 rounded-2xl border border-transparent hover:border-primary/20 hover:bg-white dark:hover:bg-slate-800 transition-all duration-300 group">
-                <div class="flex items-center gap-2 mb-1 text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">
+             <div class="bg-slate-50 dark:bg-antdark/50 p-4 rounded-2xl border border-transparent hover:border-primary/20 hover:bg-white dark:hover:bg-slate-800 transition-all duration-300 group">
+                <div class="flex items-center gap-2 mb-1">
                     <TrophyOutlined :style="{ color: token.colorPrimary }" />
-                    {{ t('degree_level') }}
+                    <a-typography-text type="secondary" class="!text-[10px]">{{ t('degree_level') }}</a-typography-text>
                 </div>
-                <a-tag color="processing" class="!m-0 !rounded-full !border-none !px-3 !font-black !text-[10px] !uppercase !tracking-wider">
+                <a-tag color="processing" class="!m-0 !rounded-full !border-none !px-3 !text-[10px]">
                     {{ curriculum.major_degree_level?.degree_level?.name || 'N/A' }}
                 </a-tag>
             </div>
 
             <!-- Academic Year -->
-            <div class="bg-slate-50 dark:bg-antdark/50 p-4 rounded-2xl border border-transparent hover:border-primary/20 hover:bg-white dark:hover:bg-slate-800 transition-all duration-300 group">
-                <div class="flex items-center gap-2 mb-1 text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">
+             <div class="bg-slate-50 dark:bg-antdark/50 p-4 rounded-2xl border border-transparent hover:border-primary/20 hover:bg-white dark:hover:bg-slate-800 transition-all duration-300 group">
+                <div class="flex items-center gap-2 mb-1">
                     <CalendarOutlined :style="{ color: token.colorPrimary }" />
-                    {{ t('academic_year') }}
+                    <a-typography-text type="secondary" class="!text-[10px]">{{ t('academic_year') }}</a-typography-text>
                 </div>
-                <div class="text-sm font-bold text-slate-800 dark:text-slate-200">
+                <a-typography-text class="!text-sm">
                     {{ curriculum.academic_year?.name || 'N/A' }}
-                </div>
+                </a-typography-text>
             </div>
 
             <!-- Semester -->
-            <div class="bg-slate-50 dark:bg-antdark/50 p-4 rounded-2xl border border-transparent hover:border-primary/20 hover:bg-white dark:hover:bg-slate-800 transition-all duration-300 group">
-                <div class="flex items-center gap-2 mb-1 text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">
+             <div class="bg-slate-50 dark:bg-antdark/50 p-4 rounded-2xl border border-transparent hover:border-primary/20 hover:bg-white dark:hover:bg-slate-800 transition-all duration-300 group">
+                <div class="flex items-center gap-2 mb-1">
                     <ClockCircleOutlined :style="{ color: token.colorPrimary }" />
-                    {{ t('semester') }}
+                    <a-typography-text type="secondary" class="!text-[10px]">{{ t('semester') }}</a-typography-text>
                 </div>
-                <div class="text-sm font-bold text-slate-800 dark:text-slate-200">
+                <a-typography-text class="!text-sm">
                     {{ curriculum.semester?.name || 'N/A' }}
-                </div>
+                </a-typography-text>
             </div>
 
             <!-- Year Level -->
-            <div class="bg-slate-50 dark:bg-antdark/50 p-4 rounded-2xl border border-transparent hover:border-primary/20 hover:bg-white dark:hover:bg-slate-800 transition-all duration-300 group">
-                <div class="flex items-center gap-2 mb-1 text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">
+             <div class="bg-slate-50 dark:bg-antdark/50 p-4 rounded-2xl border border-transparent hover:border-primary/20 hover:bg-white dark:hover:bg-slate-800 transition-all duration-300 group">
+                <div class="flex items-center gap-2 mb-1">
                     <AppstoreOutlined :style="{ color: token.colorPrimary }" />
-                    {{ t('year_level') }}
+                    <a-typography-text type="secondary" class="!text-[10px]">{{ t('year_level') }}</a-typography-text>
                 </div>
-                <a-tag color="warning" class="!m-0 !rounded-full !border-none !px-3 !font-black !text-[10px] !uppercase !tracking-wider">
+                <a-tag color="warning" class="!m-0 !rounded-full !border-none !px-3 !text-[10px]">
                     {{ t('year') }} {{ curriculum.year_level }}
                 </a-tag>
             </div>
 
             <!-- Study Shift -->
-            <div class="bg-slate-50 dark:bg-antdark/50 p-4 rounded-2xl border border-transparent hover:border-primary/20 hover:bg-white dark:hover:bg-slate-800 transition-all duration-300 group">
-                <div class="flex items-center gap-2 mb-1 text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">
+             <div class="bg-slate-50 dark:bg-antdark/50 p-4 rounded-2xl border border-transparent hover:border-primary/20 hover:bg-white dark:hover:bg-slate-800 transition-all duration-300 group">
+                <div class="flex items-center gap-2 mb-1">
                     <AimOutlined :style="{ color: token.colorPrimary }" />
-                    {{ t('study_shift') }}
+                    <a-typography-text type="secondary" class="!text-[10px]">{{ t('study_shift') }}</a-typography-text>
                 </div>
-                <div class="text-sm font-bold text-slate-800 dark:text-slate-200">
+                <a-typography-text class="!text-sm">
                     {{ curriculum.study_shift?.name || 'N/A' }}
-                </div>
+                </a-typography-text>
             </div>
 
             <!-- Group -->
-            <div class="bg-slate-50 dark:bg-antdark/50 p-4 rounded-2xl border border-transparent hover:border-primary/20 hover:bg-white dark:hover:bg-slate-800 transition-all duration-300 group">
-                <div class="flex items-center gap-2 mb-1 text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">
+             <div class="bg-slate-50 dark:bg-antdark/50 p-4 rounded-2xl border border-transparent hover:border-primary/20 hover:bg-white dark:hover:bg-slate-800 transition-all duration-300 group">
+                <div class="flex items-center gap-2 mb-1">
                     <IdcardOutlined :style="{ color: token.colorPrimary }" />
-                    {{ t('group') }}
+                    <a-typography-text type="secondary" class="!text-[10px]">{{ t('group') }}</a-typography-text>
                 </div>
-                <div class="text-sm font-bold text-slate-800 dark:text-slate-200">
+                <a-typography-text class="!text-sm">
                     {{ curriculum.group || 'N/A' }}
-                </div>
+                </a-typography-text>
             </div>
 
             <!-- Capacity Progress -->
             <div class="bg-primary/5 p-4 rounded-2xl border border-primary/10 transition-all duration-300 col-span-1 md:col-span-2">
-                <div class="flex items-center justify-between mb-2">
-                    <div class="flex items-center gap-2 text-[10px] font-black text-primary uppercase tracking-[0.2em]">
-                        <UsergroupAddOutlined />
-                        {{ t('capacity') }}
+                 <div class="flex items-center justify-between mb-2">
+                    <div class="flex items-center gap-2">
+                        <UsergroupAddOutlined :style="{ color: token.colorPrimary }" />
+                        <a-typography-text type="primary" class="!text-[10px]">{{ t('capacity') }}</a-typography-text>
                     </div>
-                    <span class="text-[10px] font-black text-primary bg-white dark:bg-slate-800 px-2 py-0.5 rounded-full shadow-sm">
+                    <a-typography-text type="primary" class="!text-[10px] bg-white dark:bg-slate-800 px-2 py-0.5 rounded-full shadow-sm">
                         {{ Math.min(100, Math.round((studentsCount / (curriculum.max_students || 1)) * 100)) }}%
-                    </span>
+                    </a-typography-text>
                 </div>
                 
                 <div class="flex flex-col gap-1">
@@ -144,9 +144,9 @@ defineProps({
                         :stroke-color="{ '0%': token.colorPrimary, '100%': token.colorSuccess }"
                         class="!m-0"
                     />
-                    <div class="flex justify-between items-center px-1">
-                        <span class="text-[9px] font-black text-slate-400 uppercase tracking-wider">{{ studentsCount }} Enrolled</span>
-                        <span class="text-[9px] font-black text-slate-400 uppercase tracking-wider">Limit: {{ curriculum.max_students || '∞' }}</span>
+                     <div class="flex justify-between items-center px-1">
+                        <a-typography-text type="secondary" class="!text-[9px]">{{ studentsCount }} Enrolled</a-typography-text>
+                        <a-typography-text type="secondary" class="!text-[9px]">Limit: {{ curriculum.max_students || '∞' }}</a-typography-text>
                     </div>
                 </div>
             </div>

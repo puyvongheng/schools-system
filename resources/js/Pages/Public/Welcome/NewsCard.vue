@@ -2,7 +2,8 @@
     <!-- FEATURED LAYOUT -->
     <div
         v-if="featured"
-        class="group relative flex flex-col h-full bg-white dark:bg-antdark border dark:border-slate-800 rounded-[2.5rem] overflow-hidden cursor-pointer transition-all duration-500 hover:-translate-y-2 hover:shadow-2xl hover:shadow-slate-200 dark:hover:shadow-black hover:border-[#2d9bd9]/50"
+        class="group relative flex flex-col h-full bg-white dark:bg-antdark border dark:border-slate-800 overflow-hidden cursor-pointer transition-all duration-500 hover:-translate-y-2 hover:shadow-2xl hover:shadow-slate-200 dark:hover:shadow-black hover:border-[#2d9bd9]/50"
+        :style="{ borderRadius: token.borderRadiusLG * 4 + 'px' }"
         @click="go"
     >
         <!-- Media -->
@@ -16,36 +17,36 @@
             <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent pointer-events-none"></div>
 
             <!-- Date chip -->
-            <div class="absolute top-5 left-5 px-4 py-3 rounded-2xl bg-white/90 dark:bg-antdark/90 backdrop-blur-md shadow-xl flex flex-col items-center z-10">
-                <span class="text-2xl font-black leading-none text-slate-900 dark:text-white">{{ day }}</span>
-                <span class="text-[10px] font-black uppercase tracking-wider text-slate-500 mt-1">{{ month }}</span>
+            <div class="absolute top-5 left-5 px-4 py-3 bg-white/90 dark:bg-antdark/90 backdrop-blur-md shadow-xl flex flex-col items-center z-10" :style="{ borderRadius: token.borderRadiusLG + 'px' }">
+                <a-typography-text class="!text-2xl !leading-none !text-slate-900 dark:!text-white">{{ day }}</a-typography-text>
+                <a-typography-text class="!text-[10px] !text-slate-500 !mt-1">{{ month }}</a-typography-text>
             </div>
 
             <!-- Category pills -->
             <div class="absolute bottom-5 left-5 flex flex-wrap gap-2 z-10">
                 <span v-for="cat in (post?.categories ?? [])" :key="cat.id"
-                    class="px-4 py-1.5 rounded-full text-white text-[10px] font-black uppercase tracking-widest backdrop-blur-md shadow-lg"
-                    :style="{ background: token.colorPrimary }">
-                    {{ cat.name }}
+                    class="px-4 py-1.5 backdrop-blur-md shadow-lg"
+                    :style="{ background: token.colorPrimary, borderRadius: token.borderRadius + 'px' }">
+                    <a-typography-text class="!text-white !text-[10px]">{{ cat.name }}</a-typography-text>
                 </span>
             </div>
         </div>
 
         <!-- Body -->
         <div class="p-8 flex flex-col flex-1">
-            <h3 class="text-2xl font-black text-slate-900 dark:text-white mb-4 line-clamp-2 leading-snug group-hover:text-[#2d9bd9] transition-colors">
+            <a-typography-title :level="3" class="!text-2xl !text-slate-900 dark:!text-white !mb-4 line-clamp-2 !leading-snug group-hover:!text-primary transition-colors">
                 {{ post?.title ?? '' }}
-            </h3>
-            <p class="text-slate-500 dark:text-slate-400 leading-relaxed mb-8 flex-1 text-[15px]">
+            </a-typography-title>
+            <a-typography-paragraph class="text-slate-500 dark:text-slate-400 leading-relaxed mb-8 flex-1 text-[15px]">
                 {{ excerpt }}
-            </p>
+            </a-typography-paragraph>
             
             <div class="pt-6 border-t dark:border-slate-800 flex items-center justify-between">
-                <span class="flex items-center gap-2 text-sm font-black transition-all group-hover:gap-4" :style="{ color: token.colorPrimary }">
-                    អានបន្ត <ArrowRightOutlined class="transition-transform group-hover:translate-x-1" />
+                <span class="flex items-center gap-2 text-sm transition-all group-hover:gap-4" :style="{ color: token.colorPrimary }">
+                    <a-typography-text class="!text-sm !text-primary" :style="{ color: token.colorPrimary }">អានបន្ត</a-typography-text> <ArrowRightOutlined class="transition-transform group-hover:translate-x-1" />
                 </span>
-                <span class="text-xs font-bold text-slate-400 flex items-center gap-2">
-                    <ClockCircleOutlined /> {{ readTime }} នាទី
+                <span class="text-xs text-slate-400 flex items-center gap-2">
+                    <ClockCircleOutlined /> <a-typography-text class="!text-xs !text-slate-400">{{ readTime }} នាទី</a-typography-text>
                 </span>
             </div>
         </div>
@@ -54,7 +55,8 @@
     <!-- COMPACT / SIDE LAYOUT -->
     <div
         v-else
-        class="group relative flex bg-white dark:bg-antdark border dark:border-slate-800 rounded-[2rem] overflow-hidden cursor-pointer transition-all duration-300 hover:translate-x-2 hover:shadow-xl hover:border-[#2d9bd9]/30"
+        class="group relative flex bg-white dark:bg-antdark border dark:border-slate-800 overflow-hidden cursor-pointer transition-all duration-300 hover:translate-x-2 hover:shadow-xl hover:border-[#2d9bd9]/30"
+        :style="{ borderRadius: token.borderRadiusLG * 3 + 'px' }"
         @click="go"
     >
         <!-- Thumbnail -->
@@ -71,24 +73,25 @@
         <div class="flex-1 p-5 sm:p-6 flex flex-col min-w-0">
             <div class="flex items-center gap-3 mb-2 flex-wrap">
                 <span v-if="post?.categories?.length" 
-                    class="px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-900/20 text-[#2d9bd9] dark:text-[#2d9bd9] text-[10px] font-black uppercase tracking-wider">
-                    {{ post.categories[0].name }}
+                    class="px-2.5 py-1 bg-blue-50 dark:bg-blue-900/20"
+                    :style="{ borderRadius: token.borderRadius + 'px' }">
+                    <a-typography-text class="!text-[10px] !text-primary" :style="{ color: token.colorPrimary }">{{ post.categories[0].name }}</a-typography-text>
                 </span>
-                <span class="text-[11px] font-bold text-slate-400">
+                <a-typography-text class="!text-[11px] !text-slate-400">
                     {{ dateFormatted }}
-                </span>
+                </a-typography-text>
             </div>
             
-            <h4 class="text-[15px] sm:text-base font-black text-slate-900 dark:text-white mb-2 line-clamp-2 leading-tight group-hover:text-[#2d9bd9] transition-colors">
+            <a-typography-title :level="4" class="!text-[15px] sm:!text-base !text-slate-900 dark:!text-white !mb-2 line-clamp-2 !leading-tight group-hover:!text-primary transition-colors">
                 {{ post?.title ?? '' }}
-            </h4>
+            </a-typography-title>
             
-            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed mb-4">
+            <a-typography-paragraph class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed mb-4">
                 {{ excerpt }}
-            </p>
+            </a-typography-paragraph>
             
-            <span class="mt-auto flex items-center gap-2 text-xs font-black transition-all group-hover:gap-4" :style="{ color: token.colorPrimary }">
-                អានបន្ត <ArrowRightOutlined class="transition-transform group-hover:translate-x-1" />
+            <span class="mt-auto flex items-center gap-2 text-xs transition-all group-hover:gap-4" :style="{ color: token.colorPrimary }">
+                <a-typography-text class="!text-xs !text-primary" :style="{ color: token.colorPrimary }">អានបន្ត</a-typography-text> <ArrowRightOutlined class="transition-transform group-hover:translate-x-1" />
             </span>
         </div>
     </div>

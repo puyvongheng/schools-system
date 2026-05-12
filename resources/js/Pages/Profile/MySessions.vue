@@ -172,7 +172,7 @@ onMounted(() => {
                                             </a-button>
                                         </a-popconfirm>
                                     </div>
-                                    <a-typography-text v-else type="success" style="display: block; text-align: center; font-weight: 500">
+                                    <a-typography-text v-else type="success" style="display: block; text-align: center">
                                         <SafetyCertificateOutlined /> Current Connection
                                     </a-typography-text>
                                 </a-space>
@@ -248,7 +248,7 @@ onMounted(() => {
                                         </a-button>
                                     </a-popconfirm>
                                 </div>
-                                <a-typography-text v-else type="success" style="display: block; text-align: center; font-weight: 500">
+                                <a-typography-text v-else type="success" style="display: block; text-align: center">
                                     <SafetyCertificateOutlined /> Current Connection
                                 </a-typography-text>
                             </a-space>

@@ -30,7 +30,7 @@ const verificationLinkSent = computed(
 </script>
 
 <template>
-  <div class="min-h-screen relative overflow-hidden flex items-center justify-center p-4 bg-slate-50 dark:bg-[#0f172a]">
+  <div class="h-screen w-full relative overflow-hidden flex items-center justify-center p-0 md:p-8 bg-slate-50 dark:bg-[#0f172a]">
     <Head title="Email Verification" />
 
     <!-- Animated Background Blobs -->
@@ -42,11 +42,22 @@ const verificationLinkSent = computed(
       <Theme />
     </div>
 
-    <div class="w-full max-w-md z-10 bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl rounded-[2.5rem] shadow-2xl overflow-hidden border border-white/20 dark:border-slate-700/50 p-8 md:p-12 text-center">
+    <div 
+        class="w-full max-w-md h-full md:h-auto z-10 bg-white md:bg-white/70 dark:bg-slate-900 dark:md:bg-slate-900/70 backdrop-blur-xl rounded-none shadow-2xl overflow-hidden md:border border-none border-white/20 dark:md:border-slate-700/50 p-8 md:p-12 text-center flex flex-col justify-center"
+        :style="{ borderRadius: token.borderRadiusLG * 4 + 'px' }"
+    >
       
       <div class="mb-8 flex justify-center">
-        <div class="p-4 bg-white dark:bg-slate-800 rounded-[2rem] shadow-xl border border-slate-100 dark:border-slate-700">
-          <img src="/img/logo/logo.png" alt="NMU Logo" class="w-20 h-20 rounded-2xl object-cover" />
+        <div 
+            class="p-4 bg-white dark:bg-slate-800 shadow-xl border border-slate-100 dark:border-slate-700"
+            :style="{ borderRadius: token.borderRadiusLG * 2 + 'px' }"
+        >
+          <img 
+            src="/img/logo/logo.png" 
+            alt="NMU Logo" 
+            class="w-20 h-20 object-cover" 
+            :style="{ borderRadius: token.borderRadiusLG + 'px' }"
+          />
         </div>
       </div>
 
@@ -57,7 +68,13 @@ const verificationLinkSent = computed(
         </p>
       </div>
 
-      <a-alert v-if="verificationLinkSent" type="success" show-icon class="mb-8 rounded-2xl text-left border-none bg-green-50 dark:bg-green-900/20">
+      <a-alert 
+        v-if="verificationLinkSent" 
+        type="success" 
+        show-icon 
+        class="mb-8 text-left border-none bg-green-50 dark:bg-green-900/20"
+        :style="{ borderRadius: token.borderRadiusLG + 'px' }"
+      >
         <template #message>
           <span class="text-green-600 dark:text-green-400 font-medium">តំណភ្ជាប់ផ្ទៀងផ្ទាត់ថ្មីត្រូវបានផ្ញើទៅកាន់អ៊ីមែលរបស់អ្នកហើយ។</span>
         </template>
@@ -68,8 +85,9 @@ const verificationLinkSent = computed(
             type="primary" 
             block 
             size="large" 
-            class="h-14 rounded-2xl border-none shadow-lg shadow-[#2d9bd9]/20 hover:shadow-[#2d9bd9]/40 flex items-center justify-center gap-2 group transition-all"
+            class="h-14 border-none shadow-lg shadow-[#2d9bd9]/20 hover:shadow-[#2d9bd9]/40 flex items-center justify-center gap-2 group transition-all"
             style="background: linear-gradient(135deg, #2d9bd9 0%, #253982 100%);"
+            :style="{ borderRadius: token.borderRadiusLG + 'px' }"
             :loading="form.processing"
             @click="submit"
         >

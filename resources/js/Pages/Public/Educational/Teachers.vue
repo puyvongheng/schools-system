@@ -2,22 +2,22 @@
     <Head title="គណៈអភិបាល និងបុគ្គលិកសិក្សា | Academic Leadership & Faculty" />
 
     <Master>
-        <div class="min-h-screen bg-slate-50 dark:bg-antdark font-['Kantumruy_Pro'] transition-colors duration-300 pb-24">
+        <div class="min-h-screen bg-slate-50 dark:bg-antdark transition-colors duration-300 pb-24">
             
             <!-- Header Section -->
             <section class="relative bg-white dark:bg-antdark pt-32 pb-20 px-6 border-b dark:border-slate-800 overflow-hidden text-center">
                 <div class="absolute top-[-100px] left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-[#2d9bd9]/5 dark:bg-[#2d9bd9]/10 blur-[120px] pointer-events-none"></div>
                 
                 <div class="max-w-4xl mx-auto relative z-10">
-                    <div class="text-sm font-black text-[#2d9bd9] uppercase tracking-[0.2em] mb-4" data-aos="fade-down">
+                    <a-typography-text class="!text-sm !text-primary !mb-4 block" :style="{ color: token.colorPrimary }">
                         Academic Leadership
-                    </div>
-                    <h1 class="text-4xl md:text-5xl lg:text-6xl font-black text-slate-900 dark:text-white mb-6" data-aos="fade-up">
+                    </a-typography-text>
+                    <a-typography-title :level="1" class="!text-4xl md:!text-5xl lg:!text-6xl dark:!text-white !mb-6">
                         គណៈអភិបាល និងបុគ្គលិកសិក្សា
-                    </h1>
-                    <p class="text-lg md:text-xl text-slate-500 dark:text-slate-400 leading-relaxed max-w-2xl mx-auto" data-aos="fade-up" data-aos-delay="100">
+                    </a-typography-title>
+                    <a-typography-paragraph class="text-lg md:text-xl text-slate-500 dark:text-slate-400 leading-relaxed max-w-2xl mx-auto">
                         ធនធានមនុស្សដែលមានសមត្ថភាព និងបទពិសោធន៍ខ្ពស់ គឺជាគ្រឹះនៃភាពជោគជ័យរបស់សាកលវិទ្យាល័យ។
-                    </p>
+                    </a-typography-paragraph>
                 </div>
             </section>
 
@@ -25,8 +25,8 @@
                 <!-- Hierarchical Sections -->
                 <div v-for="(group, position) in groupedTeachers" :key="position" class="mt-20">
                     <div class="flex items-center gap-6 mb-12" data-aos="fade-right">
-                        <div class="px-8 py-3.5 rounded-2xl bg-antdark dark:bg-white text-white dark:text-slate-950 font-black text-lg shadow-xl shadow-slate-900/10 dark:shadow-white/5">
-                            {{ formatPosition(position) }}
+                        <div class="px-8 py-3.5 rounded-2xl bg-antdark dark:bg-white text-white dark:text-slate-950 text-lg shadow-xl shadow-slate-900/10 dark:shadow-white/5">
+                            <a-typography-text class="!text-white dark:!text-slate-950 !text-lg">{{ formatPosition(position) }}</a-typography-text>
                         </div>
                         <div class="flex-1 h-px bg-gradient-to-r from-slate-200 dark:from-slate-800 to-transparent"></div>
                     </div>
@@ -55,17 +55,17 @@
                                 </div>
                                 
                                 <div class="flex-1 w-full">
-                                    <h3 class="text-xl font-black text-slate-900 dark:text-white mb-2 group-hover:text-[#2d9bd9] transition-colors">
+                                    <a-typography-title :level="3" class="!text-xl !text-slate-900 dark:!text-white !mb-2 group-hover:!text-primary transition-colors">
                                         {{ teacher.user_information?.last_name || '' }} {{ teacher.user_information?.first_name || '' }}
-                                    </h3>
-                                    <div class="text-[11px] font-black text-[#2d9bd9] dark:text-[#2d9bd9] uppercase tracking-widest mb-6 px-4 py-1.5 rounded-full bg-blue-50 dark:bg-blue-900/20 inline-block">
-                                        {{ formatPositionLabel(position) }}
+                                    </a-typography-title>
+                                    <div class="text-[11px] text-primary dark:text-primary mb-6 px-4 py-1.5 rounded-full bg-blue-50 dark:bg-blue-900/20 inline-block" :style="{ color: token.colorPrimary }">
+                                        <a-typography-text class="!text-[11px] !text-primary" :style="{ color: token.colorPrimary }">{{ formatPositionLabel(position) }}</a-typography-text>
                                     </div>
                                     
                                     <div v-if="teacher.subjects?.length" class="flex justify-center flex-wrap gap-2 mb-8">
                                         <span v-for="sub in teacher.subjects.slice(0, 3)" :key="sub.id" 
-                                            class="px-3 py-1 rounded-lg bg-slate-50 dark:bg-white/5 border dark:border-white/5 text-[11px] font-bold text-slate-500 dark:text-slate-400">
-                                            {{ sub.name }}
+                                            class="px-3 py-1 rounded-lg bg-slate-50 dark:bg-white/5 border dark:border-white/5 text-[11px] text-slate-500 dark:text-slate-400">
+                                            <a-typography-text class="!text-[11px] !text-slate-500 dark:!text-slate-400">{{ sub.name }}</a-typography-text>
                                         </span>
                                     </div>
                                 </div>
@@ -75,7 +75,7 @@
                                         type="link"
                                         shape="round"
                                         text="មើលប្រវត្តិរូប"
-                                        class="!text-sm !font-black !text-slate-400 hover:!text-[#2d9bd9] dark:hover:!text-[#2d9bd9] transition-colors mx-auto"
+                                        class="!text-sm !text-slate-400 hover:!text-primary transition-colors mx-auto"
                                     />
                                 </div>
                             </div>
@@ -88,7 +88,7 @@
                     <div class="w-24 h-24 rounded-3xl bg-slate-100 dark:bg-white/5 flex items-center justify-center mb-6">
                         <UserOutlined class="text-4xl text-slate-300 dark:text-slate-700" />
                     </div>
-                    <h3 class="text-xl font-black text-slate-400 dark:text-slate-600">មិនទាន់មានទិន្នន័យបុគ្គលិកសិក្សានៅឡើយទេ</h3>
+                    <a-typography-title :level="3" class="!text-xl !text-slate-400 dark:!text-slate-600">មិនទាន់មានទិន្នន័យបុគ្គលិកសិក្សានៅឡើយទេ</a-typography-title>
                 </div>
             </div>
         </div>

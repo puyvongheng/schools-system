@@ -22,7 +22,7 @@ class EvaluationCriteriaSeeder extends Seeder
         ];
 
         foreach ($criteria as $item) {
-            \App\Models\Evaluation\EvaluationCriteria::updateOrCreate(['code' => $item['code']], $item);
+            \App\Models\Educational\Evaluation\EvaluationCriteria::updateOrCreate(['code' => $item['code']], $item);
         }
     }
 }

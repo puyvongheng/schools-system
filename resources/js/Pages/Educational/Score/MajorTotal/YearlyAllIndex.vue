@@ -256,36 +256,36 @@ const exportPdfUrl = computed(() => {
                     <a-typography-text code class="text-xs">{{ record.code }}</a-typography-text>
                 </template>
                 <template v-if="column.key === 'name'">
-                    <div class="flex flex-col leading-tight">
-                        <small class="text-gray-400 uppercase text-[10px]">{{ record.latin_name }}</small>
-                        <span class="font-bold text-sm">{{ highlightSearch(record.khmer_name) }}</span>
+                     <div class="flex flex-col leading-tight">
+                        <a-typography-text type="secondary" class="!text-[10px]">{{ record.latin_name }}</a-typography-text>
+                        <a-typography-text class="!text-sm">{{ highlightSearch(record.khmer_name) }}</a-typography-text>
                     </div>
                 </template>
                 
                 <template v-if="column.key === 'gender'">
-                    <a-tag :color="record.gender === 'ស្រី' || record.gender === 'Female' ? 'pink' : 'blue'" size="small" class="m-0 border-none font-bold">
+                     <a-tag :color="record.gender === 'ស្រី' || record.gender === 'Female' ? 'pink' : 'blue'" size="small" class="!m-0 !border-none">
                         {{ record.gender }}
                     </a-tag>
                 </template>
 
                 <template v-if="column.key.startsWith('sub_') && column.is_summer">
                     <div class="flex flex-col items-center">
-                        <div class="flex items-center gap-1">
-                            <span :class="record[column.key] < 50 ? 'text-red-500 font-bold' : 'text-gray-700 font-bold'">
+                         <div class="flex items-center gap-1">
+                            <a-typography-text :type="record[column.key] < 50 ? 'danger' : ''" class="!text-sm">
                                 {{ record[column.key] }}
-                            </span>
+                            </a-typography-text>
                             <!-- Show Retake Indicator (Summer) -->
-                            <a-tooltip v-if="record[column.key + '_retake']" :title="'Summer/Retake session'">
-                                <a-tag color="volcano" class="text-[9px] px-1 h-3 leading-3 m-0 border-none">
+                             <a-tooltip v-if="record[column.key + '_retake']" :title="'Summer/Retake session'">
+                                <a-tag color="volcano" class="!text-[9px] !px-1 !h-3 !leading-3 !m-0 !border-none">
                                     ({{ record[column.key + '_retake'] }})
                                 </a-tag>
                             </a-tooltip>
                         </div>
-                        <a-tag 
+                         <a-tag 
                             v-if="grade_settings?.length"
                             :color="resolveGradeInfo(record[column.key]).is_passing ? 'success' : 'error'" 
                             size="small" 
-                            class="text-[9px] px-1 h-3 leading-3 mt-1 font-bold border-none"
+                            class="!text-[9px] !px-1 !h-3 !leading-3 !mt-1 !border-none"
                         >
                             {{ resolveGradeInfo(record[column.key]).grade }}
                         </a-tag>
@@ -293,47 +293,47 @@ const exportPdfUrl = computed(() => {
                 </template>
 
                 <template v-if="column.key === 'total'">
-                    <span class="font-bold text-blue-600">{{ record.total }}</span>
+                     <a-typography-text strong class="!text-blue-600">{{ record.total }}</a-typography-text>
                 </template>
 
                 <template v-if="column.key === 'grade'">
-                    <a-tag :color="resolveGradeInfo(record.avg).is_passing ? 'success' : 'error'" class="font-bold">
+                     <a-tag :color="resolveGradeInfo(record.avg).is_passing ? 'success' : 'error'" class="!border-none">
                         {{ resolveGradeInfo(record.avg).grade }}
                     </a-tag>
                 </template>
 
                 <template v-if="column.key === 'rank'">
-                    <a-tag :color="record.rank <= 3 ? 'gold' : 'blue'" class="font-black">
+                     <a-tag :color="record.rank <= 3 ? 'gold' : 'blue'" class="!border-none">
                         #{{ record.rank }}
                     </a-tag>
                 </template>
             </template>
 
             <template #footer v-if="grade_settings?.length">
-                <div class="p-3 border-top rounded-bottom">
-                    <div class="d-flex align-items-center gap-2 mb-2 text-muted">
+                 <div class="p-3 border-t">
+                    <div class="flex items-center gap-2 mb-2">
                         <InfoCircleOutlined class="text-primary" />
-                        <span class="fw-bold text-uppercase" style="font-size: 11px; letter-spacing: 0.5px;">
+                        <a-typography-text type="secondary" class="!text-[11px]">
                             ចំណាំ (Note) : Grade & Description
-                        </span>
+                        </a-typography-text>
                     </div>
                     <a-row :gutter="[16, 8]">
                         <a-col v-for="g in grade_settings" :key="g.id" :xs="12" :sm="8" :md="4">
-                            <div class="d-flex align-items-baseline gap-2">
-                                <span 
-                                    class="fw-bolder" 
-                                    :class="g.is_passing ? 'text-primary' : 'text-danger'"
-                                    style="font-size: 14px; min-width: 25px;"
+                             <div class="flex items-baseline gap-2">
+                                <a-typography-text 
+                                    :type="g.is_passing ? 'primary' : 'danger'"
+                                    class="!text-sm" 
+                                    :style="{ color: g.is_passing ? token.colorPrimary : '#ff4d4f', minWidth: '25px' }"
                                 >
                                     {{ g.grade }}
-                                </span>
-                                <div class="d-flex flex-column line-height-tight">
-                                    <span class=" fw-medium" style="font-size: 11px;">
+                                </a-typography-text>
+                                 <div class="flex flex-col leading-tight">
+                                    <a-typography-text class="!text-[11px]">
                                         {{ g.description }}
-                                    </span>
-                                    <span class="text-muted fst-italic" style="font-size: 10px;">
+                                    </a-typography-text>
+                                    <a-typography-text type="secondary" class="!text-[10px] !italic">
                                         ({{ Number(g.min_score) }}-{{ Number(g.max_score) }}%)
-                                    </span>
+                                    </a-typography-text>
                                 </div>
                             </div>
                         </a-col>

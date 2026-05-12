@@ -452,7 +452,7 @@ const handleSubmit = async () => {
     align-items: flex-start;
     gap: 18px;
     padding: 22px 24px;
-    border-radius: 22px;
+    border-radius: v-bind('token.borderRadiusLG + "px"');
     border: 1px solid;
     backdrop-filter: blur(16px);
     transition: transform 0.3s ease, box-shadow 0.3s ease;
@@ -469,7 +469,7 @@ const handleSubmit = async () => {
 
 .info-icon-wrap {
     width: 52px; height: 52px; flex-shrink: 0;
-    border-radius: 16px;
+    border-radius: v-bind('token.borderRadius + "px"');
     display: flex; align-items: center; justify-content: center;
     transition: transform 0.3s ease;
 }
@@ -487,7 +487,7 @@ const handleSubmit = async () => {
     align-items: center;
     gap: 18px;
     padding: 22px 24px;
-    border-radius: 22px;
+    border-radius: v-bind('token.borderRadiusLG + "px"');
     border: 1px solid;
     backdrop-filter: blur(16px);
     transition: transform 0.3s ease, box-shadow 0.3s ease;
@@ -505,7 +505,7 @@ const handleSubmit = async () => {
 }
 .pin-icon {
     width: 52px; height: 52px;
-    border-radius: 16px;
+    border-radius: v-bind('token.borderRadius + "px"');
     display: flex; align-items: center; justify-content: center;
     color: #fff; font-size: 22px;
     position: relative; z-index: 1;
@@ -525,7 +525,7 @@ const handleSubmit = async () => {
 /* Social */
 .social-card {
     padding: 22px 24px;
-    border-radius: 22px;
+    border-radius: v-bind('token.borderRadiusLG + "px"');
     border: 1px solid;
     backdrop-filter: blur(16px);
     animation: cardIn 0.5s ease both;
@@ -539,7 +539,7 @@ const handleSubmit = async () => {
 .social-row { display: flex; gap: 12px; }
 .social-btn {
     width: 44px; height: 44px;
-    border-radius: 14px;
+    border-radius: v-bind('token.borderRadius + "px"');
     display: flex; align-items: center; justify-content: center;
     font-size: 20px;
     text-decoration: none;
@@ -552,7 +552,7 @@ const handleSubmit = async () => {
 ════════════════════════════════════ */
 .form-card {
     border: 1px solid;
-    border-radius: 28px;
+    border-radius: v-bind('token.borderRadiusLG * 3 + "px"');
     padding: 44px;
     backdrop-filter: blur(20px);
     box-shadow: 0 24px 60px -16px rgba(0,0,0,0.1);
@@ -575,7 +575,7 @@ const handleSubmit = async () => {
 }
 .form-card-icon {
     width: 52px; height: 52px; flex-shrink: 0;
-    border-radius: 16px;
+    border-radius: v-bind('token.borderRadius + "px"');
     display: flex; align-items: center; justify-content: center;
     color: #fff; font-size: 22px;
 }
@@ -609,7 +609,7 @@ const handleSubmit = async () => {
     align-items: center;
     gap: 12px;
     border: 1.5px solid rgba(128,128,128,0.2);
-    border-radius: 14px;
+    border-radius: v-bind('token.borderRadius + "px"');
     padding: 0 16px;
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
     background: rgba(128,128,128,0.04);
@@ -643,7 +643,7 @@ const handleSubmit = async () => {
 .submit-btn {
     width: 100%;
     height: 56px;
-    border: none; border-radius: 16px;
+    border: none; border-radius: v-bind('token.borderRadius + "px"');
     color: #fff;
     font-size: 16px; font-weight: 700;
     font-family: 'Kantumruy Pro', sans-serif;
@@ -671,7 +671,7 @@ const handleSubmit = async () => {
     display: flex; align-items: center; gap: 12px;
     margin-top: 16px;
     padding: 14px 18px;
-    border-radius: 14px; border: 1px solid;
+    border-radius: v-bind('token.borderRadius + "px"'); border: 1px solid;
     font-size: 14px;
 }
 

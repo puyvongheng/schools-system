@@ -23,11 +23,11 @@
                                         <div class="info-list text-start">
                                             <div class="mb-2">
                                                 <UserOutlined :style="{ color: token.colorPrimary }" />
-                                                <span class="ms-2">{{ form.student_id || 'ID: N/A' }}</span>
+                                                <a-typography-text class="ms-2">{{ form.student_id || 'ID: N/A' }}</a-typography-text>
                                             </div>
                                             <div class="mb-2">
                                                 <PhoneOutlined :style="{ color: token.colorPrimary }" />
-                                                <span class="ms-2">{{ form.phone || 'No Phone' }}</span>
+                                                <a-typography-text class="ms-2">{{ form.phone || 'No Phone' }}</a-typography-text>
                                             </div>
                                         </div>
                                     </div>
@@ -64,14 +64,12 @@
                                         <!-- Latin Names -->
                                         <a-col :xs="24" :md="12">
                                             <a-form-item :label="t('form.latin_last_name')">
-                                                <a-input v-model:value="form.latin_last_name"
-                                                    style="text-transform: uppercase;" />
+                                                <a-input v-model:value="form.latin_last_name" />
                                             </a-form-item>
                                         </a-col>
                                         <a-col :xs="24" :md="12">
                                             <a-form-item :label="t('form.latin_first_name')">
-                                                <a-input v-model:value="form.latin_first_name"
-                                                    style="text-transform: uppercase;" />
+                                                <a-input v-model:value="form.latin_first_name" />
                                             </a-form-item>
                                         </a-col>
 
@@ -122,7 +120,7 @@
                                             <!-- Styled Box using Token Colors -->
                                             <div class="address-box"
                                                 :style="{ background: token.colorFillQuaternary, borderRadius: token.borderRadiusLG + 'px' }">
-                                                <a-typography-text strong>{{ t('form.birth_place')
+                                                <a-typography-text>{{ t('form.birth_place')
                                                 }}</a-typography-text>
                                                 <LocationSelector @data="form.birth_address = $event.detail"
                                                     class="mb-2 mt-1" />
@@ -133,7 +131,7 @@
                                         <a-col :span="24">
                                             <div class="address-box"
                                                 :style="{ background: token.colorFillQuaternary, borderRadius: token.borderRadiusLG + 'px' }">
-                                                <a-typography-text strong>{{ t('form.current_address')
+                                                <a-typography-text>{{ t('form.current_address')
                                                 }}</a-typography-text>
                                                 <LocationSelector @data="form.current_address = $event.detail"
                                                     class="mb-2 mt-1" />

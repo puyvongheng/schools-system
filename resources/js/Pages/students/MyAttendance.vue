@@ -1,27 +1,27 @@
 <template>
     <AuthenticatedLayout :header-title="t('my_attendance') || 'My Attendance'">
-        <div class="font-['Kantumruy_Pro'] space-y-8 pb-12">
+        <div class="space-y-8 pb-12">
             <PageHeader
                 :title="student.name"
                 :sub-title="t('attendance_summary_for') + ' ' + monthValue.format('MMMM YYYY')"
             >
                 <template #title>
-                    <div class="flex items-center gap-4">
-                        <span class="text-xl font-black text-slate-900 dark:text-white">{{ student.name }}</span>
-                        <span class="px-3 py-1 rounded-lg bg-primary/10 text-primary text-[10px] font-black uppercase tracking-widest"
+                     <div class="flex items-center gap-4">
+                        <a-typography-text class="!text-xl !text-slate-900 dark:!text-white">{{ student.name }}</a-typography-text>
+                        <a-tag class="!px-3 !py-1 !rounded-lg !bg-primary/10 !text-primary !text-[10px] !border-none"
                             :style="{ backgroundColor: token.colorPrimary + '15', color: token.colorPrimary }">
                             {{ student.code }}
-                        </span>
+                        </a-tag>
                     </div>
                 </template>
                 <template #extra>
                     <div class="flex flex-wrap items-center gap-4">
                         <div class="flex items-center gap-2 bg-white dark:bg-white/5 p-1.5 px-4 rounded-2xl border dark:border-slate-800 shadow-sm transition-all focus-within:ring-2"
                             :style="{ '--tw-ring-color': token.colorPrimary + '20' }">
-                            <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">{{ t('academic_year') }}:</span>
+                             <a-typography-text type="secondary" class="!text-[10px]">{{ t('academic_year') }}:</a-typography-text>
                             <a-select
-                                v-model:value="form.curriculum_id"
-                                class="min-w-[150px] !font-bold text-xs"
+                                 v-model:value="form.curriculum_id"
+                                class="min-w-[150px] text-xs"
                                 :placeholder="t('academic_year')"
                                 @change="handleFilterChange"
                                 :bordered="false"
@@ -34,10 +34,10 @@
 
                         <div class="flex items-center gap-2 bg-white dark:bg-white/5 p-1.5 px-4 rounded-2xl border dark:border-slate-800 shadow-sm transition-all focus-within:ring-2"
                             :style="{ '--tw-ring-color': token.colorPrimary + '20' }">
-                            <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">{{ t('semester') }}:</span>
+                             <a-typography-text type="secondary" class="!text-[10px]">{{ t('semester') }}:</a-typography-text>
                             <a-select
-                                v-model:value="form.curriculum_id"
-                                class="min-w-[120px] !font-bold text-xs"
+                                 v-model:value="form.curriculum_id"
+                                class="min-w-[120px] text-xs"
                                 :placeholder="t('semester')"
                                 @change="handleFilterChange"
                                 :bordered="false"
@@ -50,15 +50,15 @@
 
                         <div class="flex items-center gap-2 bg-white dark:bg-white/5 p-1.5 px-4 rounded-2xl border dark:border-slate-800 shadow-sm transition-all focus-within:ring-2"
                             :style="{ '--tw-ring-color': token.colorPrimary + '20' }">
-                            <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">{{ t('month') }}:</span>
-                            <a-date-picker v-model:value="monthValue" picker="month" format="YYYY-MM" @change="handleFilterChange" :allowClear="false" 
-                                class="!bg-transparent !border-none !p-0 !font-bold !text-xs w-[100px]" />
+                             <a-typography-text type="secondary" class="!text-[10px]">{{ t('month') }}:</a-typography-text>
+                             <a-date-picker v-model:value="monthValue" picker="month" format="YYYY-MM" @change="handleFilterChange" :allowClear="false" 
+                                class="!bg-transparent !border-none !p-0 !text-xs w-[100px]" />
                         </div>
 
                         <div class="flex items-center gap-2 bg-white dark:bg-white/5 p-1.5 px-4 rounded-2xl border dark:border-slate-800 shadow-sm transition-all focus-within:ring-2"
                             :style="{ '--tw-ring-color': token.colorPrimary + '20' }">
-                            <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">{{ t('subject') }}:</span>
-                            <a-select v-model:value="form.subject_id" class="min-w-[180px] !font-bold text-xs" :placeholder="t('all_subjects')" @change="handleFilterChange" allowClear :bordered="false">
+                            <a-typography-text type="secondary" class="!text-[10px]">{{ t('subject') }}:</a-typography-text>
+                            <a-select v-model:value="form.subject_id" class="min-w-[180px] text-xs" :placeholder="t('all_subjects')" @change="handleFilterChange" allowClear :bordered="false">
                                 <a-select-option v-for="sub in subjects" :key="sub.id" :value="sub.id">
                                     {{ sub.name }}
                                 </a-select-option>
@@ -72,10 +72,10 @@
 
             <div class="bg-white dark:bg-antdark rounded-[2.5rem] shadow-xl border dark:border-slate-800 overflow-hidden">
                 <div class="p-8 border-b dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-white/5">
-                    <h3 class="text-base font-black text-slate-900 dark:text-white m-0 flex items-center gap-2">
+                     <a-typography-text class="!text-base !text-slate-900 dark:!text-white !m-0 !flex !items-center !gap-2">
                         <CalendarOutlined class="text-primary" :style="{ color: token.colorPrimary }" />
                         {{ t('attendance_history') || 'Attendance History' }}
-                    </h3>
+                    </a-typography-text>
                 </div>
 
                 <a-table 
@@ -87,35 +87,27 @@
                     class="premium-table"
                 >
                     <template #bodyCell="{ column, record }">
-                        <template v-if="column.key === 'attendance_date'">
+                         <template v-if="column.key === 'attendance_date'">
                             <div class="flex flex-col gap-0.5">
-                                <span class="text-sm font-black text-slate-900 dark:text-white leading-tight">
+                                <a-typography-text class="!text-sm !text-slate-900 dark:!text-white !leading-tight !block">
                                     {{ dayjs(record.attendance_date).format('DD MMM YYYY') }}
-                                </span>
-                                <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                                </a-typography-text>
+                                <a-typography-text type="secondary" class="!text-[10px] !block">
                                     {{ dayjs(record.attendance_date).format('dddd') }}
-                                </span>
+                                </a-typography-text>
                             </div>
                         </template>
-                        <template v-if="column.key === 'subject'">
-                            <span class="text-xs font-bold text-slate-600 dark:text-slate-400">{{ record.subject?.name }}</span>
+                         <template v-if="column.key === 'subject'">
+                            <a-typography-text class="!text-xs !text-slate-600 dark:!text-slate-400">{{ record.subject?.name }}</a-typography-text>
                         </template>
-                        <template v-if="column.key === 'status'">
-                            <span v-if="record.status?.toLowerCase() === 'present'" class="px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-500 text-[10px] font-black uppercase tracking-widest">
-                                {{ t('present') }}
-                            </span>
-                            <span v-else-if="record.status?.toLowerCase() === 'absent'" class="px-3 py-1 rounded-full bg-red-500/10 text-red-500 text-[10px] font-black uppercase tracking-widest">
-                                {{ t('absent') }}
-                            </span>
-                            <span v-else-if="record.status?.toLowerCase() === 'late'" class="px-3 py-1 rounded-full bg-amber-500/10 text-amber-500 text-[10px] font-black uppercase tracking-widest">
-                                {{ t('late') }}
-                            </span>
-                            <span v-else class="px-3 py-1 rounded-full bg-blue-500/10 text-blue-500 text-[10px] font-black uppercase tracking-widest">
-                                {{ t(record.status?.toLowerCase() || 'default') }}
-                            </span>
+                         <template v-if="column.key === 'status'">
+                            <a-tag class="!px-3 !py-1 !rounded-full !text-[10px] !border-none"
+                                :color="record.status?.toLowerCase() === 'present' ? 'success' : record.status?.toLowerCase() === 'absent' ? 'error' : record.status?.toLowerCase() === 'late' ? 'warning' : 'processing'">
+                                {{ record.status?.toLowerCase() === 'present' ? t('present') : record.status?.toLowerCase() === 'absent' ? t('absent') : record.status?.toLowerCase() === 'late' ? t('late') : t(record.status?.toLowerCase() || 'default') }}
+                            </a-tag>
                         </template>
-                        <template v-if="column.key === 'description'">
-                            <span class="text-xs font-bold text-slate-500 italic">{{ record.description || '-' }}</span>
+                         <template v-if="column.key === 'description'">
+                            <a-typography-text type="secondary" class="!text-xs !italic">{{ record.description || '-' }}</a-typography-text>
                         </template>
                     </template>
                 </a-table>
@@ -232,8 +224,8 @@ const handleFilterChange = () => {
 </script>
 
 <style scoped>
-:deep(.ant-table-thead > tr > th) {
-    @apply !bg-slate-50 dark:!bg-slate-800/50 !text-slate-400 !font-black !text-[10px] !uppercase !tracking-widest !border-b dark:!border-slate-800;
+ :deep(.ant-table-thead > tr > th) {
+    @apply !bg-slate-50 dark:!bg-slate-800/50 !text-slate-400 !text-[10px] !border-b dark:!border-slate-800;
 }
 :deep(.ant-table-row) {
     @apply hover:!bg-slate-50/50 dark:hover:!bg-white/5;

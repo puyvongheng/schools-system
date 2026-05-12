@@ -149,9 +149,6 @@ watch(locale, (val) => currentLocale.value = val)
 :deep(.ant-menu-item-group-title) {
   padding: 8px 16px 4px !important;
   font-size: 11px !important;
-  font-weight: 700 !important;
-  text-transform: uppercase !important;
-  letter-spacing: 0.05em !important;
   color: #94a3b8 !important;
 }
 

@@ -6,8 +6,8 @@ use App\Models\Educational\Structure\Major;
 use App\Models\Educational\Calendar\{AcademicYear, Semester};
 use App\Models\Educational\Student\Student;
 use App\Models\Educational\Score\Score;
-use App\Models\Evaluation\Evaluation;
-use App\Models\Evaluation\EvaluationForm;
+use App\Models\Educational\Evaluation\Evaluation;
+use App\Models\Educational\Evaluation\EvaluationForm;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
@@ -463,7 +463,7 @@ class TranscriptController extends Controller
                 }
 
                 // Check if an active evaluation form exists for this context
-                $activeForm = \App\Models\Evaluation\EvaluationForm::where('is_active', true)
+                $activeForm = \App\Models\Educational\Evaluation\EvaluationForm::where('is_active', true)
                     ->where('academic_year_id', $firstScore->semester->academic_year_id)
                     ->where('semester_id', $semId)
                     ->where(function ($q) use ($student) {
@@ -755,7 +755,7 @@ class TranscriptController extends Controller
         if ($user && $user->student && $user->student->id == $student_id && !$user->can('view_scores')) {
             $salt = config('app.key');
             $studentToken = hash('sha256', $student_id . $salt);
-            $doneEvaluations = \App\Models\Evaluation\Evaluation::where('hashed_student_token', $studentToken)
+            $doneEvaluations = \App\Models\Educational\Evaluation\Evaluation::where('hashed_student_token', $studentToken)
                 ->get()
                 ->groupBy('semester_id')
                 ->map(fn($evs) => $evs->pluck('teacher_id')->unique()->toArray());

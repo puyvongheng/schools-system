@@ -1,17 +1,27 @@
-# 🎓 ប្រព័ន្ធគ្រប់គ្រង
+# 🎓 ប្រព័ន្ធវាយតម្លៃគ្រូ
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="300" alt="Laravel Logo">
+  <a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="250" alt="Laravel Logo"></a>
+  <br><br>
+  <a href="https://vuejs.org/" target="_blank"><img src="https://raw.githubusercontent.com/vuejs/art/master/logo.png" width="40" alt="Vue Logo"></a>
+  &nbsp;&nbsp;
+  <a href="https://inertiajs.com/" target="_blank"><img src="https://raw.githubusercontent.com/inertiajs/inertia/master/logo/logo.svg" width="40" alt="Inertia Logo"></a>
+  &nbsp;&nbsp;
+  <a href="https://antdv.com/" target="_blank"><img src="https://gw.alipayobjects.com/zos/rmsportal/KDpgvguMpGfqaHPjicRK.svg" width="40" alt="Ant Design Vue Logo"></a>
+  &nbsp;&nbsp;
+  <a href="https://getbootstrap.com/" target="_blank"><img src="https://raw.githubusercontent.com/twbs/bootstrap/main/site/content/docs/5.3/assets/brand/bootstrap-logo.svg" width="45" alt="Bootstrap Logo"></a>
 </p>
 
 <p align="center">
-  <strong>ប្រព័ន្ធគ្រប់គ្រងសិក្សា និងពាណិជ្ជកម្មអេឡិចត្រូនិកទំនើប</strong>
+  <strong>ប្រព័ន្ធវាយតម្លៃគ្រូ (មានវាយតម្លៃគ្រូ ដាក់ពិន្ទុនិស្សិត និងការវិភាគ...)</strong>
 </p>
 
 ## 📋 អំពីគម្រោង
 
-ប្រព័ន្ធគ្រប់គ្រង គឺជាកម្មវិធីគ្រប់គ្រងដ៏ទូលំទូលាយមួយដែលរួមបញ្ចូលគ្នានូវ:
+ប្រព័ន្ធវាយតម្លៃគ្រូ គឺជាកម្មវិធីគ្រប់គ្រងដ៏ទូលំទូលាយមួយដែលផ្តោតលើ:
 
+- 👨‍🏫 **ប្រព័ន្ធវាយតម្លៃគ្រូ** (Teacher Evaluation System)
+- 📊 **ការដាក់ពិន្ទុ និងវិភាគ** (Student Grading & Analysis)
 - 🎓 **ប្រព័ន្ធគ្រប់គ្រងសិក្សា** (Educational Management System)
 - 🛒 **ប្រព័ន្ធពាណិជ្ជកម្មអេឡិចត្រូនិក** (E-commerce Platform)
 - 💼 **ប្រព័ន្ធ POS** (Point of Sale System)
@@ -46,12 +56,20 @@
 - **គ្រប់គ្រងស្តុក**: តាមដានស្តុកផលិតផល
 - **របាយការណ៍ការលក់**: វិភាគការលក់ប្រចាំថ្ងៃ ខែ និងឆ្នាំ
 
-## 🚀 បច្ចេកវិទ្យាដែលប្រើ
+## 🛠️ បច្ចេកវិទ្យាដែលប្រើ (Tech Stack)
+
+<p align="left">
+  <img src="https://img.shields.io/badge/Laravel-FF2D20?style=for-the-badge&logo=laravel&logoColor=white" alt="Laravel">
+  <img src="https://img.shields.io/badge/Vue.js-35495E?style=for-the-badge&logo=vuedotjs&logoColor=4FC08D" alt="Vue.js">
+  <img src="https://img.shields.io/badge/Inertia.js-9553E9?style=for-the-badge&logo=inertia&logoColor=white" alt="Inertia.js">
+  <img src="https://img.shields.io/badge/Ant%20Design-0170FE?style=for-the-badge&logo=antdesign&logoColor=white" alt="Ant Design">
+  <img src="https://img.shields.io/badge/Bootstrap-563D7C?style=for-the-badge&logo=bootstrap&logoColor=white" alt="Bootstrap">
+  <img src="https://img.shields.io/badge/MySQL-4479A1?style=for-the-badge&logo=mysql&logoColor=white" alt="MySQL">
+</p>
 
 - **Backend**: Laravel 10.x
 - **Frontend**: Vue.js 3 + Inertia.js
-- **UI Framework**: Bootstrap 5, Ant Design Vue
-- **Database**: MySQL / PostgreSQL
+- **UI Framework**: Ant Design Vue, Bootstrap 5
 - **AI Integration**: Google Gemini API, Imagen 3
 - **Notifications**: Telegram Bot API
 - **File Storage**: Laravel Storage

@@ -8,8 +8,20 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Str;
 
-class CmsTagController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class CmsTagController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:cms.tags.view', only: ['index']),
+            new Middleware('permission:cms.tags.create', only: ['store']),
+            new Middleware('permission:cms.tags.edit', only: ['update']),
+            new Middleware('permission:cms.tags.delete', only: ['destroy']),
+        ];
+    }
     public function index(Request $request)
     {
         $items = CmsTag::latest()->get();

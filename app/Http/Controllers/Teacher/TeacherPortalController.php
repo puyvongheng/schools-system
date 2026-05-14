@@ -112,8 +112,71 @@ class TeacherPortalController extends Controller
         ]);
     }
 
+    public function exportStudents(Request $request)
+    {
+        $teacher = $this->getTeacher();
+        $format  = $request->format ?? 'xlsx';
+
+        // Resolve the target curriculum
+        $curriculums = Curriculum::whereHas('curriculumSubjects', fn($q) => $q->where('teacher_id', $teacher->id))
+            ->when($request->academic_year_id, fn($q, $id) => $q->where('academic_year_id', $id))
+            ->when($request->semester_id,      fn($q, $id) => $q->where('semester_id', $id))
+            ->with(['academicYear', 'semester', 'generation', 'studyShift', 'majorDegreeLevel.major'])
+            ->get();
+
+        $targetId = $request->curriculum_id ?: $curriculums->first()?->id;
+        $activeCurriculum = Curriculum::with(['academicYear', 'semester', 'generation', 'studyShift', 'majorDegreeLevel.major'])
+            ->find($targetId);
+
+        // Fetch ALL students (no pagination) for export
+        $students = collect();
+        if ($targetId) {
+            $students = Student::whereHas('enrollments', fn($q) => $q->where('curriculum_id', $targetId))
+                ->with(['userInformation'])
+                ->orderBy('code')
+                ->get()
+                ->map(fn($s) => [
+                    'code'       => $s->code,
+                    'full_name'  => $s->userInformation?->full_name,
+                    'latin_name' => $s->userInformation?->latin_full_name,
+                    'gender'     => $s->userInformation?->gender,
+                    'phone'      => $s->userInformation?->phone,
+                    'email'      => $s->userInformation?->email,
+                ]);
+        }
+
+        $filename = 'student_list_' . date('Ymd_His');
+
+        if ($format === 'pdf') {
+            $html = view('Educational.pdf.teacher.student_list', [
+                'students'    => $students,
+                'major'       => $activeCurriculum?->majorDegreeLevel?->major?->name ?? 'N/A',
+                'academicYear'=> $activeCurriculum?->academicYear?->name ?? 'N/A',
+                'semester'    => $activeCurriculum?->semester?->name ?? 'N/A',
+                'generation'  => $activeCurriculum?->generation?->name ?? 'N/A',
+                'studyShift'  => $activeCurriculum?->studyShift?->name ?? 'N/A',
+                'yearLevel'   => $activeCurriculum?->year_level ?? 'N/A',
+                'exportedBy'  => auth()->user()->email ?? 'Teacher',
+                'date'        => now()->format('d/m/Y'),
+            ])->render();
+
+            $mpdf = \App\Services\PdfService::createMpdf(['format' => 'A4-L']);
+            $mpdf->SetTitle('Student List');
+            $mpdf->WriteHTML($html);
+            return $mpdf->Output($filename . '.pdf', 'I');
+        }
+
+        // Excel / CSV
+        return \Maatwebsite\Excel\Facades\Excel::download(
+            new \App\Exports\StudentListExport($students),
+            $filename . '.' . $format,
+            $format === 'csv' ? \Maatwebsite\Excel\Excel::CSV : \Maatwebsite\Excel\Excel::XLSX
+        );
+    }
+
     public function scores(Request $request)
     {
+
         $teacher = $this->getTeacher();
         
         $availableAcademicYears = AcademicYear::whereHas('curriculums.curriculumSubjects', function($q) use ($teacher) {
@@ -199,6 +262,82 @@ class TeacherPortalController extends Controller
             'semesters' => $availableSemesters,
             'filters' => $request->all(['curriculum_subject_id', 'academic_year_id', 'semester_id'])
         ]);
+    }
+
+    public function exportScores(Request $request)
+    {
+        $teacher = $this->getTeacher();
+        $format  = $request->format ?? 'xlsx';
+
+        $curriculumSubjects = CurriculumSubject::where('teacher_id', $teacher->id)
+            ->when($request->academic_year_id, fn($q, $id) => $q->whereHas('curriculum', fn($cq) => $cq->where('academic_year_id', $id)))
+            ->when($request->semester_id,      fn($q, $id) => $q->whereHas('curriculum', fn($cq) => $cq->where('semester_id', $id)))
+            ->with(['curriculum.academicYear', 'curriculum.semester', 'curriculum.generation', 'curriculum.studyShift', 'curriculum.majorDegreeLevel.major', 'subject'])
+            ->get();
+
+        $targetCSId = $request->curriculum_subject_id ?: $curriculumSubjects->first()?->id;
+        $activeCS   = CurriculumSubject::with([
+            'curriculum.academicYear', 'curriculum.semester',
+            'curriculum.generation',  'curriculum.studyShift',
+            'curriculum.majorDegreeLevel.major', 'subject'
+        ])->find($targetCSId);
+
+        $scoreTypes = ScoreType::orderBy('id')->get();
+        $students   = collect();
+
+        if ($activeCS) {
+            $students = Student::whereHas('enrollments', fn($q) => $q->where('curriculum_id', $activeCS->curriculum_id))
+                ->with(['userInformation', 'enrollments' => fn($q) => $q->where('curriculum_id', $activeCS->curriculum_id)])
+                ->get()
+                ->map(function ($student) use ($activeCS, $scoreTypes) {
+                    $enrollment   = $student->enrollments->first();
+                    $enrollmentId = $enrollment?->id;
+                    $existingScores = \App\Models\Educational\Score\Score::where('student_enrollment_id', $enrollmentId)
+                        ->where('subject_id', $activeCS->subject_id)
+                        ->where('semester_id', $activeCS->curriculum->semester_id)
+                        ->get();
+
+                    $scoreData = [];
+                    foreach ($scoreTypes as $type) {
+                        $scoreData[$type->id] = $existingScores->firstWhere('score_type_id', $type->id)?->score;
+                    }
+                    return [
+                        'id'        => $student->id,
+                        'code'      => $student->code,
+                        'full_name' => $student->userInformation?->full_name,
+                        'scores'    => $scoreData,
+                    ];
+                });
+        }
+
+        $filename    = 'student_scores_' . date('Ymd_His');
+        $subjectName = $activeCS?->subject?->name ?? 'N/A';
+
+        if ($format === 'pdf') {
+            $html = view('Educational.pdf.teacher.student_scores', [
+                'students'     => $students,
+                'scoreTypes'   => $scoreTypes,
+                'subjectName'  => $subjectName,
+                'academicYear' => $activeCS?->curriculum?->academicYear?->name ?? 'N/A',
+                'semester'     => $activeCS?->curriculum?->semester?->name ?? 'N/A',
+                'major'        => $activeCS?->curriculum?->majorDegreeLevel?->major?->name ?? 'N/A',
+                'generation'   => $activeCS?->curriculum?->generation?->name ?? 'N/A',
+                'studyShift'   => $activeCS?->curriculum?->studyShift?->name ?? 'N/A',
+                'exportedBy'   => auth()->user()->email ?? 'Teacher',
+                'date'         => now()->format('d/m/Y'),
+            ])->render();
+
+            $mpdf = \App\Services\PdfService::createMpdf(['format' => 'A4-L']);
+            $mpdf->SetTitle('Student Score Report');
+            $mpdf->WriteHTML($html);
+            return $mpdf->Output($filename . '.pdf', 'I');
+        }
+
+        return \Maatwebsite\Excel\Facades\Excel::download(
+            new \App\Exports\StudentScoreExport($students, $scoreTypes, $subjectName),
+            $filename . '.' . $format,
+            $format === 'csv' ? \Maatwebsite\Excel\Excel::CSV : \Maatwebsite\Excel\Excel::XLSX
+        );
     }
 
     public function storeScores(Request $request)

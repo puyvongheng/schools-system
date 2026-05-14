@@ -9,11 +9,6 @@ import contact from './contact'
 import news from './news'
 import dashboard from './dashboard'
 import ecommerce from './Ecommerce'
-
-
-import guesthouse from './guesthouse'
-
-
 const mergeKeys = (keys, lang, prefix = '') => {
     const acc = {};
     for (const key in keys) {
@@ -54,7 +49,7 @@ export const translations = {
         ...mergeKeys(news, 'en', 'news'),
 
 
-        ...mergeKeys(guesthouse, 'en', 'guesthouse'),
+
         ...mergeKeys(buttons, 'en', 'buttons'),
         // រក្សាទុកជា Object សម្រាប់ករណីខ្លះដែលត្រូវការ
         menu: mergeKeys(menus, 'en'),
@@ -73,7 +68,7 @@ export const translations = {
         ...mergeKeys(news, 'km', 'news'),
 
 
-        ...mergeKeys(guesthouse, 'km', 'guesthouse'),
+
         ...mergeKeys(buttons, 'km', 'buttons'),
         // រក្សាទុកជា Object
         menu: mergeKeys(menus, 'km'),

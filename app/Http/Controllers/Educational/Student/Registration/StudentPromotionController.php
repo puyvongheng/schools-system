@@ -15,8 +15,18 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
-class StudentPromotionController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class StudentPromotionController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.registrations.view', only: ['index', 'getProgress']),
+            new Middleware('permission:academic.registrations.create', only: ['promote']),
+        ];
+    }
     public function index(Request $request)
     {
         $academicYears = AcademicYear::orderBy('name', 'desc')->get(['id', 'name']);

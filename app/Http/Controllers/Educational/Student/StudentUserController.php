@@ -12,8 +12,17 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
-class StudentUserController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class StudentUserController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.students.edit', only: ['createParentUser', 'createStudentUser']),
+        ];
+    }
     public function createParentUser(Request $request, $user_information_id)
     {
         $request->validate([

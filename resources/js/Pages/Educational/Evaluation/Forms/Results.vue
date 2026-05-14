@@ -167,154 +167,215 @@
       <!-- Right Column: Filters & Table -->
       <a-col :xs="24" :lg="16">
         <div class="space-y-6">
-
-          <a-table 
-            :data-source="evaluations.data" 
-            :pagination="pagination" 
-            @change="handleTableChange" 
-            size="middle" 
-            class="custom-table shadow-sm rounded-[2rem] overflow-hidden border dark:border-slate-800"
-          >
-            <a-table-column 
-              title="ID" 
-              data-index="id" 
-              key="id" 
-              :sorter="true" 
-              :sort-order="filterForm.sort_by === 'id' ? (filterForm.sort_order === 'asc' ? 'ascend' : 'descend') : null" 
-              width="80px"
-              :custom-filter-dropdown="true"
-            >
-              <template #filterDropdown="{ setSelectedKeys, selectedKeys, confirm, clearFilters }">
-                <div class="p-3 bg-white dark:bg-antdark shadow-2xl rounded-2xl border dark:border-slate-800">
-                  <a-input
-                    placeholder="ស្វែងរក ID..."
-                    :value="selectedKeys[0]"
-                    class="mb-3 !rounded-xl"
-                    @change="e => setSelectedKeys(e.target.value ? [e.target.value] : [])"
-                    @pressEnter="handleSearch(selectedKeys, confirm)"
-                  />
-                  <div class="flex gap-2">
-                    <Btn 
-                      size="small" 
-                      gradient="primary" 
-                      @click="handleSearch(selectedKeys, confirm)" 
-                      text="ស្វែងរក" 
-                      :icon-name="SearchOutlined"
-                      class="flex-1 !rounded-lg"
-                    />
-                    <Btn 
-                      size="small" 
-                      @click="handleReset(clearFilters, confirm)" 
-                      text="Reset" 
-                      class="flex-1 !rounded-lg"
-                    />
-                  </div>
-                </div>
+          <a-tabs type="card" class="premium-tabs">
+            <!-- Tab 1: Responses -->
+            <a-tab-pane key="responses">
+              <template #tab>
+                <a-space>
+                  <FileDoneOutlined />
+                  <span>ការឆ្លើយតប (Responses)</span>
+                  <a-badge :count="evaluations.total" :overflow-count="999" :number-style="{ backgroundColor: '#6366f1' }" />
+                </a-space>
               </template>
-              <template #filterIcon="{ filtered }">
-                <SearchOutlined :style="{ color: filtered ? '#6366f1' : undefined }" />
-              </template>
-            </a-table-column>
-            
-            <a-table-column 
-              title="គ្រូបង្រៀន" 
-              key="teacher"
-              :custom-filter-dropdown="true"
-            >
-              <template #filterDropdown="{ setSelectedKeys, selectedKeys, confirm, clearFilters }">
-                <div class="p-3 bg-white dark:bg-antdark shadow-2xl rounded-2xl border dark:border-slate-800 w-[280px]">
-                  <a-typography-text class="!text-[10px] !text-slate-400 !mb-2 !ml-1 !block">ជ្រើសរើសគ្រូបង្រៀន</a-typography-text>
-                  <a-select 
-                    v-model:value="filterForm.teacher_id" 
-                    placeholder="ទាំងអស់ (All)" 
-                    class="w-full mb-3 custom-select" 
-                    allow-clear
-                    @change="handleFilter"
+              
+              <div class="mt-4">
+                <a-table 
+                  :data-source="evaluations.data" 
+                  :pagination="pagination" 
+                  @change="handleTableChange" 
+                  size="middle" 
+                  :scroll="{ x: 'max-content' }"
+                >
+                  <a-table-column 
+                    title="ID" 
+                    data-index="id" 
+                    key="id" 
+                    :sorter="true" 
+                    :sort-order="filterForm.sort_by === 'id' ? (filterForm.sort_order === 'asc' ? 'ascend' : 'descend') : null" 
+                    width="80px"
+                    :custom-filter-dropdown="true"
                   >
-                    <a-select-option v-for="t in form.teachers" :key="t.id" :value="t.id">
-                      {{ t.user_information?.full_name || t.code }}
-                    </a-select-option>
-                  </a-select>
-                  <Btn 
-                    block
-                    size="small" 
-                    @click="handleResetTeacher(clearFilters, confirm)" 
-                    text="Reset Filter" 
-                    class="!rounded-lg"
+                    <template #filterDropdown="{ setSelectedKeys, selectedKeys, confirm, clearFilters }">
+                      <div class="p-3 bg-white dark:bg-antdark shadow-2xl rounded-2xl border dark:border-slate-800">
+                        <a-input
+                          placeholder="ស្វែងរក ID..."
+                          :value="selectedKeys[0]"
+                          class="mb-3 !rounded-xl"
+                          @change="e => setSelectedKeys(e.target.value ? [e.target.value] : [])"
+                          @pressEnter="handleSearch(selectedKeys, confirm)"
+                        />
+                        <div class="flex gap-2">
+                          <Btn 
+                            size="small" 
+                            gradient="primary" 
+                            @click="handleSearch(selectedKeys, confirm)" 
+                            text="ស្វែងរក" 
+                            :icon-name="SearchOutlined"
+                            class="flex-1 !rounded-lg"
+                          />
+                          <Btn 
+                            size="small" 
+                            @click="handleReset(clearFilters, confirm)" 
+                            text="Reset" 
+                            class="flex-1 !rounded-lg"
+                          />
+                        </div>
+                      </div>
+                    </template>
+                    <template #filterIcon="{ filtered }">
+                      <SearchOutlined :style="{ color: filtered ? '#6366f1' : undefined }" />
+                    </template>
+                  </a-table-column>
+                  
+                  <a-table-column 
+                    title="គ្រូបង្រៀន" 
+                    key="teacher"
+                    :custom-filter-dropdown="true"
+                  >
+                    <template #filterDropdown="{ setSelectedKeys, selectedKeys, confirm, clearFilters }">
+                      <div class="p-3 bg-white dark:bg-antdark shadow-2xl rounded-2xl border dark:border-slate-800 w-[280px]">
+                        <a-typography-text class="!text-[10px] !text-slate-400 !mb-2 !ml-1 !block">ជ្រើសរើសគ្រូបង្រៀន</a-typography-text>
+                        <a-select 
+                          v-model:value="filterForm.teacher_id" 
+                          placeholder="ទាំងអស់ (All)" 
+                          class="w-full mb-3 custom-select" 
+                          allow-clear
+                          @change="handleFilter"
+                        >
+                          <a-select-option v-for="t in form.teachers" :key="t.id" :value="t.id">
+                            {{ t.user_information?.full_name || t.code }}
+                          </a-select-option>
+                        </a-select>
+                        <Btn 
+                          block
+                          size="small" 
+                          @click="handleResetTeacher(clearFilters, confirm)" 
+                          text="Reset Filter" 
+                          class="!rounded-lg"
+                        />
+                      </div>
+                    </template>
+                    <template #filterIcon="{ filtered }">
+                      <UserOutlined :style="{ color: filterForm.teacher_id ? '#6366f1' : undefined }" />
+                    </template>
+                    <template #default="{ record }">
+                      <div class="flex items-center">
+                        <AvatarTable 
+                          :avatar="record.teacher?.user_information?.avatar" 
+                          :first-name="record.teacher?.user_information?.full_name" 
+                          :size="40"
+                          class="shadow-sm border-2 border-white dark:border-slate-800"
+                        />
+                        <div class="ml-3">
+                          <a-typography-text class="!text-slate-800 dark:!text-slate-200 !block">{{ record.teacher?.user_information?.full_name || record.teacher?.code }}</a-typography-text>
+                          <a-typography-text class="!text-[10px] !text-slate-400 !block">{{ record.teacher?.code }}</a-typography-text>
+                        </div>
+                      </div>
+                    </template>
+                  </a-table-column>
+
+                  <a-table-column title="ឆ្នាំ/ឆមាស" key="academic_info">
+                    <template #default="{ record }">
+                      <a-typography-text class="!text-slate-700 dark:!text-slate-300 !block">ឆ្នាំទី {{ record.year_level }}</a-typography-text>
+                      <a-typography-text class="!text-[10px] !text-slate-400 !block">
+                        ឆមាស {{ record.semester?.name }} ({{ record.academic_year?.name }})
+                      </a-typography-text>
+                    </template>
+                  </a-table-column>
+
+                  <a-table-column title="ជំនាញ" :data-index="['major_degree_level', 'major', 'name']" key="major" />
+
+                  <a-table-column 
+                    title="ការដាក់ពិន្ទុ" 
+                    key="avg_score" 
+                    :sorter="true" 
+                    :sort-order="filterForm.sort_by === 'avg_score' ? (filterForm.sort_order === 'asc' ? 'ascend' : 'descend') : null"
+                  >
+                    <template #default="{ record }">
+                      <div class="flex flex-col">
+                        <Btn 
+                          type="link" 
+                          @click="showDetail(record)" 
+                          class="!p-0 !text-left !text-xs"
+                          :icon-name="EyeOutlined"
+                          :text="'ពិន្ទុលម្អិត (' + (record.scores?.length || 0) + ' Qs)'"
+                        />
+                        <div class="mt-2 flex items-center gap-2">
+                          <a-progress 
+                            :percent="(parseFloat(record.scores_avg_score || 0) / (form.settings?.max_score || 5)) * 100" 
+                            :steps="form.settings?.max_score || 5" 
+                            size="small" 
+                            :stroke-color="getScoreHexColor(record.scores_avg_score)"
+                            :show-info="false"
+                            class="m-0"
+                            style="width: 70px"
+                          />
+                          <a-typography-text class="!text-xs" :style="{ color: getScoreHexColor(record.scores_avg_score) }">
+                            {{ parseFloat(record.scores_avg_score || 0).toFixed(1) }}
+                          </a-typography-text>
+                        </div>
+                      </div>
+                    </template>
+                  </a-table-column>
+
+
+                  <a-table-column title="កាលបរិច្ឆេទ" key="created_at" :sorter="true" :sort-order="filterForm.sort_by === 'date' ? (filterForm.sort_order === 'asc' ? 'ascend' : 'descend') : null">
+                    <template #default="{ record }">
+                      <a-typography-text class="!text-xs !text-slate-500 dark:!text-slate-400 !block">{{ new Date(record.created_at).toLocaleDateString('km-KH') }}</a-typography-text>
+                      <a-typography-text class="!text-[9px] !text-slate-400 !block">{{ new Date(record.created_at).toLocaleTimeString('km-KH', { hour: '2-digit', minute: '2-digit' }) }}</a-typography-text>
+                    </template>
+                  </a-table-column>
+                </a-table>
+              </div>
+            </a-tab-pane>
+
+            <!-- Tab 2: Participation List -->
+            <a-tab-pane key="participation">
+              <template #tab>
+                <a-space>
+                  <TeamOutlined />
+                  <span>ការចូលរួម (Participation)</span>
+                  <a-badge 
+                    :count="enrolledStudents.filter(s => s.has_evaluated).length + '/' + enrolledStudents.length" 
+                    :number-style="{ backgroundColor: '#10b981' }" 
                   />
+                </a-space>
+              </template>
+
+              <div class="mt-4 bg-white dark:bg-antdark rounded-2xl overflow-hidden border dark:border-slate-800">
+                <a-list :data-source="enrolledStudents" :pagination="{ pageSize: 12 }">
+                  <template #renderItem="{ item }">
+                    <a-list-item class="!px-6 !py-4 hover:bg-slate-50/50 dark:hover:bg-white/5 transition-colors">
+                      <a-list-item-meta>
+                        <template #avatar>
+                          <AvatarTable :avatar="item.avatar" :first-name="item.name" :size="40" />
+                        </template>
+                        <template #title>
+                          <span class="fw-bold">{{ item.name }}</span>
+                        </template>
+                        <template #description>
+                          <a-tag size="small" class="!text-[10px]">{{ item.enrollment_status?.toUpperCase() }}</a-tag>
+                        </template>
+                      </a-list-item-meta>
+                      <template #actions>
+                        <a-tag :color="item.has_evaluated ? 'success' : 'warning'" class="rounded-pill px-3">
+                          <template #icon>
+                            <CheckCircleOutlined v-if="item.has_evaluated" />
+                            <ClockCircleOutlined v-else />
+                          </template>
+                          {{ item.has_evaluated ? 'បានវាយតម្លៃ (Done)' : 'មិនទាន់វាយតម្លៃ (Pending)' }}
+                        </a-tag>
+                      </template>
+                    </a-list-item>
+                  </template>
+                </a-list>
+
+                <div v-if="enrolledStudents.length === 0" class="p-12 text-center">
+                  <a-empty description="រកមិនឃើញទិន្នន័យសិស្សក្នុងថ្នាក់នេះ (No students found in this class curriculum)" />
                 </div>
-              </template>
-              <template #filterIcon="{ filtered }">
-                <UserOutlined :style="{ color: filterForm.teacher_id ? '#6366f1' : undefined }" />
-              </template>
-              <template #default="{ record }">
-                <div class="flex items-center">
-                  <AvatarTable 
-                    :avatar="record.teacher?.user_information?.avatar" 
-                    :first-name="record.teacher?.user_information?.full_name" 
-                    :size="40"
-                    class="shadow-sm border-2 border-white dark:border-slate-800"
-                  />
-                  <div class="ml-3">
-                    <a-typography-text class="!text-slate-800 dark:!text-slate-200 !block">{{ record.teacher?.user_information?.full_name || record.teacher?.code }}</a-typography-text>
-                    <a-typography-text class="!text-[10px] !text-slate-400 !block">{{ record.teacher?.code }}</a-typography-text>
-                  </div>
-                </div>
-              </template>
-            </a-table-column>
-
-            <a-table-column title="ឆ្នាំ/ឆមាស" key="academic_info">
-              <template #default="{ record }">
-                <a-typography-text class="!text-slate-700 dark:!text-slate-300 !block">ឆ្នាំទី {{ record.year_level }}</a-typography-text>
-                <a-typography-text class="!text-[10px] !text-slate-400 !block">
-                  ឆមាស {{ record.semester?.name }} ({{ record.academic_year?.name }})
-                </a-typography-text>
-              </template>
-            </a-table-column>
-
-            <a-table-column title="ជំនាញ" :data-index="['major_degree_level', 'major', 'name']" key="major" />
-
-            <a-table-column 
-              title="ការដាក់ពិន្ទុ" 
-              key="avg_score" 
-              :sorter="true" 
-              :sort-order="filterForm.sort_by === 'avg_score' ? (filterForm.sort_order === 'asc' ? 'ascend' : 'descend') : null"
-            >
-              <template #default="{ record }">
-                <div class="flex flex-col">
-                  <Btn 
-                    type="link" 
-                    @click="showDetail(record)" 
-                    class="!p-0 !text-left !text-xs"
-                    :icon-name="EyeOutlined"
-                    :text="'ពិន្ទុលម្អិត (' + (record.scores?.length || 0) + ' Qs)'"
-                  />
-                  <div class="mt-2 flex items-center gap-2">
-                    <a-progress 
-                      :percent="(parseFloat(record.scores_avg_score || 0) / (form.settings?.max_score || 5)) * 100" 
-                      :steps="form.settings?.max_score || 5" 
-                      size="small" 
-                      :stroke-color="getScoreHexColor(record.scores_avg_score)"
-                      :show-info="false"
-                      class="m-0"
-                      style="width: 70px"
-                    />
-                    <a-typography-text class="!text-xs" :style="{ color: getScoreHexColor(record.scores_avg_score) }">
-                       {{ parseFloat(record.scores_avg_score || 0).toFixed(1) }}
-                    </a-typography-text>
-                  </div>
-                </div>
-              </template>
-            </a-table-column>
-
-
-            <a-table-column title="កាលបរិច្ឆេទ" key="created_at" :sorter="true" :sort-order="filterForm.sort_by === 'date' ? (filterForm.sort_order === 'asc' ? 'ascend' : 'descend') : null">
-              <template #default="{ record }">
-                 <a-typography-text class="!text-xs !text-slate-500 dark:!text-slate-400 !block">{{ new Date(record.created_at).toLocaleDateString('km-KH') }}</a-typography-text>
-                 <a-typography-text class="!text-[9px] !text-slate-400 !block">{{ new Date(record.created_at).toLocaleTimeString('km-KH', { hour: '2-digit', minute: '2-digit' }) }}</a-typography-text>
-              </template>
-            </a-table-column>
-          </a-table>
+              </div>
+            </a-tab-pane>
+          </a-tabs>
         </div>
       </a-col>
     </a-row>
@@ -399,7 +460,9 @@ import {
   CopyOutlined,
   ClockCircleOutlined,
   SearchOutlined,
-  UserOutlined
+  UserOutlined,
+  FileDoneOutlined,
+  TeamOutlined
 } from '@ant-design/icons-vue';
 import PageHeader from '@/Pages/components/PageHeader.vue';
 import Btn from '@/Pages/components/buttons/Btn.vue';
@@ -412,6 +475,7 @@ import CollaborationOverlay from '@/Pages/components/real_time/CollaborationOver
 const props = defineProps({
   form: Object,
   evaluations: Object,
+  enrolledStudents: Array,
   filters: Object
 });
 

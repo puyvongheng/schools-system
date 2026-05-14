@@ -54,7 +54,12 @@ class HandleInertiaRequests extends Middleware
                         : null,
                 ] : null,
                 'permissions' => $user ? $user->getAllPermissions()->pluck('name')->toArray() : [],
-                'roles' => $user ? $user->roles()->pluck('name')->toArray() : [],
+                'roles' => $user ? $user->roles->map(fn($role) => [
+                    'name' => $role->name,
+                    'display_name' => $role->display_name,
+                    'color' => $role->color,
+                    'icon' => $role->icon
+                ])->toArray() : [],
             ],
 
             // បញ្ជូនសារដំណឹង (Flash Messages) ដូចជា success ឬ error

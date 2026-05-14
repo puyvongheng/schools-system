@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Educational\Student\Payment;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{Auth, DB};
 use App\Models\Educational\Student\{StudentPayment, StudentEnrollment};
@@ -11,8 +13,17 @@ use Carbon\Carbon;
 use Inertia\Inertia;
 use App\Services\PdfService;
 
-class StudentPaymentController extends Controller
+class StudentPaymentController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:finance.payments.view', only: ['index', 'show', 'pdf', 'excle', 'csv']),
+            new Middleware('permission:finance.payments.edit', only: ['store', 'update', 'updatePayment', 'verify']),
+            new Middleware('permission:finance.payments.delete', only: ['destroy']),
+        ];
+    }
+
     public function index(Request $request)
     {
         $latestIds = StudentPayment::select(DB::raw('MAX(id)'))->groupBy('student_enrollment_id');

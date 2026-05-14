@@ -9,8 +9,18 @@ use Spatie\Permission\Models\Permission;
 use Inertia\Inertia;
 use Illuminate\Validation\Rule;
 
-class RoleController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class RoleController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:system.monitor.view', only: ['index']),
+            new Middleware('permission:system.monitor.edit', only: ['store', 'update', 'destroy']),
+        ];
+    }
     /**
      * Display a listing of the resource.
      */
@@ -33,6 +43,10 @@ class RoleController extends Controller
             return [
                 'id' => $role->id,
                 'name' => $role->name,
+                'display_name' => $role->display_name,
+                'icon' => $role->icon,
+                'color' => $role->color,
+                'level' => $role->level,
                 'default_route' => $role->default_route,
                 'permissions' => $role->permissions->pluck('name'),
                 'created_at' => $role->created_at,
@@ -59,7 +73,7 @@ class RoleController extends Controller
             'roles' => $roles,
             'filters' => $request->only(['search']),
             // Send all permissions for the create/edit modal dropdown
-            'allPermissions' => Permission::select('id', 'name')->get(),
+            'allPermissions' => Permission::select('id', 'name', 'display_name', 'module', 'action')->get(),
             'activities'     => $activities,
         ]);
     }
@@ -71,12 +85,20 @@ class RoleController extends Controller
     {
         $request->validate([
             'name' => 'required|string|unique:roles,name|max:255',
+            'display_name' => 'nullable|string|max:255',
+            'icon' => 'nullable|string|max:255',
+            'color' => 'nullable|string|max:255',
+            'level' => 'nullable|integer',
             'default_route' => 'nullable|string|max:255',
             'permissions' => 'array'
         ]);
 
         $role = Role::create([
             'name' => $request->name,
+            'display_name' => $request->display_name,
+            'icon' => $request->icon,
+            'color' => $request->color,
+            'level' => $request->level ?? 0,
             'default_route' => $request->default_route
         ]);
 
@@ -94,12 +116,20 @@ class RoleController extends Controller
     {
         $request->validate([
             'name' => ['required', 'string', 'max:255', Rule::unique('roles', 'name')->ignore($role->id)],
+            'display_name' => 'nullable|string|max:255',
+            'icon' => 'nullable|string|max:255',
+            'color' => 'nullable|string|max:255',
+            'level' => 'nullable|integer',
             'default_route' => 'nullable|string|max:255',
             'permissions' => 'array'
         ]);
 
         $role->update([
             'name' => $request->name,
+            'display_name' => $request->display_name,
+            'icon' => $request->icon,
+            'color' => $request->color,
+            'level' => $request->level ?? 0,
             'default_route' => $request->default_route
         ]);
 

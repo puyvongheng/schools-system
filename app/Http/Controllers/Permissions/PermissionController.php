@@ -8,8 +8,18 @@ use Spatie\Permission\Models\Permission;
 use Inertia\Inertia;
 use Illuminate\Validation\Rule;
 
-class PermissionController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class PermissionController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:system.monitor.view', only: ['index']),
+            new Middleware('permission:system.monitor.edit', only: ['store', 'update', 'destroy']),
+        ];
+    }
     /**
      * Display a listing of permissions.
      */
@@ -22,7 +32,7 @@ class PermissionController extends Controller
         }
 
         return Inertia::render('Permissions/permissions', [
-            'permissions' => $query->paginate(15), // Pagination
+            'permissions' => $query->paginate(30), 
             'filters' => $request->only(['search'])
         ]);
     }
@@ -34,9 +44,17 @@ class PermissionController extends Controller
     {
         $request->validate([
             'name' => 'required|string|unique:permissions,name|max:255',
+            'module' => 'nullable|string|max:255',
+            'action' => 'nullable|string|max:255',
+            'display_name' => 'nullable|string|max:255',
         ]);
 
-        Permission::create(['name' => $request->name]);
+        Permission::create([
+            'name' => $request->name,
+            'module' => $request->module,
+            'action' => $request->action,
+            'display_name' => $request->display_name ?? ($request->action . ' ' . $request->module),
+        ]);
 
         return redirect()->back()->with('success', 'Permission created successfully.');
     }
@@ -48,10 +66,18 @@ class PermissionController extends Controller
     {
         $request->validate([
             'name' => ['required', 'string', 'max:255', Rule::unique('permissions', 'name')->ignore($id)],
+            'module' => 'nullable|string|max:255',
+            'action' => 'nullable|string|max:255',
+            'display_name' => 'nullable|string|max:255',
         ]);
 
         $permission = Permission::findOrFail($id);
-        $permission->update(['name' => $request->name]);
+        $permission->update([
+            'name' => $request->name,
+            'module' => $request->module,
+            'action' => $request->action,
+            'display_name' => $request->display_name ?? ($request->action . ' ' . $request->module),
+        ]);
 
         return redirect()->back()->with('success', 'Permission updated successfully.');
     }

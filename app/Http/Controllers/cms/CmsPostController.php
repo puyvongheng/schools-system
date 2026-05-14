@@ -8,11 +8,23 @@ use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 
-class CmsPostController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class CmsPostController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:cms.posts.view', only: ['index']),
+            new Middleware('permission:cms.posts.create', only: ['create', 'store']),
+            new Middleware('permission:cms.posts.edit', only: ['edit', 'update', 'removeFeaturedImage', 'deleteImage']),
+            new Middleware('permission:cms.posts.delete', only: ['destroy']),
+        ];
+    }
     public function index(Request $request)
     {
-        $query = CmsPost::with(['user', 'categories', 'tags']);
+        $query = CmsPost::with(['user', 'categories', 'tags', 'category']);
 
         if ($request->filled('search')) {
             $query->where('title', 'like', "%{$request->search}%");
@@ -62,6 +74,7 @@ class CmsPostController extends Controller
             'is_featured' => 'boolean',
             'category_ids' => 'array',
             'tag_ids' => 'array',
+            'category_id' => 'nullable|exists:cms_categories,id',
             'featured_image' => 'nullable|image|max:2048',
             'gallery_images.*' => 'nullable|image|max:2048',
         ]);
@@ -75,7 +88,7 @@ class CmsPostController extends Controller
             'title' => $request->title,
             'slug' => Str::slug($request->title) . '-' . time(),
             'content' => $request->content,
-            'type' => $request->type ?? 'news',
+            'category_id' => $request->category_id,
             'status' => $request->status,
             'featured_image' => $featured_path,
             'is_featured' => $request->is_featured ?? false,
@@ -127,6 +140,7 @@ class CmsPostController extends Controller
             'is_featured' => 'boolean',
             'category_ids' => 'nullable|array',
             'tag_ids' => 'nullable|array',
+            'category_id' => 'nullable|exists:cms_categories,id',
             'featured_image' => 'nullable|image|max:2048',
             'gallery_images' => 'nullable|array',
             'gallery_images.*' => 'nullable|image|max:2048',
@@ -135,6 +149,7 @@ class CmsPostController extends Controller
         $data = [
             'title' => $request->title,
             'content' => $request->content,
+            'category_id' => $request->category_id,
             'status' => $request->status,
             'is_featured' => $request->is_featured ?? false,
             'published_at' => ($request->status === 'published' && !$post->published_at) ? now() : $post->published_at,

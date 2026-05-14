@@ -65,8 +65,7 @@
             <td class="text-center times text-bold">{{ $subject->code ?? '-' }}</td>
             <td class="text-bold">{{ $subject->name }}</td>
             <td>
-                {{ $subject->major?->name ?? 'N/A' }}<br>
-                <small style="color: #666;">{{ $subject->major?->department?->faculty?->name ?? '' }}</small>
+                {{ $subject->faculty?->name ?? 'N/A' }}
             </td>
             <td>
                 @if($subject->teachers && $subject->teachers->count() > 0)

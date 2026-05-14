@@ -35,7 +35,7 @@
             <template #extra>
                 <a-space>
                     <a-popconfirm
-                        v-if="selectedRowKeys.length > 0"
+                        v-if="selectedRowKeys.length > 0 && hasPermission('academic.structures.delete')"
                         :title="t('delete_multiple_confirm')"
                         @confirm="deleteMultiple"
                     >
@@ -45,13 +45,13 @@
                         </a-button>
                     </a-popconfirm>
 
-                    <BtnCreate @click="openModal" />
+                    <BtnCreate v-if="hasPermission('academic.structures.create')" @click="openModal" />
                     
                     <a-button @click="isDisplayModal = true">
                         <template #icon><ControlOutlined /></template>
                     </a-button>
 
-                    <BtnActivity @click="activityDrawer = true" />
+                    <BtnActivity v-if="hasPermission('academic.activitylogs.view')" @click="activityDrawer = true" />
                 </a-space>
             </template>
         </PageHeader>
@@ -225,9 +225,9 @@
                 </template>
 
                 <template v-if="column.key === 'actions'">
-                    <a-space>
-                        <BtnEdit @click="editRecord(record)" />
-                        <a-popconfirm :title="t('delete_mdl_msg')" :ok-text="t('yes')" :cancel-text="t('no')"
+                    <a-space v-if="hasPermission(['academic.structures.edit', 'academic.structures.delete'])">
+                        <BtnEdit @click="editRecord(record)" v-if="hasPermission('academic.structures.edit')" />
+                        <a-popconfirm v-if="hasPermission('academic.structures.delete')" :title="t('delete_mdl_msg')" :ok-text="t('yes')" :cancel-text="t('no')"
                             @confirm="deleteRecord(record.id)">
                             <BtnDelete />
                         </a-popconfirm>
@@ -344,6 +344,9 @@
     import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue'
     import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue'
     import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue'
+    import { usePermission } from '@/Pages/Permissions/usePermission'
+
+    const { hasPermission } = usePermission()
 
     const props = defineProps({
         data: Object,          // paginator
@@ -392,10 +395,10 @@
             customFilterDropdown: true,
             filteredValue: props.filters?.degree_level_id ? [parseInt(props.filters.degree_level_id)] : [],
         },
-        {
+        ...(hasPermission(['academic.structures.edit', 'academic.structures.delete']) ? [{
             title: t('actions'),
             key: 'actions',
-        },
+        }] : []),
     ])
 
     const exportPdfUrl = computed(() => {

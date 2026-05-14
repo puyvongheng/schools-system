@@ -69,6 +69,24 @@
           >
              National Meanchey University 
           </a-typography-text>
+
+          <!-- ACTIVE ROLE BADGE -->
+          <div 
+            v-if="activeRole"
+            class="inline-flex items-center px-2 py-0.5 rounded-full bg-white/10 border border-white/10 !mt-1.5 self-start"
+            :style="{ borderColor: activeRole.color + '40' }"
+          >
+            <div 
+              class="w-1.5 h-1.5 rounded-full mr-1.5 animate-pulse" 
+              :style="{ backgroundColor: activeRole.color }"
+            ></div>
+            <span 
+              class="text-[8px] font-black uppercase tracking-[0.1em] leading-none"
+              :style="{ color: activeRole.color }"
+            >
+              {{ activeRole.name }}
+            </span>
+          </div>
         </div>
       </Transition>
 
@@ -95,9 +113,23 @@
 </template>
 
 <script setup>
-import { router } from '@inertiajs/vue3'
+import { computed } from 'vue'
+import { router, usePage } from '@inertiajs/vue3'
 import { MenuUnfoldOutlined, MenuFoldOutlined } from '@ant-design/icons-vue'
 import Btn from '@/Pages/components/buttons/Btn.vue'
+
+const page = usePage()
+
+const activeRole = computed(() => {
+    const roles = page.props.auth?.roles || []
+    if (roles.length > 0) {
+        return {
+            name: roles[0].display_name || roles[0].name,
+            color: roles[0].color || '#3b82f6'
+        }
+    }
+    return null
+})
 
 defineProps({
   collapsed: {

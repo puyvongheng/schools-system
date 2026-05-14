@@ -7,8 +7,21 @@ use App\Models\Educational\Evaluation\EvaluationReport;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
-class EvaluationReportController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+use App\Services\PdfService;
+
+class EvaluationReportController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.evaluationreports.view', only: ['index', 'export']),
+            new Middleware('permission:academic.evaluationreports.edit', only: ['updateStatus']),
+            new Middleware('permission:academic.evaluationreports.delete', only: ['destroy']),
+            new Middleware('auth', only: ['publicCreate', 'store']),
+        ];
+    }
     public function index(Request $request)
     {
         $query = EvaluationReport::with(['user.userInformation']);
@@ -91,5 +104,41 @@ class EvaluationReportController extends Controller
     {
         $report->delete();
         return back()->with('success', 'របាយការណ៍ត្រូវបានលុប។ (Report deleted)');
+    }
+
+    public function export(Request $request)
+    {
+        $format = $request->format ?? 'xlsx';
+        $filename = 'evaluation_issues_' . date('Y-m-d_His');
+
+        $query = EvaluationReport::with(['user.userInformation']);
+
+        if ($request->status) {
+            $query->where('status', $request->status);
+        }
+        if ($request->category) {
+            $query->where('category', $request->category);
+        }
+
+        $reports = $query->latest()->get();
+
+        if ($format === 'pdf') {
+            $html = view('Educational.pdf.evaluation.issues_report', [
+                'reports' => $reports,
+                'exportedBy' => auth()->user()->email ?? 'System',
+                'date' => now()->format('d/m/Y'),
+            ])->render();
+
+            $mpdf = PdfService::createMpdf(['format' => 'A4-L']);
+            $mpdf->SetTitle('របាយការណ៍បញ្ហា និងមតិកែលម្អ');
+            $mpdf->WriteHTML($html);
+            return $mpdf->Output($filename . '.pdf', 'I');
+        }
+
+        return \Maatwebsite\Excel\Facades\Excel::download(
+            new \App\Exports\EvaluationIssueExport($reports), 
+            $filename . '.' . $format,
+            $format === 'csv' ? \Maatwebsite\Excel\Excel::CSV : \Maatwebsite\Excel\Excel::XLSX
+        );
     }
 }

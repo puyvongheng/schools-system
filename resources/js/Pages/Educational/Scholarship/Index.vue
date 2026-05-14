@@ -27,7 +27,7 @@
                                     <PdfExporter :pdfUrl="exportPdfUrl">
                                         <template #button-label><span>{{ $t('pdf') }}</span></template>
                                     </PdfExporter>
-                                    <BtnCreate @click="openCreate" v-if="hasPermission('create_scholarships')"/>
+                                    <BtnCreate @click="openCreate" v-if="hasPermission('academic.scholarships.create')"/>
 
                 </a-space>
             </template>
@@ -102,11 +102,11 @@
                         </a-tag>
                     </template>
                 </a-table-column>
-                <a-table-column v-if="selectedColumns.includes('actions') && hasPermission(['view_scholarships', 'edit_scholarships', 'delete_scholarships'])" :title="t('actions')" key="actions">
+                <a-table-column v-if="selectedColumns.includes('actions') && hasPermission(['academic.scholarships.view', 'academic.scholarships.edit', 'academic.scholarships.delete'])" :title="t('actions')" key="actions">
                     <template #default="{ record }">
                         <a-space>
-                                <BtnEdit v-if="hasPermission('edit_scholarships')" @click="editScholarship(record)"/>
-                            <a-popconfirm v-if="hasPermission('delete_scholarships')" :title="t('delete_scholarship_msg')" @confirm="deleteScholarship(record.id)">
+                                <BtnEdit v-if="hasPermission('academic.scholarships.edit')" @click="editScholarship(record)"/>
+                            <a-popconfirm v-if="hasPermission('academic.scholarships.delete')" :title="t('delete_scholarship_msg')" @confirm="deleteScholarship(record.id)">
                                 <BtnDelete/>
                             </a-popconfirm>
                         </a-space>

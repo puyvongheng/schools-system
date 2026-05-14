@@ -28,10 +28,10 @@
 
 
     <a-typography-title :level="3" >{{ criteria.question }}</a-typography-title>
-    <div class="rating-grid grid grid-cols-5 gap-3">
+    <div class="rating-grid grid grid-cols-5 gap-3" :class="{ 'opacity-50 pointer-events-none grayscale': isLocked }">
       <div v-for="n in (settings?.max_score || 5)" :key="n" 
            class="rating-option cursor-pointer group"
-           @click="$emit('update:score', n)">
+           @click="!isLocked && $emit('update:score', n)">
         <div 
             :class="[
                 'h-12 flex items-center justify-center border-2 transition-all duration-300 text-lg',
@@ -48,29 +48,57 @@
         </a-typography-text>
       </div>
     </div>
+    <div v-if="isLocked" class="mt-2 text-center">
+       <a-typography-text class="!text-[9px] !text-slate-400 !italic animate-pulse">
+          សូមអានសំណួរ... (Please read carefully)
+       </a-typography-text>
+    </div>
   </a-card>
 </template>
 
 <script setup>
+import { ref, onMounted, watch } from 'vue';
 import { ExclamationCircleOutlined } from '@ant-design/icons-vue';
 import { theme } from 'ant-design-vue';
 
 const { useToken } = theme;
 const { token } = useToken();
 
-defineProps({
+const props = defineProps({
   id: String,
   criteria: Object,
   index: Number,
   score: Number,
   showError: Boolean,
-  settings: Object
+  settings: Object,
+  canStartCooldown: Boolean
 });
 defineEmits(['update:score']);
+
+const isLocked = ref(true);
+const isCooldownRunning = ref(false);
+
+const runCooldown = () => {
+  if (isCooldownRunning.value || !isLocked.value) return;
+  isCooldownRunning.value = true;
+  
+  const delay = 2000; // 2 seconds per question after previous is answered
+  setTimeout(() => {
+    isLocked.value = false;
+    isCooldownRunning.value = false;
+  }, delay);
+};
+
+onMounted(() => {
+  if (props.canStartCooldown) {
+    runCooldown();
+  }
+});
+
+// Watch for when it's allowed to start cooldown
+watch(() => props.canStartCooldown, (newVal) => {
+  if (newVal) {
+    runCooldown();
+  }
+}, { immediate: true });
 </script>
-
-
-
-
-
-

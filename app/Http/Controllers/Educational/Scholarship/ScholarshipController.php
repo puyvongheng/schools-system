@@ -8,9 +8,21 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Log;
 use App\Services\PdfService;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 
-class ScholarshipController extends Controller
+class ScholarshipController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.scholarships.view', only: ['index', 'pdf']),
+            new Middleware('permission:academic.scholarships.create', only: ['store']),
+            new Middleware('permission:academic.scholarships.edit', only: ['update']),
+            new Middleware('permission:academic.scholarships.delete', only: ['destroy']),
+        ];
+    }
+
     public function index(Request $request)
     {
         try {

@@ -43,7 +43,16 @@ class FixSignedUrl
         }
         
         if ($fixed) {
-            \Log::info("Fixed Signed URL: " . $originalUrl . " -> " . $request->fullUrl());
+            $url = $request->url();
+            $query = $request->query->all();
+            
+            // Ensure parameters are in the order Laravel expects (expires first, then others, then signature)
+            // though Laravel is flexible, a clean redirect is best.
+            $queryString = http_build_query($query);
+            $finalUrl = $url . '?' . $queryString;
+            
+            \Log::info("Redirecting corrupted Signed URL to: " . $finalUrl);
+            return redirect($finalUrl);
         }
 
         return $next($request);

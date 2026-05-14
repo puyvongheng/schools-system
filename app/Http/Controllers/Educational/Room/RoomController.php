@@ -7,9 +7,21 @@ use App\Models\Educational\Room\Room;
 use Illuminate\Http\Request;
 use App\Services\PdfService;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 
-class RoomController extends Controller
+class RoomController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.rooms.view', only: ['index', 'pdf', 'csv', 'excle']),
+            new Middleware('permission:academic.rooms.create', only: ['store']),
+            new Middleware('permission:academic.rooms.edit', only: ['update', 'updateStatus']),
+            new Middleware('permission:academic.rooms.delete', only: ['destroy', 'batchDestroy']),
+        ];
+    }
+
     public function index(Request $request)
     {
         $rooms = Room::query()

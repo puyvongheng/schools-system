@@ -9,8 +9,20 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\DB;
 
-class DormitoryController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class DormitoryController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.dms.view', only: ['dashboard', 'index', 'billing', 'logs', 'prices']),
+            new Middleware('permission:academic.dms.create', only: ['store', 'addRoom', 'assignStudent', 'generateBill', 'storePrice']),
+            new Middleware('permission:academic.dms.edit', only: ['update', 'updateRoom', 'checkoutStudent']),
+            new Middleware('permission:academic.dms.delete', only: ['destroy', 'destroyRoom']),
+        ];
+    }
     public function dashboard(Request $request)
     {
         $academicYears = \App\Models\Educational\Calendar\AcademicYear::orderBy('generations', 'desc')->get();

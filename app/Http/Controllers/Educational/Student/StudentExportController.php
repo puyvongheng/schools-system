@@ -9,8 +9,17 @@ use Illuminate\Http\Request;
 use App\Services\PdfService;
 use Mpdf\Mpdf;
 
-class StudentExportController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class StudentExportController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.students.view', only: ['studentProfilePdf', 'idCard']),
+        ];
+    }
     public function studentProfilePdf($studentId)
     {
         $student = Student::with([

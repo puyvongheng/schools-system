@@ -17,6 +17,24 @@
                     </div>
                 </a-space>
             </template>
+            <template #extra>
+                <a-dropdown>
+                    <template #overlay>
+                        <a-menu>
+                            <a-menu-item key="xlsx" @click="handleExport('xlsx')">
+                                <FileExcelOutlined /> ទាញយកជា Excel (.xlsx)
+                            </a-menu-item>
+                            <a-menu-item key="csv" @click="handleExport('csv')">
+                                <FileTextOutlined /> ទាញយកជា CSV (.csv)
+                            </a-menu-item>
+                            <a-menu-item key="pdf" @click="handleExport('pdf')">
+                                <FilePdfOutlined /> ទាញយកជា PDF (.pdf)
+                            </a-menu-item>
+                        </a-menu>
+                    </template>
+                    <Btn :icon-name="DownloadOutlined" text="នាំចេញ (Export)" />
+                </a-dropdown>
+            </template>
         </PageHeader>
 
 
@@ -184,8 +202,13 @@ import {
     UserOutlined,
     SearchOutlined,
     StarFilled,
-    ProjectOutlined
+    ProjectOutlined,
+    DownloadOutlined,
+    FileExcelOutlined,
+    FileTextOutlined,
+    FilePdfOutlined
 } from '@ant-design/icons-vue';
+import Btn from '@/Pages/components/buttons/Btn.vue';
 
 const { t } = useI18n();
 const { useToken } = theme;
@@ -220,6 +243,10 @@ const handleFilter = () => {
         preserveState: true,
         preserveScroll: true
     });
+};
+
+const handleExport = (format) => {
+    window.open(route('educational.ranking.students.export', { ...filters, format }), '_blank');
 };
 </script>
 

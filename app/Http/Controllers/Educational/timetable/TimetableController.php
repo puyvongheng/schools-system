@@ -12,8 +12,20 @@ use App\Services\PdfService;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\DB;
 
-class TimetableController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class TimetableController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.timetables.view', only: ['index', 'indexjson', 'pdf', 'excle', 'csv']),
+            new Middleware('permission:academic.timetables.create', only: ['store']),
+            new Middleware('permission:academic.timetables.edit', only: ['update', 'bulkUpdate']),
+            new Middleware('permission:academic.timetables.delete', only: ['destroy', 'bulkDelete']),
+        ];
+    }
     public function indexjson()
     {
         return Timetable::with([

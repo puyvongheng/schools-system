@@ -8,8 +8,19 @@ use App\Models\Educational\Student\{StudentEnrollment, StudentPayment, StudentRe
 use App\Models\Educational\Curriculum\Curriculum;
 use Carbon\Carbon;
 
-class StudentEnrollmentController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class StudentEnrollmentController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.registrations.view', only: ['showEnrollment']),
+            new Middleware('permission:academic.registrations.create', only: ['enrollStudent']),
+            new Middleware('permission:academic.registrations.delete', only: ['removeEnrollment']),
+        ];
+    }
     public function showEnrollment($id)
     {
         try {

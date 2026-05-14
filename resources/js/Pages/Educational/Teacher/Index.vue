@@ -7,13 +7,13 @@
         >
             <template #extra>
                 <a-space wrap class="mb-3 md:mb-0">
-                    <BtnCreate @click="openAddModal" :title="t('add_teacher')" v-if="hasPermission('create_teacher')" />
+                    <BtnCreate @click="openAddModal" :title="t('add_teacher')" v-if="hasPermission('academic.teachers.create')" />
         
                     <a-button @click="isDisplayModal = true">
                         <template #icon><ControlOutlined /></template>
                     </a-button>
 
-                    <BtnActivity @click="activityDrawer = true" v-if="hasPermission('view_activitylog')" />
+                    <BtnActivity @click="activityDrawer = true" v-if="hasPermission('academic.activitylogs.view')" />
                 </a-space>
             </template>
         </PageHeader>
@@ -24,7 +24,7 @@
                 <a-space>
                     <span>{{ selectedRowKeys.length }} {{ t('selected') }}</span>
                     <a-popconfirm
-                        v-if="hasPermission('delete_teacher')"
+                        v-if="hasPermission('academic.teachers.delete')"
                         :title="t('msg_bulk_delete_confirm')"
                         :ok-text="t('yes')"
                         :cancel-text="t('no')"
@@ -169,9 +169,24 @@
                     <span>{{ t(record.user_information?.gender) }}</span>
                 </template>
 
+                <!-- DOB -->
+                <template v-if="column.key === 'dob'">
+                    <span class="text-xs font-medium text-slate-500 dark:text-slate-400">
+                        {{ record.user_information?.dob ? dayjs(record.user_information.dob).format('DD/MM/YYYY') : '-' }}
+                    </span>
+                </template>
+
                 <!-- Position -->
                 <template v-if="column.key === 'position'">
                     {{ t(record.position) }}
+                </template>
+                
+                <!-- Faculty -->
+                <template v-if="column.key === 'faculty'">
+                    <a-tag v-if="record.faculty" color="blue" class="rounded-pill border-0">
+                        {{ record.faculty.name }}
+                    </a-tag>
+                    <span v-else class="text-muted small italic">N/A</span>
                 </template>
 
                 <!-- Account / Role -->
@@ -189,7 +204,7 @@
                         </a-space>
                     </div>
                     <div v-else>
-                        <a-button type="dashed" size="small" @click="openLoginModal(record)" v-if="hasPermission('edit_teacher')">
+                        <a-button type="dashed" size="small" @click="openLoginModal(record)" v-if="hasPermission('academic.teachers.edit')">
                             <UserAddOutlined /> Create Login
                         </a-button>
                     </div>
@@ -211,7 +226,7 @@
                 <template v-if="column.key === 'actions'">
                     <a-row justify="end">
                         <a-col :xs="24" :md="0">
-                            <a-dropdown :trigger="['click']" v-if="hasPermission(['view_teacher', 'edit_teacher', 'delete_teacher'])">
+                            <a-dropdown :trigger="['click']" v-if="hasPermission(['academic.teachers.view', 'academic.teachers.edit', 'academic.teachers.delete'])">
                                 <a-button type="text">
                                     <template #icon><MoreOutlined /></template>
                                 </a-button>
@@ -225,18 +240,18 @@
                                             <BtnEdit size="small" /> {{ t('edit_user_info') }}
                                         </a-menu-item> -->
 
-                                        <a-menu-item key="edit-teacher" @click="openEditModal(record)" v-if="hasPermission('edit_teacher')">
+                                        <a-menu-item key="edit-teacher" @click="openEditModal(record)" v-if="hasPermission('academic.teachers.edit')">
                                             <BtnEdit size="small" /> {{ t('edit_teacher') }}
                                         </a-menu-item>
 
-                                        <a-menu-item key="view" v-if="hasPermission('view_teacher')">
+                                        <a-menu-item key="view" v-if="hasPermission('academic.teachers.view')">
                                             <Link :href="`/teachers/${record.id}`">
                                                 <BtnView size="small" /> {{ t('view_teacher') }}
                                             </Link>
                                         </a-menu-item>
 
-                                        <a-menu-divider v-if="hasPermission('edit_teacher') && hasPermission('delete_teacher')" />
-                                        <a-menu-item key="delete" danger v-if="hasPermission('delete_teacher')">
+                                        <a-menu-divider v-if="hasPermission('academic.teachers.edit') && hasPermission('academic.teachers.delete')" />
+                                        <a-menu-item key="delete" danger v-if="hasPermission('academic.teachers.delete')">
                                             <a-popconfirm
                                                 :title="t('delete_teacher_msg')"
                                                 :ok-text="t('yes')"
@@ -254,15 +269,15 @@
                         </a-col>
 
                         <a-col :xs="0" :md="24">
-                            <a-space v-if="hasPermission(['view_teacher', 'edit_teacher', 'delete_teacher'])">
+                            <a-space v-if="hasPermission(['academic.teachers.view', 'academic.teachers.edit', 'academic.teachers.delete'])">
                                 <template v-if="record.deleted_at">
-                                    <a-tooltip :title="t('restore')" v-if="hasPermission('delete_teacher')">
+                                    <a-tooltip :title="t('restore')" v-if="hasPermission('academic.teachers.delete')">
                                         <a-button type="primary" size="small" @click="restore(record.id)" :loading="restoreLoadingId === record.id">
                                             <template #icon><UndoOutlined /></template>
                                         </a-button>
                                     </a-tooltip>
                                     <a-popconfirm
-                                        v-if="hasPermission('delete_teacher')"
+                                        v-if="hasPermission('academic.teachers.delete')"
                                         :title="t('delete_permanent_msg')"
                                         @confirm="deleteTeacher(record.id)"
                                     >
@@ -279,12 +294,12 @@
                                     <a-tooltip :title="t('edit_user_info')" v-if="hasPermission('edit_teacher')">
                                         <BtnEdit @click="openEditUserInformation(record.user_information?.id)" />
                                     </a-tooltip> -->
-                                        <BtnEdit @click="openEditModal(record)" v-if="hasPermission('edit_teacher')" />
-                                        <Link :href="`/teachers/${record.id}`"  v-if="hasPermission('view_teacher')">
+                                        <BtnEdit @click="openEditModal(record)" v-if="hasPermission('academic.teachers.edit')" />
+                                        <Link :href="`/teachers/${record.id}`"  v-if="hasPermission('academic.teachers.view')">
                                             <BtnView />
                                         </Link>
                                     <a-popconfirm
-                                        v-if="hasPermission('delete_teacher')"
+                                        v-if="hasPermission('academic.teachers.delete')"
                                         :title="t('delete_teacher_msg')"
                                         :ok-text="t('yes')"
                                         :cancel-text="t('no')"
@@ -301,7 +316,7 @@
         </a-table>
 
         <!-- ── Modals & Drawers ── -->
-        <TeacherFormModal v-model:open="isModalOpen" :teacher-data="editingTeacher" />
+        <TeacherFormModal v-model:open="isModalOpen" :teacher-data="editingTeacher" :faculties="faculties" />
         <TeacherLoginModal :open="showLoginModal" :teacher="selectedTeacher" @close="showLoginModal = false" @success="refreshData" />
         <SubjectModal :open="showSubjectModal" :teacherId="selectedTeacher?.id" @close="showSubjectModal = false" @success="refreshData" />
         <a-drawer v-model:open="showUserInfoDrawer" width="min(100vw, 900px)" :title="t('edit_user_info')">
@@ -401,6 +416,10 @@ const props = defineProps({
         type: Array,
         default: () => [],
     },
+    faculties: {
+        type: Array,
+        default: () => [],
+    },
 });
 
 const isLoading             = ref(false);
@@ -443,6 +462,12 @@ const columns = computed(() => [
         filterMultiple: false,
     },
     {
+        title: t('dob') || 'Date of Birth',
+        key: 'dob',
+        sorter: true,
+        width: 110
+    },
+    {
         title: t('position'),
         key: 'position',
         sorter: true,
@@ -455,6 +480,14 @@ const columns = computed(() => [
         filteredValue: props.filters.position ? [props.filters.position] : null,
         filterMultiple: false,
     },
+    {
+        title: t('faculty') || 'Faculty',
+        key: 'faculty',
+        sorter: true,
+        filters: props.faculties.map(f => ({ text: f.name, value: f.id })),
+        filteredValue: props.filters.faculty_id ? [String(props.filters.faculty_id)] : null,
+        filterMultiple: false,
+    },
     { title: t('account_role'), key: 'role' },
     { title: t('contact'),      key: 'contact' },
     ...(trashedFilter.value ? [{
@@ -462,7 +495,7 @@ const columns = computed(() => [
         key: 'expiry',
         width: 120,
     }] : []),
-    ...(hasPermission(['view_teacher', 'edit_teacher', 'delete_teacher']) ? [{
+    ...(hasPermission(['academic.teachers.view', 'academic.teachers.edit', 'academic.teachers.delete']) ? [{
         title: t('actions'),
         key: 'actions',
         fixed: 'right',
@@ -497,6 +530,7 @@ const getExportParams = () => {
     if (f.position)   params.append('position',   f.position);
     if (f.subject_id) params.append('subject_id', f.subject_id);
     if (f.gender)     params.append('gender',     f.gender);
+    if (f.faculty_id)  params.append('faculty_id', f.faculty_id);
     return params.toString();
 };
 const exportPdfUrl = computed(() => `/teachers/export/pdf?${getExportParams()}`);
@@ -507,7 +541,7 @@ const go = (params = {}) => {
     router.get('/teachers', params, {
         preserveState:  true,
         preserveScroll: true,
-        only:           ['teachers', 'stats', 'filters'],
+        only:           ['teachers', 'stats', 'filters', 'faculties'],
         onStart:  () => (isLoading.value = true),
         onFinish: () => (isLoading.value = false),
     });
@@ -520,6 +554,7 @@ const handleSearchCustom = (selectedKeys, confirm) => {
         position:   props.filters.position ?? null,
         subject_id: props.filters.subject_id ?? null,
         gender:     props.filters.gender ?? null,
+        faculty_id: props.filters.faculty_id ?? null,
     });
 };
 
@@ -531,6 +566,7 @@ const handleReset = (clearFilters, confirm) => {
         position:   props.filters.position ?? null,
         subject_id: props.filters.subject_id ?? null,
         gender:     props.filters.gender ?? null,
+        faculty_id: null,
     });
 };
 
@@ -542,6 +578,7 @@ const handleTableChange = (pagination, tableFilters, sorter) => {
         position:   tableFilters.position?.[0]  ?? null,
         subject_id: tableFilters.subjects?.[0]  ?? null,
         gender:     tableFilters.gender?.[0]    ?? null,
+        faculty_id: tableFilters.faculty?.[0]   ?? null,
         sort_field: sorter.field ?? null,
         sort_order: sorter.order === 'ascend' ? 'asc' : sorter.order === 'descend' ? 'desc' : null,
     });
@@ -555,6 +592,7 @@ const refreshData = () => {
         position:   props.filters.position,
         subject_id: props.filters.subject_id,
         gender:     props.filters.gender,
+        faculty_id: props.filters.faculty_id,
         trashed:    trashedFilter.value,
     });
 };

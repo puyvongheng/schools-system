@@ -3,7 +3,7 @@
       <div class="font-['Kantumruy_Pro'] space-y-8">
           <PageHeader title="Categories" sub-title="Manage content categories">
             <template #extra>
-              <Btn @click="showModal()" 
+              <Btn v-if="hasPermission('cms.categories.create')" @click="showModal()" 
                 shape="round"
                 gradient="primary"
                 :iconName="PlusOutlined"
@@ -27,12 +27,12 @@
                 </template>
                 <template v-if="column.key === 'actions'">
                   <div class="flex justify-end gap-2">
-                    <Btn @click="showModal(record)" 
+                    <Btn v-if="hasPermission('cms.categories.edit')" @click="showModal(record)" 
                       shape="round"
                       :iconName="EditOutlined"
                       class="!p-2 !h-auto !rounded-xl bg-blue-500/10 !text-blue-500 hover:!bg-blue-500 hover:!text-white"
                     />
-                    <a-popconfirm title="Delete this category?" @confirm="deleteItem(record.id)" placement="topRight">
+                    <a-popconfirm v-if="hasPermission('cms.categories.delete')" title="Delete this category?" @confirm="deleteItem(record.id)" placement="topRight">
                       <Btn 
                         shape="round"
                         :iconName="DeleteOutlined"
@@ -78,6 +78,9 @@ import axios from 'axios';
 import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons-vue';
 import Btn from '@/Pages/components/buttons/Btn.vue';
 import { useI18n } from 'vue-i18n';
+import { usePermission } from '@/Pages/Permissions/usePermission';
+
+const { hasPermission } = usePermission();
 
 const { useToken } = theme;
 const { token } = useToken();
@@ -91,7 +94,9 @@ const columns = [
   { title: 'Name', key: 'name', width: '30%' },
   { title: 'Slug', key: 'slug', width: '25%' },
   { title: 'Description', key: 'description' },
-  { title: 'Actions', key: 'actions', align: 'right', width: 120 },
+  ...(hasPermission(['cms.categories.edit', 'cms.categories.delete']) ? [{
+    title: 'Actions', key: 'actions', align: 'right', width: 120
+  }] : []),
 ];
 
 const modal = reactive({

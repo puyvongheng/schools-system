@@ -5,20 +5,35 @@ use App\Http\Controllers\Controller;
 use App\Models\Educational\Calendar\AcademicYear;
 use App\Models\Educational\Calendar\Semester;
 use App\Models\Educational\Structure\MajorDegreeLevel;
+use App\Models\Educational\Structure\Faculty;
 use App\Models\Educational\Teacher\Teacher;
 use App\Models\Educational\Timetable\StudyShift;
 use App\Models\Educational\Evaluation\Evaluation;
+use App\Models\Educational\Evaluation\EvaluationCategory;
 use App\Models\Educational\Evaluation\EvaluationCriteria;
 use App\Models\Educational\Evaluation\EvaluationForm;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\DB;
 
-class EvaluationFormController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+use App\Services\PdfService;
+
+class EvaluationFormController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.evaluationforms.view', only: ['index', 'results', 'export', 'exportResults', 'getCurriculumData']),
+            new Middleware('permission:academic.evaluationforms.create', only: ['create', 'store', 'autoCreate']),
+            new Middleware('permission:academic.evaluationforms.edit', only: ['edit', 'update', 'toggleStatus']),
+            new Middleware('permission:academic.evaluationforms.delete', only: ['destroy']),
+        ];
+    }
     public function index(Request $request)
     {
-        $query = EvaluationForm::with(['academicYear', 'semester', 'teachers.userInformation'])
+        $query = EvaluationForm::with(['academicYear', 'semester', 'teachers.userInformation', 'majorDegreeLevel.major.department.faculty', 'majorDegreeLevel.degreeLevel', 'studyShift'])
             ->withCount(['criteria', 'evaluations', 'teachers'])
             ->withAvg('allScores', 'score');
 
@@ -31,17 +46,66 @@ class EvaluationFormController extends Controller
         if ($request->year_level) {
             $query->where('year_level', $request->year_level);
         }
+        if ($request->faculty_id) {
+            $query->whereHas('majorDegreeLevel.major.department', function ($q) use ($request) {
+                $q->where('faculty_id', $request->faculty_id);
+            });
+        }
+        if ($request->major_degree_level_id) {
+            $query->where('major_degree_level_id', $request->major_degree_level_id);
+        }
+        if ($request->study_shift_id) {
+            $query->where('study_shift_id', $request->study_shift_id);
+        }
 
-        $forms = $query->latest()->get();
-        $forms->loadMissing(['teachers.userInformation', 'academicYear', 'semester']);
+        // Sorting
+        $sortField = $request->sort_field ?? 'created_at';
+        $sortOrder = $request->sort_order === 'ascend' ? 'asc' : 'desc';
+        if (in_array($sortField, ['id', 'title', 'response_limit', 'evaluations_count', 'criteria_count'])) {
+            $query->orderBy($sortField, $sortOrder);
+        } else {
+            $query->latest();
+        }
+
+        $forms = $query->get()->map(function ($form) {
+            if ($form->teachers_count > 0) {
+                $form->evaluations_count = ceil($form->evaluations_count / $form->teachers_count);
+            }
+            return $form;
+        });
+
         $academicYears = AcademicYear::orderBy('generations', 'desc')->get();
         $semesters = Semester::orderBy('name')->get();
+        $categories = EvaluationCategory::where('is_active', true)->orderBy('sort_order')->get();
+
+        $faculties = Faculty::orderBy('name')->get();
+
+        $generations = AcademicYear::whereNotNull('generations')->distinct()->orderBy('generations', 'desc')->pluck('generations');
+
+        $majorDegreeLevels = MajorDegreeLevel::with(['major.department', 'degreeLevel'])
+            ->when($request->faculty_id, function ($q) use ($request) {
+                $q->whereHas('major.department', function ($sq) use ($request) {
+                    $sq->where('faculty_id', $request->faculty_id);
+                });
+            })
+            ->get()->map(fn($mdl) => [
+                'id' => $mdl->id,
+                'faculty_id' => $mdl->major->department->faculty_id ?? null,
+                'name' => ($mdl->major->name ?? '') . ' (' . ($mdl->degreeLevel->name ?? '') . ')',
+            ]);
+
+        $shifts = StudyShift::all();
 
         return Inertia::render('Educational/Evaluation/Forms/Index', [
             'forms' => $forms,
-            'filters' => $request->only(['academic_year_id', 'semester_id', 'year_level']),
+            'filters' => $request->only(['academic_year_id', 'semester_id', 'year_level', 'faculty_id', 'major_degree_level_id', 'study_shift_id', 'generations_id']),
             'academicYears' => $academicYears,
+            'generations' => $generations,
             'semesters' => $semesters,
+            'categories' => $categories,
+            'faculties' => $faculties,
+            'majorDegreeLevels' => $majorDegreeLevels,
+            'shifts' => $shifts,
         ]);
     }
 
@@ -58,13 +122,21 @@ class EvaluationFormController extends Controller
             'name' => ($mdl->major->name ?? '') . ' (' . ($mdl->degreeLevel->name ?? '') . ')',
         ]);
         $academicYears = AcademicYear::orderBy('generations', 'desc')->get();
+        $generations = AcademicYear::whereNotNull('generations')->distinct()->orderBy('generations', 'desc')->pluck('generations');
         $semesters = Semester::orderBy('name')->get();
+        $categories = \App\Models\Educational\Evaluation\EvaluationCategory::with('criteria')
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->get();
+
         return Inertia::render('Educational/Evaluation/Forms/Form', [
             'criteria' => $criteria,
+            'categories' => $categories,
             'teachers' => $teachers,
             'shifts' => $shifts,
             'majorDegreeLevels' => $majorDegreeLevels,
             'academicYears' => $academicYears,
+            'generations' => $generations,
             'semesters' => $semesters,
         ]);
     }
@@ -73,8 +145,9 @@ class EvaluationFormController extends Controller
     {
         $request->validate([
             'title' => 'required|string|max:255',
-            'criteria_ids' => 'required|array',
-            'criteria_ids.*' => 'exists:evaluation_criteria,id',
+            'category_id' => 'required|exists:evaluation_categories,id',
+            'subject_ids' => 'nullable|array',
+            'subject_ids.*' => 'exists:subjects,id',
             'academic_year_id' => 'nullable|exists:academic_years,id',
             'semester_id' => 'nullable|exists:semesters,id',
             'major_degree_level_id' => 'nullable|exists:major_degree_levels,id',
@@ -82,9 +155,11 @@ class EvaluationFormController extends Controller
             'year_level' => 'nullable|integer|between:1,5',
             'teacher_ids' => 'nullable|array',
             'teacher_ids.*' => 'exists:teachers,id',
+            'teacher_subject_pairs' => 'nullable|array',
             'expires_at' => 'nullable|date',
             'requires_login' => 'boolean',
             'response_limit' => 'nullable|integer|min:1',
+            'generations_id' => 'nullable|integer',
             'max_score' => 'nullable|integer|min:2|max:10',
             'rating_type' => 'nullable|string|in:numeric,star,option',
             'score_labels' => 'nullable|array',
@@ -93,38 +168,36 @@ class EvaluationFormController extends Controller
         DB::transaction(function () use ($request) {
             $form = EvaluationForm::create([
                 'title' => $request->title,
+                'category_id' => $request->category_id,
+                'subject_id' => $request->subject_ids ? $request->subject_ids[0] : null,
                 'description' => $request->description,
                 'academic_year_id' => $request->academic_year_id,
                 'semester_id' => $request->semester_id,
                 'major_degree_level_id' => $request->major_degree_level_id,
                 'study_shift_id' => $request->study_shift_id,
+                'generations_id' => $request->generations_id,
                 'year_level' => $request->year_level,
                 'expires_at' => $request->expires_at,
                 'requires_login' => $request->requires_login ?? false,
                 'response_limit' => $request->response_limit,
                 'is_active' => true,
-                'settings' => [
-                    'max_score' => $request->max_score ?? 5,
-                    'rating_type' => $request->rating_type ?? 'numeric',
-                    'one_ip_limit' => $request->one_ip_limit ?? false,
-                    'allowed_ips' => $request->allowed_ips ?? '',
-                    'score_labels' => $request->score_labels ?? [
-                        1 => 'Poor',
-                        2 => 'Fair',
-                        3 => 'Average',
-                        4 => 'Good',
-                        5 => 'Excellent'
-                    ]
-                ]
             ]);
 
+            // Auto-sync criteria from category
+            $category = EvaluationCategory::with('criteria')->find($request->category_id);
             $criteriaData = [];
-            foreach ($request->criteria_ids as $index => $id) {
-                $criteriaData[$id] = ['sort_order' => $index];
+            foreach ($category->criteria as $index => $c) {
+                $criteriaData[$c->id] = ['sort_order' => $c->sort_order ?? $index];
             }
             $form->criteria()->sync($criteriaData);
 
-            if ($request->teacher_ids) {
+            if ($request->teacher_subject_pairs) {
+                $syncData = [];
+                foreach ($request->teacher_subject_pairs as $pair) {
+                    $syncData[$pair['teacher_id']] = ['subject_id' => $pair['subject_id']];
+                }
+                $form->teachers()->sync($syncData);
+            } elseif ($request->teacher_ids) {
                 $form->teachers()->sync($request->teacher_ids);
             }
         });
@@ -132,32 +205,43 @@ class EvaluationFormController extends Controller
         return redirect()->route('evaluation.forms.index')->with('success', 'Form created successfully!');
     }
 
-    public function autoCreate()
+    public function autoCreate(Request $request)
     {
-        // Get all active curriculums with their relationships
-        $curriculums = \App\Models\Educational\Curriculum\Curriculum::with(['majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel'])
-            ->where('is_active', true)
-            ->get();
+        $request->validate([
+            'category_id' => 'required|exists:evaluation_categories,id',
+            'academic_year_id' => 'nullable|exists:academic_years,id',
+            'semester_id' => 'nullable|exists:semesters,id',
+        ]);
+
+        $category = EvaluationCategory::with('criteria')->findOrFail($request->category_id);
+        $criteriaIds = $category->criteria->pluck('id')->toArray();
+
+        // Get active curriculums with their relationships, applying filters if provided
+        $query = \App\Models\Educational\Curriculum\Curriculum::with(['majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel'])
+            ->where('is_active', true);
+
+        if ($request->academic_year_id) {
+            $query->where('academic_year_id', $request->academic_year_id);
+        }
+        if ($request->semester_id) {
+            $query->where('semester_id', $request->semester_id);
+        }
+
+        $curriculums = $query->get();
 
         // Group curriculums by the keys that define a unique Evaluation Form (Major, Year, Semester, Shift)
-        // This ensures that if there are multiple groups/classes for the same major, all their teachers are included.
         $groupedCurriculums = $curriculums->groupBy(function ($item) {
             return $item->academic_year_id . '-' . $item->semester_id . '-' . $item->major_degree_level_id . '-' . $item->shift_id . '-' . $item->year_level;
         });
 
-        $activeCriteriaIds = \App\Models\Educational\Evaluation\EvaluationCriteria::where('is_active', true)
-            ->orderBy('code')
-            ->pluck('id')
-            ->toArray();
-
-        if (empty($activeCriteriaIds)) {
-            return back()->with('error', 'No active evaluation criteria found. Please create criteria first.');
+        if (empty($criteriaIds)) {
+            return back()->with('error', 'The selected template has no criteria. Please add criteria to the template first.');
         }
 
         $createdCount = 0;
         $skippedCount = 0;
 
-        DB::transaction(function () use ($groupedCurriculums, $activeCriteriaIds, &$createdCount, &$skippedCount) {
+        DB::transaction(function () use ($groupedCurriculums, $criteriaIds, $category, &$createdCount, &$skippedCount) {
             foreach ($groupedCurriculums as $key => $items) {
                 $firstCurriculum = $items->first();
 
@@ -175,15 +259,13 @@ class EvaluationFormController extends Controller
                     continue;
                 }
 
-                // Collect ALL unique teacher IDs from ALL curriculum records in this group
+                // Collect teacher-subject pairs from curriculum records in this group
                 $curriculumIds = $items->pluck('id')->toArray();
-                $teacherIds = \App\Models\Educational\Curriculum\CurriculumSubject::whereIn('curriculum_id', $curriculumIds)
+                $subjectTeachers = \App\Models\Educational\Curriculum\CurriculumSubject::whereIn('curriculum_id', $curriculumIds)
                     ->whereNotNull('teacher_id')
-                    ->pluck('teacher_id')
-                    ->unique()
-                    ->toArray();
+                    ->get();
 
-                if (empty($teacherIds)) {
+                if ($subjectTeachers->isEmpty()) {
                     $skippedCount++;
                     continue;
                 }
@@ -195,6 +277,7 @@ class EvaluationFormController extends Controller
                 // Create the form
                 $form = EvaluationForm::create([
                     'title' => $formTitle,
+                    'category_id' => $category->id,
                     'description' => "ប្រព័ន្ធវាយតម្លៃស្វ័យប្រវត្តិតាមកម្មវិធីសិក្សា (Auto-generated)",
                     'academic_year_id' => $firstCurriculum->academic_year_id,
                     'semester_id' => $firstCurriculum->semester_id,
@@ -203,29 +286,21 @@ class EvaluationFormController extends Controller
                     'year_level' => $firstCurriculum->year_level,
                     'is_active' => true,
                     'requires_login' => false,
-                    'settings' => [
-                        'max_score' => 5,
-                        'rating_type' => 'numeric',
-                        'one_ip_limit' => true,
-                        'score_labels' => [
-                            1 => 'Poor',
-                            2 => 'Fair',
-                            3 => 'Average',
-                            4 => 'Good',
-                            5 => 'Excellent'
-                        ]
-                    ]
                 ]);
 
-                // Sync criteria (order by code)
+                // Sync criteria (order from template)
                 $criteriaData = [];
-                foreach ($activeCriteriaIds as $index => $id) {
+                foreach ($criteriaIds as $index => $id) {
                     $criteriaData[$id] = ['sort_order' => $index];
                 }
                 $form->criteria()->sync($criteriaData);
 
-                // Sync all gathered teachers
-                $form->teachers()->sync($teacherIds);
+                // Sync all gathered teachers with their respective subjects
+                $teacherSyncData = [];
+                foreach ($subjectTeachers as $st) {
+                    $teacherSyncData[$st->teacher_id] = ['subject_id' => $st->subject_id];
+                }
+                $form->teachers()->sync($teacherSyncData);
 
                 $createdCount++;
             }
@@ -248,14 +323,22 @@ class EvaluationFormController extends Controller
             'name' => ($mdl->major->name ?? '') . ' (' . ($mdl->degreeLevel->name ?? '') . ')',
         ]);
         $academicYears = AcademicYear::orderBy('generations', 'desc')->get();
+        $generations = AcademicYear::whereNotNull('generations')->distinct()->orderBy('generations', 'desc')->pluck('generations');
         $semesters = Semester::orderBy('name')->get();
+        $categories = \App\Models\Educational\Evaluation\EvaluationCategory::with('criteria')
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->get();
+
         return Inertia::render('Educational/Evaluation/Forms/Form', [
             'form' => $form,
             'criteria' => $criteria,
+            'categories' => $categories,
             'teachers' => $teachers,
             'shifts' => $shifts,
             'majorDegreeLevels' => $majorDegreeLevels,
             'academicYears' => $academicYears,
+            'generations' => $generations,
             'semesters' => $semesters,
         ]);
     }
@@ -264,8 +347,9 @@ class EvaluationFormController extends Controller
     {
         $request->validate([
             'title' => 'required|string|max:255',
-            'criteria_ids' => 'required|array',
-            'criteria_ids.*' => 'exists:evaluation_criteria,id',
+            'category_id' => 'required|exists:evaluation_categories,id',
+            'subject_ids' => 'nullable|array',
+            'subject_ids.*' => 'exists:subjects,id',
             'academic_year_id' => 'nullable|exists:academic_years,id',
             'semester_id' => 'nullable|exists:semesters,id',
             'major_degree_level_id' => 'nullable|exists:major_degree_levels,id',
@@ -273,6 +357,7 @@ class EvaluationFormController extends Controller
             'year_level' => 'nullable|integer|between:1,5',
             'teacher_ids' => 'nullable|array',
             'teacher_ids.*' => 'exists:teachers,id',
+            'teacher_subject_pairs' => 'nullable|array',
             'expires_at' => 'nullable|date',
             'requires_login' => 'boolean',
             'response_limit' => 'nullable|integer|min:1',
@@ -284,30 +369,37 @@ class EvaluationFormController extends Controller
         DB::transaction(function () use ($request, $form) {
             $form->update([
                 'title' => $request->title,
+                'category_id' => $request->category_id,
+                'subject_id' => $request->subject_ids ? $request->subject_ids[0] : null,
                 'description' => $request->description,
                 'academic_year_id' => $request->academic_year_id,
                 'semester_id' => $request->semester_id,
                 'major_degree_level_id' => $request->major_degree_level_id,
                 'study_shift_id' => $request->study_shift_id,
+                'generations_id' => $request->generations_id,
                 'year_level' => $request->year_level,
                 'expires_at' => $request->expires_at,
                 'requires_login' => $request->requires_login ?? false,
                 'response_limit' => $request->response_limit,
-                'settings' => [
-                    'max_score' => $request->max_score ?? 5,
-                    'rating_type' => $request->rating_type ?? 'numeric',
-                    'one_ip_limit' => $request->one_ip_limit ?? false,
-                    'allowed_ips' => $request->allowed_ips ?? '',
-                    'score_labels' => $request->score_labels ?? []
-                ]
             ]);
 
+            // Sync criteria from category (if category changed or criteria updated)
+            $category = EvaluationCategory::with('criteria')->find($request->category_id);
             $criteriaData = [];
-            foreach ($request->criteria_ids as $index => $id) {
-                $criteriaData[$id] = ['sort_order' => $index];
+            foreach ($category->criteria as $index => $c) {
+                $criteriaData[$c->id] = ['sort_order' => $c->sort_order ?? $index];
             }
             $form->criteria()->sync($criteriaData);
-            $form->teachers()->sync($request->teacher_ids ?? []);
+
+            if ($request->teacher_subject_pairs) {
+                $syncData = [];
+                foreach ($request->teacher_subject_pairs as $pair) {
+                    $syncData[$pair['teacher_id']] = ['subject_id' => $pair['subject_id']];
+                }
+                $form->teachers()->sync($syncData);
+            } else {
+                $form->teachers()->sync($request->teacher_ids ?? []);
+            }
         });
 
         return redirect()->route('evaluation.forms.index')->with('success', 'Form updated successfully!');
@@ -346,9 +438,65 @@ class EvaluationFormController extends Controller
 
         $evaluations = $query->paginate(10)->withQueryString();
 
+        // ── Get Enrolled Students & Participation ────────────────
+        $curriculum = \App\Models\Educational\Curriculum\Curriculum::where([
+            'academic_year_id' => $form->academic_year_id,
+            'semester_id' => $form->semester_id,
+            'major_degree_level_id' => $form->major_degree_level_id,
+            'shift_id' => $form->study_shift_id,
+            'year_level' => $form->year_level,
+        ])->first();
+
+
+        $enrolledStudents = collect();
+        if ($curriculum) {
+            // Fetch all submitted hashes for this form to compare
+            $allHashes = Evaluation::where('form_id', $form->id)
+                ->pluck('hashed_student_token')
+                ->toArray();
+
+            $enrolledStudents = $curriculum->enrollments()
+                ->with(['student.userInformation'])
+                ->get()
+                ->map(function ($enrollment) use ($form, $allHashes) {
+                    $student = $enrollment->student;
+                    $hasEvaluated = false;
+
+                    // Get the user ID used for hashing (Evaluation uses auth()->id() which is the User ID)
+                    $userId = $student?->userInformation?->user_id ?? $student?->id;
+
+                    // A student might evaluate multiple teachers in the same form
+                    // We check if any of the possible hashes for this student exist in the DB
+                    if ($userId) {
+                        foreach ($form->teachers as $teacher) {
+                            $expectedToken = Evaluation::generateHashedToken(
+                                $userId,
+                                $teacher->id,
+                                $form->id,
+                                $form->academic_year_id
+                            );
+
+                            if (in_array($expectedToken, $allHashes)) {
+                                $hasEvaluated = true;
+                                break;
+                            }
+                        }
+                    }
+
+                    return [
+                        'id' => $enrollment->student_id,
+                        'name' => $student?->userInformation?->full_name ?? $student?->code,
+                        'avatar' => $student?->userInformation?->avatar ? asset('storage/' . $student->userInformation->avatar) : null,
+                        'has_evaluated' => $hasEvaluated,
+                        'enrollment_status' => $enrollment->status,
+                    ];
+                });
+        }
+
         return Inertia::render('Educational/Evaluation/Forms/Results', [
-            'form' => $form->load('teachers.userInformation'),
+            'form' => $form->load(['teachers.userInformation', 'academicYear', 'semester', 'majorDegreeLevel.major', 'studyShift']),
             'evaluations' => $evaluations,
+            'enrolledStudents' => $enrolledStudents,
             'filters' => $request->only(['teacher_id', 'sort_by', 'sort_order']),
         ]);
     }
@@ -356,11 +504,59 @@ class EvaluationFormController extends Controller
     public function export(Request $request)
     {
         $format = $request->format ?? 'xlsx';
-        $filename = 'evaluation_forms_' . date('Y-m-d_His') . '.' . $format;
+        $filename = 'evaluation_forms_' . date('Y-m-d_His');
+
+        $query = EvaluationForm::with(['academicYear', 'semester', 'majorDegreeLevel.major.department.faculty', 'majorDegreeLevel.degreeLevel', 'studyShift'])
+            ->withCount(['criteria', 'evaluations', 'teachers'])
+            ->withAvg('allScores', 'score');
+
+        // Re-apply same filters as index
+        if ($request->academic_year_id) {
+            $query->where('academic_year_id', $request->academic_year_id);
+        }
+        if ($request->semester_id) {
+            $query->where('semester_id', $request->semester_id);
+        }
+        if ($request->year_level) {
+            $query->where('year_level', $request->year_level);
+        }
+        if ($request->faculty_id) {
+            $query->whereHas('majorDegreeLevel.major.department', function ($q) use ($request) {
+                $q->where('faculty_id', $request->faculty_id);
+            });
+        }
+        if ($request->major_degree_level_id) {
+            $query->where('major_degree_level_id', $request->major_degree_level_id);
+        }
+        if ($request->study_shift_id) {
+            $query->where('study_shift_id', $request->study_shift_id);
+        }
+
+        $forms = $query->latest()->get()->map(function ($form) {
+            if ($form->teachers_count > 0) {
+                $form->evaluations_count = ceil($form->evaluations_count / $form->teachers_count);
+            }
+            return $form;
+        });
+
+        if ($format === 'pdf') {
+            $html = view('Educational.pdf.evaluation.forms', [
+                'forms' => $forms,
+                'exportedBy' => auth()->user()->email ?? 'System',
+                'date' => now()->format('d/m/Y'),
+            ])->render();
+
+            $mpdf = PdfService::createMpdf([
+                'format' => 'A4-L', // Landscape for more columns
+            ]);
+
+            $mpdf->SetTitle('របាយការណ៍បញ្ជីទម្រង់វាយតម្លៃ');
+            $mpdf->WriteHTML($html);
+            return $mpdf->Output($filename . '.pdf', 'I');
+        }
 
         $writerType = $format === 'csv' ? \Maatwebsite\Excel\Excel::CSV : \Maatwebsite\Excel\Excel::XLSX;
-
-        return \Maatwebsite\Excel\Facades\Excel::download(new \App\Exports\EvaluationFormExport, $filename, $writerType);
+        return \Maatwebsite\Excel\Facades\Excel::download(new \App\Exports\EvaluationFormExport($forms), $filename . '.' . $format, $writerType);
     }
 
     public function toggleStatus(EvaluationForm $form)
@@ -377,5 +573,33 @@ class EvaluationFormController extends Controller
         $writerType = $format === 'csv' ? \Maatwebsite\Excel\Excel::CSV : \Maatwebsite\Excel\Excel::XLSX;
 
         return \Maatwebsite\Excel\Facades\Excel::download(new \App\Exports\EvaluationResultExport($form->id), $filename, $writerType);
+    }
+    public function getCurriculumData(Request $request)
+    {
+        $request->validate([
+            'academic_year_id' => 'required',
+            'semester_id' => 'required',
+            'major_degree_level_id' => 'required',
+            'year_level' => 'required',
+        ]);
+
+        $curriculums = \App\Models\Educational\Curriculum\Curriculum::where([
+            'academic_year_id' => $request->academic_year_id,
+            'semester_id' => $request->semester_id,
+            'major_degree_level_id' => $request->major_degree_level_id,
+            'year_level' => $request->year_level,
+        ])->pluck('id');
+
+        $subjects = \App\Models\Educational\Curriculum\CurriculumSubject::whereIn('curriculum_id', $curriculums)
+            ->with(['subject', 'teacher.userInformation'])
+            ->get()
+            ->map(fn($cs) => [
+                'id' => $cs->subject_id,
+                'name' => $cs->subject->name ?? 'Unknown Subject',
+                'teacher_id' => $cs->teacher_id,
+                'teacher_name' => $cs->teacher->userInformation->full_name ?? ($cs->teacher->code ?? null),
+            ]);
+
+        return response()->json($subjects);
     }
 }

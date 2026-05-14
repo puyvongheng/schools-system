@@ -24,7 +24,8 @@ class ProfileController extends Controller
             'student.academicYear',
             'student.generation',
             'teacher.subjects',
-            'telegramUser'
+            'telegramUser',
+            'roles:id,name,display_name,color,icon'
         ]);
 
         return Inertia::render('Profile/Profile', [

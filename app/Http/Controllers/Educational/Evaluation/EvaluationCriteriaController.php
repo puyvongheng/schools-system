@@ -8,23 +8,49 @@ use Inertia\Inertia;
 use App\Exports\EvaluationCriteriaExport;
 use App\Imports\EvaluationCriteriaImport;
 use Maatwebsite\Excel\Facades\Excel;
-use niklasravnsborg\LaravelPdf\Facades\Pdf;
+use App\Services\PdfService;
 
-class EvaluationCriteriaController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class EvaluationCriteriaController extends Controller implements HasMiddleware
 {
-    public function index()
+    public static function middleware(): array
     {
-        $criteria = EvaluationCriteria::orderBy('code')->get();
+        return [
+            new Middleware('permission:academic.evaluationcriteria.view', only: ['index', 'export', 'exportPdf']),
+            new Middleware('permission:academic.evaluationcriteria.edit', only: ['store', 'update', 'storeCategory', 'updateCategory', 'import']),
+            new Middleware('permission:academic.evaluationcriteria.delete', only: ['destroy', 'destroyCategory']),
+        ];
+    }
+    public function index(Request $request)
+    {
+        $query = EvaluationCriteria::with('category');
+
+        if ($request->category_id) {
+            $query->where('category_id', $request->category_id);
+        }
+        if ($request->has('is_active') && $request->is_active !== null) {
+            $query->where('is_active', $request->is_active);
+        }
+
+        $criteria = $query->orderBy('sort_order')->orderBy('code')->get();
+        $categories = \App\Models\Educational\Evaluation\EvaluationCategory::where('is_active', true)->orderBy('sort_order')->get();
+        
         return Inertia::render('Educational/Evaluation/Criteria/Index', [
             'criteria' => $criteria,
+            'categories' => $categories,
+            'filters' => $request->only(['category_id', 'is_active']),
         ]);
     }
 
     public function store(Request $request)
     {
         $request->validate([
+            'category_id' => 'nullable|exists:evaluation_categories,id',
             'code' => 'required|unique:evaluation_criteria,code',
             'question' => 'required|string',
+            'sort_order' => 'integer',
             'is_active' => 'boolean',
         ]);
 
@@ -36,8 +62,10 @@ class EvaluationCriteriaController extends Controller
     public function update(Request $request, EvaluationCriteria $criteria)
     {
         $request->validate([
+            'category_id' => 'nullable|exists:evaluation_categories,id',
             'code' => 'required|unique:evaluation_criteria,code,' . $criteria->id,
             'question' => 'required|string',
+            'sort_order' => 'integer',
             'is_active' => 'boolean',
         ]);
 
@@ -50,6 +78,43 @@ class EvaluationCriteriaController extends Controller
     {
         $criteria->delete();
         return back()->with('success', 'Criteria deleted successfully!');
+    }
+
+    public function storeCategory(Request $request)
+    {
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'description' => 'nullable|string',
+            'is_active' => 'boolean',
+        ]);
+
+        \App\Models\Educational\Evaluation\EvaluationCategory::create($request->all());
+
+        return back()->with('success', 'Template created successfully!');
+    }
+
+    public function updateCategory(Request $request, \App\Models\Educational\Evaluation\EvaluationCategory $category)
+    {
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'description' => 'nullable|string',
+            'is_active' => 'boolean',
+        ]);
+
+        $category->update($request->all());
+
+        return back()->with('success', 'Template updated successfully!');
+    }
+
+    public function destroyCategory(\App\Models\Educational\Evaluation\EvaluationCategory $category)
+    {
+        // Check if category is used by any forms
+        if ($category->forms()->count() > 0) {
+            return back()->with('error', 'Cannot delete template because it is used by evaluation forms.');
+        }
+
+        $category->delete();
+        return back()->with('success', 'Template deleted successfully!');
     }
 
     public function export(Request $request)
@@ -76,15 +141,29 @@ class EvaluationCriteriaController extends Controller
         return back()->with('success', 'Criteria imported successfully!');
     }
 
-    public function exportPdf()
+    public function exportPdf(Request $request)
     {
-        $criteria = EvaluationCriteria::orderBy('code')->get();
-        
-        $pdf = Pdf::loadView('evaluation.criteria_pdf', [
-            'criteria' => $criteria,
-            'title' => 'Evaluation Criteria List'
-        ]);
+        $query = EvaluationCriteria::with('category');
 
-        return $pdf->stream('evaluation_criteria.pdf');
+        if ($request->category_id) {
+            $query->where('category_id', $request->category_id);
+        }
+        if ($request->has('is_active') && $request->is_active !== null) {
+            $query->where('is_active', $request->is_active);
+        }
+
+        $criteria = $query->orderBy('sort_order')->orderBy('code')->get();
+        
+        $html = view('Educational.pdf.evaluation.criteria_report', [
+            'criteria' => $criteria,
+            'categoryName' => $request->category_id ? \App\Models\Educational\Evaluation\EvaluationCategory::find($request->category_id)->name : 'All Templates',
+            'exportedBy' => auth()->user()->email ?? 'System',
+            'date' => now()->format('d/m/Y')
+        ])->render();
+
+        $mpdf = PdfService::createMpdf(['format' => 'A4-P']);
+        $mpdf->SetTitle('បញ្ជីលក្ខណវិនិច្ឆ័យវាយតម្លៃ');
+        $mpdf->WriteHTML($html);
+        return $mpdf->Output('evaluation_criteria_' . date('Ymd_His') . '.pdf', 'I');
     }
 }

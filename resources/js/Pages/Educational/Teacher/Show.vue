@@ -1,7 +1,7 @@
 <template>
     <AuthenticatedLayout :header-title="t('teacher_profile') + '៖ ' + teacher.user_information?.full_name">
         <PageHeader :title="t('teacher_info')">
-            <template #extra v-if="hasPermission('edit_teacher')">
+            <template #extra v-if="hasPermission('academic.teachers.edit')">
                 <BtnEdit @click="openEditUserInformation(teacher.user_information_id)" />
             </template>
         </PageHeader>
@@ -77,19 +77,19 @@
                                 <a-typography-paragraph>
                                     <strong>{{ t('current_address') }}:</strong>
                                     {{ teacher.user_information?.current_address?.address_line1 || '................' }}
-                                    <BtnEdit v-if="hasPermission('edit_teacher')" class="ml-2" @click="openAddressForm(teacher.user_information?.current_address?.id)" />
+                                    <BtnEdit v-if="hasPermission('academic.teachers.edit')" class="ml-2" @click="openAddressForm(teacher.user_information?.current_address?.id)" />
                                 </a-typography-paragraph>
 
                                 <a-typography-paragraph>
                                     <strong>{{ t('birth_address') }}:</strong>
                                     {{ teacher.user_information?.birth_address?.address_line1 || '................' }}
-                                    <BtnEdit v-if="hasPermission('edit_teacher')" class="ml-2" @click="openAddressForm(teacher.user_information?.birth_address?.id)" />
+                                    <BtnEdit v-if="hasPermission('academic.teachers.edit')" class="ml-2" @click="openAddressForm(teacher.user_information?.birth_address?.id)" />
                                 </a-typography-paragraph>
                             </a-typography>
                         </a-tab-pane>
 
                         <a-tab-pane key="subjects" :tab="t('taught_subjects')">
-                            <div class="mb-3 text-right" v-if="hasPermission('edit_teacher')">
+                            <div class="mb-3 text-right" v-if="hasPermission('academic.teachers.edit')">
                                 <a-button type="primary" @click="openAssignSubjects">
                                     {{ t('assign_taught_subjects') }}
                                 </a-button>
@@ -115,7 +115,7 @@
                 </a-col>
             </a-row>
 
-        <TeacherTeachingForm v-if="hasPermission('edit_teacher')" :teacher-id="teacher.id" />
+        <TeacherTeachingForm v-if="hasPermission('academic.teachers.edit')" :teacher-id="teacher.id" />
 
         <!-- DRAWERS & MODALS -->
         <a-drawer v-model:open="showUserInfoDrawer" width="min(100vw, 520px)" destroyOnClose>

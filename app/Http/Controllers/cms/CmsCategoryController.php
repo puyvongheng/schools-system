@@ -7,8 +7,20 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Str;
 
-class CmsCategoryController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class CmsCategoryController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:cms.categories.view', only: ['index']),
+            new Middleware('permission:cms.categories.create', only: ['store']),
+            new Middleware('permission:cms.categories.edit', only: ['update']),
+            new Middleware('permission:cms.categories.delete', only: ['destroy']),
+        ];
+    }
     public function index(Request $request)
     {
         $items = CmsCategory::latest()->get();

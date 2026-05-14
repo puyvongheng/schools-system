@@ -8,7 +8,7 @@
             <template #extra>
                 <a-space>
                     <a-popconfirm
-                        v-if="selectedRowKeys.length > 0 && hasPermission('delete_structure')"
+                        v-if="selectedRowKeys.length > 0 && hasPermission('academic.structures.delete')"
                         :title="t('delete_multiple_confirm')"
                         @confirm="deleteMultiple"
                     >
@@ -18,13 +18,13 @@
                         </a-button>
                     </a-popconfirm>
 
-                    <BtnCreate @click="openModal" v-if="hasPermission('create_structure')" />
+                    <BtnCreate @click="openModal" v-if="hasPermission('academic.structures.create')" />
                     
                     <a-button @click="isDisplayModal = true">
                         <template #icon><ControlOutlined /></template>
                     </a-button>
 
-                    <BtnActivity @click="activityDrawer = true" v-if="hasPermission('view_activitylog')" />
+                    <BtnActivity v-if="hasPermission('academic.activitylogs.view')" @click="activityDrawer = true" />
                 </a-space>
             </template>
         </PageHeader>
@@ -106,15 +106,15 @@
                 </template>
 
                 <template v-if="column.key === 'actions'">
-                    <a-space v-if="hasPermission(['edit_structure', 'delete_structure'])">
+                    <a-space v-if="hasPermission(['academic.structures.edit', 'academic.structures.delete'])">
                         <template v-if="record.deleted_at">
-                            <a-tooltip :title="t('restore')" v-if="hasPermission('delete_structure')">
+                            <a-tooltip :title="t('restore')" v-if="hasPermission('academic.structures.delete')">
                                 <a-button type="primary" size="small" @click="restore(record.id)" :loading="restoreLoadingId === record.id">
                                     <template #icon><UndoOutlined /></template>
                                 </a-button>
                             </a-tooltip>
                             <a-popconfirm
-                                v-if="hasPermission('delete_structure')"
+                                v-if="hasPermission('academic.structures.delete')"
                                 :title="t('delete_permanent_msg')"
                                 @confirm="destroy(record.id)"
                             >
@@ -122,8 +122,8 @@
                             </a-popconfirm>
                         </template>
                         <template v-else>
-                            <BtnEdit @click="editFaculty(record)" v-if="hasPermission('edit_structure')" />
-                            <BtnDelete @click="destroy(record.id)" v-if="hasPermission('delete_structure')" />
+                            <BtnEdit @click="editFaculty(record)" v-if="hasPermission('academic.structures.edit')" />
+                            <BtnDelete @click="destroy(record.id)" v-if="hasPermission('academic.structures.delete')" />
                         </template>
                     </a-space>
                 </template>
@@ -227,7 +227,7 @@ import { message, Modal } from 'ant-design-vue'
             title: t('expires_in'),
             key: 'expiry',
         }] : []),
-        ...(hasPermission(['edit_structure', 'delete_structure']) ? [{
+        ...(hasPermission(['academic.structures.edit', 'academic.structures.delete']) ? [{
             title: t('actions'),
             key: 'actions',
         }] : []),

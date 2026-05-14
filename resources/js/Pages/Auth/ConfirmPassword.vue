@@ -4,7 +4,6 @@ import { theme } from 'ant-design-vue'
 import Theme from '@/Layouts/Common/Theme.vue'
 import { 
     LockOutlined, 
-    ShieldOutlined,
     CheckCircleOutlined
 } from '@ant-design/icons-vue'
 

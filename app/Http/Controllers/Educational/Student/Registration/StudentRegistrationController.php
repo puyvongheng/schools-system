@@ -18,8 +18,20 @@ use App\Models\Educational\Structure\MajorDegreeLevel;
 use App\Services\Notification\{NotificationService, TelegramFluent};
 use App\Jobs\SendTelegramNotification;
 use Carbon\Carbon;
-class StudentRegistrationController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class StudentRegistrationController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.registrations.view', only: ['index', 'show', 'reportFiltered', 'lookupTuitionFee', 'viewRegistrations', 'getRegistrationsJson']),
+            new Middleware('permission:academic.registrations.create', only: ['store', 'createFinancialRegistration', 'createFinancialPayment']),
+            new Middleware('permission:academic.registrations.edit', only: ['updateRegistration']),
+            new Middleware('permission:academic.registrations.delete', only: ['destroyRegistration']),
+        ];
+    }
 
     public function index(Request $request)
     {

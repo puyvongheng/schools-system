@@ -8,8 +8,18 @@ use App\Models\KhqrPayment;
 use App\Services\KHQR\KHQR;
 use Illuminate\Support\Facades\{Auth,DB,Log,Cache};
 
-class WalletController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class WalletController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('auth'),
+            new Middleware('permission:finance.payments.view', only: ['showAllTransactions']),
+        ];
+    }
 
 
     protected $khqr;

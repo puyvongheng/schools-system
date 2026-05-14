@@ -102,7 +102,7 @@ const props = defineProps({
 /* STUDENT CHECK */
 const isStudent = computed(() =>
   (page.props.auth?.roles || [])
-    .map(r => r.toLowerCase())
+    .map(r => (typeof r === 'string' ? r : r?.name ?? '').toLowerCase())
     .includes('student')
 )
 

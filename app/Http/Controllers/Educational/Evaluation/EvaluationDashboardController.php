@@ -10,8 +10,17 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\DB;
 
-class EvaluationDashboardController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class EvaluationDashboardController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.evaluations.view', only: ['dashboard', 'analytics']),
+        ];
+    }
     public function dashboard(Request $request)
     {
         $academicYearId = $request->academic_year_id;

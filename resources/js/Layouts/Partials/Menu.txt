@@ -295,20 +295,7 @@ const rawMenuData = computed(() => [
       { key: '/lms/borrows', href: '/lms/borrows', label: t('menu.borrow_history'), icon: 'clock-rotate-left', badge: { count: 'Dev', color: 'cyan' } },
     ],
   },
-  {
-    key: 'guesthouse_menu',
-    label: 'Guesthouse',
-    icon: 'HomeOutlined',
-    roles: ['Admin', 'Super-Admin'],
-    children: [
-        { key: '/guesthouse/dashboard', href: '/guesthouse/dashboard', label: 'Dashboard', icon: 'DashboardOutlined' },
-        { key: '/guesthouse/rooms', href: '/guesthouse/rooms', label: 'Rooms Management', icon: 'door-open' },
-        { key: '/guesthouse/bookings', href: '/guesthouse/bookings', label: 'Bookings & Check-ins', icon: 'key' },
-        { key: '/guesthouse/whiteboard', href: '/guesthouse/whiteboard', label: 'Whiteboard', icon: 'LayoutOutlined' },
-        { key: '/guesthouse/reports', href: '/guesthouse/reports', label: 'Financial Reports', icon: 'BarChartOutlined' },
-        { key: '/guesthouse/settings', href: '/guesthouse/settings', label: 'Settings (Amenities & Items)', icon: 'SettingOutlined' },
-    ],
-  },
+
 
   {
     key: 'cafes_pos_menu',

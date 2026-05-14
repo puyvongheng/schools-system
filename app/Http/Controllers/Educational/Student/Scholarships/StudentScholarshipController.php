@@ -9,8 +9,19 @@ use App\Models\Educational\Scholarship\StudentScholarship;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
-class StudentScholarshipController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class StudentScholarshipController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.scholarships.create', only: ['store']),
+            new Middleware('permission:academic.scholarships.edit', only: ['update']),
+            new Middleware('permission:academic.scholarships.delete', only: ['destroy']),
+        ];
+    }
     public function store(Request $request, Student $student)
     {
         $request->validate([

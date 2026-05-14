@@ -4,6 +4,9 @@ import { useI18n } from 'vue-i18n'
 import { Link, router, usePage } from '@inertiajs/vue3'
 import { message, Modal, theme } from 'ant-design-vue'
 import axios from 'axios'
+import { usePermission } from '@/Pages/Permissions/usePermission'
+
+const { hasPermission } = usePermission()
 
 const { useToken } = theme
 const { token } = useToken()
@@ -49,6 +52,7 @@ const props = defineProps({
     teachers: { type: Array, default: () => [] },
     allSubjects: { type: Array,  default: () => [] },
     timetableEntries: { type: Array, default: () => [] },
+    faculties: { type: Array, default: () => [] },
     commonFilters: { type: String, default: '' },
 })
 
@@ -178,6 +182,7 @@ const isTeacherInTimetableForSub = (subjectId, teacherId) => {
                                 <SubjectsTab 
                                     :subjects="curriculum.subjects" 
                                     :common-filters="commonFilters"
+                                    :can-edit="hasPermission('academic.curriculums.edit')"
                                     @add-subject="handleOpenAddSubject(null, curriculum)"
                                     @edit-subject="editSubjectPivot"
                                     @remove-subject="sub => handleRemoveSubject(curriculum, sub)"
@@ -280,7 +285,7 @@ const isTeacherInTimetableForSub = (subjectId, teacherId) => {
         </a-modal>
 
         <!-- ADD SUBJECTS MODAL -->
-        <AddSubjectsModal :subjects="allSubjects" :teachers="teachers" :timetable-entries="timetableEntries" />
+        <AddSubjectsModal :subjects="allSubjects" :teachers="teachers" :timetable-entries="timetableEntries" :faculties="faculties" />
 
     </AuthenticatedLayout>
 </template>

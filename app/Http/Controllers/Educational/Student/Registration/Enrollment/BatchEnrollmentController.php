@@ -10,8 +10,18 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
-class BatchEnrollmentController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class BatchEnrollmentController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.registrations.view', only: ['index', 'getEligibleStudents']),
+            new Middleware('permission:academic.registrations.create', only: ['storeEnrollment']),
+        ];
+    }
     /**
      * Display the batch enrollment page.
      */

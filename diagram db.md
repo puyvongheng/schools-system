@@ -71,17 +71,7 @@ erDiagram
     CLINIC_CONSULTATION ||--o{ CLINIC_PRESCRIPTION : "orders"
     CLINIC_CONSULTATION ||--o| CLINIC_BILLING : "costs"
 
-    %% ==========================================
-    %% GUESTHOUSE MANAGEMENT
-    %% ==========================================
-    GUESTHOUSE_GUEST ||--o{ GUESTHOUSE_BOOKING : "makes"
-    GUESTHOUSE_ROOM ||--o{ GUESTHOUSE_BOOKING : "reserved"
-    GUESTHOUSE_BOOKING ||--o| GUESTHOUSE_INVOICE : "generates"
-    GUESTHOUSE_INVOICE ||--o{ GUESTHOUSE_PAYMENT : "paid_via"
 
-    %% ==========================================
-    %% DIGITAL MARKETPLACE
-    %% ==========================================
     DIGITAL_STORE ||--o{ DIGITAL_PRODUCT : "sells"
     DIGITAL_CATEGORY ||--o{ DIGITAL_PRODUCT : "tags"
     DIGITAL_PRODUCT ||--o{ DIGITAL_ORDER_ITEM : "in"
@@ -116,9 +106,6 @@ Point of Sale system for on-campus cafes. Includes table management, order track
 
 ### 5. Clinic
 Comprehensive healthcare management for students and staff. Covers patient records, doctor schedules, consultations, and prescriptions.
-
-### 6. Guesthouse
-Manages short-term accommodations for visiting faculty or guests, featuring a full booking-to-invoice workflow.
 
 ### 7. Digital Marketplace
 An internal platform for selling digital assets, courses, or series. Supports stores, subscriptions, and secure asset access.

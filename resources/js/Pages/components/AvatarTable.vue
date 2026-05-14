@@ -19,6 +19,7 @@
         >
             <a-image v-if="avatar" 
                 :src="avatar.startsWith('http') ? avatar : `/storage/${avatar}`"
+                fallback="/img/Load_failed.webp"
                 :preview="{
                     src: avatar.startsWith('http') ? avatar : `/storage/${avatar}`
                 }" 

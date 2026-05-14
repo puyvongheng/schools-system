@@ -14,7 +14,11 @@ import {
     SaveOutlined,
     CheckCircleOutlined,
     CalendarOutlined,
-    SolutionOutlined
+    SolutionOutlined,
+    DownloadOutlined,
+    FileExcelOutlined,
+    FileTextOutlined,
+    FilePdfOutlined
 } from '@ant-design/icons-vue'
 import Btn from '@/Pages/components/buttons/Btn.vue'
 
@@ -109,6 +113,10 @@ const submit = () => {
     })
 }
 
+const handleExport = (format) => {
+    window.open(route('teachers.students.score.export', { ...filters, format }), '_blank')
+}
+
 const activeUserIds = ref(new Set());
 const currentTime = ref(Date.now());
 
@@ -157,12 +165,30 @@ onMounted(() => {
                     </div>
                 </template>
                 <template #extra>
-                    <Btn v-if="activeClass" @click="submit" :disabled="form.processing"
-                        gradient="success"
-                        class="!px-8 !py-5 !rounded-xl !text-sm shadow-lg shadow-emerald-500/30 disabled:opacity-50"
-                        :icon-name="!form.processing ? SaveOutlined : null"
-                        :text="t('save_scores') || 'Save Scores'"
-                    />
+                    <a-space>
+                        <a-dropdown v-if="activeClass">
+                            <template #overlay>
+                                <a-menu>
+                                    <a-menu-item key="xlsx" @click="handleExport('xlsx')">
+                                        <FileExcelOutlined /> ទាញយកជា Excel (.xlsx)
+                                    </a-menu-item>
+                                    <a-menu-item key="csv" @click="handleExport('csv')">
+                                        <FileTextOutlined /> ទាញយកជា CSV (.csv)
+                                    </a-menu-item>
+                                    <a-menu-item key="pdf" @click="handleExport('pdf')">
+                                        <FilePdfOutlined /> ទាញយកជា PDF (.pdf)
+                                    </a-menu-item>
+                                </a-menu>
+                            </template>
+                            <Btn :icon-name="DownloadOutlined" text="នាំចេញ (Export)" />
+                        </a-dropdown>
+                        <Btn v-if="activeClass" @click="submit" :disabled="form.processing"
+                            gradient="success"
+                            class="!px-8 !py-5 !rounded-xl !text-sm shadow-lg shadow-emerald-500/30 disabled:opacity-50"
+                            :icon-name="!form.processing ? SaveOutlined : null"
+                            :text="t('save_scores') || 'Save Scores'"
+                        />
+                    </a-space>
                 </template>
             </PageHeader>
 

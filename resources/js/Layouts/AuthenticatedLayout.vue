@@ -361,7 +361,9 @@ border-radius: v-bind('token.borderRadius + "px"') !important;
       </div>
     </transition>
 
+
     <a-layout class="bg-transparent" style="height: 100vh;" v-if="$page.props.auth?.user">
+
       <!-- Desktop Sidebar -->
       <a-layout-sider 
         v-if="!isMobile && props.show_sider_desktop" 
@@ -461,8 +463,15 @@ border-radius: v-bind('token.borderRadius + "px"') !important;
             
               <div :key="$page.component" class="content-body custom-scrollbar">
              
+<div
+  class="ambient-glow"
+  :style="{
+    background: token.colorPrimary,
+    opacity: 0.02
+  }"
+></div>
 
-                <slot />
+                <slot  />
               </div>
   
           </div>
@@ -475,6 +484,16 @@ border-radius: v-bind('token.borderRadius + "px"') !important;
 </template>
 
 <style scoped>
+
+.ambient-glow {
+  position: absolute;
+  inset: 0;
+
+  pointer-events: none;
+}
+
+
+
 /* Duplicate styles removed for brevity, keep the ones already there */
 /* --- 1. Global Animated Background --- */
   .app-layout-container {

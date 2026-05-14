@@ -9,7 +9,8 @@
         <!-- Media -->
         <div class="relative h-[340px] overflow-hidden shrink-0">
             <img v-if="imageSrc" :src="imageSrc" :alt="post?.title ?? ''"
-                class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
+                class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                @error="(e) => e.target.src = '/img/Load_failed.webp'" />
             <div v-else class="h-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-7xl text-slate-300 dark:text-slate-600">
                 <ReadOutlined />
             </div>
@@ -22,8 +23,20 @@
                 <a-typography-text class="!text-[10px] !text-slate-500 !mt-1">{{ month }}</a-typography-text>
             </div>
 
+            <!-- Featured badge -->
+            <div v-if="post?.is_featured" class="absolute top-5 right-5 px-3 py-1 bg-gold text-white shadow-lg flex items-center gap-2 z-10"
+                :style="{ background: 'linear-gradient(45deg, #FFD700, #FFA500)', borderRadius: token.borderRadius + 'px' }">
+                <StarFilled />
+                <a-typography-text class="!text-white !text-[10px] !font-bold">ពិសេស</a-typography-text>
+            </div>
+
             <!-- Category pills -->
             <div class="absolute bottom-5 left-5 flex flex-wrap gap-2 z-10">
+                <span v-if="post?.category"
+                    class="px-4 py-1.5 backdrop-blur-md shadow-lg"
+                    :style="{ background: 'rgba(45, 155, 217, 0.9)', borderRadius: token.borderRadius + 'px' }">
+                    <a-typography-text class="!text-white !text-[10px] !font-bold">{{ post.category.name }}</a-typography-text>
+                </span>
                 <span v-for="cat in (post?.categories ?? [])" :key="cat.id"
                     class="px-4 py-1.5 backdrop-blur-md shadow-lg"
                     :style="{ background: token.colorPrimary, borderRadius: token.borderRadius + 'px' }">
@@ -62,7 +75,8 @@
         <!-- Thumbnail -->
         <div class="w-32 sm:w-40 shrink-0 relative overflow-hidden">
             <img v-if="imageSrc" :src="imageSrc" :alt="post?.title ?? ''"
-                class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
+                class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                @error="(e) => e.target.src = '/img/Load_failed.webp'" />
             <div v-else class="h-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-3xl text-slate-300 dark:text-slate-600">
                 <ReadOutlined />
             </div>
@@ -72,6 +86,16 @@
         <!-- Body -->
         <div class="flex-1 p-5 sm:p-6 flex flex-col min-w-0">
             <div class="flex items-center gap-3 mb-2 flex-wrap">
+                <span v-if="post?.is_featured" 
+                    class="px-2 py-0.5 bg-gold/10 text-gold"
+                    :style="{ borderRadius: token.borderRadius + 'px', color: '#D4AF37' }">
+                    <StarFilled class="text-[10px]" />
+                </span>
+                <span v-if="post?.category" 
+                    class="px-2.5 py-1 bg-cyan-50 dark:bg-cyan-900/20"
+                    :style="{ borderRadius: token.borderRadius + 'px' }">
+                    <a-typography-text class="!text-[10px] !text-cyan-600">{{ post.category.name }}</a-typography-text>
+                </span>
                 <span v-if="post?.categories?.length" 
                     class="px-2.5 py-1 bg-blue-50 dark:bg-blue-900/20"
                     :style="{ borderRadius: token.borderRadius + 'px' }">
@@ -103,7 +127,8 @@ import { router } from '@inertiajs/vue3'
 import {
     ArrowRightOutlined,
     ReadOutlined,
-    ClockCircleOutlined
+    ClockCircleOutlined,
+    StarFilled
 } from '@ant-design/icons-vue'
 import { theme } from 'ant-design-vue'
 

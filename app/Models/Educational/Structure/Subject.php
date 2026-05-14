@@ -18,14 +18,14 @@ class Subject extends Model
     protected $fillable = [
         'code',
         'name',
-        'major_id',
+        'faculty_id',
         'credit',
     ];
 
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['code', 'name', 'major_id', 'credit'])
+            ->logOnly(['code', 'name', 'faculty_id', 'credit'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
             ->useLogName('subject')
@@ -40,13 +40,13 @@ class Subject extends Model
     protected $casts = [
         'code' => 'string',
         'name' => 'string',
-        'major_id' => 'integer',
+        'faculty_id' => 'integer',
         'credit' => 'integer',
     ];
 
-    public function major()
+    public function faculty()
     {
-        return $this->belongsTo(Major::class);
+        return $this->belongsTo(Faculty::class);
     }
 
 
@@ -63,21 +63,21 @@ class Subject extends Model
     {
         $clearCache = function ($subject) {
             Cache::forget('subjects_list_all');
-            Cache::forget('subjects_list_' . $subject->major_id);
+            Cache::forget('subjects_list_' . $subject->faculty_id);
         };
         static::saved($clearCache);
         static::deleted($clearCache);
     }
 
-    public static function getCachedList($majorId = null)
+    public static function getCachedList($facultyId = null)
     {
-        $cacheKey = 'subjects_list_' . ($majorId ?? 'all');
+        $cacheKey = 'subjects_list_' . ($facultyId ?? 'all');
         
-        return Cache::rememberForever($cacheKey, function () use ($majorId) {
-            if ($majorId) {
-                return self::with('major')->where('major_id', $majorId)->get();
+        return Cache::rememberForever($cacheKey, function () use ($facultyId) {
+            if ($facultyId) {
+                return self::with('faculty')->where('faculty_id', $facultyId)->get();
             }
-            return self::with('major')->orderBy('major_id')->get();
+            return self::with('faculty')->orderBy('faculty_id')->get();
         });
     }
 }

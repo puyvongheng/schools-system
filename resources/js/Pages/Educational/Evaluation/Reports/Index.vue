@@ -8,7 +8,29 @@
           <a-radio-button value="processing">កំពុងដោះស្រាយ</a-radio-button>
           <a-radio-button value="completed">រួចរាល់</a-radio-button>
         </a-radio-group>
-        <BtnCreate @click="openCreateModal" text="បន្ថែមរបាយការណ៍" />
+        <a-dropdown>
+          <template #overlay>
+            <a-menu>
+              <a-menu-item key="xlsx" @click="handleExport('xlsx')">
+                <FileExcelOutlined /> ទាញយកជា Excel (.xlsx)
+              </a-menu-item>
+              <a-menu-item key="csv" @click="handleExport('csv')">
+                <FileTextOutlined /> ទាញយកជា CSV (.csv)
+              </a-menu-item>
+              <a-menu-item key="pdf" @click="handleExport('pdf')">
+                <FilePdfOutlined /> ទាញយកជា PDF (.pdf)
+              </a-menu-item>
+            </a-menu>
+          </template>
+          <a-button type="primary" class="!rounded-2xl shadow-md">
+            <template #icon><DownloadOutlined /></template>
+            នាំចេញ (Export)
+          </a-button>
+        </a-dropdown>
+        <a-button type="primary" class="!rounded-2xl shadow-md" @click="openCreateModal">
+          <template #icon><PlusOutlined /></template>
+          បន្ថែមរបាយការណ៍
+        </a-button>
       </a-space>
     </template>
   </PageHeader>
@@ -20,7 +42,6 @@
           <AvatarTable 
             :avatar="record.user.user_information?.avatar" 
             :first-name="record.user.user_information?.full_name" 
-            :size="30" 
           />
           <a-typography-text class="!text-xs">{{ record.user.user_information?.full_name }}</a-typography-text>
         </div>
@@ -41,8 +62,19 @@
 
       <template v-if="column.key === 'action'">
         <a-space>
-          <BtnView @click="openModal(record)" tooltip="មើលលម្អិត & ប្តូរស្ថានភាព" />
-          <BtnDelete @click="deleteReport(record.id)" />
+          <a-button type="text" class="!text-blue-500 !flex !items-center !justify-center" @click="openModal(record)">
+            <template #icon><EyeOutlined /></template>
+          </a-button>
+          <a-popconfirm
+            title="តើអ្នកប្រាកដជាចង់លុបមែនទេ?"
+            ok-text="លុប"
+            cancel-text="បោះបង់"
+            @confirm="deleteReport(record.id)"
+          >
+            <a-button type="text" danger class="!flex !items-center !justify-center">
+              <template #icon><DeleteOutlined /></template>
+            </a-button>
+          </a-popconfirm>
         </a-space>
       </template>
     </template>
@@ -117,15 +149,22 @@
 <script setup>
 import { ref, reactive, computed } from 'vue';
 import { router, useForm } from '@inertiajs/vue3';
-import { UserOutlined, ClockCircleOutlined, EnvironmentOutlined } from '@ant-design/icons-vue';
 import { message } from 'ant-design-vue';
 import dayjs from 'dayjs';
 import PageHeader from '@/Pages/components/PageHeader.vue';
 import AvatarTable from '@/Pages/components/AvatarTable.vue';
-import BtnView from '@/Pages/components/buttons/BtnView.vue';
-import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
-import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue';
-import { PlusOutlined } from '@ant-design/icons-vue';
+import { 
+  UserOutlined, 
+  ClockCircleOutlined, 
+  EnvironmentOutlined,
+  DownloadOutlined,
+  FileExcelOutlined,
+  FileTextOutlined,
+  FilePdfOutlined,
+  PlusOutlined,
+  EyeOutlined,
+  DeleteOutlined
+} from '@ant-design/icons-vue';
 
 const props = defineProps({
   reports: Object,
@@ -181,12 +220,16 @@ const pagination = computed(() => ({
   current: props.reports.current_page,
   pageSize: props.reports.per_page,
   onChange: (page) => {
-    router.get(route('evaluation.reports.index'), { ...filterData, page }, { preserveState: true });
+    router.get(route('evaluation.issues.index'), { ...filterData, page }, { preserveState: true });
   },
 }));
 
 const handleFilter = () => {
-  router.get(route('evaluation.reports.index'), filterData, { preserveState: true });
+  router.get(route('evaluation.issues.index'), filterData, { preserveState: true });
+};
+
+const handleExport = (format) => {
+  window.open(route('evaluation.issues.export', { ...filterData, format }), '_blank');
 };
 
 const openModal = (report) => {
@@ -197,7 +240,7 @@ const openModal = (report) => {
 };
 
 const updateStatus = () => {
-  statusForm.patch(route('evaluation.reports.update-status', selectedReport.value.id), {
+  statusForm.patch(route('evaluation.issues.update-status', selectedReport.value.id), {
     onSuccess: () => {
       message.success('ស្ថានភាពត្រូវបានធ្វើបច្ចុប្បន្នភាព');
       modalVisible.value = false;
@@ -206,7 +249,7 @@ const updateStatus = () => {
 };
 
 const deleteReport = (id) => {
-  router.delete(route('evaluation.reports.destroy', id), {
+  router.delete(route('evaluation.issues.destroy', id), {
     onSuccess: () => message.success('បានលុបដោយជោគជ័យ'),
   });
 };

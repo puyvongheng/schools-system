@@ -1,10 +1,7 @@
-<style scoped>
 
-
-</style>
 
 <template>
-    <AuthenticatedLayout :header-title="t('curriculum_management')">
+    <AuthenticatedLayout>
         <Programs />
 
         <a-row :gutter="[24, 24]">
@@ -17,9 +14,11 @@
                         <template #subTitle v-if="!trashedFilter && !selectedMajor">
                             <a-tag color="cyan">{{ t('all') }} ({{ curriculums.length }} {{ t('block') }})</a-tag>
                         </template>
-                            <a-space>
+
+                                     <template #extra>
+
                                 <a-popconfirm
-                                    v-if="selectedRowKeys.length > 0"
+                                    v-if="selectedRowKeys.length > 0 && hasPermission('academic.curriculums.delete')"
                                     :title="t('delete_multiple_confirm')"
                                     @confirm="deleteMultiple"
                                 >
@@ -29,14 +28,20 @@
                                     </a-button>
                                 </a-popconfirm>
 
-                                <BtnCreate @click="showCurriculumModal()" ></BtnCreate>
+                                <BtnCreate v-if="hasPermission('academic.curriculums.create')" @click="showCurriculumModal()" ></BtnCreate>
+
+                                <a-button v-if="hasPermission('academic.curriculums.create')" @click="batchEnrollmentVisible = true">
+                                    <template #icon><TeamOutlined /></template>
+                                    {{ t('batch_enrollment') }}
+                                </a-button>
 
                                 <a-button @click="isDisplayModal = true">
                                     <template #icon><ControlOutlined /></template>
                                 </a-button>
 
-                                <BtnActivity @click="activityDrawer = true" />
-                            </a-space>
+                                <BtnActivity v-if="hasPermission('academic.activitylogs.view')" @click="activityDrawer = true" />
+                                                        </template>
+
                     </PageHeader>
 
                     <!-- Filters -->
@@ -123,6 +128,7 @@
                             </a-col>
                         </a-row>
                     </a-form>
+
 
                     <!-- Curriculum Table -->
                     <a-table
@@ -309,7 +315,7 @@
                         <!-- Status -->
                         <a-table-column key="is_active" :title="t('status')" :width="'80px'">
                             <template #default="{ record }">
-                                <a-switch :checked="record.is_active" @change="toggleCurriculumStatus(record)" />
+                                <a-switch :disabled="!hasPermission('academic.curriculums.edit')" :checked="record.is_active" @change="toggleCurriculumStatus(record)" />
                             </template>
                         </a-table-column>
 
@@ -339,7 +345,7 @@
 
                                             <a-divider style="margin: 4px 0;" />
 
-                                            <a-button type="text" size="small" block style="text-align: left;" @click="handleOpenAddSubject(null, record)">
+                                            <a-button v-if="hasPermission('academic.curriculums.edit')" type="text" size="small" block style="text-align: left;" @click="handleOpenAddSubject(null, record)">
                                                 <template #icon><PlusOutlined /></template> {{ t('add_subject') }}
                                             </a-button>
 
@@ -357,13 +363,13 @@
                                                 </a-popconfirm>
                                             </template>
                                             <template v-else>
-                                                <a-button type="text" size="small" block style="text-align: left;" @click="openCloneModal(record)">
+                                                <a-button v-if="hasPermission('academic.curriculums.create')" type="text" size="small" block style="text-align: left;" @click="openCloneModal(record)">
                                                     <template #icon><CopyOutlined /></template> {{ t('clone') }}
                                                 </a-button>
-                                                <a-button type="text" size="small" block style="text-align: left; color:#1890ff;" @click="showCurriculumModal(record)">
+                                                <a-button v-if="hasPermission('academic.curriculums.edit')" type="text" size="small" block style="text-align: left; color:#1890ff;" @click="showCurriculumModal(record)">
                                                     {{ t('edit') }}
                                                 </a-button>
-                                                <a-button type="text" danger size="small" block style="text-align: left;" @click="handleDeleteCurriculum(record)">
+                                                <a-button v-if="hasPermission('academic.curriculums.delete')" type="text" danger size="small" block style="text-align: left;" @click="handleDeleteCurriculum(record)">
                                                     {{ t('delete') }}
                                                 </a-button>
                                             </template>
@@ -388,7 +394,7 @@
             :selected-major-id="selectedMajorId"
         />
 
-        <AddSubjectsModal :subjects="subjects" :teachers="teachers" :timetable-entries="timetableEntries" />
+        <AddSubjectsModal :subjects="subjects" :teachers="teachers" :timetable-entries="timetableEntries" :faculties="faculties" />
 
 
         <CloneModal
@@ -535,6 +541,9 @@ import { ref, reactive, computed, onMounted } from 'vue'
 import { Link } from '@inertiajs/vue3'
 import { message } from 'ant-design-vue'
 import { useI18n } from 'vue-i18n'
+import { usePermission } from '@/Pages/Permissions/usePermission'
+
+const { hasPermission } = usePermission()
 
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import PageHeader from '@/Pages/components/PageHeader.vue'
@@ -574,6 +583,8 @@ const props = defineProps({
     activities:        { type: Array,  default: () => [] },
     teachers:          { type: Array,  default: () => [] },
     timetableEntries:  { type: Array,  default: () => [] },
+    faculties:         { type: Array,  default: () => [] },
+    commonFilters:     { type: String, default: '' },
 })
 
 const isDisplayModal = ref(false)

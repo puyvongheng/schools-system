@@ -8,8 +8,18 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Cache; // <--- កុំភ្លេច Import Cache
 
-class ShopSlideshowController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class ShopSlideshowController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('auth'),
+            new Middleware('permission:cms.posts.edit', except: ['index']),
+        ];
+    }
     // 1. Get Slides (Clean & Cached)
     public function index()
     {

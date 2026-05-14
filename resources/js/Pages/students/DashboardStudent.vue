@@ -202,29 +202,29 @@ const translateDay = (dayEn) => {
             </PageHeader>
             
             <!-- Payment Alert -->
-            <transition name="fade">
+            <transition name="fade-slide">
                 <a-alert v-if="latestEnrollment && (!latestEnrollment.payments || latestEnrollment.payments.length === 0)" 
-                    class="!p-6 !rounded-[2rem] !bg-amber-500/10 !border-2 !border-dashed !border-amber-500/30 animate-pulse !border-amber-500/30"
+                    class="!p-8 !rounded-[2.5rem] !bg-amber-500/5 !border-2 !border-dashed !border-amber-500/20 shadow-2xl shadow-amber-500/5 mb-8"
                 >
                     <template #message>
-                        <div class="flex flex-col md:flex-row items-center justify-between gap-6">
-                            <div class="flex items-center gap-4">
-                                <div class="w-12 h-12 rounded-2xl bg-amber-500/20 flex items-center justify-center text-2xl text-amber-600">
-                                    <ExclamationCircleOutlined />
+                        <div class="flex flex-col md:flex-row items-center justify-between gap-8">
+                            <div class="flex items-center gap-6">
+                                <div class="w-16 h-16 rounded-[1.8rem] bg-amber-500/20 flex items-center justify-center text-3xl text-amber-600 shadow-inner">
+                                    <ExclamationCircleOutlined class="animate-bounce" />
                                 </div>
                                 <div class="space-y-1">
-                                    <div class="flex items-center gap-2">
-                                        <a-tag color="warning" class="!m-0 !px-3 !py-0.5 !rounded-lg !text-[10px] !border-none !bg-amber-500 !text-white shadow-lg shadow-amber-500/20">
-                                            {{ $t('payment_incomplete') }}
-                                        </a-tag>
+                                    <div class="flex items-center gap-3">
+                                        <h4 class="m-0 font-black text-amber-800 dark:text-amber-400 text-lg uppercase tracking-tight">{{ $t('payment_incomplete') || 'Action Required: Payment' }}</h4>
+                                        <a-tag color="warning" class="!m-0 !px-3 !py-0.5 !rounded-lg !text-[9px] font-black !border-none !bg-amber-500 !text-white">PENDING</a-tag>
                                     </div>
-                                    <a-typography-text type="secondary" class="!text-xs !block !text-amber-600 dark:!text-amber-500">{{ $t('payment_alert_desc') }}</a-typography-text>
+                                    <p class="m-0 text-amber-700/70 dark:text-amber-500/70 text-sm font-medium">{{ $t('payment_alert_desc') || 'Your enrollment is pending final payment verification.' }}</p>
                                 </div>
                             </div>
                             <Btn 
                                 routeName="student.myRegister"
-                                :text="$t('pay_now')"
+                                :text="$t('pay_now') || 'Complete Payment'"
                                 gradient="warning"
+                                class="!px-10 !py-6 !rounded-2xl !text-sm shadow-xl shadow-amber-500/30"
                             />
                         </div>
                     </template>
@@ -242,49 +242,44 @@ const translateDay = (dayEn) => {
                     />
 
                     <!-- Timetable Section -->
-
-                    <div class="bg-white dark:bg-antdark rounded-[2.5rem] shadow-xl border dark:border-slate-800 overflow-hidden">
-                        <div class="p-8 border-b dark:border-slate-800 flex flex-wrap items-center justify-between gap-4 bg-slate-50/50 dark:bg-white/5">
-                            <div class="flex items-center gap-3">
-                                <div class="w-10 h-10 rounded-xl flex items-center justify-center bg-primary/10 text-primary"
+                    <div class="bg-white dark:bg-antdark rounded-[2.8rem] shadow-2xl border-0 dark:border dark:border-slate-800 overflow-hidden transition-all duration-500 hover:shadow-primary/5">
+                        <div class="p-8 md:p-10 border-b dark:border-slate-800 flex flex-wrap items-center justify-between gap-6 bg-slate-50/30 dark:bg-white/2">
+                            <div class="flex items-center gap-4">
+                                <div class="w-12 h-12 rounded-2xl flex items-center justify-center bg-primary/10 text-primary shadow-inner"
                                     :style="{ backgroundColor: token.colorPrimary + '15', color: token.colorPrimary }">
-                                    <ClockCircleOutlined v-if="viewType === 'list'" />
-                                    <CalendarOutlined v-else />
+                                    <ClockCircleOutlined v-if="viewType === 'list'" class="text-xl" />
+                                    <CalendarOutlined v-else class="text-xl" />
                                 </div>
-                                <a-typography-text class="!text-base !text-slate-900 dark:!text-white !m-0">
-                                    {{ viewType === 'list' ? $t('timetable') : 'កាលវិភាគសិក្សាទម្រង់ Calendar' }}
-                                </a-typography-text>
+                                <div>
+                                    <h3 class="!text-xl font-black !text-slate-900 dark:!text-white !m-0 tracking-tight">
+                                        {{ viewType === 'list' ? $t('timetable') : 'Academic Calendar' }}
+                                    </h3>
+                                    <p class="m-0 text-slate-400 text-xs font-medium">{{ viewType === 'list' ? 'Your upcoming classes and schedule' : 'Full academic monthly overview' }}</p>
+                                </div>
                             </div>
-                            <div class="flex items-center gap-3">
-                                <a-radio-group v-model:value="viewType" button-style="solid" size="small" class="premium-radio">
-                                    <a-radio-button value="list">កាលវិភាគ</a-radio-button>
+                            <div class="flex items-center gap-4">
+                                <a-radio-group v-model:value="viewType" button-style="solid" size="middle" class="premium-segmented-control">
+                                    <a-radio-button value="list">{{ $t('list') || 'List' }}</a-radio-button>
                                     <a-radio-button value="calendar">Calendar</a-radio-button>
                                 </a-radio-group>
                                 
                                 <Btn 
-                                    v-if="viewType === 'list'" 
-                                    @click="showAllTimetable = !showAllTimetable"
-                                    class="!p-0 !h-auto !bg-transparent !border-none !shadow-none !text-[10px] !text-slate-400 hover:!text-primary transition-colors"
-                                    :text="showAllTimetable ? $t('show_less') : $t('show_all')"
-                                />
-
-                                <Btn 
                                     routeName="student.myTimetable"
                                     gradient="primary"
-                                    class="!px-4 !py-1.5 !rounded-full !text-[10px] shadow-lg shadow-primary/30"
+                                    class="!px-6 !py-2.5 !rounded-2xl !text-[11px] shadow-xl shadow-primary/20 hover:scale-105 transition-transform"
                                     :text="$t('my_timetable')"
                                 />
                             </div>
                         </div>
 
-                        <div class="p-8">
-                            <div v-if="viewType === 'calendar'" class="calendar-wrapper-inner dark:invert dark:hue-rotate-180">
-                                <a-calendar v-model:value="calendarValue">
+                        <div class="p-8 md:p-10">
+                            <div v-if="viewType === 'calendar'" class="calendar-premium-wrapper">
+                                <a-calendar v-model:value="calendarValue" class="custom-premium-calendar">
                                     <template #dateCellRender="{ current }">
-                                        <div class="h-full w-full cursor-pointer p-1" @click="showDayDetail(current)">
+                                        <div class="h-full w-full cursor-pointer group" @click="showDayDetail(current)">
                                              <div v-for="item in getListData(current)" :key="item.content" 
-                                                class="text-[9px] truncate bg-primary/10 text-primary px-1.5 py-0.5 rounded-md mb-1"
-                                                :style="{ backgroundColor: token.colorPrimary + '15', color: token.colorPrimary }"
+                                                class="text-[9px] font-bold truncate bg-primary/10 text-primary px-2 py-1 rounded-lg mb-1 border border-primary/20 transition-all hover:bg-primary hover:text-white"
+                                                :style="{ backgroundColor: token.colorPrimary + '10', color: token.colorPrimary, borderColor: token.colorPrimary + '20' }"
                                                 @click.stop="showClassDetail(item.originalItem)">
                                                 {{ item.content }}
                                             </div>
@@ -293,28 +288,56 @@ const translateDay = (dayEn) => {
                                 </a-calendar>
                             </div>
 
-                            <div v-else class="space-y-4">
-                                <div v-if="sortedTimetables.length === 0" class="py-20 text-center opacity-30">
+                            <div v-else class="space-y-6">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="text-xs font-black text-slate-400 uppercase tracking-widest">{{ showAllTimetable ? 'Full Schedule' : 'Today & Tomorrow' }}</span>
+                                    <a-button type="link" size="small" @click="showAllTimetable = !showAllTimetable" class="!text-[10px] !font-bold !uppercase !tracking-wider">
+                                        {{ showAllTimetable ? $t('show_less') : $t('show_all') }}
+                                    </a-button>
+                                </div>
+                                
+                                <div v-if="sortedTimetables.length === 0" class="py-24 text-center">
                                     <a-empty :description="$t('no_schedule_found')" />
                                 </div>
-                                <div v-for="(item, idx) in sortedTimetables" :key="idx" 
-                                    class="flex items-center gap-6 p-6 rounded-3xl transition-all duration-300 border border-transparent"
-                                    :class="[item.time_slot.session_day === todayStr 
-                                        ? 'bg-primary/5 border-primary/20 shadow-lg shadow-primary/5' 
-                                        : 'bg-slate-50 dark:bg-white/5 border-slate-100 dark:border-slate-800'
-                                    ]">
-                                    <div class="w-24 shrink-0">
-                                        <a-typography-text class="!text-sm !text-primary !block" :style="{ color: token.colorPrimary }">{{ translateDay(item.time_slot.session_day) }}</a-typography-text>
-                                        <a-typography-text type="secondary" class="!text-[10px] !block !mt-1">{{ item.time_slot.session_time_start }} - {{ item.time_slot.session_time_end }}</a-typography-text>
-                                    </div>
-                                    <div class="flex-1 min-w-0">
-                                        <a-typography-text class="!text-sm !text-slate-900 dark:!text-white !truncate !block">{{ item.subject?.name }}</a-typography-text>
-                                        <a-typography-text type="secondary" class="!text-[10px] !block !mt-1">{{ $t('teacher_with_colon') }} {{ item.teacher?.full_name }}</a-typography-text>
-                                    </div>
-                                    <div class="shrink-0">
-                                        <a-tag class="!px-3 !py-1 !rounded-full !bg-blue-500/10 !text-blue-500 !text-[10px] !flex !items-center !gap-1.5 !border-none">
-                                            <EnvironmentOutlined /> {{ item.room?.name }}
-                                        </a-tag>
+                                
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div v-for="(item, idx) in sortedTimetables" :key="idx" 
+                                        @click="showClassDetail(item)"
+                                        class="group flex flex-col p-6 rounded-[2rem] cursor-pointer transition-all duration-500 border-2 hover:translate-y-[-4px]"
+                                        :class="[item.time_slot.session_day === todayStr 
+                                            ? 'bg-primary/5 border-primary/20 shadow-2xl shadow-primary/10' 
+                                            : 'bg-slate-50 dark:bg-white/2 border-slate-100 dark:border-white/5 hover:border-slate-200'
+                                        ]">
+                                        <div class="flex items-start justify-between mb-4">
+                                            <div class="flex flex-col">
+                                                <a-tag :color="item.time_slot.session_day === todayStr ? 'processing' : 'default'" class="m-0 rounded-lg !px-3 !py-0.5 !border-none font-black text-[9px] w-fit mb-2">
+                                                    {{ translateDay(item.time_slot.session_day) }}
+                                                </a-tag>
+                                                <span class="text-sm font-black text-slate-900 dark:text-white group-hover:text-primary transition-colors leading-snug">{{ item.subject?.name }}</span>
+                                            </div>
+                                            <div class="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 flex items-center justify-center shadow-sm group-hover:shadow-md transition-all">
+                                                <BookOutlined class="text-slate-400 group-hover:text-primary" />
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="mt-auto space-y-3 pt-4 border-t border-slate-200/50 dark:border-white/5">
+                                            <div class="flex items-center justify-between">
+                                                <div class="flex items-center gap-2">
+                                                    <ClockCircleOutlined class="text-slate-400 text-xs" />
+                                                    <span class="text-[11px] font-bold text-slate-500">{{ item.time_slot.session_time_start }} - {{ item.time_slot.session_time_end }}</span>
+                                                </div>
+                                                <div class="flex items-center gap-2">
+                                                    <EnvironmentOutlined class="text-slate-400 text-xs" />
+                                                    <span class="text-[11px] font-bold text-slate-500">{{ item.room?.name }}</span>
+                                                </div>
+                                            </div>
+                                            <div class="flex items-center gap-2">
+                                                <a-avatar size="small" class="bg-primary/10 !text-primary !text-[10px] font-bold">
+                                                    {{ (item.teacher?.full_name || 'T').charAt(0) }}
+                                                </a-avatar>
+                                                <span class="text-[10px] font-medium text-slate-400 truncate">{{ item.teacher?.full_name }}</span>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -325,35 +348,42 @@ const translateDay = (dayEn) => {
                 <!-- Right Column -->
                 <div class="lg:col-span-4 space-y-8">
                     <!-- Academic Results -->
-                    <div class="bg-white dark:bg-antdark rounded-[2.5rem] p-8 shadow-xl border dark:border-slate-800 space-y-8">
-                        <a-typography-text class="!text-xs !text-slate-400 !m-0 !flex !items-center !gap-2">
-                            <CheckCircleOutlined class="text-primary" :style="{ color: token.colorPrimary }" />
-                            {{ $t('academic_results') }}
-                        </a-typography-text>
+                    <div class="bg-white dark:bg-antdark rounded-[2.8rem] p-8 shadow-2xl border-0 dark:border dark:border-slate-800">
+                        <div class="flex items-center justify-between mb-8">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-600 flex items-center justify-center">
+                                    <CheckCircleOutlined />
+                                </div>
+                                <h4 class="m-0 text-sm font-black uppercase tracking-widest text-slate-900 dark:text-white">{{ $t('academic_results') }}</h4>
+                            </div>
+                            <a-tooltip :title="ranking?.grade_description">
+                                <a-tag v-if="ranking?.grade" color="processing" class="m-0 rounded-lg font-black !border-none">{{ ranking.grade }}</a-tag>
+                            </a-tooltip>
+                        </div>
                         
-                        <div v-if="subjects.length === 0" class="py-10 text-center opacity-30">
+                        <div v-if="subjects.length === 0" class="py-16 text-center opacity-30">
                             <a-empty />
                         </div>
                         
-                        <div class="space-y-4">
+                        <div class="space-y-3">
                             <div v-for="sub in subjects" :key="sub.id" 
-                                class="flex items-center gap-4 p-4 rounded-3xl bg-slate-50 dark:bg-white/5 border dark:border-slate-800 group hover:translate-x-1 transition-all">
-                                <div class="w-16 h-16 shrink-0 relative">
+                                class="flex items-center gap-4 p-4 rounded-3xl bg-slate-50 dark:bg-white/2 border-0 hover:bg-slate-100 transition-all cursor-default">
+                                <div class="w-14 h-14 shrink-0 relative flex items-center justify-center">
                                     <VueApexCharts 
                                         type="radialBar" 
-                                        height="100" 
+                                        height="90" 
                                         :options="{
                                             chart: { sparkline: { enabled: true } },
                                             colors: [sub.color === 'success' ? '#10b981' : (sub.color === 'error' ? '#ef4444' : '#3b82f6')],
                                             plotOptions: {
                                                 radialBar: {
-                                                    hollow: { size: '55%' },
+                                                    hollow: { size: '45%' },
                                                     dataLabels: {
                                                         name: { show: false },
                                                         value: { 
                                                             offsetY: 4, 
-                                                            fontSize: '12px', 
-                                                            fontWeight: '800', 
+                                                            fontSize: '10px', 
+                                                            fontWeight: '900', 
                                                             color: isDarkMode ? '#fff' : '#1e293b',
                                                             formatter: (val) => val === 0 && !sub.score ? '-' : val 
                                                         }
@@ -365,39 +395,46 @@ const translateDay = (dayEn) => {
                                     />
                                 </div>
                                 <div class="flex-1 min-w-0">
-                                    <a-typography-text class="!text-xs !text-slate-900 dark:!text-white !leading-snug !truncate !block">{{ sub.name }}</a-typography-text>
-                                    <a-tag v-if="sub.grade" class="!mt-2 !px-2.5 !py-0.5 !rounded-lg !text-[10px] !border-none"
-                                        :color="sub.color === 'success' ? 'success' : (sub.color === 'error' ? 'error' : 'default')">
-                                        {{ sub.grade }}
-                                    </a-tag>
+                                    <span class="text-[11px] font-bold text-slate-800 dark:text-slate-200 line-clamp-1 leading-tight">{{ sub.name }}</span>
+                                    <div class="flex items-center gap-2 mt-1.5">
+                                        <a-tag v-if="sub.grade" class="m-0 !px-2 !py-0 !rounded-md !text-[9px] !border-none font-black"
+                                            :color="sub.color === 'success' ? 'success' : (sub.color === 'error' ? 'error' : 'default')">
+                                            {{ sub.grade }}
+                                        </a-tag>
+                                        <span class="text-[9px] text-slate-400 font-medium">{{ sub.score ? sub.score + '%' : 'Pending' }}</span>
+                                    </div>
                                 </div>
                             </div>
                         </div>
                     </div>
 
                     <!-- Announcements -->
-                    <div class="bg-white dark:bg-antdark rounded-[2.5rem] p-8 shadow-xl border dark:border-slate-800 space-y-8">
-                        <a-typography-text class="!text-xs !text-slate-400 !m-0 !flex !items-center !gap-2">
-                            <FileTextOutlined class="text-primary" :style="{ color: token.colorPrimary }" />
-                            {{ $t('latest_announcements') }}
-                        </a-typography-text>
+                    <div class="bg-white dark:bg-antdark rounded-[2.8rem] p-8 shadow-2xl border-0 dark:border dark:border-slate-800">
+                        <div class="flex items-center gap-3 mb-8">
+                            <div class="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-600 flex items-center justify-center">
+                                <FileTextOutlined />
+                            </div>
+                            <h4 class="m-0 text-sm font-black uppercase tracking-widest text-slate-900 dark:text-white">{{ $t('latest_announcements') }}</h4>
+                        </div>
                         
-                        <div v-if="announcements.length === 0" class="py-10 text-center opacity-30">
+                        <div v-if="announcements.length === 0" class="py-16 text-center opacity-30">
                             <a-empty />
                         </div>
 
                         <div class="space-y-4">
                             <div v-for="ann in announcements" :key="ann.id" 
-                                class="p-5 rounded-3xl bg-slate-50 dark:bg-white/5 border dark:border-slate-800 group cursor-pointer hover:border-primary/30 transition-all"
+                                class="p-6 rounded-[1.8rem] bg-slate-50 dark:bg-white/2 border-2 border-transparent group cursor-pointer hover:border-primary/20 hover:bg-white transition-all shadow-sm hover:shadow-xl"
                                 @click="showDetail(ann)">
-                                <div class="flex items-center justify-between mb-2">
-                                    <div class="flex items-center gap-2">
-                                        <div class="w-2 h-2 rounded-full" :class="ann.type === 'global' ? 'bg-blue-500 shadow-lg shadow-blue-500/50' : 'bg-amber-500'"></div>
-                                        <a-typography-text type="secondary" class="!text-[9px]">{{ formatDate(ann.publish_date).text }}</a-typography-text>
+                                <div class="flex items-center justify-between mb-3">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-2 h-2 rounded-full" :class="ann.type === 'global' ? 'bg-primary shadow-lg shadow-primary/50' : 'bg-amber-500'"></div>
+                                        <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">{{ formatDate(ann.publish_date).text }}</span>
                                     </div>
-                                    <ArrowRightOutlined class="text-slate-300 group-hover:text-primary transition-colors group-hover:translate-x-1" />
+                                    <div class="w-7 h-7 rounded-lg bg-white dark:bg-slate-800 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all">
+                                        <ArrowRightOutlined class="text-xs text-primary" />
+                                    </div>
                                 </div>
-                                 <a-typography-text class="!text-xs !text-slate-900 dark:!text-white !leading-relaxed !line-clamp-2 !block">{{ ann.title }}</a-typography-text>
+                                <h5 class="text-xs font-bold text-slate-800 dark:text-slate-200 m-0 leading-relaxed line-clamp-2">{{ ann.title }}</h5>
                             </div>
                         </div>
                     </div>
@@ -476,32 +513,42 @@ export default {
 }
 
 :deep(.ant-select-selector) {
-    @apply !rounded-xl !bg-slate-50 dark:!bg-white/5 !border-none !px-4 !py-1 dark:!text-white;
+    @apply !rounded-2xl !bg-slate-100/50 dark:!bg-white/5 !border-none !px-6 !py-2 dark:!text-white transition-all hover:!bg-slate-100;
 }
 
 :deep(.ant-modal-content) {
-    @apply !rounded-[3rem] !p-8 dark:!bg-antdark;
-}
-:deep(.ant-modal-header) {
-    @apply !p-0 !mb-4 dark:!bg-antdark dark:!border-slate-800;
-}
-:deep(.ant-modal-title) {
-    @apply !text-xl dark:!text-white;
+    @apply !rounded-[3.5rem] !p-0 !overflow-hidden dark:!bg-antdark shadow-2xl;
 }
 
-:deep(.premium-radio .ant-radio-button-wrapper) {
-    @apply !h-auto !py-1.5 !px-4 !rounded-xl !border-none !bg-slate-100 dark:!bg-white/5 !text-[10px] !text-slate-400 transition-all !mx-0.5;
+:deep(.premium-segmented-control .ant-radio-button-wrapper) {
+    @apply !h-auto !py-2 !px-6 !rounded-2xl !border-none !bg-white dark:!bg-white/5 !text-xs !font-black !uppercase !tracking-widest !text-slate-400 transition-all !mx-1 shadow-sm;
 }
-:deep(.premium-radio .ant-radio-button-wrapper-checked) {
-    background-color: v-bind('token.colorPrimary + "1a"') !important;
-    color: v-bind('token.colorPrimary') !important;
-}
-:deep(.dark .premium-radio .ant-radio-button-wrapper-checked) {
-    background-color: v-bind('token.colorPrimary + "33"') !important;
+:deep(.premium-segmented-control .ant-radio-button-wrapper-checked) {
+    background-color: v-bind('token.colorPrimary') !important;
+    color: #fff !important;
+    box-shadow: 0 10px 20px v-bind('token.colorPrimary + "40"') !important;
 }
 
-:deep(.ant-calendar-picker-container) {
-    @apply !rounded-3xl !overflow-hidden;
+.custom-premium-calendar {
+    @apply !border-none;
+}
+:deep(.ant-picker-calendar-header) {
+    @apply !pb-8;
+}
+:deep(.ant-picker-calendar-date) {
+    @apply !border-0 !rounded-2xl transition-all hover:!bg-slate-50;
+}
+:deep(.ant-picker-calendar-date-today) {
+    background-color: v-bind('token.colorPrimary + "0d"') !important;
+    @apply !border-0;
+}
+
+.fade-slide-enter-active, .fade-slide-leave-active {
+    transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.fade-slide-enter-from, .fade-slide-leave-to {
+    opacity: 0;
+    transform: translateY(-20px);
 }
 </style>
 

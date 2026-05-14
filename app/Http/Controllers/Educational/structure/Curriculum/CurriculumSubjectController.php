@@ -6,8 +6,17 @@ use App\Models\Educational\Curriculum\Curriculum;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
-class CurriculumSubjectController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class CurriculumSubjectController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.curriculums.edit', only: ['addSubject', 'updateSubject', 'removeSubject']),
+        ];
+    }
     public function addSubject(Request $request, Curriculum $curriculum)
     {
         // Support both multi-select array AND legacy single subject_id

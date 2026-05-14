@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Cache;
 class Major extends Model
 {
     use HasFactory;
+    use SoftDeletes;
     use LogsActivity;
 
     protected $fillable = [

@@ -8,6 +8,7 @@
         <EvaluationHeader 
           v-if="!d.hasAlreadySubmitted && currentStep === 0"
           :title="d.title"
+          :categoryName="d.category?.name"
           :description="d.description"
           :expiresAt="d.expires_at"
           @finish="onFinish"
@@ -74,6 +75,7 @@
                 
                 <div class="space-y-4">
                   <div v-for="item in [
+                    { label: 'មុខវិជ្ជា (Subject)', value: d.subject?.name },
                     { label: 'ឆ្នាំសិក្សា (Academic Year)', value: d.academic_year?.name },
                     { label: 'ឆមាស (Semester)', value: d.semester?.name ? `ឆមាសទី ${d.semester.name}` : null },
                     { label: 'ជំនាញ និងកម្រិតសិក្សា (Major & Level)', value: d.major_degree_level ? `${d.major_degree_level.major?.name} (${d.major_degree_level.degree_level?.name})` : null },
@@ -122,6 +124,7 @@
                   :criteria="c"
                   :index="index"
                   :score="getScore(currentTeacher.id, c.id)"
+                  :canStartCooldown="index === 0 || !!getScore(currentTeacher.id, d.criteria[index-1].id)"
                   :showError="showValidationErrors"
                   :settings="d.settings"
                   @update:score="(val) => setScore(currentTeacher.id, c.id, val)"
@@ -159,10 +162,11 @@
               size="large" 
               shape="round"
               @click="nextStep"
+              :disabled="cooldown > 0"
               class="flex-1 !h-[54px]"
               :style="{ borderRadius: token.borderRadiusLG + 'px' }"
-              :text="currentStep === 0 ? 'ចាប់ផ្តើមវាយតម្លៃ' : 'បន្តទៅមុខទៀត'"
-              :iconName="ArrowRightOutlined"
+              :text="cooldown > 0 ? `សូមរង់ចាំ... (${cooldown}s)` : (currentStep === 0 ? 'ចាប់ផ្តើមវាយតម្លៃ' : 'បន្តទៅមុខទៀត')"
+              :iconName="cooldown > 0 ? null : ArrowRightOutlined"
             />
 
             <Btn 
@@ -220,6 +224,8 @@ const currentStep = ref(0);
 const showSuccess = ref(false);
 const isSubmitting = ref(false);
 const showValidationErrors = ref(false);
+const cooldown = ref(0);
+let cooldownInterval = null;
 
 const isEvaluating = computed(() => currentStep.value > 0 && currentStep.value <= (d.value.teachers?.length || 0));
 const currentTeacher = computed(() => d.value.teachers?.[currentStep.value - 1] || null);
@@ -236,7 +242,19 @@ onMounted(() => {
       };
     });
   }
+  startCooldown(3); // Initial cooldown for welcome page
 });
+
+const startCooldown = (seconds) => {
+  cooldown.value = seconds;
+  if (cooldownInterval) clearInterval(cooldownInterval);
+  cooldownInterval = setInterval(() => {
+    cooldown.value--;
+    if (cooldown.value <= 0) {
+      clearInterval(cooldownInterval);
+    }
+  }, 1000);
+};
 
 const currentTeacherAnsweredCount = computed(() => {
   if (!currentTeacher.value) return 0;
@@ -288,6 +306,13 @@ const nextStep = () => {
   }
   currentStep.value++;
   window.scrollTo({ top: 0, behavior: 'smooth' });
+  
+  // Start cooldown for new step
+  if (currentStep.value <= (d.value.teachers?.length || 0)) {
+     startCooldown(5); // 5 seconds for evaluation steps
+  } else {
+     startCooldown(2); // 2 seconds for summary step
+  }
 };
 
 const prevStep = () => {

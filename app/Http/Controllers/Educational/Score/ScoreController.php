@@ -14,8 +14,18 @@ use App\Services\Notification\{NotificationService, TelegramFluent};
 use App\Jobs\{SendEmail, SendTelegramNotification, SendNotification};
 
 use Inertia\Inertia;
-class ScoreController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class ScoreController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.scores.view', only: ['index', 'pdf', 'certificatePdf']),
+            new Middleware('permission:academic.scores.create', only: ['upsert']),
+        ];
+    }
     public function index(Request $request)
     {
         $filters = $request->all();

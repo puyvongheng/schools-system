@@ -13,24 +13,36 @@ use App\Models\Educational\Timetable\{TimeSlot};
 use App\Models\Educational\Teacher\Teacher;
 use Illuminate\Support\Facades\{DB, Log, Hash};
 use Inertia\Inertia;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 
-class TeacherController extends Controller
+class TeacherController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.teachers.view', only: ['index', 'show', 'subjectIndex', 'teachingTimeIndex', 'pdf', 'excle', 'csv']),
+            new Middleware('permission:academic.teachers.create', only: ['store']),
+            new Middleware('permission:academic.teachers.edit', only: ['update', 'assignSchedule']),
+            new Middleware('permission:academic.teachers.delete', only: ['destroy', 'bulkDestroy']),
+        ];
+    }
     public function index(Request $request)
     {
         $query = Teacher::filter($request->all())
             ->with([
-                'userInformation:id,user_id,first_name,last_name,latin_first_name,latin_last_name,gender,phone,avatar,profession,birth_address_id,current_address_id,cover',
+                'userInformation:id,user_id,first_name,last_name,latin_first_name,latin_last_name,gender,dob,phone,avatar,profession,birth_address_id,current_address_id,cover',
                 'userInformation.user:id,email',
                 'userInformation.user.roles:id,name',
                 'userInformation.birthAddress',
                 'userInformation.currentAddress',
+                'faculty:id,name',
             ]);
 
         $teachers = $query->paginate($request->input('per_page', 10))->withQueryString();
 
         // Optimize stats: Use database aggregation instead of loading all models
-        $statsQuery = Teacher::filter($request->only(['search', 'position', 'subject_id']));
+        $statsQuery = Teacher::filter($request->only(['search', 'position', 'subject_id', 'faculty_id']));
 
         $stats = [
             'total' => (clone $statsQuery)->count(),
@@ -40,6 +52,9 @@ class TeacherController extends Controller
 
         // Load recent activity logs
         $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'teacher')
+            ->when(!auth()->user()->can('academic.activitylogs.view'), function ($query) {
+                return $query->where('id', 0); // Hide if no permission
+            })
             ->with('causer')
             ->latest()
             ->take(20)
@@ -66,7 +81,8 @@ class TeacherController extends Controller
         return Inertia::render('Educational/Teacher/Index', [
             'teachers' => $teachers,
             'stats' => $stats,
-            'filters' => $request->only(['search', 'position', 'subject_id', 'gender', 'sort_field', 'sort_order']),
+            'filters' => $request->only(['search', 'position', 'subject_id', 'gender', 'faculty_id', 'sort_field', 'sort_order']),
+            'faculties' => \App\Models\Educational\Structure\Faculty::select('id', 'name')->get(),
             'activities' => $activities,
         ]);
     }
@@ -74,28 +90,30 @@ class TeacherController extends Controller
     public function subjectIndex(Request $request)
     {
         $teachers = Teacher::filter($request->all())
-            ->with(['userInformation', 'subjects'])
+            ->with(['userInformation', 'subjects', 'faculty:id,name'])
             ->paginate($request->input('per_page', 15))
             ->withQueryString();
 
         return Inertia::render('Educational/Teacher/Partials/SubjectIndex', [
             'teachers' => $teachers,
             'allSubjects' => Subject::select('id', 'name', 'code')->get(),
-            'filters' => $request->only(['search', 'subject_id']),
+            'faculties' => \App\Models\Educational\Structure\Faculty::select('id', 'name')->get(),
+            'filters' => $request->only(['search', 'subject_id', 'faculty_id']),
         ]);
     }
 
     public function teachingTimeIndex(Request $request)
     {
         $teachers = Teacher::filter($request->all())
-            ->with(['userInformation', 'timeSlots.shift'])
+            ->with(['userInformation', 'timeSlots.shift', 'faculty:id,name'])
             ->paginate($request->input('per_page', 15))
             ->withQueryString();
 
         return Inertia::render('Educational/Teacher/Partials/TeachingTimeIndex', [
             'teachers' => $teachers,
             'timeSlots' => TimeSlot::with('shift')->get(),
-            'filters' => $request->only(['search']),
+            'faculties' => \App\Models\Educational\Structure\Faculty::select('id', 'name')->get(),
+            'filters' => $request->only(['search', 'faculty_id']),
         ]);
     }
 
@@ -212,6 +230,7 @@ class TeacherController extends Controller
             'birth_district' => 'nullable|string',
             'birth_commune' => 'nullable|string',
             'birth_village' => 'nullable|string',
+            'faculty_id' => 'nullable|exists:faculties,id',
         ]);
 
         try {
@@ -219,6 +238,7 @@ class TeacherController extends Controller
                 $teacherData = [
                     'code' => $validated['code'],
                     'position' => $validated['position'],
+                    'faculty_id' => $validated['faculty_id'],
                 ];
 
                 $userInfoData = array_merge($validated, [
@@ -282,6 +302,7 @@ class TeacherController extends Controller
             'birth_district' => 'nullable|string',
             'birth_commune' => 'nullable|string',
             'birth_village' => 'nullable|string',
+            'faculty_id' => 'nullable|exists:faculties,id',
         ]);
 
         try {
@@ -289,6 +310,7 @@ class TeacherController extends Controller
                 $teacher->update([
                     'code' => $validated['code'],
                     'position' => $validated['position'],
+                    'faculty_id' => $validated['faculty_id'],
                 ]);
 
                 $userInfoData = array_merge($validated, [

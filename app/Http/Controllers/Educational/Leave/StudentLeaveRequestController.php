@@ -17,8 +17,19 @@ use App\Models\User;
 use App\Jobs\{SendEmail, SendTelegramNotification, SendNotification};
 use App\Mail\LeaveRequestMail;
 
-class StudentLeaveRequestController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class StudentLeaveRequestController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('auth'),
+            new Middleware('permission:academic.leaves.view', only: ['approvalIndex']),
+            new Middleware('permission:academic.leaves.edit', only: ['approve']),
+        ];
+    }
     public function index(Request $request)
     {
         $user = Auth::user();

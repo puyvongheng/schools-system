@@ -4,7 +4,7 @@
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
              <a-typography-text strong><ReadOutlined /> {{ t('subject') }} ({{ subjects?.length || 0 }})</a-typography-text>
     
-            <BtnCreate :text="t('add_subject')" @click="$emit('addSubject')" />
+            <BtnCreate v-if="canEdit" :text="t('add_subject')" @click="$emit('addSubject')" />
                 
          
         </div>
@@ -85,7 +85,7 @@
                         </a-tag>
                     </Link>
                 </template>
-                <template v-if="column.key === 'action'">
+                <template v-if="column.key === 'action' && canEdit">
                     <a-space>
                  
                         <BtnEdit  @click="$emit('editSubject', record)"/>
@@ -113,7 +113,8 @@ import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue'
 const { t } = useI18n()
 defineProps({
     subjects: { type: Array, default: () => [] },
-    commonFilters: { type: String, default: '' }
+    commonFilters: { type: String, default: '' },
+    canEdit: { type: Boolean, default: false }
 })
 
 const columns = [

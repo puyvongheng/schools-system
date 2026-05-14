@@ -7,8 +7,17 @@ use App\Models\Educational\Timetable\{Timetable, TimeSlot};
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
-class StudentTimetableController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class StudentTimetableController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            'auth',
+        ];
+    }
     public function myTimetables(Request $request)
     {
         $user = auth()->user();

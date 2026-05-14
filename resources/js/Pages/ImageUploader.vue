@@ -11,6 +11,7 @@
       >
         <a-image
           :src="previewUrl"
+          fallback="/img/Load_failed.webp"
           alt="Preview"
           class="w-full h-full object-cover"
         />
@@ -23,6 +24,7 @@
       >
         <a-image
           :src="'https://media.istockphoto.com/id/1650117768/vector/thin-line-black-camera-logo-like-upload-your-photo-graphic-art-design-element-isolated-on.jpg?s=612x612&w=0&k=20&c=UzYU29nhSCA4Ik9sEORBZy9Sie0muH8k3MmUopfIqeo='"
+          fallback="/img/Load_failed.webp"
           alt="Preview"
           class="w-full h-full object-cover"
         />

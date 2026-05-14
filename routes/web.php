@@ -10,7 +10,12 @@ Route::get('/', function () {
         return Inertia::render('Public/Welcome/Welcome', [
             'canLogin' => Route::has('login'),
             'canRegister' => Route::has('register'),
-            'posts' => \App\Models\cms\CmsPost::with('categories')->where('status', 'published')->latest()->take(3)->get(),
+            'posts' => \App\Models\cms\CmsPost::with(['categories', 'category'])
+                ->where('status', 'published')
+                ->orderBy('is_featured', 'desc')
+                ->latest()
+                ->take(3)
+                ->get(),
             'slideshows' => \App\Models\Ecommerce\Slideshow::getPublicSlides()
         ]);
     }
@@ -24,6 +29,7 @@ Route::get('/', function () {
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard/students', [DashboardStudentController::class, 'index'])->name('dashboard.students');
     Route::get('/dashboard/teachers', [DashboardTeacherController::class, 'index'])->middleware(['role:Teacher'])->name('dashboard.teachers');
+    Route::get('/dashboard/teachers/evaluations', [DashboardTeacherController::class, 'myEvaluation'])->middleware(['role:Teacher'])->name('dashboard.teachers.evaluation');
     Route::get('/dashboard/parents', [DashboardParentController::class, 'index'])->middleware(['role:Parent'])->name('dashboard.parents');
     Route::get('/dashboard', [DashboardController::class, 'index'])->middleware(['role:Admin|Accountant'])->name('dashboard');
     Route::post('/dashboard/pdf', [DashboardController::class, 'pdf'])->middleware(['role:Admin|Accountant'])->name('dashboard.pdf');
@@ -63,9 +69,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         require $routeFile;
     }
 
-    foreach (glob(__DIR__ . '/Guesthouse/*.php') as $routeFile) {
-        require $routeFile;
-    }
+
 
     foreach (glob(__DIR__ . '/teachers/*.php') as $routeFile) {
         require $routeFile;

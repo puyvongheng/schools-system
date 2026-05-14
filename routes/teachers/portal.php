@@ -11,6 +11,10 @@ Route::get('/teacher-portal/students', [TeacherPortalController::class, 'student
     ->middleware(['role:Teacher|Admin|Super-Admin'])
     ->name('teachers.students');
 
+Route::get('/teacher-portal/students/export', [TeacherPortalController::class, 'exportStudents'])
+    ->middleware(['role:Teacher|Admin|Super-Admin'])
+    ->name('teachers.students.export');
+
 Route::get('/teacher-portal/students/score', [TeacherPortalController::class, 'scores'])
     ->middleware(['role:Teacher|Admin|Super-Admin'])
     ->name('teachers.students.score');
@@ -18,6 +22,10 @@ Route::get('/teacher-portal/students/score', [TeacherPortalController::class, 's
 Route::post('/teacher-portal/students/score', [TeacherPortalController::class, 'storeScores'])
     ->middleware(['role:Teacher|Admin|Super-Admin'])
     ->name('teachers.students.score.store');
+
+Route::get('/teacher-portal/students/score/export', [TeacherPortalController::class, 'exportScores'])
+    ->middleware(['role:Teacher|Admin|Super-Admin'])
+    ->name('teachers.students.score.export');
 
 Route::get('/teacher-portal/students/attendance', [TeacherPortalController::class, 'attendance'])
     ->middleware(['role:Teacher|Admin|Super-Admin'])

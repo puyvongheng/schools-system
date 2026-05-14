@@ -9,11 +9,21 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Spatie\Activitylog\Models\Activity;
 
-class UserController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class UserController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:system.monitor.view', only: ['index', 'show']),
+            new Middleware('permission:system.monitor.edit', only: ['store', 'updateRoles', 'clearLoginHistory', 'destroyActivity', 'destroy']),
+        ];
+    }
     public function index(Request $request)
     {
-        $users = User::with(['roles:id,name', 'userInformation:id,user_id,avatar'])
+        $users = User::with(['roles:id,name,display_name,color,icon', 'userInformation:id,user_id,avatar'])
             ->when($request->search, fn($q, $s) => $q->where(fn($q) => $q->where('name', 'like', "%$s%")->orWhere('email', 'like', "%$s%")))
             ->when($request->role_filter, fn($q, $r) => $q->whereHas('roles', fn($q) => $q->whereIn('id', (array) $r)))
             ->orderBy(
@@ -29,7 +39,14 @@ class UserController extends Controller
                 'email_verified_at' => $user->email_verified_at,
                 'created_at' => $user->created_at,
                 'last_seen_at' => \Illuminate\Support\Facades\Cache::get('user-last-seen-' . $user->id),
-                'roles' => $user->roles->map(fn($r) => ['id' => $r->id, 'name' => $r->name]),
+                'roles' => $user->roles->map(fn($r) => [
+                    'id' => $r->id, 
+                    'name' => $r->name,
+                    'display_name' => $r->display_name,
+                    'color' => $r->color,
+                    'icon' => $r->icon
+                ]),
+                'user_information_id' => $user->userInformation?->id,
             ]);
 
         $activities = Activity::where('log_name', 'user_management')->with('causer')->latest()->take(20)->get()
@@ -45,7 +62,7 @@ class UserController extends Controller
 
         return inertia('Permissions/User_role', [
             'users' => $users,
-            'allRoles' => Role::select('id', 'name')->get(),
+            'allRoles' => Role::select('id', 'name', 'display_name', 'color', 'icon')->get(),
             'activities' => $activities,
             'filters' => $request->only(['search', 'role_filter', 'sort_field', 'sort_order']),
         ]);
@@ -72,6 +89,7 @@ class UserController extends Controller
                 'email_verified_at' => $user->email_verified_at,
                 'created_at' => $user->created_at,
                 'roles' => $user->roles,
+                'avatar' => $user->userInformation?->avatar ? asset('storage/' . $user->userInformation->avatar) : null,
                 'information' => $user->userInformation,
                 'telegram' => $user->telegramUser,
                 'student' => $user->student,
@@ -96,12 +114,28 @@ class UserController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email',
             'password' => 'required|string|min:6',
+            'dob' => 'nullable|date',
+            'sex' => 'nullable|string|in:male,female',
             'roles' => 'array',
         ]);
 
-        $user = User::create(array_merge($data, ['password' => Hash::make($data['password'])]));
-        if ($request->roles)
+        $user = User::create([
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'password' => Hash::make($data['password']),
+        ]);
+
+        // Create User Information
+        \App\Models\UserInformation\UserInformation::create([
+            'user_id' => $user->id,
+            'gender' => $data['sex'] ?? 'male',
+            'dob' => $data['dob'] ?? null,
+            'first_name' => $data['name'], // Default first name as the whole name for now
+        ]);
+
+        if ($request->roles) {
             $user->syncRoles($request->roles);
+        }
 
         return back()->with('success', 'User created successfully.');
     }

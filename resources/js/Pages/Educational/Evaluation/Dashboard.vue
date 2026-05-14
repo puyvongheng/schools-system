@@ -1,16 +1,12 @@
 <template>
   <AuthenticatedLayout :title="t('evaluation_dashboard') || 'Evaluation Dashboard'">
-
-    
       <CollaborationOverlay :page-key="$page.component.replace(/\//g, '_')" />
-
       <PageHeader :title="t('evaluation_dashboard_kh') || 'ផ្ទាំងគ្រប់គ្រងការវាយតម្លៃ (Evaluation Dashboard)'">
-    
         <template #extra>
                       <!-- <CollaborationOverlay page-key="evaluation-dashboard" /> -->
 
 
-       <a-select 
+           <a-select 
                 v-model:value="filterData.academic_year_id" 
                 placeholder="ជ្រើសរើសឆ្នាំសិក្សា" 
                 allowClear 
@@ -20,7 +16,7 @@
                   {{ year.name }}
                 </a-select-option>
               </a-select>
- <a-select 
+              <a-select 
                 v-model:value="filterData.semester_id" 
                 placeholder="ជ្រើសរើសឆមាស" 
                 allowClear 
@@ -36,11 +32,12 @@
       </PageHeader>
 
       <DashboardStats :stats="kpiStats" :lg="6" :xl="6" />
+      <br>
 
       <!-- Quick Actions (Shortcuts) -->
       <a-row :gutter="[16, 16]">
         <a-col v-for="action in quickActions" :key="action.title" :xs="24" :sm="12" :md="6">
-          <Link :href="action.href">
+          <Link v-if="!action.permission || hasPermission(action.permission)" :href="action.href">
             <a-card hoverable class="group !rounded-[2rem] !border-slate-100 dark:!border-slate-800">
               <a-flex align="center" :gap="16">
                 <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-xl transition-transform group-hover:scale-110"
@@ -62,29 +59,7 @@
       </a-row>
 
       <a-row :gutter="[32, 32]">
-        <!-- Monthly Trend Chart -->
-        <a-col :span="24">
-          <a-card :bordered="false" class="!rounded-[2.5rem] shadow-sm">
-            <a-flex vertical :gap="24">
-              <a-flex align="center" justify="space-between">
-                <a-flex vertical :gap="4">
-                  <a-flex align="center" :gap="8">
-                    <LineChartOutlined class="text-primary" :style="{ color: token.colorPrimary }" />
-                    <a-typography-text type="secondary" class="!text-[10px] !block">
-                      ស្ថិតិនៃការវាយតម្លៃប្រចាំខែ (Monthly Evaluation Trend)
-                    </a-typography-text>
-                  </a-flex>
-                  <a-typography-text type="secondary" class="text-xs">
-                    បង្ហាញពីសកម្មភាពនៃការវាយតម្លៃក្នុងរយៈពេល ៦ ខែចុងក្រោយ
-                  </a-typography-text>
-                </a-flex>
-              </a-flex>
-              <div class="h-[320px]">
-                <apexchart type="area" height="320" :options="chartOptions" :series="chartSeries" />
-              </div>
-            </a-flex>
-          </a-card>
-        </a-col>
+
 
         <!-- Left Column: Recent Evaluations -->
         <a-col :xs="24" :lg="16">
@@ -234,6 +209,9 @@ import DashboardStats from '@/Pages/components/dashboard/DashboardStats.vue'
 import AvatarTable from '@/Pages/components/AvatarTable.vue';
 import apexchart from 'vue3-apexcharts';
 import CollaborationOverlay from '@/Pages/components/real_time/CollaborationOverlay.vue';
+import { usePermission } from '@/Pages/Permissions/usePermission';
+
+const { hasPermission } = usePermission();
 
 const { useToken } = theme;
 const { token } = useToken();
@@ -282,10 +260,10 @@ const kpiStats = computed(() => [
 ]);
 
 const quickActions = [
-  { title: 'គ្រប់គ្រងការវាយតម្លៃ', subtitle: 'Management', icon: ProjectOutlined, href: route('evaluation.index'), color: '#4f46e5' },
-  { title: 'គ្រប់គ្រងលក្ខខណ្ឌ', subtitle: 'Criteria', icon: SettingOutlined, href: route('evaluation.criteria.index'), color: '#ec4899' },
-  { title: 'គ្រប់គ្រងទម្រង់', subtitle: 'Forms', icon: FileDoneOutlined, href: route('evaluation.forms.index'), color: '#10b981' },
-  { title: 'របាយការណ៍សរុប', subtitle: 'Reports', icon: FileTextOutlined, href: route('evaluation.reports.index'), color: '#f59e0b' },
+  { title: 'គ្រប់គ្រងការវាយតម្លៃ', subtitle: 'Management', icon: ProjectOutlined, href: route('evaluation.index'), color: '#4f46e5', permission: 'academic.evaluations.view' },
+  { title: 'គ្រប់គ្រងលក្ខខណ្ឌ', subtitle: 'Criteria', icon: SettingOutlined, href: route('evaluation.criteria.index'), color: '#ec4899', permission: 'academic.evaluationcriteria.view' },
+  { title: 'គ្រប់គ្រងទម្រង់', subtitle: 'Forms', icon: FileDoneOutlined, href: route('evaluation.forms.index'), color: '#10b981', permission: 'academic.evaluationforms.view' },
+  { title: 'របាយការណ៍សរុប', subtitle: 'Reports', icon: FileTextOutlined, href: route('evaluation.reports.index'), color: '#f59e0b', permission: 'academic.evaluationreports.view' },
 ];
 
 const chartSeries = computed(() => [{

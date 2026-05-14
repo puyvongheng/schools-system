@@ -22,11 +22,20 @@ use Illuminate\Support\Facades\{Log, DB, Auth, Storage};
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use Mpdf\Mpdf;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 
-
-
-class StudentController extends Controller
+class StudentController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.students.view', only: ['index', 'show', 'showJson', 'searchByCode', 'registrationScholarship', 'pdf', 'xls', 'cards_pdf']),
+            new Middleware('permission:academic.students.create', only: ['create', 'store']),
+            new Middleware('permission:academic.students.edit', only: ['edit', 'update', 'updateVerificationStatus']),
+            new Middleware('permission:academic.students.delete', only: ['destroy']),
+        ];
+    }
     public function create()
     {
         return Inertia::render('Educational/Student/Page/Create', [
@@ -145,6 +154,9 @@ class StudentController extends Controller
         $dropdowns['semesters'] = Semester::getCachedList($request->academic_year_id);
 
         $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'student')
+            ->when(!auth()->user()->can('academic.activitylogs.view'), function ($query) {
+                return $query->where('id', 0); // Hide if no permission
+            })
             ->with('causer')
             ->latest()
             ->take(20)

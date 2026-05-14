@@ -15,6 +15,7 @@ use Spatie\Activitylog\LogOptions;
 class Faculty extends Model
 {
     use HasFactory;
+    use SoftDeletes;
     use LogsActivity;
 
     protected $fillable = [

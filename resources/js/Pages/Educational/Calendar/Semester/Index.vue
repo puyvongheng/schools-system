@@ -10,7 +10,7 @@
             <template #extra>
                 <a-space>
                     <a-popconfirm
-                        v-if="selectedRowKeys.length > 0 && hasPermission('delete_semesters')"
+                        v-if="selectedRowKeys.length > 0 && hasPermission('academic.semesters.delete')"
                         :title="t('delete_multiple_confirm')"
                         @confirm="deleteMultiple"
                     >
@@ -20,13 +20,13 @@
                         </a-button>
                     </a-popconfirm>
 
-                    <BtnCreate @click="openModal()" v-if="hasPermission('create_semesters')" />
+                    <BtnCreate @click="openModal()" v-if="hasPermission('academic.semesters.create')" />
                     
                     <a-button @click="isDisplayModal = true">
                         <template #icon><ControlOutlined /></template>
                     </a-button>
 
-                    <BtnActivity @click="activityDrawer = true" />
+                    <BtnActivity v-if="hasPermission('academic.activitylogs.view')" @click="activityDrawer = true" />
                 </a-space>
             </template>
         </PageHeader>
@@ -113,23 +113,10 @@
                 </template>
 
                 <template v-if="column.key === 'name'">
-                    <span v-if="filters.search">
-                        <template
-                            v-for="(fragment, i) in text
-                                .toString()
-                                .split(new RegExp(`(?<=${filters.search})|(?=${filters.search})`, 'i'))"
-                        >
-                            <mark
-                                v-if="fragment.toLowerCase() === filters.search.toLowerCase()"
-                                :key="i"
-                                style="background-color: #ffc069; padding: 0px"
-                            >
-                                {{ fragment }}
-                            </mark>
-                            <template v-else>{{ fragment }}</template>
-                        </template>
-                    </span>
-                    <template v-else>{{ text }}</template>
+                    <span v-if="record.name === 1">{{ t('semester') }} 1</span>
+                    <span v-else-if="record.name === 2">{{ t('semester') }} 2</span>
+                    <span v-else-if="record.name === 3">{{ t('summer') || 'Summer' }}</span>
+                    <span v-else>{{ record.name }}</span>
                 </template>
 
                 <template v-if="column.key === 'academic_year_id'">
@@ -146,7 +133,7 @@
 
                 <template v-if="column.key === 'status'">
                     <a-switch :checked="record.status === true" :loading="statusLoadingId === record.id"
-                        :disabled="statusLoadingId === record.id || !hasPermission('edit_semesters')" @change="(checked) => toggleStatus(record, checked)" />
+                        :disabled="statusLoadingId === record.id || !hasPermission('academic.semesters.edit')" @change="(checked) => toggleStatus(record, checked)" />
                 </template>
 
                 <template v-if="column.key === 'expiry'">
@@ -158,13 +145,13 @@
                 <template v-if="column.key === 'actions'">
                     <a-space>
                         <template v-if="record.deleted_at">
-                            <a-tooltip :title="t('restore')" v-if="hasPermission('delete_semesters')">
+                            <a-tooltip :title="t('restore')" v-if="hasPermission('academic.semesters.delete')">
                                 <a-button type="primary" size="small" @click="restore(record.id)" :loading="restoreLoadingId === record.id">
                                     <template #icon><UndoOutlined /></template>
                                 </a-button>
                             </a-tooltip>
                             <a-popconfirm
-                                v-if="hasPermission('delete_semesters')"
+                                v-if="hasPermission('academic.semesters.delete')"
                                 :title="t('delete_permanent_msg')"
                                 @confirm="deleteSemester(record.id)"
                             >
@@ -172,8 +159,8 @@
                             </a-popconfirm>
                         </template>
                         <template v-else>
-                            <BtnEdit @click="openModal(record)" v-if="hasPermission('edit_semesters')" />
-                            <a-popconfirm v-if="hasPermission('delete_semesters')" :title="t('delete_semester_msg')" @confirm="deleteSemester(record.id)">
+                            <BtnEdit @click="openModal(record)" v-if="hasPermission('academic.semesters.edit')" />
+                            <a-popconfirm v-if="hasPermission('academic.semesters.delete')" :title="t('delete_semester_msg')" @confirm="deleteSemester(record.id)">
                                 <BtnDelete />
                             </a-popconfirm>
                         </template>
@@ -198,7 +185,11 @@
                                         <a-col :span="12">
 
                 <a-form-item :label="t('name')" required v-bind="validate('name')">
-                    <a-input v-model:value="form.name" :placeholder="t('ph_semester')" />
+                    <a-select v-model:value="form.name" :placeholder="t('ph_semester')">
+                        <a-select-option :value="1">{{ t('semester') }} 1</a-select-option>
+                        <a-select-option :value="2">{{ t('semester') }} 2</a-select-option>
+                        <a-select-option :value="3">{{ t('summer') || 'Summer' }}</a-select-option>
+                    </a-select>
                 </a-form-item>
                 </a-col>
 
@@ -256,7 +247,7 @@
                 </PdfExporter>
                 
                 <a-upload
-                    v-if="hasPermission('create_semesters')"
+                    v-if="hasPermission('academic.semesters.create')"
                     name="file"
                     :show-upload-list="false"
                     :customRequest="handleImport"
@@ -364,12 +355,12 @@
             title: t('expires_in'),
             key: 'expiry',
         }] : []),
-        ...(hasPermission('edit_semesters') ? [{
+        ...(hasPermission('academic.semesters.edit') ? [{
             title: t('status'),
             key: 'status',
             align: 'center',
         }] : []),
-        ...(hasPermission(['edit_semesters', 'delete_semesters']) ? [{
+        ...(hasPermission(['academic.semesters.edit', 'academic.semesters.delete']) ? [{
             title: t('actions'),
             key: 'actions',
             align: 'right',

@@ -174,7 +174,7 @@
             ? `/students/${creatingUserFor.value}/create-user`
             : `/students/parents/${creatingUserFor.value}/create-user`;
 
-        if (!hasPermission('edit_student')) {
+        if (!hasPermission('academic.students.edit')) {
             message.error(t('msg_permission_denied'));
             return;
         }
@@ -265,16 +265,16 @@
         <PageHeader :title="t('personal_info')">
             <template #extra>
                 <a-space>
-                    <a-button v-if="hasPermission('edit_student')" type="primary" size="small" @click="showRegistrationDrawer = true" class="bg-green-600 border-none hover:bg-green-500">
+                    <a-button v-if="hasPermission('academic.students.edit')" type="primary" size="small" @click="showRegistrationDrawer = true" class="bg-green-600 border-none hover:bg-green-500">
                         <BankOutlined /> ការចុះឈ្មោះ
                     </a-button>
-                    <Link :href="route('educational.transcript.show', student.id)" v-if="hasPermission('view_student')">
+                    <Link :href="route('educational.transcript.show', student.id)" v-if="hasPermission('academic.students.view')">
                         <a-button type="primary" size="small">
                             Transcript
                         </a-button>
                     </Link>
-                    <BtnEdit @click="openEditModal" v-if="hasPermission('edit_student')" />
-                    <a-button type="primary" size="small" @click="printProfile" v-if="hasPermission('view_student')">
+                    <BtnEdit @click="openEditModal" v-if="hasPermission('academic.students.edit')" />
+                    <a-button type="primary" size="small" @click="printProfile" v-if="hasPermission('academic.students.view')">
                        PDF
                     </a-button>
                 </a-space>
@@ -302,7 +302,7 @@
                           <a-tab-pane key="1" :tab="t('information')">
                                <a-card :title="t('information')" :bordered="false" >
                                     <template #extra>
-                                        <BtnEdit @click="openEditUserInformation(student.user_information_id)" v-if="hasPermission('edit_student')" />
+                                        <BtnEdit @click="openEditUserInformation(student.user_information_id)" v-if="hasPermission('academic.students.edit')" />
                                     </template>
 
                                     <a-typography>
@@ -322,7 +322,7 @@
                                                 <span v-if="student?.user_information?.email">
                                                     <a-typography-text :copyable="{ tooltip: true }">{{ student.user_information.email }}</a-typography-text>
                                                 </span>
-                                                <a-button v-if="!student?.user_information?.email && hasPermission('edit_student')" size="small" type="primary" @click="openCreateUserModal(student.user_information_id, 'student')">
+                                                <a-button v-if="!student?.user_information?.email && hasPermission('academic.students.edit')" size="small" type="primary" @click="openCreateUserModal(student.user_information_id, 'student')">
                                                     {{ t('create_login') }}
                                                 </a-button>
                                             </a-col>
@@ -405,7 +405,7 @@
                                                 <a-typography-text>
                                                     {{ birth_address?.address_line1 || '................' }}
 
-                                                    <BtnEdit  @click="openAddressForm(birth_address?.id)" v-if="hasPermission('edit_student')" />
+                                                    <BtnEdit  @click="openAddressForm(birth_address?.id)" v-if="hasPermission('academic.students.edit')" />
 
                                                 </a-typography-text>
                                             </a-col>
@@ -414,7 +414,7 @@
                                                 <a-typography-text strong>{{ t('current_address') }}៖ </a-typography-text>
                                                 <a-typography-text>
                                                     {{ current_address?.address_line1 || '................' }}
-                                                    <BtnEdit  @click="openAddressForm(current_address?.id)" v-if="hasPermission('edit_student')" />
+                                                    <BtnEdit  @click="openAddressForm(current_address?.id)" v-if="hasPermission('academic.students.edit')" />
                                                 </a-typography-text>
                                             </a-col>
 
@@ -434,7 +434,7 @@
                             <a-card :bordered="false" :title="t('mother')">
                                 <template #extra>
                                     <a-space>
-                                    <BtnEdit @click="openEditUserInformation(props.mom.id)" v-if="hasPermission('edit_student')" />
+                                    <BtnEdit @click="openEditUserInformation(props.mom.id)" v-if="hasPermission('academic.students.edit')" />
                                         <!-- <BtnEdit @click="openEditUserInformation(props.mom.id)" /> -->
                                         <!-- <BtnDelete /> -->
                                     </a-space>
@@ -455,7 +455,7 @@
                                     <span v-if="props.mom?.user?.email">
                                         <a-typography-text :copyable="{ tooltip: true }">{{ props.mom.user.email }}</a-typography-text>
                                     </span>
-                                    <a-button v-else-if="props.mom?.id && hasPermission('edit_student')" size="small" type="primary" @click="openCreateUserModal(props.mom.id)">
+                                    <a-button v-else-if="props.mom?.id && hasPermission('academic.students.edit')" size="small" type="primary" @click="openCreateUserModal(props.mom.id)">
                                         {{ t('create_login') }}
                                     </a-button>
                                     <span v-else>................</span>
@@ -474,7 +474,7 @@
                             <a-card :bordered="false" :title="t('father')">
                                 <template #extra>
                                     <a-space>
-                                    <BtnEdit @click="openEditUserInformation(props.dad.id)" v-if="hasPermission('edit_student')" />
+                                    <BtnEdit @click="openEditUserInformation(props.dad.id)" v-if="hasPermission('academic.students.edit')" />
                                     </a-space>
                                 </template>
 
@@ -490,7 +490,7 @@
                                     <span v-if="props.dad?.user?.email">
                                         <a-typography-text :copyable="{ tooltip: true }">{{ props.dad.user.email }}</a-typography-text>
                                     </span>
-                                    <a-button v-else-if="props.dad?.id && hasPermission('edit_student')" size="small" type="primary" @click="openCreateUserModal(props.dad.id)">
+                                    <a-button v-else-if="props.dad?.id && hasPermission('academic.students.edit')" size="small" type="primary" @click="openCreateUserModal(props.dad.id)">
                                         {{ t('create_login') }}
                                     </a-button>
                                     <span v-else>................</span>
@@ -520,7 +520,7 @@
                              <a-card :title="t('academic_history')" :bordered="false" >
                                    <template #extra>
 
-                                      <BtnEdit @click="showEducationModal = true" v-if="hasPermission('edit_student')" />
+                                      <BtnEdit @click="showEducationModal = true" v-if="hasPermission('academic.students.edit')" />
 
                                     </template>
 
@@ -557,7 +557,7 @@
 
 <a-card :title="t('documents')" :bordered="false">
   <template #extra>
-    <BtnEdit @click="showDocumentModal = true" v-if="hasPermission('edit_student')" />
+    <BtnEdit @click="showDocumentModal = true" v-if="hasPermission('academic.students.edit')" />
   </template>
 
 

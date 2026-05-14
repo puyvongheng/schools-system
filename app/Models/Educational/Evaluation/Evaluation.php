@@ -146,9 +146,9 @@ class Evaluation extends Model
         $studentId = auth()->id();
         $teacherId = $attributes['teacher_id'] ?? null;
         $formId = $attributes['form_id'] ?? null;
-        
+
         if (!$formId) {
-             throw new \Exception("តម្រូវឱ្យមាន Form ID ដើម្បីវាយតម្លៃ។");
+            throw new \Exception("តម្រូវឱ្យមាន Form ID ដើម្បីវាយតម្លៃ។");
         }
 
         $form = EvaluationForm::findOrFail($formId);

@@ -7,8 +7,20 @@ use Inertia\Inertia;
 use Illuminate\Support\Facades\Log;
 use App\Services\PdfService;
 
-class StudyShiftController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class StudyShiftController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.timetables.view', only: ['index', 'show', 'pdf']),
+            new Middleware('permission:academic.timetables.create', only: ['store']),
+            new Middleware('permission:academic.timetables.edit', only: ['update']),
+            new Middleware('permission:academic.timetables.delete', only: ['destroy']),
+        ];
+    }
 
     public function index(Request $request)
     {

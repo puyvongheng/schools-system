@@ -13,8 +13,20 @@ use Mpdf\Mpdf;
 use App\Services\PdfService;
 use Carbon\Carbon;
 
-class TeacherAttendanceController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class TeacherAttendanceController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.attendances.view', only: ['index', 'pdf']),
+            new Middleware('permission:academic.attendances.create', only: ['store']),
+            new Middleware('permission:academic.attendances.edit', only: ['update']),
+            new Middleware('permission:academic.attendances.delete', only: ['destroy']),
+        ];
+    }
     public function index(Request $request)
     {
         $filters = $request->all();

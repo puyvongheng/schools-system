@@ -15,47 +15,44 @@
         <a-row :gutter="[24, 24]">
             <!-- Left Column: Profile Card -->
             <a-col :span="24" :lg="8">
-                <a-card :bordered="false" class="profile-card shadow-sm">
+                <a-card :bordered="false" class="profile-card shadow-sm h-100">
                     <div class="text-center mb-4">
-                        <a-avatar :size="100" class="mb-3 avatar-glow">
+                        <a-avatar :size="120" class="mb-3 avatar-glow" :src="user.avatar">
                             {{ user.name?.charAt(0).toUpperCase() }}
                         </a-avatar>
-                        <h2 class="mb-0">{{ user.name }}</h2>
-                        <a-typography-text type="secondary">{{ user.email }}</a-typography-text>
+                        <h2 class="mb-1 fw-bold">{{ user.name }}</h2>
+                        <a-typography-text type="secondary" class="d-block mb-3">{{ user.email }}</a-typography-text>
                         
-                        <div class="mt-3">
+                        <a-space size="small">
                             <a-tag v-if="user.email_verified_at" color="success" class="rounded-pill px-3">
                                 <template #icon><CheckCircleOutlined /></template>
-                                Verified
+                                {{ t('verified') || 'Verified' }}
                             </a-tag>
                             <a-tag v-else color="error" class="rounded-pill px-3">
                                 <template #icon><CloseCircleOutlined /></template>
-                                Unverified
+                                {{ t('unverified') || 'Unverified' }}
                             </a-tag>
-                        </div>
+                        </a-space>
                     </div>
 
                     <a-divider />
 
-                    <div class="user-info-list">
-                        <div class="info-item">
-                            <span class="label text-muted">{{ t('user_id') }}:</span>
-                            <span class="value fw-bold">#{{ user.id }}</span>
-                        </div>
-                        <div class="info-item">
-                            <span class="label text-muted">{{ t('joined_date') }}:</span>
-                            <span class="value">{{ dayjs(user.created_at).format('DD MMM YYYY') }}</span>
-                        </div>
-                        <div class="info-item">
-                            <span class="label text-muted">{{ t('verification_date') }}:</span>
-                            <span class="value">{{ user.email_verified_at ? dayjs(user.email_verified_at).format('DD MMM YYYY HH:mm') : '-' }}</span>
-                        </div>
-                    </div>
+                    <a-descriptions :column="1" size="small" class="mb-4">
+                        <a-descriptions-item :label="t('user_id')">
+                            <span class="fw-bold">#{{ user.id }}</span>
+                        </a-descriptions-item>
+                        <a-descriptions-item :label="t('joined_date')">
+                            {{ dayjs(user.created_at).format('DD MMM YYYY') }}
+                        </a-descriptions-item>
+                        <a-descriptions-item :label="t('verification_date')">
+                            {{ user.email_verified_at ? dayjs(user.email_verified_at).format('DD MMM YYYY HH:mm') : '-' }}
+                        </a-descriptions-item>
+                    </a-descriptions>
 
-                    <a-divider orientation="left"><span class="small text-muted">{{ t('assigned_roles') }}</span></a-divider>
+                    <h6 class="text-muted mb-3 small fw-bold text-uppercase" style="letter-spacing: 0.5px;">{{ t('assigned_roles') }}</h6>
                     <div class="d-flex flex-wrap gap-2">
-                        <a-tag v-for="role in user.roles" :key="role.id" :color="getRoleColor(role.name)" class="rounded-pill">
-                            {{ role.name }}
+                        <a-tag v-for="role in user.roles" :key="role.id" :color="role.color || 'orange'" class="rounded-pill px-3">
+                            {{ role.display_name || role.name }}
                         </a-tag>
                     </div>
                 </a-card>
@@ -92,12 +89,19 @@
                     <!-- 1. General Info -->
                     <a-tab-pane key="details" :tab="t('personal_information')">
                         <a-card :bordered="false" class="shadow-sm">
-                            <a-descriptions bordered column="1">
-                                <a-descriptions-item :label="t('full_name')">{{ user.information?.full_name_kh || user.name }}</a-descriptions-item>
-                                <a-descriptions-item :label="t('gender')">{{ user.information?.gender || '-' }}</a-descriptions-item>
+                            <a-descriptions bordered :column="{ xxl: 2, xl: 2, lg: 1, md: 1, sm: 1, xs: 1 }">
+                                <a-descriptions-item :label="t('first_name')">{{ user.information?.first_name || '-' }}</a-descriptions-item>
+                                <a-descriptions-item :label="t('last_name')">{{ user.information?.last_name || '-' }}</a-descriptions-item>
+                                <a-descriptions-item :label="t('gender')">
+                                    <a-tag :color="user.information?.gender === 'female' ? 'pink' : 'blue'" class="rounded-pill">
+                                        {{ user.information?.gender?.toUpperCase() || '-' }}
+                                    </a-tag>
+                                </a-descriptions-item>
                                 <a-descriptions-item :label="t('date_of_birth')">{{ user.information?.dob ? dayjs(user.information.dob).format('DD MMM YYYY') : '-' }}</a-descriptions-item>
-                                <a-descriptions-item :label="t('phone_number')">{{ user.information?.phone_number || '-' }}</a-descriptions-item>
-                                <a-descriptions-item :label="t('address')">{{ user.information?.address || '-' }}</a-descriptions-item>
+                                <a-descriptions-item :label="t('phone_number')">{{ user.information?.phone || '-' }}</a-descriptions-item>
+                                <a-descriptions-item :label="t('profession')">{{ user.information?.profession || '-' }}</a-descriptions-item>
+                                <a-descriptions-item :label="t('birth_place')" :span="2">{{ user.information?.birth_address || '-' }}</a-descriptions-item>
+                                <a-descriptions-item :label="t('current_address')" :span="2">{{ user.information?.current_address || '-' }}</a-descriptions-item>
                             </a-descriptions>
                         </a-card>
                     </a-tab-pane>

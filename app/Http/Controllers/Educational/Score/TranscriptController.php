@@ -14,8 +14,17 @@ use Carbon\Carbon;
 use Mpdf\Mpdf;
 
 
-class TranscriptController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class TranscriptController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.scores.view', only: ['index', 'indexPdf']),
+        ];
+    }
     /**
      * Authorize that the current user can view the requested student's transcript.
      * #comment: Allow admins/teachers with view_scores permission or the student themselves.
@@ -417,7 +426,7 @@ class TranscriptController extends Controller
         // 2.5 Fetch student's evaluations to check compliance (Using Hash for Privacy)
         $salt = config('app.key');
         $studentToken = hash('sha256', $student_id . $salt);
-        
+
         $doneEvaluations = Evaluation::where('hashed_student_token', $studentToken)
             ->get()
             ->groupBy('semester_id')

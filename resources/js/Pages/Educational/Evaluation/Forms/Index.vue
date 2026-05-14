@@ -5,9 +5,9 @@
       <template #extra>
         <a-space>
           <Btn 
+            v-if="hasPermission('academic.evaluationforms.create')"
             gradient="success"
-            @click="autoCreate" 
-            :loading="autoCreating"
+            @click="showAutoCreateModal = true" 
             :icon-name="SyncOutlined"
             text="បង្កើតដោយស្វ័យប្រវត្តិ (Auto Create)"
           />
@@ -21,11 +21,14 @@
                 <a-menu-item key="csv" @click="handleExport('csv')">
                   <FileTextOutlined /> ទាញយកជា CSV (.csv)
                 </a-menu-item>
+                <a-menu-item key="pdf" @click="handleExport('pdf')">
+                  <FilePdfOutlined /> ទាញយកជា PDF (.pdf)
+                </a-menu-item>
               </a-menu>
             </template>
             <Btn gradient="primary" :icon-name="DownloadOutlined" text="នាំចេញទិន្នន័យ (Export)" />
           </a-dropdown>
-          <BtnCreate @click="router.get(route('evaluation.forms.create'))" text="បង្កើតទម្រង់ថ្មី" />
+          <BtnCreate v-if="hasPermission('academic.evaluationforms.create')" @click="router.get(route('evaluation.forms.create'))" text="បង្កើតទម្រង់ថ្មី" />
         </a-space>
       </template>
     </PageHeader>
@@ -34,24 +37,52 @@
       <a-form layout="vertical">
         <a-row :gutter="[16, 16]" align="bottom">
     
-          <a-col :xs="24" :sm="12" :md="6" :lg="5">
+          <a-col :xs="24" :sm="12" :md="6" :lg="3">
+            <a-form-item label="ជំានន់ (Gen)" class="mb-0">
+              <a-select v-model:value="filterData.generations_id" class="w-full" placeholder="ជំានន់" allowClear @change="handleFilter">
+                <a-select-option v-for="g in generations" :key="g" :value="g">ជំានន់ទី {{ g }}</a-select-option>
+              </a-select>
+            </a-form-item>
+          </a-col>
+          <a-col :xs="24" :sm="12" :md="6" :lg="3">
             <a-form-item label="ឆ្នាំសិក្សា" class="mb-0">
               <a-select v-model:value="filterData.academic_year_id" class="w-full" placeholder="ឆ្នាំសិក្សា" allowClear @change="handleYearChange">
                 <a-select-option v-for="y in academicYears" :key="y.id" :value="y.id">{{ y.name }}</a-select-option>
               </a-select>
             </a-form-item>
           </a-col>
-          <a-col :xs="24" :sm="12" :md="6" :lg="4">
+          <a-col :xs="24" :sm="12" :md="6" :lg="3">
             <a-form-item label="ឆមាស" class="mb-0">
               <a-select v-model:value="filterData.semester_id" class="w-full" placeholder="ឆមាស" allowClear @change="handleFilter">
                 <a-select-option v-for="s in filteredSemesters" :key="s.id" :value="s.id">ឆមាសទី {{ s.name }}</a-select-option>
               </a-select>
             </a-form-item>
           </a-col>
-          <a-col :xs="24" :sm="12" :md="6" :lg="3">
+          <a-col :xs="24" :sm="12" :md="6" :lg="2">
             <a-form-item label="ឆ្នាំទី" class="mb-0">
               <a-select v-model:value="filterData.year_level" class="w-full" placeholder="ឆ្នាំទី" allowClear @change="handleFilter">
-                <a-select-option v-for="n in 5" :key="n" :value="n">ឆ្នាំទី {{ n }}</a-select-option>
+                <a-select-option v-for="n in 4" :key="n" :value="n">ឆ្នាំទី {{ n }}</a-select-option>
+              </a-select>
+            </a-form-item>
+          </a-col>
+          <a-col :xs="24" :sm="12" :md="12" :lg="5">
+            <a-form-item label="មហាវិទ្យាល័យ (Faculty)" class="mb-0">
+              <a-select v-model:value="filterData.faculty_id" class="w-full" placeholder="ជ្រើសរើសមហាវិទ្យាល័យ" allowClear show-search option-filter-prop="label" @change="handleFacultyChange">
+                <a-select-option v-for="f in faculties" :key="f.id" :value="f.id" :label="f.name">{{ f.name }}</a-select-option>
+              </a-select>
+            </a-form-item>
+          </a-col>
+          <a-col :xs="24" :sm="12" :md="12" :lg="5">
+            <a-form-item label="ជំនាញ/កម្រិត (Major/Degree)" class="mb-0">
+              <a-select v-model:value="filterData.major_degree_level_id" class="w-full" placeholder="ជ្រើសរើសជំនាញ" allowClear show-search option-filter-prop="label" @change="handleFilter">
+                <a-select-option v-for="m in modalFilteredMajorDegreeLevels" :key="m.id" :value="m.id" :label="m.name">{{ m.name }}</a-select-option>
+              </a-select>
+            </a-form-item>
+          </a-col>
+          <a-col :xs="24" :sm="12" :md="6" :lg="3">
+            <a-form-item label="វេនសិក្សា (Study Shift)" class="mb-0">
+              <a-select v-model:value="filterData.study_shift_id" class="w-full" placeholder="វេនសិក្សា" allowClear @change="handleFilter">
+                <a-select-option v-for="shift in shifts" :key="shift.id" :value="shift.id">{{ shift.name }}</a-select-option>
               </a-select>
             </a-form-item>
           </a-col>
@@ -62,7 +93,8 @@
       </a-form>
     </a-card>
 
-      <a-table :columns="columns" :data-source="forms" row-key="id">
+      <a-table :columns="columns" :data-source="forms" row-key="id"             :scroll="{ x: 'max-content' }"
+ @change="handleTableChange">
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'teachers'">
             <a-flex align="center" :gap="8" v-if="record.teachers_count > 0">
@@ -87,7 +119,10 @@
           </template>
 
           <template v-if="column.key === 'academic_year'">
-            <a-typography-text v-if="record.academic_year">{{ record.academic_year.name }}</a-typography-text>
+            <div v-if="record.academic_year">
+              <a-typography-text class="!block">{{ record.academic_year.name }}</a-typography-text>
+              <a-tag v-if="record.academic_year.generations" color="cyan" class="!m-0 text-[10px]">ជំានន់ទី {{ record.academic_year.generations }}</a-tag>
+            </div>
             <a-typography-text type="secondary" v-else>-</a-typography-text>
           </template>
 
@@ -101,13 +136,24 @@
             <a-typography-text type="secondary" v-else>-</a-typography-text>
           </template>
 
+          <template v-if="column.key === 'major'">
+            <div v-if="record.major_degree_level">
+              <div class="font-bold text-[12px] text-blue-600">{{ record.major_degree_level.major?.department?.faculty?.name }}</div>
+              <div class="font-bold text-[11px]">{{ record.major_degree_level.major?.name }}</div>
+              <div class="text-[10px] text-slate-400 italic">{{ record.major_degree_level.degree_level?.name }}</div>
+            </div>
+            <a-typography-text type="secondary" v-else>-</a-typography-text>
+          </template>
+
+          <template v-if="column.key === 'study_shift'">
+            <a-tag color="orange" v-if="record.study_shift" class="!m-0 text-[11px]">{{ record.study_shift.name }}</a-tag>
+            <a-typography-text type="secondary" v-else>-</a-typography-text>
+          </template>
+
           <template v-if="column.key === 'settings_info'">
             <a-space direction="vertical" :size="4">
               <a-tag :color="record.requires_login ? 'orange' : 'blue'" class="!m-0 text-[10px]">
                 <UserOutlined /> {{ record.requires_login ? 'តម្រូវឱ្យចូលប្រើ' : 'សាធារណៈ (Public)' }}
-              </a-tag>
-              <a-tag v-if="record.response_limit" color="purple" class="!m-0 text-[10px]">
-                <LockOutlined /> ដែនកំណត់៖ {{ record.response_limit }}
               </a-tag>
             </a-space>
           </template>
@@ -149,13 +195,38 @@
                 />
                 <a-typography-text strong :style="{ color: getScoreHexColor(record.all_scores_avg_score) }" class="text-[11px]">
                    {{ parseFloat(record.all_scores_avg_score || 0).toFixed(1) }}
-                </a-typography-text>
+                 </a-typography-text>
               </a-flex>
             </a-space>
           </template>
 
+          <template v-if="column.key === 'limit_info'">
+             <a-flex vertical align="center" :gap="4" class="w-full">
+                <div class="text-[11px] font-black">
+                   <span :class="record.response_limit && record.evaluations_count < record.response_limit ? 'text-orange-500' : 'text-green-600'">
+                      {{ record.evaluations_count }}
+                   </span>
+                   <span class="text-slate-300 mx-1">/</span>
+                   <span class="text-slate-500">{{ record.response_limit || '∞' }}</span>
+                </div>
+                <a-progress 
+                   v-if="record.response_limit"
+                   :percent="Math.min((record.evaluations_count / record.response_limit) * 100, 100)" 
+                   size="small" 
+                   :show-info="false"
+                   :stroke-color="record.evaluations_count < record.response_limit ? '#faad14' : '#52c41a'"
+                   style="width: 60px"
+                   class="!m-0"
+                />
+                <div v-if="record.response_limit && record.evaluations_count < record.response_limit" class="text-[9px] font-bold text-orange-500 uppercase tracking-tighter">
+                   ខ្វះ {{ record.response_limit - record.evaluations_count }} ទៀត
+                </div>
+             </a-flex>
+          </template>
+
           <template v-if="column.key === 'is_active'">
             <a-switch 
+              :disabled="!hasPermission('academic.evaluationforms.edit')"
               :checked="record.is_active" 
               @change="toggleStatus(record)" 
               checked-children="បើក" 
@@ -174,13 +245,94 @@
                 :tooltip="'ចម្លងតំណភ្ជាប់'"
               />
               
-              <BtnEdit editRoute="evaluation.forms.edit" :id="record.id" :tooltip="'កែប្រែ'" />
+              <BtnEdit v-if="hasPermission('academic.evaluationforms.edit')" editRoute="evaluation.forms.edit" :id="record.id" :tooltip="'កែប្រែ'" />
               
-              <BtnDelete deleteRoute="evaluation.forms.destroy" :id="record.id" :tooltip="'លុប'" />
+              <BtnDelete v-if="hasPermission('academic.evaluationforms.delete')" deleteRoute="evaluation.forms.destroy" :id="record.id" :tooltip="'លុប'" />
             </a-space>
           </template>
         </template>
       </a-table>
+
+    <!-- AUTO CREATE MODAL -->
+    <a-modal
+      v-model:visible="showAutoCreateModal"
+      title="បង្កើតទម្រង់វាយតម្លៃស្វ័យប្រវត្តិ (Auto Create Evaluation Forms)"
+      @ok="handleAutoCreate"
+      :confirmLoading="autoCreating"
+      okText="ចាប់ផ្តើមបង្កើត (Start Creation)"
+      cancelText="បោះបង់"
+      :okButtonProps="{ disabled: !selectedTemplateId }"
+      centered
+      :bodyStyle="{ padding: '24px' }"
+    >
+      <div class="mb-6">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="w-10 h-10 rounded-2xl bg-green-500/10 flex items-center justify-center text-green-600">
+            <SyncOutlined class="text-xl" />
+          </div>
+          <div>
+            <div class="text-sm font-black text-slate-800 dark:text-white uppercase tracking-widest">ជ្រើសរើសពុម្ពគំរូ (Select Template)</div>
+            <div class="text-[11px] text-slate-400 mt-0.5 italic">ប្រព័ន្ធនឹងបង្កើតទម្រង់វាយតម្លៃសម្រាប់គ្រប់ថ្នាក់ទាំងអស់តាមពុម្ពគំរូដែលអ្នកជ្រើសរើស។</div>
+          </div>
+        </div>
+
+        <div class="space-y-4">
+          <div>
+            <div class="text-[11px] font-bold text-slate-400 mb-1 uppercase">ពុម្ពគំរូ (Template)</div>
+            <a-select 
+              v-model:value="selectedTemplateId" 
+              placeholder="ជ្រើសរើសពុម្ពគំរូដែលចង់ប្រើ" 
+              size="large"
+              style="width: 100%"
+              class="premium-select"
+            >
+              <a-select-option v-for="cat in categories" :key="cat.id" :value="cat.id">
+                {{ cat.name }} ({{ cat.criteria_count || 0 }} Criteria)
+              </a-select-option>
+            </a-select>
+          </div>
+
+          <a-row :gutter="16">
+            <a-col :span="12">
+              <div class="text-[11px] font-bold text-slate-400 mb-1 uppercase">ឆ្នាំសិក្សា (Academic Year)</div>
+              <a-select 
+                v-model:value="autoCreateData.academic_year_id" 
+                placeholder="ជ្រើសរើសឆ្នាំសិក្សា" 
+                size="large"
+                style="width: 100%"
+                allowClear
+                @change="autoCreateData.semester_id = null"
+              >
+                <a-select-option v-for="y in academicYears" :key="y.id" :value="y.id">
+                  {{ y.name }} {{ y.generations ? `(ជំានន់ទី ${y.generations})` : '' }}
+                </a-select-option>
+              </a-select>
+            </a-col>
+            <a-col :span="12">
+              <div class="text-[11px] font-bold text-slate-400 mb-1 uppercase">ឆមាស (Semester)</div>
+              <a-select 
+                v-model:value="autoCreateData.semester_id" 
+                placeholder="ជ្រើសរើសឆមាស" 
+                size="large"
+                style="width: 100%"
+                allowClear
+              >
+                <a-select-option v-for="s in modalFilteredSemesters" :key="s.id" :value="s.id">
+                  ឆមាសទី {{ s.name }}
+                </a-select-option>
+              </a-select>
+            </a-col>
+          </a-row>
+        </div>
+
+        <div v-if="selectedTemplateId" class="mt-4 p-4 rounded-2xl bg-blue-50 dark:bg-blue-900/10 border border-blue-100 dark:border-blue-800/30">
+           <div class="flex items-center gap-2 text-blue-600 dark:text-blue-400">
+              <InfoCircleOutlined />
+              <span class="text-xs font-bold italic">ទម្រង់ដែលបង្កើតថ្មីនឹងរាប់បញ្ចូលគ្រប់សំណួរទាំងអស់ក្នុងពុម្ពគំរូនេះ។</span>
+           </div>
+        </div>
+      </div>
+    </a-modal>
 </template>
 
 <script setup>
@@ -200,10 +352,15 @@ import {
   PlusOutlined,
   EyeOutlined,
   DeleteOutlined,
-  ReloadOutlined
+  ReloadOutlined,
+  InfoCircleOutlined,
+  FilePdfOutlined
 } from '@ant-design/icons-vue';
 import dayjs from 'dayjs';
 import { message } from 'ant-design-vue';
+import { usePermission } from '@/Pages/Permissions/usePermission';
+
+const { hasPermission } = usePermission();
 import PageHeader from '@/Pages/components/PageHeader.vue';
 import AvatarTable from '@/Pages/components/AvatarTable.vue';
 import Btn from '@/Pages/components/buttons/Btn.vue';
@@ -218,14 +375,44 @@ const props = defineProps({
   forms: Array,
   filters: Object,
   academicYears: Array,
-  semesters: Array
+  generations: Array,
+  semesters: Array,
+  categories: Array,
+  faculties: Array,
+  majorDegreeLevels: Array,
+  shifts: Array
 });
 
 const autoCreating = ref(false);
-const autoCreate = () => {
+const showAutoCreateModal = ref(false);
+const selectedTemplateId = ref(null);
+const autoCreateData = reactive({
+    academic_year_id: null,
+    generations_id: null,
+    semester_id: null,
+});
+
+const modalFilteredSemesters = computed(() => {
+    if (!autoCreateData.academic_year_id) return props.semesters;
+    return props.semesters.filter(s => Number(s.academic_year_id) === Number(autoCreateData.academic_year_id));
+});
+
+const handleAutoCreate = () => {
+    if (!selectedTemplateId.value) return;
+    
     autoCreating.value = true;
-    router.post(route('evaluation.forms.auto-create'), {}, {
+    router.post(route('evaluation.forms.auto-create'), {
+        category_id: selectedTemplateId.value,
+        academic_year_id: autoCreateData.academic_year_id,
+        semester_id: autoCreateData.semester_id,
+    }, {
         onSuccess: () => {
+            autoCreating.value = true; // Keep loading for a moment while page reloads
+            showAutoCreateModal.value = false;
+            selectedTemplateId.value = null;
+            autoCreateData.academic_year_id = null;
+            autoCreateData.semester_id = null;
+            message.success('បានបង្កើតទម្រង់វាយតម្លៃស្វ័យប្រវត្តដោយជោគជ័យ');
             autoCreating.value = false;
         },
         onError: () => {
@@ -236,8 +423,17 @@ const autoCreate = () => {
 
 const filterData = reactive({
   academic_year_id: props.filters.academic_year_id ? parseInt(props.filters.academic_year_id) : null,
+  generations_id: props.filters.generations_id ? parseInt(props.filters.generations_id) : null,
   semester_id: props.filters.semester_id ? parseInt(props.filters.semester_id) : null,
   year_level: props.filters.year_level ? parseInt(props.filters.year_level) : null,
+  faculty_id: props.filters.faculty_id ? parseInt(props.filters.faculty_id) : null,
+  major_degree_level_id: props.filters.major_degree_level_id ? parseInt(props.filters.major_degree_level_id) : null,
+  study_shift_id: props.filters.study_shift_id ? parseInt(props.filters.study_shift_id) : null,
+});
+
+const sortData = reactive({
+  sort_field: props.filters.sort_field || 'created_at',
+  sort_order: props.filters.sort_order || 'descend',
 });
 
 const filteredSemesters = computed(() => {
@@ -245,13 +441,29 @@ const filteredSemesters = computed(() => {
   return props.semesters.filter(s => Number(s.academic_year_id) === Number(filterData.academic_year_id));
 });
 
+const modalFilteredMajorDegreeLevels = computed(() => {
+    if (!filterData.faculty_id) return props.majorDegreeLevels;
+    return props.majorDegreeLevels.filter(m => Number(m.faculty_id) === Number(filterData.faculty_id));
+});
+
 const handleYearChange = () => {
     filterData.semester_id = null;
     handleFilter();
 };
 
+const handleFacultyChange = () => {
+    filterData.major_degree_level_id = null;
+    handleFilter();
+};
+
+const handleTableChange = (pagination, filters, sorter) => {
+  sortData.sort_field = sorter.field;
+  sortData.sort_order = sorter.order;
+  handleFilter();
+};
+
 const handleFilter = () => {
-  router.get(route('evaluation.forms.index'), filterData, {
+  router.get(route('evaluation.forms.index'), { ...filterData, ...sortData }, {
     preserveState: true,
     replace: true
   });
@@ -259,28 +471,35 @@ const handleFilter = () => {
 
 const resetFilters = () => {
   filterData.academic_year_id = null;
+  filterData.generations_id = null;
   filterData.semester_id = null;
   filterData.year_level = null;
+  filterData.faculty_id = null;
+  filterData.major_degree_level_id = null;
+  filterData.study_shift_id = null;
   handleFilter();
 };
 
 const columns = [
-  { title: 'ID', dataIndex: 'id', key: 'id', width: 60 },
-  { title: 'ចំណងជើង', dataIndex: 'title', key: 'title' },
+  { title: 'ID', dataIndex: 'id', key: 'id', width: 60, sorter: true },
+  { title: 'ចំណងជើង', dataIndex: 'title', key: 'title', sorter: true },
   { title: 'គ្រូបង្រៀន (Teachers)', key: 'teachers' },
   { title: 'ឆ្នាំសិក្សា', key: 'academic_year' },
   { title: 'ឆមាស', key: 'semester' },
   { title: 'ឆ្នាំទី', key: 'year_level' },
+  { title: 'ជំនាញ', key: 'major' },
+  { title: 'វេន', key: 'study_shift' },
   { title: 'ការកំណត់ (Settings)', key: 'settings_info' },
   { title: 'ផុតកំណត់ (Expiry)', key: 'expiry_info' },
   { title: 'ចំនួនសំណួរ', dataIndex: 'criteria_count', key: 'criteria_count', align: 'center' },
-  { title: 'សរុបវាយតម្លៃ', dataIndex: 'evaluations_count', key: 'evaluations_count', align: 'center' },
+  { title: 'សរុបវាយតម្លៃ', dataIndex: 'evaluations_count', key: 'evaluations_count', align: 'center', sorter: true },
+  { title: 'កំណត់ចំនួនមតិ (Limit)', key: 'limit_info', dataIndex: 'response_limit', align: 'center', sorter: true },
   { title: 'ស្ថានភាព', key: 'is_active', dataIndex: 'is_active', align: 'center' },
   { title: 'សកម្មភាព', key: 'action', align: 'center' },
 ];
 
 const handleExport = (format) => {
-  window.open(route('evaluation.forms.export', { format }), '_blank');
+  window.open(route('evaluation.forms.export', { ...filterData, format }), '_blank');
 };
 
 const copyLink = (record) => {

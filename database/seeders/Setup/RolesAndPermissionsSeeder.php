@@ -16,44 +16,172 @@ class RolesAndPermissionsSeeder extends Seeder
         app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
         // --- Define permission groups ---
         $permissionGroups = [
-            'deloper' => [
-                'user' => ['view', 'create', 'edit', 'delete'],
+            'system' => [
+                'users' => ['view', 'create', 'edit', 'delete'],
+                'roles' => ['view', 'create', 'edit', 'delete'],
                 'permissions' => ['view', 'create', 'edit', 'delete'],
+                'monitor' => ['view', 'edit'],
+                'dashboard' => ['view'],
             ],
-            // School-related permissions
-            'school' => [
-                'activitylog' => ['view'],
-                'student' => ['view', 'create', 'edit', 'delete'],
-                'teacher' => ['view', 'create', 'edit', 'delete'],
-                'attendance' => ['view', 'create', 'edit', 'delete'],
-                'announcments' => ['view', 'create', 'edit', 'delete'],
+            'cms' => [
+                'posts' => ['view', 'create', 'edit', 'delete'],
+                'categories' => ['view', 'create', 'edit', 'delete'],
+                'tags' => ['view', 'create', 'edit', 'delete'],
+            ],
+            'finance' => [
+                'payments' => ['view', 'create', 'edit', 'delete'],
+                'methods' => ['view', 'create', 'edit', 'delete'],
+            ],
+
+            // Academic-related permissions
+            'academic' => [
+                'students' => ['view', 'create', 'edit', 'delete', 'edit_own'],
+                'teachers' => ['view', 'create', 'edit', 'delete'],
+                'attendances' => ['view', 'create', 'edit', 'delete'],
                 'academic_years' => ['view', 'create', 'edit', 'delete'],
+                'curriculums' => ['view', 'create', 'edit', 'delete'],
                 'semesters' => ['view', 'create', 'edit', 'delete'],
                 'rooms' => ['view', 'create', 'edit', 'delete'],
                 'tuitionfees' => ['view', 'create', 'edit', 'delete'],
                 'cms' => ['view', 'create', 'edit', 'delete'],
                 'scores' => ['view', 'create', 'edit', 'delete'],
                 'scoressettings' => ['view', 'create', 'edit', 'delete'],
-                'structure' => ['view', 'create', 'edit', 'delete'],
+                'structures' => ['view', 'create', 'edit', 'delete'],
                 'scholarships' => ['view', 'create', 'edit', 'delete'],
-                'studentstatus' => ['view', 'create', 'edit', 'delete'],
+                'studentstatuses' => ['view', 'create', 'edit', 'delete'],
                 'timetables' => ['view', 'create', 'edit', 'delete'],
                 'studentpayments' => ['view', 'create', 'edit', 'delete'],
                 'announcements' => ['view', 'create', 'edit', 'delete'],
+                'posts' => ['view', 'create', 'edit', 'delete'],
                 'studentpaymentsverifystatus' => ['view', 'create', 'edit', 'delete'],
+
+                'evaluations' => ['view', 'create', 'edit', 'delete'],
+                'evaluationcriteria' => ['view', 'create', 'edit', 'delete'],
+                'evaluationforms' => ['view', 'create', 'edit', 'delete'],
+                'evaluationreports' => ['view', 'create', 'edit', 'delete'],
+                'registrations' => ['view', 'create', 'edit', 'delete'],
             ],
-
-
         ];
 
         // --- Flatten permissions and seed ---
+        // Clean up old style permissions (containing '_') to avoid 'GLOBAL' clutter in UI
         $allPermissions = [];
+        $actionKhmer = [
+            'view' => 'មើល',
+            'create' => 'បង្កើត',
+            'edit' => 'កែប្រែ',
+            'delete' => 'លុប',
+            'edit_own' => 'កែប្រែរបស់ខ្លួន',
+        ];
+
+        $actionEnglish = [
+            'view' => 'View',
+            'create' => 'Create',
+            'edit' => 'Edit',
+            'delete' => 'Delete',
+            'edit_own' => 'Edit Own',
+        ];
+
+        $moduleKhmer = [
+            'users' => 'ការគ្រប់គ្រងអ្នកប្រើប្រាស់',
+            'permissions' => 'ការគ្រប់គ្រងសិទ្ធិ',
+            'roles' => 'ការគ្រប់គ្រងតួនាទី',
+            'monitor' => 'ការត្រួតពិនិត្យប្រព័ន្ធ',
+            'dashboard' => 'ផ្ទាំងគ្រប់គ្រង',
+            'categories' => 'ប្រភេទ',
+            'tags' => 'ស្លាក',
+            'payments' => 'ការបង់ប្រាក់',
+            'methods' => 'វិធីសាស្រ្តបង់ប្រាក់',
+
+            'activitylogs' => 'ប្រវត្តិសកម្មភាព',
+            'students' => 'ការគ្រប់គ្រងសិស្ស',
+            'teachers' => 'ការគ្រប់គ្រងគ្រូបង្រៀន',
+            'attendances' => 'ការគ្រប់គ្រងវត្តមាន',
+            'academic_years' => 'ការគ្រប់គ្រងឆ្នាំសិក្សា',
+            'curriculums' => 'ការគ្រប់គ្រងកម្មវិធីសិក្សា',
+            'semesters' => 'ការគ្រប់គ្រងឆមាស',
+            'rooms' => 'ការគ្រប់គ្រងបន្ទប់',
+            'tuitionfees' => 'ការគ្រប់គ្រងថ្លៃសិក្សា',
+            'cms' => 'ការគ្រប់គ្រងមាតិកា',
+            'scores' => 'ការគ្រប់គ្រងពិន្ទុ',
+            'scoressettings' => 'ការកំណត់ពិន្ទុ',
+            'structures' => 'ការគ្រប់គ្រងរចនាសម្ព័ន្ធ',
+            'scholarships' => 'ការគ្រប់គ្រងអាហារូបករណ៍',
+            'studentstatuses' => 'ការគ្រប់គ្រងស្ថានភាពសិស្ស',
+            'timetables' => 'ការគ្រប់គ្រងកាលវិភាគ',
+            'studentpayments' => 'ការបង់ប្រាក់សិស្ស',
+            'announcements' => 'ការប្រកាស',
+            'posts' => 'អត្ថបទ',
+            'studentpaymentsverifystatus' => 'ការផ្ទៀងផ្ទាត់ការបង់ប្រាក់',
+            'evaluations' => 'ការវាយតម្លៃគ្រូ',
+            'evaluationcriteria' => 'លក្ខណៈវិនិច្ឆ័យវាយតម្លៃ',
+            'evaluationforms' => 'ទម្រង់វាយតម្លៃ',
+            'evaluationreports' => 'របាយការណ៍វាយតម្លៃ',
+            'registrations' => 'ការចុះឈ្មោះសិក្សា',
+        ];
+
+        $moduleEnglish = [
+            'users' => 'Users',
+            'permissions' => 'Permissions',
+            'roles' => 'Roles',
+            'monitor' => 'Monitor',
+            'dashboard' => 'Dashboard',
+            'categories' => 'Categories',
+            'tags' => 'Tags',
+            'payments' => 'Payments',
+            'methods' => 'Methods',
+
+            'activitylogs' => 'Activity Logs',
+            'students' => 'Students',
+            'teachers' => 'Teachers',
+            'attendances' => 'Attendances',
+            'academic_years' => 'Academic Years',
+            'curriculums' => 'Curriculums',
+            'semesters' => 'Semesters',
+            'rooms' => 'Rooms',
+            'tuitionfees' => 'Tuition Fees',
+            'cms' => 'CMS',
+            'scores' => 'Scores',
+            'scoressettings' => 'Scores Settings',
+            'structures' => 'Structures',
+            'scholarships' => 'Scholarships',
+            'studentstatuses' => 'Student Statuses',
+            'timetables' => 'Timetables',
+            'studentpayments' => 'Student Payments',
+            'announcements' => 'Announcements',
+            'posts' => 'Posts',
+            'studentpaymentsverifystatus' => 'Payment Verification',
+            'evaluations' => 'Evaluations',
+            'evaluationcriteria' => 'Evaluation Criteria',
+            'evaluationforms' => 'Evaluation Forms',
+            'evaluationreports' => 'Evaluation Reports',
+            'registrations' => 'Registrations',
+        ];
+
         foreach ($permissionGroups as $group => $resources) {
             foreach ($resources as $resource => $actions) {
                 foreach ($actions as $action) {
-                    $permName = "{$action}_{$resource}";
+                    $permName = "{$group}.{$resource}.{$action}";
                     $allPermissions[] = $permName;
-                    Permission::firstOrCreate(['name' => $permName]);
+                    
+                    $actNameKh = $actionKhmer[$action] ?? $action;
+                    $modNameKh = $moduleKhmer[$resource] ?? $resource;
+
+                    $actNameEn = $moduleEnglish[$action] ?? $action;
+                    $modNameEn = $moduleEnglish[$resource] ?? $resource;
+                    
+                    Permission::firstOrCreate(
+                        ['name' => $permName],
+                        [
+                            'module' => $resource, // Store English key
+                            'action' => $action,   // Store English key
+                            'display_name' => "{$actNameKh} {$modNameKh}"
+                        ]
+                    )->update([
+                        'module' => $resource,
+                        'action' => $action,
+                        'display_name' => "{$actNameKh} {$modNameKh}"
+                    ]);
                 }
             }
         }
@@ -64,38 +192,69 @@ class RolesAndPermissionsSeeder extends Seeder
             // System roles
             // System roles
             'Admin' => [
+                'display_name' => 'Administrator',
+                'color' => '#f5222d',
+                'level' => 100,
                 'permissions' => $allPermissions,
                 'route' => '/dashboard',
             ],
             'Super-Admin' => [
+                'display_name' => 'Super Administrator',
+                'color' => '#722ed1',
+                'level' => 1000,
                 'permissions' => $allPermissions,
                 'route' => '/dashboard',
             ],
             'Guest' => [
+                'display_name' => 'ភ្ញៀវ (Guest)',
+                'color' => '#8c8c8c',
+                'level' => 0,
                 'permissions' => [],
                 'route' => '/',
             ],
 
             // School roles
             'Teacher' => [
-                'permissions' => ['view_student', 'create_student', 'edit_student'],
+                'display_name' => 'គ្រូបង្រៀន (Teacher)',
+                'color' => '#1890ff',
+                'level' => 50,
+                'permissions' => ['academic.students.view', 'academic.students.create', 'academic.students.edit', 'academic.students.edit_own', 'system.dashboard.view'],
                 'route' => '/dashboard/teachers',
             ],
             'Student' => [
-                'permissions' => ['view_student'],
+                'display_name' => 'និស្សិត (Student)',
+                'color' => '#52c41a',
+                'level' => 10,
+                'permissions' => ['academic.students.view', 'system.dashboard.view'],
                 'route' => '/dashboard/students',
             ],
             'Parent' => [
-                'permissions' => ['view_student'],
+                'display_name' => 'អាណាព្យាបាល (Parent)',
+                'color' => '#722ed1',
+                'level' => 10,
+                'permissions' => ['academic.students.view', 'system.dashboard.view'],
                 'route' => '/dashboard/parents',
             ],
             'Staff' => [
-                'permissions' => ['view_student', 'create_student', 'edit_student', 'view_user'],
+                'display_name' => 'បុគ្គលិក (Staff)',
+                'color' => '#faad14',
+                'level' => 40,
+                'permissions' => ['academic.students.view', 'academic.students.create', 'academic.students.edit', 'system.users.view', 'system.dashboard.view'],
                 'route' => '/dashboard/staff',
             ],
             'Accountant' => [
-                'permissions' => ['view_student', 'view_user', 'view_post'],
+                'display_name' => 'គណនេយ្យករ (Accountant)',
+                'color' => '#eb2f96',
+                'level' => 60,
+                'permissions' => ['academic.students.view', 'system.users.view', 'academic.posts.view', 'system.dashboard.view'],
                 'route' => '/dashboard/accountants',
+            ],
+            'Evaluation' => [
+                'display_name' => 'វាយតម្លៃគ្រូ (Evaluator)',
+                'color' => '#fa8c16',
+                'level' => 70,
+                'permissions' => ['academic.evaluations.view', 'academic.evaluations.create', 'academic.evaluations.edit', 'academic.evaluations.delete', 'academic.students.view', 'academic.registrations.view', 'academic.registrations.create'],
+                'route' => '/evaluation/dashboard',
             ],
 
 
@@ -106,6 +265,9 @@ class RolesAndPermissionsSeeder extends Seeder
             $role = Role::firstOrCreate(['name' => $roleName]);
 
             $role->default_route = $data['route']; // 🎯 dynamic route
+            $role->display_name = $data['display_name'] ?? $roleName;
+            $role->color = $data['color'] ?? '#1890ff';
+            $role->level = $data['level'] ?? 0;
             $role->save();
 
             $role->syncPermissions($data['permissions']);
@@ -125,6 +287,7 @@ class RolesAndPermissionsSeeder extends Seeder
                 'name' => $adminName,
                 'email' => $adminEmail,
                 'password' => Hash::make($adminPassword),
+                'department' => 'Academic',
                 'email_verified_at' => now(),
 
 

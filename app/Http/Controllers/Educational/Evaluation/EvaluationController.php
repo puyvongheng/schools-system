@@ -9,8 +9,17 @@ use App\Models\Educational\Evaluation\Evaluation;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
-class EvaluationController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class EvaluationController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.evaluations.view', only: ['index']),
+        ];
+    }
     public function index(Request $request)
     {
         $query = Evaluation::with(['form', 'student.userInformation', 'teacher.userInformation', 'majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel', 'studyShift', 'academicYear', 'semester']);

@@ -24,8 +24,19 @@ use Illuminate\Database\Eloquent\Builder;
 use App\Helpers\FileHelper;
 use App\Services\PdfService;
 
-class AdminApplicantController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class AdminApplicantController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.applicants.view', only: ['index', 'show', 'pdf']),
+            new Middleware('permission:academic.applicants.edit', only: ['update', 'updateStatus']),
+            new Middleware('permission:academic.applicants.delete', only: ['destroy']),
+        ];
+    }
     private function applyFilters(Builder $query, Request $request)
     {
         $query->when($request->filled('search'), function ($q) use ($request) {

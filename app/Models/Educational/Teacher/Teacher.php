@@ -19,7 +19,7 @@ class Teacher extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['code', 'position', 'user_information_id'])
+            ->logOnly(['code', 'position', 'user_information_id', 'faculty_id'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
             ->useLogName('teacher')
@@ -34,18 +34,25 @@ class Teacher extends Model
     protected $fillable = [
         'code',
         'user_information_id',
+        'faculty_id',
         'position',
     ];
 
     protected $casts = [
         'code' => 'string',
         'user_information_id' => 'integer',
+        'faculty_id' => 'integer',
         'position' => 'string',
         'hire_date' => 'date',
     ];
 
 
     // Relationships
+    public function faculty()
+    {
+        return $this->belongsTo(\App\Models\Educational\Structure\Faculty::class);
+    }
+
     public function userInformation()
     {
         return $this->belongsTo(UserInformation::class);
@@ -139,6 +146,10 @@ class Teacher extends Model
                 $q->whereHas('subjects', function ($sq) use ($filters) {
                     $sq->where('subjects.id', $filters['subject_id']);
                 });
+            }
+
+            if (!empty($filters['faculty_id'])) {
+                $q->where('faculty_id', $filters['faculty_id']);
             }
 
             if (!empty($filters['gender'])) {

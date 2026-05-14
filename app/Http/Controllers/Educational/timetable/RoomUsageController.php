@@ -13,8 +13,17 @@ use App\Services\PdfService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
-class RoomUsageController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class RoomUsageController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.rooms.view', only: ['index', 'pdf']),
+        ];
+    }
     public function index(Request $request)
     {
         $data = $this->getRoomUsageData($request);

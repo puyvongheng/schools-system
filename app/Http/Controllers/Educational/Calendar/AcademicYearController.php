@@ -8,9 +8,21 @@ use App\Models\Educational\Calendar\{AcademicYear, Semester};
 use Inertia\Inertia;
 use Illuminate\Support\Facades\{DB, Log};
 use Carbon\Carbon;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 
-class AcademicYearController extends Controller
+class AcademicYearController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.academic_years.view', only: ['index', 'show', 'pdf', 'excle', 'csv']),
+            new Middleware('permission:academic.academic_years.create', only: ['create', 'store', 'import']),
+            new Middleware('permission:academic.academic_years.edit', only: ['edit', 'update', 'updateStatus']),
+            new Middleware('permission:academic.academic_years.delete', only: ['destroy', 'batchDestroy', 'restore']),
+        ];
+    }
+
     // ══════════════════════════════════════════════════════
     // INDEX
     // ══════════════════════════════════════════════════════
@@ -272,7 +284,7 @@ class AcademicYearController extends Controller
             ]);
 
             // Auto-create 3 Semesters (Semester 1, Semester 2, and Summer)
-            foreach (['Semester 1', 'Semester 2', 'Summer'] as $semesterName) {
+            foreach ([1, 2, 3] as $semesterName) {
                 Semester::create([
                     'name'             => $semesterName,
                     'academic_year_id' => $academicYear->id,

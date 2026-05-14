@@ -8,9 +8,21 @@ use Inertia\Inertia;
 use App\Models\Educational\Calendar\{Semester,AcademicYear};
 use Illuminate\Support\Facades\{Auth, DB, Log};
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 
-class SemesterController extends Controller
+class SemesterController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.semesters.view', only: ['index', 'pdf', 'excle', 'csv']),
+            new Middleware('permission:academic.semesters.create', only: ['store', 'import']),
+            new Middleware('permission:academic.semesters.edit', only: ['update', 'updateStatus']),
+            new Middleware('permission:academic.semesters.delete', only: ['destroy', 'batchDestroy', 'restore']),
+        ];
+    }
+
     public function index(Request $request)
     {
         try {
@@ -194,7 +206,7 @@ class SemesterController extends Controller
     {
         try {
             $validated = $request->validate([
-                'name' => 'required|string|max:255',
+                'name' => 'required|integer|min:1',
                 'academic_year_id' => 'required|exists:academic_years,id',
                 'start_date' => 'nullable|date',
                 'end_date' => 'nullable|date|after_or_equal:start_date',
@@ -221,7 +233,7 @@ class SemesterController extends Controller
     {
         try {
             $validated = $request->validate([
-                'name' => 'required|string|max:255',
+                'name' => 'required|integer|min:1',
                 'academic_year_id' => 'required|exists:academic_years,id',
                 'start_date' => 'nullable|date',
                 'end_date' => 'nullable|date|after_or_equal:start_date',

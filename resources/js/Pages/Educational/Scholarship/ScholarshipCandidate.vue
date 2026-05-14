@@ -56,7 +56,7 @@ const allColumns = [
 ]
 
 const columnOptions = allColumns.map(c => ({ label: c.title, value: c.key }))
-const selectedColumns = ref(['candidate', 'phone', 'scholarship', 'status', ...(hasPermission(['edit_scholarships', 'delete_scholarships']) ? ['action'] : [])])
+const selectedColumns = ref(['candidate', 'phone', 'scholarship', 'status', ...(hasPermission(['academic.scholarships.edit', 'academic.scholarships.delete']) ? ['action'] : [])])
 
 const columns = computed(() => {
     return allColumns.filter(c => selectedColumns.value.includes(c.key))
@@ -167,7 +167,7 @@ const handleSearch = () => {
                 <PdfExporter :pdfUrl="exportPdfUrl">
                     <template #button-label><span>PDF</span></template>
                 </PdfExporter>
-                <BtnCreate @click="openAddModal" v-if="hasPermission('create_scholarships')"/>
+                <BtnCreate @click="openAddModal" v-if="hasPermission('academic.scholarships.create')"/>
 
             </a-space>
         </template>
@@ -263,12 +263,12 @@ const handleSearch = () => {
                         </Tag>
                     </template>
                      <template v-if="column.key === 'action'">
-                        <Space v-if="hasPermission(['edit_scholarships', 'delete_scholarships'])">
-                            <Tooltip title="កែប្រែ" v-if="hasPermission('edit_scholarships')">
+                        <Space v-if="hasPermission(['academic.scholarships.edit', 'academic.scholarships.delete'])">
+                            <Tooltip title="កែប្រែ" v-if="hasPermission('academic.scholarships.edit')">
                                 <BtnEdit @click="openEditModal(record)"/>
                             </Tooltip>
                             <Popconfirm
-                                v-if="hasPermission('delete_scholarships')"
+                                v-if="hasPermission('academic.scholarships.delete')"
                                 title="តើអ្នកពិតជាចង់លុបមែនទេ?"
                                 @confirm="deleteCandidate(record.id)"
                                 ok-text="យល់ព្រម"

@@ -12,7 +12,7 @@
             <template #extra>
                 <a-space>
                     <a-popconfirm
-                        v-if="selectedRowKeys.length > 0 && hasPermission('delete_academic_years')"
+                        v-if="selectedRowKeys.length > 0 && hasPermission('academic.academic_years.delete')"
                         :title="t('delete_multiple_confirm')"
                         @confirm="deleteMultiple"
                     >
@@ -22,13 +22,13 @@
                         </a-button>
                     </a-popconfirm>
 
-                    <BtnCreate @click="openModal()" v-if="hasPermission('create_academic_years')" />
+                    <BtnCreate @click="openModal()" v-if="hasPermission('academic.academic_years.create')" />
 
                     <a-button @click="isDisplayModal = true">
                         <template #icon><ControlOutlined /></template>
                     </a-button>
 
-                    <BtnActivity @click="activityDrawer = true" />
+                    <BtnActivity v-if="hasPermission('academic.activitylogs.view')" @click="activityDrawer = true" />
                 </a-space>
             </template>
         </PageHeader>
@@ -115,7 +115,7 @@
                     <a-switch
                         :checked="record.status === true"
                         :loading="statusLoadingId === record.id"
-                        :disabled="statusLoadingId === record.id || !hasPermission('edit_academic_years')"
+                        :disabled="statusLoadingId === record.id || !hasPermission('academic.academic_years.edit')"
                         @change="(checked) => toggleStatus(record, checked)"
                     />
                 </template>
@@ -123,13 +123,13 @@
                 <template v-if="column.key === 'actions'">
                     <a-space>
                         <template v-if="record.deleted_at">
-                            <a-tooltip :title="t('restore')" v-if="hasPermission('delete_academic_years')">
+                            <a-tooltip :title="t('restore')" v-if="hasPermission('academic.academic_years.delete')">
                                 <a-button type="primary" size="small" @click="restore(record.id)" :loading="restoreLoadingId === record.id">
                                     <template #icon><UndoOutlined /></template>
                                 </a-button>
                             </a-tooltip>
                             <a-popconfirm
-                                v-if="hasPermission('delete_academic_years')"
+                                v-if="hasPermission('academic.academic_years.delete')"
                                 :title="t('delete_permanent_msg')"
                                 :ok-text="t('delete_permanent')"
                                 :cancel-text="t('no')"
@@ -139,9 +139,9 @@
                             </a-popconfirm>
                         </template>
                         <template v-else>
-                            <BtnEdit @click="editAcademicYear(record)" v-if="hasPermission('edit_academic_years')" />
+                            <BtnEdit @click="editAcademicYear(record)" v-if="hasPermission('academic.academic_years.edit')" />
                             <a-popconfirm
-                                v-if="hasPermission('delete_academic_years')"
+                                v-if="hasPermission('academic.academic_years.delete')"
                                 :title="t('move_trash_msg')"
                                 :ok-text="t('move_trash')"
                                 :cancel-text="t('no')"
@@ -230,7 +230,7 @@
                     <template #button-label><span>PDF</span></template>
                 </PdfExporter>
                 <a-upload
-                    v-if="hasPermission('create_academic_years')"
+                    v-if="hasPermission('academic.academic_years.create')"
                     name="file"
                     :show-upload-list="false"
                     :customRequest="handleImport"
@@ -336,12 +336,12 @@
             title: t('expires_in'),
             key: 'expiry',
         }] : []),
-        ...(hasPermission('edit_academic_years') ? [{
+        ...(hasPermission('academic.academic_years.edit') ? [{
             title: t('status'),
             key: 'status',
             align: 'center',
         }] : []),
-        ...(hasPermission(['edit_academic_years', 'delete_academic_years']) ? [{
+        ...(hasPermission(['academic.academic_years.edit', 'academic.academic_years.delete']) ? [{
             title: t('actions'),
             key: 'actions',
             align: 'right',
@@ -394,7 +394,7 @@
                            
             if (!isTyping) {
                 e.preventDefault();
-                if (hasPermission('create_academic_years')) {
+                if (hasPermission('academic.academic_years.create')) {
                     openModal();
                 }
             }

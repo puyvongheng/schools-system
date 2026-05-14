@@ -40,7 +40,7 @@
                 </a-table-column>
                 <a-table-column title="សកម្មភាព" key="actions">
                     <template #default="{ record }">
-                        <a-space>
+                        <a-space v-if="hasPermission('finance.payments.edit')">
                             <a-button type="primary" size="small" @click="selectStudent(record)">
                                 <template #icon><FileSearchOutlined /></template>
                                 ពិនិត្យ/បង់ប្រាក់
@@ -50,6 +50,10 @@
                                 ចុះឈ្មោះ (Enroll)
                             </a-button>
                         </a-space>
+                        <a-button v-else type="primary" size="small" @click="selectStudent(record)">
+                            <template #icon><FileSearchOutlined /></template>
+                            ពិនិត្យ
+                        </a-button>
                     </template>
                 </a-table-column>
             </a-table>
@@ -114,7 +118,7 @@
                                 </div>
                                 <div class="flex gap-2">
                                     <a-tag :color="getStatusTagColor(getOverallStatus(enrollment))">{{ getOverallStatus(enrollment).toUpperCase() }}</a-tag>
-                                    <a-button type="primary" size="small" @click="openPaymentModal(enrollment)" v-if="getRemainingBalance(enrollment) > 0">
+                                    <a-button v-if="hasPermission('finance.payments.edit') && getRemainingBalance(enrollment) > 0" type="primary" size="small" @click="openPaymentModal(enrollment)">
                                         <template #icon><DollarCircleOutlined /></template>
                                         បង់ប្រាក់
                                     </a-button>
@@ -283,6 +287,9 @@ import {
 import { message } from 'ant-design-vue';
 import dayjs from 'dayjs';
 import axios from 'axios';
+import { usePermission } from '@/Pages/Permissions/usePermission';
+
+const { hasPermission } = usePermission();
 
 const props = defineProps({
     student: Object,

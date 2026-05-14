@@ -2,6 +2,7 @@
 namespace App\Providers;
 use Illuminate\Support\Facades\{URL,Vite};
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Facades\Gate;
 use App\Services\KHQR\KHQR;
 use Mpdf\Tag\Q;
 class AppServiceProvider extends ServiceProvider
@@ -32,6 +33,8 @@ class AppServiceProvider extends ServiceProvider
         // ២. បង្ខំឱ្យ Vite ឈប់ប្រើ Hot Reload (Localhost) ហើយប្រើ Production Build វិញ
         \Illuminate\Support\Facades\Vite::useHotFile(storage_path('vite.hot.fake')); 
     }
+
+
 
     }
 }

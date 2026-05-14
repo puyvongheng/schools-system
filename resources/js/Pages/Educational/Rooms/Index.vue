@@ -12,7 +12,7 @@
             <template #extra>
                 <a-space>
                     <a-popconfirm
-                        v-if="selectedRowKeys.length > 0 && hasPermission('delete_rooms')"
+                        v-if="selectedRowKeys.length > 0 && hasPermission('academic.rooms.delete')"
                         :title="t('delete_multiple_confirm')"
                         @confirm="deleteMultiple"
                     >
@@ -22,13 +22,13 @@
                         </a-button>
                     </a-popconfirm>
 
-                    <BtnCreate @click="openModal" v-if="hasPermission('create_rooms')" />
+                    <BtnCreate @click="openModal" v-if="hasPermission('academic.rooms.create')" />
                     
                     <a-button @click="isDisplayModal = true">
                         <template #icon><ControlOutlined /></template>
                     </a-button>
 
-                    <BtnActivity @click="activityVisible = true" />
+                    <BtnActivity v-if="hasPermission('academic.activitylogs.view')" @click="activityVisible = true" />
                 </a-space>
             </template>
         </PageHeader>
@@ -102,15 +102,15 @@
                     </template>
 
                     <template v-if="column.key === 'actions'">
-                        <a-space v-if="hasPermission(['edit_rooms', 'delete_rooms'])">
+                        <a-space v-if="hasPermission(['academic.rooms.edit', 'academic.rooms.delete'])">
                             <template v-if="record.deleted_at">
-                                <a-tooltip :title="t('restore')" v-if="hasPermission('delete_rooms')">
+                                <a-tooltip :title="t('restore')" v-if="hasPermission('academic.rooms.delete')">
                                     <a-button type="primary" size="small" @click="restore(record.id)" :loading="restoreLoadingId === record.id">
                                         <template #icon><UndoOutlined /></template>
                                     </a-button>
                                 </a-tooltip>
                                 <a-popconfirm
-                                    v-if="hasPermission('delete_rooms')"
+                                    v-if="hasPermission('academic.rooms.delete')"
                                     :title="t('delete_permanent_msg')"
                                     @confirm="destroy(record.id)"
                                 >
@@ -118,8 +118,8 @@
                                 </a-popconfirm>
                             </template>
                             <template v-else>
-                                <BtnEdit  @click="editRoom(record)" v-if="hasPermission('edit_rooms')" />
-                                <BtnDelete @click="destroy(record.id)" v-if="hasPermission('delete_rooms')" />
+                                <BtnEdit  @click="editRoom(record)" v-if="hasPermission('academic.rooms.edit')" />
+                                <BtnDelete @click="destroy(record.id)" v-if="hasPermission('academic.rooms.delete')" />
                             </template>
                         </a-space>
                     </template>
@@ -136,10 +136,10 @@
                     <a-list-item>
                         <a-card hoverable class="room-card">
                             <template #actions>
-                                <a-button type="text" @click="editRoom(item)" v-if="hasPermission('edit_rooms')">
+                                <a-button type="text" @click="editRoom(item)" v-if="hasPermission('academic.rooms.edit')">
                                     <template #icon><EditOutlined /></template>
                                 </a-button>
-                                <a-button type="text" danger @click="destroy(item.id)" v-if="hasPermission('delete_rooms')">
+                                <a-button type="text" danger @click="destroy(item.id)" v-if="hasPermission('academic.rooms.delete')">
                                     <template #icon><DeleteOutlined /></template>
                                 </a-button>
                             </template>
@@ -322,7 +322,7 @@ const columns = computed(() => [
         title: t('expires_in'),
         key: 'expiry',
     }] : []),
-    ...(hasPermission(['edit_rooms', 'delete_rooms']) ? [{
+    ...(hasPermission(['academic.rooms.edit', 'academic.rooms.delete']) ? [{
         title: t('actions'),
         key: 'actions',
         width: 200,

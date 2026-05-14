@@ -20,7 +20,7 @@ class CmsPost extends Model
         'title',
         'slug',
         'content',
-        'type',
+        'category_id',
         'status',
         'featured_image',
         'is_featured',
@@ -36,6 +36,11 @@ class CmsPost extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(CmsCategory::class, 'category_id');
     }
 
     public function categories(): BelongsToMany

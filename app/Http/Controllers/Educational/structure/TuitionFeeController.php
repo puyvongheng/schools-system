@@ -15,8 +15,20 @@ use Inertia\Inertia;
 use Illuminate\Support\Facades\Log;
 use App\Services\PdfService;
 
-class TuitionFeeController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class TuitionFeeController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.tuitionfees.view', only: ['index', 'show', 'pdf', 'checkClone']),
+            new Middleware('permission:academic.tuitionfees.create', only: ['store', 'clone']),
+            new Middleware('permission:academic.tuitionfees.edit', only: ['update']),
+            new Middleware('permission:academic.tuitionfees.delete', only: ['destroy', 'batchDestroy']),
+        ];
+    }
     /**
      * Display a listing of the resource.
      */

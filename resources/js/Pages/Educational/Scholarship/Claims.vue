@@ -17,7 +17,7 @@
                     <PdfExporter :pdfUrl="exportPdfUrl">
                         <template #button-label><span>PDF</span></template>
                     </PdfExporter>
-                    <a-button type="primary" @click="showAddModal = true" v-if="hasPermission('create_scholarships')">
+                    <a-button type="primary" @click="showAddModal = true" v-if="hasPermission('academic.scholarships.create')">
                         <template #icon><PlusOutlined /></template>
                         ចុះឈ្មោះអាហារូបករណ៍ឱ្យនិស្សិត
                     </a-button>
@@ -52,12 +52,12 @@
                         <span v-else class="text-gray-300">-</span>
                     </template>
                 </a-table-column>
-                <a-table-column title="សកម្មភាព" key="actions" v-if="hasPermission(['edit_scholarships', 'delete_scholarships'])">
+                <a-table-column title="សកម្មភាព" key="actions" v-if="hasPermission(['academic.scholarships.edit', 'academic.scholarships.delete'])">
                     <template #default="{ record }">
                         <a-space>
-                            <a-button v-if="record.status === 'pending' && hasPermission('edit_scholarships')" type="primary" size="small" @click="openVerify(record)">Verify Now</a-button>
-                            <a-button v-if="record.status === 'active' && hasPermission('edit_scholarships')" size="small" @click="openVerify(record)" danger>Revoke</a-button>
-                            <a-popconfirm v-if="hasPermission('delete_scholarships')" title="លុប?" @confirm="deleteClaim(record.id)">
+                            <a-button v-if="record.status === 'pending' && hasPermission('academic.scholarships.edit')" type="primary" size="small" @click="openVerify(record)">Verify Now</a-button>
+                            <a-button v-if="record.status === 'active' && hasPermission('academic.scholarships.edit')" size="small" @click="openVerify(record)" danger>Revoke</a-button>
+                            <a-popconfirm v-if="hasPermission('academic.scholarships.delete')" title="លុប?" @confirm="deleteClaim(record.id)">
                                 <BtnDelete/>
                             </a-popconfirm>
                         </a-space>

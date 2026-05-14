@@ -5,13 +5,14 @@
       <PageHeader :title="'វិភាគលទ្ធផលវាយតម្លៃ (Evaluation Analytics Reports)'">
         <template #extra>
           <a-space>
-             <Btn 
-               gradient="primary" 
-               @click="handlePrint"
-               :icon-name="PrinterOutlined"
-               text="បោះពុម្ព (Print Report)"
-             />
-             <BtnBack route-name="evaluation.dashboard" />
+             <a-button type="primary" class="!rounded-2xl shadow-md" @click="handlePrint">
+               <template #icon><PrinterOutlined /></template>
+               បោះពុម្ព (Print Report)
+             </a-button>
+             <a-button class="!rounded-2xl" @click="router.visit(route('evaluation.dashboard'))">
+               <template #icon><ArrowLeftOutlined /></template>
+               ត្រឡប់ក្រោយ
+             </a-button>
           </a-space>
         </template>
       </PageHeader>
@@ -130,17 +131,17 @@ import {
   FileDoneOutlined,
   StarOutlined,
   AuditOutlined,
-  PrinterOutlined
+  PrinterOutlined,
+  ArrowLeftOutlined
 } from '@ant-design/icons-vue';
 import { computed } from 'vue';
+import { router } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import { theme } from 'ant-design-vue';
 import { isDarkMode } from '@/theme/store/theme';
 import dayjs from 'dayjs';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import PageHeader from '@/Pages/components/PageHeader.vue';
-import BtnBack from '@/Pages/components/buttons/BtnBack.vue';
-import Btn from '@/Pages/components/buttons/Btn.vue';
 import AvatarTable from '@/Pages/components/AvatarTable.vue';
 import apexchart from 'vue3-apexcharts';
 

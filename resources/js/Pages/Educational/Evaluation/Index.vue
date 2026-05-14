@@ -58,7 +58,7 @@
         :pagination="{ ...pagination, class: 'premium-pagination' }"
         @change="handleTableChange"
         row-key="id"
-        class="premium-table"
+            :scroll="{ x: 'max-content' }"
       >
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'teacher_photo'">

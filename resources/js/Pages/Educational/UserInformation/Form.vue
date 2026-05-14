@@ -112,7 +112,8 @@
     import { useI18n } from 'vue-i18n'
 
     const props = defineProps({
-        userInformationId: { type: Number, required: true },
+        userInformationId: { type: Number, default: null },
+        userId: { type: Number, default: null },
         mode: { type: String, default: 'update' }
     })
     
@@ -132,8 +133,8 @@
         profession: '',
         dob: null,
         avatar: null,
-    
-        _method: 'PUT',
+        user_id: props.userId,
+        _method: props.mode === 'update' ? 'PUT' : 'POST',
     })
 
     const modeTitle = computed(() => props.mode === 'update' ? t('edit_personal_info') : t('add_personal_info'))
@@ -168,10 +169,14 @@
 
     // ៣. ផ្ញើទិន្នន័យទៅកាន់ Server
     function submit() {
-        form.post(`/userinformation/${props.userInformationId}`, {
-            forceFormData: true, // ចាំបាច់សម្រាប់ការ Upload File
+        const url = props.mode === 'update' 
+            ? `/userinformation/${props.userInformationId}` 
+            : `/userinformation`;
+        
+        form.post(url, {
+            forceFormData: true,
             onSuccess: () => {
-                message.success(t('msg_personal_info_updated'));
+                message.success(props.mode === 'update' ? t('msg_personal_info_updated') : t('msg_personal_info_created'));
                 emit('saved');
                 emit('updatesuccess');
             },

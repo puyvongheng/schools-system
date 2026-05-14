@@ -29,157 +29,113 @@ const props = defineProps({
 </script>
 
 <template>
-    <a-card class="student-card mb-6" :bordered="false">
+    <div class="student-welcome-container mb-8 relative overflow-hidden rounded-[2.5rem] shadow-2xl transition-all duration-500 hover:shadow-primary/20">
+        <!-- Premium Mesh Gradient Background -->
+        <div class="absolute inset-0 bg-mesh opacity-90 transition-transform duration-1000 group-hover:scale-110"></div>
+        <div class="absolute inset-0 bg-gradient-to-tr from-primary/20 via-transparent to-white/10"></div>
         
-        <div class="card-bg"></div>
-
-        <div class="content">
+        <div class="relative z-10 p-8 md:p-12 flex flex-col md:flex-row items-center gap-8 md:gap-12">
             
-            <!-- Avatar -->
-            <div class="avatar">
-                <a-avatar 
-                    :size="96"
-                    :src="$page.props.auth?.user?.avatar 
-                        || 'https://ui-avatars.com/api/?name=' + ($page.props.auth?.user?.name || 'User')"
-                >
-                    <template #icon><UserOutlined /></template>
-                </a-avatar>
+            <!-- Avatar with Dynamic Ring -->
+            <div class="relative shrink-0">
+                <div class="absolute -inset-2 bg-white/30 backdrop-blur-xl rounded-[3rem] animate-pulse"></div>
+                <div class="relative w-32 h-32 md:w-40 md:h-40 rounded-[2.8rem] border-4 border-white shadow-2xl overflow-hidden group">
+                    <img 
+                        :src="student?.user_information?.avatar 
+                            ? (student.user_information.avatar.includes('storage') 
+                                ? '/' + student.user_information.avatar.replace(/^\//, '') 
+                                : '/storage/' + student.user_information.avatar)
+                            : 'https://ui-avatars.com/api/?name=' + (student?.user_information?.full_name || 'User') + '&background=random&size=200'"
+                        class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                    />
+                </div>
             </div>
 
-            <!-- Info -->
-            <div class="info">
-
-                <h1 class="title">
-                    {{ $t('hello') }} {{ student?.user_information?.full_name }}
-                </h1>
-
-                <p class="subtitle">
-                    {{ $t('welcome_to_nmu_lms') }}
-                </p>
-
-                <!-- Meta chips -->
-                <div class="chips">
-
-                    <span class="chip">
-                        <SolutionOutlined />
-                        {{ student?.code }}
-                    </span>
-
-                    <span class="chip">
-                        <BankOutlined />
-                        {{ latestEnrollment?.curriculum?.major_degree_level?.major?.name }}
-                    </span>
-
-                    <span v-if="ranking" class="chip chip-highlight">
-                        <TrophyOutlined />
-                        {{ ranking.rank }}/{{ ranking.total }}
-                    </span>
-
-                    <span v-if="ranking" class="chip">
-                        {{ ranking.average_score }} ({{ ranking.grade }})
-                    </span>
-
+            <!-- Info Section -->
+            <div class="flex-1 text-center md:text-left">
+                <div class="space-y-1 mb-6">
+                    <h1 class="text-3xl md:text-5xl font-black text-slate-900 leading-tight m-0 tracking-tight">
+                        {{ $t('hello') }}, <span class="text-primary" :style="{ color: token.colorPrimary }">{{ student?.user_information?.full_name || $page.props.auth?.user?.name }}</span>
+                    </h1>
+                    <p class="text-lg text-slate-600 font-medium m-0 opacity-80 italic">
+                        {{ $t('welcome_to_nmu_lms') || 'Welcome to your academic portal' }}
+                    </p>
                 </div>
 
+                <!-- Modern Glassmorphism Metrics -->
+                <div class="flex flex-wrap justify-center md:justify-start gap-3">
+                    <div class="glass-chip">
+                        <SolutionOutlined class="text-primary" :style="{ color: token.colorPrimary }" />
+                        <span>{{ student?.code || 'NO-CODE' }}</span>
+                    </div>
+
+                    <div class="glass-chip">
+                        <BankOutlined class="text-indigo-600" />
+                        <span class="max-w-[200px] truncate">{{ latestEnrollment?.curriculum?.major_degree_level?.major?.name || 'Academic Program' }}</span>
+                    </div>
+
+                    <div v-if="ranking" class="glass-chip highlight">
+                        <TrophyOutlined class="text-amber-600" />
+                        <span class="font-bold">{{ ranking.rank }} / {{ ranking.total }}</span>
+                    </div>
+
+                    <div v-if="ranking" class="glass-chip secondary">
+                        <span class="text-xs font-bold">{{ ranking.average_score }}</span>
+                        <a-tag color="processing" class="m-0 rounded-lg !border-none !text-[9px] font-black uppercase">{{ ranking.grade }}</a-tag>
+                    </div>
+                </div>
             </div>
-
         </div>
-
-    </a-card>
+    </div>
 </template>
 
 <style scoped>
-
-.student-card {
-    position: relative;
-    overflow: hidden;
-    border-radius: 18px;
-    background: linear-gradient(135deg, #fbbf24, #f59e0b);
-    box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+.student-welcome-container {
+    background: #fff;
 }
 
-/* subtle noise only */
-.card-bg {
-    position: absolute;
-    inset: 0;
-    background: url('https://www.transparenttextures.com/patterns/cubes.png');
-    opacity: 0.08;
+.bg-mesh {
+    background-color: #ffffff;
+    background-image: 
+        radial-gradient(at 0% 0%, hsla(253,16%,7%,1) 0, transparent 50%), 
+        radial-gradient(at 50% 0%, hsla(225,39%,30%,1) 0, transparent 50%), 
+        radial-gradient(at 100% 0%, hsla(339,49%,30%,1) 0, transparent 50%),
+        radial-gradient(at 0% 100%, hsla(339,49%,30%,1) 0, transparent 50%),
+        radial-gradient(at 100% 100%, hsla(253,16%,7%,1) 0, transparent 50%);
+    filter: blur(80px) saturate(150%);
+    opacity: 0.1;
 }
 
-.content {
-    position: relative;
+.glass-chip {
     display: flex;
     align-items: center;
-    gap: 24px;
-    padding: 26px;
-}
-
-/* Avatar */
-.avatar {
-    flex-shrink: 0;
-}
-
-.avatar :deep(.ant-avatar) {
-    border: 3px solid rgba(255,255,255,0.8);
-    box-shadow: 0 6px 18px rgba(0,0,0,0.15);
-}
-
-/* Text */
-.title {
-    font-size: 1.8rem;
-    font-weight: 800;
-    margin: 0;
-    color: #1f2937;
-}
-
-.subtitle {
-    margin-top: 4px;
-    font-size: 0.95rem;
-    color: rgba(31,41,55,0.75);
-}
-
-/* Chips (modern badges) */
-.chips {
-    display: flex;
-    flex-wrap: wrap;
     gap: 10px;
-    margin-top: 14px;
+    padding: 10px 18px;
+    background: rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    border-radius: 1.2rem;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #1e293b;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
+    transition: all 0.3s ease;
 }
 
-.chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 12px;
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 600;
-
-    background: rgba(255,255,255,0.55);
-    color: #111827;
-    backdrop-filter: blur(8px);
+.glass-chip:hover {
+    transform: translateY(-2px);
+    background: rgba(255, 255, 255, 0.9);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.05);
 }
 
-/* highlight chip */
-.chip-highlight {
-    background: rgba(255,255,255,0.85);
-    color: #b45309;
+.glass-chip.highlight {
+    background: rgba(255, 255, 255, 0.9);
+    border-color: #fbbf24;
 }
 
-/* Responsive */
-@media (max-width: 768px) {
-    .content {
-        flex-direction: column;
-        text-align: center;
-    }
-
-    .chips {
-        justify-content: center;
-    }
-
-    .title {
-        font-size: 1.5rem;
-    }
+.glass-chip.secondary {
+    background: rgba(15, 23, 42, 0.05);
+    border-color: transparent;
 }
 </style>
 

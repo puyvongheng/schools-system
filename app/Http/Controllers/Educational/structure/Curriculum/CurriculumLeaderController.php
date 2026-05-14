@@ -8,8 +8,18 @@ use App\Models\Educational\Curriculum\CurriculumLeader;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
-class CurriculumLeaderController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class CurriculumLeaderController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.curriculums.edit', only: ['store', 'toggleStatus']),
+            new Middleware('permission:academic.curriculums.delete', only: ['destroy']),
+        ];
+    }
     public function store(Request $request, Curriculum $curriculum)
     {
         $request->validate([

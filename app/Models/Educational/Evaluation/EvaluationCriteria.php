@@ -12,10 +12,17 @@ class EvaluationCriteria extends Model
     protected $table = 'evaluation_criteria';
 
     protected $fillable = [
+        'category_id',
         'code',
         'question',
+        'sort_order',
         'is_active',
     ];
+
+    public function category()
+    {
+        return $this->belongsTo(EvaluationCategory::class, 'category_id');
+    }
 
     public function scores()
     {

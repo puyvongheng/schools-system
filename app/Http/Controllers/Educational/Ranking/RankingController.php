@@ -11,8 +11,18 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\DB;
 
-class RankingController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class RankingController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.scores.view', only: ['topStudents', 'exportStudents']),
+            new Middleware('permission:academic.teachers.view', only: ['topTeachers']),
+        ];
+    }
     public function topStudents(Request $request)
     {
         $filters = $request->only(['academic_year_id', 'semester_id']);
@@ -87,13 +97,72 @@ class RankingController extends Controller
             ->values();
 
         return Inertia::render('Educational/Ranking/TopStudents', [
-            'topAttendance' => $topAttendance,
-            'topScores' => $topScores,
+            'topAttendance'   => $topAttendance,
+            'topScores'       => $topScores,
             'topByCurriculum' => $topByCurriculum,
-            'academicYears' => \App\Models\Educational\Calendar\AcademicYear::all(),
-            'semesters' => \App\Models\Educational\Calendar\Semester::all(),
-            'filters' => $filters
+            'academicYears'   => \App\Models\Educational\Calendar\AcademicYear::all(),
+            'semesters'       => \App\Models\Educational\Calendar\Semester::all(),
+            'filters'         => $filters
         ]);
+    }
+
+    public function exportStudents(Request $request)
+    {
+        $format   = $request->format ?? 'xlsx';
+        $filters  = $request->only(['academic_year_id', 'semester_id']);
+        $filename = 'student_rankings_' . date('Ymd_His');
+
+        // Reuse same queries, take more rows for export
+        $topAttendance = Student::with(['userInformation'])
+            ->join('student_enrollments', 'students.id', '=', 'student_enrollments.student_id')
+            ->join('student_attendances', 'student_enrollments.id', '=', 'student_attendances.student_enrollment_id')
+            ->select('students.id', 'students.code', 'students.user_information_id')
+            ->selectRaw('COUNT(student_attendances.id) as total_sessions')
+            ->selectRaw("SUM(CASE WHEN student_attendances.status = 'present' THEN 1 ELSE 0 END) as present_count")
+            ->selectRaw("(SUM(CASE WHEN student_attendances.status = 'present' THEN 1 ELSE 0 END) * 100.0 / NULLIF(COUNT(student_attendances.id), 0)) as attendance_rate")
+            ->whereNull('students.deleted_at')
+            ->when($filters['academic_year_id'] ?? null, fn($q, $id) => $q->where('student_enrollments.academic_year_id', $id))
+            ->when($filters['semester_id'] ?? null,      fn($q, $id) => $q->where('student_enrollments.semester_id', $id))
+            ->groupBy('students.id', 'students.code', 'students.user_information_id')
+            ->having('total_sessions', '>', 5)
+            ->orderByDesc('attendance_rate')
+            ->take(50)->get();
+
+        $topScores = Student::with(['userInformation'])
+            ->join('student_enrollments', 'students.id', '=', 'student_enrollments.student_id')
+            ->join('scores', 'student_enrollments.id', '=', 'scores.student_enrollment_id')
+            ->select('students.id', 'students.code', 'students.user_information_id')
+            ->selectRaw('AVG(scores.score) as average_score')
+            ->whereNull('students.deleted_at')
+            ->when($filters['academic_year_id'] ?? null, fn($q, $id) => $q->where('student_enrollments.academic_year_id', $id))
+            ->when($filters['semester_id'] ?? null,      fn($q, $id) => $q->where('student_enrollments.semester_id', $id))
+            ->groupBy('students.id', 'students.code', 'students.user_information_id')
+            ->orderByDesc('average_score')
+            ->take(50)->get();
+
+        if ($format === 'pdf') {
+            $html = view('Educational.pdf.ranking.student_ranking', [
+                'topAttendance' => $topAttendance,
+                'topScores'     => $topScores,
+                'academicYear'  => isset($filters['academic_year_id'])
+                    ? \App\Models\Educational\Calendar\AcademicYear::find($filters['academic_year_id'])?->name ?? 'All' : 'All',
+                'semester'      => isset($filters['semester_id'])
+                    ? \App\Models\Educational\Calendar\Semester::find($filters['semester_id'])?->name ?? 'All' : 'All',
+                'exportedBy'    => auth()->user()->email ?? 'System',
+                'date'          => now()->format('d/m/Y'),
+            ])->render();
+
+            $mpdf = \App\Services\PdfService::createMpdf(['format' => 'A4-L']);
+            $mpdf->SetTitle('Student Rankings');
+            $mpdf->WriteHTML($html);
+            return $mpdf->Output($filename . '.pdf', 'I');
+        }
+
+        return \Maatwebsite\Excel\Facades\Excel::download(
+            new \App\Exports\StudentRankingExport($topAttendance, $topScores),
+            $filename . '.' . $format,
+            $format === 'csv' ? \Maatwebsite\Excel\Excel::CSV : \Maatwebsite\Excel\Excel::XLSX
+        );
     }
 
     public function topTeachers(Request $request)

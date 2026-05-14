@@ -12,9 +12,12 @@ class EvaluationForm extends Model
 
     protected $fillable = [
         'title',
+        'category_id',
+        'subject_id',
         'slug',
         'description',
         'academic_year_id',
+        'generations_id',
         'semester_id',
         'major_degree_level_id',
         'study_shift_id',
@@ -23,15 +26,24 @@ class EvaluationForm extends Model
         'requires_login',
         'response_limit',
         'expires_at',
-        'settings',
     ];
+
+    public function category()
+    {
+        return $this->belongsTo(EvaluationCategory::class, 'category_id');
+    }
+
+    public function subject()
+    {
+        return $this->belongsTo(\App\Models\Educational\Structure\Subject::class);
+    }
 
     protected $casts = [
         'expires_at' => 'datetime',
         'is_active' => 'boolean',
         'requires_login' => 'boolean',
         'response_limit' => 'integer',
-        'settings' => 'array',
+        'generations_id' => 'integer',
     ];
 
     protected static function booted()
@@ -73,6 +85,7 @@ class EvaluationForm extends Model
     public function teachers()
     {
         return $this->belongsToMany(\App\Models\Educational\Teacher\Teacher::class, 'evaluation_form_teachers', 'form_id', 'teacher_id')
+            ->withPivot('subject_id')
             ->withTimestamps();
     }
 

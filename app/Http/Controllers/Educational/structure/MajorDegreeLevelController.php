@@ -10,8 +10,20 @@ use Inertia\Inertia;
 use Illuminate\Support\Facades\Log;
 use App\Services\PdfService;
 
-class MajorDegreeLevelController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class MajorDegreeLevelController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.structures.view', only: ['index', 'pdf']),
+            new Middleware('permission:academic.structures.create', only: ['store']),
+            new Middleware('permission:academic.structures.edit', only: ['update']),
+            new Middleware('permission:academic.structures.delete', only: ['destroy', 'batchDestroy']),
+        ];
+    }
 
     public function index(Request $request)
     {

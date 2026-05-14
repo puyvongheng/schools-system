@@ -11,9 +11,21 @@ use Inertia\Inertia;
 use Illuminate\Support\Facades\{Log, DB};
 use App\Models\Educational\Scholarship\ScholarshipCandidate;
 use App\Services\PdfService;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 
-class StudentScholarshipController extends Controller
+class StudentScholarshipController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.scholarships.view', only: ['index', 'exportPdf']),
+            new Middleware('permission:academic.scholarships.create', only: ['store']),
+            new Middleware('permission:academic.scholarships.edit', only: ['verify']),
+            new Middleware('permission:academic.scholarships.delete', only: ['destroy']),
+        ];
+    }
+
     public function index(Request $request)
     {
         try {

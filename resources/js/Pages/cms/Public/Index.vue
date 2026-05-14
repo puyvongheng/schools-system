@@ -131,7 +131,8 @@
                         <img v-if="posts.data[0].featured_image"
                             :src="'/storage/' + posts.data[0].featured_image"
                             :alt="posts.data[0].title"
-                            class="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110" />
+                            class="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110"
+                            @error="(e) => e.target.src = '/img/Load_failed.webp'" />
                         <div v-else class="w-full h-full bg-slate-100 dark:bg-white/5 flex items-center justify-center text-6xl text-slate-300">
                             <ReadOutlined />
                         </div>
@@ -146,14 +147,16 @@
                         </div>
 
                         <!-- Featured badge -->
-                        <div class="absolute bottom-6 left-6 px-4 py-1.5 text-white shadow-lg"
-                            :style="{ background: token.colorPrimary, borderRadius: token.borderRadiusLG * 2 + 'px', fontSize: '10px' }">
-                            <a-typography-text class="!text-white">{{ t('news.featured_badge') }}</a-typography-text>
+                        <div v-if="posts.data[0].is_featured" class="absolute top-6 right-6 px-4 py-1.5 text-white shadow-lg flex items-center gap-2"
+                            :style="{ background: 'linear-gradient(45deg, #FFD700, #FFA500)', borderRadius: token.borderRadiusLG * 2 + 'px', fontSize: '10px' }">
+                            <StarFilled />
+                            <a-typography-text class="!text-white !font-bold">{{ t('news.featured_badge') }}</a-typography-text>
                         </div>
                     </div>
 
                     <div class="p-8 lg:p-12 flex flex-col justify-center gap-6">
                         <div class="flex flex-wrap gap-2">
+                            <a-tag v-if="posts.data[0].category" color="cyan">{{ posts.data[0].category.name }}</a-tag>
                             <span v-for="cat in (posts.data[0].categories ?? [])" :key="cat.id"
                                 class="px-3 py-1 bg-[#2d9bd9]/10 text-[#2d9bd9] text-[10px]" :style="{ borderRadius: token.borderRadiusLG + 'px' }">
                                 <a-typography-text class="!text-[#2d9bd9] !text-[10px]">{{ cat.name }}</a-typography-text>
@@ -190,7 +193,8 @@
                             <img v-if="post.featured_image"
                                 :src="'/storage/' + post.featured_image"
                                 :alt="post.title"
-                                class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
+                                class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                                @error="(e) => e.target.src = '/img/Load_failed.webp'" />
                             <div v-else class="w-full h-full bg-slate-100 dark:bg-white/5 flex items-center justify-center text-4xl text-slate-300">
                                 <ReadOutlined />
                             </div>
@@ -206,6 +210,7 @@
                         <div class="p-6 flex flex-col flex-1 gap-4">
 
                             <div class="flex flex-wrap gap-2">
+                                <a-tag v-if="post.category" color="cyan" size="small" style="font-size: 8px">{{ post.category.name }}</a-tag>
                                 <span v-for="cat in (post.categories ?? [])" :key="cat.id"
                                     class="px-2.5 py-0.5 bg-[#2d9bd9]/10 text-[#2d9bd9] text-[9px]" :style="{ borderRadius: token.borderRadiusLG + 'px' }">
                                     <a-typography-text class="!text-[#2d9bd9] !text-[9px]">{{ cat.name }}</a-typography-text>
@@ -273,7 +278,8 @@ import {
     ReadOutlined,
     ArrowRightOutlined,
     AppstoreOutlined,
-    CloseCircleOutlined
+    CloseCircleOutlined,
+    StarFilled
 } from '@ant-design/icons-vue'
 import { theme } from 'ant-design-vue'
 import { isDarkMode } from '@/theme/store/theme'

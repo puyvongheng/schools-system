@@ -78,14 +78,14 @@ export const getMenuData = (t, { isStudent, isTeacher, isAdmin, isLeader }) => [
     label: t('menu.students'),
     icon: 'TeamOutlined',
     gradient: 'bg-gradient-to-br from-blue-500 to-indigo-600',
-    can: ['view_student', 'view_studentpayments'],
+    can: ['academic.students.view', 'academic.studentpayments.view'],
     roles: ['Admin', 'Super-Admin'],
     children: [
-      { key: '/students', href: '/students', can: ['view_student'], label: t('menu.students'), icon: 'user-graduate', gradient: 'bg-gradient-to-br from-blue-400 to-blue-600' },
-      { key: '/studentpayments', href: '/studentpayments', can: ['view_studentpayments'], label: t('menu.studentpayments'), icon: 'user-graduate', gradient: 'bg-gradient-to-br from-indigo-400 to-indigo-600' },
-      { key: '/studentpayments/debts', href: '/studentpayments/debts', can: ['view_studentpayments'], label: `${t('menu.student_debts')} (Debts)`, icon: 'CreditCardOutlined', gradient: 'bg-gradient-to-br from-rose-400 to-rose-600' },
-      { key: '/educational/billing', href: '/educational/billing', can: ['view_studentpayments'], label: t('menu.registration_billing'), icon: 'file-invoice-dollar', gradient: 'bg-gradient-to-br from-emerald-400 to-emerald-600' },
-      { key: '/applicants', href: '/admin/applicants', can: ['view_student'], label: t('menu.applicants'), icon: 'user-graduate', gradient: 'bg-gradient-to-br from-cyan-400 to-cyan-600' },
+      { key: '/students', href: '/students', can: ['academic.students.view'], label: t('menu.students'), icon: 'user-graduate', gradient: 'bg-gradient-to-br from-blue-400 to-blue-600' },
+      { key: '/studentpayments', href: '/studentpayments', can: ['academic.studentpayments.view'], label: t('menu.studentpayments'), icon: 'user-graduate', gradient: 'bg-gradient-to-br from-indigo-400 to-indigo-600' },
+      { key: '/studentpayments/debts', href: '/studentpayments/debts', can: ['academic.studentpayments.view'], label: `${t('menu.student_debts')} (Debts)`, icon: 'CreditCardOutlined', gradient: 'bg-gradient-to-br from-rose-400 to-rose-600' },
+      { key: '/educational/billing', href: '/educational/billing', can: ['academic.studentpayments.view'], label: t('menu.registration_billing'), icon: 'file-invoice-dollar', gradient: 'bg-gradient-to-br from-emerald-400 to-emerald-600' },
+      { key: '/applicants', href: '/admin/applicants', can: ['academic.students.view'], label: t('menu.applicants'), icon: 'user-graduate', gradient: 'bg-gradient-to-br from-cyan-400 to-cyan-600' },
     ],
   },
   {
@@ -93,7 +93,7 @@ export const getMenuData = (t, { isStudent, isTeacher, isAdmin, isLeader }) => [
     label: t('menu.teacher_list'),
     icon: 'chalkboard-user',
     gradient: 'bg-gradient-to-br from-teal-500 to-emerald-600',
-    can: ['view_teacher'],
+    can: ['academic.teachers.view'],
     roles: ['Admin', 'Super-Admin'],
     children: [
       { key: '/teachers', href: '/teachers', label: t('menu.teacher_list'), icon: 'chalkboard-user', gradient: 'bg-gradient-to-br from-teal-400 to-teal-600' },
@@ -106,16 +106,39 @@ export const getMenuData = (t, { isStudent, isTeacher, isAdmin, isLeader }) => [
     label: t('menu.score'),
     icon: 'TrophyOutlined',
     gradient: 'bg-gradient-to-br from-amber-400 to-yellow-600',
-    can: ['view_scoressettings', 'view_scores'],
+    can: ['academic.scoressettings.view', 'academic.scores.view'],
     children: [
-      { key: '/educational/score/score-types', href: '/educational/score/score-types', label: t('menu.score_types'), can: ['view_scoressettings'], icon: 'TrophyOutlined', gradient: 'bg-gradient-to-br from-amber-400 to-amber-600', badge: { count: 'Dev', color: 'cyan' } },
-      { key: '/educational/scores/settings/Academic Rules', href: '/educational/scores/settings/Academic Rules', can: ['view_scoressettings'], label: t('academic_rules'), icon: 'SafetyOutlined', gradient: 'bg-gradient-to-br from-orange-400 to-orange-600', badge: { count: 'Dev', color: 'cyan' } },
-      { key: '/educational/scores/settings/Grade Settings', href: '/educational/scores/settings/Grade Settings', can: ['view_scoressettings'], label: t('grade_settings'), icon: 'TrophyOutlined', gradient: 'bg-gradient-to-br from-yellow-400 to-yellow-600', badge: { count: 'Dev', color: 'cyan' } },
-      { key: '/educational/scores/settings/summaries', href: '/educational/scores/settings/summaries', label: 'សង្ខេបពិន្ទុ', can: ['view_scoressettings'], icon: 'TableOutlined', gradient: 'bg-gradient-to-br from-amber-500 to-orange-600' },
-      { key: '/educational/scores/major-total', href: '/educational/scores/major-total', label: 'ពិន្ុតាមដេប៉ាតឺម៉ង់', can: ['view_scores'], icon: 'BarChartOutlined', gradient: 'bg-gradient-to-br from-orange-500 to-red-600' },
-      { key: '/educational/scores/major-total/yearly', href: '/educational/scores/major-total/yearly', label: 'ពិន្ទុប្រចាំឆ្នាំ', can: ['view_scores'], icon: 'LineChartOutlined', gradient: 'bg-gradient-to-br from-yellow-500 to-amber-600' },
+      { key: '/educational/score/score-types', href: '/educational/score/score-types', label: t('menu.score_types'), can: ['academic.scoressettings.view'], icon: 'TrophyOutlined', gradient: 'bg-gradient-to-br from-amber-400 to-amber-600', badge: { count: 'Dev', color: 'cyan' } },
+      { key: '/educational/scores/settings/Academic Rules', href: '/educational/scores/settings/Academic Rules', can: ['academic.scoressettings.view'], label: t('academic_rules'), icon: 'SafetyOutlined', gradient: 'bg-gradient-to-br from-orange-400 to-orange-600', badge: { count: 'Dev', color: 'cyan' } },
+      { key: '/educational/scores/settings/Grade Settings', href: '/educational/scores/settings/Grade Settings', can: ['academic.scoressettings.view'], label: t('grade_settings'), icon: 'TrophyOutlined', gradient: 'bg-gradient-to-br from-yellow-400 to-yellow-600', badge: { count: 'Dev', color: 'cyan' } },
+      { key: '/educational/scores/settings/summaries', href: '/educational/scores/settings/summaries', label: 'សង្ខេបពិន្ទុ', can: ['academic.scoressettings.view'], icon: 'TableOutlined', gradient: 'bg-gradient-to-br from-amber-500 to-orange-600' },
+      { key: '/educational/scores/major-total', href: '/educational/scores/major-total', label: 'ពិន្ុតាមដេប៉ាតឺម៉ង់', can: ['academic.scores.view'], icon: 'BarChartOutlined', gradient: 'bg-gradient-to-br from-orange-500 to-red-600' },
+      { key: '/educational/scores/major-total/yearly', href: '/educational/scores/major-total/yearly', label: 'ពិន្ទុប្រចាំឆ្នាំ', can: ['academic.scores.view'], icon: 'LineChartOutlined', gradient: 'bg-gradient-to-br from-yellow-500 to-amber-600' },
       { key: '/educational/scores', href: '/educational/scores', label: t('menu.score'), icon: 'TrophyOutlined', gradient: 'bg-gradient-to-br from-amber-400 to-yellow-600', badge: { count: 'Dev', color: 'cyan' } },
     ],
+  },
+  {
+    key: 'timetables_group',
+    label: t('menu.timetable'),
+    icon: 'CalendarOutlined',
+    gradient: 'bg-gradient-to-br from-blue-500 to-indigo-600',
+    can: ['academic.timetables.view'],
+    children: [
+      { key: '/timetables', href: '/timetables', label: t('menu.timetables'), icon: 'CalendarOutlined', gradient: 'bg-gradient-to-br from-blue-400 to-blue-600' },
+      { key: '/study-shifts', href: '/study-shifts', label: t('menu.study_shifts'), icon: 'ClockCircleOutlined', gradient: 'bg-gradient-to-br from-indigo-400 to-indigo-600' },
+      { key: '/timeslots', href: '/timeslots', label: t('menu.timeslots'), icon: 'HourglassOutlined', gradient: 'bg-gradient-to-br from-purple-400 to-purple-600' },
+      { key: '/timetables/room-usage', href: '/timetables/room-usage', label: 'បន្ទប់ប្រើប្រាស់ (Room Usage)', icon: 'HomeOutlined', gradient: 'bg-gradient-to-br from-cyan-400 to-cyan-600' },
+    ]
+  },
+  {
+    key: 'attendance_group',
+    label: t('menu.attendance'),
+    icon: 'CheckSquareOutlined',
+    gradient: 'bg-gradient-to-br from-emerald-500 to-teal-600',
+    can: ['academic.attendances.view'],
+    children: [
+      { key: '/educational/attendance', href: '/educational/attendance', label: t('menu.student_attendance'), icon: 'UserOutlined', gradient: 'bg-gradient-to-br from-emerald-400 to-emerald-600' },
+    ]
   },
   {
     key: 'ranking',
@@ -128,19 +151,24 @@ export const getMenuData = (t, { isStudent, isTeacher, isAdmin, isLeader }) => [
       { key: '/educational/ranking/teachers', href: '/educational/ranking/teachers', label: t('top_teachers') || 'គ្រូបង្រៀនឆ្នើម', icon: 'StarOutlined', gradient: 'bg-gradient-to-br from-emerald-400 to-teal-600' },
     ],
   },
+
   {
     key: 'evaluation_menu',
     label: t('menu.evaluation') || 'ការវាយតម្លៃ (Evaluation)',
     icon: 'FormOutlined',
     gradient: 'bg-gradient-to-br from-sky-500 to-blue-700',
-    roles: ['Admin', 'Super-Admin'],
+    can: ['academic.evaluations.view'],
     children: [
-      { key: '/evaluation/dashboard', href: '/evaluation/dashboard', label: 'ផ្ទាំងគ្រប់គ្រង', icon: 'DashboardOutlined', gradient: 'bg-gradient-to-br from-sky-400 to-sky-600' },
-      { key: '/evaluation', href: '/evaluation', label: t('menu.evaluation_list') || 'បញ្ជីការវាយតម្លៃ', icon: 'UnorderedListOutlined', gradient: 'bg-gradient-to-br from-blue-400 to-blue-600' },
-      { key: '/evaluation/criteria', href: '/evaluation/criteria', label: t('menu.criteria_management') || 'គ្រប់គ្រងលក្ខខណ្ឌ', icon: 'SettingOutlined', gradient: 'bg-gradient-to-br from-indigo-400 to-indigo-600' },
-      { key: '/evaluation/forms', href: '/evaluation/forms', label: t('menu.form_builder') || 'បង្កើតទម្រង់', icon: 'FormOutlined', gradient: 'bg-gradient-to-br from-cyan-400 to-cyan-600' },
-      { key: '/evaluation/admin/reports', href: '/evaluation/admin/reports', label: 'មតិយោបល់ (Reports)', icon: 'MessageOutlined', gradient: 'bg-gradient-to-br from-violet-400 to-violet-600', badge: { count: 'New', color: 'orange' } },
+      { key: '/evaluation/dashboard', href: '/evaluation/dashboard', label: 'ផ្ទាំងគ្រប់គ្រង', icon: 'DashboardOutlined', gradient: 'bg-gradient-to-br from-sky-400 to-sky-600', can: ['academic.evaluations.view'] },
+      { key: '/evaluation', href: '/evaluation', label: t('menu.evaluation_list') || 'បញ្ជីការវាយតម្លៃ', icon: 'UnorderedListOutlined', gradient: 'bg-gradient-to-br from-blue-400 to-blue-600', can: ['academic.evaluations.view'] },
+      { key: '/evaluation/criteria', href: '/evaluation/criteria', label: t('menu.criteria_management') || 'គ្រប់គ្រងលក្ខខណ្ឌ', icon: 'SettingOutlined', gradient: 'bg-gradient-to-br from-indigo-400 to-indigo-600', can: ['academic.evaluationcriteria.view'] },
+      { key: '/evaluation/forms', href: '/evaluation/forms', label: t('menu.form_builder') || 'បង្កើតទម្រង់', icon: 'FormOutlined', gradient: 'bg-gradient-to-br from-cyan-400 to-cyan-600', can: ['academic.evaluationforms.view'] },
+      { key: '/evaluation/reports', href: '/evaluation/reports', label: 'របាយការណ៍លទ្ធផល', icon: 'PieChartOutlined', gradient: 'bg-gradient-to-br from-purple-400 to-purple-600', can: ['academic.evaluationreports.view'] },
+      { key: '/evaluation/reports/rankings', href: '/evaluation/reports/rankings', label: 'ចំណាត់ថ្នាក់គ្រូបង្រៀន', icon: 'TrophyOutlined', gradient: 'bg-gradient-to-br from-yellow-400 to-orange-500', can: ['academic.evaluationreports.view'] },
+      { key: '/evaluation/reports/comparison', href: '/evaluation/reports/comparison', label: 'ប្រៀបធៀបមហាវិទ្យាល័យ', icon: 'BarChartOutlined', gradient: 'bg-gradient-to-br from-amber-400 to-orange-600', can: ['academic.evaluationreports.view'] },
+      { key: '/evaluation/admin/issues', href: '/evaluation/admin/issues', label: 'មតិយោបល់ (Issues)', icon: 'MessageOutlined', gradient: 'bg-gradient-to-br from-violet-400 to-violet-600', badge: { count: 'New', color: 'orange' }, can: ['academic.evaluationreports.view'] },
     ],
+
   },
   {
     key: 'events_menu',
@@ -157,10 +185,10 @@ export const getMenuData = (t, { isStudent, isTeacher, isAdmin, isLeader }) => [
     label: t('menu.academic_years'),
     icon: 'CalendarOutlined',
     gradient: 'bg-gradient-to-br from-slate-500 to-slate-700',
-    can: ['view_academic_years'],
+    can: ['academic.academic_years.view'],
     children: [
-      { key: '/academic-years', href: '/academic-years', label: t('menu.academic_years'), can: ['view_academic_years'], icon: 'calendar-check', gradient: 'bg-gradient-to-br from-slate-400 to-slate-600' },
-      { key: '/semesters', href: '/semesters', label: t('menu.semesters'), can: ['view_academic_years'], icon: 'calendar-days', gradient: 'bg-gradient-to-br from-zinc-400 to-zinc-600' },
+      { key: '/academic-years', href: '/academic-years', label: t('menu.academic_years'), can: ['academic.academic_years.view'], icon: 'calendar-check', gradient: 'bg-gradient-to-br from-slate-400 to-slate-600' },
+      { key: '/semesters', href: '/semesters', label: t('menu.semesters'), can: ['academic.academic_years.view'], icon: 'calendar-days', gradient: 'bg-gradient-to-br from-zinc-400 to-zinc-600' },
     ],
   },
   {
@@ -168,7 +196,7 @@ export const getMenuData = (t, { isStudent, isTeacher, isAdmin, isLeader }) => [
     label: t('menu.scholarships'),
     icon: 'AppstoreOutlined',
     gradient: 'bg-gradient-to-br from-purple-500 to-indigo-700',
-    can: ['view_structure'],
+    can: ['academic.structures.view'],
     children: [
       { key: '/educational/scholarships/settings', href: '/educational/scholarships/settings', label: 'ប្រភេទអាហារូបករណ៍', icon: 'award', gradient: 'bg-gradient-to-br from-purple-400 to-purple-600' },
       { key: '/educational/scholarships/candidates', href: '/educational/scholarships/candidates', label: 'បេក្ខជនអាហារូបករណ៍ (Pre-Student)', icon: 'user-plus', gradient: 'bg-gradient-to-br from-fuchsia-400 to-fuchsia-600' },
@@ -180,7 +208,7 @@ export const getMenuData = (t, { isStudent, isTeacher, isAdmin, isLeader }) => [
     label: t('menu.programs'),
     icon: 'AppstoreOutlined',
     gradient: 'bg-gradient-to-br from-indigo-500 to-blue-700',
-    can: ['view_structure'],
+    can: ['academic.structures.view'],
     children: [
       { key: '/educational/structure/tuition-fees', href: '/educational/structure/tuition-fees', label: 'តម្លៃសិក្សាគោល (Tuition Fees)', icon: 'dollar-sign', gradient: 'bg-gradient-to-br from-emerald-400 to-teal-600' },
       { key: '/educational/curriculums', href: '/educational/curriculums', label: t('menu.curriculum'), icon: 'scroll', gradient: 'bg-gradient-to-br from-indigo-400 to-indigo-600' },
@@ -192,8 +220,8 @@ export const getMenuData = (t, { isStudent, isTeacher, isAdmin, isLeader }) => [
     ],
   },
 
-  { key: '/announcements', href: '/announcements', label: t('menu.announcements'), icon: 'bullhorn', gradient: 'bg-gradient-to-br from-rose-400 to-red-600', can: ['view_announcements'] },
-  { key: '/cms/posts', href: '/cms/posts', label: t('menu.cms_posts'), icon: 'newspaper', gradient: 'bg-gradient-to-br from-orange-400 to-rose-600', can: ['view_cms'] },
+  { key: '/announcements', href: '/announcements', label: t('menu.announcements'), icon: 'bullhorn', gradient: 'bg-gradient-to-br from-rose-400 to-red-600', can: ['academic.announcements.view'] },
+  { key: '/cms/posts', href: '/cms/posts', label: t('menu.cms_posts'), icon: 'newspaper', gradient: 'bg-gradient-to-br from-orange-400 to-rose-600', can: ['academic.cms.view'] },
 
   {
     key: '/Banner', href: '/Banner', label: t('menu.Banner'),
@@ -207,11 +235,11 @@ export const getMenuData = (t, { isStudent, isTeacher, isAdmin, isLeader }) => [
     label: t('menu.management_permissions'),
     icon: 'SoundOutlined',
     gradient: 'bg-gradient-to-br from-slate-600 to-slate-800',
-    can: ['view_permissions'],
+    can: ['system.permissions.view'],
     children: [
-      { key: '/permissions', href: '/permissions', label: t('menu.permissions'), icon: 'LockOutlined', gradient: 'bg-gradient-to-br from-slate-500 to-slate-700', can: ['view_permissions'] },
-      { key: '/roles', href: '/roles', label: t('menu.roles'), icon: 'UserOutlined', gradient: 'bg-gradient-to-br from-zinc-500 to-zinc-700', can: ['view_roles'] },
-      { key: '/users', href: '/users', label: t('menu.users'), icon: 'TeamOutlined', gradient: 'bg-gradient-to-br from-neutral-500 to-neutral-700', can: ['view_user'] },
+      { key: '/permissions', href: '/permissions', label: t('menu.permissions'), icon: 'LockOutlined', gradient: 'bg-gradient-to-br from-slate-500 to-slate-700', can: ['system.permissions.view'] },
+      { key: '/roles', href: '/roles', label: t('menu.roles'), icon: 'UserOutlined', gradient: 'bg-gradient-to-br from-zinc-500 to-zinc-700', can: ['system.roles.view'] },
+      { key: '/users', href: '/users', label: t('menu.users'), icon: 'TeamOutlined', gradient: 'bg-gradient-to-br from-neutral-500 to-neutral-700', can: ['system.users.view'] },
       { key: '/my-sessionspage', href: '/my-sessionspage', label: t('menu.my_sessionspage'), icon: 'user-clock', gradient: 'bg-gradient-to-br from-slate-400 to-slate-600' },
       { key: '/system/control', href: '/system/control', label: t('menu.system'), icon: 'SettingOutlined', gradient: 'bg-gradient-to-br from-gray-500 to-gray-700' },
     ],

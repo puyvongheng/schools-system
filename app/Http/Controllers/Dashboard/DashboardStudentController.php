@@ -6,12 +6,24 @@ use App\Http\Controllers\Controller;
 use App\Models\Educational\Timetable\Timetable;
 use App\Models\Educational\Score\Score;
 use App\Models\Educational\Score\ScoreGradeSetting;
+use App\Models\Educational\Evaluation\Evaluation;
+use App\Models\Educational\Evaluation\EvaluationForm;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
-class DashboardStudentController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class DashboardStudentController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('auth'),
+            new Middleware('role:Student'),
+        ];
+    }
     public function index(\Illuminate\Http\Request $request)
     {
         /** @var \App\Models\User $user */
@@ -21,20 +33,22 @@ class DashboardStudentController extends Controller
             abort(403, 'Student record not found');
         }
 
-        $student = $user->student()->with(['userInformation:id,first_name,last_name,gender,user_id'])->first();
+        $student = $user->student()->with(['userInformation:id,first_name,last_name,gender,user_id,avatar'])->first();
 
         // Get all academic periods this student has been enrolled in
         $enrollmentHistory = $student->enrollments()
+            ->whereHas('curriculum')
             ->with(['curriculum.academicYear', 'curriculum.semester'])
             ->get()
             ->map(fn($e) => [
-                'academic_year_id' => $e->curriculum->academic_year_id,
+                'academic_year_id' => $e->curriculum->academic_year_id ?? null,
                 'academic_year_name' => $e->curriculum->academicYear->name ?? 'N/A',
-                'semester_id' => $e->curriculum->semester_id,
+                'semester_id' => $e->curriculum->semester_id ?? null,
                 'semester_name' => $e->curriculum->semester->name ?? 'N/A',
-                'year_level' => $e->curriculum->year_level,
+                'year_level' => $e->curriculum->year_level ?? 'N/A',
             ])
-            ->unique(fn($i) => $i['academic_year_id'].$i['semester_id'].$i['year_level'])
+            ->filter(fn($i) => !is_null($i['academic_year_id']))
+            ->unique(fn($i) => $i['academic_year_id'] . $i['semester_id'] . $i['year_level'])
             ->values();
 
         $filters = [
@@ -45,6 +59,7 @@ class DashboardStudentController extends Controller
 
         // Find the matching enrollment
         $enrollmentQuery = $student->enrollments()
+            ->whereHas('curriculum')
             ->with([
                 'curriculum.majorDegreeLevel.major:id,name,department_id',
                 'curriculum.majorDegreeLevel.degreeLevel:id,name',
@@ -58,14 +73,15 @@ class DashboardStudentController extends Controller
             ]);
 
         if ($filters['academic_year_id'] && $filters['semester_id'] && $filters['year_level']) {
-            $enrollmentQuery->whereHas('curriculum', function($q) use ($filters) {
+            $enrollmentQuery->whereHas('curriculum', function ($q) use ($filters) {
                 $q->where('academic_year_id', $filters['academic_year_id'])
-                  ->where('semester_id', $filters['semester_id'])
-                  ->where('year_level', $filters['year_level']);
+                    ->where('semester_id', $filters['semester_id'])
+                    ->where('year_level', $filters['year_level']);
             });
             $selectedEnrollment = $enrollmentQuery->first();
         } else {
             $selectedEnrollment = $student->latestEnrollment()
+                ->whereHas('curriculum')
                 ->with([
                     'curriculum.majorDegreeLevel.major:id,name,department_id',
                     'curriculum.majorDegreeLevel.degreeLevel:id,name',
@@ -89,7 +105,7 @@ class DashboardStudentController extends Controller
         }
 
         // Set current filters if they were empty
-        if (!$filters['academic_year_id']) {
+        if (!$filters['academic_year_id'] && $selectedEnrollment->curriculum) {
             $filters['academic_year_id'] = $selectedEnrollment->curriculum->academic_year_id;
             $filters['semester_id'] = $selectedEnrollment->curriculum->semester_id;
             $filters['year_level'] = $selectedEnrollment->curriculum->year_level;
@@ -102,23 +118,55 @@ class DashboardStudentController extends Controller
             'room:id,name',
             'timeSlot:id,session_day,session_time_start,session_time_end',
         ])
-        ->where([
-            ['major_degree_level_id', $selectedEnrollment->curriculum->major_degree_level_id],
-            ['academic_year_id', $selectedEnrollment->curriculum->academic_year_id],
-            ['year_level', $selectedEnrollment->curriculum->year_level],
-            ['generation_id', $selectedEnrollment->curriculum->generation_id],
-            ['shift_id', $selectedEnrollment->curriculum->shift_id],
-            ['semester_id', $selectedEnrollment->curriculum->semester_id],
-        ])
-        ->orderBy('time_slots_id')
-        ->get();
+            ->where([
+                ['major_degree_level_id', $selectedEnrollment->curriculum->major_degree_level_id],
+                ['academic_year_id', $selectedEnrollment->curriculum->academic_year_id],
+                ['year_level', $selectedEnrollment->curriculum->year_level],
+                ['generation_id', $selectedEnrollment->curriculum->generation_id],
+                ['shift_id', $selectedEnrollment->curriculum->shift_id],
+                ['semester_id', $selectedEnrollment->curriculum->semester_id],
+            ])
+            ->orderBy('time_slots_id')
+            ->get();
 
-        // Scores
-        $scores = $student->scores()
-            ->where('student_enrollment_id', $selectedEnrollment->id)
-            ->select('subject_id', DB::raw('SUM(score) as total_score'))
-            ->groupBy('subject_id')
-            ->pluck('total_score', 'subject_id');
+        // ── ឆែកមើលស្ថានភាពនៃការវាយតម្លៃ (Evaluation Status) ────────────────
+        $needsEvaluation = false;
+        $evaluationSlug = null;
+        $userId = auth()->id();
+        $semId = $selectedEnrollment->curriculum->semester_id;
+        $academicYearId = $selectedEnrollment->curriculum->academic_year_id;
+
+        // ស្វែងរកទម្រង់វាយតម្លៃដែលកំពុងដំណើរការ
+        $activeForm = EvaluationForm::getActiveForm($academicYearId, $semId, $selectedEnrollment);
+
+
+        if ($activeForm) {
+            $evaluationSlug = $activeForm->slug;
+            // ទាញយកបញ្ជីគ្រូដែលត្រូវវាយតម្លៃ ចេញពីពិន្ទុរបស់និស្សិត
+            $teachersInSem = Score::where('student_enrollment_id', $selectedEnrollment->id)
+                ->pluck('teacher_id')
+                ->filter()
+                ->unique()
+                ->toArray();
+
+            if (!empty($teachersInSem)) {
+                // ផ្ទៀងផ្ទាត់ថាតើនិស្សិតបានវាយតម្លៃគ្រូទាំងអស់រួចរាល់ឬនៅ
+                $needsEvaluation = !$activeForm->isCompletedByStudent($userId, $teachersInSem);
+            }
+
+        }
+
+        // ពិន្ទុ (Scores) - លាក់ពិន្ទុប្រសិនបើមិនទាន់បានវាយតម្លៃ
+        $scores = collect();
+        if (!$needsEvaluation) {
+            $scores = $student->scores()
+                ->where('student_enrollment_id', $selectedEnrollment->id)
+                ->select('subject_id', DB::raw('SUM(score) as total_score'))
+                ->groupBy('subject_id')
+                ->pluck('total_score', 'subject_id');
+        }
+
+
 
         $academicYearId = $selectedEnrollment->curriculum->academic_year_id;
         $hasYearSettings = ScoreGradeSetting::where('academic_year_id', $academicYearId)->exists();
@@ -126,7 +174,7 @@ class DashboardStudentController extends Controller
 
         $all_subjects = $selectedEnrollment->curriculum->subjects->map(function ($sub) use ($scores, $resolverYearId) {
             $scoreValue = isset($scores[$sub->id]) ? (float) $scores[$sub->id] : null;
-            $gradeInfo = $scoreValue !== null ? ScoreGradeSetting::resolveGrade($scoreValue, $resolverYearId) : null;
+            $gradeInfo = ($scoreValue !== null && $resolverYearId !== null) ? ScoreGradeSetting::resolveGrade($scoreValue, (int) $resolverYearId) : null;
 
             return [
                 'id' => $sub->id,
@@ -150,17 +198,17 @@ class DashboardStudentController extends Controller
             ->get();
 
         $totalStudents = $rankings->count();
-        $studentRank = $rankings->search(fn($i) => (int)$i->student_id === (int)$student->id);
+        $studentRank = $rankings->search(fn($i) => (int) $i->student_id === (int) $student->id);
 
         $subjectsWithScores = $all_subjects->filter(fn($s) => $s['score'] !== null);
-        $scoreValues = $subjectsWithScores->pluck('score')->map(fn($s) => (float)$s);
+        $scoreValues = $subjectsWithScores->pluck('score')->map(fn($s) => (float) $s);
         $averageScore = $scoreValues->count() > 0 ? $scoreValues->average() : 0.0;
-        $overallGradeInfo = $averageScore > 0 ? ScoreGradeSetting::resolveGrade($averageScore, $resolverYearId) : null;
+        $overallGradeInfo = ($averageScore > 0 && $resolverYearId !== null) ? ScoreGradeSetting::resolveGrade($averageScore, (int) $resolverYearId) : null;
 
         $rankingData = [
             'rank' => $studentRank !== false ? $studentRank + 1 : null,
             'total' => $totalStudents,
-            'total_score' => (float)$scores->sum(),
+            'total_score' => (float) $scores->sum(),
             'average_score' => round($averageScore, 2),
             'grade' => $overallGradeInfo ? $overallGradeInfo->grade : null,
             'grade_description' => $overallGradeInfo ? $overallGradeInfo->description : null,
@@ -181,7 +229,9 @@ class DashboardStudentController extends Controller
                 'all_subjects' => $all_subjects,
                 'announcements' => $announcements,
                 'semesters' => $selectedEnrollment->curriculum->semester,
-                'ranking' => $rankingData
+                'ranking' => $rankingData,
+                'needs_evaluation' => $needsEvaluation,
+                'evaluation_slug' => $evaluationSlug,
             ],
             'options' => [
                 'history' => $enrollmentHistory

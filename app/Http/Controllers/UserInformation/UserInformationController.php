@@ -12,28 +12,27 @@ class UserInformationController extends Controller
             'first_name' => 'required|string|max:100',
             'last_name' => 'required|string|max:100',
             'latin_first_name' => 'nullable|string|max:100',
-
             'latin_last_name' => 'nullable|string|max:100',
             'profession' => 'nullable|string|max:150',
             'gender' => 'nullable|in:male,female,other',
             'dob' => 'nullable|date',
             'phone' => 'nullable|string|max:20',
             'avatar' => 'nullable|image|max:2048',
-            'cover' => 'nullable|image|max:4096',
-
+            'user_id' => 'nullable|exists:users,id',
         ]);
 
+        $userId = $request->user_id ?? Auth::id();
+        if ($request->user_id && $request->user_id != Auth::id()) {
+            if (!Auth::user()->can('system.monitor.edit')) {
+                abort(403);
+            }
+        }
 
-        $userInfo = UserInformation::createForUser(
-            Auth::id(),
-            $data
-        );
+        $userInfo = UserInformation::createForUser($userId, $data);
 
-
-        return response()->json([
-            'success' => true,
-            'data' => $userInfo,
-        ]);
+        return $request->wantsJson() 
+            ? response()->json(['success' => true, 'data' => $userInfo]) 
+            : redirect()->back();
     }
 
 

@@ -12,21 +12,12 @@
 
         <PageHeader 
             :title="t('subjects')"
-            :subTitle="trashedFilter ? t('trash') : (currentFacultyName ? t('subjects_in') + ' ' + currentFacultyName + (currentDepartmentName ? ` - ${currentDepartmentName}` : '') + (currentMajorName ? ` - ${currentMajorName}` : '') + (currentTeacherName ? ` - ${t('taught_by')} ${currentTeacherName}` : '') : t('all_subjects'))"
+            :subTitle="trashedFilter ? t('trash') : (currentFacultyName ? t('subjects_in') + ' ' + currentFacultyName + (currentTeacherName ? ` - ${t('taught_by')} ${currentTeacherName}` : '') : t('all_subjects'))"
         >
             <template #breadcrumb>
               <a-breadcrumb>
                 <a-breadcrumb-item>
                   <Link :href="route('faculties.index')">{{ t('faculties') }}</Link>
-                </a-breadcrumb-item>
-                <a-breadcrumb-item>
-                  <Link :href="route('departments.index')">{{ t('departments') }}</Link>
-                </a-breadcrumb-item>
-                <a-breadcrumb-item>
-                  <Link :href="route('majors.index')">{{ t('majors') }}</Link>
-                </a-breadcrumb-item>
-                <a-breadcrumb-item v-if="currentMajorName">
-                     {{ currentMajorName }}
                 </a-breadcrumb-item>
                 <a-breadcrumb-item>{{ t('subjects') }}</a-breadcrumb-item>
               </a-breadcrumb>
@@ -34,7 +25,7 @@
              <template #extra>
                 <a-space>
                     <a-popconfirm
-                        v-if="selectedRowKeys.length > 0 && hasPermission('delete_structure')"
+                        v-if="selectedRowKeys.length > 0 && hasPermission('academic.structures.delete')"
                         :title="t('delete_multiple_confirm')"
                         @confirm="deleteMultiple"
                     >
@@ -44,13 +35,13 @@
                         </a-button>
                     </a-popconfirm>
 
-                    <BtnCreate @click="openCreate" v-if="hasPermission('create_structure')" />
+                    <BtnCreate @click="openCreate" v-if="hasPermission('academic.structures.create')" />
                     
                     <a-button @click="isDisplayModal = true">
                         <template #icon><ControlOutlined /></template>
                     </a-button>
 
-                    <BtnActivity @click="activityDrawer = true" v-if="hasPermission('view_activitylog')" />
+                    <BtnActivity @click="activityDrawer = true" />
                 </a-space>
             </template>
         </PageHeader>
@@ -104,7 +95,7 @@
                     </template>
 
                     <!-- Faculty Filter -->
-                    <template v-if="column.key === 'faculty_name'">
+                    <template v-if="column.key === 'faculty_id'">
                         <a-select
                             :value="selectedKeys[0]"
                             :placeholder="t('filter_faculty')"
@@ -120,63 +111,11 @@
                             type="primary"
                             size="small"
                             style="width: 90px; margin-right: 8px"
-                            @click="handleFacultyChangeCustom(selectedKeys, confirm)"
-                        >
-                            OK
-                        </a-button>
-                        <a-button size="small" style="width: 90px" @click="handleResetFaculty(clearFilters, confirm)">
-                            {{ t('show_all') }}
-                        </a-button>
-                    </template>
-
-                    <!-- Department Filter -->
-                    <template v-if="column.key === 'department_name'">
-                        <a-select
-                            :value="selectedKeys[0]"
-                            :placeholder="t('filter_department')"
-                            allow-clear
-                            style="width: 200px; margin-bottom: 8px; display: block"
-                            @change="val => setSelectedKeys(val ? [val] : [])"
-                        >
-                            <a-select-option v-for="d in filteredDepartments" :key="d.id" :value="d.id">
-                                {{ d.name }}
-                            </a-select-option>
-                        </a-select>
-                        <a-button
-                            type="primary"
-                            size="small"
-                            style="width: 90px; margin-right: 8px"
-                            @click="handleDepartmentChangeCustom(selectedKeys, confirm)"
-                        >
-                            OK
-                        </a-button>
-                        <a-button size="small" style="width: 90px" @click="handleResetDepartment(clearFilters, confirm)">
-                            {{ t('show_all') }}
-                        </a-button>
-                    </template>
-
-                    <!-- Major Filter -->
-                    <template v-if="column.key === 'major_id'">
-                        <a-select
-                            :value="selectedKeys[0]"
-                            :placeholder="t('filter_major')"
-                            allow-clear
-                            style="width: 200px; margin-bottom: 8px; display: block"
-                            @change="val => setSelectedKeys(val ? [val] : [])"
-                        >
-                            <a-select-option v-for="m in filteredMajors" :key="m.id" :value="m.id">
-                                {{ m.name }}
-                            </a-select-option>
-                        </a-select>
-                        <a-button
-                            type="primary"
-                            size="small"
-                            style="width: 90px; margin-right: 8px"
                             @click="confirm()"
                         >
                             OK
                         </a-button>
-                        <a-button size="small" style="width: 90px" @click="handleResetMajor(clearFilters, confirm)">
+                        <a-button size="small" style="width: 90px" @click="handleResetFaculty(clearFilters, confirm)">
                             {{ t('show_all') }}
                         </a-button>
                     </template>
@@ -213,16 +152,8 @@
                     <template v-else>{{ text }}</template>
                 </template>
 
-                <template v-if="column.key === 'faculty_name'">
-                    {{ record.major?.department?.faculty?.name || '-' }}
-                </template>
-
-                <template v-if="column.key === 'department_name'">
-                    {{ record.major?.department?.name || '-' }}
-                </template>
-
-                <template v-if="column.key === 'major_id'">
-                    {{ record.major?.name || '-' }}
+                <template v-if="column.key === 'faculty_id'">
+                    {{ record.faculty?.name || '-' }}
                 </template>
 
                 <template v-if="column.key === 'teachers'">
@@ -235,14 +166,14 @@
                 </template>
 
                  <template v-if="column.key === 'actions'">
-                    <a-space v-if="hasPermission(['edit_structure', 'delete_structure'])">
-                        <a-tooltip :title="t('assign_teachers')" v-if="hasPermission('edit_structure')">
+                    <a-space v-if="hasPermission(['academic.structures.edit', 'academic.structures.delete'])">
+                        <a-tooltip :title="t('assign_teachers')" v-if="hasPermission('academic.structures.edit')">
                             <a-button type="primary" size="small" @click="openAssign(record)">
                                 <template #icon><UserAddOutlined /></template>
                             </a-button>
                         </a-tooltip>
-                        <BtnEdit @click="openEdit(record)" v-if="hasPermission('edit_structure')" />
-                        <a-popconfirm v-if="hasPermission('delete_structure')" :title="t('delete_subject_msg')" :ok-text="t('yes')" :cancel-text="t('no')"
+                        <BtnEdit @click="openEdit(record)" v-if="hasPermission('academic.structures.edit')" />
+                        <a-popconfirm v-if="hasPermission('academic.structures.delete')" :title="t('delete_subject_msg')" :ok-text="t('yes')" :cancel-text="t('no')"
                             @confirm="destroy(record.id)">
                             <BtnDelete />
                         </a-popconfirm>
@@ -275,17 +206,16 @@
                     </a-form-item>
                 </a-col>
 
-                     <a-col :lg="12">
-
-
-              <a-form-item :label="t('major')" :validate-status="form.errors.major_id ? 'error' : ''" :help="form.errors.major_id">
-                   <a-select v-model:value="form.major_id" :placeholder="t('ph_select_major')" allow-clear>
-                        <a-select-option v-for="m in majors" :key="m.id" :value="m.id">
-                            {{ m.name }}
-                        </a-select-option>
-                    </a-select>
-                </a-form-item>
-                                </a-col>
+                    <a-col :lg="24">
+                        <a-form-item :label="t('faculty')" required :validate-status="form.errors.faculty_id ? 'error' : ''" :help="form.errors.faculty_id">
+                            <a-select v-model:value="form.faculty_id" :placeholder="t('ph_select_faculty')" allow-clear show-search
+                                :filter-option="(input, option) => option.label.toLowerCase().indexOf(input.toLowerCase()) >= 0">
+                                <a-select-option v-for="f in faculties" :key="f.id" :value="f.id" :label="f.name">
+                                    {{ f.name }}
+                                </a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
 
                              
                 </a-row>
@@ -371,10 +301,7 @@
 
     const props = defineProps({
         subjects: Object, // paginator
-        majors: Array,
-        departments: Array,
         faculties: Array,
-        degreeLevels: Array,
         teachers: Array,
         filters: Object,
         activities: { type: Array, default: () => [] }
@@ -387,9 +314,6 @@
         const params = new URLSearchParams();
         if (props.filters?.search) params.append('search', props.filters.search);
         if (props.filters?.faculty_id) params.append('faculty_id', props.filters.faculty_id);
-        if (props.filters?.department_id) params.append('department_id', props.filters.department_id);
-        if (props.filters?.major_id) params.append('major_id', props.filters.major_id);
-        if (props.filters?.degree_level_id) params.append('degree_level_id', props.filters.degree_level_id);
         if (props.filters?.teacher_id) params.append('teacher_id', props.filters.teacher_id);
         if (props.filters?.sort_field) params.append('sort_field', props.filters.sort_field);
         if (props.filters?.sort_order) params.append('sort_order', props.filters.sort_order);
@@ -403,21 +327,9 @@
         },
         {
             title: t('faculty'),
-            key: 'faculty_name',
+            key: 'faculty_id',
             customFilterDropdown: true,
             filteredValue: props.filters?.faculty_id ? [parseInt(props.filters.faculty_id)] : [],
-        },
-        {
-            title: t('department'),
-            key: 'department_name',
-            customFilterDropdown: true,
-            filteredValue: props.filters?.department_id ? [parseInt(props.filters.department_id)] : [],
-        },
-        {
-            title: t('major'),
-            key: 'major_id',
-            customFilterDropdown: true,
-            filteredValue: props.filters?.major_id ? [parseInt(props.filters.major_id)] : [],
         },
         {
             title: t('name'),
@@ -439,7 +351,7 @@
             title: t('teachers'),
             key: 'teachers',
         },
-         ...(hasPermission(['edit_structure', 'delete_structure']) ? [{
+         ...(hasPermission(['academic.structures.edit', 'academic.structures.delete']) ? [{
             title: t('actions'),
             key: 'actions',
         }] : []),
@@ -447,26 +359,7 @@
 
     // Filter state
     const selectedFaculty = ref(props.filters?.faculty_id || null)
-    const selectedDepartment = ref(props.filters?.department_id || null)
-    const selectedMajor = ref(props.filters?.major_id || null)
-    const selectedDegreeLevel = ref(props.filters?.degree_level_id || null)
     const selectedTeacher = ref(props.filters?.teacher_id || null)
-
-    const filteredDepartments = computed(() => {
-        if (!selectedFaculty.value || !props.departments) return props.departments || []
-        return props.departments.filter(d => d.faculty_id == selectedFaculty.value)
-    })
-
-    const filteredMajors = computed(() => {
-        let list = props.majors || []
-        if (selectedDepartment.value) {
-            list = list.filter(m => m.department_id == selectedDepartment.value)
-        } else if (selectedFaculty.value) {
-            const depIds = (filteredDepartments.value || []).map(d => d.id)
-            list = list.filter(m => depIds.includes(m.department_id))
-        }
-        return list
-    })
 
     const currentTeacherName = computed(() => {
         if (!selectedTeacher.value || !props.teachers) return null
@@ -478,18 +371,6 @@
         if (!selectedFaculty.value || !props.faculties) return null
         const f = props.faculties.find(item => item.id == selectedFaculty.value)
         return f ? f.name : null
-    })
-
-    const currentDepartmentName = computed(() => {
-        if (!selectedDepartment.value || !props.departments) return null
-        const d = props.departments.find(item => item.id == selectedDepartment.value)
-        return d ? d.name : null
-    })
-
-    const currentMajorName = computed(() => {
-        if (!selectedMajor.value || !props.majors) return null
-        const m = props.majors.find(item => item.id == selectedMajor.value)
-        return m ? m.name : null
     })
 
     // Modal state
@@ -518,7 +399,7 @@
     const form = useForm({
         name: '',
         code: '',
-        major_id: null,
+        faculty_id: null,
     })
 
     const assignForm = useForm({
@@ -580,62 +461,6 @@
             {
                 ...props.filters,
                 faculty_id: null,
-                department_id: null,
-                major_id: null,
-            },
-            { preserveState: true, preserveScroll: true }
-        );
-    };
-
-    const handleResetDepartment = (clearFilters, confirm) => {
-        clearFilters();
-        confirm();
-        router.get(
-            route('subjects.index'),
-            {
-                ...props.filters,
-                department_id: null,
-                major_id: null,
-            },
-            { preserveState: true, preserveScroll: true }
-        );
-    };
-
-    const handleResetMajor = (clearFilters, confirm) => {
-        clearFilters();
-        confirm();
-        router.get(
-            route('subjects.index'),
-            {
-                ...props.filters,
-                major_id: null,
-            },
-            { preserveState: true, preserveScroll: true }
-        );
-    };
-
-    const handleFacultyChangeCustom = (selectedKeys, confirm) => {
-        confirm();
-        router.get(
-            route('subjects.index'),
-            {
-                ...props.filters,
-                faculty_id: selectedKeys[0],
-                department_id: null,
-                major_id: null,
-            },
-            { preserveState: true, preserveScroll: true }
-        );
-    };
-
-    const handleDepartmentChangeCustom = (selectedKeys, confirm) => {
-        confirm();
-        router.get(
-            route('subjects.index'),
-            {
-                ...props.filters,
-                department_id: selectedKeys[0],
-                major_id: null,
             },
             { preserveState: true, preserveScroll: true }
         );
@@ -647,9 +472,7 @@
         router.get(
             route('subjects.index'),
             {
-                faculty_id: tableFilters.faculty_name ? tableFilters.faculty_name[0] : props.filters?.faculty_id,
-                department_id: tableFilters.department_name ? tableFilters.department_name[0] : props.filters?.department_id,
-                major_id: tableFilters.major_id ? tableFilters.major_id[0] : props.filters?.major_id,
+                faculty_id: tableFilters.faculty_id ? tableFilters.faculty_id[0] : props.filters?.faculty_id,
                 search: props.filters?.search,
                 sort_field: sorter.field,
                 sort_order: sorter.order,
@@ -664,8 +487,6 @@
             {
                 page,
                 faculty_id: props.filters?.faculty_id,
-                department_id: props.filters?.department_id,
-                major_id: props.filters?.major_id,
                 search: props.filters?.search,
                 sort_field: props.filters?.sort_field,
                 sort_order: props.filters?.sort_order,
@@ -690,7 +511,7 @@
         form.clearErrors()
         form.name = record.name
         form.code = record.code
-        form.major_id = record.major_id
+        form.faculty_id = record.faculty_id
         modalOpen.value = true
     }
 

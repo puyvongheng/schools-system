@@ -9,10 +9,13 @@
         <a-tooltip v-for="user in activeUsers" :key="user.id" :title="user.id === currentUser.id ? user.name + ' (You)' : user.name" placement="bottom">
           <a-avatar 
             :src="user.avatar" 
-            :style="{ backgroundColor: user.color, border: user.id === currentUser.id ? '2px solid #52c41a' : '' }"
-            class="ring-2 ring-white dark:ring-antdark shadow-lg"
+            :style="{ 
+              backgroundColor: user.color || '#f56a00', 
+              border: user.id === currentUser.id ? '2px solid #52c41a' : '2px solid white'
+            }"
+            class="shadow-sm transition-all hover-scale"
           >
-            {{ user.initials }}
+            {{ user.initials || user.name?.charAt(0).toUpperCase() }}
           </a-avatar>
         </a-tooltip>
       </a-avatar-group>

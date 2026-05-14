@@ -22,7 +22,7 @@
             <template #extra>
                 <a-space>
                     <a-popconfirm
-                        v-if="selectedRowKeys.length > 0 && hasPermission('delete_structure')"
+                        v-if="selectedRowKeys.length > 0 && hasPermission('academic.structures.delete')"
                         :title="t('delete_multiple_confirm')"
                         @confirm="deleteMultiple"
                     >
@@ -32,13 +32,13 @@
                         </a-button>
                     </a-popconfirm>
 
-                    <BtnCreate @click="openModal" v-if="hasPermission('create_structure')" />
+                    <BtnCreate @click="openModal" v-if="hasPermission('academic.structures.create')" />
                     
                     <a-button @click="isDisplayModal = true">
                         <template #icon><ControlOutlined /></template>
                     </a-button>
 
-                    <BtnActivity @click="activityDrawer = true" v-if="hasPermission('view_activitylog')" />
+                    <BtnActivity v-if="hasPermission('academic.activitylogs.view')" @click="activityDrawer = true" />
                 </a-space>
             </template>
         </PageHeader>
@@ -174,9 +174,9 @@
                 </template>
 
                 <template v-if="column.key === 'actions'">
-                    <a-space v-if="hasPermission(['edit_structure', 'delete_structure'])">
-                        <BtnEdit @click="editMajor(record)" v-if="hasPermission('edit_structure')" />
-                        <BtnDelete @click="destroy(record.id)" v-if="hasPermission('delete_structure')" />
+                    <a-space v-if="hasPermission(['academic.structures.edit', 'academic.structures.delete'])">
+                        <BtnEdit @click="editMajor(record)" v-if="hasPermission('academic.structures.edit')" />
+                        <BtnDelete @click="destroy(record.id)" v-if="hasPermission('academic.structures.delete')" />
                     </a-space>
                 </template>
             </template>
@@ -315,7 +315,7 @@
             customFilterDropdown: true,
             filteredValue: props.filters?.department_id ? [parseInt(props.filters.department_id)] : [],
         },
-         ...(hasPermission(['edit_structure', 'delete_structure']) ? [{
+         ...(hasPermission(['academic.structures.edit', 'academic.structures.delete']) ? [{
             title: t('actions'),
             key: 'actions',
         }] : []),

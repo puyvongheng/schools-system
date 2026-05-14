@@ -1,238 +1,177 @@
 <template>
   <AuthenticatedLayout :title="item ? t('edit_post') : t('new_post')">
-    <div class="font-['Kantumruy_Pro'] space-y-8">
-      <PageHeader :title="item ? t('edit_post') : t('create_new_post')">
-        <template #extra>
-          <Btn 
-            :href="route('cms.posts.index')"
-            shape="round"
-            :iconName="ArrowLeftOutlined"
-            :text="t('back')"
-            class="!px-5 !py-2 !rounded-xl bg-white dark:bg-white/5 !text-slate-700 dark:!text-slate-200 !border-slate-200 dark:!border-slate-700"
-          />
-        </template>
-      </PageHeader>
+    <a-card :bordered="false" class="form-container">
+      <template #title>
+        <PageHeader :title="item ? t('edit_post') : t('create_new_post')" />
+      </template>
+      <template #extra>
+        <a-button @click="router.get(route('cms.posts.index'))" shape="round">
+          <template #icon><ArrowLeftOutlined /></template>
+          {{ t('back') }}
+        </a-button>
+      </template>
 
       <a-form layout="vertical" @finish="submit">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          
-          <!-- LEFT COLUMN: Main Content -->
-          <div class="lg:col-span-8 space-y-8">
-            <div class="bg-white dark:bg-antdark rounded-[2.5rem] p-8 lg:p-10 shadow-xl border dark:border-slate-800 space-y-8">
-              <a-form-item :label="t('title')" name="title" v-bind="validateInfos.title" class="!mb-0">
-                <a-input v-model:value="form.title" :placeholder="t('ph_enter_title')" size="large" 
-                  class="!rounded-2xl !bg-slate-50 dark:!bg-white/5 !border-none !px-6 !py-4 !text-lg !font-black dark:!text-white focus:!ring-4"
-                  :style="{ '--tw-ring-color': token.colorPrimary + '20' }" />
+        <a-row :gutter="24">
+          <a-col :xs="24" :lg="16">
+            <a-space direction="vertical" size="large" style="width: 100%">
+              <a-form-item :label="t('title')" v-bind="validateInfos.title">
+                <a-input v-model:value="form.title" :placeholder="t('ph_enter_title')" size="large" />
               </a-form-item>
 
-              <a-form-item :label="t('content')" name="content" class="!mb-0">
-                <a-textarea 
-                  v-model:value="form.content" 
-                  :placeholder="t('ph_body_content')" 
-                  :rows="20" 
-                  class="!rounded-[2rem] !bg-slate-50 dark:!bg-white/5 !border-none !px-6 !py-6 !text-base !font-bold dark:!text-slate-300 focus:!ring-4"
-                  :style="{ '--tw-ring-color': token.colorPrimary + '20' }"
-                />
+              <a-form-item :label="t('content')">
+                <RichEditor v-model:value="form.content" />
               </a-form-item>
-            </div>
-          </div>
+            </a-space>
+          </a-col>
 
-          <!-- RIGHT COLUMN: Sidebar -->
-          <div class="lg:col-span-4 space-y-8">
-            <!-- Publish Settings -->
-            <div class="bg-white dark:bg-antdark rounded-[2.5rem] p-8 shadow-xl border dark:border-slate-800 space-y-6">
-              <h3 class="text-xs font-black text-slate-400 uppercase tracking-widest m-0">{{ t('publish_settings') }}</h3>
-              
-              <div class="space-y-4">
-                <a-form-item :label="t('status')" class="!mb-0">
-                  <a-select v-model:value="form.status" class="w-full !rounded-xl overflow-hidden">
-                    <a-select-option v-for="opt in status_options" :key="opt.value" :value="opt.value">
-                      {{ t(opt.value) }}
-                    </a-select-option>
-                  </a-select>
-                </a-form-item>
+          <a-col :xs="24" :lg="8">
+            <a-space direction="vertical" size="large" style="width: 100%">
+              <a-card size="small" :title="t('publish_settings')">
+                <a-space direction="vertical" style="width: 100%">
+                  <a-form-item :label="t('status')">
+                    <a-select v-model:value="form.status" style="width: 100%">
+                      <a-select-option v-for="opt in status_options" :key="opt.value" :value="opt.value">
+                        {{ t(opt.value) }}
+                      </a-select-option>
+                    </a-select>
+                  </a-form-item>
+                  <a-space justify="space-between" style="width: 100%">
+                    <a-typography-text type="secondary">{{ t('featured_post') }}</a-typography-text>
+                    <a-switch v-model:checked="form.is_featured" />
+                  </a-space>
+                  <a-button type="primary" block size="large" shape="round" @click="submit" :loading="form.processing">
+                    {{ item ? t('update_post') : t('save_post') }}
+                  </a-button>
+                </a-space>
+              </a-card>
 
-                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-white/5 border dark:border-slate-800 flex items-center justify-between">
-                  <span class="text-xs font-bold text-slate-500 dark:text-slate-400">{{ t('featured_post') }}</span>
-                  <a-switch v-model:checked="form.is_featured" />
-                </div>
-              </div>
-              
-              <Btn 
-                @click="submit" 
-                :disabled="form.processing"
-                :loading="form.processing"
-                block
-                size="large"
-                shape="round"
-                gradient="primary"
-                :iconName="form.processing ? LoadingOutlined : null"
-                :text="item ? t('update_post') : t('save_post')"
-                class="!py-4 !rounded-2xl"
-              />
-            </div>
-
-            <!-- Featured Image -->
-            <div class="bg-white dark:bg-antdark rounded-[2.5rem] p-8 shadow-xl border dark:border-slate-800 space-y-6">
-              <h3 class="text-xs font-black text-slate-400 uppercase tracking-widest m-0">{{ t('featured_image') }}</h3>
-              
-              <div class="relative group">
+              <a-card size="small" :title="t('featured_image')">
                 <a-upload
                   v-model:file-list="featuredFileList"
                   list-type="picture-card"
                   :max-count="1"
                   :before-upload="() => false"
                   @change="handleFeaturedChange"
-                  class="featured-uploader"
                 >
-                  <div v-if="featuredFileList.length < 1" class="flex flex-col items-center gap-2 text-slate-400">
-                    <PlusOutlined class="text-xl" />
-                    <div class="text-[10px] font-black uppercase tracking-wider">{{ t('upload') }}</div>
+                  <div v-if="featuredFileList.length < 1">
+                    <PlusOutlined />
+                    <div style="margin-top: 8px">{{ t('upload') }}</div>
                   </div>
                 </a-upload>
-
-                <div v-if="item?.featured_image && !featuredFileList.length" class="mt-4 space-y-3">
-                  <div class="text-[10px] font-black text-slate-400 uppercase tracking-wider">{{ t('current_image') }}:</div>
-                  <div class="relative rounded-2xl overflow-hidden shadow-lg aspect-video group">
-                    <img :src="'/storage/' + item.featured_image" class="w-full h-full object-cover transition-transform group-hover:scale-110" />
-                    <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                      <Btn @click.stop="removeFeatured(item.id)" 
-                        shape="round"
-                        :iconName="DeleteOutlined"
-                        class="!w-10 !h-10 !rounded-full bg-red-500 !text-white hover:scale-110"
-                      />
-                    </div>
-                  </div>
+                <div v-if="featuredSize" style="margin-top: 8px; text-align: center">
+                  <a-typography-text type="secondary" size="small">
+                    {{ t('size') }}: {{ featuredSize }} MB
+                  </a-typography-text>
                 </div>
-              </div>
-            </div>
+                <div v-if="item?.featured_image && !featuredFileList.length" class="image-preview">
+                  <a-image :src="'/storage/' + item.featured_image" />
+                  <a-button danger type="text" block @click="removeFeatured(item.id)">{{ t('remove') }}</a-button>
+                </div>
+              </a-card>
 
-            <!-- Gallery Images -->
-            <div class="bg-white dark:bg-antdark rounded-[2.5rem] p-8 shadow-xl border dark:border-slate-800 space-y-6">
-              <h3 class="text-xs font-black text-slate-400 uppercase tracking-widest m-0">{{ t('gallery_images') }}</h3>
-              
-              <div class="space-y-6">
+              <a-card size="small" :title="t('gallery_images')">
                 <a-upload
                   v-model:file-list="galleryFileList"
                   list-type="picture-card"
                   multiple
                   :before-upload="() => false"
                   @change="handleGalleryChange"
-                  class="gallery-uploader"
                 >
-                  <div class="flex flex-col items-center gap-2 text-slate-400">
-                    <PlusOutlined class="text-xl" />
-                    <div class="text-[10px] font-black uppercase tracking-wider">{{ t('upload') }}</div>
-                  </div>
+                  <PlusOutlined />
+                  <div style="margin-top: 8px">{{ t('upload') }}</div>
                 </a-upload>
-
-                <div v-if="item?.images?.length" class="space-y-3">
-                  <div class="text-[10px] font-black text-slate-400 uppercase tracking-wider">Saved Gallery:</div>
-                  <div class="grid grid-cols-3 gap-3">
-                    <div v-for="img in item.images" :key="img.id" class="relative rounded-xl overflow-hidden shadow-md aspect-square group">
-                      <img :src="'/storage/' + img.image_path" class="w-full h-full object-cover transition-transform group-hover:scale-110" />
-                      <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                        <Btn @click.stop="removeImage(img.id)" 
-                          shape="round"
-                          :iconName="DeleteOutlined"
-                          class="!w-8 !h-8 !rounded-full bg-red-500 !text-white hover:scale-110 !text-xs"
-                        />
-                      </div>
-                    </div>
+                <div v-if="item?.images?.length" class="gallery-grid">
+                  <div v-for="img in item.images" :key="img.id" class="gallery-item">
+                    <a-image :src="'/storage/' + img.image_path" :width="60" />
+                    <a-button danger type="text" size="small" @click="removeGalleryImg(img.id)">
+                      <template #icon><DeleteOutlined /></template>
+                    </a-button>
                   </div>
                 </div>
-              </div>
-            </div>
+              </a-card>
 
-            <!-- Taxonomy -->
-            <div class="bg-white dark:bg-antdark rounded-[2.5rem] p-8 shadow-xl border dark:border-slate-800 space-y-6">
-              <h3 class="text-xs font-black text-slate-400 uppercase tracking-widest m-0">{{ t('categorization') }}</h3>
-              
-              <div class="space-y-6">
-                <a-form-item :label="t('categories')" class="!mb-0">
+              <a-card size="small" :title="t('categorization')">
+                <a-form-item>
+                  <template #label>
+                    <a-space justify="space-between" style="width: 100%">
+                      <span>{{ t('news.sidebar_cats') }}</span>
+                      <a-button type="link" size="small" @click="router.get(route('cms.categories.index'))" style="padding: 0">
+                        <template #icon><SettingOutlined /></template>
+                      </a-button>
+                    </a-space>
+                  </template>
                   <a-select 
                     v-model:value="form.category_ids" 
-                    mode="multiple" 
-                    :placeholder="t('ph_select_categories')" 
-                    class="w-full"
+                    mode="tags" 
+                    style="width: 100%" 
+                    :placeholder="t('ph_select_or_create_cat')"
+                    :token-separators="[',']"
                   >
-                    <a-select-option v-for="cat in categories" :key="cat.id" :value="cat.id">
-                      {{ cat.name }}
-                    </a-select-option>
+                    <a-select-option v-for="cat in categories" :key="cat.id" :value="cat.name">{{ cat.name }}</a-select-option>
                   </a-select>
                 </a-form-item>
-
-                <a-form-item :label="t('tags')" class="!mb-0">
+                <a-form-item>
+                  <template #label>
+                    <a-space justify="space-between" style="width: 100%">
+                      <span>{{ t('tags') }}</span>
+                      <a-button type="link" size="small" @click="router.get(route('cms.tags.index'))" style="padding: 0">
+                        <template #icon><SettingOutlined /></template>
+                      </a-button>
+                    </a-space>
+                  </template>
                   <a-select 
                     v-model:value="form.tag_ids" 
-                    mode="multiple" 
-                    :placeholder="t('ph_select_tags')" 
-                    class="w-full"
+                    mode="tags" 
+                    style="width: 100%" 
+                    :placeholder="t('ph_select_or_create_tag')"
+                    :token-separators="[',']"
                   >
-                    <a-select-option v-for="tag in tags" :key="tag.id" :value="tag.id">
-                      {{ tag.name }}
-                    </a-select-option>
+                    <a-select-option v-for="tag in tags" :key="tag.id" :value="tag.name">{{ tag.name }}</a-select-option>
                   </a-select>
                 </a-form-item>
-              </div>
-            </div>
-
-          </div>
-        </div>
+                <a-form-item>
+                  <template #label>
+                    <a-space justify="space-between" style="width: 100%">
+                      <span>{{ t('info_type') }}</span>
+                      <a-button type="link" size="small" @click="router.get(route('cms.categories.index'))" style="padding: 0">
+                        <template #icon><SettingOutlined /></template>
+                      </a-button>
+                    </a-space>
+                  </template>
+                  <a-select v-model:value="form.category_id" style="width: 100%" :placeholder="t('ph_select')">
+                    <a-select-option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</a-select-option>
+                  </a-select>
+                </a-form-item>
+              </a-card>
+            </a-space>
+          </a-col>
+        </a-row>
       </a-form>
-    </div>
+    </a-card>
   </AuthenticatedLayout>
 </template>
 
 <script setup>
 import { ref } from "vue";
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import { useForm, router, Link } from '@inertiajs/vue3';
+import { useForm, router } from '@inertiajs/vue3';
 import { Form, message, Modal, theme } from 'ant-design-vue';
 import { useI18n } from 'vue-i18n';
-import { PlusOutlined, DeleteOutlined, ArrowLeftOutlined, LoadingOutlined } from '@ant-design/icons-vue';
-import Btn from '@/Pages/components/buttons/Btn.vue';
+import { PlusOutlined, ArrowLeftOutlined, DeleteOutlined, SettingOutlined } from '@ant-design/icons-vue';
 import PageHeader from '@/Pages/components/PageHeader.vue';
+import RichEditor from '@/Pages/components/form/RichEditor.vue';
 import axios from 'axios';
+import { OptimizeImage } from '@/Pages/components/carmera_bqrcode/optimize_img.js';
 
 const { useToken } = theme;
 const { token } = useToken();
 const { t } = useI18n();
 
-const props = defineProps({
-  item: Object,
-  categories: Array,
-  tags: Array,
-  status_options: Array
-});
+const optimizer = new OptimizeImage({ maxWidth: 1200, maxHeight: 1200, quality: 0.8, aspectRatio: '16:9', crop: true });
+const galleryOptimizer = new OptimizeImage({ maxWidth: 1000, maxHeight: 1000, quality: 0.7, crop: false });
 
-const removeFeatured = (id) => {
-  Modal.confirm({
-    title: t('msg_delete_featured_image_confirm'),
-    content: t('msg_confirm_remove_image'),
-    onOk() {
-      axios.delete(`/api/cms/posts/${id}/featured-image`).then(() => {
-        message.success(t('msg_featured_image_removed'));
-        router.reload({ only: ['item'] });
-      });
-    }
-  });
-};
-
-const removeImage = (id) => {
-  Modal.confirm({
-    title: t('msg_delete_image_confirm'),
-    content: t('msg_confirm_remove_image_permanent'),
-    onOk() {
-      axios.delete(`/api/cms/posts/images/${id}`).then(() => {
-        message.success(t('msg_image_removed'));
-        router.reload({ only: ['item'] });
-      });
-    }
-  });
-};
-
-const useFormAnt = Form.useForm;
+const props = defineProps({ item: Object, categories: Array, tags: Array, status_options: Array });
 
 const form = useForm({
   title: props.item?.title || '',
@@ -241,65 +180,76 @@ const form = useForm({
   is_featured: props.item?.is_featured || false,
   featured_image: null,
   gallery_images: [],
-  category_ids: props.item?.categories?.map(c => c.id) || [],
-  tag_ids: props.item?.tags?.map(t => t.id) || [],
-  type: 'news',
+  category_ids: props.item?.categories?.map(c => c.name) || [],
+  tag_ids: props.item?.tags?.map(t => t.name) || [],
+  category_id: props.item?.category_id || null,
   _method: props.item ? 'put' : 'post'
 });
 
 const featuredFileList = ref([]);
 const galleryFileList = ref([]);
+const featuredSize = ref(null);
+const { validate, validateInfos } = Form.useForm(form, { title: [{ required: true, message: t('msg_please_enter_title') }] });
 
-const handleFeaturedChange = ({ fileList }) => {
+const handleFeaturedChange = async ({ fileList }) => {
+  if (fileList.length > 0 && fileList[0].originFileObj) {
+    try {
+      const optimized = await optimizer.optimize(fileList[0].originFileObj);
+      fileList[0].originFileObj = optimized;
+      fileList[0].url = URL.createObjectURL(optimized);
+      featuredSize.value = (optimized.size / (1024 * 1024)).toFixed(2);
+    } catch (e) { console.error('Optimization failed', e); }
+  } else { featuredSize.value = null; }
   featuredFileList.value = fileList;
   form.featured_image = fileList[0]?.originFileObj || null;
 };
 
-const handleGalleryChange = ({ fileList }) => {
+const handleGalleryChange = async ({ fileList }) => {
+  for (let file of fileList) {
+    if (file.originFileObj && !file.optimized) {
+      try {
+        const optimized = await galleryOptimizer.optimize(file.originFileObj);
+        file.originFileObj = optimized;
+        file.url = URL.createObjectURL(optimized);
+        file.optimized = true;
+      } catch (e) { console.error('Gallery optimization failed', e); }
+    }
+  }
   galleryFileList.value = fileList;
-  form.gallery_images = fileList
-    .map(f => f.originFileObj)
-    .filter(f => f instanceof File);
+  form.gallery_images = fileList.map(f => f.originFileObj).filter(Boolean);
 };
-
-const rules = {
-  title: [{ required: true, message: t('msg_please_enter_title') }],
-};
-
-const { validate, validateInfos } = useFormAnt(form, rules);
 
 const submit = () => {
   validate().then(() => {
-    if (props.item) {
-      form.post(route('cms.posts.update', props.item.id), {
-        forceFormData: true,
-        onSuccess: () => message.success(t('msg_post_updated')),
-      });
-    } else {
-      form.post(route('cms.posts.store'), {
-        forceFormData: true,
-        onSuccess: () => message.success(t('msg_post_created')),
-      });
-    }
-  }).catch(err => {
-    console.log('error', err);
+    form.post(route(props.item ? 'cms.posts.update' : 'cms.posts.store', props.item?.id), {
+      forceFormData: true,
+      onSuccess: () => message.success(props.item ? t('msg_post_updated') : t('msg_post_created')),
+    });
+  });
+};
+
+const removeFeatured = (id) => {
+  Modal.confirm({
+    title: t('msg_confirm_remove_image'),
+    onOk: () => axios.delete(`/api/cms/posts/${id}/featured-image`).then(() => router.reload({ only: ['item'] }))
+  });
+};
+
+const removeGalleryImg = (id) => {
+  Modal.confirm({
+    title: t('msg_confirm_remove_image'),
+    onOk: () => axios.delete(`/api/cms/posts/images/${id}`).then(() => router.reload({ only: ['item'] }))
   });
 };
 </script>
 
 <style scoped>
-:deep(.ant-upload.ant-upload-select-picture-card) {
-  @apply !w-full !aspect-video !rounded-2xl !bg-slate-50 dark:!bg-white/5 !border-2 !border-dashed !border-slate-200 dark:!border-slate-800 !m-0;
-}
-:deep(.gallery-uploader .ant-upload.ant-upload-select-picture-card) {
-  @apply !aspect-square !w-24 !h-24;
-}
-:deep(.ant-select-selector) {
-  @apply !rounded-xl !bg-slate-50 dark:!bg-white/5 !border-none !px-4 !py-1 dark:!text-white;
-}
-:deep(.ant-form-item-label label) {
-  @apply !text-[10px] !font-black !text-slate-400 !uppercase !tracking-widest;
-}
+.form-container { margin: 24px; background: transparent; }
+.image-preview { margin-top: 16px; text-align: center; }
+.gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 12px; margin-top: 16px; }
+.gallery-item { position: relative; border: 1px solid v-bind('token.colorBorderSecondary'); border-radius: 8px; padding: 4px; display: flex; flex-direction: column; align-items: center; }
+:deep(.ant-card-head) { border-bottom: none; }
+:deep(.ant-upload-select-picture-card) { width: 100% !important; aspect-ratio: 16/9; }
 </style>
 
 

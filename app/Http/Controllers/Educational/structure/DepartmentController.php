@@ -11,14 +11,32 @@ use Illuminate\Validation\Rule;
 use App\Services\PdfService;
 
 
-class DepartmentController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class DepartmentController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.structures.view', only: ['index', 'pdf', 'departmentsByFaculty']),
+            new Middleware('permission:academic.structures.create', only: ['store']),
+            new Middleware('permission:academic.structures.edit', only: ['update']),
+            new Middleware('permission:academic.structures.delete', only: ['destroy', 'batchDestroy']),
+        ];
+    }
     // List all departments
 
     public function index(Request $request)
     {
         $faculties = Faculty::get();
-        $departments = $this->filterDepartments($request)->paginate(10)->withQueryString();
+        $query = $this->filterDepartments($request);
+
+        if ($request->boolean('trashed')) {
+            $query->onlyTrashed();
+        }
+
+        $departments = $query->paginate(10)->withQueryString();
 
         // Load recent activity logs
         $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'department')
@@ -166,14 +184,31 @@ class DepartmentController extends Controller
         }
     }
 
-    public function destroy(Department $department)
+    public function destroy($id)
     {
         try {
+            $department = Department::withTrashed()->findOrFail($id);
+            if ($department->trashed()) {
+                $department->forceDelete();
+                return redirect()->back()->with('success', 'បានលុបជាអចិន្ត្រៃយ៍ជោគជ័យ ✅');
+            }
             $department->delete();
             return redirect()->back()->with('success', 'បានលុបដោយជោគជ័យ ✅');
         } catch (\Exception $e) {
-            Log::error("Failed to delete department: " . $e->getMessage(), ['department_id' => $department->id]);
+            Log::error("Failed to delete department: " . $e->getMessage(), ['department_id' => $id]);
             return redirect()->back()->with('error', 'បរាជ័យក្នុងការលុប ❌');
+        }
+    }
+
+    public function restore($id)
+    {
+        try {
+            $department = Department::onlyTrashed()->findOrFail($id);
+            $department->restore();
+            return redirect()->back()->with('success', 'បានសង្គ្រោះឡើងវិញជោគជ័យ ✅');
+        } catch (\Exception $e) {
+            Log::error("Failed to restore department: " . $e->getMessage(), ['department_id' => $id]);
+            return redirect()->back()->with('error', 'បរាជ័យក្នុងការសង្គ្រោះ ❌');
         }
     }
 

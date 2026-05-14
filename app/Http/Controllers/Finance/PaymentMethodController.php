@@ -8,8 +8,20 @@ use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-class PaymentMethodController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class PaymentMethodController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:finance.payments.view', only: ['index']),
+            new Middleware('permission:finance.payments.create', only: ['store']),
+            new Middleware('permission:finance.payments.edit', only: ['update', 'updateStatus']),
+            new Middleware('permission:finance.payments.delete', only: ['destroy']),
+        ];
+    }
     public function index(Request $request)
     {
 

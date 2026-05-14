@@ -18,7 +18,17 @@
         <a-row :gutter="16">
             <!-- LEFT: Subject picker -->
             <a-col :span="15">
-                <div style="display:flex; justify-content:space-between; margin-bottom: 12px; gap: 8px;">
+                <div style="display:flex; justify-content:space-between; margin-bottom: 12px; gap: 8px; align-items: center;">
+                    <a-select
+                        v-model:value="selectedFacultyId"
+                        :placeholder="t('faculty')"
+                        allow-clear
+                        style="width: 200px;"
+                        @change="currentPage = 1"
+                    >
+                        <a-select-option v-for="f in faculties" :key="f.id" :value="f.id">{{ f.name }}</a-select-option>
+                    </a-select>
+
                      <a-input
                         v-model:value="addSubjectModal.search"
                         :placeholder="t('ph_search_subject')"
@@ -174,6 +184,7 @@ const props = defineProps({
     subjects: Array,
     teachers: { type: Array, default: () => [] },
     timetableEntries: { type: Array, default: () => [] },
+    faculties: { type: Array, default: () => [] },
 })
 
 
@@ -181,15 +192,23 @@ import { ref } from 'vue';
 
 const currentPage = ref(1);
 const pageSize = ref(20);
+const selectedFacultyId = ref(null);
 
 const flatFilteredSubjects = computed(() => {
     const q = addSubjectModal.search.trim().toLowerCase();
     let list = props.subjects || [];
+    
+    // Filter by Faculty
+    if (selectedFacultyId.value) {
+        list = list.filter(s => s.faculty_id === selectedFacultyId.value);
+    }
+
     if (q) {
         list = list.filter(s => 
             s.name.toLowerCase().includes(q) || 
             (s.code ?? '').toLowerCase().includes(q) ||
-            (s.major?.name ?? '').toLowerCase().includes(q)
+            (s.major?.name ?? '').toLowerCase().includes(q) ||
+            (s.faculty?.name ?? '').toLowerCase().includes(q)
         );
     }
     return list;

@@ -10,11 +10,20 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Auth;
 
-class CmsPublicController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class CmsPublicController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('auth', only: ['toggleLike']),
+        ];
+    }
     public function index(Request $request)
     {
-        $query = CmsPost::with(['categories', 'user'])
+        $query = CmsPost::with(['categories', 'user', 'category'])
             ->where('status', 'published');
 
         if ($request->search) {
@@ -27,7 +36,8 @@ class CmsPublicController extends Controller
             });
         }
 
-        $posts = $query->latest()
+        $posts = $query->orderBy('is_featured', 'desc')
+            ->latest()
             ->paginate(9)
             ->withQueryString();
 
@@ -40,7 +50,7 @@ class CmsPublicController extends Controller
 
     public function show($slug)
     {
-        $post = CmsPost::with(['categories', 'tags', 'user', 'images', 'seo'])
+        $post = CmsPost::with(['categories', 'tags', 'user', 'images', 'seo', 'category'])
             ->where('slug', $slug)
             ->where('status', 'published')
             ->firstOrFail();
@@ -56,6 +66,11 @@ class CmsPublicController extends Controller
             'likesCount' => $post->likes()->count(),
             'relatedPosts' => CmsPost::where('status', 'published')
                 ->where('id', '!=', $post->id)
+                ->where(function($q) use ($post) {
+                    if ($post->category_id) {
+                        $q->where('category_id', $post->category_id);
+                    }
+                })
                 ->latest()
                 ->take(3)
                 ->get()

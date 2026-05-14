@@ -7,8 +7,20 @@ use Inertia\Inertia;
 use Illuminate\Support\Facades\Log;
 use App\Services\PdfService;
 
-class TimeSlotController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class TimeSlotController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.timetables.view', only: ['index', 'pdf']),
+            new Middleware('permission:academic.timetables.create', only: ['store']),
+            new Middleware('permission:academic.timetables.edit', only: ['update']),
+            new Middleware('permission:academic.timetables.delete', only: ['destroy']),
+        ];
+    }
     public function index(Request $request)
     {
         try {

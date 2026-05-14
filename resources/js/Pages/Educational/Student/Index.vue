@@ -476,7 +476,7 @@ onMounted(() => {
 
 
           
-                <BtnCreate @click="openCreateModal" v-if="hasPermission('create_student')" />
+                <BtnCreate @click="openCreateModal" v-if="hasPermission('academic.students.create')" />
 
 <!-- 
                 <PdfExporter :pdfUrl="exportXlsUrl" :show-drawer="false">
@@ -487,7 +487,7 @@ onMounted(() => {
                     <template #button-label ><span >{{ $t('pdf') }}</span></template>
                 </PdfExporter> -->
 
-                                <BtnActivity @click="activityVisible = true" />
+                                <BtnActivity @click="activityVisible = true" v-if="hasPermission('academic.activitylogs.view')" />
 
             </template>
             
@@ -804,23 +804,23 @@ onMounted(() => {
 
      <div v-if="selectedRowKeys.length > 0" class="mt-2">
             <a-space>
-                <a-button type="primary" size="small" @click="bulkRegisterModalVisible = true" v-if="hasPermission('create_student') || hasPermission('edit_student')">
+                <a-button type="primary" size="small" @click="bulkRegisterModalVisible = true" v-if="hasPermission(['academic.students.create', 'academic.students.edit'])">
                     <template #icon><FileTextOutlined /></template>
                     ចុះឈ្មោះវគ្គសិក្សា ({{ selectedRowKeys.length }})
                 </a-button>
-                <a-button type="primary" size="small" @click="bulkEnrollModalVisible = true" v-if="hasPermission('edit_student')">
+                <a-button type="primary" size="small" @click="bulkEnrollModalVisible = true" v-if="hasPermission('academic.students.edit')">
                     <template #icon><TeamOutlined /></template>
                     បញ្ចូលថ្នាក់ ({{ selectedRowKeys.length }})
                 </a-button>
-                <a-button type="dashed" size="small" @click="luckyDrawVisible = true" style="border-color: #ff9800; color: #ff9800;" v-if="hasPermission('view_student')">
+                <a-button type="dashed" size="small" @click="luckyDrawVisible = true" style="border-color: #ff9800; color: #ff9800;" v-if="hasPermission('academic.students.view')">
                     <template #icon><GiftOutlined /></template>
                     ចាប់ឆ្នោត (Draw)
                 </a-button>
-                <a-button type="dashed" size="small" @click="groupRandomizerVisible = true" style="border-color: #4f46e5; color: #4f46e5;" v-if="hasPermission('view_student')">
+                <a-button type="dashed" size="small" @click="groupRandomizerVisible = true" style="border-color: #4f46e5; color: #4f46e5;" v-if="hasPermission('academic.students.view')">
                     <template #icon><UsergroupAddOutlined /></template>
                     ចាប់ក្រុម (Groups)
                 </a-button>
-                <a-button type="primary" danger size="small" v-if="hasPermission('delete_student')">
+                <a-button type="primary" danger size="small" v-if="hasPermission('academic.students.delete')">
                     {{ t('delete_selected') }} ({{ selectedRowKeys.length }})
                 </a-button>
             </a-space>
@@ -1127,7 +1127,7 @@ onMounted(() => {
             <a-table-column :title="$t('status')" key="status">
                 <template #default="{ record }">
                     <a-select v-model:value="record.verification_status" 
-                    :disabled="!hasPermission('edit_student')"
+                    :disabled="!hasPermission('academic.students.edit')"
                     size="small" @change="(value) => updateVerification(record.id, value)">
                         <a-select-option value="unverified">
                             <span class="status-dot unverified"></span> {{ t('unverified') }}
@@ -1158,30 +1158,25 @@ onMounted(() => {
             <a-table-column title="Action" key="action" 
              align="right"
     fixed="right"
-    v-if="hasPermission(['view_student', 'edit_student', 'delete_student'])">
+    v-if="hasPermission(['academic.students.view', 'academic.students.edit', 'academic.students.delete'])">
                 <template #default="{ record }">
-
-
-
                     <a-row>
                     <a-col :xs="24" :md="0">
-
-
-                     <a-dropdown :trigger="['click']" v-if="hasPermission(['view_student', 'edit_student', 'delete_student'])">
+                     <a-dropdown :trigger="['click']" v-if="hasPermission(['academic.students.view', 'academic.students.edit', 'academic.students.delete'])">
                     <a-button type="text">
                         <template #icon><MoreOutlined /></template> </a-button>
                     <template #overlay>
                         <a-menu>
-                        <a-menu-item key="view" v-if="hasPermission('view_student')">
+                        <a-menu-item key="view" v-if="hasPermission('academic.students.view')">
                             <Link :href="`/students/${record.id}`">
                                                                                     <BtnView />
 {{ t('view_student_info') }}</Link>
                         </a-menu-item>
-                        <a-menu-item key="edit" @click="openEditModal(record)" v-if="hasPermission('edit_student')">
+                        <a-menu-item key="edit" @click="openEditModal(record)" v-if="hasPermission('academic.students.edit')">
                           <BtnEdit/>  {{ t('edit') }}
                         </a-menu-item>
-                        <a-menu-divider v-if="hasPermission('edit_student') && hasPermission('delete_student')" />
-                        <a-menu-item key="delete" danger v-if="hasPermission('delete_student')">
+                        <a-menu-divider v-if="hasPermission('academic.students.edit') && hasPermission('academic.students.delete')" />
+                        <a-menu-item key="delete" danger v-if="hasPermission('academic.students.delete')">
                             <a-popconfirm 
                                 :title="t('confirm_delete')" 
                                 @confirm="deleteStudent(record.id)"
@@ -1200,13 +1195,13 @@ onMounted(() => {
                                             <a-col :xs="0" :md="24">
 
                                                                  
-                                                 <a-space v-if="hasPermission(['view_student', 'edit_student', 'delete_student'])">
-                                                    <Link :href="`/students/${record.id}`" preserve-scroll v-if="hasPermission('view_student')">
+                                                 <a-space v-if="hasPermission(['academic.students.view', 'academic.students.edit', 'academic.students.delete'])">
+                                                    <Link :href="`/students/${record.id}`" preserve-scroll v-if="hasPermission('academic.students.view')">
                                                     <BtnView />
                                                     </Link>
-                                                    <BtnEdit @click="openEditModal(record)" v-if="hasPermission('edit_student')" />
+                                                    <BtnEdit @click="openEditModal(record)" v-if="hasPermission('academic.students.edit')" />
                                                 <!-- Delete (Popconfirm) -->
-                                                    <a-popconfirm v-if="hasPermission('delete_student')" :title="t('delete_student_confirm')" :ok-text="t('delete')" :cancel-text="t('cancel')"
+                                                    <a-popconfirm v-if="hasPermission('academic.students.delete')" :title="t('delete_student_confirm')" :ok-text="t('delete')" :cancel-text="t('cancel')"
                                                         ok-type="danger" @confirm="deleteStudent(record.id)">
                                                         <BtnDelete />
                                                     </a-popconfirm>

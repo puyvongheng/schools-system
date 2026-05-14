@@ -12,9 +12,21 @@ use Inertia\Inertia;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 
-class CurriculumController extends Controller
+class CurriculumController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.curriculums.view', only: ['index', 'show', 'getJson', 'pdf', 'zip', 'excel']),
+            new Middleware('permission:academic.curriculums.create', only: ['store', 'bulkStore', 'clone']),
+            new Middleware('permission:academic.curriculums.edit', only: ['update', 'toggleStatus']),
+            new Middleware('permission:academic.curriculums.delete', only: ['destroy', 'batchDestroy']),
+        ];
+    }
+
     public function index(Request $request)
     {
         $majors = \App\Models\Educational\Structure\Major::getCachedList();
@@ -210,6 +222,7 @@ class CurriculumController extends Controller
                 'selectedMajorId' => $selectedMajorId ? (int) $selectedMajorId : null,
                 'curriculums' => $curriculums,
                 'subjects' => $subjects,
+                'faculties' => \App\Models\Educational\Structure\Faculty::select('id', 'name')->get(),
                 'filters' => $filters,
                 'activities' => $activities,
                 'teachers' => $teachers,
@@ -300,6 +313,7 @@ class CurriculumController extends Controller
                 'students' => $students,
                 'teachers' => $teachers,
                 'allSubjects' => $allSubjects,
+                'faculties' => \App\Models\Educational\Structure\Faculty::select('id', 'name')->get(),
                 'timetableEntries' => $timetableEntries,
                 'commonFilters' => $commonFilters,
             ]);

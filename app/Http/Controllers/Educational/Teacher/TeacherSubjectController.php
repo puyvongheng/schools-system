@@ -11,8 +11,18 @@ use App\Models\Educational\Calendar\AcademicYear;
 use App\Models\Educational\Calendar\Semester;
 use Illuminate\Http\Request;
 
-class TeacherSubjectController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class TeacherSubjectController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.teachers.view', only: ['index', 'teachingClasses']),
+            new Middleware('permission:academic.teachers.edit', only: ['store']),
+        ];
+    }
     /**
      * Get paginated subjects for assignment
      */

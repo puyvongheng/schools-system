@@ -6,7 +6,7 @@
     <Transition name="icon-pop" mode="out-in">
       <div :key="iconName || imageSrc" class="flex items-center justify-center w-full h-full">
         <template v-if="imageSrc">
-          <img :src="imageSrc" class="w-full h-full object-cover p-0.5" :style="{ borderRadius: token.borderRadius + 'px' }" />
+          <img :src="imageSrc" class="w-full h-full object-cover p-0.5" :style="{ borderRadius: token.borderRadius + 'px' }" @error="(e) => e.target.src = '/img/Load_failed.webp'" />
         </template>
         
         <template v-else-if="iconName">

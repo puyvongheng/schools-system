@@ -13,6 +13,11 @@
                {{ teacher.gender }}
              </a-typography-text>
            </div>
+          <div v-if="teacher.subject_name" class="mb-2">
+            <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-black bg-indigo-500 text-white uppercase tracking-wider">
+               {{ teacher.subject_name }}
+            </span>
+          </div>
           <a-typography-paragraph class="m-0 !text-slate-500 dark:!text-slate-400 !text-xs">សូមបោះឆ្នោត និងផ្តល់មតិកែលម្អសម្រាប់គ្រូនេះ</a-typography-paragraph>
         </div>
      </div>

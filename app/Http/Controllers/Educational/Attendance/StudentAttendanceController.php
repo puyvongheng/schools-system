@@ -17,8 +17,18 @@ use App\Models\Educational\Teacher\TeacherAttendance;
 use App\Models\Educational\Timetable\TimeSlot;
 use Carbon\Carbon;
 
-class StudentAttendanceController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class StudentAttendanceController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.attendances.view', only: ['index', 'show', 'showStudent', 'pdf', 'excel', 'csv', 'downloadZip']),
+            new Middleware('permission:academic.attendances.create', only: ['store']),
+        ];
+    }
     public function index(Request $request)
     {
         $academicYears = AcademicYear::getCachedList();

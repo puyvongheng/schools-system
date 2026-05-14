@@ -26,9 +26,9 @@ class PublicEvaluationController extends Controller
         }
 
         if ($formId) {
-            $evalForm = EvaluationForm::with(['criteria', 'teachers.userInformation', 'majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel', 'studyShift', 'academicYear', 'semester'])->findOrFail($formId);
+            $evalForm = EvaluationForm::with(['criteria', 'subject', 'teachers.userInformation', 'majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel', 'studyShift', 'academicYear', 'semester'])->findOrFail($formId);
         } else {
-            $evalForm = EvaluationForm::with(['criteria', 'teachers.userInformation', 'majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel', 'studyShift', 'academicYear', 'semester'])->where('slug', $slug)->firstOrFail();
+            $evalForm = EvaluationForm::with(['criteria', 'subject', 'teachers.userInformation', 'majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel', 'studyShift', 'academicYear', 'semester'])->where('slug', $slug)->firstOrFail();
         }
 
         // Check login requirement
@@ -60,8 +60,11 @@ class PublicEvaluationController extends Controller
                 }
             }
         }
-        // Check response limit
-        if ($evalForm->response_limit && $evalForm->evaluations()->count() >= $evalForm->response_limit) {
+        // Check response limit (Mathematically calculate unique participants)
+        $teachersCountForLimit = max(1, $evalForm->teachers->count());
+        $participantCount = ceil($evalForm->evaluations()->count() / $teachersCountForLimit);
+
+        if ($evalForm->response_limit && $participantCount >= $evalForm->response_limit) {
             abort(403, 'ទម្រង់នេះបានទទួលមតិគ្រប់ចំនួនកំណត់ហើយ (Reached response limit: ' . $evalForm->response_limit . ')');
         }
 
@@ -77,13 +80,20 @@ class PublicEvaluationController extends Controller
             ->pluck('avg_score', 'teacher_id');
 
 
-        $teachers = $teachersList->map(fn($t) => [
-            'id' => $t->id,
-            'name' => $t->userInformation->full_name ?? $t->code,
-            'gender' => $t->userInformation->gender,
-            'avatar' => $t->userInformation->avatar ? asset('storage/' . $t->userInformation->avatar) : null,
-            'global_avg' => round($teacherStats[$t->id] ?? 0, 2),
-        ]);
+        $teachers = $teachersList->map(function ($t) {
+            $subjectName = $t->pivot && $t->pivot->subject_id
+                ? (\App\Models\Educational\Structure\Subject::find($t->pivot->subject_id)->name ?? null)
+                : null;
+
+            return [
+                'id' => $t->id,
+                'name' => $t->userInformation->full_name ?? $t->code,
+                'gender' => $t->userInformation->gender,
+                'avatar' => $t->userInformation->avatar ? asset('storage/' . $t->userInformation->avatar) : null,
+                'subject_name' => $subjectName,
+                'global_avg' => round($teacherStats[$t->id] ?? 0, 2),
+            ];
+        });
 
         return Inertia::render('Educational/Evaluation/Public/EvaluationForm', [
             'data' => array_merge($evalForm->toArray(), [
@@ -103,10 +113,32 @@ class PublicEvaluationController extends Controller
             'scores.*.score' => 'required|integer|between:1,5',
         ]);
 
-        $form = EvaluationForm::find($request->form_id);
-        if ($form) {
-            if ($form->response_limit && $form->evaluations()->count() >= $form->response_limit) {
-                return back()->with('error', 'ទម្រង់នេះបានទទួលមតិគ្រប់ចំនួនកំណត់ហើយ។');
+        $form = EvaluationForm::with(['teachers'])->withCount('teachers')->find($request->form_id);
+        if ($form && $form->response_limit) {
+            $teachersCount = max(1, $form->teachers_count);
+            $currentParticipants = ceil($form->evaluations()->count() / $teachersCount);
+            
+            if ($currentParticipants >= $form->response_limit) {
+                // Check if THIS student has already started this form (allow them to finish)
+                $hasStarted = false;
+                if (auth()->check()) {
+                    foreach ($form->teachers as $teacher) {
+                        $token = \App\Models\Educational\Evaluation\Evaluation::generateHashedToken(
+                            auth()->id(), 
+                            $teacher->id, 
+                            $form->id, 
+                            $form->academic_year_id
+                        );
+                        if (\App\Models\Educational\Evaluation\Evaluation::where('hashed_student_token', $token)->exists()) {
+                            $hasStarted = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (!$hasStarted) {
+                    return back()->with('error', 'ទម្រង់នេះបានទទួលមតិគ្រប់ចំនួនកំណត់ហើយ។ (Reached response limit)');
+                }
             }
         }
 

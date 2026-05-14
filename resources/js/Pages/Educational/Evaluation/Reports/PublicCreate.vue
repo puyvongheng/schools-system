@@ -1,181 +1,181 @@
 <template>
-  <div class="report-portal">
-    <div class="vibrant-bg"></div>
-    <div class="glass-container">
-      <a-row justify="center">
-        <a-col :xs="23" :sm="22" :md="18" :lg="12">
-          
-          <div class="mb-6" v-if="$page.props.auth.user">
-            <Btn 
-              type="link" 
-              @click="$inertia.visit('/')" 
-              class="!text-white/70 hover:!text-white transition-all hover:translate-x-[-4px]"
-              :iconName="ArrowLeftOutlined"
-              text="ត្រឡប់ទៅកាន់ទំព័រដើម (Back to Dashboard)"
-            />
-          </div>
+ 
+        
+        <PageHeader 
+          :title="t('evaluation.report_title') || 'ប្រអប់មតិយោបល់ និងការរាយការណ៍'"
+          subTitle="Suggestion Box & Issue Reporting"
+        >
+          <template #breadcrumb>
+            <a-breadcrumb>
+              <a-breadcrumb-item><Link href="/">Dashboard</Link></a-breadcrumb-item>
+              <a-breadcrumb-item>Evaluation Report</a-breadcrumb-item>
+            </a-breadcrumb>
+          </template>
+          <template #extra>
+             <a-button 
+               v-if="$page.props.auth.user"
+               type="link" 
+               @click="$inertia.visit('/')" 
+               class="transition-all"
+               :style="{ color: token.colorTextDescription }"
+             >
+               <template #icon><ArrowLeftOutlined /></template>
+               ត្រឡប់ក្រោយ
+             </a-button>
+          </template>
+        </PageHeader>
 
-          <div class="text-center mb-10">
-            <div class="school-logo mb-6">
-              <div class="logo-placeholder">📫</div>
-            </div>
-            <a-typography-title :level="1" class="portal-title">ប្រអប់មតិយោបល់ និងការរាយការណ៍</a-typography-title>
-            <a-typography-paragraph class="portal-desc">Suggestion Box & Issue Reporting</a-typography-paragraph>
-            <div class="divider"></div>
-            <a-typography-text class="text-white/80 block max-w-lg mx-auto">
-              សូមបញ្ចេញមតិ ឬរាយការណ៍អំពីបញ្ហាផ្សេងៗដែលអ្នកបានជួបប្រទះ ដើម្បីឱ្យពួកយើងអាចកែលម្អកាន់តែប្រសើរឡើង។
-            </a-typography-text>
-          </div>
+        <div class="mb-12">
+          <a-typography-text type="secondary" class="block">
+            សូមបញ្ចេញមតិ ឬរាយការណ៍អំពីបញ្ហាផ្សេងៗដែលអ្នកបានជួបប្រទះ ដើម្បីឱ្យពួកយើងអាចកែលម្អកាន់តែប្រសើរឡើង។
+          </a-typography-text>
+        </div>
 
-          <a-card class="glass-card main-card" :bordered="false">
-            <a-form layout="vertical" @submit.prevent="submit" class="custom-form">
-              
-              <a-form-item label="ប្រធានបទ (Subject/Title)" required :validate-status="form.errors.title ? 'error' : ''" :help="form.errors.title">
-                <a-input v-model:value="form.title" placeholder="ឧទាហរណ៍៖ ម៉ាស៊ីនត្រជាក់បន្ទប់ A ខូច" class="custom-input">
-                  <template #prefix><EditOutlined class="text-blue-400" /></template>
-                </a-input>
-              </a-form-item>
+        <a-row :gutter="[48, 48]" justify="center">
+          <!-- Left Column: Form -->
+          <a-col :xs="24" :lg="12">
+            <a-card class="glass-card main-card" :bordered="false" :style="{ borderRadius: token.borderRadiusLG * 3 + 'px' }">
+              <template #title>
+                <a-space>
+                  <EditOutlined :style="{ color: token.colorPrimary }" />
+                  <span>ផ្ញើមតិយោបល់ថ្មី (Submit New Report)</span>
+                </a-space>
+              </template>
+              <a-form layout="vertical" @submit.prevent="submit">
+                
+                <a-form-item label="ប្រធានបទ (Subject/Title)" required :validate-status="form.errors.title ? 'error' : ''" :help="form.errors.title">
+                  <a-input v-model:value="form.title" placeholder="ឧទាហរណ៍៖ ម៉ាស៊ីនត្រជាក់បន្ទប់ A ខូច" />
+                </a-form-item>
 
-              <a-row :gutter="[24, 0]">
-                <a-col :xs="24" :md="12">
-                  <a-form-item label="ប្រភេទ (Category)" required>
-                    <a-select v-model:value="form.category" class="custom-select w-full">
-                      <a-select-option value="facility">សម្ភារៈបរិក្ខារ (Facility)</a-select-option>
-                      <a-select-option value="academic">ការសិក្សា (Academic)</a-select-option>
-                      <a-select-option value="teacher">គ្រូបង្រៀន (Teacher)</a-select-option>
-                      <a-select-option value="general">ទូទៅ (General)</a-select-option>
-                    </a-select>
-                  </a-form-item>
-                </a-col>
-
-                <a-col :xs="24" :md="12">
-                  <a-form-item label="កម្រិតអាទិភាព (Priority)" required>
-                    <a-select v-model:value="form.priority" class="custom-select w-full">
-                      <a-select-option value="low">ទាប (Low)</a-select-option>
-                      <a-select-option value="medium">មធ្យម (Medium)</a-select-option>
-                      <a-select-option value="high">ខ្ពស់ (High)</a-select-option>
-                    </a-select>
-                  </a-form-item>
-                </a-col>
-              </a-row>
-
-              <a-form-item label="រៀបរាប់លម្អិត (Detailed Description)" required :validate-status="form.errors.description ? 'error' : ''" :help="form.errors.description">
-                <a-textarea 
-                  v-model:value="form.description" 
-                  placeholder="សូមរៀបរាប់អំពីបញ្ហា ឬមតិយោបល់របស់អ្នក..." 
-                  :rows="6" 
-                  class="custom-textarea"
-                />
-              </a-form-item>
-
-              <!-- Encryption Toggle -->
-              <div class="mb-6 p-4 rounded-2xl bg-white/5 border border-white/10 flex justify-between items-center">
-                <div>
-                  <a-typography-text class="!text-xs !text-white !mb-1 !block">បំប្លែងជាកូដសម្ងាត់ (Encrypted Report)</a-typography-text>
-                  <a-typography-text class="!text-[10px] !text-white/50 !leading-tight !block">របាយការណ៍របស់អ្នកនឹងត្រូវបានការពារដោយកូដសម្ងាត់។</a-typography-text>
-                </div>
-                <a-switch v-model:checked="form.is_encrypted" checked-children="បើក" un-checked-children="បិទ" />
-              </div>
-
-              <div class="mt-8">
-                <Btn 
-                  block 
-                  size="large"
-                  shape="round"
-                  gradient="primary"
-                  @click="submit"
-                  :loading="form.processing"
-                  :iconName="SendOutlined"
-                  text="បញ្ជូនរបាយការណ៍ (Submit Report)"
-                  class="!h-[54px] !rounded-xl shadow-xl shadow-primary/30"
-                />
-              </div>
-            </a-form>
-          </a-card>
-
-          <div class="text-center mt-10" v-if="!myReports || myReports.length === 0">
-            <a-tag color="rgba(255,255,255,0.1)" class="text-white border-white/20 px-4 py-1 rounded-full">
-              ព័ត៌មានរបស់អ្នកនឹងត្រូវបានរក្សាសម្ងាត់ (Confidential)
-            </a-tag>
-          </div>
-
-          <!-- My Reports History -->
-          <div v-if="myReports && myReports.length > 0" class="mt-16">
-            <a-space size="middle" class="mb-6">
-              <HistoryOutlined class="text-blue-400 text-2xl" />
-              <a-typography-title :level="2" class="text-white m-0">ប្រវត្តិនៃការរាយការណ៍របស់ខ្ញុំ (My History)</a-typography-title>
-            </a-space>
-
-            <div class="space-y-6">
-              <a-card v-for="report in myReports" :key="report.id" class="glass-card history-card" :bordered="false">
-                <a-row :gutter="[24, 24]" align="middle">
-                  <a-col :xs="24" :md="18">
-                    <a-space direction="vertical" size="small" class="w-full">
-                      <a-space>
-                        <a-typography-title :level="4" class="text-white m-0">{{ report.title }}</a-typography-title>
-                        <a-tag :color="getPriorityColor(report.priority)" class="text-[10px]">{{ report.priority }}</a-tag>
-                      </a-space>
-                      <a-typography-paragraph class="text-white/60 text-sm mb-4 line-clamp-2">
-                        {{ report.description }}
-                      </a-typography-paragraph>
-                      
-                      <div class="bg-white/5 rounded-xl p-4 mt-2">
-                        <a-typography-title :level="5" class="!text-blue-400 !mb-4 !text-[10px]">ដំណើរការដោះស្រាយ (Processing Timeline)</a-typography-title>
-                        <a-timeline class="custom-timeline">
-                          <a-timeline-item color="green">
-                            <template #dot><CheckCircleOutlined /></template>
-                            <a-space direction="vertical" size="0">
-                              <a-typography-text class="!text-white !text-xs !block">បានបញ្ជូន (Submitted)</a-typography-text>
-                              <a-typography-text class="text-white/40 text-[10px]">{{ dayjs(report.created_at).format('DD-MM-YYYY HH:mm') }}</a-typography-text>
-                            </a-space>
-                          </a-timeline-item>
-
-                          <a-timeline-item v-if="report.status !== 'pending'" :color="report.status === 'rejected' ? 'red' : 'blue'">
-                            <template #dot>
-                              <LoadingOutlined v-if="report.status === 'processing'" />
-                              <InfoCircleOutlined v-else />
-                            </template>
-                            <a-space direction="vertical" size="small" class="w-full">
-                              <a-space direction="vertical" size="0">
-                                <a-typography-text class="!text-white !text-xs !block">{{ getStatusText(report.status) }}</a-typography-text>
-                                <a-typography-text class="text-white/40 text-[10px]">{{ dayjs(report.updated_at).format('DD-MM-YYYY HH:mm') }}</a-typography-text>
-                              </a-space>
-                              <div v-if="report.resolution_note" class="resolution-box p-2 bg-blue-500/10 border border-blue-500/20 rounded-lg text-blue-300 text-[11px]">
-                                <a-typography-text class="!text-blue-300 !block">កំណត់ចំណាំ៖ {{ report.resolution_note }}</a-typography-text>
-                              </div>
-                            </a-space>
-                          </a-timeline-item>
-
-                          <a-timeline-item color="green">
-                            <template #dot><TrophyOutlined /></template>
-                            <a-space direction="vertical" size="0">
-                              <a-typography-text class="!text-white !text-xs !block">ដោះស្រាយរួចរាល់ (Resolved)</a-typography-text>
-                              <a-typography-text class="text-white/40 text-[10px]">{{ dayjs(report.updated_at).format('DD-MM-YYYY HH:mm') }}</a-typography-text>
-                            </a-space>
-                          </a-timeline-item>
-                        </a-timeline>
-                      </div>
-                    </a-space>
+                <a-row :gutter="[24, 0]">
+                  <a-col :xs="24" :md="12">
+                    <a-form-item label="ប្រភេទ (Category)" required>
+                      <a-select v-model:value="form.category" class="w-full">
+                        <a-select-option value="facility">សម្ភារៈបរិក្ខារ (Facility)</a-select-option>
+                        <a-select-option value="academic">ការសិក្សា (Academic)</a-select-option>
+                        <a-select-option value="teacher">គ្រូបង្រៀន (Teacher)</a-select-option>
+                        <a-select-option value="general">ទូទៅ (General)</a-select-option>
+                      </a-select>
+                    </a-form-item>
                   </a-col>
-                  
-                  <a-col :xs="24" :md="6" class="text-right flex flex-col justify-between items-end h-full">
-                    <a-typography-text class="text-[10px] text-white/40 font-mono">ID: #{{ report.id }}</a-typography-text>
-                    <a-tag :color="getStatusColor(report.status)" class="m-0 rounded-full px-4 border-none text-[10px]">
-                      {{ getStatusText(report.status) }}
-                    </a-tag>
+
+                  <a-col :xs="24" :md="12">
+                    <a-form-item label="កម្រិតអាទិភាព (Priority)" required>
+                      <a-select v-model:value="form.priority" class="w-full">
+                        <a-select-option value="low">ទាប (Low)</a-select-option>
+                        <a-select-option value="medium">មធ្យម (Medium)</a-select-option>
+                        <a-select-option value="high">ខ្ពស់ (High)</a-select-option>
+                      </a-select>
+                    </a-form-item>
                   </a-col>
                 </a-row>
-              </a-card>
+
+                <a-form-item label="រៀបរាប់លម្អិត (Detailed Description)" required :validate-status="form.errors.description ? 'error' : ''" :help="form.errors.description">
+                  <a-textarea 
+                    v-model:value="form.description" 
+                    placeholder="សូមរៀបរាប់អំពីបញ្ហា ឬមតិយោបល់របស់អ្នក..." 
+                    :rows="6" 
+                  />
+                </a-form-item>
+
+                <!-- Encryption Toggle -->
+                <div class="mb-6 p-4 flex justify-between items-center" 
+                  :style="{ background: token.colorFillAlter, borderRadius: token.borderRadiusLG + 'px', border: `1px solid ${token.colorBorderSecondary}` }">
+                  <div>
+                    <a-typography-text strong class="!block">បំប្លែងជាកូដសម្ងាត់ (Encrypted Report)</a-typography-text>
+                    <a-typography-text type="secondary" class="!text-[10px] !leading-tight !block">របាយការណ៍របស់អ្នកនឹងត្រូវបានការពារដោយកូដសម្ងាត់។</a-typography-text>
+                  </div>
+                  <a-switch v-model:checked="form.is_encrypted" />
+                </div>
+
+                <div class="mt-8">
+                  <a-button 
+                    block 
+                    size="large"
+                    type="primary"
+                    @click="submit"
+                    :loading="form.processing"
+                    class="!h-[54px] !rounded-2xl shadow-md"
+                  >
+                    <template #icon><SendOutlined /></template>
+                    បញ្ជូនរបាយការណ៍ (Submit Report)
+                  </a-button>
+                </div>
+              </a-form>
+            </a-card>
+          </a-col>
+
+          <!-- Right Column: History -->
+          <a-col :xs="24" :lg="12">
+            <div v-if="myReports && myReports.length > 0" class="history-section">
+              <a-space size="middle" class="mb-8">
+                <HistoryOutlined :style="{ color: token.colorPrimary, fontSize: '24px' }" />
+                <a-typography-title :level="2" class="m-0 !text-2xl">ប្រវត្តិនៃការរាយការណ៍ (My History)</a-typography-title>
+              </a-space>
+
+              <div class="space-y-6 max-h-[800px] overflow-y-auto pr-4 custom-scrollbar">
+                <a-card v-for="report in myReports" :key="report.id" class="glass-card history-card" :bordered="false" 
+                  :style="{ borderRadius: token.borderRadiusLG * 2 + 'px' }">
+                  <div class="flex justify-between items-start mb-4">
+                    <a-space direction="vertical" size="0">
+                      <a-typography-title :level="4" class="m-0 !text-base">{{ report.title }}</a-typography-title>
+                      <a-typography-text type="secondary" class="text-[10px]">ID: #{{ report.id }} • {{ dayjs(report.created_at).format('DD-MM-YYYY') }}</a-typography-text>
+                    </a-space>
+                    <a-tag :color="getStatusColor(report.status)" class="m-0 rounded-full px-3 border-none text-[10px]">
+                      {{ getStatusText(report.status) }}
+                    </a-tag>
+                  </div>
+
+                  <a-typography-paragraph type="secondary" class="text-sm mb-6 line-clamp-2">
+                    {{ report.description }}
+                  </a-typography-paragraph>
+                  
+                  <div class="rounded-xl p-4" :style="{ background: token.colorFillAlter }">
+                    <a-typography-title :level="5" class="!mb-4 !text-[10px] uppercase tracking-wider" :style="{ color: token.colorPrimary }">ស្ថានភាពបច្ចុប្បន្ន (Current Status)</a-typography-title>
+                    <a-timeline class="custom-timeline">
+                      <a-timeline-item color="green">
+                        <template #dot><CheckCircleOutlined /></template>
+                        <a-typography-text class="!text-xs">បានបញ្ជូន (Submitted)</a-typography-text>
+                      </a-timeline-item>
+
+                      <a-timeline-item v-if="report.status !== 'pending'" :color="report.status === 'rejected' ? 'red' : 'blue'">
+                        <template #dot>
+                          <LoadingOutlined v-if="report.status === 'processing'" />
+                          <InfoCircleOutlined v-else />
+                        </template>
+                        <a-space direction="vertical" size="small" class="w-full">
+                          <a-typography-text class="!text-xs">{{ getStatusText(report.status) }}</a-typography-text>
+                          <div v-if="report.resolution_note" class="resolution-box p-3 rounded-lg text-[11px]"
+                            :style="{ background: `${token.colorPrimary}10`, border: `1px solid ${token.colorPrimary}20`, color: token.colorPrimary }">
+                            <a-typography-text :style="{ color: token.colorPrimary }">កំណត់ចំណាំ៖ {{ report.resolution_note }}</a-typography-text>
+                          </div>
+                        </a-space>
+                      </a-timeline-item>
+
+                      <a-timeline-item v-if="report.status === 'completed'" color="green">
+                        <template #dot><TrophyOutlined /></template>
+                        <a-typography-text class="!text-xs">ដោះស្រាយរួចរាល់ (Resolved)</a-typography-text>
+                      </a-timeline-item>
+                    </a-timeline>
+                  </div>
+                </a-card>
+              </div>
             </div>
-          </div>
-        </a-col>
-      </a-row>
-    </div>
-  </div>
+
+            <div v-else class="h-full flex flex-col items-center justify-center py-24 glass-card" 
+              :style="{ border: `2px dashed ${token.colorBorderSecondary}`, borderRadius: token.borderRadiusLG * 3 + 'px' }">
+              <div class="text-6xl mb-6 opacity-20">📂</div>
+              <a-typography-title :level="3" type="secondary" class="!m-0">មិនទាន់មានប្រវត្តិ (No History)</a-typography-title>
+              <a-typography-text type="secondary">រាល់របាយការណ៍របស់អ្នកនឹងបង្ហាញនៅទីនេះ។</a-typography-text>
+            </div>
+          </a-col>
+        </a-row>
+
 </template>
 
 <script setup>
-import { useForm } from '@inertiajs/vue3';
+import { useForm, Link } from '@inertiajs/vue3';
+import PageHeader from '@/Pages/components/PageHeader.vue';
 import { 
   EditOutlined, 
   ArrowLeftOutlined, 
@@ -186,9 +186,13 @@ import {
   TrophyOutlined,
   SendOutlined
 } from '@ant-design/icons-vue';
-import Btn from '@/Pages/components/buttons/Btn.vue';
-import { message } from 'ant-design-vue';
+import { message, theme } from 'ant-design-vue';
 import dayjs from 'dayjs';
+import { useI18n } from 'vue-i18n';
+
+const { useToken } = theme;
+const { token } = useToken();
+const { t } = useI18n();
 
 const props = defineProps({
   myReports: Array
@@ -231,8 +235,3 @@ const submit = () => {
   });
 };
 </script>
-
-
-
-
-

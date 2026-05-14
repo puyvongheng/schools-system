@@ -7,8 +7,17 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Spatie\Activitylog\Models\Activity;
 
-class ActivityLogController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class ActivityLogController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:system.monitor.view'),
+        ];
+    }
     public function index(Request $request)
     {
         $query = Activity::with('causer');

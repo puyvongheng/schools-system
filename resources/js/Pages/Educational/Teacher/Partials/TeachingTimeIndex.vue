@@ -70,6 +70,12 @@
                         </a-typography-text>
                     </template>
 
+                    <template v-if="column.key === 'faculty'">
+                        <a-tag v-if="record.faculty" color="blue" class="rounded-pill border-0">
+                            {{ record.faculty.name }}
+                        </a-tag>
+                    </template>
+
                     <template v-if="column.key === 'teaching_times'">
                         <div class="flex flex-wrap gap-1">
                             <a-popover v-if="record.time_slots?.length > 0">
@@ -124,6 +130,7 @@ const { t } = useI18n()
 const props = defineProps({
     teachers: Object,
     timeSlots: Array,
+    faculties: Array,
     filters: Object
 })
 
@@ -141,6 +148,13 @@ const columns = [
         key: 'name',
         customFilterDropdown: true,
         filteredValue: props.filters.search ? [props.filters.search] : null,
+    },
+    {
+        title: t('faculty') || 'Faculty',
+        key: 'faculty',
+        filters: props.faculties.map(f => ({ text: f.name, value: f.id })),
+        filteredValue: props.filters.faculty_id ? [String(props.filters.faculty_id)] : null,
+        filterMultiple: false,
     },
     { title: t('teaching_times'), key: 'teaching_times' },
     { title: t('actions'), key: 'actions', align: 'center', width: 150 },
@@ -167,7 +181,10 @@ const handleReset = (clearFilters, confirm) => {
 }
 
 const handleSearch = () => {
-    router.get(route('teachers.teaching-time.index'), { search: searchTerm.value }, {
+    router.get(route('teachers.teaching-time.index'), { 
+        search: searchTerm.value,
+        faculty_id: props.filters.faculty_id
+    }, {
         preserveState: true,
         preserveScroll: true,
         onStart: () => loading.value = true,
@@ -175,11 +192,12 @@ const handleSearch = () => {
     })
 }
 
-const handleTableChange = (pagination) => {
+const handleTableChange = (pagination, tableFilters) => {
     router.get(route('teachers.teaching-time.index'), {
         page: pagination.current,
         per_page: pagination.pageSize,
-        search: searchTerm.value
+        search: searchTerm.value,
+        faculty_id: tableFilters.faculty?.[0] ?? null
     }, {
         preserveState: true,
         preserveScroll: true,

@@ -8,8 +8,20 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Storage;
 
-class AnnouncementController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class AnnouncementController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.announcements.view', only: ['index', 'show']),
+            new Middleware('permission:academic.announcements.create', only: ['create', 'store']),
+            new Middleware('permission:academic.announcements.edit', only: ['edit', 'update']),
+            new Middleware('permission:academic.announcements.delete', only: ['destroy']),
+        ];
+    }
     public function index()
     {
         return Inertia::render('Educational/Announcements/Index', [

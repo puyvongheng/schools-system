@@ -7,8 +7,18 @@ use App\Models\Educational\Teacher\TeacherTeachingTime;
 
 use Illuminate\Http\Request;
 
-class TeacherTeachingTimeController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class TeacherTeachingTimeController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.teachers.view', only: ['index']),
+            new Middleware('permission:academic.teachers.edit', only: ['toggle']),
+        ];
+    }
     /**
      * Get assigned time slot ids for a teacher.
      */

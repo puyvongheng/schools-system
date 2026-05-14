@@ -12,8 +12,20 @@ use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Log;
 use App\Services\PdfService;
 
-class SubjectController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class SubjectController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.structures.view', only: ['index', 'pdf']),
+            new Middleware('permission:academic.structures.create', only: ['store', 'assignTeachers']),
+            new Middleware('permission:academic.structures.edit', only: ['update']),
+            new Middleware('permission:academic.structures.delete', only: ['destroy', 'batchDestroy']),
+        ];
+    }
     public function index(Request $request)
     {
         $subjects = $this->filterSubjects($request)->paginate(10)->withQueryString();
@@ -37,12 +49,9 @@ class SubjectController extends Controller
         try {
             return Inertia::render('Educational/Structure/Subject/Index', [
                 'subjects'    => $subjects,
-                'majors'      => Major::get(),
-                'departments' => Department::get(),
                 'faculties'   => Faculty::get(),
-                'degreeLevels'=> DegreeLevel::get(),
                 'teachers'    => Teacher::with('userInformation')->get(),
-                'filters'     => $request->only(['search', 'faculty_id', 'department_id', 'major_id', 'degree_level_id', 'teacher_id', 'sort_field', 'sort_order']),
+                'filters'     => $request->only(['search', 'faculty_id', 'teacher_id', 'sort_field', 'sort_order']),
                 'activities'  => $activities,
             ]);
         } catch (\Exception $e) {
@@ -53,7 +62,7 @@ class SubjectController extends Controller
 
     private function filterSubjects(Request $request)
     {
-        $query = Subject::with(['major.department.faculty', 'teachers.userInformation']);
+        $query = Subject::with(['faculty', 'teachers.userInformation']);
 
         if ($request->filled('search')) {
             $query->where(function($q) use ($request) {
@@ -63,25 +72,7 @@ class SubjectController extends Controller
         }
 
         if ($request->filled('faculty_id')) {
-            $query->whereHas('major.department', function($q) use ($request) {
-                $q->where('faculty_id', $request->faculty_id);
-            });
-        }
-
-        if ($request->filled('department_id')) {
-            $query->whereHas('major', function($q) use ($request) {
-                $q->where('department_id', $request->department_id);
-            });
-        }
-
-        if ($request->filled('major_id')) {
-            $query->where('major_id', $request->major_id);
-        }
-
-        if ($request->filled('degree_level_id')) {
-            $query->whereHas('major.majorDegreeLevel', function($q) use ($request) {
-                $q->where('degree_level_id', $request->degree_level_id);
-            });
+            $query->where('faculty_id', $request->faculty_id);
         }
 
         if ($request->filled('teacher_id')) {
@@ -148,7 +139,7 @@ class SubjectController extends Controller
                 'string',
                 'max:255',
                 Rule::unique('subjects')->where(function ($query) use ($request) {
-                    return $query->where('major_id', $request->major_id);
+                    return $query->where('faculty_id', $request->faculty_id);
                 })
             ],
             'code' => [
@@ -156,30 +147,30 @@ class SubjectController extends Controller
                 'string',
                 'max:50',
                 Rule::unique('subjects')->where(function ($query) use ($request) {
-                    if ($request->major_id) {
-                        return $query->where('major_id', $request->major_id);
+                    if ($request->faculty_id) {
+                        return $query->where('faculty_id', $request->faculty_id);
                     }
                     return $query->whereNotNull('code');
                 })
             ],
-            'major_id' => 'nullable|exists:majors,id',
+            'faculty_id' => 'required|exists:faculties,id',
         ]);
 
         try {
             $exists = Subject::where('name', $request->name)
-                ->where('major_id', $request->major_id)
+                ->where('faculty_id', $request->faculty_id)
                 ->exists();
 
             if ($exists) {
-                return back()->with('error', 'មុខវិជ្ជានេះមានរួចហើយនៅក្នុងជំនាញនេះ ⚠️');
+                return back()->with('error', 'មុខវិជ្ជានេះមានរួចហើយនៅក្នុងមហាវិទ្យាល័យនេះ ⚠️');
             }
 
             if ($request->code) {
                 $codeExists = Subject::where('code', $request->code)
-                    ->where('major_id', $request->major_id)
+                    ->where('faculty_id', $request->faculty_id)
                     ->exists();
                 if ($codeExists) {
-                    return back()->with('error', 'កូដមុខវិជ្ជានេះមានរួចហើយនៅក្នុងជំនាញនេះ ⚠️');
+                    return back()->with('error', 'កូដមុខវិជ្ជានេះមានរួចហើយនៅក្នុងមហាវិទ្យាល័យនេះ ⚠️');
                 }
             }
 
@@ -199,7 +190,7 @@ class SubjectController extends Controller
                 'string',
                 'max:255',
                 Rule::unique('subjects')->where(function ($query) use ($request) {
-                    return $query->where('major_id', $request->major_id);
+                    return $query->where('faculty_id', $request->faculty_id);
                 })->ignore($subject->id)
             ],
             'code' => [
@@ -207,34 +198,34 @@ class SubjectController extends Controller
                 'string',
                 'max:50',
                 Rule::unique('subjects')->where(function ($query) use ($request) {
-                    if ($request->major_id) {
-                        return $query->where('major_id', $request->major_id);
+                    if ($request->faculty_id) {
+                        return $query->where('faculty_id', $request->faculty_id);
                     }
                     return $query->whereNotNull('code');
                 })->ignore($subject->id)
             ],
-            'major_id' => 'nullable|exists:majors,id',
-            'credits'  => 'nullable|integer|min:0|max:10',
+            'faculty_id' => 'required|exists:faculties,id',
+            'credit'  => 'nullable|integer|min:0|max:10',
             'description' => 'nullable|string',
         ]);
 
         try {
             $exists = Subject::where('name', $validated['name'])
-                ->where('major_id', $request->major_id)
+                ->where('faculty_id', $request->faculty_id)
                 ->where('id', '!=', $subject->id)
                 ->exists();
 
             if ($exists) {
-                return back()->with('error', 'ឈ្មោះមុខវិជ្ជានេះមានរួចហើយនៅក្នុងជំនាញនេះ ⚠️');
+                return back()->with('error', 'ឈ្មោះមុខវិជ្ជានេះមានរួចហើយនៅក្នុងមហាវិទ្យាល័យនេះ ⚠️');
             }
 
             if (isset($validated['code']) && $validated['code']) {
                 $codeExists = Subject::where('code', $validated['code'])
-                    ->where('major_id', $request->major_id)
+                    ->where('faculty_id', $request->faculty_id)
                     ->where('id', '!=', $subject->id)
                     ->exists();
                 if ($codeExists) {
-                    return back()->with('error', 'កូដមុខវិជ្ជានេះមានរួចហើយនៅក្នុងជំនាញនេះ ⚠️');
+                    return back()->with('error', 'កូដមុខវិជ្ជានេះមានរួចហើយនៅក្នុងមហាវិទ្យាល័យនេះ ⚠️');
                 }
             }
 

@@ -11,8 +11,20 @@ use Illuminate\Support\Str;
 use Inertia\Inertia;
 use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
-class EventController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class EventController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.events.view', only: ['index', 'show', 'export']),
+            new Middleware('permission:academic.events.create', only: ['store']),
+            new Middleware('permission:academic.events.edit', only: ['update', 'bulkUpdate']),
+            new Middleware('permission:academic.events.delete', only: ['destroy']),
+        ];
+    }
     public function index()
     {
         $events = Event::withCount('participants')

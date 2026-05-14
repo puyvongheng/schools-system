@@ -18,8 +18,13 @@ import {
     MailOutlined,
     ManOutlined,
     WomanOutlined,
-    BookOutlined
+    BookOutlined,
+    DownloadOutlined,
+    FileExcelOutlined,
+    FileTextOutlined,
+    FilePdfOutlined
 } from '@ant-design/icons-vue'
+import Btn from '@/Pages/components/buttons/Btn.vue'
 
 const { useToken } = theme
 const { token } = useToken()
@@ -46,6 +51,10 @@ const handleFilter = () => {
         preserveState: true,
         preserveScroll: true
     })
+}
+
+const handleExport = (format) => {
+    window.open(route('teachers.students.export', { ...filters, format }), '_blank')
 }
 
 watch(() => filters.curriculum_id, handleFilter)
@@ -115,18 +124,36 @@ onMounted(() => {
                     </div>
                 </template>
                 <template #extra>
-                    <div class="bg-white dark:bg-white/5 p-1.5 px-4 rounded-2xl border dark:border-slate-800 shadow-sm transition-all focus-within:ring-2 w-full md:w-80"
-                        :style="{ '--tw-ring-color': token.colorPrimary + '20' }">
-                        <a-input 
-                            v-model:value="filters.search" 
-                            :placeholder="t('search_students') || 'Search students...'"
-                            allow-clear
-                            :bordered="false"
-                            class="text-xs"
-                        >
-                            <template #prefix><SearchOutlined class="text-primary" :style="{ color: token.colorPrimary }" /></template>
-                        </a-input>
-                    </div>
+                    <a-space>
+                        <a-dropdown v-if="activeClass">
+                            <template #overlay>
+                                <a-menu>
+                                    <a-menu-item key="xlsx" @click="handleExport('xlsx')">
+                                        <FileExcelOutlined /> ទាញយកជា Excel (.xlsx)
+                                    </a-menu-item>
+                                    <a-menu-item key="csv" @click="handleExport('csv')">
+                                        <FileTextOutlined /> ទាញយកជា CSV (.csv)
+                                    </a-menu-item>
+                                    <a-menu-item key="pdf" @click="handleExport('pdf')">
+                                        <FilePdfOutlined /> ទាញយកជា PDF (.pdf)
+                                    </a-menu-item>
+                                </a-menu>
+                            </template>
+                            <Btn :icon-name="DownloadOutlined" text="នាំចេញ (Export)" />
+                        </a-dropdown>
+                        <div class="bg-white dark:bg-white/5 p-1.5 px-4 rounded-2xl border dark:border-slate-800 shadow-sm transition-all focus-within:ring-2 w-full md:w-80"
+                            :style="{ '--tw-ring-color': token.colorPrimary + '20' }">
+                            <a-input 
+                                v-model:value="filters.search" 
+                                :placeholder="t('search_students') || 'Search students...'"
+                                allow-clear
+                                :bordered="false"
+                                class="text-xs"
+                            >
+                                <template #prefix><SearchOutlined class="text-primary" :style="{ color: token.colorPrimary }" /></template>
+                            </a-input>
+                        </div>
+                    </a-space>
                 </template>
             </PageHeader>
 

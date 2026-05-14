@@ -12,8 +12,18 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 
-class SystemMonitorController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class SystemMonitorController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:system.monitor.view', only: ['index', 'activityLogs', 'errorIntelligence', 'appEnvironment', 'routesList', 'readme', 'documents']),
+            new Middleware('permission:system.monitor.edit', only: ['runCommand', 'clearLogs']),
+        ];
+    }
     public function index()
     {
         return Inertia::render('System/SystemControl', [

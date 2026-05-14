@@ -9,7 +9,7 @@
             <template #extra>
                 <a-space>
                     <a-popconfirm
-                        v-if="selectedRowKeys.length > 0 && hasPermission('delete_tuitionfees')"
+                        v-if="selectedRowKeys.length > 0 && hasPermission('academic.tuitionfees.delete')"
                         :title="t('delete_multiple_confirm')"
                         @confirm="deleteMultiple"
                     >
@@ -19,7 +19,7 @@
                         </a-button>
                     </a-popconfirm>
 
-                    <BtnCreate @click="openCreate" v-if="hasPermission('create_tuitionfees')"/>
+                    <BtnCreate @click="openCreate" v-if="hasPermission('academic.tuitionfees.create')"/>
                     <a-button @click="isDisplayModal = true">
                         <template #icon><ControlOutlined /></template>
                     </a-button>

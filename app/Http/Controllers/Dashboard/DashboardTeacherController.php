@@ -5,11 +5,23 @@ namespace App\Http\Controllers\Dashboard;
 use App\Http\Controllers\Controller;
 use App\Models\Educational\Timetable\Timetable;
 use App\Models\Educational\Calendar\AcademicYear;
+use App\Models\Educational\Calendar\Semester;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
-class DashboardTeacherController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class DashboardTeacherController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('auth'),
+            new Middleware('role:Teacher'),
+        ];
+    }
     public function index(\Illuminate\Http\Request $request)
     {
         /** @var \App\Models\User $user */
@@ -87,12 +99,48 @@ class DashboardTeacherController extends Controller
             'absences' => $teacher->attendances()->whereYear('attendance_date', now()->year)->whereMonth('attendance_date', now()->month)->where('status', 'absent')->count(),
         ];
 
+        // Evaluation Statistics (Performance Analytics)
+        $evaluationsQuery = \App\Models\Educational\Evaluation\Evaluation::where('teacher_id', $teacher->id)
+            ->join('evaluation_scores', 'evaluations.id', '=', 'evaluation_scores.evaluation_id')
+            ->join('evaluation_forms', 'evaluations.form_id', '=', 'evaluation_forms.id');
+
+        // Current Selected Average
+        $currentEvaluationAvg = (clone $evaluationsQuery)
+            ->where('evaluation_forms.academic_year_id', $academicYearId)
+            ->where('evaluation_forms.semester_id', $semesterId)
+            ->avg('evaluation_scores.score');
+
+        // History breakdown
+        $evaluationHistory = $evaluationsQuery
+            ->select(
+                'evaluation_forms.academic_year_id',
+                'evaluation_forms.semester_id',
+                \DB::raw('AVG(evaluation_scores.score) as avg_score'),
+                \DB::raw('COUNT(DISTINCT evaluations.id) as response_count')
+            )
+            ->groupBy('evaluation_forms.academic_year_id', 'evaluation_forms.semester_id')
+            ->get()
+            ->map(function($item) {
+                $ay = AcademicYear::find($item->academic_year_id);
+                $sem = \App\Models\Educational\Calendar\Semester::find($item->semester_id);
+                return [
+                    'academic_year' => $ay ? $ay->name : 'N/A',
+                    'semester' => $sem ? $sem->name : 'N/A',
+                    'avg_score' => round($item->avg_score, 2),
+                    'responses' => $item->response_count
+                ];
+            });
+
         return Inertia::render('teachers/DashboardTeacher', [
             'data' => [
                 'teacher' => $teacher,
                 'schedules' => $schedules,
                 'announcements' => $announcements,
                 'teachingStats' => $teachingStats,
+                'evaluationStats' => [
+                    'current_avg' => round($currentEvaluationAvg ?? 0, 2),
+                    'history' => $evaluationHistory
+                ],
                 'currentAcademicYear' => $selectedAY ? [
                     'id' => $selectedAY->id,
                     'name' => $selectedAY->name,
@@ -109,6 +157,90 @@ class DashboardTeacherController extends Controller
             'filters' => [
                 'academic_year_id' => (int)$academicYearId,
                 'semester_id' => (int)$semesterId,
+            ]
+        ]);
+    }
+
+    public function myEvaluation(\Illuminate\Http\Request $request)
+    {
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
+        if (!$user || !$user->teacher) abort(403);
+        $teacher = $user->teacher;
+
+        $academicYearId = $request->academic_year_id;
+        $semesterId = $request->semester_id;
+
+        // 1. Get Criteria Breakdown for selected period
+        $criteriaStats = DB::table('evaluation_scores')
+            ->join('evaluations', 'evaluation_scores.evaluation_id', '=', 'evaluations.id')
+            ->join('evaluation_criteria', 'evaluation_scores.criteria_id', '=', 'evaluation_criteria.id')
+            ->join('evaluation_forms', 'evaluations.form_id', '=', 'evaluation_forms.id')
+            ->where('evaluations.teacher_id', $teacher->id)
+            ->select(
+                'evaluation_criteria.id',
+                'evaluation_criteria.question',
+                'evaluation_criteria.code',
+                DB::raw('AVG(evaluation_scores.score) as avg_score'),
+                DB::raw('COUNT(evaluation_scores.id) as response_count')
+            );
+        
+        if ($academicYearId) $criteriaStats->where('evaluation_forms.academic_year_id', $academicYearId);
+        if ($semesterId) $criteriaStats->where('evaluation_forms.semester_id', $semesterId);
+
+        $criteriaBreakdown = $criteriaStats->groupBy('evaluation_criteria.id', 'evaluation_criteria.question', 'evaluation_criteria.code')
+            ->orderBy('avg_score', 'desc')
+            ->get();
+
+        // 2. Ranking Calculation per Semester
+        $allHistoricalStats = DB::table('evaluation_scores')
+            ->join('evaluations', 'evaluation_scores.evaluation_id', '=', 'evaluations.id')
+            ->join('evaluation_forms', 'evaluations.form_id', '=', 'evaluation_forms.id')
+            ->select(
+                'evaluation_forms.academic_year_id',
+                'evaluation_forms.semester_id',
+                'evaluations.teacher_id',
+                DB::raw('AVG(evaluation_scores.score) as avg_score')
+            )
+            ->groupBy('evaluation_forms.academic_year_id', 'evaluation_forms.semester_id', 'evaluations.teacher_id')
+            ->get();
+
+        $historyWithRanking = $allHistoricalStats->groupBy(function($item) {
+            return $item->academic_year_id . '-' . $item->semester_id;
+        })->map(function($group) use ($teacher) {
+            $sorted = $group->sortByDesc('avg_score')->values();
+            $myRecord = $sorted->firstWhere('teacher_id', $teacher->id);
+            if (!$myRecord) return null;
+            
+            $rank = $sorted->search(function($item) use ($teacher) {
+                return $item->teacher_id === $teacher->id;
+            }) + 1;
+
+            $ay = AcademicYear::find($myRecord->academic_year_id);
+            $sem = Semester::find($myRecord->semester_id);
+
+            return [
+                'academic_year' => $ay ? $ay->name : 'N/A',
+                'semester' => $sem ? $sem->name : 'N/A',
+                'avg_score' => round($myRecord->avg_score, 2),
+                'rank' => $rank,
+                'total_teachers' => $group->count(),
+                'academic_year_id' => $myRecord->academic_year_id,
+                'semester_id' => $myRecord->semester_id
+            ];
+        })->filter()->values();
+
+        return Inertia::render('teachers/EvaluationDetail', [
+            'teacher' => $teacher->load('userInformation'),
+            'criteriaBreakdown' => $criteriaBreakdown,
+            'historyWithRanking' => $historyWithRanking,
+            'filters' => [
+                'academic_year_id' => (int)$academicYearId,
+                'semester_id' => (int)$semesterId,
+            ],
+            'options' => [
+                'academicYears' => AcademicYear::orderByDesc('id')->get(['id', 'name']),
+                'semesters' => Semester::orderBy('name')->get(['id', 'name'])
             ]
         ]);
     }

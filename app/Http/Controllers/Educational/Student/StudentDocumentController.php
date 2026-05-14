@@ -6,8 +6,18 @@ use App\Http\Controllers\Controller;
 use App\Models\Educational\Student\StudentDocument;
 use Illuminate\Http\Request;
 
-class StudentDocumentController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class StudentDocumentController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.students.view', only: ['show']),
+            new Middleware('permission:academic.students.edit', only: ['update']),
+        ];
+    }
 
     public function show($studentId)
     {

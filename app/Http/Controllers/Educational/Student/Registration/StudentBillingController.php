@@ -14,8 +14,18 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\DB;
 
-class StudentBillingController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class StudentBillingController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:finance.payments.view', only: ['index', 'getTuitionFee']),
+            new Middleware('permission:finance.payments.edit', only: ['enroll', 'pay']),
+        ];
+    }
     /**
      * Display the billing and enrollment management page.
      */

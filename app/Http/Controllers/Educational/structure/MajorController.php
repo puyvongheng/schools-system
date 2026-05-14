@@ -10,13 +10,31 @@ use Illuminate\Support\Facades\{Auth, Log};
 use Inertia\Inertia;
 use App\Services\PdfService;
 
-class MajorController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class MajorController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.structures.view', only: ['index', 'pdf']),
+            new Middleware('permission:academic.structures.create', only: ['store']),
+            new Middleware('permission:academic.structures.edit', only: ['update']),
+            new Middleware('permission:academic.structures.delete', only: ['destroy', 'batchDestroy']),
+        ];
+    }
     public function index(Request $request)
     {
         $departments = Department::get();
         $faculties = Faculty::get();
-        $majors = $this->filterMajors($request)->paginate(10)->withQueryString();
+        $query = $this->filterMajors($request);
+
+        if ($request->boolean('trashed')) {
+            $query->onlyTrashed();
+        }
+
+        $majors = $query->paginate(10)->withQueryString();
 
         // Load recent activity logs
         $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'major')
@@ -171,14 +189,31 @@ class MajorController extends Controller
     }
 
     // Delete major
-    public function destroy(Major $major)
+    public function destroy($id)
     {
         try {
+            $major = Major::withTrashed()->findOrFail($id);
+            if ($major->trashed()) {
+                $major->forceDelete();
+                return redirect()->route('majors.index')->with('success', 'បានលុបជាអចិន្ត្រៃយ៍ជោគជ័យ ✅');
+            }
             $major->delete();
             return redirect()->route('majors.index')->with('success', 'បានលុបដោយជោគជ័យ ✅');
         } catch (\Exception $e) {
-            Log::error("Failed to delete major: " . $e->getMessage(), ['id' => $major->id]);
+            Log::error("Failed to delete major: " . $e->getMessage(), ['id' => $id]);
             return redirect()->back()->with('error', 'បរាជ័យក្នុងការលុប ❌');
+        }
+    }
+
+    public function restore($id)
+    {
+        try {
+            $major = Major::onlyTrashed()->findOrFail($id);
+            $major->restore();
+            return redirect()->route('majors.index')->with('success', 'បានសង្គ្រោះឡើងវិញជោគជ័យ ✅');
+        } catch (\Exception $e) {
+            Log::error("Failed to restore major: " . $e->getMessage(), ['id' => $id]);
+            return redirect()->back()->with('error', 'បរាជ័យក្នុងការសង្គ្រោះ ❌');
         }
     }
 

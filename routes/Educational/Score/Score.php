@@ -8,14 +8,14 @@ use App\Http\Controllers\Educational\Score\ScoreSetting\{ScoreSettingController,
 Route::prefix('educational')->name('educational.')->middleware(['auth'])->group(function () {
     
     // Score Types (Settings)
-    Route::get('score/score-types/export-pdf', [ScoreTypeController::class, 'pdf'])->name('score-types.pdf')->middleware('can:view_scoressettings');
-    Route::resource('score/score-types', ScoreTypeController::class)->middleware('can:view_scoressettings');
+    Route::get('score/score-types/export-pdf', [ScoreTypeController::class, 'pdf'])->name('score-types.pdf')->middleware('can:academic.scoressettings.view');
+    Route::resource('score/score-types', ScoreTypeController::class)->middleware('can:academic.scoressettings.view');
 
     // Score Sheets JSON
-    Route::get('scores/json', [ScoreController::class, 'getScoreSheetJson'])->name('scores.json')->middleware('can:view_scores');
+    Route::get('scores/json', [ScoreController::class, 'getScoreSheetJson'])->name('scores.json')->middleware('can:academic.scores.view');
 
     // Main Score Management
-    Route::middleware(['can:view_scores'])->group(function () {
+    Route::middleware(['can:academic.scores.view'])->group(function () {
         Route::get('/scores', [ScoreController::class, 'index'])->name('scores.index');
         Route::post('/scores/upsert', [ScoreController::class, 'upsert'])->name('scores.upsert');
         Route::get('/scores/pdf', [ScoreController::class, 'pdf'])->name('scores.pdf');
@@ -46,8 +46,8 @@ Route::prefix('educational')->name('educational.')->middleware(['auth'])->group(
     
     // Transcript (Accessible by Admin/Teacher and Student themselves)
     Route::middleware(['auth'])->group(function () {
-        Route::get('/transcript', [TranscriptController::class, 'index'])->name('transcript.index')->middleware('can:view_scores');
-        Route::get('/transcript/pdf', [TranscriptController::class, 'indexPdf'])->name('transcript.pdf')->middleware('can:view_scores');
+        Route::get('/transcript', [TranscriptController::class, 'index'])->name('transcript.index')->middleware('can:academic.scores.view');
+        Route::get('/transcript/pdf', [TranscriptController::class, 'indexPdf'])->name('transcript.pdf')->middleware('can:academic.scores.view');
         Route::get('/transcript/{id}', [TranscriptController::class, 'show'])->name('transcript.show');
         Route::get('/transcript/{id}/pdf', [TranscriptController::class, 'showPdf'])->name('transcript.show.pdf');
         Route::get('/transcript/{id}/pdf/detail', [TranscriptController::class, 'showPdfDetail'])->name('transcript.show.pdf.detail');
@@ -55,7 +55,7 @@ Route::prefix('educational')->name('educational.')->middleware(['auth'])->group(
     });
 
     // Score Settings (Academic Rules + Grade Settings)
-    Route::middleware(['can:view_scoressettings'])->group(function () {
+    Route::middleware(['can:academic.scoressettings.view'])->group(function () {
         Route::get('/scores/settings/Academic Rules', [ScoreSettingController::class, 'academicRuleIndex'])->name('scores.settings.academic-rules');
         Route::get('/scores/settings/Grade Settings', [ScoreSettingController::class, 'gradeSettingIndex'])->name('scores.settings.grade-settings');
         Route::get('/scores/settings/grades/export-pdf', [ScoreSettingController::class, 'gradePdf'])->name('scores.settings.grade-settings.pdf');

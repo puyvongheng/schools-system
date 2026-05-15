@@ -23,7 +23,7 @@
                         v-model:value="selectedFacultyId"
                         :placeholder="t('faculty')"
                         allow-clear
-                        style="width: 200px;"
+                        style="width: 160px;"
                         @change="currentPage = 1"
                     >
                         <a-select-option v-for="f in faculties" :key="f.id" :value="f.id">{{ f.name }}</a-select-option>
@@ -37,6 +37,11 @@
                     >
                         <template #prefix><SearchOutlined /></template>
                     </a-input>
+
+                    <a-checkbox v-model:checked="showOnlyWithTeachers" @change="currentPage = 1" class="whitespace-nowrap">
+                        <a-typography-text class="!text-[11px]">{{ t('has_teacher') }}</a-typography-text>
+                    </a-checkbox>
+
                     <a-button type="primary" ghost @click="toggleAllFiltered">
                         {{ isAllFilteredSelected ? t('deselect_all') : t('select_all') }}
                     </a-button>
@@ -193,6 +198,7 @@ import { ref } from 'vue';
 const currentPage = ref(1);
 const pageSize = ref(20);
 const selectedFacultyId = ref(null);
+const showOnlyWithTeachers = ref(false);
 
 const flatFilteredSubjects = computed(() => {
     const q = addSubjectModal.search.trim().toLowerCase();
@@ -201,6 +207,15 @@ const flatFilteredSubjects = computed(() => {
     // Filter by Faculty
     if (selectedFacultyId.value) {
         list = list.filter(s => s.faculty_id === selectedFacultyId.value);
+    }
+
+    // Filter by Teacher Presence
+    if (showOnlyWithTeachers.value) {
+        list = list.filter(sub => {
+            return props.teachers.some(t => 
+                t.subjects?.some(s => s.id === sub.id)
+            );
+        });
     }
 
     if (q) {

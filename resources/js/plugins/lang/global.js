@@ -435,6 +435,7 @@ export default {
     all_subjects: { en: 'All Subjects', km: 'មុខវិជ្ជាទាំងអស់' },
     subjects_in: { en: 'Subjects in', km: 'មុខវិជ្ជាក្នុង' },
     taught_by: { en: 'Taught by', km: 'បង្រៀនដោយ' },
+    has_teacher: { en: 'Has Teacher', km: 'មានសាស្រ្តាចារ្យ' },
 
     curriculums: { en: 'Curriculums', km: 'កម្មវិធីសិក្សា' },
     pricing: { en: 'Pricing', km: 'តារាងតម្លៃ' },

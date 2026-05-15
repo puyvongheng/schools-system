@@ -394,14 +394,18 @@ class TranscriptController extends Controller implements HasMiddleware
 
     public function myTranscript()
     {
+
+
+        // get info and id auth and studnt
         $user = Auth::user();
         if (!$user->student) {
             return redirect()->back()->with('error', 'Only students can access their transcript.');
         }
 
+        // get id of studnt excmaple 1
         $student_id = $user->student->id;
 
-        // 1. Fetch Student
+        //get data studnt with infomatosn and ....
         $student = Student::with([
             'userInformation',
             'enrollments.curriculum.majorDegreeLevel.major.department.faculty',
@@ -410,27 +414,26 @@ class TranscriptController extends Controller implements HasMiddleware
             'academicYear'
         ])->findOrFail($student_id);
 
+        // get data name កាចុញឈ្មោះ 
         $majorName = $student->enrollments->first()?->curriculum?->majorDegreeLevel?->major?->name ?? 'N/A';
         $degreeName = $student->enrollments->first()?->curriculum?->majorDegreeLevel?->degreeLevel?->name ?? 'N/A';
         $facultyName = $student->enrollments->first()?->curriculum?->majorDegreeLevel?->major?->department?->faculty?->name ?? 'N/A';
         $yearName = $student->academicYear?->name ?? 'N/A';
         $generationName = $student->academicYear?->generations ?? 'N/A';
 
-        // 2. Fetch Scores
+
+
+
+        //ចាប់យកកាចុះឈ្មោះតែ១ទ
         $enrollmentIds = $student->enrollments->pluck('id');
 
+        // sore of enroolment
         $rawScores = Score::with(['subject', 'scoreType', 'semester.academicYear', 'studentEnrollment'])
             ->whereIn('student_enrollment_id', $enrollmentIds)
             ->get();
 
-        // 2.5 Fetch student's evaluations to check compliance (Using Hash for Privacy)
-        $salt = config('app.key');
-        $studentToken = hash('sha256', $student_id . $salt);
+        // (Evaluation compliance will be checked per teacher/form in the loop below)
 
-        $doneEvaluations = Evaluation::where('hashed_student_token', $studentToken)
-            ->get()
-            ->groupBy('semester_id')
-            ->map(fn($evs) => $evs->pluck('teacher_id')->unique()->toArray());
 
         // Build a lookup map for CurriculumSubject (curriculum_id -> subject_id -> curriculumSubject)
         $csMap = [];
@@ -442,25 +445,59 @@ class TranscriptController extends Controller implements HasMiddleware
             }
         }
 
-        $grouped = $rawScores->groupBy(function ($score) {
-            $year = $score->semester?->academicYear?->name ?? 'Unknown Year';
-            return $year;
-        })->map(function ($scoresInYear, $year) use ($csMap, $doneEvaluations, $student) {
+        // Fetch all relevant semesters (from enrollments and scores)
+        $enrollmentSemIds = $student->enrollments->pluck('semester_id')->unique()->filter()->toArray();
+        $scoreSemIds = $rawScores->pluck('semester_id')->unique()->filter()->toArray();
+        $allSemIds = array_unique(array_merge($enrollmentSemIds, $scoreSemIds));
 
-            // Inside Year, Group by Semester
+        $allSemesters = Semester::with('academicYear')->whereIn('id', $allSemIds)->get();
+
+        // Pre-fetch all subjects in the curriculum + any subjects in scores
+        $curriculumSubjectIds = collect($csMap)->flatMap(fn($subjects) => array_keys($subjects))->unique()->toArray();
+        $scoreSubjectIds = $rawScores->pluck('subject_id')->unique()->toArray();
+        $allPossibleSubjectIds = array_unique(array_merge($curriculumSubjectIds, $scoreSubjectIds));
+        $allSubjects = \App\Models\Educational\Structure\Subject::whereIn('id', $allPossibleSubjectIds)->get()->keyBy('id');
+
+        $grouped = $allSemesters->groupBy(function ($sem) {
+            return $sem->academicYear->name ?? 'Unknown Year';
+        })->map(function ($semestersInYear, $year) use ($rawScores, $csMap, $student, $allSubjects) {
+
             // Inside Year, Group by Semester ID for stable sorting
-            $semesters = $scoresInYear->groupBy('semester_id')->map(function ($scoresInSem, $semId) use ($csMap, $doneEvaluations, $student) {
+            $semesters = $semestersInYear->map(function ($semester) use ($rawScores, $csMap, $student, $allSubjects) {
+                $semId = $semester->id;
+                $scoresInSem = $rawScores->where('semester_id', $semId);
+                $semName = $semester->name ?? 'Unknown Semester';
+                $semDate = $semester->start_date ?? '';
 
-                $firstScore = $scoresInSem->first();
-                $semName = $firstScore->semester->name ?? 'Unknown Semester';
-                $semDate = $firstScore->semester->start_date ?? '';
+                // Identify ALL subjects for this semester context (From Curriculum)
+                $curriculumIdsInSem = $student->enrollments->where('semester_id', $semId)->pluck('curriculum_id')->unique();
+                $curriculumSubjectIds = [];
+                foreach ($curriculumIdsInSem as $cid) {
+                    if (isset($csMap[$cid])) {
+                        $curriculumSubjectIds = array_merge($curriculumSubjectIds, array_keys($csMap[$cid]));
+                    }
+                }
+
+                $scoreSubjectIds = $scoresInSem->pluck('subject_id')->unique()->toArray();
+                $allSubjectIdsInSem = array_unique(array_merge($curriculumSubjectIds, $scoreSubjectIds));
 
                 // Check if all teachers in this semester have been evaluated
                 $teachersInSem = $scoresInSem->pluck('teacher_id')->filter()->unique()->toArray();
 
-                // Fallback: If scores don't have teacher_id, find teachers from Timetable
+                // Fallback 1: Get teachers from the Curriculum (since we follow Curriculum)
                 if (empty($teachersInSem)) {
-                    $enrollment = $student->enrollments->first(); // Assuming student's current enrollment
+                    $curriculumIdsInSem = $student->enrollments->where('semester_id', $semId)->pluck('curriculum_id')->unique();
+                    foreach ($curriculumIdsInSem as $cid) {
+                        if (isset($csMap[$cid])) {
+                            $teachersFromCs = collect($csMap[$cid])->pluck('teacher_id')->filter()->unique()->toArray();
+                            $teachersInSem = array_unique(array_merge($teachersInSem, $teachersFromCs));
+                        }
+                    }
+                }
+
+                // Fallback 2: If still empty, find teachers from Timetable
+                if (empty($teachersInSem)) {
+                    $enrollment = $student->enrollments->where('semester_id', $semId)->first() ?? $student->enrollments->first();
                     if ($enrollment && $enrollment->curriculum) {
                         $teachersInSem = \App\Models\Educational\Timetable\Timetable::where('semester_id', $semId)
                             ->where('major_degree_level_id', $enrollment->curriculum->major_degree_level_id)
@@ -473,10 +510,10 @@ class TranscriptController extends Controller implements HasMiddleware
 
                 // Check if an active evaluation form exists for this context
                 $activeForm = \App\Models\Educational\Evaluation\EvaluationForm::where('is_active', true)
-                    ->where('academic_year_id', $firstScore->semester->academic_year_id)
+                    ->where('academic_year_id', $semester->academic_year_id)
                     ->where('semester_id', $semId)
-                    ->where(function ($q) use ($student) {
-                        $enrollment = $student->enrollments->first();
+                    ->where(function ($q) use ($student, $semId) {
+                        $enrollment = $student->enrollments->where('semester_id', $semId)->first() ?? $student->enrollments->first();
                         if ($enrollment && $enrollment->curriculum) {
                             $q->whereNull('major_degree_level_id')
                                 ->orWhere('major_degree_level_id', $enrollment->curriculum->major_degree_level_id);
@@ -487,43 +524,54 @@ class TranscriptController extends Controller implements HasMiddleware
                 $hasActiveForm = !!$activeForm;
                 $evaluationSlug = $activeForm?->slug;
 
-                $evaluatedTeachers = $doneEvaluations->get($semId, []);
-
-                // If any teacher is not evaluated, block the semester's scores
                 $needsEvaluation = false;
                 if ($hasActiveForm && !empty($teachersInSem)) {
+                    $userId = auth()->id();
                     foreach ($teachersInSem as $tId) {
-                        if (!in_array($tId, $evaluatedTeachers)) {
+                        $expectedToken = Evaluation::generateHashedToken(
+                            $userId,
+                            $tId,
+                            $activeForm->id,
+                            $activeForm->academic_year_id
+                        );
+
+                        if (!Evaluation::where('hashed_student_token', $expectedToken)->exists()) {
                             $needsEvaluation = true;
                             break;
                         }
                     }
                 }
 
+
                 $noEvaluationForm = !$hasActiveForm && !empty($teachersInSem);
 
-                // Inside Semester, Group by Subject
-                $subjects = $scoresInSem->groupBy('subject_id')->map(function ($subjectScores) use ($csMap) {
-                    $firstScore = $subjectScores->first();
-                    $subject = $firstScore->subject;
-                    $enrollment = $firstScore->studentEnrollment;
 
+
+
+
+                // Inside Semester, process each subject (even without scores)
+                $subjects = collect($allSubjectIdsInSem)->map(function ($subjectId) use ($scoresInSem, $csMap, $student, $allSubjects) {
+                    $subject = $allSubjects->get($subjectId);
                     if (!$subject)
                         return null;
 
-                    // Get credits from CurriculumSubject if available
-                    $cs = $csMap[$enrollment->curriculum_id ?? 0][$subject->id ?? 0] ?? null;
+                    $subjectScores = $scoresInSem->where('subject_id', $subjectId);
+
+                    // Find the curriculum subject record to get credits
+                    $cs = null;
+                    foreach ($student->enrollments as $en) {
+                        if (isset($csMap[$en->curriculum_id][$subjectId])) {
+                            $cs = $csMap[$en->curriculum_id][$subjectId];
+                            break;
+                        }
+                    }
 
                     // Filter: Only show subjects that exist in the curriculum
                     if (!$cs)
                         return null;
 
                     $credits = $cs->credit ?? 0;
-
-                    $totalScore = 0;
-                    foreach ($subjectScores as $s) {
-                        $totalScore += $s->score;
-                    }
+                    $totalScore = $subjectScores->sum('score');
 
                     $details = $subjectScores->map(function ($s) {
                         return [
@@ -547,7 +595,7 @@ class TranscriptController extends Controller implements HasMiddleware
                 $totalCredits = $subjects->sum('credits');
                 $gpa = $totalCredits > 0 ? round($totalPoints / $totalCredits, 2) : 0;
 
-                $enrollment = $firstScore->studentEnrollment;
+                $enrollment = $student->enrollments->firstWhere('semester_id', $semId) ?? $student->enrollments->first();
                 $shiftId = $enrollment->curriculum->shift_id ?? null;
                 $yearLevel = $enrollment->curriculum->year_level ?? null;
 
@@ -555,7 +603,7 @@ class TranscriptController extends Controller implements HasMiddleware
                     'semester_id' => $semId,
                     'semester_name' => $semName,
                     'start_date' => $semDate,
-                    'academic_year_id' => $firstScore->semester->academic_year_id ?? null,
+                    'academic_year_id' => $semester->academic_year_id ?? null,
                     'major_degree_level_id' => $student->enrollments->first()?->curriculum?->major_degree_level_id ?? null,
                     'study_shift_id' => $shiftId,
                     'year_level' => $yearLevel,
@@ -636,29 +684,58 @@ class TranscriptController extends Controller implements HasMiddleware
             }
         }
 
-        $grouped = $rawScores->groupBy(function ($score) {
-            $year = $score->semester?->academicYear?->name ?? 'Unknown Year';
-            return $year;
-        })->map(function ($scoresInYear, $year) use ($csMap) {
+        // Fetch all relevant semesters (from enrollments and scores)
+        $enrollmentSemIds = $student->enrollments->pluck('semester_id')->unique()->filter()->toArray();
+        $scoreSemIds = $rawScores->pluck('semester_id')->unique()->filter()->toArray();
+        $allSemIds = array_unique(array_merge($enrollmentSemIds, $scoreSemIds));
 
-            // Inside Year, Group by Semester ID
-            $semesters = $scoresInYear->groupBy('semester_id')->map(function ($scoresInSem, $semId) use ($csMap) {
+        $allSemesters = Semester::with('academicYear')->whereIn('id', $allSemIds)->get();
 
-                $firstScore = $scoresInSem->first();
-                $semName = $firstScore->semester->name ?? 'Unknown Semester';
-                $semDate = $firstScore->semester->start_date ?? '';
+        // Pre-fetch all subjects in the curriculum + any subjects in scores
+        $curriculumSubjectIds = collect($csMap)->flatMap(fn($subjects) => array_keys($subjects))->unique()->toArray();
+        $scoreSubjectIds = $rawScores->pluck('subject_id')->unique()->toArray();
+        $allPossibleSubjectIds = array_unique(array_merge($curriculumSubjectIds, $scoreSubjectIds));
+        $allSubjects = \App\Models\Educational\Structure\Subject::whereIn('id', $allPossibleSubjectIds)->get()->keyBy('id');
 
-                // Inside Semester, Group by Subject
-                $subjects = $scoresInSem->groupBy('subject_id')->map(function ($subjectScores) use ($csMap) {
-                    $firstScore = $subjectScores->first();
-                    $subject = $firstScore->subject;
-                    $enrollment = $firstScore->studentEnrollment;
+        $grouped = $allSemesters->groupBy(function ($sem) {
+            return $sem->academicYear->name ?? 'Unknown Year';
+        })->map(function ($semestersInYear, $year) use ($rawScores, $csMap, $student, $allSubjects) {
 
+            // Inside Year, Group by Semester ID for stable sorting
+            $semesters = $semestersInYear->map(function ($semester) use ($rawScores, $csMap, $student, $allSubjects) {
+                $semId = $semester->id;
+                $scoresInSem = $rawScores->where('semester_id', $semId);
+                $semName = $semester->name ?? 'Unknown Semester';
+                $semDate = $semester->start_date ?? '';
+
+                // Identify ALL subjects for this semester context (From Curriculum)
+                $curriculumIdsInSem = $student->enrollments->where('semester_id', $semId)->pluck('curriculum_id')->unique();
+                $curriculumSubjectIds = [];
+                foreach ($curriculumIdsInSem as $cid) {
+                    if (isset($csMap[$cid])) {
+                        $curriculumSubjectIds = array_merge($curriculumSubjectIds, array_keys($csMap[$cid]));
+                    }
+                }
+
+                $scoreSubjectIds = $scoresInSem->pluck('subject_id')->unique()->toArray();
+                $allSubjectIdsInSem = array_unique(array_merge($curriculumSubjectIds, $scoreSubjectIds));
+
+                // Inside Semester, process each subject (even without scores)
+                $subjects = collect($allSubjectIdsInSem)->map(function ($subjectId) use ($scoresInSem, $csMap, $student, $allSubjects) {
+                    $subject = $allSubjects->get($subjectId);
                     if (!$subject)
                         return null;
 
-                    // Get credits from CurriculumSubject
-                    $cs = $csMap[$enrollment->curriculum_id ?? 0][$subject->id ?? 0] ?? null;
+                    $subjectScores = $scoresInSem->where('subject_id', $subjectId);
+
+                    // Find the curriculum subject record to get credits
+                    $cs = null;
+                    foreach ($student->enrollments as $en) {
+                        if (isset($csMap[$en->curriculum_id][$subjectId])) {
+                            $cs = $csMap[$en->curriculum_id][$subjectId];
+                            break;
+                        }
+                    }
 
                     // Filter: Only show subjects that exist in the curriculum
                     if (!$cs)
@@ -667,7 +744,6 @@ class TranscriptController extends Controller implements HasMiddleware
                     $credits = $cs->credit ?? 0;
                     $totalScore = $subjectScores->sum('score');
 
-                    // Detail breakdown
                     $details = $subjectScores->map(function ($s) {
                         return [
                             'type' => $s->scoreType->name ?? 'General',
@@ -679,7 +755,7 @@ class TranscriptController extends Controller implements HasMiddleware
                     return [
                         'subject' => $subject->name,
                         'credits' => $credits,
-                        'score' => $totalScore,
+                        'score' => round($totalScore, 2),
                         'grade' => $this->calculateGrade($totalScore),
                         'gpa_point' => $this->calculateGPAPoint($totalScore),
                         'details' => $details
@@ -762,14 +838,25 @@ class TranscriptController extends Controller implements HasMiddleware
         // Check evaluation requirement for students
         $user = auth()->user();
         if ($user && $user->student && $user->student->id == $student_id && !$user->can('view_scores')) {
-            $salt = config('app.key');
-            $studentToken = hash('sha256', $student_id . $salt);
-            $doneEvaluations = \App\Models\Educational\Evaluation\Evaluation::where('hashed_student_token', $studentToken)
-                ->get()
-                ->groupBy('semester_id')
-                ->map(fn($evs) => $evs->pluck('teacher_id')->unique()->toArray());
-
             foreach ($rawScores->groupBy('semester_id') as $semId => $scoresInSem) {
+                $firstScore = $scoresInSem->first();
+
+                // Find the active form for this semester context
+                $activeForm = \App\Models\Educational\Evaluation\EvaluationForm::where('is_active', true)
+                    ->where('academic_year_id', $firstScore->semester->academic_year_id)
+                    ->where('semester_id', $semId)
+                    ->where(function ($q) use ($student) {
+                        $enrollment = $student->enrollments->first();
+                        if ($enrollment && $enrollment->curriculum) {
+                            $q->whereNull('major_degree_level_id')
+                                ->orWhere('major_degree_level_id', $enrollment->curriculum->major_degree_level_id);
+                        }
+                    })
+                    ->first();
+
+                if (!$activeForm)
+                    continue;
+
                 $teachersInSem = $scoresInSem->pluck('teacher_id')->filter()->unique()->toArray();
 
                 // Fallback: Timetable lookup
@@ -785,10 +872,15 @@ class TranscriptController extends Controller implements HasMiddleware
                     }
                 }
 
-                $evaluatedTeachers = $doneEvaluations->get($semId, []);
-
                 foreach ($teachersInSem as $tId) {
-                    if (!in_array($tId, $evaluatedTeachers)) {
+                    $expectedToken = Evaluation::generateHashedToken(
+                        $user->id,
+                        $tId,
+                        $activeForm->id,
+                        $activeForm->academic_year_id
+                    );
+
+                    if (!Evaluation::where('hashed_student_token', $expectedToken)->exists()) {
                         return response('សូមបំពេញការវាយតម្លៃគ្រូបង្រៀនជាមុនសិន ទើបអាចទាញយកព្រឹត្តិបត្រពិន្ទុបាន។', 403);
                     }
                 }
@@ -945,14 +1037,25 @@ class TranscriptController extends Controller implements HasMiddleware
         // Check evaluation requirement for students
         $user = auth()->user();
         if ($user && $user->student && $user->student->id == $student_id && !$user->can('view_scores')) {
-            $salt = config('app.key');
-            $studentToken = hash('sha256', $student_id . $salt);
-            $doneEvaluations = Evaluation::where('hashed_student_token', $studentToken)
-                ->get()
-                ->groupBy('semester_id')
-                ->map(fn($evs) => $evs->pluck('teacher_id')->unique()->toArray());
-
             foreach ($rawScores->groupBy('semester_id') as $semId => $scoresInSem) {
+                $firstScore = $scoresInSem->first();
+
+                // Find the active form for this semester context
+                $activeForm = \App\Models\Educational\Evaluation\EvaluationForm::where('is_active', true)
+                    ->where('academic_year_id', $firstScore->semester->academic_year_id)
+                    ->where('semester_id', $semId)
+                    ->where(function ($q) use ($student) {
+                        $enrollment = $student->enrollments->first();
+                        if ($enrollment && $enrollment->curriculum) {
+                            $q->whereNull('major_degree_level_id')
+                                ->orWhere('major_degree_level_id', $enrollment->curriculum->major_degree_level_id);
+                        }
+                    })
+                    ->first();
+
+                if (!$activeForm)
+                    continue;
+
                 $teachersInSem = $scoresInSem->pluck('teacher_id')->filter()->unique()->toArray();
 
                 // Fallback: Timetable lookup
@@ -968,10 +1071,15 @@ class TranscriptController extends Controller implements HasMiddleware
                     }
                 }
 
-                $evaluatedTeachers = $doneEvaluations->get($semId, []);
-
                 foreach ($teachersInSem as $tId) {
-                    if (!in_array($tId, $evaluatedTeachers)) {
+                    $expectedToken = Evaluation::generateHashedToken(
+                        $user->id,
+                        $tId,
+                        $activeForm->id,
+                        $activeForm->academic_year_id
+                    );
+
+                    if (!Evaluation::where('hashed_student_token', $expectedToken)->exists()) {
                         return response('សូមបំពេញការវាយតម្លៃគ្រូបង្រៀនជាមុនសិន ទើបអាចទាញយកព្រឹត្តិបត្រពិន្ទុលម្អិតបាន។', 403);
                     }
                 }
@@ -988,26 +1096,58 @@ class TranscriptController extends Controller implements HasMiddleware
             }
         }
 
-        $grouped = $rawScores->groupBy(function ($score) {
-            return $score->semester?->academicYear?->name ?? 'Unknown Year';
-        })->map(function ($scoresInYear, $year) use ($csMap) {
+        // Fetch all relevant semesters (from enrollments and scores)
+        $enrollmentSemIds = $student->enrollments->pluck('semester_id')->unique()->filter()->toArray();
+        $scoreSemIds = $rawScores->pluck('semester_id')->unique()->filter()->toArray();
+        $allSemIds = array_unique(array_merge($enrollmentSemIds, $scoreSemIds));
 
-            $semesters = $scoresInYear->groupBy('semester_id')->map(function ($scoresInSem, $semId) use ($csMap) {
+        $allSemesters = Semester::with('academicYear')->whereIn('id', $allSemIds)->get();
 
-                $firstScore = $scoresInSem->first();
-                $semName = $firstScore->semester->name ?? 'Unknown Semester';
-                $semDate = $firstScore->semester->start_date ?? '';
+        // Pre-fetch all subjects in the curriculum + any subjects in scores
+        $curriculumSubjectIds = collect($csMap)->flatMap(fn($subjects) => array_keys($subjects))->unique()->toArray();
+        $scoreSubjectIds = $rawScores->pluck('subject_id')->unique()->toArray();
+        $allPossibleSubjectIds = array_unique(array_merge($curriculumSubjectIds, $scoreSubjectIds));
+        $allSubjects = \App\Models\Educational\Structure\Subject::whereIn('id', $allPossibleSubjectIds)->get()->keyBy('id');
 
-                $subjects = $scoresInSem->groupBy('subject_id')->map(function ($subjectScores) use ($csMap) {
-                    $firstScore = $subjectScores->first();
-                    $subject = $firstScore->subject;
-                    $enrollment = $firstScore->studentEnrollment;
+        $grouped = $allSemesters->groupBy(function ($sem) {
+            return $sem->academicYear->name ?? 'Unknown Year';
+        })->map(function ($semestersInYear, $year) use ($rawScores, $csMap, $student, $allSubjects) {
 
+            $semesters = $semestersInYear->map(function ($semester) use ($rawScores, $csMap, $student, $allSubjects) {
+                $semId = $semester->id;
+                $scoresInSem = $rawScores->where('semester_id', $semId);
+                $semName = $semester->name ?? 'Unknown Semester';
+                $semDate = $semester->start_date ?? '';
+
+                // Identify ALL subjects for this semester context (From Curriculum)
+                $curriculumIdsInSem = $student->enrollments->where('semester_id', $semId)->pluck('curriculum_id')->unique();
+                $curriculumSubjectIds = [];
+                foreach ($curriculumIdsInSem as $cid) {
+                    if (isset($csMap[$cid])) {
+                        $curriculumSubjectIds = array_merge($curriculumSubjectIds, array_keys($csMap[$cid]));
+                    }
+                }
+
+                $scoreSubjectIds = $scoresInSem->pluck('subject_id')->unique()->toArray();
+                $allSubjectIdsInSem = array_unique(array_merge($curriculumSubjectIds, $scoreSubjectIds));
+
+                $subjects = collect($allSubjectIdsInSem)->map(function ($subjectId) use ($scoresInSem, $csMap, $student, $allSubjects) {
+                    $subject = $allSubjects->get($subjectId);
                     if (!$subject)
                         return null;
 
+                    $subjectScores = $scoresInSem->where('subject_id', $subjectId);
+
+                    // Find the curriculum subject record to get credits
+                    $cs = null;
+                    foreach ($student->enrollments as $en) {
+                        if (isset($csMap[$en->curriculum_id][$subjectId])) {
+                            $cs = $csMap[$en->curriculum_id][$subjectId];
+                            break;
+                        }
+                    }
+
                     // Curriculum Check
-                    $cs = $csMap[$enrollment->curriculum_id ?? 0][$subject->id ?? 0] ?? null;
                     if (!$cs)
                         return null;
 
@@ -1183,14 +1323,7 @@ class TranscriptController extends Controller implements HasMiddleware
             ->whereIn('student_enrollment_id', $enrollmentIds)
             ->get();
 
-        // 2.5 Fetch student's evaluations to check compliance (Using Hash)
-        $salt = config('app.key');
-        $studentToken = hash('sha256', $student_id . $salt);
-
-        $doneEvaluations = Evaluation::where('hashed_student_token', $studentToken)
-            ->get()
-            ->groupBy('semester_id')
-            ->map(fn($evs) => $evs->pluck('teacher_id')->unique()->toArray());
+        // (Evaluation compliance will be checked per teacher/form in the loop below)
 
         // Build lookup map
         $csMap = [];
@@ -1202,18 +1335,57 @@ class TranscriptController extends Controller implements HasMiddleware
             }
         }
 
-        $grouped = $rawScores->groupBy(function ($score) {
-            return $score->semester?->academicYear?->name ?? 'Unknown Year';
-        })->map(function ($scoresInYear, $year) use ($csMap, $doneEvaluations, $student) {
-            $semesters = $scoresInYear->groupBy('semester_id')->map(function ($scoresInSem, $semId) use ($csMap, $doneEvaluations, $student) {
-                $firstScore = $scoresInSem->first();
-                $semName = $firstScore->semester->name ?? 'Unknown Semester';
-                $semDate = $firstScore->semester->start_date ?? '';
+        // Fetch all relevant semesters (from enrollments and scores)
+        $enrollmentSemIds = $student->enrollments->pluck('semester_id')->unique()->filter()->toArray();
+        $scoreSemIds = $rawScores->pluck('semester_id')->unique()->filter()->toArray();
+        $allSemIds = array_unique(array_merge($enrollmentSemIds, $scoreSemIds));
+
+        $allSemesters = Semester::with('academicYear')->whereIn('id', $allSemIds)->get();
+
+        // Pre-fetch all subjects in the curriculum + any subjects in scores
+        $curriculumSubjectIds = collect($csMap)->flatMap(fn($subjects) => array_keys($subjects))->unique()->toArray();
+        $scoreSubjectIds = $rawScores->pluck('subject_id')->unique()->toArray();
+        $allPossibleSubjectIds = array_unique(array_merge($curriculumSubjectIds, $scoreSubjectIds));
+        $allSubjects = \App\Models\Educational\Structure\Subject::whereIn('id', $allPossibleSubjectIds)->get()->keyBy('id');
+
+        $grouped = $allSemesters->groupBy(function ($sem) {
+            return $sem->academicYear->name ?? 'Unknown Year';
+        })->map(function ($semestersInYear, $year) use ($rawScores, $csMap, $student, $allSubjects) {
+            $semesters = $semestersInYear->map(function ($semester) use ($rawScores, $csMap, $student, $allSubjects) {
+                $semId = $semester->id;
+                $scoresInSem = $rawScores->where('semester_id', $semId);
+                $semName = $semester->name ?? 'Unknown Semester';
+                $semDate = $semester->start_date ?? '';
+
+                // Identify ALL subjects for this semester context (From Curriculum)
+                $curriculumIdsInSem = $student->enrollments->where('semester_id', $semId)->pluck('curriculum_id')->unique();
+                $curriculumSubjectIds = [];
+                foreach ($curriculumIdsInSem as $cid) {
+                    if (isset($csMap[$cid])) {
+                        $curriculumSubjectIds = array_merge($curriculumSubjectIds, array_keys($csMap[$cid]));
+                    }
+                }
+
+                $scoreSubjectIds = $scoresInSem->pluck('subject_id')->unique()->toArray();
+                $allSubjectIdsInSem = array_unique(array_merge($curriculumSubjectIds, $scoreSubjectIds));
 
                 // Evaluation Logic
                 $teachersInSem = $scoresInSem->pluck('teacher_id')->filter()->unique()->toArray();
+
+                // Fallback 1: Get teachers from the Curriculum
                 if (empty($teachersInSem)) {
-                    $enrollment = $student->enrollments->first();
+                    $curriculumIdsInSem = $student->enrollments->where('semester_id', $semId)->pluck('curriculum_id')->unique();
+                    foreach ($curriculumIdsInSem as $cid) {
+                        if (isset($csMap[$cid])) {
+                            $teachersFromCs = collect($csMap[$cid])->pluck('teacher_id')->filter()->unique()->toArray();
+                            $teachersInSem = array_unique(array_merge($teachersInSem, $teachersFromCs));
+                        }
+                    }
+                }
+
+                // Fallback 2: Timetable
+                if (empty($teachersInSem)) {
+                    $enrollment = $student->enrollments->where('semester_id', $semId)->first() ?? $student->enrollments->first();
                     if ($enrollment && $enrollment->curriculum) {
                         $teachersInSem = \App\Models\Educational\Timetable\Timetable::where('semester_id', $semId)
                             ->where('major_degree_level_id', $enrollment->curriculum->major_degree_level_id)
@@ -1225,10 +1397,10 @@ class TranscriptController extends Controller implements HasMiddleware
                 }
 
                 $activeForm = EvaluationForm::where('is_active', true)
-                    ->where('academic_year_id', $firstScore->semester->academic_year_id)
+                    ->where('academic_year_id', $semester->academic_year_id)
                     ->where('semester_id', $semId)
-                    ->where(function ($q) use ($student) {
-                        $enrollment = $student->enrollments->first();
+                    ->where(function ($q) use ($student, $semId) {
+                        $enrollment = $student->enrollments->where('semester_id', $semId)->first() ?? $student->enrollments->first();
                         if ($enrollment && $enrollment->curriculum) {
                             $q->whereNull('major_degree_level_id')
                                 ->orWhere('major_degree_level_id', $enrollment->curriculum->major_degree_level_id);
@@ -1238,12 +1410,20 @@ class TranscriptController extends Controller implements HasMiddleware
 
                 $hasActiveForm = !!$activeForm;
                 $evaluationSlug = $activeForm?->slug;
-                $evaluatedTeachers = $doneEvaluations->get($semId, []);
 
+                // If any teacher is not evaluated, block the semester's scores
                 $needsEvaluation = false;
                 if ($hasActiveForm && !empty($teachersInSem)) {
+                    $userId = auth()->id();
                     foreach ($teachersInSem as $tId) {
-                        if (!in_array($tId, $evaluatedTeachers)) {
+                        $expectedToken = Evaluation::generateHashedToken(
+                            $userId,
+                            $tId,
+                            $activeForm->id,
+                            $activeForm->academic_year_id
+                        );
+
+                        if (!Evaluation::where('hashed_student_token', $expectedToken)->exists()) {
                             $needsEvaluation = true;
                             break;
                         }
@@ -1251,14 +1431,22 @@ class TranscriptController extends Controller implements HasMiddleware
                 }
                 $noEvaluationForm = !$hasActiveForm && !empty($teachersInSem);
 
-                $subjects = $scoresInSem->groupBy('subject_id')->map(function ($subjectScores) use ($csMap) {
-                    $firstScore = $subjectScores->first();
-                    $subject = $firstScore->subject;
-                    $enrollment = $firstScore->studentEnrollment;
+                $subjects = collect($allSubjectIdsInSem)->map(function ($subjectId) use ($scoresInSem, $csMap, $student, $allSubjects) {
+                    $subject = $allSubjects->get($subjectId);
                     if (!$subject)
                         return null;
 
-                    $cs = $csMap[$enrollment->curriculum_id ?? 0][$subject->id ?? 0] ?? null;
+                    $subjectScores = $scoresInSem->where('subject_id', $subjectId);
+
+                    // Find the curriculum subject record to get credits
+                    $cs = null;
+                    foreach ($student->enrollments as $en) {
+                        if (isset($csMap[$en->curriculum_id][$subjectId])) {
+                            $cs = $csMap[$en->curriculum_id][$subjectId];
+                            break;
+                        }
+                    }
+
                     if (!$cs)
                         return null;
 

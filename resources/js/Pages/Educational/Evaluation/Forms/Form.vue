@@ -68,54 +68,93 @@
                 </a-form-item>
               </a-col>
               
-              <a-col :xs="24" :md="24" :lg="24">
-                <a-form-item label="មុខវិជ្ជា (Subject - Based on Curriculum)">
-                  <a-select 
-                    v-model:value="formData.subject_ids" 
-                    mode="multiple"
-                    placeholder="ជ្រើសរើសមុខវិជ្ជាពីកម្មវិធីសិក្សា" 
-                    size="large" 
-                    allowClear
-                    :loading="loadingSubjects"
-                    @change="handleSubjectChange"
-                  >
-                    <a-select-option v-for="s in curriculumSubjects" :key="s.id" :value="s.id">
-                      {{ s.name }} ({{ s.teacher_name || 'No Teacher' }})
-                    </a-select-option>
-                  </a-select>
-                  <div class="mt-1 text-[10px] text-blue-500 font-bold" v-if="curriculumSubjects.length > 0">
-                    <CheckCircleOutlined /> រកឃើញ {{ curriculumSubjects.length }} មុខវិជ្ជាក្នុងកម្មវិធីសិក្សានេះ
-                  </div>
-                </a-form-item>
+              <a-col :span="24" class="mb-2">
+                <div class="flex items-center gap-4">
+                  <div class="text-xs font-black text-slate-400 uppercase tracking-widest">របៀបជ្រើសរើស (Selection Mode)</div>
+                  <a-radio-group v-model:value="selectionMode" size="small" button-style="solid">
+                    <a-radio-button value="curriculum">តាមកម្មវិធីសិក្សា (Curriculum)</a-radio-button>
+                    <a-radio-button value="custom">កំណត់ដោយខ្លួនឯង (Custom)</a-radio-button>
+                  </a-radio-group>
+                </div>
               </a-col>
 
               <a-col :span="24">
-                <a-form-item label="កំណត់គ្រូបង្រៀន (Select Teachers - Multi Select)">
-                  <a-select v-model:value="formData.teacher_ids" mode="multiple" placeholder="ជ្រើសរើសគ្រូបង្រៀន" size="large" @change="handleTeacherIdsChange">
-                    <a-select-option v-for="t in teachers" :key="t.id" :value="t.id">
-                      <div class="flex items-center justify-between">
-                        <span>{{ t.name }}</span>
-                        <a-tag v-if="isTeacherInCurriculum(t.id)" color="processing" class="m-0 !text-[9px] rounded-full border-0">
-                          {{ t('teaching_in_this_curriculum') || 'Teaching in this Curriculum' }}
-                        </a-tag>
+                <div class="p-6 rounded-[2.5rem] bg-slate-50/50 dark:bg-white/5 border border-slate-100 dark:border-white/10">
+                   <div class="flex items-center justify-between mb-6">
+                      <div class="flex flex-col">
+                        <span class="text-xs font-black text-slate-400 uppercase tracking-widest mb-1">ការចាត់តាំង (Assignment)</span>
+                        <span class="text-lg font-bold text-slate-700 dark:text-slate-200">សេចក្តីលម្អិតគ្រូ និងមុខវិជ្ជា (Teacher & Subject Details)</span>
                       </div>
-                    </a-select-option>
-                  </a-select>
-                  
-                  <!-- Show teacher-subject mapping -->
-                  <div v-if="formData.teacher_subject_pairs.length > 0" class="mt-4 space-y-2">
-                    <div class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">សេចក្តីលម្អិតគ្រូ និងមុខវិជ្ជា (Teacher & Subject Details)</div>
-                    <div v-for="pair in formData.teacher_subject_pairs" :key="pair.teacher_id" class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-white/10">
-                       <div class="flex flex-col">
-                          <span class="text-xs font-bold text-slate-700 dark:text-slate-200">{{ getTeacherName(pair.teacher_id) }}</span>
-                          <span class="text-[10px] text-primary font-bold">{{ getSubjectName(pair.subject_id) }}</span>
-                       </div>
-                       <a-button type="text" danger size="small" @click="removeTeacher(pair.teacher_id)">
-                          <template #icon><DeleteOutlined /></template>
-                       </a-button>
-                    </div>
-                  </div>
-                </a-form-item>
+                      <a-button type="primary" shape="round" size="large" @click="openAssignmentModal" v-if="selectionMode === 'custom'">
+                        <template #icon><PlusOutlined /></template>
+                        បន្ថែមគ្រូ និងមុខវិជ្ជា
+                      </a-button>
+                   </div>
+
+                   <!-- Curriculum Sync Info -->
+                   <div v-if="selectionMode === 'curriculum'" class="mb-4 flex flex-col gap-2">
+                      <div class="p-4 rounded-2xl bg-blue-50 dark:bg-blue-900/10 border border-blue-100 dark:border-blue-800/20 flex items-center justify-between">
+                         <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-blue-500 flex items-center justify-center text-white shadow-lg shadow-blue-500/20">
+                               <CheckCircleOutlined />
+                            </div>
+                            <div>
+                               <div class="text-[11px] font-black text-blue-400 uppercase tracking-widest">រកឃើញទិន្នន័យ (Curriculum Data Found)</div>
+                               <div class="text-sm font-bold text-blue-700 dark:text-blue-300">
+                                  {{ uniqueTeachersInCurriculum.length }} គ្រូបង្រៀន និង {{ curriculumSubjects.length }} មុខវិជ្ជា
+                               </div>
+                            </div>
+                         </div>
+                         <a-button 
+                            type="primary" 
+                            size="small" 
+                            ghost 
+                            class="!rounded-full !text-[10px] font-bold border-blue-200 hover:border-blue-500" 
+                            @click="fetchCurriculumData"
+                            :loading="loadingSubjects"
+                         >
+                            <template #icon><SyncOutlined /></template>
+                            ទិន្នន័យស្វ័យប្រវត្តិ (Automatic Sync)
+                         </a-button>
+                      </div>
+                   </div>
+
+                   <!-- Empty State -->
+                   <div v-if="formData.teacher_subject_pairs.length === 0" class="py-12 flex flex-col items-center justify-center text-slate-300">
+                      <div class="text-4xl mb-4 opacity-20"><UsergroupAddOutlined /></div>
+                      <div class="text-sm font-bold">មិនទាន់មានការចាត់តាំងនៅឡើយទេ</div>
+                      <div class="text-[10px] uppercase tracking-widest mt-1 opacity-50">No assignments yet</div>
+                   </div>
+
+                   <!-- Grid of pairs -->
+                   <a-row :gutter="[12, 12]">
+                      <a-col v-for="(pair, index) in formData.teacher_subject_pairs" :key="index" :xs="24" :md="12">
+                         <div class="group relative p-4 rounded-3xl bg-white dark:bg-white/5 border border-slate-100 dark:border-white/10 hover:border-primary-200 dark:hover:border-primary-800 transition-all duration-300 shadow-sm hover:shadow-xl hover:shadow-primary-500/5">
+                            <div class="flex items-center gap-4">
+                               <AvatarTable 
+                                 :size="48" 
+                                 :avatar="getTeacherAvatar(pair.teacher_id)" 
+                                 :name="getTeacherName(pair.teacher_id)"
+                                 shape="square"
+                                 borderRadius="1rem"
+                               />
+                                <div class="flex flex-col flex-1 min-w-0">
+                                   <div class="text-sm font-black text-slate-700 dark:text-slate-200 truncate">{{ getTeacherName(pair.teacher_id) }}</div>
+                                   <div class="flex items-center gap-2 mt-1">
+                                      <div class="w-1.5 h-1.5 rounded-full" :class="pair.subject_id ? 'bg-primary-400' : 'bg-amber-400'"></div>
+                                      <div class="text-[11px] font-bold truncate" :class="pair.subject_id ? 'text-primary' : 'text-amber-600'">
+                                         {{ pair.subject_id ? getSubjectName(pair.subject_id) : 'មិនបានកំណត់' }}
+                                      </div>
+                                   </div>
+                                </div>
+                                <a-button v-if="selectionMode === 'custom'" type="text" danger shape="circle" class="opacity-0 group-hover:opacity-100 transition-opacity" @click="removeTeacher(pair.teacher_id)">
+                                   <template #icon><DeleteOutlined /></template>
+                                </a-button>
+                            </div>
+                         </div>
+                      </a-col>
+                   </a-row>
+                </div>
               </a-col>
             </a-row>
           </a-card>
@@ -137,7 +176,16 @@
               </a-col>
               <a-col :xs="24" :md="6" :lg="6">
                 <a-form-item label="កំណត់ចំនួនមតិ (Limit)">
-                  <a-input-number v-model:value="formData.response_limit" :min="1" placeholder="Unlimited" class="w-full" size="large" />
+                  <a-tooltip title="ចំនួនមតិត្រូវបានកំណត់ស្វ័យប្រវត្តិពីចំនួននិស្សិតតាមកម្មវិធីសិក្សា (Limit is automatically synced from curriculum student count)" placement="topRight">
+                    <a-input-number v-model:value="formData.response_limit" :min="1" placeholder="Unlimited" class="w-full" size="large">
+                      <template #addonAfter v-if="loadingSubjects && selectionMode === 'curriculum'">
+                        <SyncOutlined spin class="text-primary" />
+                      </template>
+                      <template #addonAfter v-else-if="selectionMode === 'curriculum'">
+                         <InfoCircleOutlined class="text-blue-400" />
+                      </template>
+                    </a-input-number>
+                  </a-tooltip>
                 </a-form-item>
               </a-col>
 
@@ -210,6 +258,153 @@
         </a-col>
       </a-row>
     </a-form>
+
+    <!-- Unified Assignment Modal -->
+    <a-modal
+      v-model:open="assignmentModalVisible"
+      title="ចាត់តាំងគ្រូ និងមុខវិជ្ជា (Teacher & Subject Assignment)"
+      width="1000px"
+      @ok="assignmentModalVisible = false"
+      :bodyStyle="{ padding: '0px' }"
+      class="premium-modal"
+    >
+      <div class="flex h-[600px]">
+        <!-- Left: Teacher List -->
+        <div class="w-1/2 border-r border-slate-100 dark:border-white/10 flex flex-col">
+          <div class="p-4 bg-slate-50/50 dark:bg-white/5 border-b border-slate-100 dark:border-white/10">
+            <div class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">១. ជ្រើសរើសគ្រូបង្រៀន (Select Teachers)</div>
+            <a-input-search v-model:value="assignmentSearchText" placeholder="ស្វែងរកឈ្មោះគ្រូ..." allow-clear />
+          </div>
+          <div class="flex-1 overflow-y-auto p-2">
+            <div v-for="t in filteredTeachersForAssignment" :key="t.id" 
+                 class="flex items-center gap-3 p-3 rounded-2xl mb-1 cursor-pointer transition-all"
+                 :class="formData.teacher_ids.includes(t.id) ? 'bg-primary-50 dark:bg-primary-900/20 border-primary-100' : 'hover:bg-slate-50 dark:hover:bg-white/5'"
+                 @click="toggleTeacherAssignment(t.id)">
+              <a-checkbox :checked="formData.teacher_ids.includes(t.id)" @click.stop="toggleTeacherAssignment(t.id)" />
+              <AvatarTable 
+                :size="32" 
+                :avatar="t.avatar" 
+                :name="t.name"
+                shape="square"
+                borderRadius="0.75rem"
+              />
+              <div class="flex flex-col min-w-0">
+                <span class="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">{{ t.name }}</span>
+                <span v-if="isTeacherInCurriculum(t.id)" class="text-[8px] text-blue-500 font-bold uppercase">In Curriculum</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Subject Assignment -->
+        <div class="w-1/2 flex flex-col bg-slate-50/30 dark:bg-black/10">
+          <div class="p-4 bg-slate-50/50 dark:bg-white/5 border-b border-slate-100 dark:border-white/10">
+            <div class="text-[10px] font-black text-slate-400 uppercase tracking-widest">២. ចាត់តាំងមុខវិជ្ជា (Assign Subjects)</div>
+          </div>
+             <a-table
+                v-if="formData.teacher_ids.length > 0"
+                :columns="assignmentTableColumns"
+                :data-source="assignmentTableData"
+                :pagination="{ pageSize: 5, size: 'small', showLessItems: true }"
+                size="small"
+                :scroll="{ y: 480 }"
+                class="premium-table"
+             >
+                <template #bodyCell="{ column, record }">
+                   <template v-if="column.key === 'teacher'">
+                      <div class="flex items-center gap-3">
+                         <AvatarTable 
+                           :size="32" 
+                           :avatar="record.teacher.avatar" 
+                           :name="record.teacher.name"
+                           shape="square"
+                           borderRadius="0.5rem"
+                         />
+                         <div class="text-[11px] font-bold text-slate-700 dark:text-slate-200 truncate">{{ record.teacher.name }}</div>
+                      </div>
+                   </template>
+                   <template v-else-if="column.key === 'subject'">
+                      <div class="flex items-center justify-between gap-2">
+                         <div class="flex flex-col min-w-0">
+                            <span v-if="record.subject_id" class="text-[10px] font-bold text-primary truncate">{{ getSubjectName(record.subject_id) }}</span>
+                            <span v-else class="text-[10px] text-slate-400 italic">មិនទាន់កំណត់ (Not Assigned)</span>
+                         </div>
+                         <a-button type="primary" size="small" ghost class="rounded-lg !text-[10px] h-7" @click="openSubjectSelector(record.id)">
+                            {{ record.subject_id ? 'ផ្លាស់ប្តូរ' : 'ជ្រើសរើស' }}
+                         </a-button>
+                      </div>
+                   </template>
+                   <template v-else-if="column.key === 'action'">
+                      <a-button type="text" danger size="small" @click="toggleTeacherAssignment(record.id)">
+                         <template #icon><DeleteOutlined /></template>
+                      </a-button>
+                   </template>
+                </template>
+             </a-table>
+        </div>
+      </div>
+      
+      <template #footer>
+        <div class="flex items-center justify-between p-2">
+          <div class="text-xs text-slate-400 px-2">
+             កំពុងចាត់តាំង <span class="font-bold text-primary">{{ formData.teacher_subject_pairs.length }}</span> គ្រូ/មុខវិជ្ជា
+          </div>
+          <a-button type="primary" size="large" class="rounded-xl px-12 shadow-lg shadow-primary-500/20" @click="assignmentModalVisible = false">រក្សាទុកការចាត់តាំង (Save Assignment)</a-button>
+        </div>
+      </template>
+    </a-modal>
+
+    <!-- Subject Selection Modal -->
+    <a-modal
+      v-model:open="subjectModalVisible"
+      title="ជ្រើសរើសមុខវិជ្ជា (Select Subject)"
+      width="600px"
+      :footer="null"
+      centered
+      class="premium-modal"
+    >
+      <div class="p-4">
+        <div class="mb-4">
+           <div class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">គ្រូបង្រៀន៖ {{ getTeacherName(currentTeacherForSubject) }}</div>
+           <a-input-search 
+             v-model:value="subjectSearchText" 
+             placeholder="ស្វែងរកឈ្មោះមុខវិជ្ជា..." 
+             allow-clear 
+             class="premium-search"
+           />
+        </div>
+        
+        <a-table
+          :columns="[
+            { title: 'ឈ្មោះមុខវិជ្ជា (Subject Name)', dataIndex: 'name', key: 'name' },
+            { title: '', key: 'action', width: '80px', align: 'center' }
+          ]"
+          :data-source="filteredSubjectsForAssignment"
+          :pagination="{ pageSize: 8, size: 'small' }"
+          size="small"
+          class="compact-table"
+        >
+          <template #bodyCell="{ column, record }">
+            <template v-if="column.key === 'name'">
+               <div class="flex flex-col">
+                  <span class="text-xs font-bold text-slate-700 dark:text-slate-200">{{ record.name }}</span>
+                  <span v-if="isSubjectInCurriculum(record.id)" class="text-[8px] text-blue-500 font-bold uppercase">In Curriculum</span>
+               </div>
+            </template>
+            <template v-else-if="column.key === 'action'">
+               <a-button 
+                 :type="getSubjectForTeacher(currentTeacherForSubject) === record.id ? 'primary' : 'default'"
+                 size="small"
+                 class="rounded-lg text-[10px]"
+                 @click="selectSubjectForTeacher(record.id)"
+               >
+                 {{ getSubjectForTeacher(currentTeacherForSubject) === record.id ? 'ជ្រើសរើសរួច' : 'ជ្រើសរើស' }}
+               </a-button>
+            </template>
+          </template>
+        </a-table>
+      </div>
+    </a-modal>
 </template>
 
 <script setup>
@@ -220,7 +415,14 @@ import {
   UnorderedListOutlined,
   SaveOutlined,
   CheckCircleOutlined,
-  DeleteOutlined
+  DeleteOutlined,
+  SearchOutlined,
+  InfoCircleOutlined,
+  ControlOutlined,
+  PlusOutlined,
+  UsergroupAddOutlined,
+  ArrowLeftOutlined,
+  SyncOutlined
 } from '@ant-design/icons-vue';
 import axios from 'axios';
 import { message } from 'ant-design-vue';
@@ -229,8 +431,19 @@ import BtnBack from '@/Pages/components/buttons/BtnBack.vue';
 import BtnSave from '@/Pages/components/buttons/BtnSave.vue';
 import BtnCancel from '@/Pages/components/buttons/BtnCancel.vue';
 import { usePermission } from '@/Pages/Permissions/usePermission';
+import AvatarTable from '@/Pages/components/AvatarTable.vue';
 
 const { hasPermission } = usePermission();
+const selectionMode = ref('curriculum');
+
+// Unified Assignment Modal States
+const assignmentModalVisible = ref(false);
+const assignmentSearchText = ref('');
+
+// Subject Selection Modal States
+const subjectModalVisible = ref(false);
+const currentTeacherForSubject = ref(null);
+const subjectSearchText = ref('');
 
 const props = defineProps({
   form: Object,
@@ -242,6 +455,7 @@ const props = defineProps({
   academicYears: Array,
   generations: Array,
   semesters: Array,
+  subjects: Array,
 });
 
 const formData = useForm({
@@ -301,7 +515,12 @@ const fetchCurriculumData = async () => {
           year_level: formData.year_level,
         }
       });
-      curriculumSubjects.value = response.data;
+      curriculumSubjects.value = response.data.subjects || [];
+      
+      // Auto-set response limit based on student count (Only for new forms)
+      if (!props.form && response.data.student_count > 0) {
+         formData.response_limit = response.data.student_count;
+      }
       
       // Auto-select teachers and subjects from curriculum
       if (curriculumSubjects.value.length > 0) {
@@ -309,7 +528,7 @@ const fetchCurriculumData = async () => {
           if (s.teacher_id) {
             // Add teacher if not already in list
             if (!formData.teacher_ids.includes(s.teacher_id)) {
-              formData.teacher_ids.push(s.teacher_id);
+              formData.teacher_ids = [...formData.teacher_ids, s.teacher_id];
             }
             
             // Add/Update teacher-subject pair
@@ -317,13 +536,15 @@ const fetchCurriculumData = async () => {
             if (pairIdx > -1) {
                // Update subject if it was empty or different
                if (!formData.teacher_subject_pairs[pairIdx].subject_id) {
-                  formData.teacher_subject_pairs[pairIdx].subject_id = s.id;
+                  const newPairs = [...formData.teacher_subject_pairs];
+                  newPairs[pairIdx].subject_id = s.id;
+                  formData.teacher_subject_pairs = newPairs;
                }
             } else {
-              formData.teacher_subject_pairs.push({
-                teacher_id: s.teacher_id,
-                subject_id: s.id
-              });
+              formData.teacher_subject_pairs = [
+                ...formData.teacher_subject_pairs,
+                { teacher_id: s.teacher_id, subject_id: s.id }
+              ];
             }
           }
         });
@@ -346,7 +567,7 @@ watch([
   () => formData.year_level
 ], () => {
   fetchCurriculumData();
-});
+}, { immediate: true });
 
 const handleSubjectChange = (ids) => {
   if (!Array.isArray(ids)) return;
@@ -399,23 +620,175 @@ const handleTeacherIdsChange = (ids) => {
 const removeTeacher = (teacherId) => {
   formData.teacher_ids = formData.teacher_ids.filter(id => id !== teacherId);
   formData.teacher_subject_pairs = formData.teacher_subject_pairs.filter(p => p.teacher_id !== teacherId);
+  syncSubjectIds();
 };
 
 const getTeacherName = (id) => props.teachers.find(t => t.id === id)?.name || 'Unknown Teacher';
+const getTeacherAvatar = (id) => props.teachers.find(t => t.id === id)?.avatar;
+
 const getSubjectName = (id) => {
+  if (!id) return 'មិនបានកំណត់';
+  
   const cs = curriculumSubjects.value.find(s => s.id === id);
   if (cs) return cs.name;
-  return 'General Evaluation';
+  
+  // Fallback to the full subjects list if not in current curriculum
+  const s = props.subjects?.find(sub => sub.id === id);
+  if (s) return s.name;
+  
+  return 'មិនបានកំណត់';
 };
 
 const isTeacherInCurriculum = (teacherId) => {
   return curriculumSubjects.value.some(s => s.teacher_id === teacherId);
 };
 
+const uniqueTeachersInCurriculum = computed(() => {
+  const teacherIds = curriculumSubjects.value
+    .filter(s => s.teacher_id)
+    .map(s => s.teacher_id);
+  return [...new Set(teacherIds)];
+});
+
+const displayedSubjects = computed(() => {
+  return selectionMode.value === 'curriculum' ? curriculumSubjects.value : props.subjects;
+});
+
+const displayedTeachers = computed(() => {
+  if (selectionMode.value === 'curriculum' && curriculumSubjects.value.length > 0) {
+    const curriculumTeacherIds = curriculumSubjects.value.map(s => s.teacher_id).filter(id => id);
+    return props.teachers.filter(t => curriculumTeacherIds.includes(t.id));
+  }
+  return props.teachers;
+});
+
 /* CATEGORY HELPERS */
 const selectedCategory = computed(() => {
   return props.categories.find(c => c.id === formData.category_id);
 });
+
+/* UNIFIED ASSIGNMENT HELPERS */
+const openAssignmentModal = () => {
+  assignmentModalVisible.value = true;
+};
+
+const filteredTeachersForAssignment = computed(() => {
+  let list = props.teachers || [];
+  if (assignmentSearchText.value) {
+    const search = assignmentSearchText.value.toLowerCase();
+    list = list.filter(t => t.name.toLowerCase().includes(search));
+  }
+  return list;
+});
+
+const toggleTeacherAssignment = (id) => {
+  const isSelected = formData.teacher_ids.includes(id);
+  
+  if (isSelected) {
+    // Unselect: Remove from both lists
+    formData.teacher_ids = formData.teacher_ids.filter(tId => tId !== id);
+    formData.teacher_subject_pairs = formData.teacher_subject_pairs.filter(p => p.teacher_id !== id);
+    syncSubjectIds();
+  } else {
+    // Select: Add to teacher_ids
+    formData.teacher_ids = [...formData.teacher_ids, id];
+    
+    // Always ensure a pair exists for this teacher
+    if (!formData.teacher_subject_pairs.find(p => p.teacher_id === id)) {
+      let initialSubjectId = null;
+      
+      // Try auto-assigning subject if teacher is in curriculum
+      const curS = curriculumSubjects.value.find(s => s.teacher_id === id);
+      if (curS) {
+         initialSubjectId = curS.id;
+      }
+      
+      // Update pairs via spread for reactivity
+      formData.teacher_subject_pairs = [
+        ...formData.teacher_subject_pairs,
+        { teacher_id: id, subject_id: initialSubjectId }
+      ];
+      
+      if (initialSubjectId && !formData.subject_ids.includes(initialSubjectId)) {
+        formData.subject_ids = [...formData.subject_ids, initialSubjectId];
+      }
+    }
+  }
+};
+
+const getSubjectForTeacher = (teacherId) => {
+  const pair = formData.teacher_subject_pairs.find(p => p.teacher_id === teacherId);
+  return pair ? pair.subject_id : null;
+};
+
+const assignSubjectToTeacher = (teacherId, subjectId) => {
+  const pairIdx = formData.teacher_subject_pairs.findIndex(p => p.teacher_id === teacherId);
+  
+  if (pairIdx > -1) {
+    // Clone and update for reactivity
+    const newPairs = [...formData.teacher_subject_pairs];
+    newPairs[pairIdx].subject_id = subjectId || null;
+    formData.teacher_subject_pairs = newPairs;
+  } else {
+    // Add new pair if missing
+    formData.teacher_subject_pairs = [
+      ...formData.teacher_subject_pairs,
+      { teacher_id: teacherId, subject_id: subjectId || null }
+    ];
+  }
+  
+  syncSubjectIds();
+};
+
+const assignmentTableColumns = [
+  { title: 'គ្រូបង្រៀន (Teacher)', dataIndex: 'teacher', key: 'teacher', width: '45%' },
+  { title: 'មុខវិជ្ជា (Subject)', dataIndex: 'subject', key: 'subject', width: '45%' },
+  { title: '', key: 'action', width: '10%', align: 'center' },
+];
+
+const assignmentTableData = computed(() => {
+  return formData.teacher_ids.map(id => ({
+    id: id,
+    teacher: {
+      id: id,
+      name: getTeacherName(id),
+      avatar: getTeacherAvatar(id)
+    },
+    subject_id: getSubjectForTeacher(id)
+  }));
+});
+
+const filteredSubjectsForAssignment = computed(() => {
+  let list = props.subjects || [];
+  if (subjectSearchText.value) {
+    const q = subjectSearchText.value.toLowerCase();
+    list = list.filter(s => s.name?.toLowerCase().includes(q));
+  }
+  return list;
+});
+
+const openSubjectSelector = (teacherId) => {
+  currentTeacherForSubject.value = teacherId;
+  subjectSearchText.value = '';
+  subjectModalVisible.value = true;
+};
+
+const selectSubjectForTeacher = (subjectId) => {
+  if (currentTeacherForSubject.value) {
+    assignSubjectToTeacher(currentTeacherForSubject.value, subjectId);
+    subjectModalVisible.value = false;
+  }
+};
+
+
+const isSubjectInCurriculum = (id) => {
+  return (curriculumSubjects.value || []).some(cs => cs.id === id);
+};
+
+const syncSubjectIds = () => {
+  const usedSubjectIds = [...new Set(formData.teacher_subject_pairs.map(p => p.subject_id).filter(id => id))];
+  formData.subject_ids = usedSubjectIds;
+};
 
 const submit = () => {
   if (props.form) {

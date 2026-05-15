@@ -1,6 +1,12 @@
 User-agent: *
 Allow: /
-Allow: /shops/
+Allow: /news/
+Allow: /about/
+Allow: /contact/
+Allow: /services/
+Allow: /privacy-policy/
+Allow: /majors-explorer/
+Allow: /teachers-explorer/
 Disallow: /admin/
 Disallow: /login/
 Disallow: /register/

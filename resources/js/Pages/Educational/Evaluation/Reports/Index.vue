@@ -35,6 +35,8 @@
     </template>
   </PageHeader>
 
+  
+
   <a-table :columns="columns" :data-source="reports.data" :pagination="pagination" row-key="id">
     <template #bodyCell="{ column, record }">
       <template v-if="column.key === 'user'">

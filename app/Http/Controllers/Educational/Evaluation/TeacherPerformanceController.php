@@ -36,9 +36,7 @@ class TeacherPerformanceController extends Controller implements HasMiddleware
         $teachersQuery = Teacher::with(['userInformation']);
 
         if ($facultyId) {
-            $teachersQuery->whereHas('subjects.major.department', function($q) use ($facultyId) {
-                $q->where('faculty_id', $facultyId);
-            });
+            $teachersQuery->where('faculty_id', $facultyId);
         }
 
         // Aggregate evaluation statistics
@@ -340,9 +338,7 @@ class TeacherPerformanceController extends Controller implements HasMiddleware
         // Replicate logic from index to get the same data
         $teachersQuery = Teacher::with(['userInformation']);
         if ($facultyId) {
-            $teachersQuery->whereHas('subjects.major.department', function($q) use ($facultyId) {
-                $q->where('faculty_id', $facultyId);
-            });
+            $teachersQuery->where('faculty_id', $facultyId);
         }
 
         $statsQuery = Evaluation::join('evaluation_scores', 'evaluations.id', '=', 'evaluation_scores.evaluation_id')
@@ -423,6 +419,7 @@ class TeacherPerformanceController extends Controller implements HasMiddleware
             ->select(
                 'evaluations.teacher_id',
                 DB::raw('COUNT(DISTINCT evaluations.id) as response_count'),
+                DB::raw('SUM(evaluation_scores.score) as total_score'),
                 DB::raw('AVG(evaluation_scores.score) as avg_score')
             );
 
@@ -449,8 +446,10 @@ class TeacherPerformanceController extends Controller implements HasMiddleware
                 'id' => $s->teacher_id,
                 'name' => $t->userInformation->full_name ?? $t->code,
                 'code' => $t->code,
+                'gender' => $t->userInformation->gender ?? 'N/A',
                 'avg_score' => (float)$avg,
                 'response_count' => (int)$s->response_count,
+                'total_score' => (float)$s->total_score,
                 'grade' => $this->calculateGrade($avg),
             ];
         });

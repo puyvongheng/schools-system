@@ -47,7 +47,7 @@ createInertiaApp({
                 'Auth/',
                 'Public/',
                 'Errors/',
-                'Evaluation/Public',
+                'Educational/Evaluation/Public',
 
 
                 'Events/Public',

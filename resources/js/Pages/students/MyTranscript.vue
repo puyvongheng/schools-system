@@ -58,6 +58,18 @@
                                                     {{ yearGroup.year }}
                                                 </a-tag>
                                                 <a-typography-text class="!text-sm !text-slate-900 dark:!text-white">{{ semester.semester_name }}</a-typography-text>
+                                                
+                                                <!-- Status Badge -->
+                                                <a-tag v-if="semester.needs_evaluation || semester.no_evaluation_form" 
+                                                    class="!px-2 !py-0.5 !rounded-md !text-[9px] !border-none !bg-amber-500/10 !text-amber-500 flex items-center gap-1">
+                                                    <LockOutlined class="!text-[10px]" />
+                                                    {{ t('locked') || 'Locked' }}
+                                                </a-tag>
+                                                <a-tag v-else 
+                                                    class="!px-2 !py-0.5 !rounded-md !text-[9px] !border-none !bg-emerald-500/10 !text-emerald-500 flex items-center gap-1">
+                                                    <CheckCircleOutlined class="!text-[10px]" />
+                                                    {{ t('unlocked') || 'Unlocked' }}
+                                                </a-tag>
                                             </div>
                                              <div class="flex items-center gap-6">
                                                 <div class="flex flex-col items-end">
@@ -77,22 +89,26 @@
                                                      <HourglassOutlined />
                                                  </div>
                                                  <div>
-                                                     <a-typography-text class="!text-sm !text-slate-900 dark:!text-white !m-0 !block">ចាមសិនមិនទានមានកាដាក់អោយវាយតម្លែទេ</a-typography-text>
-                                                     <a-typography-text type="secondary" class="!text-xs !mt-2 !block">Wait a moment, the school has not yet posted the evaluation form for this semester.</a-typography-text>
+                                                     <a-typography-text class="!text-sm !text-slate-900 dark:!text-white !m-0 !block">មិនទាន់មានការវាយតម្លៃ</a-typography-text>
+                                                     <a-typography-text type="secondary" class="!text-xs !mt-2 !block">សាលាមិនទាន់បានដាក់ឱ្យវាយតម្លៃគ្រូបង្រៀនសម្រាប់ឆមាសនេះនៅឡើយទេ។ (No evaluation form available yet)</a-typography-text>
                                                  </div>
                                              </div>
 
-                                             <div v-else-if="semester.needs_evaluation" class="p-10 rounded-[1.5rem] bg-amber-500/5 border-2 border-dashed border-amber-500/20 text-center space-y-6">
-                                                 <div class="w-16 h-16 rounded-full bg-amber-500/10 text-amber-500 flex items-center justify-center text-2xl mx-auto">
+                                             <div v-else-if="semester.needs_evaluation" class="p-10 rounded-[1.5rem] bg-amber-500/5 border border-dashed border-amber-500/20 text-center space-y-6">
+                                                 <div class="w-16 h-16 rounded-full bg-amber-500/10 text-amber-500 flex items-center justify-center text-2xl mx-auto relative">
                                                     <ExclamationCircleOutlined />
+                                                    <div class="absolute -top-1 -right-1 w-6 h-6 rounded-full bg-white dark:bg-slate-900 flex items-center justify-center shadow-sm">
+                                                        <LockOutlined class="text-[10px]" />
+                                                    </div>
                                                 </div>
-                                                <div>
-                                                    <a-typography-text class="!text-sm !text-slate-900 dark:!text-white !m-0 !block">{{ t('evaluation_required') }}</a-typography-text>
-                                                    <a-typography-text type="secondary" class="!text-xs !mt-2 !block">{{ t('evaluation_required_desc') }}</a-typography-text>
+                                                <div class="max-w-xs mx-auto">
+                                                    <a-typography-text class="!text-sm !text-slate-900 dark:!text-white !m-0 !block !font-semibold">{{ t('evaluation_required') }}</a-typography-text>
+                                                    <a-typography-text type="secondary" class="!text-xs !mt-2 !block">{{ t('evaluation_required_desc') || 'Please evaluate all your teachers to unlock your academic results for this semester.' }}</a-typography-text>
                                                 </div>
                                                  <Btn @click="goToEvaluation(semester)"
                                                     gradient="primary"
-                                                    class="!px-8 !py-5 !rounded-xl !text-xs shadow-lg shadow-primary/30"
+                                                    class="!px-10 !py-5 !rounded-xl !text-xs shadow-lg shadow-primary/30"
+                                                    :icon-name="CheckOutlined"
                                                     :text="t('go_to_evaluation')"
                                                 />
                                             </div>
@@ -236,7 +252,9 @@ import {
     CalendarOutlined,
     ExclamationCircleOutlined,
     HourglassOutlined,
-    CheckCircleOutlined
+    CheckCircleOutlined,
+    LockOutlined,
+    CheckOutlined
 } from '@ant-design/icons-vue';
 import { router } from '@inertiajs/vue3';
 import dayjs from 'dayjs';

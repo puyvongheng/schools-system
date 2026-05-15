@@ -754,10 +754,8 @@ onMounted(() => {
                     <a-col :span="24">
                         
                        <a-flex wrap="wrap" gap="small">   
-
                  
                             <a-divider type="vertical" />
-
 
                             <PdfExporter :pdfUrl="exportPdfUrlcard">
                                 <template #button-label>

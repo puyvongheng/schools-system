@@ -102,6 +102,52 @@ class EvaluationForm extends Model
             ->orderBy('pivot_sort_order');
     }
 
+    public static function getActiveForm($academicYearId, $semesterId, $enrollment)
+    {
+        $curriculum = $enrollment->curriculum;
+        
+        return self::where('is_active', true)
+            ->where('academic_year_id', $academicYearId)
+            ->where('semester_id', $semesterId)
+            ->where(function ($q) use ($curriculum) {
+                $q->whereNull('major_degree_level_id')
+                  ->orWhere('major_degree_level_id', $curriculum->major_degree_level_id);
+            })
+            ->where(function ($q) use ($curriculum) {
+                $q->whereNull('year_level')
+                  ->orWhere('year_level', $curriculum->year_level);
+            })
+            ->where(function ($q) use ($curriculum) {
+                $q->whereNull('study_shift_id')
+                  ->orWhere('study_shift_id', $curriculum->shift_id);
+            })
+            ->where(function ($q) use ($curriculum) {
+                $q->whereNull('generations_id')
+                  ->orWhere('generations_id', $curriculum->generation_id);
+            })
+            ->orderByRaw('major_degree_level_id IS NOT NULL DESC') // Prioritize specific forms
+            ->orderByRaw('year_level IS NOT NULL DESC')
+            ->first();
+    }
+
+    public function isCompletedByStudent($userId, array $teacherIds)
+    {
+        if (empty($teacherIds)) return true;
+
+        $identifier = $userId ?: session()->getId();
+        
+        // Count how many of these teachers the student has already evaluated for THIS form
+        $submittedCount = 0;
+        foreach ($teacherIds as $teacherId) {
+            $hash = Evaluation::generateHashedToken($identifier, $teacherId, $this->id, $this->academic_year_id);
+            if (Evaluation::where('hashed_student_token', $hash)->exists()) {
+                $submittedCount++;
+            }
+        }
+
+        return $submittedCount >= count($teacherIds);
+    }
+
     public function allScores()
     {
         return $this->hasManyThrough(EvaluationScore::class, Evaluation::class, 'form_id', 'evaluation_id');

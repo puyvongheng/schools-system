@@ -1,5 +1,22 @@
 <template>
+  <Head>
+    <title>{{ d.title }}</title>
+    <meta name="description" :content="`${d.title} | ឆ្នាំសិក្សា៖ ${d.academic_year?.name} ឆមាស៖ ${d.semester?.name}`" />
+    
+    <!-- Open Graph / Facebook / Telegram -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" :content="d.title" />
+    <meta property="og:description" :content="`ឆ្នាំសិក្សា៖ ${d.academic_year?.name} | ឆមាស៖ ${d.semester?.name} | វាយតម្លៃ៖ ${d.category?.name}`" />
+    <meta property="og:image" content="/img/school-logo.png" />
+    <meta property="og:site_name" content="Educational Evaluation System" />
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" :content="d.title" />
+    <meta name="twitter:description" :content="`ឆ្នាំសិក្សា៖ ${d.academic_year?.name} | ឆមាស៖ ${d.semester?.name}`" />
+  </Head>
       
+      <a-card >
       <div class="form-wrapper">
         <!-- Already Submitted View -->
         <EvaluationSubmitted v-if="d.hasAlreadySubmitted" />
@@ -193,11 +210,12 @@
       :getPersonalAvg="getPersonalAvg"
       @finish="finishSession"
     />
+    </a-card>
 </template>
 
 <script setup>
 import { ref, computed, reactive, onMounted } from 'vue';
-import { useForm, router } from '@inertiajs/vue3';
+import { useForm, router, Head } from '@inertiajs/vue3';
 import { message, theme } from 'ant-design-vue';
 import { ArrowRightOutlined, SendOutlined, SafetyCertificateTwoTone } from '@ant-design/icons-vue';
 import Btn from '@/Pages/components/buttons/Btn.vue';

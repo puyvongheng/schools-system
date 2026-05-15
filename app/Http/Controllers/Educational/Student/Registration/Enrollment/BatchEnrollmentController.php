@@ -46,7 +46,7 @@ class BatchEnrollmentController extends Controller implements HasMiddleware
         $curriculum = Curriculum::findOrFail($curriculum_id);
 
         $eligibleRegistrations = StudentRegistration::with('student.userInformation')
-            ->where('major_id', $curriculum->majorDegreeLevel->major_id ?? null) 
+            ->where('major_degree_level_id', $curriculum->major_degree_level_id) 
             ->where('academic_year_id', $curriculum->academic_year_id)
             ->where('year_level', $curriculum->year_level)
             ->whereIn('status', ['active', 'completed', 'paid', 'partially_paid'])

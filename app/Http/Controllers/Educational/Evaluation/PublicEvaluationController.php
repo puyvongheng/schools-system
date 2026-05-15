@@ -31,6 +31,8 @@ class PublicEvaluationController extends Controller
             $evalForm = EvaluationForm::with(['criteria', 'subject', 'teachers.userInformation', 'majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel', 'studyShift', 'academicYear', 'semester'])->where('slug', $slug)->firstOrFail();
         }
 
+
+
         // Check login requirement
         if ($evalForm->requires_login && !auth()->check()) {
             return redirect()->route('login')->with('info', 'សូមចូលប្រើគណនី (Login) ដើម្បីបំពេញទម្រង់វាយតម្លៃនេះ។');
@@ -39,17 +41,45 @@ class PublicEvaluationController extends Controller
         if (!$evalForm->is_active) {
             abort(403, 'This form is currently inactive.');
         }
-
         if ($evalForm->expires_at && $evalForm->expires_at->isPast()) {
             abort(403, 'This evaluation form has expired (ផុតកំណត់).');
         }
 
+
+        // Check Enrollment Compliance (Only for Students)
+        if (auth()->check() && $evalForm->requires_login) {
+            $student = auth()->user()->student;
+            // Check if user is not a student
+            if (!$student) {
+                abort(403, 'អ្នកមិនមែនជា Student ទេ។');
+            }
+            if ($student) {
+                $isEnrolled = \App\Models\Educational\Student\StudentEnrollment::where('student_id', $student->id)
+                    ->where('academic_year_id', $evalForm->academic_year_id)
+                    ->where('semester_id', $evalForm->semester_id)
+                    ->whereHas('curriculum', function ($q) use ($evalForm) {
+                        $q->where('major_degree_level_id', $evalForm->major_degree_level_id);
+                        if ($evalForm->study_shift_id) {
+                            $q->where('shift_id', $evalForm->study_shift_id);
+                        }
+                    })
+                    ->exists();
+                if (!$isEnrolled) {
+                    abort(403, 'អ្នកមិនអាចចូលបំពេញទម្រង់នេះបានទេ ព្រោះព័ត៌មានការចុះឈ្មោះរបស់អ្នកមិនត្រូវគ្នាជាមួយទម្រង់វាយតម្លៃនេះឡើយ (Enrollment Mismatch)។');
+                }
+            }
+        }
+
+
+
+
         // Check if already submitted using Hashing logic
         $hasAlreadySubmitted = false;
-        if (auth()->check()) {
+        if (auth()->check() || !$evalForm->requires_login) {
+            $identifier = auth()->check() ? auth()->id() : session()->getId();
             foreach ($evalForm->teachers as $teacher) {
                 $hash = Evaluation::generateHashedToken(
-                    auth()->id(),
+                    $identifier,
                     $teacher->id,
                     $evalForm->id,
                     $evalForm->academic_year_id
@@ -60,6 +90,10 @@ class PublicEvaluationController extends Controller
                 }
             }
         }
+
+
+
+
         // Check response limit (Mathematically calculate unique participants)
         $teachersCountForLimit = max(1, $evalForm->teachers->count());
         $participantCount = ceil($evalForm->evaluations()->count() / $teachersCountForLimit);
@@ -100,8 +134,12 @@ class PublicEvaluationController extends Controller
                 'teachers' => $teachers,
                 'hasAlreadySubmitted' => $hasAlreadySubmitted,
             ])
+        ])->withViewData([
+            'meta_title' => $evalForm->title,
+            'meta_description' => "ឆ្នាំសិក្សា៖ " . ($evalForm->academicYear->name ?? '') . " | ឆមាស៖ " . ($evalForm->semester->name ?? '') . " | វាយតម្លៃ៖ " . ($evalForm->category->name ?? ''),
         ]);
     }
+
 
     public function store(Request $request)
     {
@@ -113,22 +151,28 @@ class PublicEvaluationController extends Controller
             'scores.*.score' => 'required|integer|between:1,5',
         ]);
 
+
+
         $form = EvaluationForm::with(['teachers'])->withCount('teachers')->find($request->form_id);
         if ($form && $form->response_limit) {
             $teachersCount = max(1, $form->teachers_count);
             $currentParticipants = ceil($form->evaluations()->count() / $teachersCount);
-            
+
             if ($currentParticipants >= $form->response_limit) {
-                // Check if THIS student has already started this form (allow them to finish)
+                // Check if THIS student/guest has already started this form (allow them to finish)
                 $hasStarted = false;
-                if (auth()->check()) {
+
+                // If logged in OR if the form is public (requires_login = 0), we check for existing tokens
+                if (auth()->check() || !$form->requires_login) {
+                    $identifier = auth()->check() ? auth()->id() : session()->getId();
                     foreach ($form->teachers as $teacher) {
                         $token = \App\Models\Educational\Evaluation\Evaluation::generateHashedToken(
-                            auth()->id(), 
-                            $teacher->id, 
-                            $form->id, 
+                            $identifier,
+                            $teacher->id,
+                            $form->id,
                             $form->academic_year_id
                         );
+
                         if (\App\Models\Educational\Evaluation\Evaluation::where('hashed_student_token', $token)->exists()) {
                             $hasStarted = true;
                             break;

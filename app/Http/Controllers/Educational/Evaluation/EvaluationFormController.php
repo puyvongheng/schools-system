@@ -15,6 +15,7 @@ use App\Models\Educational\Evaluation\EvaluationForm;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
@@ -115,6 +116,7 @@ class EvaluationFormController extends Controller implements HasMiddleware
         $teachers = Teacher::with('userInformation')->get()->map(fn($t) => [
             'id' => $t->id,
             'name' => $t->userInformation->full_name ?? $t->code,
+            'avatar' => $t->userInformation->avatar,
         ]);
         $shifts = StudyShift::all();
         $majorDegreeLevels = MajorDegreeLevel::with(['major', 'degreeLevel'])->get()->map(fn($mdl) => [
@@ -129,6 +131,8 @@ class EvaluationFormController extends Controller implements HasMiddleware
             ->orderBy('sort_order')
             ->get();
 
+        $allSubjects = \App\Models\Educational\Structure\Subject::orderBy('name')->get(['id', 'name']);
+
         return Inertia::render('Educational/Evaluation/Forms/Form', [
             'criteria' => $criteria,
             'categories' => $categories,
@@ -138,6 +142,7 @@ class EvaluationFormController extends Controller implements HasMiddleware
             'academicYears' => $academicYears,
             'generations' => $generations,
             'semesters' => $semesters,
+            'subjects' => $allSubjects,
         ]);
     }
 
@@ -316,6 +321,7 @@ class EvaluationFormController extends Controller implements HasMiddleware
         $teachers = Teacher::with('userInformation')->get()->map(fn($t) => [
             'id' => $t->id,
             'name' => $t->userInformation->full_name ?? $t->code,
+            'avatar' => $t->userInformation->avatar,
         ]);
         $shifts = StudyShift::all();
         $majorDegreeLevels = MajorDegreeLevel::with(['major', 'degreeLevel'])->get()->map(fn($mdl) => [
@@ -330,6 +336,8 @@ class EvaluationFormController extends Controller implements HasMiddleware
             ->orderBy('sort_order')
             ->get();
 
+        $allSubjects = \App\Models\Educational\Structure\Subject::orderBy('name')->get(['id', 'name']);
+
         return Inertia::render('Educational/Evaluation/Forms/Form', [
             'form' => $form,
             'criteria' => $criteria,
@@ -340,6 +348,7 @@ class EvaluationFormController extends Controller implements HasMiddleware
             'academicYears' => $academicYears,
             'generations' => $generations,
             'semesters' => $semesters,
+            'subjects' => $allSubjects,
         ]);
     }
 
@@ -476,6 +485,7 @@ class EvaluationFormController extends Controller implements HasMiddleware
                                 $form->academic_year_id
                             );
 
+
                             if (in_array($expectedToken, $allHashes)) {
                                 $hasEvaluated = true;
                                 break;
@@ -600,6 +610,18 @@ class EvaluationFormController extends Controller implements HasMiddleware
                 'teacher_name' => $cs->teacher->userInformation->full_name ?? ($cs->teacher->code ?? null),
             ]);
 
-        return response()->json($subjects);
+        // Count students in this curriculum branch
+        $studentCount = \App\Models\Educational\Student\Student::query()
+            ->whereHas('latestEnrollment.curriculum', function ($q) use ($request) {
+                $q->where('academic_year_id', $request->academic_year_id)
+                    ->where('semester_id', $request->semester_id)
+                    ->where('major_degree_level_id', $request->major_degree_level_id)
+                    ->where('year_level', $request->year_level);
+            })->count();
+
+        return response()->json([
+            'subjects' => $subjects,
+            'student_count' => $studentCount
+        ]);
     }
 }

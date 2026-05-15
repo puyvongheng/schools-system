@@ -154,16 +154,23 @@ class Evaluation extends Model
         $form = EvaluationForm::findOrFail($formId);
         $academicYearId = $form->academic_year_id;
 
-        if (!$studentId) {
+        if (!$studentId && $form->requires_login) {
             throw new \Exception("តម្រូវឱ្យមានការចូលប្រើប្រាស់ប្រព័ន្ធ (Login) ដើម្បីវាយតម្លៃ។");
         }
 
+        // Use Session ID as identifier for guests
+        $identifier = $studentId ?: session()->getId();
+
         // បង្កើត Hash Token
-        $hashedToken = static::generateHashedToken($studentId, $teacherId, $formId, $academicYearId);
+        $hashedToken = static::generateHashedToken($identifier, $teacherId, $formId, $academicYearId);
 
         // ពិនិត្យភាពស្ទួន
         if (static::where('hashed_student_token', $hashedToken)->exists()) {
-            throw new \Exception("អ្នកបានវាយតម្លៃគ្រូនេះសម្រាប់ឆមាស/ឆ្នាំសិក្សានេះរួចរាល់ហើយ។");
+            if ($studentId) {
+                throw new \Exception("អ្នកបានវាយតម្លៃគ្រូនេះសម្រាប់ឆមាស/ឆ្នាំសិក្សានេះរួចរាល់ហើយ។");
+            } else {
+                throw new \Exception("អ្នកបានវាយតម្លៃគ្រូនេះរួចរាល់ហើយ (Guest Submission Detected)។");
+            }
         }
 
         return static::query()->create([

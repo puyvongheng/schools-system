@@ -56,10 +56,8 @@ Route::prefix('educational')->name('educational.')->middleware(['auth'])->group(
 
     // Score Settings (Academic Rules + Grade Settings)
     Route::middleware(['can:academic.scoressettings.view'])->group(function () {
-        Route::get('/scores/settings/Academic Rules', [ScoreSettingController::class, 'academicRuleIndex'])->name('scores.settings.academic-rules');
         Route::get('/scores/settings/Grade Settings', [ScoreSettingController::class, 'gradeSettingIndex'])->name('scores.settings.grade-settings');
         Route::get('/scores/settings/grades/export-pdf', [ScoreSettingController::class, 'gradePdf'])->name('scores.settings.grade-settings.pdf');
-        Route::get('/scores/settings/academic-rules/export-pdf', [ScoreSettingController::class, 'academicRulePdf'])->name('scores.settings.academic-rules.pdf');
 
         // Score Summaries
         Route::get('scores/settings/summaries', [ScoreSummaryController::class, 'index'])->name('scores.settings.summaries.index');
@@ -67,10 +65,6 @@ Route::prefix('educational')->name('educational.')->middleware(['auth'])->group(
         Route::get('scores/settings/summaries/detail', [ScoreSummaryController::class, 'detail'])->name('scores.settings.summaries.detail');
         Route::post('scores/settings/summaries/recalculate', [ScoreSummaryController::class, 'recalculate'])->name('scores.settings.summaries.recalculate');
 
-        // Academic Rules
-        Route::post('/scores/settings/rules', [ScoreSettingController::class, 'storeRule'])->name('scores.settings.rules.store');
-        Route::put('/scores/settings/rules/{scoreAcademicRule}', [ScoreSettingController::class, 'updateRule'])->name('scores.settings.rules.update');
-        Route::delete('/scores/settings/rules/{scoreAcademicRule}', [ScoreSettingController::class, 'destroyRule'])->name('scores.settings.rules.destroy');
 
         // Grade Settings
         Route::post('/scores/settings/grades', [ScoreSettingController::class, 'storeGrade'])->name('scores.settings.grades.store');

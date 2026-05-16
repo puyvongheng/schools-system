@@ -5,7 +5,6 @@ namespace Database\Seeders\Educational;
 use Illuminate\Database\Seeder;
 use App\Models\Educational\Score\ScoreType;
 use App\Models\Educational\Score\ScoreGradeSetting;
-use App\Models\Educational\Score\ScoreAcademicRule;
 use App\Models\Educational\Score\Score;
 use App\Models\Educational\Calendar\AcademicYear;
 use App\Models\Educational\Calendar\Semester;
@@ -33,11 +32,6 @@ class ScoreSeeder extends Seeder
             ScoreType::updateOrCreate(['id' => $type['id']], $type);
         }
 
-        // 2. Seed Academic Rules (ច្បាប់សិក្សា)
-        ScoreAcademicRule::updateOrCreate(
-            ['id' => 1],
-            ['min_passing_score' => 50, 'max_absence_percent' => 25]
-        );
 
         // 3. Seed Grade Settings (ការកំណត់និទ្ទេស)
         $activeAY = AcademicYear::where('status', true)->first();

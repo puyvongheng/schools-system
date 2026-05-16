@@ -1,7 +1,7 @@
 <template>
     <div class="max-w-7xl mx-auto px-6 py-24 relative z-10">
         <!-- Section Header -->
-        <div class="flex flex-col items-center text-center mb-16" data-aos="fade-up">
+        <div class="flex flex-col items-center text-center mb-16">
             <a-typography-text class="!text-sm !mb-4 block" :style="{ color: token.colorPrimary }">
                 {{ t('welcome.discover_potential') }}
             </a-typography-text>
@@ -15,13 +15,11 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
             <div v-for="(feat, idx) in features" :key="idx" 
                 class="group bg-white dark:bg-antdark p-10 border dark:border-slate-800 shadow-xl transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl hover:border-[#2d9bd9]/30 overflow-hidden relative"
-                :style="{ borderRadius: token.borderRadiusLG * 4 + 'px' }"
-                data-aos="fade-up" :data-aos-delay="idx * 100">
+                :style="{ borderRadius: token.borderRadiusLG * 4 + 'px' }">
                 
                 <!-- Top Accent Line -->
                 <div class="absolute top-0 left-0 right-0 h-1 transition-transform duration-500 scale-x-0 group-hover:scale-x-100" 
                     :style="{ background: feat.color }"></div>
-                
                 <!-- Icon Box -->
                 <div class="w-16 h-16 flex items-center justify-center text-3xl mb-8 transition-transform group-hover:scale-110 group-hover:-rotate-6" 
                     :style="{ background: `${feat.color}15`, color: feat.color, borderRadius: token.borderRadiusLG + 'px' }">
@@ -110,12 +108,6 @@ const features = computed(() => [
     }
 ])
 </script>
-
-<style scoped>
-/* Scoped styles migrated to Tailwind */
-</style>
-
-
 
 
 

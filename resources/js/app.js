@@ -37,7 +37,7 @@ import TableSkeleton from '@/Pages/components/skeletons/TableSkeleton.vue';
 
 const appName = import.meta.env.VITE_APP_NAME;
 createInertiaApp({
-    title: (title) => title ? `${title} - សាកលវិទ្យាល័យជាតិមានជ័យ (NMU)` : `សាកលវិទ្យាល័យជាតិមានជ័យ (NMU) - National Meanchey University`,
+    title: (title) => title ? `${title} - សាកលវិទ្យាល័យជាតិមានជ័យ (NMU)` : `NMU - National Meanchey University`,
 
     resolve: (name) => {
         const page = resolvePageComponent(`./Pages/${name}.vue`, import.meta.glob('./Pages/**/*.vue'));
@@ -110,9 +110,6 @@ createInertiaApp({
             .component('BtnView', BtnView)
             .component('BtnSave', BtnSave)
             .component('BtnActivity', BtnActivity)
-
-
-
             .component('BtnCancel', BtnCancel)
             .component('BtnCreate', BtnCreate)
             .component('PdfExporter', PdfExporter)

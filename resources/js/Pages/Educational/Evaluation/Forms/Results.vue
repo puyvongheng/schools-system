@@ -10,19 +10,21 @@
     </template>
     <template #extra>
       <a-space>
-          <a-dropdown>
-            <template #overlay>
-              <a-menu>
-                <a-menu-item key="xlsx" @click="handleExport('xlsx')">
-                  <FileExcelOutlined /> ទាញយកជា Excel (.xlsx)
-                </a-menu-item>
-                <a-menu-item key="csv" @click="handleExport('csv')">
-                  <FileTextOutlined /> ទាញយកជា CSV (.csv)
-                </a-menu-item>
-              </a-menu>
-            </template>
-            <Btn gradient="primary" :icon-name="DownloadOutlined" size="large" text="នាំចេញលទ្ធផល (Export Results)" />
-          </a-dropdown>
+          <a-tooltip :title="isParticipationLow ? 'ការចូលរួមត្រូវតែយ៉ាងតិច 50% ដើម្បីអាចនាំចេញលទ្ធផលបាន (Participation must be at least 50% to export)' : ''">
+            <a-dropdown :disabled="isParticipationLow">
+              <template #overlay>
+                <a-menu>
+                  <a-menu-item key="xlsx" @click="handleExport('xlsx')">
+                    <FileExcelOutlined /> ទាញយកជា Excel (.xlsx)
+                  </a-menu-item>
+                  <a-menu-item key="csv" @click="handleExport('csv')">
+                    <FileTextOutlined /> ទាញយកជា CSV (.csv)
+                  </a-menu-item>
+                </a-menu>
+              </template>
+              <Btn :gradient="isParticipationLow ? null : 'primary'" :disabled="isParticipationLow" :icon-name="DownloadOutlined" size="large" text="នាំចេញលទ្ធផល (Export Results)" />
+            </a-dropdown>
+          </a-tooltip>
         <BtnBack route-name="evaluation.forms.index" />
       </a-space>
     </template>
@@ -167,7 +169,7 @@
       <!-- Right Column: Filters & Table -->
       <a-col :xs="24" :lg="16">
         <div class="space-y-6">
-          <a-tabs type="card" class="premium-tabs">
+          <a-tabs v-model:activeKey="activeTab" type="card" class="premium-tabs">
             <!-- Tab 1: Responses -->
             <a-tab-pane key="responses">
               <template #tab>
@@ -179,7 +181,39 @@
               </template>
               
               <div class="mt-4">
+                 <a-alert
+                   v-if="isParticipationLow"
+                   type="info"
+                   show-icon
+                   class="!rounded-2xl !mb-4"
+                 >
+                   <template #message>
+                      <span class="font-bold">លទ្ធផលបណ្តោះអាសន្ន (Preliminary Results)</span>
+                   </template>
+                   <template #description>
+                      ការចូលរួមបច្ចុប្បន្នគឺ {{ participationRate.toFixed(1) }}%។ លទ្ធផលអាចនឹងមិនត្រឹមត្រូវទាំងស្រុងរហូតដល់ការចូលរួមលើសពី 50%។
+                   </template>
+                 </a-alert>
+                <div v-if="isParticipationLow" class="p-12 text-center bg-slate-50 dark:bg-white/5 rounded-3xl border-2 border-dashed border-slate-200 dark:border-slate-800">
+                  <div class="w-20 h-20 bg-amber-100 dark:bg-amber-900/30 rounded-full flex items-center justify-center mx-auto mb-6">
+                    <ClockCircleOutlined class="text-4xl text-amber-600" />
+                  </div>
+                  <a-typography-title :level="4" class="!mb-2">លទ្ធផលត្រូវបានចាក់សោ (Results Locked)</a-typography-title>
+                  <a-typography-text class="!text-slate-500 dark:!text-slate-400 !block !mb-6">
+                    ដើម្បីធានាបាននូវភាពអនាមិក និងភាពត្រឹមត្រូវនៃលទ្ធផល លទ្ធផលនឹងត្រូវបង្ហាញលុះត្រាតែមានការចូលរួមលើសពី 50%។<br>
+                    បច្ចុប្បន្នភាពការចូលរួមគឺ <b>{{ participationRate.toFixed(1) }}%</b> ({{ evaluatedCount }}/{{ totalStudentsCount }})។
+                  </a-typography-text>
+                  <Btn 
+                    gradient="primary" 
+                    @click="activeTab = 'participation'" 
+                    text="មើលបញ្ជីការចូលរួម (View Participation List)" 
+                    :icon-name="TeamOutlined"
+                    class="!rounded-2xl"
+                  />
+                </div>
+
                 <a-table 
+                  v-else
                   :data-source="evaluations.data" 
                   :pagination="pagination" 
                   @change="handleTableChange" 
@@ -329,6 +363,8 @@
               </div>
             </a-tab-pane>
 
+
+
             <!-- Tab 2: Participation List -->
             <a-tab-pane key="participation">
               <template #tab>
@@ -336,11 +372,26 @@
                   <TeamOutlined />
                   <span>ការចូលរួម (Participation)</span>
                   <a-badge 
-                    :count="enrolledStudents.filter(s => s.has_evaluated).length + '/' + enrolledStudents.length" 
-                    :number-style="{ backgroundColor: '#10b981' }" 
+                    :count="evaluatedCount + '/' + totalStudentsCount" 
+                    :number-style="{ backgroundColor: isParticipationLow ? '#ef4444' : '#10b981' }" 
                   />
                 </a-space>
               </template>
+              
+              <div v-if="isParticipationLow" class="mt-4">
+                 <a-alert
+                   type="warning"
+                   show-icon
+                   class="!rounded-2xl"
+                 >
+                   <template #message>
+                      <span class="font-bold">ការចូលរួមមិនទាន់គ្រប់គ្រាន់ (Insufficient Participation)</span>
+                   </template>
+                   <template #description>
+                      ចំនួនសិស្សដែលបានវាយតម្លៃមានត្រឹមតែ {{ participationRate.toFixed(1) }}% ប៉ុណ្ណោះ។ លទ្ធផលដែលល្អបំផុតគួរតែមានការចូលរួមយ៉ាងតិច 50% នៃសិស្សសរុប។
+                   </template>
+                 </a-alert>
+              </div>
 
               <div class="mt-4 bg-white dark:bg-antdark rounded-2xl overflow-hidden border dark:border-slate-800">
                 <a-list :data-source="enrolledStudents" :pagination="{ pageSize: 12 }">
@@ -348,7 +399,7 @@
                     <a-list-item class="!px-6 !py-4 hover:bg-slate-50/50 dark:hover:bg-white/5 transition-colors">
                       <a-list-item-meta>
                         <template #avatar>
-                          <AvatarTable :avatar="item.avatar" :first-name="item.name" :size="40" />
+                          <AvatarTable :avatar="item.avatar" :first-name="item.name" />
                         </template>
                         <template #title>
                           <span class="fw-bold">{{ item.name }}</span>
@@ -502,6 +553,7 @@ const detailColumns = [
 
 const modalVisible = ref(false);
 const selectedRecord = ref(null);
+const activeTab = ref('responses');
 
 const showDetail = (record) => {
   selectedRecord.value = record;
@@ -582,6 +634,10 @@ const handleResetTeacher = (clearFilters, confirm) => {
 };
 
 const handleExport = (format) => {
+  if (isParticipationLow.value) {
+    message.error('ការចូលរួមមិនទាន់គ្រប់ 50% នៅឡើយទេ មិនអាចនាំចេញបានទេ!');
+    return;
+  }
   window.open(route('evaluation.forms.export-results', { form: props.form.id, format, ...filterForm.value }), '_blank');
 };
 
@@ -593,6 +649,11 @@ const copyUrl = () => {
    navigator.clipboard.writeText(publicUrl.value);
    message.success('តំណភ្ជាប់ត្រូវបានចម្លងទុកក្នុង Clipboard!');
 };
+
+const evaluatedCount = computed(() => props.enrolledStudents.filter(s => s.has_evaluated).length);
+const totalStudentsCount = computed(() => props.enrolledStudents.length);
+const participationRate = computed(() => totalStudentsCount.value > 0 ? (evaluatedCount.value / totalStudentsCount.value) * 100 : 0);
+const isParticipationLow = computed(() => participationRate.value < 50);
 
 // Real-time updates
 onMounted(() => {

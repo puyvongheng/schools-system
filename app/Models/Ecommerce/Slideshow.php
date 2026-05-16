@@ -11,7 +11,7 @@ class Slideshow extends Model
 {
     use HasFactory;
 
-    protected $table = 'shop_slideshows';
+    protected $table = 'slideshows';
 
     protected $fillable = [
         'image',
@@ -27,11 +27,11 @@ class Slideshow extends Model
 
     /**
      * Logic ទាញទិន្នន័យទាំងអស់ និងដាក់ Cache
-     * ឈ្មោះ Cache Key គឺ 'shop_slideshows_all'
+     * ឈ្មោះ Cache Key គឺ 'slideshows_all'
      */
     public static function getSlides()
     {
-        return Cache::rememberForever('shop_slideshows_all', function () {
+        return Cache::rememberForever('slideshows_all', function () {
             // ទាញយកតាមលំដាប់ sort_order
             return self::orderBy('sort_order')->get();
         });
@@ -58,7 +58,7 @@ class Slideshow extends Model
      */
     public static function clearCache()
     {
-        Cache::forget('shop_slideshows_all');
+        Cache::forget('slideshows_all');
         Cache::forget('public_welcome_slideshows');
     }
 

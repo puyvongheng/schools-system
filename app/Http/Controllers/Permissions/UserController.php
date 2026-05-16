@@ -23,7 +23,7 @@ class UserController extends Controller implements HasMiddleware
     }
     public function index(Request $request)
     {
-        $users = User::with(['roles:id,name,display_name,color,icon', 'userInformation:id,user_id,avatar'])
+        $users = User::with(['roles:id,name,display_name,color', 'userInformation:id,user_id,avatar'])
             ->when($request->search, fn($q, $s) => $q->where(fn($q) => $q->where('name', 'like', "%$s%")->orWhere('email', 'like', "%$s%")))
             ->when($request->role_filter, fn($q, $r) => $q->whereHas('roles', fn($q) => $q->whereIn('id', (array) $r)))
             ->orderBy(
@@ -44,7 +44,6 @@ class UserController extends Controller implements HasMiddleware
                     'name' => $r->name,
                     'display_name' => $r->display_name,
                     'color' => $r->color,
-                    'icon' => $r->icon
                 ]),
                 'user_information_id' => $user->userInformation?->id,
             ]);
@@ -62,7 +61,7 @@ class UserController extends Controller implements HasMiddleware
 
         return inertia('Permissions/User_role', [
             'users' => $users,
-            'allRoles' => Role::select('id', 'name', 'display_name', 'color', 'icon')->get(),
+            'allRoles' => Role::select('id', 'name', 'display_name', 'color')->get(),
             'activities' => $activities,
             'filters' => $request->only(['search', 'role_filter', 'sort_field', 'sort_order']),
         ]);
@@ -140,6 +139,32 @@ class UserController extends Controller implements HasMiddleware
         return back()->with('success', 'User created successfully.');
     }
 
+    public function update(Request $request, User $user)
+    {
+        $data = $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|unique:users,email,' . $user->id,
+            'password' => 'nullable|string|min:6',
+        ]);
+
+        $oldData = $user->only(['name', 'email']);
+        
+        $user->name = $data['name'];
+        $user->email = $data['email'];
+        if (!empty($data['password'])) {
+            $user->password = Hash::make($data['password']);
+        }
+        $user->save();
+
+        activity('user_management')
+            ->performedOn($user)
+            ->event('updated')
+            ->withProperties(['old' => $oldData, 'attributes' => $user->only(['name', 'email'])])
+            ->log("user_updated|{\"name\":\"{$user->name}\"}");
+
+        return back()->with('success', 'User updated successfully.');
+    }
+
     public function updateRoles(Request $request, User $user)
     {
         $request->validate(['roles' => 'array']);
@@ -164,6 +189,20 @@ class UserController extends Controller implements HasMiddleware
     {
         $activity->delete();
         return back()->with('success', 'Activity deleted successfully.');
+    }
+
+    public function verifyEmail(User $user)
+    {
+        $user->forceFill([
+            'email_verified_at' => now(),
+        ])->save();
+
+        activity('user_management')
+            ->performedOn($user)
+            ->event('updated')
+            ->log("user_email_verified|{\"name\":\"{$user->name}\"}");
+
+        return back()->with('success', 'Email verified successfully.');
     }
 
     public function destroy(User $user)

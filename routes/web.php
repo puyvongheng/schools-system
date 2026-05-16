@@ -25,10 +25,11 @@ Route::get('/', function () {
     return redirect($role->default_route ?? '/dashboard');
 })->name('welcome');
 
+
 Route::get('/sitemap.xml', [\App\Http\Controllers\Public\SitemapController::class, 'index']);
 
 
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard/students', [DashboardStudentController::class, 'index'])->name('dashboard.students');
     Route::get('/dashboard/teachers', [DashboardTeacherController::class, 'index'])->middleware(['role:Teacher'])->name('dashboard.teachers');
     Route::get('/dashboard/teachers/evaluations', [DashboardTeacherController::class, 'myEvaluation'])->middleware(['role:Teacher'])->name('dashboard.teachers.evaluation');

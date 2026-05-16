@@ -140,9 +140,7 @@
                         :name="record.name"
                         :is-online="activeUserIds.has(record.id)"
                         :last-seen-at="record.last_seen_at"
-                        :size="40"
-                        shape="circle"
-                        border-radius="50%"
+                      
                     />
                 </template>
 
@@ -233,18 +231,17 @@
                             :color="role.color"
                             class="rounded-pill border-0 d-flex align-items-center"
                         >
-                            <template #icon v-if="role.icon"><component :is="role.icon" class="me-1 small" /></template>
                             {{ role.display_name || role.name }}
                         </a-tag>
-                        <span v-if="!record.roles?.length" class="small fst-italic text-muted">
+                        <a-typography-text v-if="!record.roles?.length" type="secondary" class="!text-xs !italic">
                             {{ t('no_role_assigned') }}
-                        </span>
+                        </a-typography-text>
                     </div>
                 </template>
 
                 <!-- Created date -->
                 <template v-if="column.key === 'created_at'">
-                    <span>{{ dayjs(text).format('DD MMM YYYY') }}</span>
+                    <a-typography-text class="!text-xs">{{ dayjs(text).format('DD MMM YYYY') }}</a-typography-text>
                 </template>
 
                 <!-- Actions -->
@@ -255,6 +252,20 @@
                                 <template #icon><EyeOutlined /></template>
                             </a-button>
                         </a-tooltip>
+                        
+                        <a-popconfirm
+                            v-if="!record.email_verified_at"
+                            :title="t('msg_verify_email_confirm') || 'Are you sure you want to verify this email?'"
+                            @confirm="verifyEmail(record.id)"
+                            :ok-text="t('verify') || 'Verify'"
+                            :cancel-text="t('cancel') || 'Cancel'"
+                        >
+                            <a-tooltip :title="t('verify_email') || 'Verify Email'">
+                                <a-button type="text" shape="circle" size="small" class="text-success">
+                                    <template #icon><SafetyCertificateOutlined /></template>
+                                </a-button>
+                            </a-tooltip>
+                        </a-popconfirm>
                         <a-tooltip :title="record.user_information_id ? t('edit_profile') : t('add_profile')">
                             <a-button type="text" shape="circle" size="small" 
                                 @click="record.user_information_id 
@@ -264,6 +275,11 @@
                                     <IdcardOutlined v-if="record.user_information_id" />
                                     <PlusCircleOutlined v-else class="text-success" />
                                 </template>
+                            </a-button>
+                        </a-tooltip>
+                        <a-tooltip :title="t('edit_account') || 'Edit Account'">
+                            <a-button type="text" shape="circle" size="small" @click="openEditModal(record)">
+                                <template #icon><EditOutlined /></template>
                             </a-button>
                         </a-tooltip>
                         <a-tooltip :title="t('edit_role')">
@@ -375,20 +391,63 @@
             </a-form>
         </a-drawer>
 
+        <!-- ── Edit User Drawer ── -->
+        <a-drawer v-model:open="editModalVisible" placement="right"
+            :confirmLoading="editForm.processing" width="600px">
+            <template #title>
+                <div>
+                    <h4 class="mb-1 text-primary fw-bold">{{ t('edit_user_account') || 'Edit User Account' }}</h4>
+                    <p class="mb-0 text-muted small fw-normal">{{ t('update_user_basic_info') || 'Update user name, email, and security settings.' }}</p>
+                </div>
+            </template>
+
+            <template #footer>
+                <div class="d-flex justify-content-end gap-2 px-3 py-2">
+                    <a-button size="large" @click="editModalVisible = false">{{ t('cancel') || 'Cancel' }}</a-button>
+                    <a-button type="primary" size="large" @click="submitEdit" :loading="editForm.processing" class="px-5">
+                        {{ t('save_changes') || 'Save Changes' }}
+                    </a-button>
+                </div>
+            </template>
+
+            <a-form layout="vertical" class="px-2">
+                <a-row :gutter="16">
+                    <a-col :span="12">
+                        <a-form-item :label="t('name')" required>
+                            <a-input v-model:value="editForm.name" :placeholder="t('ph_full_name')" size="large" />
+                            <small class="text-danger" v-if="editForm.errors.name">{{ editForm.errors.name }}</small>
+                        </a-form-item>
+                    </a-col>
+                    <a-col :span="12">
+                        <a-form-item :label="t('email')" required>
+                            <a-input v-model:value="editForm.email" placeholder="example@mail.com" size="large" />
+                            <small class="text-danger" v-if="editForm.errors.email">{{ editForm.errors.email }}</small>
+                        </a-form-item>
+                    </a-col>
+                    <a-col :span="24">
+                        <a-form-item :label="t('password')">
+                            <a-input-password v-model:value="editForm.password" :placeholder="t('ph_password_optional') || 'Leave blank to keep current password'" size="large" />
+                            <small class="text-danger" v-if="editForm.errors.password">{{ editForm.errors.password }}</small>
+                        </a-form-item>
+                    </a-col>
+                </a-row>
+            </a-form>
+        </a-drawer>
+
         <!-- ── Edit Roles Drawer ── -->
         <a-drawer v-model:open="roleModalVisible" placement="right"
             :confirmLoading="roleForm.processing" width="600px">
             <template #title>
                 <a-row type="flex" align="middle" :gutter="16">
+
                     <a-col v-if="selectedUser">
                         <AvatarTable
                             :avatar="selectedUser.avatar"
                             :name="selectedUser.name"
-                            :size="54"
-                            shape="circle"
-                            class="shadow-sm"
+                          
                         />
                     </a-col>
+                    
                     <a-col v-if="selectedUser">
                         <h5 class="mb-0 fw-bold text-dark">{{ selectedUser.name }}</h5>
                         <p class="mb-0 text-muted small"><MailOutlined class="me-1"/>{{ selectedUser.email }}</p>
@@ -406,9 +465,12 @@
             </template>
 
             <div class="px-4 pb-4">
+                
                 <a-row type="flex" justify="space-between" align="middle" class="mb-3">
                     <a-col>
-                        <h6 class="section-title mb-0"><SafetyCertificateOutlined class="me-2 text-primary"/>{{ t('manage_user_roles') }}</h6>
+                        <a-typography-paragraph class="!mb-0 !font-bold !uppercase !tracking-wider !text-xs">
+                            <SafetyCertificateOutlined class="me-2"/>{{ t('manage_user_roles') }}
+                        </a-typography-paragraph>
                     </a-col>
                     <a-col>
                         <a-tag color="processing" class="rounded-pill">{{ roleForm.roles.length }} {{ t('roles_selected') || 'Roles Selected' }}</a-tag>
@@ -433,7 +495,6 @@
                                             </a-avatar>
                                             <div class="d-flex flex-column">
                                                 <span class="fw-bold text-dark">{{ role.display_name || role.name }}</span>
-                                                <span class="text-muted" style="font-size: 0.7rem;">{{ t('grant_access_level') || 'Grant access as' }} {{ role.display_name || role.name }}</span>
                                             </div>
                                         </a-space>
                                     </a-col>
@@ -450,6 +511,7 @@
                 </div>
             </div>
         </a-drawer>
+
 
         <!-- ── DRAWER: Activity Log ── -->
         <a-drawer
@@ -531,6 +593,7 @@
     const loading = ref(false);
     const searchInput = ref(null);
     const createModalVisible = ref(false);
+    const editModalVisible = ref(false);
     const roleModalVisible = ref(false);
     const activityDrawer = ref(false);
     const selectedUser = ref(null);
@@ -574,6 +637,10 @@
 
     const createForm = useForm({
         name: '', email: '', password: '', dob: '', sex: 'male', roles: []
+    });
+
+    const editForm = useForm({
+        name: '', email: '', password: ''
     });
 
     const roleForm = useForm({
@@ -658,13 +725,21 @@
     // ── Search (custom column dropdown) ───────────────────────
     const handleSearchCustom = (selectedKeys, confirm, dataIndex) => {
         confirm();
-        router.get(route('users.index'), { search: selectedKeys[0] }, { preserveState: true, replace: true });
+        router.get(route('users.index'), { 
+            ...props.filters, 
+            search: selectedKeys[0] ?? null,
+            page: 1 
+        }, { preserveState: true, replace: true });
     };
 
     const handleReset = (clearFilters, confirm) => {
         clearFilters();
         confirm();
-        router.get(route('users.index'), { search: null }, { preserveState: true, replace: true });
+        router.get(route('users.index'), { 
+            ...props.filters, 
+            search: null,
+            page: 1 
+        }, { preserveState: true, replace: true });
     };
 
     // ── Table Change (pagination + built-in role filter + sorter) ──
@@ -712,6 +787,24 @@
         });
     };
 
+    const openEditModal = (user) => {
+        selectedUser.value = user;
+        editForm.name = user.name;
+        editForm.email = user.email;
+        editForm.password = '';
+        editForm.clearErrors();
+        editModalVisible.value = true;
+    };
+
+    const submitEdit = () => {
+        editForm.put(route('users.update', selectedUser.value.id), {
+            onSuccess: () => {
+                editModalVisible.value = false;
+                message.success(t('msg_user_updated_successfully') || 'User updated successfully');
+            }
+        });
+    };
+
     const openRoleModal = (user) => {
         selectedUser.value = user;
         roleForm.roles = user.roles.map(r => r.id);
@@ -735,6 +828,12 @@
 
     const viewUser = (id) => {
         router.visit(route('users.show', id));
+    };
+
+    const verifyEmail = (id) => {
+        router.post(route('users.verifyEmail', id), {}, {
+            onSuccess: () => message.success(t('msg_email_verified_successfully') || 'Email verified successfully')
+        });
     };
 
     const getRoleColor = (name) => {

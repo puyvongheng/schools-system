@@ -13,7 +13,7 @@
                     <a-row :gutter="[24, 0]">
                         <!-- Avatar & Cover section (similar to StudentForm) -->
                         <a-col :xs="24" :md="6" class="flex flex-col items-center">
-                            <a-form-item v-bind="validate('avatar')">
+                            <a-form-item v-bind="validate('avatar')" :required="!canSkipValidation">
                                 <ImageUploader
                                     v-model="form.avatar"
                                     label="Photo"
@@ -77,7 +77,7 @@
                                 </a-col>
 
                                 <a-col :xs="12" :md="8">
-                                    <a-form-item :label="t('gender')" required v-bind="validate('gender')">
+                                    <a-form-item :label="t('gender')" v-bind="validate('gender')" :required="!canSkipValidation">
                                         <a-select v-model:value="form.gender">
                                             <a-select-option value="male">{{ t('male') }}</a-select-option>
                                             <a-select-option value="female">{{ t('female') }}</a-select-option>
@@ -86,13 +86,13 @@
                                 </a-col>
 
                                 <a-col :xs="12" :md="8">
-                                    <a-form-item :label="t('dob')" required v-bind="validate('dob')">
+                                    <a-form-item :label="t('dob')" v-bind="validate('dob')" :required="!canSkipValidation">
                                         <a-date-picker v-model:value="form.dob" style="width: 100%" value-format="YYYY-MM-DD" />
                                     </a-form-item>
                                 </a-col>
 
                                 <a-col :xs="12" :md="8">
-                                    <a-form-item :label="t('phone')" required v-bind="validate('phone')">
+                                    <a-form-item :label="t('phone')" v-bind="validate('phone')" :required="!canSkipValidation">
                                         <a-input v-model:value="form.phone" />
                                     </a-form-item>
                                 </a-col>
@@ -123,7 +123,7 @@
                     :detail="form.current_address"
                     @data="d => handleLocationUpdate('current', d)"
                 />
-                <a-form-item :label="t('current_address_detail')" required v-bind="validate('current_address')">
+                <a-form-item :label="t('current_address_detail')" v-bind="validate('current_address')" :required="!canSkipValidation">
                     <a-textarea v-model:value="form.current_address" :rows="2" />
                 </a-form-item>
 
@@ -136,7 +136,7 @@
                     :detail="form.birth_address"
                     @data="d => handleLocationUpdate('birth', d)"
                 />
-                <a-form-item :label="t('birth_address_detail')" required v-bind="validate('birth_address')">
+                <a-form-item :label="t('birth_address_detail')" v-bind="validate('birth_address')" :required="!canSkipValidation">
                     <a-textarea v-model:value="form.birth_address" :rows="2" />
                 </a-form-item>
             </a-tab-pane>
@@ -162,11 +162,14 @@ import { ref, watch } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import { message } from 'ant-design-vue';
 import { useI18n } from 'vue-i18n';
+import { usePermission } from '@/Pages/Permissions/usePermission.js'
 import ImageUploader from '@/Pages/ImageUploader.vue'
 import LocationSelector from '@/Pages/components/LocationSelector.vue'
 import Btn from '@/Pages/components/buttons/Btn.vue'
 
 const { t } = useI18n();
+const { hasPermission } = usePermission()
+const canSkipValidation = computed(() => hasPermission('academic.teachers.bypass_validation'))
 
 const props = defineProps({
     open: Boolean,
@@ -268,18 +271,20 @@ const validateBeforeSubmit = () => {
     if (!form.last_name)         errors.last_name         = requiredMsg
     if (!form.latin_first_name)  errors.latin_first_name  = requiredMsg
     if (!form.latin_last_name)   errors.latin_last_name   = requiredMsg
-    if (!form.gender)            errors.gender            = requiredMsg
-    if (!form.dob)               errors.dob               = requiredMsg
-    if (!form.phone)             errors.phone             = requiredMsg
-    
-    // Media
-    if (!form.avatar && !form.avatar_url) errors.avatar = requiredMsg
+    if (!canSkipValidation.value) {
+        if (!form.gender)            errors.gender            = requiredMsg
+        if (!form.dob)               errors.dob               = requiredMsg
+        if (!form.phone)             errors.phone             = requiredMsg
+        
+        // Media
+        if (!form.avatar && !form.avatar_url) errors.avatar = requiredMsg
 
-    // Addresses
-    if (!form.current_province) errors.current_province = requiredMsg
-    if (!form.current_address)  errors.current_address  = requiredMsg
-    if (!form.birth_province)   errors.birth_province   = requiredMsg
-    if (!form.birth_address)    errors.birth_address    = requiredMsg
+        // Addresses
+        if (!form.current_province) errors.current_province = requiredMsg
+        if (!form.current_address)  errors.current_address  = requiredMsg
+        if (!form.birth_province)   errors.birth_province   = requiredMsg
+        if (!form.birth_address)    errors.birth_address    = requiredMsg
+    }
 
     // Regex checks
     const khmerRegex = /^[\u1780-\u17FF\s]+$/

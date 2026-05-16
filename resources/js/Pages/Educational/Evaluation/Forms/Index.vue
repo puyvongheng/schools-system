@@ -5,7 +5,7 @@
       <template #extra>
         <a-space>
           <Btn 
-            v-if="hasPermission('academic.evaluationforms.create')"
+            v-if="hasPermission('evaluations.evaluationforms.create')"
             gradient="success"
             @click="showAutoCreateModal = true" 
             :icon-name="SyncOutlined"
@@ -28,7 +28,7 @@
             </template>
             <Btn gradient="primary" :icon-name="DownloadOutlined" text="នាំចេញទិន្នន័យ (Export)" />
           </a-dropdown>
-          <BtnCreate v-if="hasPermission('academic.evaluationforms.create')" @click="router.get(route('evaluation.forms.create'))" text="បង្កើតទម្រង់ថ្មី" />
+          <BtnCreate v-if="hasPermission('evaluations.evaluationforms.create')" @click="router.get(route('evaluation.forms.create'))" text="បង្កើតទម្រង់ថ្មី" />
         </a-space>
       </template>
     </PageHeader>
@@ -182,51 +182,53 @@
           </template>
 
           <template v-if="column.key === 'evaluations_count'">
-            <a-space direction="vertical" :size="4" align="center" class="w-full">
-              <a-tag color="blue" class="!m-0">{{ record.evaluations_count }}</a-tag>
-              <a-flex align="center" :gap="8" v-if="record.evaluations_count > 0">
-                <a-progress 
-                  :percent="(parseFloat(record.all_scores_avg_score || 0) / (record.settings?.max_score || 5)) * 100" 
-                  :steps="record.settings?.max_score || 5" 
-                  size="small" 
-                  :stroke-color="getScoreHexColor(record.all_scores_avg_score)"
-                  :show-info="false"
-                  style="width: 60px"
-                />
-                <a-typography-text strong :style="{ color: getScoreHexColor(record.all_scores_avg_score) }" class="text-[11px]">
-                   {{ parseFloat(record.all_scores_avg_score || 0).toFixed(1) }}
-                 </a-typography-text>
-              </a-flex>
-            </a-space>
-          </template>
-
-          <template v-if="column.key === 'limit_info'">
-             <a-flex vertical align="center" :gap="4" class="w-full">
-                <div class="text-[11px] font-black">
-                   <span :class="record.response_limit && record.evaluations_count < record.response_limit ? 'text-orange-500' : 'text-green-600'">
-                      {{ record.evaluations_count }}
-                   </span>
-                   <span class="text-slate-300 mx-1">/</span>
-                   <span class="text-slate-500">{{ record.response_limit || '∞' }}</span>
+             <a-flex vertical align="center" :gap="2" class="w-full">
+                <div class="text-sm font-bold">
+                   {{ record.unique_evaluations_count }}
+                   <span class="text-slate-300 mx-0.5">/</span>
+                   <span class="text-slate-500">{{ record.students_enrolled_count || 0 }}</span>
                 </div>
                 <a-progress 
-                   v-if="record.response_limit"
-                   :percent="Math.min((record.evaluations_count / record.response_limit) * 100, 100)" 
+                   :percent="record.students_enrolled_count > 0 ? Math.min((record.unique_evaluations_count / record.students_enrolled_count) * 100, 100) : 0" 
                    size="small" 
                    :show-info="false"
-                   :stroke-color="record.evaluations_count < record.response_limit ? '#faad14' : '#52c41a'"
-                   style="width: 60px"
+                   :stroke-color="record.students_enrolled_count > 0 && (record.unique_evaluations_count / record.students_enrolled_count) < 0.5 ? '#faad14' : '#52c41a'"
+                   style="width: 70px"
                    class="!m-0"
-                />
-                <div v-if="record.response_limit && record.evaluations_count < record.response_limit" class="text-[9px] font-bold text-orange-500 uppercase tracking-tighter">
-                   ខ្វះ {{ record.response_limit - record.evaluations_count }} ទៀត
+                 />
+                <div class="text-[10px] font-black text-slate-400">
+                   {{ record.students_enrolled_count > 0 ? ((record.unique_evaluations_count / record.students_enrolled_count) * 100).toFixed(1) : 0 }}%
                 </div>
              </a-flex>
           </template>
 
+           <template v-if="column.key === 'limit_info'">
+              <a-flex vertical align="center" :gap="4" class="w-full">
+                 <div class="text-[11px] font-black">
+                    <span :class="record.response_limit && record.unique_evaluations_count < record.response_limit ? 'text-orange-500' : 'text-green-600'">
+                       {{ record.unique_evaluations_count }}
+                    </span>
+                    <span class="text-slate-300 mx-1">/</span>
+                    <span class="text-slate-500">{{ record.response_limit || '∞' }}</span>
+                 </div>
+                 <a-progress 
+                    v-if="record.response_limit"
+                    :percent="Math.min((record.unique_evaluations_count / record.response_limit) * 100, 100)" 
+                    size="small" 
+                    :show-info="false"
+                    :stroke-color="record.unique_evaluations_count < record.response_limit ? '#faad14' : '#52c41a'"
+                    style="width: 60px"
+                    class="!m-0"
+                 />
+                 <div v-if="record.response_limit && record.unique_evaluations_count < record.response_limit" class="text-[9px] font-bold text-orange-500 uppercase tracking-tighter">
+                    ខ្វះ {{ record.response_limit - record.unique_evaluations_count }} ទៀត
+                 </div>
+              </a-flex>
+           </template>
+
           <template v-if="column.key === 'is_active'">
             <a-switch 
-              :disabled="!hasPermission('academic.evaluationforms.edit')"
+              :disabled="!hasPermission('evaluations.evaluationforms.edit')"
               :checked="record.is_active" 
               @change="toggleStatus(record)" 
               checked-children="បើក" 
@@ -245,9 +247,9 @@
                 :tooltip="'ចម្លងតំណភ្ជាប់'"
               />
               
-              <BtnEdit v-if="hasPermission('academic.evaluationforms.edit')" editRoute="evaluation.forms.edit" :id="record.id" :tooltip="'កែប្រែ'" />
+              <BtnEdit v-if="hasPermission('evaluations.evaluationforms.edit')" editRoute="evaluation.forms.edit" :id="record.id" :tooltip="'កែប្រែ'" />
               
-              <BtnDelete v-if="hasPermission('academic.evaluationforms.delete')" deleteRoute="evaluation.forms.destroy" :id="record.id" :tooltip="'លុប'" />
+              <BtnDelete v-if="hasPermission('evaluations.evaluationforms.delete')" deleteRoute="evaluation.forms.destroy" :id="record.id" :tooltip="'លុប'" />
             </a-space>
           </template>
         </template>
@@ -336,7 +338,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed } from 'vue';
+import { ref, reactive, computed, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
 import { 
   EditOutlined, 
@@ -393,8 +395,21 @@ const autoCreateData = reactive({
 });
 
 const modalFilteredSemesters = computed(() => {
-    if (!autoCreateData.academic_year_id) return props.semesters;
-    return props.semesters.filter(s => Number(s.academic_year_id) === Number(autoCreateData.academic_year_id));
+    if (!autoCreateData.academic_year_id) return [];
+    return (props.semesters || []).filter(s => Number(s.academic_year_id) === Number(autoCreateData.academic_year_id));
+});
+
+// Watch academic year in modal to fetch new ones from server
+watch(() => autoCreateData.academic_year_id, (newVal) => {
+  autoCreateData.semester_id = null;
+  if (newVal) {
+    router.reload({
+      data: { academic_year_id: newVal },
+      only: ['semesters'],
+      preserveState: true,
+      preserveScroll: true
+    });
+  }
 });
 
 const handleAutoCreate = () => {
@@ -492,7 +507,7 @@ const columns = [
   { title: 'ការកំណត់ (Settings)', key: 'settings_info' },
   { title: 'ផុតកំណត់ (Expiry)', key: 'expiry_info' },
   { title: 'ចំនួនសំណួរ', dataIndex: 'criteria_count', key: 'criteria_count', align: 'center' },
-  { title: 'សរុបវាយតម្លៃ', dataIndex: 'evaluations_count', key: 'evaluations_count', align: 'center', sorter: true },
+  { title: 'ចំនួនសិស្សដែលបានវាយតម្លៃ (%)', key: 'evaluations_count', align: 'center', sorter: true },
   { title: 'កំណត់ចំនួនមតិ (Limit)', key: 'limit_info', dataIndex: 'response_limit', align: 'center', sorter: true },
   { title: 'ស្ថានភាព', key: 'is_active', dataIndex: 'is_active', align: 'center' },
   { title: 'សកម្មភាព', key: 'action', align: 'center' },

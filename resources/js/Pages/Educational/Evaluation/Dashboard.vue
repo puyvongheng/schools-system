@@ -260,10 +260,10 @@ const kpiStats = computed(() => [
 ]);
 
 const quickActions = [
-  { title: 'គ្រប់គ្រងការវាយតម្លៃ', subtitle: 'Management', icon: ProjectOutlined, href: route('evaluation.index'), color: '#4f46e5', permission: 'academic.evaluations.view' },
-  { title: 'គ្រប់គ្រងលក្ខខណ្ឌ', subtitle: 'Criteria', icon: SettingOutlined, href: route('evaluation.criteria.index'), color: '#ec4899', permission: 'academic.evaluationcriteria.view' },
-  { title: 'គ្រប់គ្រងទម្រង់', subtitle: 'Forms', icon: FileDoneOutlined, href: route('evaluation.forms.index'), color: '#10b981', permission: 'academic.evaluationforms.view' },
-  { title: 'របាយការណ៍សរុប', subtitle: 'Reports', icon: FileTextOutlined, href: route('evaluation.reports.index'), color: '#f59e0b', permission: 'academic.evaluationreports.view' },
+  { title: 'គ្រប់គ្រងការវាយតម្លៃ', subtitle: 'Management', icon: ProjectOutlined, href: route('evaluation.index'), color: '#4f46e5', permission: 'evaluations.evaluations.view' },
+  { title: 'គ្រប់គ្រងលក្ខខណ្ឌ', subtitle: 'Criteria', icon: SettingOutlined, href: route('evaluation.criteria.index'), color: '#ec4899', permission: 'evaluations.evaluationcriteria.view' },
+  { title: 'គ្រប់គ្រងទម្រង់', subtitle: 'Forms', icon: FileDoneOutlined, href: route('evaluation.forms.index'), color: '#10b981', permission: 'evaluations.evaluationforms.view' },
+  { title: 'របាយការណ៍សរុប', subtitle: 'Reports', icon: FileTextOutlined, href: route('evaluation.reports.index'), color: '#f59e0b', permission: 'evaluations.evaluationreports.view' },
 ];
 
 const chartSeries = computed(() => [{

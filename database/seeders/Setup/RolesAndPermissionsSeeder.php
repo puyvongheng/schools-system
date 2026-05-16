@@ -22,28 +22,33 @@ class RolesAndPermissionsSeeder extends Seeder
                 'permissions' => ['view', 'create', 'edit', 'delete'],
                 'monitor' => ['view', 'edit'],
                 'dashboard' => ['view'],
+                'banners' => ['view', 'create', 'edit', 'delete'],
+                'payments' => ['view', 'create', 'edit', 'delete'],
+                'activitylogs' => ['view', 'delete'],
             ],
+
             'cms' => [
                 'posts' => ['view', 'create', 'edit', 'delete'],
                 'categories' => ['view', 'create', 'edit', 'delete'],
                 'tags' => ['view', 'create', 'edit', 'delete'],
             ],
+
             'finance' => [
                 'payments' => ['view', 'create', 'edit', 'delete'],
                 'methods' => ['view', 'create', 'edit', 'delete'],
             ],
 
-            // Academic-related permissions
             'academic' => [
-                'students' => ['view', 'create', 'edit', 'delete', 'edit_own'],
-                'teachers' => ['view', 'create', 'edit', 'delete'],
+                'students' => ['view', 'create', 'edit', 'delete', 'edit_own', 'bypass_validation'],
+                'teachers' => ['view', 'create', 'edit', 'delete', 'bypass_validation'],
                 'attendances' => ['view', 'create', 'edit', 'delete'],
                 'academic_years' => ['view', 'create', 'edit', 'delete'],
+                'applicants' => ['view', 'create', 'edit', 'delete'],
+
                 'curriculums' => ['view', 'create', 'edit', 'delete'],
                 'semesters' => ['view', 'create', 'edit', 'delete'],
                 'rooms' => ['view', 'create', 'edit', 'delete'],
                 'tuitionfees' => ['view', 'create', 'edit', 'delete'],
-                'cms' => ['view', 'create', 'edit', 'delete'],
                 'scores' => ['view', 'create', 'edit', 'delete'],
                 'scoressettings' => ['view', 'create', 'edit', 'delete'],
                 'structures' => ['view', 'create', 'edit', 'delete'],
@@ -52,14 +57,18 @@ class RolesAndPermissionsSeeder extends Seeder
                 'timetables' => ['view', 'create', 'edit', 'delete'],
                 'studentpayments' => ['view', 'create', 'edit', 'delete'],
                 'announcements' => ['view', 'create', 'edit', 'delete'],
-                'posts' => ['view', 'create', 'edit', 'delete'],
                 'studentpaymentsverifystatus' => ['view', 'create', 'edit', 'delete'],
-
-                'evaluations' => ['view', 'create', 'edit', 'delete'],
+                'registrations' => ['view', 'create', 'edit', 'delete'],
+            ],
+            'evaluations' => [
+                'evaluations' => ['view', 'create', 'edit', 'delete', 'bypass_faculty_filter'],
                 'evaluationcriteria' => ['view', 'create', 'edit', 'delete'],
                 'evaluationforms' => ['view', 'create', 'edit', 'delete'],
                 'evaluationreports' => ['view', 'create', 'edit', 'delete'],
-                'registrations' => ['view', 'create', 'edit', 'delete'],
+            ],
+
+            'events' => [
+                'events' => ['view', 'create', 'edit', 'delete'],
             ],
         ];
 
@@ -72,6 +81,8 @@ class RolesAndPermissionsSeeder extends Seeder
             'edit' => 'កែប្រែ',
             'delete' => 'លុប',
             'edit_own' => 'កែប្រែរបស់ខ្លួន',
+            'bypass_validation' => 'រំលងការត្រួតពិនិត្យ',
+            'bypass_faculty_filter' => 'មើលមហាវិទ្យាល័យទាំងអស់',
         ];
 
         $actionEnglish = [
@@ -80,6 +91,8 @@ class RolesAndPermissionsSeeder extends Seeder
             'edit' => 'Edit',
             'delete' => 'Delete',
             'edit_own' => 'Edit Own',
+            'bypass_validation' => 'Bypass Validation',
+            'bypass_faculty_filter' => 'View All Faculties',
         ];
 
         $moduleKhmer = [
@@ -92,6 +105,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'tags' => 'ស្លាក',
             'payments' => 'ការបង់ប្រាក់',
             'methods' => 'វិធីសាស្រ្តបង់ប្រាក់',
+            'banners' => 'បដា (Banners)',
 
             'activitylogs' => 'ប្រវត្តិសកម្មភាព',
             'students' => 'ការគ្រប់គ្រងសិស្ស',
@@ -118,6 +132,8 @@ class RolesAndPermissionsSeeder extends Seeder
             'evaluationforms' => 'ទម្រង់វាយតម្លៃ',
             'evaluationreports' => 'របាយការណ៍វាយតម្លៃ',
             'registrations' => 'ការចុះឈ្មោះសិក្សា',
+            'applicants' => 'ការចុះឈ្មោះចូលរៀន (Applicants)',
+            'events' => 'ព្រឹត្តិការណ៍ (Events)',
         ];
 
         $moduleEnglish = [
@@ -130,7 +146,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'tags' => 'Tags',
             'payments' => 'Payments',
             'methods' => 'Methods',
-
+            'banners' => 'Banners',
             'activitylogs' => 'Activity Logs',
             'students' => 'Students',
             'teachers' => 'Teachers',
@@ -156,6 +172,8 @@ class RolesAndPermissionsSeeder extends Seeder
             'evaluationforms' => 'Evaluation Forms',
             'evaluationreports' => 'Evaluation Reports',
             'registrations' => 'Registrations',
+            'applicants' => 'Applicants',
+            'events' => 'Events',
         ];
 
         foreach ($permissionGroups as $group => $resources) {
@@ -163,13 +181,13 @@ class RolesAndPermissionsSeeder extends Seeder
                 foreach ($actions as $action) {
                     $permName = "{$group}.{$resource}.{$action}";
                     $allPermissions[] = $permName;
-                    
+
                     $actNameKh = $actionKhmer[$action] ?? $action;
                     $modNameKh = $moduleKhmer[$resource] ?? $resource;
 
                     $actNameEn = $moduleEnglish[$action] ?? $action;
                     $modNameEn = $moduleEnglish[$resource] ?? $resource;
-                    
+
                     Permission::firstOrCreate(
                         ['name' => $permName],
                         [
@@ -178,10 +196,10 @@ class RolesAndPermissionsSeeder extends Seeder
                             'display_name' => "{$actNameKh} {$modNameKh}"
                         ]
                     )->update([
-                        'module' => $resource,
-                        'action' => $action,
-                        'display_name' => "{$actNameKh} {$modNameKh}"
-                    ]);
+                                'module' => $resource,
+                                'action' => $action,
+                                'display_name' => "{$actNameKh} {$modNameKh}"
+                            ]);
                 }
             }
         }
@@ -198,13 +216,7 @@ class RolesAndPermissionsSeeder extends Seeder
                 'permissions' => $allPermissions,
                 'route' => '/dashboard',
             ],
-            'Super-Admin' => [
-                'display_name' => 'Super Administrator',
-                'color' => '#722ed1',
-                'level' => 1000,
-                'permissions' => $allPermissions,
-                'route' => '/dashboard',
-            ],
+
             'Guest' => [
                 'display_name' => 'ភ្ញៀវ (Guest)',
                 'color' => '#8c8c8c',
@@ -221,6 +233,7 @@ class RolesAndPermissionsSeeder extends Seeder
                 'permissions' => ['academic.students.view', 'academic.students.create', 'academic.students.edit', 'academic.students.edit_own', 'system.dashboard.view'],
                 'route' => '/dashboard/teachers',
             ],
+
             'Student' => [
                 'display_name' => 'និស្សិត (Student)',
                 'color' => '#52c41a',
@@ -228,6 +241,7 @@ class RolesAndPermissionsSeeder extends Seeder
                 'permissions' => ['academic.students.view', 'system.dashboard.view'],
                 'route' => '/dashboard/students',
             ],
+
             'Parent' => [
                 'display_name' => 'អាណាព្យាបាល (Parent)',
                 'color' => '#722ed1',
@@ -235,26 +249,33 @@ class RolesAndPermissionsSeeder extends Seeder
                 'permissions' => ['academic.students.view', 'system.dashboard.view'],
                 'route' => '/dashboard/parents',
             ],
-            'Staff' => [
-                'display_name' => 'បុគ្គលិក (Staff)',
-                'color' => '#faad14',
-                'level' => 40,
-                'permissions' => ['academic.students.view', 'academic.students.create', 'academic.students.edit', 'system.users.view', 'system.dashboard.view'],
-                'route' => '/dashboard/staff',
-            ],
+
             'Accountant' => [
                 'display_name' => 'គណនេយ្យករ (Accountant)',
                 'color' => '#eb2f96',
                 'level' => 60,
-                'permissions' => ['academic.students.view', 'system.users.view', 'academic.posts.view', 'system.dashboard.view'],
+                'permissions' => ['academic.students.view', 'system.users.view', 'cms.posts.view', 'system.dashboard.view'],
                 'route' => '/dashboard/accountants',
             ],
             'Evaluation' => [
                 'display_name' => 'វាយតម្លៃគ្រូ (Evaluator)',
                 'color' => '#fa8c16',
                 'level' => 70,
-                'permissions' => ['academic.evaluations.view', 'academic.evaluations.create', 'academic.evaluations.edit', 'academic.evaluations.delete', 'academic.students.view', 'academic.registrations.view', 'academic.registrations.create'],
+                'permissions' => ['evaluations.evaluations.view', 'evaluations.evaluations.create', 'evaluations.evaluations.edit', 'evaluations.evaluations.delete', 'academic.students.view', 'academic.registrations.view', 'academic.registrations.create'],
                 'route' => '/evaluation/dashboard',
+            ],
+
+            'AcademicManager' => [
+                'display_name' => 'អ្នកគ្រប់គ្រងសិក្សា (Academic Manager)',
+                'color' => '#13c2c2',
+                'level' => 80,
+                'permissions' => array_filter($allPermissions, function ($p) {
+                    return str_starts_with($p, 'academic.') ||
+                        str_starts_with($p, 'evaluations.') ||
+                        str_starts_with($p, 'cms.') ||
+                        in_array($p, ['system.dashboard.view', 'system.users.view']);
+                }),
+                'route' => '/dashboard',
             ],
 
 

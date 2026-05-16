@@ -2,12 +2,12 @@
     <a-card style="border: none; margin: 0; border-radius: 0;">
         <section class="partners-section py-5 ">
             <div class="container text-center">
-                <h2 class="mb-4" data-aos="fade-up">
+                <h2 class="mb-4">
                     🌍 ក្រុមហ៊ុន និងសាកលវិទ្យាល័យដៃគូអន្តរជាតិរបស់យើង
                 </h2>
 
                 <!-- 🔁 ROW 1: Left → Right -->
-                <div class="partners-marquee" data-aos="fade-up" data-aos-delay="100">
+                <div class="partners-marquee">
                     <div class="marquee-inner scroll-left d-flex align-items-center">
                         <a-tooltip v-for="(p, i) in partnersRow1" :key="i" :title="p.name" placement="top">
                             <div class="partner-wrapper">
@@ -24,7 +24,7 @@
                 </div>
 
                 <!-- 🔁 ROW 2: Right → Left -->
-                <div class="partners-marquee mt-4" data-aos="fade-up" data-aos-delay="200">
+                <div class="partners-marquee mt-4">
                     <div class="marquee-inner scroll-right d-flex align-items-center">
                         <a-tooltip v-for="(p, i) in partnersRow2" :key="i" :title="p.name" placement="top">
                             <div class="partner-wrapper">
@@ -45,9 +45,6 @@
 </template>
 
 <script setup>
-    import { onMounted } from "vue"
-    import AOS from "aos"
-    import "aos/dist/aos.css"
     import { Tooltip as ATooltip } from "ant-design-vue"
 
     const partnersRow1 = [
@@ -64,12 +61,6 @@
         { name: "Intel", logo: "https://upload.wikimedia.org/wikipedia/commons/c/c9/Intel-logo.svg" },
     ]
 
-    onMounted(() => {
-        AOS.init({
-            duration: 1000,
-            once: false,
-        })
-    })
 </script>
 
 <style scoped>

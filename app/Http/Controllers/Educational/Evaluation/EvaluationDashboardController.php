@@ -18,7 +18,7 @@ class EvaluationDashboardController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:academic.evaluations.view', only: ['dashboard', 'analytics']),
+            new Middleware('permission:evaluations.evaluations.view', only: ['dashboard', 'analytics']),
         ];
     }
     public function dashboard(Request $request)
@@ -75,7 +75,7 @@ class EvaluationDashboardController extends Controller implements HasMiddleware
             ->get();
 
         $academicYears = AcademicYear::orderBy('generations', 'desc')->get();
-        $semesters = Semester::orderBy('name')->get();
+        $semesters = $academicYearId ? Semester::where('academic_year_id', $academicYearId)->orderBy('name')->get() : [];
 
         return Inertia::render('Educational/Evaluation/Dashboard', [
             'stats' => [

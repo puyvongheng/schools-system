@@ -148,234 +148,314 @@ onMounted(() => {
 </script>
 
 <template>
-    <Head :title="t('student_scores') || 'Student Scores'" />
-    <AuthenticatedLayout :header-title="t('student_scores') || 'Student Scores'">
-        <div class="space-y-8 pb-12">
-            <PageHeader 
-                :title="t('score_management_kh') || 'ការគ្រប់គ្រងពិន្ទុ (Score Management)'" 
-                :sub-title="activeClass ? `${activeClass.curriculum?.major_degree_level?.major?.name} - ${activeClass.subject?.name}` : ''"
+  <AuthenticatedLayout
+    :header-title="t('student_scores')"
+  >
+    <a-space
+      direction="vertical"
+      :size="24"
+      class="w-full"
+    >
+
+      <!-- Header -->
+      <PageHeader
+        :title="
+          t('score_entry_kh') ||
+          'Score Entry'
+        "
+        :sub-title="
+          activeClass
+            ? `${activeClass.curriculum?.major_degree_level?.major?.name} - ${activeClass.subject?.name}`
+            : ''
+        "
+      >
+        <template #title>
+          <a-space align="center">
+            <a-avatar
+              :size="48"
+              shape="square"
             >
-                <template #title>
-                    <div class="flex items-center gap-4">
-                        <div class="w-12 h-12 rounded-2xl bg-primary text-white flex items-center justify-center text-2xl shadow-lg shadow-primary/30"
-                            :style="{ background: `linear-gradient(135deg, ${token.colorPrimary}, ${token.colorPrimaryActive})` }">
-                            <BookOutlined />
-                        </div>
-                        <a-typography-text class="!text-xl !text-slate-900 dark:!text-white">{{ t('student_scores') }}</a-typography-text>
-                    </div>
+              <template #icon>
+                <BookOutlined />
+              </template>
+            </a-avatar>
+            <a-typography-title
+              :level="4"
+              class="m-0"
+            >
+              {{ t('student_scores') }}
+            </a-typography-title>
+          </a-space>
+        </template>
+
+        <template #extra>
+          <a-space wrap>
+            <a-dropdown v-if="activeClass">
+              <a-button>
+                <template #icon>
+                  <DownloadOutlined />
                 </template>
-                <template #extra>
-                    <a-space>
-                        <a-dropdown v-if="activeClass">
-                            <template #overlay>
-                                <a-menu>
-                                    <a-menu-item key="xlsx" @click="handleExport('xlsx')">
-                                        <FileExcelOutlined /> ទាញយកជា Excel (.xlsx)
-                                    </a-menu-item>
-                                    <a-menu-item key="csv" @click="handleExport('csv')">
-                                        <FileTextOutlined /> ទាញយកជា CSV (.csv)
-                                    </a-menu-item>
-                                    <a-menu-item key="pdf" @click="handleExport('pdf')">
-                                        <FilePdfOutlined /> ទាញយកជា PDF (.pdf)
-                                    </a-menu-item>
-                                </a-menu>
-                            </template>
-                            <Btn :icon-name="DownloadOutlined" text="នាំចេញ (Export)" />
-                        </a-dropdown>
-                        <Btn v-if="activeClass" @click="submit" :disabled="form.processing"
-                            gradient="success"
-                            class="!px-8 !py-5 !rounded-xl !text-sm shadow-lg shadow-emerald-500/30 disabled:opacity-50"
-                            :icon-name="!form.processing ? SaveOutlined : null"
-                            :text="t('save_scores') || 'Save Scores'"
-                        />
-                    </a-space>
-                </template>
-            </PageHeader>
+                Export
+              </a-button>
+              <template #overlay>
+                <a-menu>
+                  <a-menu-item @click="handleExport('xlsx')">
+                    <FileExcelOutlined /> Excel (.xlsx)
+                  </a-menu-item>
+                  <a-menu-item @click="handleExport('csv')">
+                    <FileTextOutlined /> CSV (.csv)
+                  </a-menu-item>
+                  <a-menu-item @click="handleExport('pdf')">
+                    <FilePdfOutlined /> PDF (.pdf)
+                  </a-menu-item>
+                </a-menu>
+              </template>
+            </a-dropdown>
 
-            <!-- Advanced Filters -->
-            <div class="bg-white dark:bg-antdark rounded-[2.5rem] p-6 shadow-xl border dark:border-slate-800">
-                <div class="flex flex-wrap gap-6 items-center">
-                    <div class="flex items-center gap-2 px-4 py-2 rounded-xl bg-primary/5 text-primary"
-                        :style="{ backgroundColor: token.colorPrimary + '10', color: token.colorPrimary }">
-                        <CalendarOutlined class="text-xs" />
-                        <a-typography-text class="!text-[10px] !text-primary">{{ t('academic_year') }}</a-typography-text>
-                    </div>
-                    
-                    <a-select
-                        v-model:value="filters.academic_year_id"
-                        class="min-w-[200px] text-xs"
-                        :placeholder="t('all_academic_years')"
-                        allowClear
-                        :bordered="false"
-                    >
-                        <a-select-option v-for="y in academicYears" :key="y.id" :value="y.id">{{ y.name }}</a-select-option>
-                    </a-select>
+            <Btn
+              v-if="activeClass"
+              @click="submit"
+              :icon-name="SaveOutlined"
+              :text="t('save_scores') || 'Save Scores'"
+              gradient="primary"
+              :loading="form.processing"
+            />
+          </a-space>
+        </template>
+      </PageHeader>
 
-                    <div class="h-6 w-px bg-slate-100 dark:bg-slate-800 hidden lg:block"></div>
+      <!-- Filters -->
+      <a-card :bordered="false">
+        <a-space
+          wrap
+          size="large"
+        >
+          <a-space>
+            <CalendarOutlined />
+            <a-select
+              v-model:value="filters.academic_year_id"
+              style="width: 220px"
+              :placeholder="t('all_academic_years')"
+              allow-clear
+            >
+              <a-select-option
+                v-for="y in academicYears"
+                :key="y.id"
+                :value="y.id"
+              >
+                {{ y.name }}
+              </a-select-option>
+            </a-select>
+          </a-space>
 
-                    <div class="flex items-center gap-2 px-4 py-2 rounded-xl bg-primary/5 text-primary"
-                        :style="{ backgroundColor: token.colorPrimary + '10', color: token.colorPrimary }">
-                        <SolutionOutlined class="text-xs" />
-                        <a-typography-text class="!text-[10px] !text-primary">{{ t('semester') }}</a-typography-text>
-                    </div>
+          <a-space>
+            <SolutionOutlined />
+            <a-select
+              v-model:value="filters.semester_id"
+              style="width: 200px"
+              :placeholder="t('all_semesters')"
+              allow-clear
+            >
+              <a-select-option
+                v-for="s in semesters"
+                :key="s.id"
+                :value="s.id"
+              >
+                {{ s.name }}
+              </a-select-option>
+            </a-select>
+          </a-space>
+        </a-space>
+      </a-card>
 
-                    <a-select
-                        v-model:value="filters.semester_id"
-                        class="min-w-[180px] text-xs"
-                        :placeholder="t('all_semesters')"
-                        allowClear
-                        :bordered="false"
-                    >
-                        <a-select-option v-for="s in semesters" :key="s.id" :value="s.id">{{ s.name }}</a-select-option>
-                    </a-select>
-                </div>
-            </div>
+      <!-- Class Selection Grid -->
+      <a-card
+        :bordered="false"
+        title="Class List"
+      >
+        <template v-if="classes.length">
+          <a-row :gutter="[24, 24]">
+            <a-col
+              v-for="c in classes"
+              :key="c.id"
+              :xs="24"
+              :md="12"
+              :xl="6"
+            >
+              <a-card
+                hoverable
+                :class="{ 'active-curriculum': filters.curriculum_subject_id === c.id }"
+                @click="filters.curriculum_subject_id = c.id"
+              >
+                <a-space
+                  direction="vertical"
+                  class="w-full"
+                >
+                  <div class="flex items-start justify-between">
+                    <a-typography-text type="secondary">
+                      {{ c.curriculum?.major_degree_level?.major?.name }}
+                    </a-typography-text>
+                    <a-tag color="processing">
+                      Y{{ c.curriculum?.year_level }}
+                    </a-tag>
+                  </div>
+                  <a-typography-title
+                    :level="5"
+                    class="m-0"
+                  >
+                    {{ c.subject?.name || t('unnamed_subject') }}
+                  </a-typography-title>
+                  <a-space
+                    direction="vertical"
+                    size="small"
+                  >
+                    <a-typography-text type="secondary">
+                      Semester: {{ c.curriculum?.semester?.name }}
+                    </a-typography-text>
+                    <a-typography-text type="secondary">
+                      Shift: {{ c.curriculum?.study_shift?.name }}
+                    </a-typography-text>
+                  </a-space>
+                </a-space>
+              </a-card>
+            </a-col>
+          </a-row>
+        </template>
+        <a-empty v-else />
+      </a-card>
 
-            <!-- Class Selection Grid -->
-            <div class="space-y-4">
-                <div class="flex items-center gap-3 px-4">
-                    <div class="w-1.5 h-6 rounded-full bg-primary" :style="{ background: token.colorPrimary }"></div>
-                    <a-typography-text class="!text-xs !text-slate-400 !m-0">{{ t('select_class_kh') || 'ជ្រើសរើសថ្នាក់បង្រៀន' }}</a-typography-text>
-                </div>
-                
-                <div v-if="classes.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                    <div v-for="c in classes" :key="c.id" 
-                        @click="filters.curriculum_subject_id = c.id"
-                        class="group relative bg-white dark:bg-antdark rounded-[2rem] border-2 transition-all cursor-pointer overflow-hidden hover:shadow-2xl hover:-translate-y-1"
-                        :class="filters.curriculum_subject_id === c.id ? 'border-primary shadow-xl ring-4 ring-primary/5' : 'border-slate-100 dark:border-slate-800'"
-                        :style="filters.curriculum_subject_id === c.id ? { borderColor: token.colorPrimary } : {}">
-                        
-                        <div class="h-1 w-full bg-slate-100 dark:bg-slate-800 group-hover:bg-primary transition-colors"
-                            :class="{ 'bg-primary': filters.curriculum_subject_id === c.id }"
-                            :style="filters.curriculum_subject_id === c.id ? { background: token.colorPrimary } : {}"></div>
-                        
-                        <div class="p-6 space-y-4">
-                            <div class="flex justify-between items-start">
-                                <a-typography-text class="!text-[9px] !text-slate-400 !pe-2 !truncate !max-w-[150px] !block">{{ c.curriculum?.major_degree_level?.major?.name }}</a-typography-text>
-                                <a-tag class="!px-2 !py-0.5 !rounded !bg-slate-100 dark:!bg-white/10 !text-[9px] !text-primary !border-none" :style="{ color: token.colorPrimary }">Y{{ c.curriculum?.year_level }}</a-tag>
-                            </div>
-                            
-                            <a-typography-text class="!text-sm !text-slate-900 dark:!text-white !line-clamp-2 !m-0 group-hover:text-primary transition-colors !h-[2.8em] !block"
-                                :style="filters.curriculum_subject_id === c.id ? { color: token.colorPrimary } : {}">
-                                {{ c.subject?.name }}
-                            </a-typography-text>
-                            
-                            <div class="pt-4 border-t dark:border-slate-800 flex justify-between items-center">
-                                <div class="flex flex-col">
-                                    <a-typography-text class="!text-[8px] !text-slate-400 !block">Semester</a-typography-text>
-                                    <a-typography-text class="!text-[10px] !text-slate-600 dark:!text-slate-400 !block">{{ c.curriculum?.semester?.name }}</a-typography-text>
-                                </div>
-                                <div class="flex flex-col items-end">
-                                    <a-typography-text class="!text-[8px] !text-slate-400 !block">Shift</a-typography-text>
-                                    <a-typography-text class="!text-[10px] !text-slate-600 dark:!text-slate-400 !block">{{ c.curriculum?.study_shift?.name }}</a-typography-text>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div v-else class="p-20 bg-white dark:bg-antdark rounded-[2.5rem] border dark:border-slate-800 flex flex-col items-center justify-center space-y-4">
-                    <BookOutlined class="text-4xl text-slate-200" />
-                    <a-typography-text class="!text-xs !text-slate-400 !m-0">{{ t('no_classes_found') }}</a-typography-text>
-                </div>
-            </div>
+      <!-- Active Class Info -->
+      <a-card
+        v-if="activeClass"
+        :bordered="false"
+        title="Class Information"
+      >
+        <a-row :gutter="[24, 24]">
+          <a-col :xs="12" :md="8" :xl="4">
+            <a-statistic
+              :title="t('academic_year')"
+              :value="activeClass.curriculum?.academic_year?.name"
+            />
+          </a-col>
+          <a-col :xs="12" :md="8" :xl="4">
+            <a-statistic
+              :title="t('semester')"
+              :value="activeClass.curriculum?.semester?.name"
+            />
+          </a-col>
+          <a-col :xs="12" :md="8" :xl="4">
+            <a-statistic
+              :title="t('generation')"
+              :value="activeClass.curriculum?.generation?.name"
+            />
+          </a-col>
+          <a-col :xs="12" :md="8" :xl="4">
+            <a-statistic
+              :title="t('major')"
+              :value="activeClass.curriculum?.major_degree_level?.major?.name"
+            />
+          </a-col>
+          <a-col :xs="12" :md="8" :xl="4">
+            <a-statistic
+              :title="t('study_shift')"
+              :value="activeClass.curriculum?.study_shift?.name"
+            />
+          </a-col>
+          <a-col :xs="12" :md="8" :xl="4">
+            <a-statistic
+              title="Year Level"
+              :value="activeClass.curriculum?.year_level"
+              prefix="Y"
+            />
+          </a-col>
+        </a-row>
+      </a-card>
 
-            <!-- Active Class Info -->
-            <div v-if="activeClass" class="bg-white dark:bg-antdark rounded-[2.5rem] p-8 shadow-xl border dark:border-slate-800 relative overflow-hidden">
-                <div class="absolute left-0 top-0 bottom-0 w-1.5" :style="{ background: token.colorPrimary }"></div>
-                <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-8">
-                    <div v-for="info in [
-                        { label: t('academic_year'), value: activeClass.curriculum?.academic_year?.name, color: 'primary' },
-                        { label: t('semester'), value: activeClass.curriculum?.semester?.name },
-                        { label: t('generation'), value: activeClass.curriculum?.generation?.name },
-                        { label: t('major'), value: activeClass.curriculum?.major_degree_level?.major?.name },
-                        { label: t('study_shift'), value: activeClass.curriculum?.study_shift?.name, tag: true },
-                        { label: 'Year Level', value: `Year ${activeClass.curriculum?.year_level}` }
-                    ]" :key="info.label" class="space-y-1">
-                        <a-typography-text class="!text-[9px] !text-slate-400 !block">{{ info.label }}</a-typography-text>
-                        <div v-if="info.tag" class="px-3 py-1 rounded-lg bg-blue-500/10 text-blue-500 text-[10px] w-fit">
-                            {{ info.value }}
-                        </div>
-                        <a-typography-text v-else class="!text-xs !text-slate-900 dark:!text-white !block" :class="{ 'text-primary': info.color === 'primary' }" :style="info.color === 'primary' ? { color: token.colorPrimary } : {}">
-                            {{ info.value }}
-                        </a-typography-text>
-                    </div>
-                </div>
-            </div>
+      <!-- Empty State -->
+      <a-empty
+        v-if="!activeClass"
+        :description="t('no_class_selected')"
+      />
 
-            <!-- Score Entry Table -->
-                <div v-if="!activeClass" class="p-20 flex flex-col items-center justify-center space-y-4">
-                    <div class="w-20 h-20 rounded-[1.5rem] bg-slate-50 dark:bg-white/5 flex items-center justify-center text-3xl text-slate-200">
-                        <BookOutlined />
-                    </div>
-                    <a-typography-text class="!text-xs !text-slate-400 !m-0">{{ t('no_class_selected') }}</a-typography-text>
-                </div>
-                <div v-else>
-                    <a-table 
-                        :columns="columns" 
-                        :data-source="students" 
-                        :pagination="false"
-                        :scroll="{ x: 800 }"
-                    >
-                        <template #bodyCell="{ column, record }">
-                            <!-- Avatar Column -->
-                            <template v-if="column.key === 'avatar'">
-                                <AvatarTable 
-                                    :avatar="record.avatar" 
-                                    :name="record.full_name"
-                                    :is-online="activeUserIds.has(record.user_id)"
-                                    :last-seen-at="record.last_seen_at"
-                                    :size="40"
-                                    shape="circle"
-                                />
-                            </template>
+      <!-- Score Entry Table -->
+      <a-card
+        v-else
+        :bordered="false"
+      >
+        <a-table
+          :columns="columns"
+          :data-source="students"
+          :pagination="false"
+          row-key="id"
+          :scroll="{ x: 1000 }"
+        >
+          <template #bodyCell="{ column, record }">
+            <template v-if="column.key === 'avatar'">
+              <AvatarTable
+                :avatar="record.avatar"
+                :name="record.full_name"
+                :is-online="activeUserIds.has(record.user_id)"
+              />
+            </template>
 
-                            <!-- Name Column -->
-                            <template v-if="column.key === 'full_name'">
-                                <a-typography-text class="!text-sm !text-slate-900 dark:!text-white !block">{{ record.full_name }}</a-typography-text>
-                            </template>
+            <template v-else-if="column.key === 'full_name'">
+              <a-typography-text strong>
+                {{ record.full_name }}
+              </a-typography-text>
+            </template>
 
-                            <!-- Code Column -->
-                            <template v-if="column.key === 'code'">
-                                <a-typography-text class="!text-[10px] !text-slate-400 !block">{{ record.code }}</a-typography-text>
-                            </template>
+            <template v-else-if="column.key === 'code'">
+              <a-typography-text type="secondary">
+                {{ record.code }}
+              </a-typography-text>
+            </template>
 
-                            <template v-for="type in scoreTypes" :key="type.id">
-                                <template v-if="column.key === `type_${type.id}`">
-                                    <div class="flex justify-center">
-                                        <a-input-number
-                                            v-model:value="form.scores[record.id][type.id]"
-                                            :max="type.max_score"
-                                            :min="0"
-                                            :placeholder="type.max_score.toString()"
-                                            class="!w-24 !rounded-xl !bg-slate-50 dark:!bg-white/5 !border-none !text-center !py-1"
-                                        />
-                                    </div>
-                                </template>
-                            </template>
+            <template v-for="type in scoreTypes" :key="type.id">
+              <template v-if="column.key === `type_${type.id}`">
+                <a-input-number
+                  v-model:value="form.scores[record.id][type.id]"
+                  :min="0"
+                  :max="type.max_score"
+                  :step="0.01"
+                  class="!w-full !rounded-lg"
+                  placeholder="0.00"
+                />
+              </template>
+            </template>
 
-                            <template v-if="column.key === 'total'">
-                                <div class="flex justify-center">
-                                    <a-typography-text class="!text-base !text-primary" :style="{ color: token.colorPrimary }">
-                                        {{ calculateTotal(record.id) }}
-                                    </a-typography-text>
-                                </div>
-                            </template>
-                        </template>
-                    </a-table>
-                    
-                    <div class="p-8 border-t dark:border-slate-800 flex justify-end bg-slate-50/50 dark:bg-white/5">
-                          <Btn @click="submit" :disabled="form.processing"
-                            gradient="primary"
-                            class="!px-10 !py-6 !rounded-2xl !text-sm shadow-xl shadow-primary/30 disabled:opacity-50"
-                            :icon-name="CheckCircleOutlined"
-                            :text="t('update_all_scores_kh') || 'ធ្វើបច្ចុប្បន្នភាពពិន្ទុទាំងអស់ (Update All Scores)'"
-                        />
-                    </div>
-                </div>
-        </div>
-    </AuthenticatedLayout>
+            <template v-if="column.key === 'total'">
+              <a-typography-text strong class="!text-primary" :style="{ color: token.colorPrimary }">
+                {{ calculateTotal(record.id) }}
+              </a-typography-text>
+            </template>
+          </template>
+        </a-table>
+      </a-card>
+    </a-space>
+  </AuthenticatedLayout>
 </template>
 
+<style scoped>
+:deep(.ant-card) {
+  border-radius: 20px;
+}
 
+:deep(.ant-table-wrapper) {
+  overflow: hidden;
+}
 
+:deep(.ant-input),
+:deep(.ant-input-number),
+:deep(.ant-select-selector) {
+  border-radius: 12px !important;
+}
 
+.active-curriculum {
+  border-color: v-bind('token.colorPrimary') !important;
+  background-color: v-bind('token.colorPrimary + "08"') !important;
+}
+
+.active-curriculum :deep(.ant-typography) {
+  color: v-bind('token.colorPrimary') !important;
+}
+</style>

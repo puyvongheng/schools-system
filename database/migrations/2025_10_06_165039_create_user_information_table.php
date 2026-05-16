@@ -54,6 +54,8 @@ return new class extends Migration {
             $table->id();
             $table->string('name', 200)->unique()->comment('ឈ្មោះមហាវិទ្យាល័យ');
             $table->timestamps();
+            $table->softDeletes();
+
         });
         Schema::create('departments', function (Blueprint $table) {
             $table->id();
@@ -88,7 +90,7 @@ return new class extends Migration {
             $table->id();
             $table->string('code', 200)->nullable();
             $table->string('name', 200)->comment('"Math", "Physics"');
-            $table->foreignId('major_id')->nullable()->constrained('majors')->nullOnDelete();
+            $table->foreignId('faculty_id')->constrained('faculties')->onDelete('cascade')->comment('មហាវិទ្យាល័យ');
             $table->integer('credit')->default(3)->comment('ចំនួនគ្រឿងវិស្ស័យ (credits)');
             $table->decimal('tuition_per_credit', 8, 2)->default(0)->comment('តម្លៃសិក្សា ក្នុងមួយគ្រឿងវិស្ស័យ');
             $table->timestamps();
@@ -98,7 +100,6 @@ return new class extends Migration {
             $table->string('name', 200)->comment('ឈ្មោះបន្ទប់');
             $table->timestamps();
         });
-
         Schema::create('tuition_fees', function (Blueprint $table) {
             $table->id();
             $table->foreignId('major_id')->constrained('majors')->onDelete('cascade')->comment('ជំនាញសិក្សា');
@@ -112,7 +113,6 @@ return new class extends Migration {
             // Unique constraint to prevent duplicate fee settings for the same major, level, year, and academic year
             $table->unique(['major_id', 'degree_level_id', 'academic_year_id', 'year_level'], 'tuition_fees_unique_constraint');
         });
-
         Schema::table('curriculum_subjects', function (Blueprint $table) {
             $table->foreignId('teacher_id')->nullable()->constrained('teachers')->onDelete('set null');
             $table->integer('credit')->default(0);

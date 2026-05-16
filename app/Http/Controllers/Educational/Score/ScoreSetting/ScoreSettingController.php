@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Educational\Score\ScoreSetting;
 
 use App\Http\Controllers\Controller;
 use App\Models\Educational\Calendar\AcademicYear;
-use App\Models\Educational\Score\{ScoreAcademicRule, ScoreGradeSetting};
+use App\Models\Educational\Score\ScoreGradeSetting;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use App\Services\PdfService;
@@ -12,28 +12,6 @@ use App\Services\PdfService;
 class ScoreSettingController extends Controller
 {
     // ──────────────────────────── INDEX ────────────────────────────
-    public function academicRuleIndex()
-    {
-        $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'academic_rule')
-            ->with('causer')
-            ->latest()
-            ->take(20)
-            ->get()
-            ->map(fn($a) => [
-                'id'          => $a->id,
-                'description' => $a->description,
-                'event'       => $a->event,
-                'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
-                'subject_id'  => $a->subject_id,
-                'properties'  => $a->properties,
-                'created_at'  => $a->created_at?->format('d/m/Y H:i'),
-            ]);
-
-        return Inertia::render('Educational/Score/ScoreSetting/AcademicRule', [
-            'rules' => ScoreAcademicRule::latest()->get(),
-            'activities' => $activities,
-        ]);
-    }
 
     public function gradeSettingIndex()
     {
@@ -87,53 +65,7 @@ class ScoreSettingController extends Controller
         return $mpdf->Output('grade_settings.pdf', 'I');
     }
 
-    public function academicRulePdf(Request $request)
-    {
-        $rules = ScoreAcademicRule::latest()->get();
 
-        $html = view('Educational.pdf.score.academic_rules', [
-            'rules'      => $rules,
-            'exportedBy' => auth()->user()->email ?? 'System',
-            'date'       => now()->format('d/m/Y'),
-        ])->render();
-
-        $mpdf = PdfService::createMpdf([
-            'format' => 'A4-P',
-        ]);
-
-        $mpdf->SetTitle('របាយការណ៍ច្បាប់សិក្សា');
-        $mpdf->WriteHTML($html);
-        return $mpdf->Output('academic_rules.pdf', 'I');
-    }
-
-    // ────────────────── ACADEMIC RULE (singleton) ──────────────────
-    public function storeRule(Request $request)
-    {
-        $data = $request->validate([
-            'min_passing_score'   => 'required|numeric|min:0|max:100',
-            'max_absence_percent' => 'required|integer|min:0|max:100',
-        ]);
-
-        ScoreAcademicRule::create($data);
-        return back()->with('success', 'ច្បាប់ក្ដីបានបង្កើតដោយជោគជ័យ');
-    }
-
-    public function updateRule(Request $request, ScoreAcademicRule $scoreAcademicRule)
-    {
-        $data = $request->validate([
-            'min_passing_score'   => 'required|numeric|min:0|max:100',
-            'max_absence_percent' => 'required|integer|min:0|max:100',
-        ]);
-
-        $scoreAcademicRule->update($data);
-        return back()->with('success', 'ច្បាប់ក្ដីបានកែប្រែដោយជោគជ័យ');
-    }
-
-    public function destroyRule(ScoreAcademicRule $scoreAcademicRule)
-    {
-        $scoreAcademicRule->delete();
-        return back()->with('success', 'ច្បាប់ក្ដីត្រូវបានលុប');
-    }
 
     // ──────────────────── GRADE SETTINGS ────────────────────────────
     public function storeGrade(Request $request)

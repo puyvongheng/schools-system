@@ -3,7 +3,7 @@
         <div class="max-w-7xl mx-auto">
 
             <!-- Section Header -->
-            <div class="flex flex-col md:flex-row justify-between items-end gap-6 mb-16" data-aos="fade-up">
+            <div class="flex flex-col md:flex-row justify-between items-end gap-6 mb-16">
                 <div class="max-w-2xl">
                     <div class="flex items-center gap-3 text-[11px] mb-4" :style="{ color: token.colorPrimary }">
                         <span class="w-2 h-2 animate-pulse" :style="{ background: token.colorPrimary, borderRadius: token.borderRadius + 'px' }"></span>
@@ -28,7 +28,7 @@
             </div>
 
             <!-- Cards Grid -->
-            <div v-if="safePosts.length" class="grid grid-cols-1 lg:grid-cols-2 gap-8" data-aos="fade-up">
+            <div v-if="safePosts.length" class="grid grid-cols-1 lg:grid-cols-2 gap-8">
                 <!-- Featured (first card) -->
                 <div class="h-full">
                     <NewsCard
@@ -85,14 +85,6 @@ const props = defineProps({
 
 const safePosts = computed(() => Array.isArray(props.posts) ? props.posts : [])
 </script>
-
-<style scoped>
-/* Scoped styles migrated to Tailwind */
-</style>
-
-
-
-
 
 
 

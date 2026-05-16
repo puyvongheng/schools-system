@@ -17,8 +17,7 @@ class SitemapController extends Controller
             ['loc' => '/contact', 'priority' => '0.7', 'changefreq' => 'monthly'],
             ['loc' => '/services', 'priority' => '0.7', 'changefreq' => 'monthly'],
             ['loc' => '/privacy-policy', 'priority' => '0.5', 'changefreq' => 'monthly'],
-            ['loc' => '/majors-explorer', 'priority' => '0.8', 'changefreq' => 'weekly'],
-            ['loc' => '/teachers-explorer', 'priority' => '0.8', 'changefreq' => 'weekly'],
+
         ];
 
         $posts = CmsPost::where('status', 'published')->latest()->get();

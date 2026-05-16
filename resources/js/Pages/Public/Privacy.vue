@@ -17,7 +17,7 @@
 
             <!-- Main Content -->
             <div class="max-w-4xl mx-auto px-6 -mt-24 pb-24">
-                <div class="bg-white dark:bg-antdark p-8 md:p-16 border dark:border-slate-800 shadow-2xl" data-aos="fade-up" :style="{ borderRadius: token.borderRadiusLG * 4 + 'px' }">
+                <div class="bg-white dark:bg-antdark p-8 md:p-16 border dark:border-slate-800 shadow-2xl" :style="{ borderRadius: token.borderRadiusLG * 4 + 'px' }">
                     <div class="text-sm text-slate-400 mb-12 flex items-center gap-2">
                         <span class="w-2 h-2 bg-[#2d9bd9]" :style="{ borderRadius: token.borderRadius + 'px' }"></span>
                         <a-typography-text class="!text-sm !text-slate-400">កាលបរិច្ឆេទកែប្រែចុងក្រោយ៖ ខែកុម្ភៈ ២០២៦</a-typography-text>
@@ -101,14 +101,11 @@ import { Head } from '@inertiajs/vue3'
 import Master from '@/Layouts/Public/Master.vue'
 import Footer from '@/Layouts/Partials/Footer.vue'
 import { theme } from 'ant-design-vue'
-import AOS from 'aos'
-import 'aos/dist/aos.css'
 
 const { useToken } = theme
 const { token } = useToken()
 
 onMounted(() => {
-    AOS.init({ duration: 800, once: true })
 })
 </script>
 

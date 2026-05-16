@@ -16,9 +16,9 @@ class EvaluationReportController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:academic.evaluationreports.view', only: ['index', 'export']),
-            new Middleware('permission:academic.evaluationreports.edit', only: ['updateStatus']),
-            new Middleware('permission:academic.evaluationreports.delete', only: ['destroy']),
+            new Middleware('permission:evaluations.evaluationreports.view', only: ['index', 'export']),
+            new Middleware('permission:evaluations.evaluationreports.edit', only: ['updateStatus']),
+            new Middleware('permission:evaluations.evaluationreports.delete', only: ['destroy']),
             new Middleware('auth', only: ['publicCreate', 'store']),
         ];
     }

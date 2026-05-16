@@ -1,6 +1,7 @@
 <template>
     <Head title="សេវាកម្មនិស្សិត | Student Services - National Meanchey University" />
 
+    
     <Master>
         <div class="min-h-screen bg-slate-50 dark:bg-antdark transition-colors duration-300 pb-24">
             <!-- Hero -->
@@ -8,7 +9,7 @@
                 <div class="absolute inset-0 opacity-10 pointer-events-none" 
                     style="background-image: radial-gradient(#2d9bd9 1px, transparent 1px); background-size: 40px 40px;"></div>
                 
-                <div class="max-w-4xl mx-auto relative z-10" data-aos="fade-up">
+                <div class="max-w-4xl mx-auto relative z-10">
       
                     <a-typography-title :level="1" class="!text-4xl md:!text-6xl !text-white !mb-8">
                         សេវាកម្ម និងការគាំទ្រនិស្សិត
@@ -23,7 +24,7 @@
                 <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
                     <div v-for="(service, index) in services" :key="index" 
                         class="group bg-white dark:bg-antdark p-10 border dark:border-slate-800 shadow-xl transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl hover:border-[#2d9bd9] dark:hover:border-[#2d9bd9] flex flex-col h-full"
-                        data-aos="zoom-in" :data-aos-delay="index * 100" :style="{ borderRadius: token.borderRadiusLG * 4 + 'px' }">
+                        :style="{ borderRadius: token.borderRadiusLG * 4 + 'px' }">
                         
                         <div class="w-16 h-16 flex items-center justify-center text-3xl mb-8 transition-transform group-hover:scale-110 group-hover:-rotate-6"
                             :class="service.colorClasses" :style="{ borderRadius: token.borderRadiusLG + 'px' }">
@@ -68,8 +69,6 @@ import {
     ExperimentOutlined
 } from '@ant-design/icons-vue'
 import Btn from '@/Pages/components/buttons/Btn.vue'
-import AOS from 'aos'
-import 'aos/dist/aos.css'
 import { theme } from 'ant-design-vue'
 
 const { useToken } = theme
@@ -115,7 +114,6 @@ const services = [
 ]
 
 onMounted(() => {
-    AOS.init({ duration: 800, once: true })
 })
 </script>
 

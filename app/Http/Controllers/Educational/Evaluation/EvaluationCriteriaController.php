@@ -18,9 +18,9 @@ class EvaluationCriteriaController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:academic.evaluationcriteria.view', only: ['index', 'export', 'exportPdf']),
-            new Middleware('permission:academic.evaluationcriteria.edit', only: ['store', 'update', 'storeCategory', 'updateCategory', 'import']),
-            new Middleware('permission:academic.evaluationcriteria.delete', only: ['destroy', 'destroyCategory']),
+            new Middleware('permission:evaluations.evaluationcriteria.view', only: ['index', 'export', 'exportPdf']),
+            new Middleware('permission:evaluations.evaluationcriteria.edit', only: ['store', 'update', 'storeCategory', 'updateCategory', 'import']),
+            new Middleware('permission:evaluations.evaluationcriteria.delete', only: ['destroy', 'destroyCategory']),
         ];
     }
     public function index(Request $request)

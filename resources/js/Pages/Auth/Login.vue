@@ -78,18 +78,21 @@ const brandSecondary = '#253982'
                 />
             </div>
             <div>
-                <h2 class="text-xl font-bold leading-tight">NMU</h2>
-                <p class="text-[10px] uppercase tracking-widest opacity-70">Portal System</p>
+                <a-typography-title :level="2" class="!text-xl !font-bold !leading-tight !m-0 !text-white">NMU</a-typography-title>
+                <a-typography-paragraph class="!text-[10px] !uppercase !tracking-widest !opacity-70 !m-0 !text-white/70">Portal System</a-typography-paragraph>
             </div>
           </div>
 
           <div class="space-y-6">
-            <h1 class="text-4xl font-extrabold leading-tight">
-              សាកលវិទ្យាល័យ<br/><span class="text-[#facc15]">ជាតិមានជ័យ</span>
-            </h1>
-            <p class="text-lg opacity-80 font-light leading-relaxed">
+            <a-typography-title :level="1" class="!text-white">
+              សាកលវិទ្យាល័យ
+                           <a-typography-title  :level="1"class="!text-[#facc15]">ជាតិមានជ័យ</a-typography-title>
+
+            </a-typography-title>
+
+            <a-typography-paragraph class="!text-lg !opacity-80 !font-light !leading-relaxed !m-0 !text-white/80">
               National Meanchey University — ឆ្ពោះទៅរកឧត្តមភាពក្នុងការអប់រំ និងការស្រាវជ្រាវ។
-            </p>
+            </a-typography-paragraph>
           </div>
         </div>
 
@@ -102,8 +105,8 @@ const brandSecondary = '#253982'
               <GlobalOutlined class="text-xl" />
             </div>
             <div>
-              <p class="text-xs opacity-70">Official Website</p>
-              <p class="text-sm font-medium">www.nmu.edu.kh</p>
+              <a-typography-paragraph class="!text-xs !opacity-70 !m-0 !text-white/70">Official Website</a-typography-paragraph>
+              <a-typography-paragraph class="!text-sm !font-medium !m-0 !text-white">www.nmu.edu.kh</a-typography-paragraph>
             </div>
           </div>
         </div>
@@ -123,8 +126,8 @@ const brandSecondary = '#253982'
           </div>
 
           <div class="mb-8">
-            <h2 class="text-3xl font-extrabold text-slate-800 dark:text-white mb-2 tracking-tight">{{ t('login') }}</h2>
-            <p class="text-slate-500 dark:text-slate-400 text-sm">សូមបញ្ចូលគណនីរបស់អ្នកដើម្បីបន្ត</p>
+            <a-typography-title :level="2" class="!text-3xl !font-extrabold !text-slate-800 dark:!text-white !mb-2 !tracking-tight">{{ t('login') }}</a-typography-title>
+            <a-typography-paragraph class="!text-slate-500 dark:!text-slate-400 !text-sm !m-0">សូមបញ្ចូលគណនីរបស់អ្នកដើម្បីបន្ត</a-typography-paragraph>
           </div>
 
           <a-form layout="vertical" @submit.prevent="submit" class="login-form">
@@ -196,7 +199,7 @@ const brandSecondary = '#253982'
               style="background: linear-gradient(135deg, #2d9bd9 0%, #253982 100%);"
               :style="{ borderRadius: token.borderRadiusLG + 'px' }"
             >
-              <span class="text-lg font-bold">{{ t('login') }}</span>
+              <a-typography-text class="!text-lg !font-bold !text-white">{{ t('login') }}</a-typography-text>
             </a-button>
 
          

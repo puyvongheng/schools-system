@@ -17,7 +17,7 @@ class EvaluationController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:academic.evaluations.view', only: ['index']),
+            new Middleware('permission:evaluations.evaluations.view', only: ['index']),
         ];
     }
     public function index(Request $request)

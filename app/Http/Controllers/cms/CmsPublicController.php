@@ -9,6 +9,7 @@ use App\Models\cms\CmsTag;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
@@ -45,6 +46,9 @@ class CmsPublicController extends Controller implements HasMiddleware
             'posts' => $posts,
             'categories' => CmsCategory::all(),
             'filters' => $request->only(['search', 'category'])
+        ])->withViewData([
+            'meta_title' => 'ព័ត៌មាន និងព្រឹត្តិការណ៍',
+            'meta_description' => 'តាមដានព័ត៌មានថ្មីៗ និងព្រឹត្តិការណ៍សំខាន់ៗរបស់សាកលវិទ្យាល័យជាតិមានជ័យ។',
         ]);
     }
 
@@ -74,6 +78,10 @@ class CmsPublicController extends Controller implements HasMiddleware
                 ->latest()
                 ->take(3)
                 ->get()
+        ])->withViewData([
+            'meta_title' => $post->seo?->title ?? $post->title,
+            'meta_description' => $post->seo?->description ?? Str::limit(strip_tags($post->content), 160),
+            'meta_image' => $post->seo?->image ? asset('storage/' . $post->seo->image) : ($post->featured_image ? asset('storage/' . $post->featured_image) : null),
         ]);
     }
 

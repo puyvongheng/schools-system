@@ -18,7 +18,7 @@ const { t } = useI18n();
 
 <template>
     <Btn 
-        v-if="hasPermission('academic.activitylogs.view')"
+        v-if="hasPermission('system.activitylogs.view')"
         :type="type" 
         :size="size" 
         @click="emit('click')"

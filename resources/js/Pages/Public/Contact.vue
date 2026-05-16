@@ -2,7 +2,7 @@
     <Head>
         <title>{{ t('contact.page_title') }}</title>
         <meta name="description" :content="t('contact.hero_sub_1') + ' ' + t('contact.hero_sub_2')" />
-        <meta name="keywords" content="Contact NMU, National Meanchey University Contact, NMU Admission, NMU Support, NMU Location" />
+        <meta name="keywords" content="NMU,Contact NMU, National Meanchey University Contact, NMU Admission, NMU Support, NMU Location" />
     </Head>
     <Master>
         <div class="relative min-h-screen overflow-hidden bg-white dark:bg-antdark transition-colors duration-300">
@@ -42,11 +42,11 @@
 
             <!-- BODY SECTION -->
             <section class="relative z-10 pb-24 px-6">
-                <div class="max-w-7xl mx-auto">
-                    <div class="grid lg:grid-cols-[380px,1fr] gap-10 items-start">
+                <div class="max-w-7xl mx-auto flex justify-center">
+                    <div class="w-full max-w-xl">
 
                         <!-- Info column -->
-                        <div class="flex flex-col gap-4 lg:sticky lg:top-28">
+                        <div class="flex flex-col gap-4">
                             
                             <!-- Contact Cards -->
                             <div v-for="(card, i) in infoCards" :key="i"
@@ -108,124 +108,6 @@
                                 </div>
                             </div>
 
-                        </div>
-
-                        <!-- Form Card -->
-                        <div class="p-10 border bg-white/80 dark:bg-antdark/80 backdrop-blur-2xl shadow-2xl dark:border-slate-800 transition-all" :style="{ borderRadius: token.borderRadiusLG * 4 + 'px' }">
-                            <div class="flex items-center gap-6 mb-12 pb-8 border-b dark:border-slate-800">
-                                <div class="w-14 h-14 flex items-center justify-center text-2xl text-white shadow-xl"
-                                    :style="{ background: token.colorPrimary, borderRadius: token.borderRadiusLG + 'px' }">
-                                    <SendOutlined />
-                                </div>
-                                <div>
-                                    <a-typography-title :level="2" class="!text-2xl dark:!text-white !m-0">{{ t('contact.form_title') }}</a-typography-title>
-                                    <a-typography-text class="!text-sm !text-slate-500 dark:!text-slate-400 !mt-1 block">{{ t('contact.form_sub') }}</a-typography-text>
-                                </div>
-                            </div>
-
-                            <div class="grid sm:grid-cols-2 gap-6 mb-6">
-                                <div class="space-y-2">
-                                    <a-typography-text class="!text-[11px] !text-slate-500 dark:!text-slate-400 !ml-1 block">
-                                        {{ t('contact.form_label_name') }} <span class="text-[#F90019]">*</span>
-                                    </a-typography-text>
-                                    <div class="relative flex items-center group">
-                                        <UserOutlined class="absolute left-4 text-slate-400 transition-colors group-focus-within:text-primary" 
-                                            :style="{ color: focus.name ? token.colorPrimary : '' }" />
-                                        <input v-model="form.name" @focus="focus.name = true" @blur="focus.name = false"
-                                            class="w-full pl-11 pr-4 py-4 border bg-slate-50/50 dark:bg-white/5 dark:border-slate-800 outline-none transition-all focus:bg-white dark:focus:bg-antdark dark:text-white"
-                                            :style="{ borderColor: focus.name ? token.colorPrimary : '', borderRadius: token.borderRadiusLG + 'px' }"
-                                            :placeholder="t('contact.form_ph_name')" />
-                                    </div>
-                                </div>
-                                <div class="space-y-2">
-                                    <a-typography-text class="!text-[11px] !text-slate-500 dark:!text-slate-400 !ml-1 block">
-                                        {{ t('contact.form_label_phone') }}
-                                    </a-typography-text>
-                                    <div class="relative flex items-center group">
-                                        <PhoneOutlined class="absolute left-4 text-slate-400 transition-colors" 
-                                            :style="{ color: focus.phone ? token.colorPrimary : '' }" />
-                                        <input v-model="form.phone" @focus="focus.phone = true" @blur="focus.phone = false"
-                                            class="w-full pl-11 pr-4 py-4 border bg-slate-50/50 dark:bg-white/5 dark:border-slate-800 outline-none transition-all focus:bg-white dark:focus:bg-antdark dark:text-white"
-                                            :style="{ borderColor: focus.phone ? token.colorPrimary : '', borderRadius: token.borderRadiusLG + 'px' }"
-                                            :placeholder="t('contact.form_ph_phone')" />
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="space-y-2 mb-6">
-                                <a-typography-text class="!text-[11px] !text-slate-500 dark:!text-slate-400 !ml-1 block">
-                                    {{ t('contact.form_label_email') }}
-                                </a-typography-text>
-                                <div class="relative flex items-center group">
-                                    <MailOutlined class="absolute left-4 text-slate-400 transition-colors" 
-                                        :style="{ color: focus.email ? token.colorPrimary : '' }" />
-                                    <input v-model="form.email" type="email" @focus="focus.email = true" @blur="focus.email = false"
-                                        class="w-full pl-11 pr-4 py-4 border bg-slate-50/50 dark:bg-white/5 dark:border-slate-800 outline-none transition-all focus:bg-white dark:focus:bg-antdark dark:text-white"
-                                        :style="{ borderColor: focus.email ? token.colorPrimary : '', borderRadius: token.borderRadiusLG + 'px' }"
-                                        :placeholder="t('contact.form_ph_email')" />
-                                </div>
-                            </div>
-
-                            <div class="space-y-2 mb-6">
-                                <a-typography-text class="!text-[11px] !text-slate-500 dark:!text-slate-400 !ml-1 block">
-                                    {{ t('contact.form_label_topic') }} <span class="text-[#F90019]">*</span>
-                                </a-typography-text>
-                                <div class="relative flex items-center p-1.5 border bg-slate-50/50 dark:bg-white/5 dark:border-slate-800 transition-all focus-within:bg-white dark:focus-within:bg-antdark" :style="{ borderRadius: token.borderRadiusLG + 'px' }">
-                                    <AppstoreOutlined class="absolute left-4 text-slate-400 shrink-0" />
-                                    <a-select v-model:value="form.topic" :placeholder="t('contact.form_ph_topic')" :bordered="false" size="large"
-                                        class="w-full !pl-8 text-sm dark:!text-white">
-                                        <a-select-option value="info">{{ t('contact.topic_info') }}</a-select-option>
-                                        <a-select-option value="register">{{ t('contact.topic_register') }}</a-select-option>
-                                        <a-select-option value="tech">{{ t('contact.topic_tech') }}</a-select-option>
-                                        <a-select-option value="other">{{ t('contact.topic_other') }}</a-select-option>
-                                    </a-select>
-                                </div>
-                            </div>
-
-                            <div class="space-y-2 mb-8">
-                                <div class="flex justify-between items-end">
-                                    <a-typography-text class="!text-[11px] !text-slate-500 dark:!text-slate-400 !ml-1 block">
-                                        {{ t('contact.form_label_msg') }} <span class="text-[#F90019]">*</span>
-                                    </a-typography-text>
-                                    <a-typography-text class="!text-[10px] !text-slate-400">{{ form.message.length }} / 500</a-typography-text>
-                                </div>
-                                <div class="relative flex group">
-                                    <MessageOutlined class="absolute left-4 top-4 text-slate-400 transition-colors" 
-                                        :style="{ color: focus.message ? token.colorPrimary : '' }" />
-                                    <textarea v-model="form.message" rows="5" @focus="focus.message = true" @blur="focus.message = false"
-                                        class="w-full pl-11 pr-4 py-4 border bg-slate-50/50 dark:bg-white/5 dark:border-slate-800 outline-none transition-all focus:bg-white dark:focus:bg-antdark dark:text-white resize-none"
-                                        :style="{ borderColor: focus.message ? token.colorPrimary : '', borderRadius: token.borderRadiusLG + 'px' }"
-                                        :placeholder="t('contact.form_ph_msg')"></textarea>
-                                </div>
-                            </div>
-
-                            <Btn 
-                                @click="handleSubmit"
-                                :disabled="sending"
-                                :loading="sending"
-                                block
-                                size="large"
-                                shape="round"
-                                gradient="primary"
-                                :iconName="sending ? LoadingOutlined : SendOutlined"
-                                :text="sending ? t('contact.btn_sending') : t('contact.btn_send')"
-                                class="!py-5 !h-auto"
-                            />
-
-                            <transition enter-active-class="transition duration-500 ease-out" 
-                                        enter-from-class="opacity-0 translate-y-4" 
-                                        enter-to-class="opacity-100 translate-y-0"
-                                        leave-active-class="transition duration-300 ease-in"
-                                        leave-from-class="opacity-100"
-                                        leave-to-class="opacity-0">
-                                <div v-if="sent" class="mt-6 p-5 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-100 dark:border-emerald-900/50 flex gap-4 items-start" :style="{ borderRadius: token.borderRadiusLG + 'px' }">
-                                    <CheckCircleFilled class="text-[#519B06] text-xl shrink-0 mt-0.5" />
-                                    <div>
-                                        <a-typography-text class="!text-emerald-800 dark:!text-emerald-300 block">{{ t('contact.success_title') }}</a-typography-text>
-                                        <a-typography-text class="!text-sm !text-[#519B06] !mt-1 block">{{ t('contact.success_sub') }}</a-typography-text>
-                                    </div>
-                                </div>
-                            </transition>
                         </div>
 
                     </div>

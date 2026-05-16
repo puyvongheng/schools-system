@@ -120,8 +120,12 @@
                     <template v-if="column.key === 'action'">
                         <a-space v-if="hasPermission('system.monitor.edit')">
                             <BtnEdit @click="openModal(record)" />
-                            <a-popconfirm :title="t('msg_delete_role_confirm')" @confirm="deleteRole(record.id)"
-                                :ok-text="t('yes')" :cancel-text="t('no')">
+                            <a-popconfirm 
+                                v-if="!['Admin', 'Teacher', 'Student'].includes(record.name)"
+                                :title="t('msg_delete_role_confirm')" 
+                                @confirm="deleteRole(record.id)"
+                                :ok-text="t('yes')" :cancel-text="t('no')"
+                            >
                                 <BtnDelete />
                             </a-popconfirm>
                         </a-space>

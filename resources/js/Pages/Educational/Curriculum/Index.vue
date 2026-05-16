@@ -39,7 +39,7 @@
                                     <template #icon><ControlOutlined /></template>
                                 </a-button>
 
-                                <BtnActivity v-if="hasPermission('academic.activitylogs.view')" @click="activityDrawer = true" />
+                                <BtnActivity v-if="hasPermission('system.activitylogs.view')" @click="activityDrawer = true" />
                                                         </template>
 
                     </PageHeader>

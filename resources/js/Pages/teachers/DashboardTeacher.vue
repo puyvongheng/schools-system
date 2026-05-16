@@ -312,14 +312,14 @@ const hoveredIndex = ref(null)
                 <div class="lg:col-span-4 space-y-8">
                     <!-- Quick Links -->
                     <div class="space-y-4">
-                        <ActionCard 
+                        <!-- <ActionCard 
                             :title="$t('attendance') || 'វត្តមាន'"
                             :description="$t('manage_student_attendance_subtitle') || 'Attendance Management'"
                             icon="CalendarOutlined"
                             bg-class="bg-indigo-600 shadow-indigo-600/20"
                             href="/teacher-portal/students/attendance"
                             class="!rounded-[2.5rem] shadow-2xl transition-all hover:scale-[1.02]"
-                        />
+                        /> -->
                         <ActionCard 
                             :title="$t('input_scores_action') || 'បញ្ចូលពិន្ទុ'"
                             :description="$t('student_grading_subtitle') || 'Grading & Scores'"

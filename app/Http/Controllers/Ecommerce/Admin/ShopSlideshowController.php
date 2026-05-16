@@ -17,7 +17,10 @@ class ShopSlideshowController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('auth'),
-            new Middleware('permission:cms.posts.edit', except: ['index']),
+            new Middleware('permission:system.banners.view', only: ['index']),
+            new Middleware('permission:system.banners.create', only: ['store']),
+            new Middleware('permission:system.banners.edit', only: ['update', 'reorder']),
+            new Middleware('permission:system.banners.delete', only: ['destroy']),
         ];
     }
     // 1. Get Slides (Clean & Cached)

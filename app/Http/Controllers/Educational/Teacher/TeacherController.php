@@ -52,7 +52,7 @@ class TeacherController extends Controller implements HasMiddleware
 
         // Load recent activity logs
         $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'teacher')
-            ->when(!auth()->user()->can('academic.activitylogs.view'), function ($query) {
+            ->when(!auth()->user()->can('system.activitylogs.view'), function ($query) {
                 return $query->where('id', 0); // Hide if no permission
             })
             ->with('causer')
@@ -205,7 +205,7 @@ class TeacherController extends Controller implements HasMiddleware
 
     public function store(Request $request)
     {
-        $validated = $request->validate([
+        $rules = [
             'first_name' => 'required|string|max:255',
             'last_name' => 'required|string|max:255',
             'latin_first_name' => 'nullable|string|max:255',
@@ -216,6 +216,13 @@ class TeacherController extends Controller implements HasMiddleware
             'profession' => 'nullable|string|max:255',
             'position' => 'required|in:teacher,principal,head_of_department,vice_principal',
             'code' => ['required', 'string', 'max:50', Rule::unique('teachers')],
+        ];
+
+        if ($request->user()->can('academic.teachers.bypass_validation')) {
+            $rules['gender'] = 'nullable|in:male,female';
+        }
+
+        $validated = $request->validate(array_merge($rules, [
             'avatar' => 'nullable|image|max:2048',
             'cover' => 'nullable|image|max:2048',
 
@@ -231,7 +238,7 @@ class TeacherController extends Controller implements HasMiddleware
             'birth_commune' => 'nullable|string',
             'birth_village' => 'nullable|string',
             'faculty_id' => 'nullable|exists:faculties,id',
-        ]);
+        ]));
 
         try {
             DB::transaction(function () use ($validated) {
@@ -270,6 +277,7 @@ class TeacherController extends Controller implements HasMiddleware
         return Inertia::render('Educational/Teacher/Show', [
             'teacher' => $teacher,
             'timeSlots' => TimeSlot::with('shift')->get(),
+            'faculties' => \App\Models\Educational\Structure\Faculty::select('id', 'name')->get(),
         ]);
     }
 
@@ -277,7 +285,7 @@ class TeacherController extends Controller implements HasMiddleware
     {
         $teacher = Teacher::findOrFail($id);
 
-        $validated = $request->validate([
+        $rules = [
             'first_name' => 'required|string|max:255',
             'last_name' => 'required|string|max:255',
             'latin_first_name' => 'nullable|string|max:255',
@@ -288,6 +296,13 @@ class TeacherController extends Controller implements HasMiddleware
             'profession' => 'nullable|string|max:255',
             'position' => 'required',
             'code' => ['required', Rule::unique('teachers')->ignore($teacher->id)],
+        ];
+
+        if ($request->user()->can('academic.teachers.bypass_validation')) {
+            $rules['gender'] = 'nullable|in:male,female';
+        }
+
+        $validated = $request->validate(array_merge($rules, [
             'avatar' => 'nullable|image|max:2048',
             'cover' => 'nullable|image|max:2048',
 
@@ -303,7 +318,7 @@ class TeacherController extends Controller implements HasMiddleware
             'birth_commune' => 'nullable|string',
             'birth_village' => 'nullable|string',
             'faculty_id' => 'nullable|exists:faculties,id',
-        ]);
+        ]));
 
         try {
             DB::transaction(function () use ($teacher, $validated) {

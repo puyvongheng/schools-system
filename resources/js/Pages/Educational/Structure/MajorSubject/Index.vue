@@ -10,7 +10,7 @@
                 <!-- Sidebar: Major Selection -->
                 <aside class="major-sidebar">
                     <div class="sidebar-sticky">
-                        <header class="sidebar-header" data-aos="fade-right">
+                        <header class="sidebar-header">
                             <div class="header-flex">
                                 <div class="title-group">
                                     <h1 class="font-moul sidebar-title">{{ t('curriculum') }}</h1>
@@ -28,13 +28,13 @@
                         </header>
 
                         <!-- Search Majors -->
-                        <div class="search-box" data-aos="fade-right" data-aos-delay="100">
+                        <div class="search-box">
                             <a-input v-model:value="searchQuery" :placeholder="t('ph_search_major')" class="modern-search">
                                 <template #prefix><SearchOutlined /></template>
                             </a-input>
                         </div>
 
-                        <div class="major-list custom-scrollbar" data-aos="fade-right" data-aos-delay="200">
+                        <div class="major-list custom-scrollbar">
                             <div v-for="major in filteredMajors" :key="major.id" 
                                 @click="selectMajor(major.id)"
                                 :class="['major-glass-card', { 'is-active': selectedMajorId === major.id }]"
@@ -63,7 +63,7 @@
                         </div>
 
                         <!-- Unscheduled Section -->
-                        <div v-if="unscheduledSubjects.length > 0" class="unscheduled-section" data-aos="fade-up" data-aos-delay="300">
+                        <div v-if="unscheduledSubjects.length > 0" class="unscheduled-section">
                             <div class="section-title-box">
                                 <span class="pulse-dot"></span>
                                 <h3 class="font-moul section-title">{{ t('unscheduled_subjects') }} ({{ unscheduledSubjects.length }})</h3>
@@ -110,7 +110,7 @@
                 <main class="curriculum-main">
                     <!-- Iterating through years 1 to 4 to ensure all years are visible -->
                     <div class="roadmap-content">
-                        <div v-for="yearLevel in [1, 2, 3, 4]" :key="yearLevel" class="year-block" data-aos="fade-up">
+                        <div v-for="yearLevel in [1, 2, 3, 4]" :key="yearLevel" class="year-block">
                             
                             <!-- Year Header -->
                             <div class="year-header">
@@ -315,8 +315,6 @@ import {
 import { usePermission } from '@/Pages/Permissions/usePermission'
 
 const { hasPermission } = usePermission()
-import AOS from 'aos'
-import 'aos/dist/aos.css'
 
 const props = defineProps({
     majors: Array,
@@ -485,11 +483,6 @@ const handleUnassign = (sub, year, sem_name) => {
 }
 
 onMounted(() => {
-    AOS.init({
-        duration: 800,
-        once: true,
-        easing: 'ease-out'
-    })
 })
 </script>
 

@@ -34,11 +34,11 @@
           </a-button>
         </a-upload>
 
-        <a-button v-if="hasPermission('academic.evaluationcriteria.create')" type="primary" class="!rounded-2xl shadow-md" @click="openCreateModal">
+        <a-button v-if="hasPermission('evaluations.evaluationcriteria.create')" type="primary" class="!rounded-2xl shadow-md" @click="openCreateModal">
           <template #icon><PlusOutlined /></template>
           បន្ថែមលក្ខខណ្ឌ
         </a-button>
-        <a-button v-if="hasPermission('academic.evaluationcriteria.edit')" class="!rounded-2xl" @click="openCategoryModal()">
+        <a-button v-if="hasPermission('evaluations.evaluationcriteria.edit')" class="!rounded-2xl" @click="openCategoryModal()">
           <template #icon><SettingOutlined /></template>
           គ្រប់គ្រងពុម្ពគំរូ
         </a-button>
@@ -97,7 +97,7 @@
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'is_active'">
             <a-switch 
-              :disabled="!hasPermission('academic.evaluationcriteria.edit')"
+              :disabled="!hasPermission('evaluations.evaluationcriteria.edit')"
               :checked="record.is_active === 1" 
               @change="checked => toggleStatus(record, checked)"
               size="small"
@@ -108,10 +108,10 @@
           <template v-if="column.key === 'action'">
             <a-space>
            
-              <BtnEdit v-if="hasPermission('academic.evaluationcriteria.edit')"  @click="openEditModal(record)"/>
+              <BtnEdit v-if="hasPermission('evaluations.evaluationcriteria.edit')"  @click="openEditModal(record)"/>
                 <template #icon><EditOutlined /></template>
               <a-popconfirm
-                v-if="hasPermission('academic.evaluationcriteria.delete')"
+                v-if="hasPermission('evaluations.evaluationcriteria.delete')"
                 title="តើអ្នកប្រាកដជាចង់លុបមែនទេ?"
                 ok-text="លុប"
                 cancel-text="បោះបង់"

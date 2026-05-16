@@ -23,14 +23,14 @@ class TeacherPerformanceController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:academic.evaluations.view', only: ['index', 'comparison', 'teacherRanking', 'teacherAnalysis', 'export', 'exportRanking', 'exportComparison']),
+            new Middleware('permission:evaluations.evaluations.view', only: ['index', 'comparison', 'teacherRanking', 'teacherAnalysis', 'export', 'exportRanking', 'exportComparison']),
         ];
     }
     public function index(Request $request)
     {
         $academicYearId = $request->academic_year_id;
         $semesterId = $request->semester_id;
-        $facultyId = $request->faculty_id;
+        $facultyId = $this->getAuthorizedFacultyId($request->faculty_id);
 
         // Base query for teachers
         $teachersQuery = Teacher::with(['userInformation']);
@@ -66,7 +66,7 @@ class TeacherPerformanceController extends Controller implements HasMiddleware
 
         // Fetch data for filters
         $academicYears = AcademicYear::orderBy('generations', 'desc')->get();
-        $semesters = Semester::orderBy('name')->get();
+        $semesters = $academicYearId ? Semester::where('academic_year_id', $academicYearId)->orderBy('name')->get() : [];
         $faculties = Faculty::orderBy('name')->get();
 
         // Map statistics to teachers
@@ -111,7 +111,10 @@ class TeacherPerformanceController extends Controller implements HasMiddleware
         $semesterId = $request->semester_id;
 
         // Fetch all faculties
-        $faculties = Faculty::all();
+        $authorizedFacultyId = $this->getAuthorizedFacultyId(null);
+        $faculties = Faculty::when($authorizedFacultyId, function($q) use ($authorizedFacultyId) {
+            return $q->where('id', $authorizedFacultyId);
+        })->get();
 
         // Calculate Average Scores per Faculty
         $facultyStats = DB::table('evaluation_scores')
@@ -128,6 +131,10 @@ class TeacherPerformanceController extends Controller implements HasMiddleware
                 DB::raw('COUNT(DISTINCT evaluations.id) as response_count'),
                 DB::raw('SUM(evaluation_scores.score) as total_points')
             );
+
+        if ($authorizedFacultyId) {
+            $facultyStats->where('faculties.id', $authorizedFacultyId);
+        }
 
         if ($academicYearId) {
             $facultyStats->where('evaluation_forms.academic_year_id', $academicYearId);
@@ -155,7 +162,7 @@ class TeacherPerformanceController extends Controller implements HasMiddleware
 
         // Academic filters
         $academicYears = AcademicYear::orderBy('generations', 'desc')->get();
-        $semesters = Semester::orderBy('name')->get();
+        $semesters = $academicYearId ? Semester::where('academic_year_id', $academicYearId)->orderBy('name')->get() : [];
 
         return Inertia::render('Educational/Evaluation/Reports/Comparison', [
             'comparisonData' => $results,
@@ -170,7 +177,7 @@ class TeacherPerformanceController extends Controller implements HasMiddleware
     {
         $academicYearId = $request->academic_year_id;
         $semesterId = $request->semester_id;
-        $facultyId = $request->faculty_id;
+        $facultyId = $this->getAuthorizedFacultyId($request->faculty_id);
 
         // Base query for teachers with scores
         $statsQuery = Evaluation::join('evaluation_scores', 'evaluations.id', '=', 'evaluation_scores.evaluation_id')
@@ -221,7 +228,7 @@ class TeacherPerformanceController extends Controller implements HasMiddleware
         $bottomTeachers = $rankedTeachers->reverse()->take(3)->values();
 
         $academicYears = AcademicYear::orderBy('generations', 'desc')->get();
-        $semesters = Semester::orderBy('name')->get();
+        $semesters = $academicYearId ? Semester::where('academic_year_id', $academicYearId)->orderBy('name')->get() : [];
         $faculties = Faculty::orderBy('name')->get();
 
         return Inertia::render('Educational/Evaluation/Reports/TeacherRanking', [
@@ -308,7 +315,7 @@ class TeacherPerformanceController extends Controller implements HasMiddleware
 
         // Academic filters
         $academicYears = AcademicYear::orderBy('generations', 'desc')->get();
-        $semesters = Semester::orderBy('name')->get();
+        $semesters = $academicYearId ? Semester::where('academic_year_id', $academicYearId)->orderBy('name')->get() : [];
 
         return Inertia::render('Educational/Evaluation/Reports/TeacherAnalysis', [
             'teacher' => [
@@ -333,7 +340,7 @@ class TeacherPerformanceController extends Controller implements HasMiddleware
 
         $academicYearId = $request->academic_year_id;
         $semesterId = $request->semester_id;
-        $facultyId = $request->faculty_id;
+        $facultyId = $this->getAuthorizedFacultyId($request->faculty_id);
 
         // Replicate logic from index to get the same data
         $teachersQuery = Teacher::with(['userInformation']);
@@ -411,7 +418,7 @@ class TeacherPerformanceController extends Controller implements HasMiddleware
 
         $academicYearId = $request->academic_year_id;
         $semesterId = $request->semester_id;
-        $facultyId = $request->faculty_id;
+        $facultyId = $this->getAuthorizedFacultyId($request->faculty_id);
 
         // Reuse Ranking logic
         $statsQuery = Evaluation::join('evaluation_scores', 'evaluations.id', '=', 'evaluation_scores.evaluation_id')
@@ -535,6 +542,25 @@ class TeacherPerformanceController extends Controller implements HasMiddleware
             $filename . '.' . $format,
             $format === 'csv' ? \Maatwebsite\Excel\Excel::CSV : \Maatwebsite\Excel\Excel::XLSX
         );
+    }
+
+    private function getAuthorizedFacultyId($requestedFacultyId)
+    {
+        $user = auth()->user();
+
+        // Admin and users with bypass permission can see everything
+        if ($user->can('evaluations.evaluations.bypass_faculty_filter')) {
+            return $requestedFacultyId;
+        }
+
+        // Teachers are restricted to their own faculty
+        $teacher = $user->teacher;
+        if ($teacher && $teacher->faculty_id) {
+            return $teacher->faculty_id;
+        }
+
+        // Default to requested if no specific restriction found
+        return $requestedFacultyId;
     }
 
     private function calculateGrade($avg)

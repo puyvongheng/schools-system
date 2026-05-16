@@ -2,7 +2,7 @@
     <Head>
         <title>{{ t('about.page_title') }}</title>
         <meta name="description" :content="t('about.hero_desc')" />
-        <meta name="keywords" content="NMU About, National Meanchey University History, University Vision, University Mission, NMU Faculties" />
+        <meta name="keywords" content="NMU About, NMU,National Meanchey University History, University Vision, University Mission, NMU Faculties" />
     </Head>
     <Master>
         <div class="relative min-h-screen overflow-hidden bg-white dark:bg-antdark transition-colors duration-300">

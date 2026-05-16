@@ -58,7 +58,6 @@ class HandleInertiaRequests extends Middleware
                     'name' => $role->name,
                     'display_name' => $role->display_name,
                     'color' => $role->color,
-                    'icon' => $role->icon
                 ])->toArray() : [],
             ],
 

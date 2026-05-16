@@ -28,7 +28,7 @@
                         <template #icon><ControlOutlined /></template>
                     </a-button>
 
-                    <BtnActivity v-if="hasPermission('academic.activitylogs.view')" @click="activityVisible = true" />
+                    <BtnActivity v-if="hasPermission('system.activitylogs.view')" @click="activityVisible = true" />
                 </a-space>
             </template>
         </PageHeader>

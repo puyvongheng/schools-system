@@ -60,6 +60,7 @@
         mom: Object,
         dad: Object,
         can_edit_parents: Boolean,
+        academic_years: Array,
     })
 
     // --------------------
@@ -252,12 +253,9 @@
         </a-drawer>
 
         
-        <!-- ✏️ Edit Draw
-         er -->
-        <a-drawer v-model:open="modalVisible" :title="modalTitle" width="min(100vw, 800px)" destroyOnClose :footer="false">
-            <StudentForm :student="selectedStudent" :id="student.id" mode="edit" @saved="onSaved"
-                @cancel="closeModal" />
-        </a-drawer>
+        <!-- ✏️ Edit Drawer -->
+        <StudentForm v-model:open="modalVisible" :student="selectedStudent" :id="student.id" :academic-years="academic_years" mode="edit" @saved="onSaved"
+            @cancel="closeModal" />
 
         <!-- ===================== -->
         <!-- 👤 STUDENT PROFILE -->

@@ -1,7 +1,7 @@
 <template>
     <Head>
         <title>សាកលវិទ្យាល័យជាតិមានជ័យ | National Meanchey University</title>
-        <meta name="description" content="សាកលវិទ្យាល័យជាតិមានជ័យ (NMU) គឺជាគ្រឹះស្ថានឧត្តមសិក្សាសាធារណៈឈានមុខគេនៅខេត្តបន្ទាយមានជ័យ។ កសាងអនាគតរបស់អ្នកជាមួយយើង។" />
+        <meta name="description" content="NMU សាកលវិទ្យាល័យជាតិមានជ័យ  គឺជាគ្រឹះស្ថានឧត្តមសិក្សាសាធារណៈឈានមុខគេនៅខេត្តបន្ទាយមានជ័យ។ កសាងអនាគតរបស់អ្នកជាមួយយើង។" />
         <meta name="keywords" content="NMU, សាកលវិទ្យាល័យជាតិមានជ័យ, National Meanchey University, Banteay Meanchey, University Cambodia" />
     </Head>
 
@@ -13,7 +13,7 @@
             <div class="absolute bottom-[20%] -left-24 w-[400px] h-[400px] rounded-full bg-[#253982]/10 blur-[100px] pointer-events-none z-0"></div>
 
       
-                            <HeroCarousel :slideshows="slideshows" />
+         <HeroCarousel :slideshows="slideshows" />
 
 
             <!-- Features Section -->

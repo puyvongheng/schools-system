@@ -44,7 +44,6 @@ class RoleController extends Controller implements HasMiddleware
                 'id' => $role->id,
                 'name' => $role->name,
                 'display_name' => $role->display_name,
-                'icon' => $role->icon,
                 'color' => $role->color,
                 'level' => $role->level,
                 'default_route' => $role->default_route,
@@ -86,7 +85,6 @@ class RoleController extends Controller implements HasMiddleware
         $request->validate([
             'name' => 'required|string|unique:roles,name|max:255',
             'display_name' => 'nullable|string|max:255',
-            'icon' => 'nullable|string|max:255',
             'color' => 'nullable|string|max:255',
             'level' => 'nullable|integer',
             'default_route' => 'nullable|string|max:255',
@@ -96,7 +94,6 @@ class RoleController extends Controller implements HasMiddleware
         $role = Role::create([
             'name' => $request->name,
             'display_name' => $request->display_name,
-            'icon' => $request->icon,
             'color' => $request->color,
             'level' => $request->level ?? 0,
             'default_route' => $request->default_route
@@ -117,7 +114,6 @@ class RoleController extends Controller implements HasMiddleware
         $request->validate([
             'name' => ['required', 'string', 'max:255', Rule::unique('roles', 'name')->ignore($role->id)],
             'display_name' => 'nullable|string|max:255',
-            'icon' => 'nullable|string|max:255',
             'color' => 'nullable|string|max:255',
             'level' => 'nullable|integer',
             'default_route' => 'nullable|string|max:255',
@@ -127,7 +123,6 @@ class RoleController extends Controller implements HasMiddleware
         $role->update([
             'name' => $request->name,
             'display_name' => $request->display_name,
-            'icon' => $request->icon,
             'color' => $request->color,
             'level' => $request->level ?? 0,
             'default_route' => $request->default_route
@@ -144,6 +139,13 @@ class RoleController extends Controller implements HasMiddleware
      */
     public function destroy(Role $role)
     {
+        // Protected roles that cannot be deleted
+        $protectedRoles = ['Admin', 'Teacher', 'Student'];
+
+        if (in_array($role->name, $protectedRoles)) {
+            return redirect()->back()->with('error', 'This core system role is protected and cannot be deleted.');
+        }
+
         $role->delete();
         return redirect()->back()->with('success', 'Role deleted successfully.');
     }

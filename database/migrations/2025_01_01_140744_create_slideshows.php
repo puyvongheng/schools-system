@@ -13,17 +13,11 @@ return new class extends Migration
     {
         Schema::create('slideshows', function (Blueprint $table) {
             $table->id();
+            $table->string('image')->comment('រូបភាព Banner ឬ Slide');
+            $table->string('link')->nullable()->comment('Link ទៅ Product/Category/Promotion');
+            $table->integer('sort_order')->default(0)->comment('លំដាប់ Slide');
             $table->timestamps();
         });
-
-
-        Schema::create('shop_slideshows', function (Blueprint $table) {
-                $table->id();
-                $table->string('image')  ->comment('រូបភាព Banner ឬ Slide');
-                $table->string('link')->nullable()->comment('Link ទៅ Product/Category/Promotion');
-                $table->integer('sort_order')->default(0) ->comment('លំដាប់ Slide');
-                $table->timestamps();
-            });
     }
 
     /**

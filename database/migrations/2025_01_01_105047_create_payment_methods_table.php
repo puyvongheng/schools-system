@@ -18,33 +18,6 @@ return new class extends Migration {
             $table->timestamps();
         });
 
-        // Schema::create('payments', function (Blueprint $table) {
-
-        //     $table->id();
-
-        //     $table->decimal('amount', 12, 2);
-
-        //     $table->enum('status', [
-        //         'pending',
-        //         'completed',
-        //         'failed',
-        //         'refunded'
-        //     ])->default('pending');
-
-        //     $table->text('notes')->nullable();
-
-        //     $table->foreignId('order_id')
-        //         ->constrained('orders')
-        //         ->cascadeOnDelete();
-
-        //     $table->foreignId('payment_method_id')
-        //         ->nullable()
-        //         ->constrained('payment_methods')
-        //         ->nullOnDelete();
-
-        //     $table->timestamps();
-        // });
-
 
 
     }

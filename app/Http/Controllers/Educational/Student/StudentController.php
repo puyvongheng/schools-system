@@ -154,7 +154,7 @@ class StudentController extends Controller implements HasMiddleware
         $dropdowns['semesters'] = Semester::getCachedList($request->academic_year_id);
 
         $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'student')
-            ->when(!auth()->user()->can('academic.activitylogs.view'), function ($query) {
+            ->when(!auth()->user()->can('system.activitylogs.view'), function ($query) {
                 return $query->where('id', 0); // Hide if no permission
             })
             ->with('causer')
@@ -428,6 +428,7 @@ class StudentController extends Controller implements HasMiddleware
                 'scholarships' => StudentScholarship::where('student_id', $student->id)->with(['scholarship', 'verifier', 'majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel'])->get(),
                 'allScholarships' => Scholarship::where('is_active', true)->get(),
                 'majorDegreeLevels' => \App\Models\Educational\Structure\MajorDegreeLevel::with('major', 'degreeLevel')->get(),
+                'academic_years' => AcademicYear::getCachedList(),
 
                 'can_edit_parents' => auth()->user()->role === 'admin', // ✅ Only admin
 
@@ -466,7 +467,7 @@ class StudentController extends Controller implements HasMiddleware
 
     public function store(Request $request)
     {
-        $validated = $request->validate([
+        $rules = [
             'code' => 'nullable|string|max:255|unique:students,code',
             'academic_year_id' => 'required|exists:academic_years,id',
             'first_name' => ['required', 'string', 'max:255', 'regex:/^[\x{1780}-\x{17FF}\s]+$/u'],
@@ -476,6 +477,16 @@ class StudentController extends Controller implements HasMiddleware
             'gender' => 'required|in:male,female,other',
             'dob' => 'required|date',
             'phone' => 'required|string|max:30',
+        ];
+
+        // 🎯 Flexible validation for authorized users
+        if ($request->user()->can('academic.students.bypass_validation')) {
+            $rules['gender'] = 'nullable|in:male,female,other';
+            $rules['dob']    = 'nullable|date';
+            $rules['phone']  = 'nullable|string|max:30';
+        }
+
+        $validated = $request->validate(array_merge($rules, [
             'avatar' => 'nullable|image|max:2048',
             'cover' => 'nullable|image|max:4096',
 
@@ -496,7 +507,7 @@ class StudentController extends Controller implements HasMiddleware
             'parents.dad.first_name' => 'nullable|string|max:255',
             'parents.dad.last_name' => 'nullable|string|max:255',
             'parents.dad.phone' => 'nullable|string|max:30',
-        ]);
+        ]));
 
         try {
             DB::beginTransaction();
@@ -607,7 +618,7 @@ class StudentController extends Controller implements HasMiddleware
 
     public function update(Request $request, Student $student)
     {
-        $validated = $request->validate([
+        $rules = [
             'code' => 'required|string|max:255|unique:students,code,' . $student->id,
             'academic_year_id' => 'required|exists:academic_years,id',
             'first_name' => ['required', 'string', 'max:255', 'regex:/^[\x{1780}-\x{17FF}\s]+$/u'],
@@ -617,7 +628,15 @@ class StudentController extends Controller implements HasMiddleware
             'gender' => 'required|in:male,female,other',
             'dob' => 'required|date',
             'phone' => 'required|string|max:30',
+        ];
 
+        if ($request->user()->can('academic.students.bypass_validation')) {
+            $rules['gender'] = 'nullable|in:male,female,other';
+            $rules['dob']    = 'nullable|date';
+            $rules['phone']  = 'nullable|string|max:30';
+        }
+
+        $validated = $request->validate(array_merge($rules, [
             'birth_address' => 'nullable|string|max:255',
             'current_address' => 'nullable|string|max:255',
             'birth_province' => 'nullable|string',
@@ -635,7 +654,7 @@ class StudentController extends Controller implements HasMiddleware
             'parents.dad.first_name' => 'nullable|string|max:255',
             'parents.dad.last_name' => 'nullable|string|max:255',
             'parents.dad.phone' => 'nullable|string|max:30',
-        ]);
+        ]));
 
         try {
             DB::beginTransaction();

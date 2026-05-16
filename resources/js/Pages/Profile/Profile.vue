@@ -48,26 +48,16 @@ const userInfo = computed(() => props.record?.user_information);
     <ProfileLayout :showBack="false">
         <div class="flex flex-col gap-6 w-full">
             
-            <!-- 🖼️ Cover & Avatar Section -->
-            <div class="relative bg-white dark:bg-antdark rounded-[2.5rem] overflow-hidden shadow-2xl dark:border dark:border-slate-800 transition-all duration-300" data-aos="fade-down">
-                
-                <!-- Cover Photo -->
-                <div class="relative h-56 md:h-72 w-full group overflow-hidden">
-                    <img :src="userInfo?.cover ? `/storage/${userInfo.cover}` : 'https://images.unsplash.com/photo-1579546929518-9e396f3cc809?q=80&w=2070&auto=format&fit=crop'" 
-                        alt="Cover" 
-                        class="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110 blur-[1px] group-hover:blur-0" 
-                        @error="(e) => { e.target.src = '/img/Load_failed.webp' }"
-                    />
-                    <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
-                </div>
+            <!-- 🖼️ Avatar Section -->
+            <div class="relative bg-white dark:bg-antdark rounded-[2.5rem] overflow-hidden shadow-2xl dark:border dark:border-slate-800 transition-all duration-300">
                 
                 <!-- Profile Bar -->
-                <div class="px-6 md:px-12 pb-10 -mt-20 md:-mt-24 relative z-20">
-                    <div class="flex flex-col md:flex-row items-end gap-6 md:gap-10">
+                <div class="px-6 md:px-12 py-10 relative z-20">
+                    <div class="flex flex-col md:flex-row items-center md:items-end gap-6 md:gap-10">
                         
                         <!-- Avatar -->
                         <div class="relative shrink-0 mx-auto md:mx-0">
-                            <div class="w-36 h-36 md:w-48 md:h-48 rounded-[3rem] border-8 border-white dark:border-slate-900 bg-white dark:bg-slate-800 overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.2)] transition-all duration-500">
+                            <div class="w-36 h-36 md:w-48 md:h-48 rounded-[3rem] border-8 border-slate-50 dark:border-slate-800 bg-white dark:bg-slate-800 overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.1)] transition-all duration-500">
                                 <img :src="userInfo?.avatar ? `/storage/${userInfo.avatar}` : 'https://ui-avatars.com/api/?name=' + record.name + '&background=random&size=200'" 
                                     class="w-full h-full object-cover"
                                     @error="(e) => { e.target.src = '/img/Load_failed.webp' }"
@@ -83,7 +73,6 @@ const userInfo = computed(() => props.record?.user_information);
                                     <!-- Role Badges -->
                                     <div class="flex flex-wrap justify-center md:justify-start gap-2 mb-3">
                                         <a-tag v-for="role in record.roles" :key="role.id" :color="role.color" class="m-0 rounded-full !px-4 !py-0.5 !border-none shadow-sm font-bold uppercase text-[10px] tracking-wider d-inline-flex align-items-center">
-                                            <template #icon v-if="role.icon"><component :is="role.icon" class="me-1" /></template>
                                             {{ role.display_name || role.name }}
                                         </a-tag>
                                     </div>
@@ -114,8 +103,9 @@ const userInfo = computed(() => props.record?.user_information);
                                     <Btn routeName="profile.sessions" :iconName="HistoryOutlined" :text="t('active_sessions')" shape="round" class="hover:!scale-105" />
                                     <Btn routeName="profile.notifications" :iconName="BellOutlined" :text="t('notification_settings')" shape="round" class="hover:!scale-105" />
                                     <Btn routeName="profile.telegram" :iconName="SendOutlined" :text="t('telegram')" shape="round" class="hover:!scale-105" />
-                                    <Btn href="/wallet" :iconName="WalletOutlined" :text="t('wallet')" shape="round" class="hover:!scale-105" />
-                                    <Btn routeName="profile.danger" :iconName="WarningOutlined" :text="t('danger_zone')" shape="round" danger class="hover:!scale-105" />
+                                    
+                                    <!-- <Btn href="/wallet" :iconName="WalletOutlined" :text="t('wallet')" shape="round" class="hover:!scale-105" />
+                                    <Btn routeName="profile.danger" :iconName="WarningOutlined" :text="t('danger_zone')" shape="round" danger class="hover:!scale-105" /> -->
                                 </div>
                             </div>
                         </div>

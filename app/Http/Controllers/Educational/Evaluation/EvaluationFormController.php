@@ -26,10 +26,10 @@ class EvaluationFormController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:academic.evaluationforms.view', only: ['index', 'results', 'export', 'exportResults', 'getCurriculumData']),
-            new Middleware('permission:academic.evaluationforms.create', only: ['create', 'store', 'autoCreate']),
-            new Middleware('permission:academic.evaluationforms.edit', only: ['edit', 'update', 'toggleStatus']),
-            new Middleware('permission:academic.evaluationforms.delete', only: ['destroy']),
+            new Middleware('permission:evaluations.evaluationforms.view', only: ['index', 'results', 'export', 'exportResults', 'getCurriculumData']),
+            new Middleware('permission:evaluations.evaluationforms.create', only: ['create', 'store', 'autoCreate']),
+            new Middleware('permission:evaluations.evaluationforms.edit', only: ['edit', 'update', 'toggleStatus']),
+            new Middleware('permission:evaluations.evaluationforms.delete', only: ['destroy']),
         ];
     }
     public function index(Request $request)
@@ -69,14 +69,27 @@ class EvaluationFormController extends Controller implements HasMiddleware
         }
 
         $forms = $query->get()->map(function ($form) {
-            if ($form->teachers_count > 0) {
-                $form->evaluations_count = ceil($form->evaluations_count / $form->teachers_count);
-            }
+            // Calculate unique students (approximation: total evals / teachers)
+            $raw_evaluations = $form->evaluations_count;
+            $teachers = $form->teachers_count ?: 1;
+            $form->unique_evaluations_count = (int) ceil($raw_evaluations / $teachers);
+
+            // Get total enrolled students for this form's specific curriculum (matching Results logic)
+            $curriculum = \App\Models\Educational\Curriculum\Curriculum::where([
+                'academic_year_id' => $form->academic_year_id,
+                'semester_id' => $form->semester_id,
+                'major_degree_level_id' => $form->major_degree_level_id,
+                'shift_id' => $form->study_shift_id,
+                'year_level' => $form->year_level,
+            ])->first();
+
+            $form->students_enrolled_count = $curriculum ? $curriculum->enrollments()->count() : 0;
+
             return $form;
         });
 
         $academicYears = AcademicYear::orderBy('generations', 'desc')->get();
-        $semesters = Semester::orderBy('name')->get();
+        $semesters = $request->academic_year_id ? Semester::where('academic_year_id', $request->academic_year_id)->orderBy('name')->get() : [];
         $categories = EvaluationCategory::where('is_active', true)->orderBy('sort_order')->get();
 
         $faculties = Faculty::orderBy('name')->get();
@@ -125,7 +138,7 @@ class EvaluationFormController extends Controller implements HasMiddleware
         ]);
         $academicYears = AcademicYear::orderBy('generations', 'desc')->get();
         $generations = AcademicYear::whereNotNull('generations')->distinct()->orderBy('generations', 'desc')->pluck('generations');
-        $semesters = Semester::orderBy('name')->get();
+        $semesters = request('academic_year_id') ? Semester::where('academic_year_id', request('academic_year_id'))->orderBy('name')->get() : [];
         $categories = \App\Models\Educational\Evaluation\EvaluationCategory::with('criteria')
             ->where('is_active', true)
             ->orderBy('sort_order')
@@ -165,9 +178,6 @@ class EvaluationFormController extends Controller implements HasMiddleware
             'requires_login' => 'boolean',
             'response_limit' => 'nullable|integer|min:1',
             'generations_id' => 'nullable|integer',
-            'max_score' => 'nullable|integer|min:2|max:10',
-            'rating_type' => 'nullable|string|in:numeric,star,option',
-            'score_labels' => 'nullable|array',
         ]);
 
         DB::transaction(function () use ($request) {
@@ -245,12 +255,25 @@ class EvaluationFormController extends Controller implements HasMiddleware
 
         $createdCount = 0;
         $skippedCount = 0;
+        $noStudentsCount = 0;
 
-        DB::transaction(function () use ($groupedCurriculums, $criteriaIds, $category, &$createdCount, &$skippedCount) {
+        DB::transaction(function () use ($groupedCurriculums, $criteriaIds, $category, &$createdCount, &$skippedCount, &$noStudentsCount) {
             foreach ($groupedCurriculums as $key => $items) {
                 $firstCurriculum = $items->first();
+                $curriculumIds = $items->pluck('id')->toArray();
 
-                // Check if an evaluation form already exists for this unique combination
+                // 1. Check student count for this group
+                $studentCount = \App\Models\Educational\Student\Student::query()
+                    ->whereHas('latestEnrollment', function ($q) use ($curriculumIds) {
+                        $q->whereIn('curriculum_id', $curriculumIds);
+                    })->count();
+
+                if ($studentCount === 0) {
+                    $noStudentsCount++;
+                    continue;
+                }
+
+                // 2. Check if an evaluation form already exists
                 $exists = EvaluationForm::where([
                     'academic_year_id' => $firstCurriculum->academic_year_id,
                     'semester_id' => $firstCurriculum->semester_id,
@@ -264,8 +287,7 @@ class EvaluationFormController extends Controller implements HasMiddleware
                     continue;
                 }
 
-                // Collect teacher-subject pairs from curriculum records in this group
-                $curriculumIds = $items->pluck('id')->toArray();
+                // 3. Collect teacher-subject pairs
                 $subjectTeachers = \App\Models\Educational\Curriculum\CurriculumSubject::whereIn('curriculum_id', $curriculumIds)
                     ->whereNotNull('teacher_id')
                     ->get();
@@ -277,9 +299,11 @@ class EvaluationFormController extends Controller implements HasMiddleware
 
                 $majorName = $firstCurriculum->majorDegreeLevel->major->name ?? 'Major';
                 $degreeName = $firstCurriculum->majorDegreeLevel->degreeLevel->name ?? '';
-                $formTitle = "ការវាយតម្លៃ៖ {$majorName} ({$degreeName}) - ឆ្នាំទី{$firstCurriculum->year_level} ឆមាស{$firstCurriculum->semester_id}";
+                $semesterName = $firstCurriculum->semester->name ?? $firstCurriculum->semester_id;
+                
+                $formTitle = "ការវាយតម្លៃ៖ {$majorName} ({$degreeName}) - ឆ្នាំទី{$firstCurriculum->year_level} ឆមាសទី{$semesterName}";
 
-                // Create the form
+                // 4. Create the form with response limit
                 $form = EvaluationForm::create([
                     'title' => $formTitle,
                     'category_id' => $category->id,
@@ -289,18 +313,19 @@ class EvaluationFormController extends Controller implements HasMiddleware
                     'major_degree_level_id' => $firstCurriculum->major_degree_level_id,
                     'study_shift_id' => $firstCurriculum->shift_id,
                     'year_level' => $firstCurriculum->year_level,
+                    'response_limit' => $studentCount, // Set limit based on enrolled students
                     'is_active' => true,
                     'requires_login' => false,
                 ]);
 
-                // Sync criteria (order from template)
+                // Sync criteria
                 $criteriaData = [];
                 foreach ($criteriaIds as $index => $id) {
                     $criteriaData[$id] = ['sort_order' => $index];
                 }
                 $form->criteria()->sync($criteriaData);
 
-                // Sync all gathered teachers with their respective subjects
+                // Sync teachers
                 $teacherSyncData = [];
                 foreach ($subjectTeachers as $st) {
                     $teacherSyncData[$st->teacher_id] = ['subject_id' => $st->subject_id];
@@ -311,7 +336,11 @@ class EvaluationFormController extends Controller implements HasMiddleware
             }
         });
 
-        return back()->with('success', "បង្កើតបានជោគជ័យ៖ {$createdCount} ទម្រង់, រួចរាល់ហើយ៖ {$skippedCount} (មានរួចហើយ ឬមិនមានគ្រូ)");
+        $message = "បង្កើតបានជោគជ័យ៖ {$createdCount} ទម្រង់។ ";
+        if ($skippedCount > 0) $message .= "រំលង៖ {$skippedCount} (មានរួចហើយ ឬមិនមានគ្រូ)។ ";
+        if ($noStudentsCount > 0) $message .= "រំលង៖ {$noStudentsCount} (មិនមានសិស្សចុះឈ្មោះ)។ ";
+
+        return back()->with('success', $message);
     }
 
     public function edit(EvaluationForm $form)
@@ -330,7 +359,7 @@ class EvaluationFormController extends Controller implements HasMiddleware
         ]);
         $academicYears = AcademicYear::orderBy('generations', 'desc')->get();
         $generations = AcademicYear::whereNotNull('generations')->distinct()->orderBy('generations', 'desc')->pluck('generations');
-        $semesters = Semester::orderBy('name')->get();
+        $semesters = $form->academic_year_id ? Semester::where('academic_year_id', $form->academic_year_id)->orderBy('name')->get() : [];
         $categories = \App\Models\Educational\Evaluation\EvaluationCategory::with('criteria')
             ->where('is_active', true)
             ->orderBy('sort_order')
@@ -370,9 +399,6 @@ class EvaluationFormController extends Controller implements HasMiddleware
             'expires_at' => 'nullable|date',
             'requires_login' => 'boolean',
             'response_limit' => 'nullable|integer|min:1',
-            'max_score' => 'nullable|integer|min:2|max:10',
-            'rating_type' => 'nullable|string|in:numeric,star,option',
-            'score_labels' => 'nullable|array',
         ]);
 
         DB::transaction(function () use ($request, $form) {

@@ -57,44 +57,7 @@
                         borderRadius: token.borderRadiusLG + 'px'
                      }">
               
-<!-- 
-                    <a-dropdown :trigger="['hover']" placement="bottom" :mouseEnterDelay="0.1" :mouseLeaveDelay="0.2">
-                        <a class="text-[15px] px-5 py-2 transition-all duration-300 flex items-center gap-2 no-underline whitespace-nowrap cursor-pointer"
-                           :class="{ 'active': $page.url.startsWith('/majors') || $page.url.startsWith('/teachers') }"
-                           :style="navLinkStyle(['/majors', '/teachers'])">
-                            <a-typography-text :style="navLinkStyle(['/majors', '/teachers'])">{{ $t('menu.academic_programs') }}</a-typography-text>
-                            <DownOutlined class="text-[10px] transition-transform duration-200 group-hover:rotate-180" />
-                        </a>
-                        <template #overlay>
-                            <div class="p-3 min-w-[280px] shadow-2xl border mt-2.5" :style="{ background: token.colorBgElevated, borderColor: token.colorBorderSecondary, borderRadius: token.borderRadiusLG + 'px' }">
-                                <a-menu class="!border-none !bg-transparent">
-                                    <a-menu-item key="majors" class="!p-0 !mb-1.5" :style="{ borderRadius: token.borderRadius + 'px' }">
-                                        <Link href="/majors-explorer" class="flex items-center gap-4 p-3 no-underline w-full">
-                                            <div class="w-10 h-10 flex items-center justify-center text-lg shrink-0 bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400" :style="{ borderRadius: token.borderRadius + 'px' }">
-                                                <ReadOutlined />
-                                            </div>
-                                            <div class="flex flex-col">
-                                                <a-typography-text class="!text-[15px] !leading-tight" :style="{ color: token.colorTextHeading }">{{ $t('menu.academic_majors') }}</a-typography-text>
-                                                <a-typography-text class="!text-xs opacity-70" :style="{ color: token.colorTextDescription }">Academic Majors & Programs</a-typography-text>
-                                            </div>
-                                        </Link>
-                                    </a-menu-item>
-                                    <a-menu-item key="teachers" class="!p-0" :style="{ borderRadius: token.borderRadius + 'px' }">
-                                        <Link href="/teachers-explorer" class="flex items-center gap-4 p-3 no-underline w-full">
-                                            <div class="w-10 h-10 flex items-center justify-center text-lg shrink-0 bg-purple-50 text-purple-600 dark:bg-purple-900/30 dark:text-purple-400" :style="{ borderRadius: token.borderRadius + 'px' }">
-                                                <TeamOutlined />
-                                            </div>
-                                            <div class="flex flex-col">
-                                                <a-typography-text class="!text-[15px] !leading-tight" :style="{ color: token.colorTextHeading }">{{ $t('menu.faculty_leadership') }}</a-typography-text>
-                                                <a-typography-text class="!text-xs opacity-70" :style="{ color: token.colorTextDescription }">Faculty & Leadership Team</a-typography-text>
-                                            </div>
-                                        </Link>
-                                    </a-menu-item>
 
-                                </a-menu>
-                            </div>
-                        </template>
-                    </a-dropdown> -->
 
                      <Link href="/" class=" px-5 py-2 transition-all duration-300 flex items-center gap-2 no-underline whitespace-nowrap" :class="{ 'active': $page.url === '/' }" :style="navLinkStyle('/')">
                         <a-typography-text :style="navLinkStyle('/')">{{ $t('home') }}</a-typography-text>
@@ -232,21 +195,7 @@
                             />
                         </Link>
                         
-                        <Link href="/majors-explorer" @click="showDrawer = false" class="no-underline block">
-                            <UserMenuItem 
-                                :title="$t('menu.academic_majors')" 
-                                :active="$page.url === '/majors-explorer'" 
-                                :icon-name="ReadOutlined"
-                            />
-                        </Link>
 
-                        <Link href="/teachers-explorer" @click="showDrawer = false" class="no-underline block">
-                            <UserMenuItem 
-                                :title="$t('menu.faculty_leadership')" 
-                                :active="$page.url === '/teachers-explorer'" 
-                                :icon-name="TeamOutlined"
-                            />
-                        </Link>
 
                         <div class="py-2 opacity-50">
                             <a-divider class="!m-0" />

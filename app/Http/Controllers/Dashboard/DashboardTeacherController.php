@@ -240,7 +240,7 @@ class DashboardTeacherController extends Controller implements HasMiddleware
             ],
             'options' => [
                 'academicYears' => AcademicYear::orderByDesc('id')->get(['id', 'name']),
-                'semesters' => Semester::orderBy('name')->get(['id', 'name'])
+                'semesters' => Semester::orderBy('name')->get(['id', 'name', 'academic_year_id'])
             ]
         ]);
     }

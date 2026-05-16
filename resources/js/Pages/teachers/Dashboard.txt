@@ -106,14 +106,14 @@ const props = defineProps({
                                 href="/teacher-portal/students/score"
                                 class="!rounded-[2.5rem] shadow-xl hover:-translate-y-1 transition-all"
                             />
-                            <ActionCard 
+                            <!-- <ActionCard 
                                 :title="t('student_attendance') || 'Student Attendance'"
                                 :description="t('track_attendance_desc') || 'Record daily student attendance.'"
                                 icon="FileSearchOutlined"
                                 color="#f59e0b"
                                 href="/teacher-portal/students/attendance"
                                 class="!rounded-[2.5rem] shadow-xl hover:-translate-y-1 transition-all"
-                            />
+                            /> -->
                         </div>
                     </div>
                 </div>

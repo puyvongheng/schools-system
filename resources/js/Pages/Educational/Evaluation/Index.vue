@@ -10,7 +10,6 @@
       </PageHeader>
 
       <!-- FILTERS -->
-      <a-card :bordered="false" style="border-radius: 2rem;" class="shadow-sm">
         <a-flex wrap="wrap" :gap="16" align="center">
         
           
@@ -49,8 +48,8 @@
             </a-select>
           </a-flex>
         </a-flex>
-      </a-card>
 
+        <br>
       <!-- TABLE -->
       <a-table
         :columns="columns"
@@ -65,8 +64,7 @@
             <AvatarTable 
               :avatar="record.teacher?.user_information?.avatar" 
               :first-name="record.teacher?.user_information?.full_name" 
-              :size="40"
-              class="shadow-sm !rounded-xl"
+     
             />
           </template>
 

@@ -70,12 +70,8 @@ return new class extends Migration {
                 ->nullable()
                 ->constrained('time_slots')
                 ->cascadeOnDelete();
-
-            // ដើម្បីឱ្យប្រើបានទាំងពីរ បងអាចអនុញ្ញាតឱ្យ subject_id ទៅជា nullable()។ បើវា null មានន័យថាជាការស្រង់វត្តមានរួមប្រចាំថ្ងៃ (សម្រាប់បឋម)។
-
             $table->date('attendance_date');
             $table->integer('session')->default(1)->comment('1, 2, 3...');
-
             $table->enum('status', [
                 'present',
                 'absent',
@@ -84,11 +80,8 @@ return new class extends Migration {
                 'permission',
                 'teacher_absent'
             ])->default('present');
-
             $table->text('remarks')->nullable();
-
             $table->timestamps();
-
             $table->unique(
                 ['student_id', 'student_enrollment_id', 'subject_id', 'attendance_date', 'session'],
                 'student_attendance_master_unique'

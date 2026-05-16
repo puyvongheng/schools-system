@@ -172,13 +172,13 @@ const translateDay = (dayEn) => {
 
 <template>
     <AuthenticatedLayout :header-title="$t('student_portal')">
+
             <PageHeader :title="$t('dashboard')" :sub-title="$t('student_dashboard_desc')">
                 <template #extra>
                   <a-select 
                                 v-model:value="selectedYearId" 
                                 placeholder="Academic Year"
                                 @change="handleYearChange"
-                                :bordered="false"
                             >
                                 <a-select-option v-for="y in availableYears" :key="y.id" :value="y.id">
                                     {{ y.name }}
@@ -191,7 +191,6 @@ const translateDay = (dayEn) => {
                                 placeholder="Semester"
                                 :disabled="!selectedYearId"
                                 @change="handleSemesterChange"
-                                :bordered="false"
                             >
                                 <a-select-option v-for="s in availableSemesters" :key="s.id" :value="s.id">
                                     {{ s.name }} (Year {{ s.year_level }})
@@ -200,36 +199,49 @@ const translateDay = (dayEn) => {
                   
                 </template>
             </PageHeader>
-            
+
             <!-- Payment Alert -->
-            <transition name="fade-slide">
-                <a-alert v-if="latestEnrollment && (!latestEnrollment.payments || latestEnrollment.payments.length === 0)" 
-                    class="!p-8 !rounded-[2.5rem] !bg-amber-500/5 !border-2 !border-dashed !border-amber-500/20 shadow-2xl shadow-amber-500/5 mb-8"
-                >
-                    <template #message>
-                        <div class="flex flex-col md:flex-row items-center justify-between gap-8">
-                            <div class="flex items-center gap-6">
-                                <div class="w-16 h-16 rounded-[1.8rem] bg-amber-500/20 flex items-center justify-center text-3xl text-amber-600 shadow-inner">
-                                    <ExclamationCircleOutlined class="animate-bounce" />
-                                </div>
-                                <div class="space-y-1">
-                                    <div class="flex items-center gap-3">
-                                        <h4 class="m-0 font-black text-amber-800 dark:text-amber-400 text-lg uppercase tracking-tight">{{ $t('payment_incomplete') || 'Action Required: Payment' }}</h4>
-                                        <a-tag color="warning" class="!m-0 !px-3 !py-0.5 !rounded-lg !text-[9px] font-black !border-none !bg-amber-500 !text-white">PENDING</a-tag>
-                                    </div>
-                                    <p class="m-0 text-amber-700/70 dark:text-amber-500/70 text-sm font-medium">{{ $t('payment_alert_desc') || 'Your enrollment is pending final payment verification.' }}</p>
-                                </div>
-                            </div>
-                            <Btn 
-                                routeName="student.myRegister"
-                                :text="$t('pay_now') || 'Complete Payment'"
-                                gradient="warning"
-                                class="!px-10 !py-6 !rounded-2xl !text-sm shadow-xl shadow-amber-500/30"
-                            />
-                        </div>
-                    </template>
-                </a-alert>
-            </transition>
+   <transition name="fade-slide">
+
+
+
+
+  <a-alert
+    v-if="latestEnrollment && !latestEnrollment.payments?.length"
+         type="warning"
+                   show-icon
+                   class="!rounded-2xl"
+
+  
+  >
+    <template #message>
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+            <div class="flex items-center gap-2 mb-1">
+                {{ $t('payment_incomplete') || 'Action Required: Payment' }}
+
+              <a-tag color="warning">
+                PENDING
+              </a-tag>
+
+          </div>
+     
+        <Btn
+          routeName="student.myRegister"
+          :text="$t('pay_now') || 'Complete Payment'"
+          gradient="warning"
+        />
+      </div>
+    </template>
+                       <template #description>
+                           {{
+                $t('payment_alert_desc') ||
+                'Your enrollment is pending final payment verification.'
+              }}
+                                           </template>
+
+
+  </a-alert>
+</transition>
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
                 <!-- Left Column -->
@@ -241,7 +253,7 @@ const translateDay = (dayEn) => {
                         :options="options"
                     />
 
-                    <!-- Timetable Section -->
+                    <!-- Timetable Section
                     <div class="bg-white dark:bg-antdark rounded-[2.8rem] shadow-2xl border-0 dark:border dark:border-slate-800 overflow-hidden transition-all duration-500 hover:shadow-primary/5">
                         <div class="p-8 md:p-10 border-b dark:border-slate-800 flex flex-wrap items-center justify-between gap-6 bg-slate-50/30 dark:bg-white/2">
                             <div class="flex items-center gap-4">
@@ -343,6 +355,8 @@ const translateDay = (dayEn) => {
                             </div>
                         </div>
                     </div>
+                     -->
+
                 </div>
 
                 <!-- Right Column -->
@@ -354,7 +368,7 @@ const translateDay = (dayEn) => {
                                 <div class="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-600 flex items-center justify-center">
                                     <CheckCircleOutlined />
                                 </div>
-                                <h4 class="m-0 text-sm font-black uppercase tracking-widest text-slate-900 dark:text-white">{{ $t('academic_results') }}</h4>
+                                <a-typography-text strong class="!m-0 !text-sm !uppercase !tracking-widest !text-slate-900 dark:!text-white">{{ $t('academic_results') }}</a-typography-text>
                             </div>
                             <a-tooltip :title="ranking?.grade_description">
                                 <a-tag v-if="ranking?.grade" color="processing" class="m-0 rounded-lg font-black !border-none">{{ ranking.grade }}</a-tag>
@@ -395,13 +409,13 @@ const translateDay = (dayEn) => {
                                     />
                                 </div>
                                 <div class="flex-1 min-w-0">
-                                    <span class="text-[11px] font-bold text-slate-800 dark:text-slate-200 line-clamp-1 leading-tight">{{ sub.name }}</span>
+                                    <a-typography-text strong class="!text-[11px] !text-slate-800 dark:!text-slate-200 !line-clamp-1 !leading-tight">{{ sub.name }}</a-typography-text>
                                     <div class="flex items-center gap-2 mt-1.5">
                                         <a-tag v-if="sub.grade" class="m-0 !px-2 !py-0 !rounded-md !text-[9px] !border-none font-black"
                                             :color="sub.color === 'success' ? 'success' : (sub.color === 'error' ? 'error' : 'default')">
                                             {{ sub.grade }}
                                         </a-tag>
-                                        <span class="text-[9px] text-slate-400 font-medium">{{ sub.score ? sub.score + '%' : 'Pending' }}</span>
+                                        <a-typography-text type="secondary" class="!text-[9px] !font-medium">{{ sub.score ? sub.score + '%' : 'Pending' }}</a-typography-text>
                                     </div>
                                 </div>
                             </div>
@@ -414,7 +428,7 @@ const translateDay = (dayEn) => {
                             <div class="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-600 flex items-center justify-center">
                                 <FileTextOutlined />
                             </div>
-                            <h4 class="m-0 text-sm font-black uppercase tracking-widest text-slate-900 dark:text-white">{{ $t('latest_announcements') }}</h4>
+                            <a-typography-text strong class="!m-0 !text-sm !uppercase !tracking-widest !text-slate-900 dark:!text-white">{{ $t('latest_announcements') }}</a-typography-text>
                         </div>
                         
                         <div v-if="announcements.length === 0" class="py-16 text-center opacity-30">
@@ -428,13 +442,13 @@ const translateDay = (dayEn) => {
                                 <div class="flex items-center justify-between mb-3">
                                     <div class="flex items-center gap-3">
                                         <div class="w-2 h-2 rounded-full" :class="ann.type === 'global' ? 'bg-primary shadow-lg shadow-primary/50' : 'bg-amber-500'"></div>
-                                        <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">{{ formatDate(ann.publish_date).text }}</span>
+                                        <a-typography-text type="secondary" class="!text-[10px] !font-black !uppercase !tracking-widest">{{ formatDate(ann.publish_date).text }}</a-typography-text>
                                     </div>
                                     <div class="w-7 h-7 rounded-lg bg-white dark:bg-slate-800 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all">
                                         <ArrowRightOutlined class="text-xs text-primary" />
                                     </div>
                                 </div>
-                                <h5 class="text-xs font-bold text-slate-800 dark:text-slate-200 m-0 leading-relaxed line-clamp-2">{{ ann.title }}</h5>
+                                <a-typography-text strong class="!text-xs !text-slate-800 dark:!text-slate-200 !m-0 !leading-relaxed !line-clamp-2">{{ ann.title }}</a-typography-text>
                             </div>
                         </div>
                     </div>
@@ -454,7 +468,7 @@ const translateDay = (dayEn) => {
                         </div>
                         <a-typography-title :level="2" class="!text-2xl !text-slate-900 dark:!text-white !leading-tight !m-0">{{ selectedAnnouncement.title }}</a-typography-title>
                         <div class="h-px bg-slate-100 dark:bg-slate-800"></div>
-                        <p class="text-sm text-slate-600 dark:text-slate-400 leading-loose whitespace-pre-wrap">{{ selectedAnnouncement.content }}</p>
+                        <a-typography-paragraph type="secondary" class="!text-sm !leading-loose !whitespace-pre-wrap">{{ selectedAnnouncement.content }}</a-typography-paragraph>
                     </div>
                 </div>
             </a-modal>
@@ -503,56 +517,3 @@ export default {
     name: 'DashboardStudent'
 }
 </script>
-
-<style scoped>
-.custom-scrollbar::-webkit-scrollbar {
-    width: 4px;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb {
-    @apply bg-slate-200 dark:bg-slate-800 rounded-full;
-}
-
-:deep(.ant-select-selector) {
-    @apply !rounded-2xl !bg-slate-100/50 dark:!bg-white/5 !border-none !px-6 !py-2 dark:!text-white transition-all hover:!bg-slate-100;
-}
-
-:deep(.ant-modal-content) {
-    @apply !rounded-[3.5rem] !p-0 !overflow-hidden dark:!bg-antdark shadow-2xl;
-}
-
-:deep(.premium-segmented-control .ant-radio-button-wrapper) {
-    @apply !h-auto !py-2 !px-6 !rounded-2xl !border-none !bg-white dark:!bg-white/5 !text-xs !font-black !uppercase !tracking-widest !text-slate-400 transition-all !mx-1 shadow-sm;
-}
-:deep(.premium-segmented-control .ant-radio-button-wrapper-checked) {
-    background-color: v-bind('token.colorPrimary') !important;
-    color: #fff !important;
-    box-shadow: 0 10px 20px v-bind('token.colorPrimary + "40"') !important;
-}
-
-.custom-premium-calendar {
-    @apply !border-none;
-}
-:deep(.ant-picker-calendar-header) {
-    @apply !pb-8;
-}
-:deep(.ant-picker-calendar-date) {
-    @apply !border-0 !rounded-2xl transition-all hover:!bg-slate-50;
-}
-:deep(.ant-picker-calendar-date-today) {
-    background-color: v-bind('token.colorPrimary + "0d"') !important;
-    @apply !border-0;
-}
-
-.fade-slide-enter-active, .fade-slide-leave-active {
-    transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.fade-slide-enter-from, .fade-slide-leave-to {
-    opacity: 0;
-    transform: translateY(-20px);
-}
-</style>
-
-
-
-
-

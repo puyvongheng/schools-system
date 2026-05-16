@@ -7,11 +7,11 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * សិក្សាអំពីការបង្កើតតារាងទាក់ទងនឹង DMS    គ្រប់គ្រងកន្លែងស្នាក់នៅសិស្ស
+     * Study about creating tables related to DMS (Dormitory Management System)
      */
     public function up(): void
     {
-        // Dormitories
+        // 1. Dormitories
         Schema::create('dms_dormitories', function (Blueprint $table) {
             $table->id();
             $table->string('name')->comment('Dormitory Name');
@@ -20,7 +20,7 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        // Rooms
+        // 2. Rooms
         Schema::create('dms_rooms', function (Blueprint $table) {
             $table->id();
             $table->foreignId('dormitory_id')->constrained('dms_dormitories')->cascadeOnDelete();
@@ -29,25 +29,38 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        // Beds
+        // 3. Beds
         Schema::create('dms_beds', function (Blueprint $table) {
             $table->id();
             $table->foreignId('room_id')->constrained('dms_rooms')->cascadeOnDelete();
             $table->string('bed_number');
+            $table->string('type')->default('single');
+            $table->string('position')->nullable();
             $table->timestamps();
         });
 
-        // Student Room Assignments
+        // 4. Student Room Assignments
         Schema::create('dms_student_room_assignments', function (Blueprint $table) {
             $table->id();
             $table->foreignId('student_id')->constrained('students')->cascadeOnDelete();
             $table->foreignId('bed_id')->constrained('dms_beds')->cascadeOnDelete();
+            $table->foreignId('academic_year_id')->nullable()->constrained('academic_years')->cascadeOnDelete();
+            $table->decimal('admin_fee', 10, 2)->default(0);
             $table->timestamp('assigned_at')->useCurrent();
             $table->timestamp('check_out_at')->nullable();
             $table->timestamps();
         });
 
-        // Utilities
+        // 5. Academic Year Fees
+        Schema::create('dms_academic_year_fees', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('academic_year_id')->constrained('academic_years')->cascadeOnDelete();
+            $table->string('fee_name')->default('Administration Fee');
+            $table->decimal('amount', 10, 2)->default(10.00);
+            $table->timestamps();
+        });
+
+        // 6. Utilities
         Schema::create('dms_utilities', function (Blueprint $table) {
             $table->id();
             $table->string('name')->comment('Electricity or Water');
@@ -55,7 +68,7 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        // Billing Records
+        // 7. Billing Records
         Schema::create('dms_billing_records', function (Blueprint $table) {
             $table->id();
             $table->foreignId('room_id')->constrained('dms_rooms')->cascadeOnDelete();
@@ -67,15 +80,25 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        // Check-in / Check-out Logs
+        // 8. Check-in / Check-out Logs
         Schema::create('dms_check_in_out_logs', function (Blueprint $table) {
             $table->id();
             $table->foreignId('student_id')->constrained('students')->cascadeOnDelete();
             $table->foreignId('bed_id')->constrained('dms_beds')->cascadeOnDelete();
+            $table->foreignId('academic_year_id')->nullable()->constrained('academic_years')->cascadeOnDelete();
             $table->dateTime('check_in')->nullable();
             $table->dateTime('check_out')->nullable();
             $table->timestamps();
         });
+
+        // 9. Integrate DMS with Core Payments
+        if (Schema::hasTable('student_payments')) {
+            Schema::table('student_payments', function (Blueprint $table) {
+                if (!Schema::hasColumn('student_payments', 'dms_student_room_assignment_id')) {
+                    $table->foreignId('dms_student_room_assignment_id')->nullable()->after('student_registration_id')->constrained('dms_student_room_assignments')->nullOnDelete();
+                }
+            });
+        }
     }
 
     /**
@@ -85,9 +108,19 @@ return new class extends Migration
     {
         Schema::disableForeignKeyConstraints();
 
+        if (Schema::hasTable('student_payments')) {
+            Schema::table('student_payments', function (Blueprint $table) {
+                if (Schema::hasColumn('student_payments', 'dms_student_room_assignment_id')) {
+                    $table->dropForeign(['dms_student_room_assignment_id']);
+                    $table->dropColumn('dms_student_room_assignment_id');
+                }
+            });
+        }
+
         Schema::dropIfExists('dms_check_in_out_logs');
         Schema::dropIfExists('dms_billing_records');
         Schema::dropIfExists('dms_utilities');
+        Schema::dropIfExists('dms_academic_year_fees');
         Schema::dropIfExists('dms_student_room_assignments');
         Schema::dropIfExists('dms_beds');
         Schema::dropIfExists('dms_rooms');

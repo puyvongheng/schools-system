@@ -13,7 +13,7 @@
                         <template #icon><ControlOutlined /></template>
                     </a-button>
 
-                    <BtnActivity @click="activityDrawer = true" v-if="hasPermission('academic.activitylogs.view')" />
+                    <BtnActivity @click="activityDrawer = true" v-if="hasPermission('system.activitylogs.view')" />
                 </a-space>
             </template>
         </PageHeader>
@@ -110,9 +110,7 @@
                         :name="record.user_information?.first_name + ' ' + record.user_information?.last_name"
                         :is-online="activeUserIds.has(record.user_information?.user_id)"
                         :last-seen-at="record.last_seen_at"
-                        :size="40"
-                        shape="circle"
-                        border-radius="50%"
+                     
                     />
                 </template>
 
@@ -550,11 +548,9 @@ const go = (params = {}) => {
 const handleSearchCustom = (selectedKeys, confirm) => {
     confirm();
     go({
+        ...props.filters,
         search:     selectedKeys[0] ?? null,
-        position:   props.filters.position ?? null,
-        subject_id: props.filters.subject_id ?? null,
-        gender:     props.filters.gender ?? null,
-        faculty_id: props.filters.faculty_id ?? null,
+        page: 1
     });
 };
 
@@ -562,11 +558,9 @@ const handleReset = (clearFilters, confirm) => {
     clearFilters();
     confirm();
     go({
+        ...props.filters,
         search:     null,
-        position:   props.filters.position ?? null,
-        subject_id: props.filters.subject_id ?? null,
-        gender:     props.filters.gender ?? null,
-        faculty_id: null,
+        page: 1
     });
 };
 

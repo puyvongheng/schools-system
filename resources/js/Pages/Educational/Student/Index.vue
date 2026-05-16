@@ -69,6 +69,7 @@
         debt_show_details: props.filters.debt_show_details ? Number(props.filters.debt_show_details) : 0,
         year_level: props.filters.year_level?.toString() ? Number(props.filters.year_level)?.toString() : null,
         per_page: props.filters.per_page ? Number(props.filters.per_page) : 10,
+        page: props.pagination?.current_page || 1,
     })
 
     const applyFilter = () => {
@@ -277,6 +278,9 @@ const selectedStudentsObjects = computed(() => {
             paginationConfig.current = newVal.current_page;
             paginationConfig.pageSize = newVal.per_page;
             paginationConfig.total = newVal.total;
+            // Also sync filters object
+            filters.page = newVal.current_page;
+            filters.per_page = newVal.per_page;
         }
     }, { immediate: true });
 
@@ -298,9 +302,12 @@ const selectedStudentsObjects = computed(() => {
             }
 
  // ៣. ផ្ញើទៅ Backend
+    filters.page = pagination.current;
+    filters.per_page = pagination.pageSize;
+    
     router.get(
         route('students.index'),
-        { ...filters, page: pagination.current, per_page: pagination.pageSize },
+        { ...filters },
         { preserveState: true, replace: true }
     );
 
@@ -487,7 +494,7 @@ onMounted(() => {
                     <template #button-label ><span >{{ $t('pdf') }}</span></template>
                 </PdfExporter> -->
 
-                                <BtnActivity @click="activityVisible = true" v-if="hasPermission('academic.activitylogs.view')" />
+                                <BtnActivity @click="activityVisible = true" v-if="hasPermission('system.activitylogs.view')" />
 
             </template>
             
@@ -925,9 +932,6 @@ onMounted(() => {
                         :name="record.user_information?.first_name + ' ' + record.user_information?.last_name"
                         :is-online="activeUserIds.has(record.user_information?.user_id)"
                         :last-seen-at="record.last_seen_at"
-                        :size="40"
-                        shape="circle"
-                        border-radius="50%"
                    />
                 </template>
             </a-table-column>

@@ -34,7 +34,7 @@
                         <a-row :gutter="[16, 16]">
                             <!-- Avatar -->
                             <a-col :xs="24" :md="5" class="flex flex-col items-center">
-                                <a-form-item :validate-status="v('avatar')" :help="form.error.avatar?.[0]">
+                                <a-form-item :validate-status="v('avatar')" :help="form.error.avatar?.[0]" :required="!canSkipValidation">
                                     <ImageUploader
                                         v-model="form.avatar"
                                         name-prefix="avatar"
@@ -107,7 +107,7 @@
                                     </a-col>
 
                                     <a-col :xs="12" :md="8">
-                                        <a-form-item :validate-status="v('gender')" :help="form.error.gender?.[0]" required>
+                                        <a-form-item :validate-status="v('gender')" :help="form.error.gender?.[0]" :required="!canSkipValidation">
                                             <template #label>{{ t('gender') }}</template>
                                             <a-select v-model:value="form.gender" style="width:100%">
                                                 <a-select-option value="male">{{ t('male') }}</a-select-option>
@@ -132,14 +132,14 @@
                                     </a-col>
 
                                     <a-col :xs="12" :md="8">
-                                        <a-form-item :validate-status="v('dob')" :help="form.error.dob?.[0]" required>
+                                        <a-form-item :validate-status="v('dob')" :help="form.error.dob?.[0]" :required="!canSkipValidation">
                                             <template #label>{{ t('dob') }}</template>
                                             <a-date-picker v-model:value="form.dob" style="width:100%" value-format="YYYY-MM-DD" />
                                         </a-form-item>
                                     </a-col>
 
                                     <a-col :xs="12" :md="8">
-                                        <a-form-item :validate-status="v('phone')" :help="form.error.phone?.[0]" required>
+                                        <a-form-item :validate-status="v('phone')" :help="form.error.phone?.[0]" :required="!canSkipValidation">
                                             <template #label>{{ t('phone') }}</template>
                                             <a-input v-model:value="form.phone" />
                                         </a-form-item>
@@ -165,7 +165,7 @@
                             :detail="form.current_address"
                             @data="d => handleLocationUpdate('current', d)"
                         />
-                        <a-form-item :validate-status="v('current_address')" :help="form.error.current_address?.[0]" required>
+                        <a-form-item :validate-status="v('current_address')" :help="form.error.current_address?.[0]" :required="!canSkipValidation">
                             <template #label>{{ t('current_address_detail') }}</template>
                             <a-textarea v-model:value="form.current_address" :rows="2" />
                         </a-form-item>
@@ -179,7 +179,7 @@
                             :detail="form.birth_address"
                             @data="d => handleLocationUpdate('birth', d)"
                         />
-                        <a-form-item :validate-status="v('birth_address')" :help="form.error.birth_address?.[0]" required>
+                        <a-form-item :validate-status="v('birth_address')" :help="form.error.birth_address?.[0]" :required="!canSkipValidation">
                             <template #label>{{ t('birth_address_detail') }}</template>
                             <a-textarea v-model:value="form.birth_address" :rows="2" />
                         </a-form-item>
@@ -199,12 +199,12 @@
                                     </template>
                                     <a-row :gutter="8">
                                         <a-col :span="12">
-                                            <a-form-item :label="t('last_name')" :validate-status="v('parents.mom.last_name')" :help="form.error['parents.mom.last_name']?.[0]" required>
+                                            <a-form-item :label="t('last_name')" :validate-status="v('parents.mom.last_name')" :help="form.error['parents.mom.last_name']?.[0]" :required="!canSkipValidation">
                                                 <a-input v-model:value="form.parents.mom.last_name" />
                                             </a-form-item>
                                         </a-col>
                                         <a-col :span="12">
-                                            <a-form-item :label="t('first_name')" :validate-status="v('parents.mom.first_name')" :help="form.error['parents.mom.first_name']?.[0]" required>
+                                            <a-form-item :label="t('first_name')" :validate-status="v('parents.mom.first_name')" :help="form.error['parents.mom.first_name']?.[0]" :required="!canSkipValidation">
                                                 <a-input v-model:value="form.parents.mom.first_name" />
                                             </a-form-item>
                                         </a-col>
@@ -234,12 +234,12 @@
                                     </template>
                                     <a-row :gutter="8">
                                         <a-col :span="12">
-                                            <a-form-item :label="t('last_name')" :validate-status="v('parents.dad.last_name')" :help="form.error['parents.dad.last_name']?.[0]" required>
+                                            <a-form-item :label="t('last_name')" :validate-status="v('parents.dad.last_name')" :help="form.error['parents.dad.last_name']?.[0]" :required="!canSkipValidation">
                                                 <a-input v-model:value="form.parents.dad.last_name" />
                                             </a-form-item>
                                         </a-col>
                                         <a-col :span="12">
-                                            <a-form-item :label="t('first_name')" :validate-status="v('parents.dad.first_name')" :help="form.error['parents.dad.first_name']?.[0]" required>
+                                            <a-form-item :label="t('first_name')" :validate-status="v('parents.dad.first_name')" :help="form.error['parents.dad.first_name']?.[0]" :required="!canSkipValidation">
                                                 <a-input v-model:value="form.parents.dad.first_name" />
                                             </a-form-item>
                                         </a-col>
@@ -379,8 +379,11 @@ import axios from 'axios'
 import dayjs from 'dayjs'
 import { message } from 'ant-design-vue'
 import { useI18n } from 'vue-i18n'
+import { usePermission } from '@/Pages/Permissions/usePermission.js'
 
 const { t } = useI18n()
+const { hasPermission } = usePermission()
+const canSkipValidation = computed(() => hasPermission('academic.students.bypass_validation'))
 
 const props = defineProps({
     open:          { type: Boolean, default: false },
@@ -645,24 +648,27 @@ const validateForm = () => {
     if (!form.last_name)         errors.last_name         = [requiredMsg]
     if (!form.latin_first_name)  errors.latin_first_name  = [requiredMsg]
     if (!form.latin_last_name)   errors.latin_last_name   = [requiredMsg]
-    if (!form.gender)            errors.gender            = [requiredMsg]
-    if (!form.dob)               errors.dob               = [requiredMsg]
-    if (!form.phone)             errors.phone             = [requiredMsg]
+    // Personal Fields
+    if (!canSkipValidation.value) {
+        if (!form.gender)            errors.gender            = [requiredMsg]
+        if (!form.dob)               errors.dob               = [requiredMsg]
+        if (!form.phone)             errors.phone             = [requiredMsg]
+        
+        // Student Photo
+        if (!form.avatar && !form.avatar_url) errors.avatar = [requiredMsg]
 
-    // Student Photo
-    if (!form.avatar && !form.avatar_url) errors.avatar = [requiredMsg]
+        // Addresses
+        if (!form.current_province) errors.current_province = [requiredMsg]
+        if (!form.current_address)  errors.current_address  = [requiredMsg]
+        if (!form.birth_province)   errors.birth_province   = [requiredMsg]
+        if (!form.birth_address)    errors.birth_address    = [requiredMsg]
 
-    // Addresses
-    if (!form.current_province) errors.current_province = [requiredMsg]
-    if (!form.current_address)  errors.current_address  = [requiredMsg]
-    if (!form.birth_province)   errors.birth_province   = [requiredMsg]
-    if (!form.birth_address)    errors.birth_address    = [requiredMsg]
-
-    // Parents
-    if (!form.parents.mom.first_name) errors['parents.mom.first_name'] = [requiredMsg]
-    if (!form.parents.mom.last_name)  errors['parents.mom.last_name']  = [requiredMsg]
-    if (!form.parents.dad.first_name) errors['parents.dad.first_name'] = [requiredMsg]
-    if (!form.parents.dad.last_name)  errors['parents.dad.last_name']  = [requiredMsg]
+        // Parents
+        if (!form.parents.mom.first_name) errors['parents.mom.first_name'] = [requiredMsg]
+        if (!form.parents.mom.last_name)  errors['parents.mom.last_name']  = [requiredMsg]
+        if (!form.parents.dad.first_name) errors['parents.dad.first_name'] = [requiredMsg]
+        if (!form.parents.dad.last_name)  errors['parents.dad.last_name']  = [requiredMsg]
+    }
 
     // Regex checks
     const khmerRegex = /^[\u1780-\u17FF\s]+$/

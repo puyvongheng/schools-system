@@ -195,7 +195,6 @@ const rawMenuData = computed(() => [
         can: ['view_scoressettings' ,'view_scores'],
         children: [
           { key: '/educational/score/score-types', href: '/educational/score/score-types', label: t('menu.score_types'),  can: ['view_scoressettings'], icon: 'TrophyOutlined', badge: { count: 'Dev', color: 'cyan' } },
-          { key: '/educational/scores/settings/Academic Rules', href: '/educational/scores/settings/Academic Rules', can: ['view_scoressettings'], label: t('academic_rules'), icon: 'SafetyOutlined', badge: { count: 'Dev', color: 'cyan' } },
           { key: '/educational/scores/settings/Grade Settings', href: '/educational/scores/settings/Grade Settings', can: ['view_scoressettings'], label: t('grade_settings'), icon: 'TrophyOutlined', badge: { count: 'Dev', color: 'cyan' } },
           { key: '/educational/scores', href: '/educational/scores', label: t('menu.score'), icon: 'TrophyOutlined', badge: { count: 'Dev', color: 'cyan' } },
         ],

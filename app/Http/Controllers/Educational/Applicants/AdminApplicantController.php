@@ -103,10 +103,10 @@ class AdminApplicantController extends Controller implements HasMiddleware
             'shifts'        => StudyShift::orderBy('name')->get(['id', 'name']),
         ];
 
-        $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'applicant')
+            $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'applicant')
             ->with('causer')
             ->latest()
-            ->take(20)
+            ->take(10)
             ->get()
             ->map(fn($a) => [
                 'id' => $a->id,

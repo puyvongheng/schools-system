@@ -29,7 +29,7 @@ class EvaluationFormController extends Controller implements HasMiddleware
             new Middleware('permission:evaluations.evaluationforms.view', only: ['index', 'results', 'export', 'exportResults', 'getCurriculumData']),
             new Middleware('permission:evaluations.evaluationforms.create', only: ['create', 'store', 'autoCreate']),
             new Middleware('permission:evaluations.evaluationforms.edit', only: ['edit', 'update', 'toggleStatus']),
-            new Middleware('permission:evaluations.evaluationforms.delete', only: ['destroy']),
+            new Middleware('permission:evaluations.evaluationforms.delete', only: ['destroy', 'deleteByAcademicYear']),
         ];
     }
     public function index(Request $request)
@@ -38,6 +38,11 @@ class EvaluationFormController extends Controller implements HasMiddleware
             ->withCount(['criteria', 'evaluations', 'teachers'])
             ->withAvg('allScores', 'score');
 
+        if ($request->generations_id) {
+            $query->whereHas('generation', function ($q) use ($request) {
+                $q->where('generations', $request->generations_id);
+            });
+        }
         if ($request->academic_year_id) {
             $query->where('academic_year_id', $request->academic_year_id);
         }
@@ -88,21 +93,31 @@ class EvaluationFormController extends Controller implements HasMiddleware
             return $form;
         });
 
-        $academicYears = AcademicYear::orderBy('generations', 'desc')->get();
-        $semesters = $request->academic_year_id ? Semester::where('academic_year_id', $request->academic_year_id)->orderBy('name')->get() : [];
-        $categories = EvaluationCategory::where('is_active', true)->orderBy('sort_order')->get();
+        $academicYears = AcademicYear::getCachedList();
+        $semesters = $request->academic_year_id ? Semester::getCachedList($request->academic_year_id) : [];
+        $categories = EvaluationCategory::withCount('criteria')
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->get()
+            ->filter(fn($cat) => $cat->criteria_count > 0)
+            ->map(fn($cat) => [
+                'id' => $cat->id,
+                'name' => $cat->name,
+                'description' => $cat->description,
+                'criteria_count' => $cat->criteria_count,
+            ])->values();
 
-        $faculties = Faculty::orderBy('name')->get();
+        $faculties = Faculty::getCachedList();
 
         $generations = AcademicYear::whereNotNull('generations')->distinct()->orderBy('generations', 'desc')->pluck('generations');
 
-        $majorDegreeLevels = MajorDegreeLevel::with(['major.department', 'degreeLevel'])
+        $majorDegreeLevels = MajorDegreeLevel::getCachedList()
             ->when($request->faculty_id, function ($q) use ($request) {
-                $q->whereHas('major.department', function ($sq) use ($request) {
-                    $sq->where('faculty_id', $request->faculty_id);
+                $q->filter(function ($mdl) use ($request) {
+                    return ($mdl->major->department->faculty_id ?? null) == $request->faculty_id;
                 });
             })
-            ->get()->map(fn($mdl) => [
+            ->map(fn($mdl) => [
                 'id' => $mdl->id,
                 'faculty_id' => $mdl->major->department->faculty_id ?? null,
                 'name' => ($mdl->major->name ?? '') . ' (' . ($mdl->degreeLevel->name ?? '') . ')',
@@ -125,26 +140,23 @@ class EvaluationFormController extends Controller implements HasMiddleware
 
     public function create()
     {
-        $criteria = EvaluationCriteria::where('is_active', true)->orderBy('code')->get();
+        $criteria = EvaluationCriteria::getCachedList();
         $teachers = Teacher::with('userInformation')->get()->map(fn($t) => [
             'id' => $t->id,
             'name' => $t->userInformation->full_name ?? $t->code,
             'avatar' => $t->userInformation->avatar,
         ]);
         $shifts = StudyShift::all();
-        $majorDegreeLevels = MajorDegreeLevel::with(['major', 'degreeLevel'])->get()->map(fn($mdl) => [
+        $majorDegreeLevels = MajorDegreeLevel::getCachedList()->map(fn($mdl) => [
             'id' => $mdl->id,
             'name' => ($mdl->major->name ?? '') . ' (' . ($mdl->degreeLevel->name ?? '') . ')',
         ]);
-        $academicYears = AcademicYear::orderBy('generations', 'desc')->get();
-        $generations = AcademicYear::whereNotNull('generations')->distinct()->orderBy('generations', 'desc')->pluck('generations');
-        $semesters = request('academic_year_id') ? Semester::where('academic_year_id', request('academic_year_id'))->orderBy('name')->get() : [];
-        $categories = \App\Models\Educational\Evaluation\EvaluationCategory::with('criteria')
-            ->where('is_active', true)
-            ->orderBy('sort_order')
-            ->get();
+        $academicYears = AcademicYear::getCachedList();
+        $generations = $academicYears->whereNotNull('generations')->unique('generations')->pluck('generations');
+        $semesters = request('academic_year_id') ? Semester::getCachedList(request('academic_year_id')) : [];
+        $categories = \App\Models\Educational\Evaluation\EvaluationCategory::getCachedList();
 
-        $allSubjects = \App\Models\Educational\Structure\Subject::orderBy('name')->get(['id', 'name']);
+        $allSubjects = \App\Models\Educational\Structure\Subject::getCachedList();
 
         return Inertia::render('Educational/Evaluation/Forms/Form', [
             'criteria' => $criteria,
@@ -185,7 +197,6 @@ class EvaluationFormController extends Controller implements HasMiddleware
                 'title' => $request->title,
                 'category_id' => $request->category_id,
                 'subject_id' => $request->subject_ids ? $request->subject_ids[0] : null,
-                'description' => $request->description,
                 'academic_year_id' => $request->academic_year_id,
                 'semester_id' => $request->semester_id,
                 'major_degree_level_id' => $request->major_degree_level_id,
@@ -232,8 +243,9 @@ class EvaluationFormController extends Controller implements HasMiddleware
         $criteriaIds = $category->criteria->pluck('id')->toArray();
 
         // Get active curriculums with their relationships, applying filters if provided
-        $query = \App\Models\Educational\Curriculum\Curriculum::with(['majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel'])
-            ->where('is_active', true);
+        $query = \App\Models\Educational\Curriculum\Curriculum::with(['majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel'])->where('is_active', true);
+
+
 
         if ($request->academic_year_id) {
             $query->where('academic_year_id', $request->academic_year_id);
@@ -244,9 +256,9 @@ class EvaluationFormController extends Controller implements HasMiddleware
 
         $curriculums = $query->get();
 
-        // Group curriculums by the keys that define a unique Evaluation Form (Major, Year, Semester, Shift)
+        // Group curriculums by the keys that define a unique Evaluation Form (Major, Year, Semester, Shift, Generation)
         $groupedCurriculums = $curriculums->groupBy(function ($item) {
-            return $item->academic_year_id . '-' . $item->semester_id . '-' . $item->major_degree_level_id . '-' . $item->shift_id . '-' . $item->year_level;
+            return $item->academic_year_id . '-' . $item->semester_id . '-' . $item->major_degree_level_id . '-' . $item->shift_id . '-' . $item->year_level . '-' . $item->generation_id;
         });
 
         if (empty($criteriaIds)) {
@@ -280,35 +292,34 @@ class EvaluationFormController extends Controller implements HasMiddleware
                     'major_degree_level_id' => $firstCurriculum->major_degree_level_id,
                     'study_shift_id' => $firstCurriculum->shift_id,
                     'year_level' => $firstCurriculum->year_level,
+                    'generations_id' => $firstCurriculum->generation_id,
                 ])->exists();
 
                 if ($exists) {
                     $skippedCount++;
                     continue;
                 }
-
+                
                 // 3. Collect teacher-subject pairs
                 $subjectTeachers = \App\Models\Educational\Curriculum\CurriculumSubject::whereIn('curriculum_id', $curriculumIds)
                     ->whereNotNull('teacher_id')
                     ->get();
-
                 if ($subjectTeachers->isEmpty()) {
                     $skippedCount++;
                     continue;
                 }
-
                 $majorName = $firstCurriculum->majorDegreeLevel->major->name ?? 'Major';
                 $degreeName = $firstCurriculum->majorDegreeLevel->degreeLevel->name ?? '';
                 $semesterName = $firstCurriculum->semester->name ?? $firstCurriculum->semester_id;
-                
+
                 $formTitle = "ការវាយតម្លៃ៖ {$majorName} ({$degreeName}) - ឆ្នាំទី{$firstCurriculum->year_level} ឆមាសទី{$semesterName}";
 
                 // 4. Create the form with response limit
                 $form = EvaluationForm::create([
                     'title' => $formTitle,
                     'category_id' => $category->id,
-                    'description' => "ប្រព័ន្ធវាយតម្លៃស្វ័យប្រវត្តិតាមកម្មវិធីសិក្សា (Auto-generated)",
                     'academic_year_id' => $firstCurriculum->academic_year_id,
+                    'generations_id' => $firstCurriculum->generation_id,
                     'semester_id' => $firstCurriculum->semester_id,
                     'major_degree_level_id' => $firstCurriculum->major_degree_level_id,
                     'study_shift_id' => $firstCurriculum->shift_id,
@@ -336,9 +347,12 @@ class EvaluationFormController extends Controller implements HasMiddleware
             }
         });
 
+
         $message = "បង្កើតបានជោគជ័យ៖ {$createdCount} ទម្រង់។ ";
-        if ($skippedCount > 0) $message .= "រំលង៖ {$skippedCount} (មានរួចហើយ ឬមិនមានគ្រូ)។ ";
-        if ($noStudentsCount > 0) $message .= "រំលង៖ {$noStudentsCount} (មិនមានសិស្សចុះឈ្មោះ)។ ";
+        if ($skippedCount > 0)
+            $message .= "រំលង៖ {$skippedCount} (មានរួចហើយ ឬមិនមានគ្រូ)។ ";
+        if ($noStudentsCount > 0)
+            $message .= "រំលង៖ {$noStudentsCount} (មិនមានសិស្សចុះឈ្មោះ)។ ";
 
         return back()->with('success', $message);
     }
@@ -346,26 +360,23 @@ class EvaluationFormController extends Controller implements HasMiddleware
     public function edit(EvaluationForm $form)
     {
         $form->load(['criteria', 'teachers']);
-        $criteria = EvaluationCriteria::where('is_active', true)->orderBy('code')->get();
+        $criteria = EvaluationCriteria::getCachedList();
         $teachers = Teacher::with('userInformation')->get()->map(fn($t) => [
             'id' => $t->id,
             'name' => $t->userInformation->full_name ?? $t->code,
             'avatar' => $t->userInformation->avatar,
         ]);
         $shifts = StudyShift::all();
-        $majorDegreeLevels = MajorDegreeLevel::with(['major', 'degreeLevel'])->get()->map(fn($mdl) => [
+        $majorDegreeLevels = MajorDegreeLevel::getCachedList()->map(fn($mdl) => [
             'id' => $mdl->id,
             'name' => ($mdl->major->name ?? '') . ' (' . ($mdl->degreeLevel->name ?? '') . ')',
         ]);
-        $academicYears = AcademicYear::orderBy('generations', 'desc')->get();
-        $generations = AcademicYear::whereNotNull('generations')->distinct()->orderBy('generations', 'desc')->pluck('generations');
-        $semesters = $form->academic_year_id ? Semester::where('academic_year_id', $form->academic_year_id)->orderBy('name')->get() : [];
-        $categories = \App\Models\Educational\Evaluation\EvaluationCategory::with('criteria')
-            ->where('is_active', true)
-            ->orderBy('sort_order')
-            ->get();
+        $academicYears = AcademicYear::getCachedList();
+        $generations = $academicYears->whereNotNull('generations')->unique('generations')->pluck('generations');
+        $semesters = $form->academic_year_id ? Semester::getCachedList($form->academic_year_id) : [];
+        $categories = \App\Models\Educational\Evaluation\EvaluationCategory::getCachedList();
 
-        $allSubjects = \App\Models\Educational\Structure\Subject::orderBy('name')->get(['id', 'name']);
+        $allSubjects = \App\Models\Educational\Structure\Subject::getCachedList();
 
         return Inertia::render('Educational/Evaluation/Forms/Form', [
             'form' => $form,
@@ -406,7 +417,6 @@ class EvaluationFormController extends Controller implements HasMiddleware
                 'title' => $request->title,
                 'category_id' => $request->category_id,
                 'subject_id' => $request->subject_ids ? $request->subject_ids[0] : null,
-                'description' => $request->description,
                 'academic_year_id' => $request->academic_year_id,
                 'semester_id' => $request->semester_id,
                 'major_degree_level_id' => $request->major_degree_level_id,
@@ -649,5 +659,37 @@ class EvaluationFormController extends Controller implements HasMiddleware
             'subjects' => $subjects,
             'student_count' => $studentCount
         ]);
+    }
+
+    /**
+     * Delete ALL evaluation forms (and their cascaded data) for a given academic year.
+     * Only accessible to admins with the evaluations.evaluationforms.delete permission.
+     */
+    public function deleteByAcademicYear(Request $request, $academicYearId)
+    {
+        $academicYear = AcademicYear::findOrFail($academicYearId);
+
+        // Collect all form IDs for this academic year
+        $forms = EvaluationForm::where('academic_year_id', $academicYearId)->get();
+
+        if ($forms->isEmpty()) {
+            return back()->with('warning', 'មិនមានទម្រង់វាយតម្លៃណាមួយសម្រាប់ឆ្នាំសិក្សានេះ។');
+        }
+
+        $count = $forms->count();
+
+        DB::transaction(function () use ($forms) {
+            foreach ($forms as $form) {
+                // Delete all evaluations (student responses) for this form
+                $form->evaluations()->delete();
+                // Detach all teachers from this form
+                $form->teachers()->detach();
+                // Delete all criteria for this form
+                // Delete the form itself
+                $form->delete();
+            }
+        });
+
+        return back()->with('success', "បានលុបទម្រង់វាយតម្លៃចំនួន {$count} ទម្រង់ សម្រាប់ឆ្នាំសិក្សា '{$academicYear->name}' ដោយជោគជ័យ!");
     }
 }

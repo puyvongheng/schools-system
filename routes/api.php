@@ -40,8 +40,6 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('/posts/{id}', [\App\Http\Controllers\cms\CmsPostController::class, 'destroy']);
         Route::delete('/categories/{id}', [\App\Http\Controllers\cms\CmsCategoryController::class, 'destroy']);
         Route::delete('/tags/{id}', [\App\Http\Controllers\cms\CmsTagController::class, 'destroy']);
-        // Social
-        Route::post('/posts/{id}/like', [\App\Http\Controllers\cms\CmsPublicController::class, 'toggleLike']);
 
         // Management
         Route::delete('/posts/featured-image', [\App\Http\Controllers\cms\CmsPostController::class, 'removeFeaturedImage']);

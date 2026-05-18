@@ -15,10 +15,10 @@ class ScoreSettingController extends Controller
 
     public function gradeSettingIndex()
     {
-        $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'grade_setting')
+            $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'grade_setting')
             ->with('causer')
             ->latest()
-            ->take(20)
+            ->take(10)
             ->get()
             ->map(fn($a) => [
                 'id'          => $a->id,
@@ -31,9 +31,7 @@ class ScoreSettingController extends Controller
             ]);
 
         return Inertia::render('Educational/Score/ScoreSetting/GradeSetting', [
-            'gradeSettings' => ScoreGradeSetting::with('academicYear')
-                                ->orderBy('academic_year_id', 'desc')
-                                ->orderByDesc('min_score')
+            'gradeSettings' => ScoreGradeSetting::orderByDesc('min_score')
                                 ->get(),
             'academicYears' => AcademicYear::orderByDesc('generations')->get(),
             'activities' => $activities,
@@ -45,9 +43,7 @@ class ScoreSettingController extends Controller
 
     public function gradePdf(Request $request)
     {
-        $gradeSettings = ScoreGradeSetting::with('academicYear')
-            ->orderBy('academic_year_id', 'desc')
-            ->orderByDesc('min_score')
+        $gradeSettings = ScoreGradeSetting::orderByDesc('min_score')
             ->get();
 
         $html = view('Educational.pdf.score.grade_settings', [
@@ -77,7 +73,6 @@ class ScoreSettingController extends Controller
             'grade_point'      => 'required|numeric|min:0|max:4',
             'description'      => 'nullable|string|max:255',
             'is_passing'       => 'boolean',
-            'academic_year_id' => 'required|exists:academic_years,id',
         ]);
 
         ScoreGradeSetting::create($data);
@@ -93,7 +88,6 @@ class ScoreSettingController extends Controller
             'grade_point'      => 'required|numeric|min:0|max:4',
             'description'      => 'nullable|string|max:255',
             'is_passing'       => 'boolean',
-            'academic_year_id' => 'required|exists:academic_years,id',
         ]);
 
         $scoreGradeSetting->update($data);
@@ -111,9 +105,6 @@ class ScoreSettingController extends Controller
      */
     public function seedDefaultGrades(Request $request)
     {
-        $request->validate(['academic_year_id' => 'required|exists:academic_years,id']);
-        $yearId = $request->academic_year_id;
-
         $defaults = [
             ['grade' => 'A',  'min_score' => 90, 'max_score' => 100, 'grade_point' => 4.0, 'description' => 'ល្អខ្លាំងណាស់', 'is_passing' => true],
             ['grade' => 'B+', 'min_score' => 80, 'max_score' => 89,  'grade_point' => 3.5, 'description' => 'ល្អ',           'is_passing' => true],
@@ -127,10 +118,9 @@ class ScoreSettingController extends Controller
 
         $created = 0;
         foreach ($defaults as $g) {
-            $exists = ScoreGradeSetting::where('academic_year_id', $yearId)
-                ->where('grade', $g['grade'])->exists();
+            $exists = ScoreGradeSetting::where('grade', $g['grade'])->exists();
             if (!$exists) {
-                ScoreGradeSetting::create(array_merge($g, ['academic_year_id' => $yearId]));
+                ScoreGradeSetting::create($g);
                 $created++;
             }
         }
@@ -138,8 +128,8 @@ class ScoreSettingController extends Controller
         if ($created > 0) {
             activity('grade_setting')
                 ->causedBy(auth()->user())
-                ->withProperties(['count' => $created, 'academic_year_id' => $yearId])
-                ->log("Seed default grades for academic year ID: {$yearId} (Created {$created} grades).");
+                ->withProperties(['count' => $created])
+                ->log("Seed default grades globally (Created {$created} grades).");
         }
 
         return back()->with('success', "បានបង្កើត {$created} ថ្នាក់ (skip ស្ទួន)");

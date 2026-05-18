@@ -46,10 +46,6 @@
                     <CalendarOutlined /> {{ formatDate(post.created_at) }}
                   </a-typography-text>
                   <a-space>
-                    <a-button type="text" @click="handleLike" :danger="liked">
-                      <template #icon><HeartFilled v-if="liked" /><HeartOutlined v-else /></template>
-                      {{ currentLikes }}
-                    </a-button>
                     <a-button type="text" @click="copyLink">
                       <template #icon><ShareAltOutlined /></template>
                       {{ t('news.share_btn') }}
@@ -143,7 +139,6 @@ import { Head, router, usePage, Link } from '@inertiajs/vue3'
 import Master from '@/Layouts/Public/Master.vue'
 import Footer from '@/Layouts/Partials/Footer.vue'
 import {
-  HeartOutlined, HeartFilled,
   ShareAltOutlined, CalendarOutlined,
   ReadOutlined, ClockCircleOutlined, LinkOutlined,
   FullscreenOutlined, FullscreenExitOutlined
@@ -157,12 +152,10 @@ const { token } = useToken()
 const { t } = useI18n()
 
 const props = defineProps({
-  post: Object, seo: Object, isLiked: Boolean, likesCount: Number, relatedPosts: Array
+  post: Object, seo: Object, relatedPosts: Array
 })
 
-const liked = ref(props.isLiked)
 const isFullscreen = ref(false)
-const currentLikes = ref(props.likesCount)
 const readProgress = ref(0)
 const page = usePage()
 
@@ -182,14 +175,6 @@ const currentUrl = computed(() => typeof window !== 'undefined' ? window.locatio
 const formatDate = (d) => new Date(d).toLocaleDateString('km-KH', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' })
 const formatDateShort = (d) => new Date(d).toLocaleDateString('km-KH', { year: 'numeric', month: 'short', day: 'numeric' })
 
-const handleLike = async () => {
-  if (!page.props.auth?.user) return message.warning(t('news.warn_login'))
-  try {
-    const res = await axios.post(`/api/cms/posts/${props.post.id}/like`)
-    liked.value = res.data.liked
-    currentLikes.value = res.data.likesCount
-  } catch (e) { console.error(e) }
-}
 
 const copyLink = () => {
   navigator.clipboard.writeText(window.location.href)

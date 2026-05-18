@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Educational\Structure;
+namespace App\Http\Controllers\Educational\structure;
 
 use App\Http\Controllers\Controller;
 use App\Models\Educational\Structure\{Subject, Major, Faculty, Department, DegreeLevel};
@@ -31,28 +31,33 @@ class SubjectController extends Controller implements HasMiddleware
         $subjects = $this->filterSubjects($request)->paginate(10)->withQueryString();
 
         // Load recent activity logs
-        $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'subject')
-            ->with('causer')
-            ->latest()
-            ->take(20)
-            ->get()
-            ->map(fn($a) => [
-                'id'          => $a->id,
-                'description' => $a->description,
-                'event'       => $a->event,
-                'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
-                'subject_id'  => $a->subject_id,
-                'properties'  => $a->properties,
-                'created_at'  => $a->created_at?->format('d/m/Y H:i'),
-            ]);
+        $activities = [];
+        if (\Illuminate\Support\Facades\Auth::user()?->can('system.activitylogs.view')) {
+            $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'subject')
+                ->with('causer')
+                ->latest()
+                ->take(10)
+                ->get()
+                ->map(fn($a) => [
+                    'id' => $a->id,
+                    'description' => $a->description,
+                    'event' => $a->event,
+                    'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
+                    'subject_id' => $a->subject_id,
+                    'properties' => $a->properties,
+                    'created_at' => $a->created_at?->format('d/m/Y H:i'),
+                ]);
+        }
+
+        $user = \Illuminate\Support\Facades\Auth::user();
+        $faculties = ($user && $user->hasRole('Teacher') && $user->teacher) ? Faculty::getMyFaculty($user->teacher->id) : Faculty::get();
 
         try {
             return Inertia::render('Educational/Structure/Subject/Index', [
-                'subjects'    => $subjects,
-                'faculties'   => Faculty::get(),
-                'teachers'    => Teacher::with('userInformation')->get(),
-                'filters'     => $request->only(['search', 'faculty_id', 'teacher_id', 'sort_field', 'sort_order']),
-                'activities'  => $activities,
+                'subjects' => $subjects,
+                'faculties' => $faculties,
+                'filters' => $request->only(['search', 'faculty_id', 'teacher_id', 'sort_field', 'sort_order']),
+                'activities' => $activities,
             ]);
         } catch (\Exception $e) {
             Log::error("Error loading subject index: " . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
@@ -65,9 +70,9 @@ class SubjectController extends Controller implements HasMiddleware
         $query = Subject::with(['faculty', 'teachers.userInformation']);
 
         if ($request->filled('search')) {
-            $query->where(function($q) use ($request) {
+            $query->where(function ($q) use ($request) {
                 $q->where('name', 'like', '%' . $request->search . '%')
-                  ->orWhere('code', 'like', '%' . $request->search . '%');
+                    ->orWhere('code', 'like', '%' . $request->search . '%');
             });
         }
 
@@ -76,14 +81,14 @@ class SubjectController extends Controller implements HasMiddleware
         }
 
         if ($request->filled('teacher_id')) {
-            $query->whereHas('teachers', function($q) use ($request) {
+            $query->whereHas('teachers', function ($q) use ($request) {
                 $q->where('teachers.id', $request->teacher_id);
             });
         }
 
         if ($request->filled('sort_field') && $request->filled('sort_order')) {
             $allowedSorts = ['name', 'code', 'created_at'];
-            $field = in_array($request->sort_field, $allowedSorts)? $request->sort_field: 'created_at';
+            $field = in_array($request->sort_field, $allowedSorts) ? $request->sort_field : 'created_at';
             $order = $request->sort_order === 'ascend' ? 'asc' : 'desc';
             $query->orderBy($field, $order);
         } else {
@@ -110,25 +115,6 @@ class SubjectController extends Controller implements HasMiddleware
         $mpdf->SetTitle('របាយការណ៍បញ្ជីមុខវិជ្ជា');
         $mpdf->WriteHTML($html);
         return $mpdf->Output('subjects_report.pdf', 'I');
-    }
-
-    public function assignTeachers(Request $request, Subject $subject)
-    {
-        $request->validate([
-            'teacher_ids' => 'array',
-            'teacher_ids.*' => 'exists:teachers,id',
-        ]);
-
-        try {
-            $subject->teachers()->sync($request->teacher_ids);
-            return back()->with('success', 'Teachers assigned successfully');
-        } catch (\Exception $e) {
-            Log::error("Failed to assign teachers to subject: " . $e->getMessage(), [
-                'subject_id' => $subject->id,
-                'teacher_ids' => $request->teacher_ids
-            ]);
-            return back()->with('error', 'បរាជ័យក្នុងការចាត់តាំងគ្រូ ❌');
-        }
     }
 
     public function store(Request $request)
@@ -205,7 +191,7 @@ class SubjectController extends Controller implements HasMiddleware
                 })->ignore($subject->id)
             ],
             'faculty_id' => 'required|exists:faculties,id',
-            'credit'  => 'nullable|integer|min:0|max:10',
+            'credit' => 'nullable|integer|min:0|max:10',
             'description' => 'nullable|string',
         ]);
 

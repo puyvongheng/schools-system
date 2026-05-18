@@ -13,9 +13,7 @@ class EvaluationForm extends Model
     protected $fillable = [
         'title',
         'category_id',
-        'subject_id',
         'slug',
-        'description',
         'academic_year_id',
         'generations_id',
         'semester_id',
@@ -31,11 +29,6 @@ class EvaluationForm extends Model
     public function category()
     {
         return $this->belongsTo(EvaluationCategory::class, 'category_id');
-    }
-
-    public function subject()
-    {
-        return $this->belongsTo(\App\Models\Educational\Structure\Subject::class);
     }
 
     protected $casts = [
@@ -65,6 +58,11 @@ class EvaluationForm extends Model
     public function academicYear()
     {
         return $this->belongsTo(\App\Models\Educational\Calendar\AcademicYear::class);
+    }
+
+    public function generation()
+    {
+        return $this->belongsTo(\App\Models\Educational\Calendar\AcademicYear::class, 'generations_id');
     }
 
     public function semester()

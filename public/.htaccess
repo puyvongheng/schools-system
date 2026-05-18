@@ -5,6 +5,11 @@
 
     RewriteEngine On
 
+    # PWA Service Worker & Manifest internal rewrites
+    RewriteRule ^sw\.js$ build/sw.js [L]
+    RewriteRule ^manifest\.webmanifest$ build/manifest.webmanifest [L]
+    RewriteRule ^workbox-(.*)\.js$ build/workbox-$1.js [L]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

@@ -67,8 +67,8 @@ class MajorDegreeLevel extends Model
 
     public static function getCachedList()
     {
-        return \Illuminate\Support\Facades\Cache::rememberForever('major_degree_levels_list', function () {
-            return self::with(['major', 'degreeLevel'])->get();
+        return \Illuminate\Support\Facades\Cache::remember('major_degree_levels_list', 86400, function () {
+            return self::with(['major.department', 'degreeLevel'])->get();
         });
     }
 

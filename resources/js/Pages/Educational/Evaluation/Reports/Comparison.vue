@@ -23,8 +23,10 @@ import {
   GlobalOutlined,
   PieChartOutlined,
   SafetyCertificateOutlined,
-  DeploymentUnitOutlined
+  DeploymentUnitOutlined,
+  PrinterOutlined
 } from '@ant-design/icons-vue'
+import PrintReportLayout from './components/PrintReportLayout.vue'
 
 const { useToken } = theme
 const { token } = useToken()
@@ -147,72 +149,75 @@ const onYearChange = () => {
   filterData.semester_id = null
   handleFilter()
 }
+
+const selectedAcademicYearName = computed(() => {
+  const item = props.academicYears?.find(y => Number(y.id) === Number(filterData.academic_year_id));
+  return item ? item.name : '';
+});
+
+const selectedSemesterName = computed(() => {
+  const item = props.semesters?.find(s => Number(s.id) === Number(filterData.semester_id));
+  return item ? item.name : '';
+});
+
+const getGrade = (score) => {
+  const s = parseFloat(score);
+  if (s >= 4.5) return 'Excellent (A)';
+  if (s >= 4.0) return 'Very Good (B)';
+  if (s >= 3.0) return 'Good (C)';
+  if (s >= 2.0) return 'Fair (D)';
+  return 'Needs Improvement (F)';
+};
+
+const handlePrint = () => {
+  window.print();
+};
 </script>
 
 <template>
-  <CollaborationOverlay page-key="evaluation-comparison" />
+  <div class="no-print">
+    <CollaborationOverlay page-key="evaluation-comparison" />
 
-  <a-space
-    direction="vertical"
-    :size="24"
-    class="w-full"
-  >
 
-    <!-- Header -->
-    <PageHeader
-      title="ការប្រៀបធៀបតាមមហាវិទ្យាល័យ (Faculty Comparison)"
-    >
-      <template #title>
-        <a-space align="center">
-          <a-avatar
-            :size="48"
-            shape="square"
-          >
-            <template #icon>
-              <DeploymentUnitOutlined />
-            </template>
-          </a-avatar>
-          <a-typography-title
-            :level="4"
-            class="m-0"
-          >
-            ការប្រៀបធៀបតាមមហាវិទ្យាល័យ
-          </a-typography-title>
-        </a-space>
-      </template>
+      <!-- Header -->
+      <PageHeader
+        title="ការប្រៀបធៀបតាមមហាវិទ្យាល័យ (Faculty Comparison)" >
+        <template #extra>
+          <a-space wrap>
+            <a-dropdown>
+              <a-button type="primary">
+                <template #icon><DownloadOutlined /></template>
+                Export
+              </a-button>
+              <template #overlay>
+                <a-menu>
+                  <a-menu-item @click="handleExport('xlsx')">
+                    <FileExcelOutlined /> Excel (.xlsx)
+                  </a-menu-item>
+                  <a-menu-item @click="handleExport('csv')">
+                    <FileTextOutlined /> CSV (.csv)
+                  </a-menu-item>
+                  <a-menu-item @click="handleExport('pdf')">
+                    <FilePdfOutlined /> PDF (.pdf)
+                  </a-menu-item>
+                </a-menu>
+              </template>
+            </a-dropdown>
 
-      <template #extra>
-        <a-space wrap>
-          <a-dropdown>
-            <a-button type="primary">
-              <template #icon><DownloadOutlined /></template>
-              Export
+            <a-button class="!rounded-2xl" @click="handlePrint">
+              <template #icon><PrinterOutlined /></template>
+              បោះពុម្ព (Print)
             </a-button>
-            <template #overlay>
-              <a-menu>
-                <a-menu-item @click="handleExport('xlsx')">
-                  <FileExcelOutlined /> Excel (.xlsx)
-                </a-menu-item>
-                <a-menu-item @click="handleExport('csv')">
-                  <FileTextOutlined /> CSV (.csv)
-                </a-menu-item>
-                <a-menu-item @click="handleExport('pdf')">
-                  <FilePdfOutlined /> PDF (.pdf)
-                </a-menu-item>
-              </a-menu>
-            </template>
-          </a-dropdown>
 
-          <a-button @click="router.visit(route('evaluation.reports.index'))">
-            <template #icon><ArrowLeftOutlined /></template>
-            Back
-          </a-button>
-        </a-space>
-      </template>
-    </PageHeader>
+            <a-button @click="router.visit(route('evaluation.reports.index'))">
+              <template #icon><ArrowLeftOutlined /></template>
+              Back
+            </a-button>
+          </a-space>
+        </template>
+      </PageHeader>
 
     <!-- Filters -->
-    <a-card :bordered="false">
       <a-row :gutter="[24, 24]" align="bottom">
         <a-col :xs="24" :sm="12" :md="10">
           <a-space direction="vertical" class="w-full" size="small">
@@ -256,7 +261,7 @@ const onYearChange = () => {
           </a-button>
         </a-col>
       </a-row>
-    </a-card>
+      <br>
 
     <!-- Visual Benchmarks -->
     <a-row :gutter="[24, 24]">
@@ -273,7 +278,6 @@ const onYearChange = () => {
           />
         </a-card>
       </a-col>
-
       <a-col :xs="24" :lg="12">
         <a-card :bordered="false" class="chart-card" title="Institutional Quality Trend">
           <template #extra>
@@ -405,7 +409,81 @@ const onYearChange = () => {
       </a-col>
     </a-row>
 
-  </a-space>
+  </div>
+
+  <!-- DEDICATED PRINT LAYOUT (only shows when printing) -->
+  <PrintReportLayout
+    title="របាយការណ៍ប្រៀបធៀបគុណភាពការបង្រៀនតាមមហាវិទ្យាល័យ (Faculty Comparison Quality Report)"
+    :sub-title="[
+      selectedAcademicYearName ? `ឆ្នាំសិក្សា៖ ${selectedAcademicYearName}` : '',
+      selectedSemesterName ? `ឆមាស៖ ឆមាសទី ${selectedSemesterName}` : ''
+    ].filter(Boolean).join(' | ')"
+    :faculty-name="''"
+  >
+    <!-- Summary Section -->
+    <div class="print-section mb-6">
+      <h3 class="section-title mb-4">I. សេចក្តីសង្ខេបលទ្ធផលទូទៅ (Executive Quality Index Summary)</h3>
+      <table class="print-table w-full">
+        <thead>
+          <tr>
+            <th>សន្ទស្សន៍គុណភាពស្ថាប័ន (Global Quality Index)</th>
+            <th>ចំនួនមតិវាយតម្លៃសរុប (Global Feedback Responses)</th>
+            <th>មហាវិទ្យាល័យឆ្នើមជាងគេ (Top Performing Faculty)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="text-center font-bold" style="font-size: 14px; color: #10b981;">
+              {{ globalAvgScore }} / 5.00
+            </td>
+            <td class="text-center font-bold" style="font-size: 14px;">
+              {{ globalTotalResponses }}
+            </td>
+            <td class="text-center font-bold" style="font-size: 13px; color: #3b82f6;">
+              {{ comparisonData[0]?.name || 'N/A' }} ({{ comparisonData[0] ? parseFloat(comparisonData[0].avg_score).toFixed(2) : '0.00' }} / 5.00)
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Comparative Table -->
+    <div class="print-section mb-12">
+      <h3 class="section-title mb-4">II. ចំណាត់ថ្នាក់គុណភាពបង្រៀនតាមមហាវិទ្យាល័យ (Detailed Faculty Rankings)</h3>
+      <table class="print-table w-full">
+        <thead>
+          <tr>
+            <th style="width: 80px;">ចំណាត់ថ្នាក់</th>
+            <th>ឈ្មោះមហាវិទ្យាល័យ (Faculty Name)</th>
+            <th style="width: 150px;">ចំនួនមតិយោបល់ (Feedbacks)</th>
+            <th style="width: 150px;">ពិន្ទុរួមសរុប (Points)</th>
+            <th style="width: 150px;">ពិន្ទុមធ្យមភាគ (Avg Score)</th>
+            <th style="width: 150px;">និទ្ទេសវាយតម្លៃ (Quality Grade)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(item, index) in comparisonData" :key="item.id">
+            <td class="text-center font-bold">
+              {{ index === 0 ? '🏆 លេខ ១' : index === 1 ? '🥈 លេខ ២' : index === 2 ? '🥉 លេខ ៣' : `លេខ ${index + 1}` }}
+            </td>
+            <td class="font-bold">{{ item.name }}</td>
+            <td class="text-center">{{ item.response_count }}</td>
+            <td class="text-center">{{ item.total_points }}</td>
+            <td class="text-center font-bold" style="color: #2563eb;">{{ parseFloat(item.avg_score).toFixed(2) }} / 5.00</td>
+            <td class="text-center">
+              <span :class="['print-badge', parseFloat(item.avg_score) >= 4.0 ? 'gold-badge' : 'red-badge']">
+                {{ getGrade(item.avg_score) }}
+              </span>
+            </td>
+          </tr>
+          <tr v-if="comparisonData.length === 0">
+            <td colspan="6" class="text-center py-4 text-slate-400">គ្មានទិន្នន័យ</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </PrintReportLayout>
+
 </template>
 
 <script>

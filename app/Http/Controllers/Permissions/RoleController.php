@@ -31,11 +31,8 @@ class RoleController extends Controller implements HasMiddleware
         if ($request->filled('search')) {
             $query->where('name', 'like', "%{$request->search}%");
         }
+        $roles = $query->orderBy('id', 'desc')->paginate($request->input('per_page', 15))->withQueryString();
 
-        $roles = $query->orderBy('id', 'desc')
-            ->paginate($request->input('per_page', 15))
-            ->withQueryString();
-        
         // Transform the paginated data to match the expected format if necessary
         // In this case, we can use the paginated response directly and transform in Vue or here.
         // Let's keep it simple and use the paginated object.
@@ -56,16 +53,16 @@ class RoleController extends Controller implements HasMiddleware
         $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'role')
             ->with('causer')
             ->latest()
-            ->take(20)
+            ->take(10)
             ->get()
             ->map(fn($a) => [
-                'id'          => $a->id,
+                'id' => $a->id,
                 'description' => $a->description,
-                'event'       => $a->event,
+                'event' => $a->event,
                 'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
-                'subject_id'  => $a->subject_id,
-                'properties'  => $a->properties,
-                'created_at'  => $a->created_at?->format('d/m/Y H:i'),
+                'subject_id' => $a->subject_id,
+                'properties' => $a->properties,
+                'created_at' => $a->created_at?->format('d/m/Y H:i'),
             ]);
 
         return Inertia::render('Permissions/Roles', [
@@ -73,7 +70,7 @@ class RoleController extends Controller implements HasMiddleware
             'filters' => $request->only(['search']),
             // Send all permissions for the create/edit modal dropdown
             'allPermissions' => Permission::select('id', 'name', 'display_name', 'module', 'action')->get(),
-            'activities'     => $activities,
+            'activities' => $activities,
         ]);
     }
 

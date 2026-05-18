@@ -23,12 +23,13 @@ class Curriculum extends Model
         'major_degree_level_id',
         'academic_year_id',
         'semester_id',
+        'generation_id',
+
         'shift_id',
         'year_level',
         'max_students',
         'group',
         'is_active',
-        'generation_id',
         'discount_type',
         'discount_value',
         'effective_date',
@@ -150,9 +151,5 @@ class Curriculum extends Model
     {
         return $this->hasMany(StudentEnrollment::class, 'curriculum_id');
     }
-
-    public function telegrams()
-    {
-        return $this->hasMany(CurriculumTelegram::class, 'curriculum_id');
-    }
 }
+

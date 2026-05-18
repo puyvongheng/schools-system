@@ -1,17 +1,18 @@
 <?php
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Ecommerce\Admin\ShopSlideshowController;
+use App\Http\Controllers\SlideshowController;
 Route::middleware(['auth', 'can:system.banners.view'])->group(function () {
+
     Route::get('/Banner', function () {
         return Inertia::render('Ecommerce/Banner/Index');
     });
 
     Route::prefix('slideshows')->group(function () {
-        Route::get('/',          [ShopSlideshowController::class, 'index']);
-        Route::post('/reorder',  [ShopSlideshowController::class, 'reorder'])->name('slideshows.reorder');
-        Route::post('/',         [ShopSlideshowController::class, 'store']);
-        Route::post('/{id}',     [ShopSlideshowController::class, 'update']);
-        Route::delete('/{id}',   [ShopSlideshowController::class, 'destroy']);
+        Route::get('/', [SlideshowController::class, 'index']);
+        Route::post('/reorder', [SlideshowController::class, 'reorder'])->name('slideshows.reorder');
+        Route::post('/', [SlideshowController::class, 'store']);
+        Route::post('/{id}', [SlideshowController::class, 'update']);
+        Route::delete('/{id}', [SlideshowController::class, 'destroy']);
     });
 });

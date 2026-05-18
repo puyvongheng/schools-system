@@ -13,7 +13,6 @@ class Address extends Model
         'district',
         'province',
         'city',
-        'country',
     ];
 
     protected $casts = [
@@ -24,6 +23,5 @@ class Address extends Model
         'district' => 'string',
         'province' => 'string',
         'city' => 'string',
-        'country' => 'string',
     ];
 }

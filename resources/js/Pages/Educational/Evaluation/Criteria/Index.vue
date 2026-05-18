@@ -1,5 +1,6 @@
 <template>
-  <CollaborationOverlay page-key="evaluation-criteria-index" />
+  <div class="no-print">
+    <CollaborationOverlay page-key="evaluation-criteria-index" />
     <PageHeader title="គ្រប់គ្រងលក្ខខណ្ឌវាយតម្លៃ (Evaluation Criteria)">
       <template #extra>
         <!-- Export Dropdown -->
@@ -19,6 +20,11 @@
         <a-button class="!rounded-2xl" @click="exportPdf">
           <template #icon><FilePdfOutlined /></template>
           PDF
+        </a-button>
+
+        <a-button class="!rounded-2xl" @click="handlePrint">
+          <template #icon><PrinterOutlined /></template>
+          បោះពុម្ព (Print)
         </a-button>
 
         <!-- Import -->
@@ -42,6 +48,7 @@
           <template #icon><SettingOutlined /></template>
           គ្រប់គ្រងពុម្ពគំរូ
         </a-button>
+        <BtnActivity @click="activityDrawer = true" v-if="hasPermission('view_activitylog')" />
       </template>
     </PageHeader>
 
@@ -201,6 +208,56 @@
         </a-form-item>
       </a-form>
     </a-modal>
+
+    <!-- ACTIVITY LOG DRAWER -->
+    <a-drawer
+      title="ប្រវត្តិកិច្ចការងារ (Activity Log)"
+      placement="right"
+      width="min(100vw, 600px)"
+      v-model:open="activityDrawer"
+    >
+      <ActivityTimeline :activities="activities" empty-text="មិនទាន់មានប្រវត្តិការងារនៅឡើយទេ" />
+    </a-drawer>
+  </div>
+
+  <!-- DEDICATED PRINT LAYOUT (only shows when printing) -->
+  <PrintReportLayout
+    title="បញ្ជីលក្ខខណ្ឌវាយតម្លៃលទ្ធផលការសិក្សា (Evaluation Criteria List)"
+    :sub-title="selectedCategoryName ? `ពុម្ពគំរូ៖ ${selectedCategoryName}` : 'គ្រប់ពុម្ពគំរូទាំងអស់'"
+    :faculty-name="''"
+  >
+    <div class="print-section mb-12">
+      <table class="print-table w-full">
+        <thead>
+          <tr>
+            <th style="width: 60px;">ល.រ</th>
+            <th style="width: 100px;">លេខកូដ</th>
+            <th style="width: 200px;">ពុម្ពគំរូ (Template)</th>
+            <th>សំណួរវាយតម្លៃ (Question)</th>
+            <th style="width: 80px;">លំដាប់</th>
+            <th style="width: 80px;">ស្ថានភាព</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(item, index) in filteredCriteria" :key="item.id">
+            <td class="text-center">{{ index + 1 }}</td>
+            <td class="text-center font-bold">{{ item.code }}</td>
+            <td class="font-bold">{{ item.category?.name || '-' }}</td>
+            <td style="text-align: left; font-size: 11px;">{{ item.question }}</td>
+            <td class="text-center">{{ item.sort_order }}</td>
+            <td class="text-center">
+              <span :class="['print-badge', item.is_active === 1 ? 'gold-badge' : 'red-badge']">
+                {{ item.is_active === 1 ? 'បើក' : 'បិទ' }}
+              </span>
+            </td>
+          </tr>
+          <tr v-if="filteredCriteria.length === 0">
+            <td colspan="6" class="text-center py-4 text-slate-400">គ្មានទិន្នន័យ</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </PrintReportLayout>
 </template>
 
 <script setup>
@@ -217,19 +274,24 @@ import {
   SettingOutlined,
   PlusOutlined,
   ReloadOutlined,
-  DeleteOutlined
+  DeleteOutlined,
+  PrinterOutlined
 } from '@ant-design/icons-vue';
 import { message } from 'ant-design-vue';
 import PageHeader from '@/Pages/components/PageHeader.vue';
 import CollaborationOverlay from '@/Pages/components/real_time/CollaborationOverlay.vue';
 import { usePermission } from '@/Pages/Permissions/usePermission';
+import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue';
+import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue';
+import PrintReportLayout from '../Reports/components/PrintReportLayout.vue';
 
 const { hasPermission } = usePermission();
 
 const props = defineProps({
   criteria: Array,
   categories: Array,
-  filters: Object
+  filters: Object,
+  activities: { type: Array, default: () => [] }
 });
 
 const columns = [
@@ -244,6 +306,7 @@ const columns = [
 
 const modalVisible = ref(false);
 const editId = ref(null);
+const activityDrawer = ref(false);
 
 const filterData = reactive({
   category_id: props.filters.category_id ? parseInt(props.filters.category_id) : null,
@@ -402,6 +465,15 @@ const deleteCriteria = (id) => {
       message.success('បានលុបដោយជោគជ័យ');
     }
   });
+};
+
+const selectedCategoryName = computed(() => {
+  const item = props.categories?.find(c => Number(c.id) === Number(filterData.category_id));
+  return item ? item.name : '';
+});
+
+const handlePrint = () => {
+  window.print();
 };
 </script>
 

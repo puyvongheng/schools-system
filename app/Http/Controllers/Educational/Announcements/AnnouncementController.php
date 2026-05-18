@@ -28,6 +28,7 @@ class AnnouncementController extends Controller implements HasMiddleware
             'announcements' => Announcement::active()->orderByDesc('publish_date')->paginate(10)
         ]);
     }
+
     public function create()
     {
         return Inertia::render('Educational/Announcements/Create');

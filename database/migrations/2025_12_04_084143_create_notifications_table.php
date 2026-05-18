@@ -11,15 +11,7 @@ return new class extends Migration {
             $table->id();
             $table->string('title')->comment('ចំណងជើង ex: ស្សិកសាចុះឈ្មោះ');
             $table->text('message')->nullable()->comment('សារ');
-            $table->string('icon')->nullable()->comment('រូបតំណាង');
-            $table->json('tags')->nullable()->comment('ស្លាក');
-            $table->json('meta')->nullable()->comment('ទិន្នន័យបន្ថែម');
-            $table->string('category')->nullable()->comment('ប្រភេទ');
-            $table->integer('priority')->default(1)->comment('លំដាប់');
             $table->timestamp('expires_at')->nullable();
-            $table->json('actions')->nullable()->comment('ទិន្នន័យបន្ថែម');
-            $table->enum('type', ['system', 'warning', 'telegram', 'email'])->default('system')->comment('ប្រភេទ');
-            $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete()->comment('អ្នកបង្កើត');
             $table->timestamps();
         });
 

@@ -141,34 +141,13 @@ const getStatusText = status => {
 </script>
 
 <template>
-  <a-space
-    direction="vertical"
-    :size="24"
-    class="w-full"
-  >
+
 
     <!-- Header -->
     <PageHeader
       title="ប្រអប់មតិ និងការរាយការណ៍ (Reports & Suggestion Box)"
     >
-      <template #title>
-        <a-space align="center">
-          <a-avatar
-            :size="48"
-            shape="square"
-          >
-            <template #icon>
-              <InboxOutlined />
-            </template>
-          </a-avatar>
-          <a-typography-title
-            :level="4"
-            class="m-0"
-          >
-            ប្រអប់មតិ និងការរាយការណ៍
-          </a-typography-title>
-        </a-space>
-      </template>
+
 
       <template #extra>
         <a-space wrap>
@@ -203,8 +182,6 @@ const getStatusText = status => {
     </PageHeader>
 
     <!-- Filter Card -->
-    <a-card :bordered="false">
-      <div class="flex items-center justify-between flex-wrap gap-4">
         <a-space>
           <FilterOutlined class="opacity-50" />
           <a-typography-text strong>ស្ថានភាព (Status):</a-typography-text>
@@ -223,9 +200,8 @@ const getStatusText = status => {
         <a-typography-text type="secondary" class="text-xs">
           Total: {{ reports.total }} reports found
         </a-typography-text>
-      </div>
-    </a-card>
-
+ 
+        <br>
     <!-- Reports Table -->
     <a-card :bordered="false">
       <a-table
@@ -461,7 +437,6 @@ const getStatusText = status => {
       </a-form>
     </a-modal>
 
-  </a-space>
 </template>
 
 <style scoped>

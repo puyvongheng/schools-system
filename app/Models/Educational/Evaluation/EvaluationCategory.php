@@ -6,6 +6,23 @@ use Illuminate\Database\Eloquent\Model;
 
 class EvaluationCategory extends Model
 {
+
+    protected static function booted()
+    {
+        static::saved(fn() => \Illuminate\Support\Facades\Cache::forget('evaluation_categories_list'));
+        static::deleted(fn() => \Illuminate\Support\Facades\Cache::forget('evaluation_categories_list'));
+    }
+
+    public static function getCachedList()
+    {
+        return \Illuminate\Support\Facades\Cache::remember('evaluation_categories_list', 86400, function () {
+            return self::with('criteria')
+                ->where('is_active', true)
+                ->orderBy('sort_order')
+                ->get();
+        });
+    }
+
     protected $fillable = [
         'name',
         'description',

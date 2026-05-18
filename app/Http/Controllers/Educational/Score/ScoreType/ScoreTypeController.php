@@ -12,10 +12,10 @@ class ScoreTypeController extends Controller
 {
     public function index()
     {
-        $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'score_type')
+            $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'score_type')
             ->with('causer')
             ->latest()
-            ->take(20)
+            ->take(10)
             ->get()
             ->map(fn($a) => [
                 'id' => $a->id,

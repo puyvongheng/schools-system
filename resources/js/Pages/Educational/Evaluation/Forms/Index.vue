@@ -1,9 +1,9 @@
 <template>
-      <CollaborationOverlay page-key="evaluation-forms-index" />
+  <div class="no-print">
+    <CollaborationOverlay page-key="evaluation-forms-index" />
 
     <PageHeader title="គ្រប់គ្រងទម្រង់វាយតម្លៃ (Evaluation Forms)">
       <template #extra>
-        <a-space>
           <Btn 
             v-if="hasPermission('evaluations.evaluationforms.create')"
             gradient="success"
@@ -12,7 +12,8 @@
             text="បង្កើតដោយស្វ័យប្រវត្តិ (Auto Create)"
           />
 
-             <a-dropdown>
+          <a-dropdown>
+
             <template #overlay>
               <a-menu>
                 <a-menu-item key="xlsx" @click="handleExport('xlsx')">
@@ -28,12 +29,42 @@
             </template>
             <Btn gradient="primary" :icon-name="DownloadOutlined" text="នាំចេញទិន្នន័យ (Export)" />
           </a-dropdown>
+
+          <Btn 
+            gradient="info" 
+            :icon-name="PrinterOutlined" 
+            text="បោះពុម្ព (Print)" 
+            @click="handlePrint" 
+          />
+
+          <!-- ── Delete All Forms by Academic Year ── -->
+          <a-popconfirm
+            v-if="hasPermission('evaluations.evaluationforms.delete')"
+            :title="`លុបទម្រង់វាយតម្លៃទាំងអស់${filterData.academic_year_id ? ' សម្រាប់ (' + selectedAcademicYearName + ')' : ''}?`"
+            :description="filterData.academic_year_id
+              ? 'ទិន្នន័យទាំងអស់ (ទម្រង់, លទ្ធផល, ការវាយតម្លៃ) នឹងត្រូវបានលុបជាអចិន្ត្រៃយ៍!'
+              : 'សូមជ្រើសរើស ឆ្នាំសិក្សា ជាមុនសិន ដើម្បីអាចលុប!'"
+            ok-text="លុបចោលទាំងអស់"
+            ok-type="danger"
+            cancel-text="បោះបង់"
+            @confirm="handleDeleteByYear"
+            :disabled="!filterData.academic_year_id"
+          >
+            <a-button
+              type="primary"
+              danger
+              :loading="deleteByYearLoading"
+              :disabled="!filterData.academic_year_id"
+            >
+              <template #icon><DeleteOutlined /></template>
+              លុបតាមឆ្នាំសិក្សា
+            </a-button>
+          </a-popconfirm>
+
           <BtnCreate v-if="hasPermission('evaluations.evaluationforms.create')" @click="router.get(route('evaluation.forms.create'))" text="បង្កើតទម្រង់ថ្មី" />
-        </a-space>
       </template>
     </PageHeader>
 
-    <a-card class="mb-6 shadow-sm" :bordered="false">
       <a-form layout="vertical">
         <a-row :gutter="[16, 16]" align="bottom">
     
@@ -91,7 +122,7 @@
           </a-col>
         </a-row>
       </a-form>
-    </a-card>
+      <br>
 
       <a-table :columns="columns" :data-source="forms" row-key="id"             :scroll="{ x: 'max-content' }"
  @change="handleTableChange">
@@ -335,6 +366,75 @@
         </div>
       </div>
     </a-modal>
+  </div>
+
+  <!-- DEDICATED PRINT LAYOUT (only shows when printing) -->
+  <PrintReportLayout
+    title="បញ្ជីទម្រង់វាយតម្លៃលទ្ធផលការបង្រៀន (Evaluation Forms List)"
+    :sub-title="[
+      selectedAcademicYearName ? `ឆ្នាំសិក្សា៖ ${selectedAcademicYearName}` : '',
+      selectedSemesterName ? `ឆមាស៖ ឆមាសទី ${selectedSemesterName}` : '',
+      selectedFacultyName ? `មហាវិទ្យាល័យ៖ ${selectedFacultyName}` : ''
+    ].filter(Boolean).join(' | ')"
+    :faculty-name="selectedFacultyName"
+  >
+    <div class="print-section mb-12">
+      <table class="print-table w-full">
+        <thead>
+          <tr>
+            <th style="width: 50px;">ល.រ</th>
+            <th>ឈ្មោះទម្រង់វាយតម្លៃ</th>
+            <th style="width: 120px;">ឆ្នាំសិក្សា</th>
+            <th style="width: 80px;">ឆមាស</th>
+            <th style="width: 80px;">ឆ្នាំទី</th>
+            <th>ជំនាញ/មហាវិទ្យាល័យ</th>
+            <th>គ្រូបង្រៀន</th>
+            <th style="width: 80px;">ស្ថានភាព</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(f, index) in forms" :key="f.id">
+            <td class="text-center">{{ index + 1 }}</td>
+            <td class="font-bold">{{ f.title }}</td>
+            <td class="text-center">
+              {{ f.academic_year?.name }}
+              <div v-if="f.academic_year?.generations" class="text-[9px] text-slate-500 font-bold">
+                (ជំនាន់ទី {{ f.academic_year.generations }})
+              </div>
+            </td>
+            <td class="text-center">
+              {{ f.semester ? `ឆមាសទី ${f.semester.name}` : '-' }}
+            </td>
+            <td class="text-center">
+              {{ f.year_level ? `ឆ្នាំទី ${f.year_level}` : '-' }}
+            </td>
+            <td>
+              <div class="font-bold text-[10px] text-blue-800" v-if="f.major_degree_level?.major?.department?.faculty?.name">
+                {{ f.major_degree_level.major.department.faculty.name }}
+              </div>
+              <div class="text-[10px]" v-if="f.major_degree_level?.major?.name">
+                {{ f.major_degree_level.major.name }}
+              </div>
+            </td>
+            <td>
+              <div v-if="f.teachers_count > 0" class="text-[10px]">
+                {{ f.teachers.map(t => t.user_information?.full_name || t.userInformation?.full_name || t.code).join(', ') }}
+              </div>
+              <div class="italic text-slate-400" v-else>មិនមាន (General)</div>
+            </td>
+            <td class="text-center">
+              <span :class="['print-badge', f.is_active ? 'gold-badge' : 'red-badge']">
+                {{ f.is_active ? 'បើក' : 'បិទ' }}
+              </span>
+            </td>
+          </tr>
+          <tr v-if="forms.length === 0">
+            <td colspan="8" class="text-center py-4 text-slate-400">គ្មានទិន្នន័យ</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </PrintReportLayout>
 </template>
 
 <script setup>
@@ -356,7 +456,8 @@ import {
   DeleteOutlined,
   ReloadOutlined,
   InfoCircleOutlined,
-  FilePdfOutlined
+  FilePdfOutlined,
+  PrinterOutlined
 } from '@ant-design/icons-vue';
 import dayjs from 'dayjs';
 import { message } from 'ant-design-vue';
@@ -372,6 +473,7 @@ import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
 import BtnView from '@/Pages/components/buttons/BtnView.vue';
 import BtnReset from '@/Pages/components/buttons/BtnReset.vue';
 import CollaborationOverlay from '@/Pages/components/real_time/CollaborationOverlay.vue';
+import PrintReportLayout from '../Reports/components/PrintReportLayout.vue';
 
 const props = defineProps({
   forms: Array,
@@ -421,17 +523,31 @@ const handleAutoCreate = () => {
         academic_year_id: autoCreateData.academic_year_id,
         semester_id: autoCreateData.semester_id,
     }, {
-        onSuccess: () => {
-            autoCreating.value = true; // Keep loading for a moment while page reloads
+        onSuccess: (page) => {
+            autoCreating.value = false;
+            // Check if the server returned an error via flash (back()->with('error'))
+            // Inertia treats any redirect (including back()->with('error')) as onSuccess
+            const flash = page.props?.flash || {};
+            if (flash.error) {
+                message.error(flash.error);
+                // Do NOT close the modal so user can fix the template first
+                return;
+            }
+            if (flash.warning) {
+                message.warning(flash.warning);
+                return;
+            }
+            // Genuine success
             showAutoCreateModal.value = false;
             selectedTemplateId.value = null;
             autoCreateData.academic_year_id = null;
             autoCreateData.semester_id = null;
-            message.success('បានបង្កើតទម្រង់វាយតម្លៃស្វ័យប្រវត្តដោយជោគជ័យ');
-            autoCreating.value = false;
+            message.success(flash.success || 'បានបង្កើតទម្រង់វាយតម្លៃស្វ័យប្រវត្តដោយជោគជ័យ');
         },
-        onError: () => {
+        onError: (errors) => {
             autoCreating.value = false;
+            const firstError = Object.values(errors)[0];
+            message.error(firstError || 'មានបញ្ហា! សូមព្យាយាមម្ដងទៀត។');
         }
     });
 };
@@ -554,6 +670,41 @@ const getScoreHexColor = (score) => {
   if (s >= 3) return '#1890ff'; // Blue
   if (s >= 2) return '#faad14'; // Orange/Yellow
   return '#f5222d'; // Red
+};
+
+const selectedAcademicYearName = computed(() => {
+  const item = props.academicYears?.find(y => Number(y.id) === Number(filterData.academic_year_id));
+  return item ? item.name : '';
+});
+
+const selectedSemesterName = computed(() => {
+  const item = props.semesters?.find(s => Number(s.id) === Number(filterData.semester_id));
+  return item ? item.name : '';
+});
+
+const selectedFacultyName = computed(() => {
+  const item = props.faculties?.find(f => Number(f.id) === Number(filterData.faculty_id));
+  return item ? item.name : '';
+});
+
+const handlePrint = () => {
+  window.print();
+};
+
+// ── Delete all forms by academic year ──
+const deleteByYearLoading = ref(false);
+
+const handleDeleteByYear = () => {
+  if (!filterData.academic_year_id) {
+    message.warning('សូមជ្រើសរើស ឆ្នាំសិក្សា មុនពេលលុប!');
+    return;
+  }
+  router.delete(route('evaluation.forms.delete-by-year', filterData.academic_year_id), {
+    onStart: () => { deleteByYearLoading.value = true; },
+    onFinish: () => { deleteByYearLoading.value = false; },
+    onSuccess: () => { message.success('បានលុបទម្រង់វាយតម្លៃទាំងអស់ដោយជោគជ័យ!'); },
+    onError: () => { message.error('មានបញ្ហា! សូមព្យាយាមម្ដងទៀត។'); },
+  });
 };
 </script>
 

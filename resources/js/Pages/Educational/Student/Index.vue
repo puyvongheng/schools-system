@@ -16,12 +16,13 @@
         SearchOutlined, PlusOutlined, 
         FilterOutlined, FileTextOutlined,
         GiftOutlined, UsergroupAddOutlined,
-        HistoryOutlined
+        HistoryOutlined, PrinterOutlined
     } from '@ant-design/icons-vue';
     import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue'
     import { usePermission } from '@/Pages/Permissions/usePermission';
     import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue'
     import AvatarTable from '@/Pages/components/AvatarTable.vue'
+    import PrintReportLayout from '../Evaluation/Reports/components/PrintReportLayout.vue'
 
     const { hasPermission } = usePermission();
     const props = defineProps({
@@ -405,6 +406,39 @@ onMounted(() => {
     });
 });
 
+const selectedAcademicYearName = computed(() => {
+  const item = props.dropdowns.academic_years?.find(y => Number(y.id) === Number(filters.academic_year_id));
+  return item ? item.name : '';
+});
+
+const selectedGenerationName = computed(() => {
+  const item = props.dropdowns.generations?.find(g => Number(g.id) === Number(filters.generation_id));
+  return item ? item.generations : '';
+});
+
+const selectedMajorName = computed(() => {
+  const item = props.dropdowns.majors?.find(m => Number(m.id) === Number(filters.major_id));
+  return item ? item.name : '';
+});
+
+const selectedShiftName = computed(() => {
+  const item = props.dropdowns.shifts?.find(sh => Number(sh.id) === Number(filters.shifts_id));
+  return item ? item.name : '';
+});
+
+const selectedDegreeName = computed(() => {
+  const item = props.dropdowns.degree_levels?.find(d => Number(d.id) === Number(filters.degree_level_id));
+  return item ? item.name : '';
+});
+
+const selectedSemesterName = computed(() => {
+  const item = props.dropdowns.semesters?.find(s => Number(s.id) === Number(filters.semesters_id));
+  return item ? item.name : '';
+});
+
+const handlePrint = () => {
+  window.print();
+};
 </script>
 
 <style scoped>
@@ -468,22 +502,21 @@ onMounted(() => {
 
 
 <template>
-
-
-
     <AuthenticatedLayout :header-title="t('manage_students')">
+        <div class="no-print">
+            <PageHeader :title="t('manage_students')" :sub-title="t('manage_students_desc')">
+                <template #extra>
+                    <a-button @click="showDrawer">
+                        <template #icon><FilterOutlined /></template>
+                        {{ t('advanced_filter') }}
+                    </a-button>
 
-        <PageHeader :title="t('manage_students')" :sub-title="t('manage_students_desc')">
-
-            <template #extra>
-                <a-button @click="showDrawer">
-                    <template #icon><FilterOutlined /></template>
-                    {{ t('advanced_filter') }}
-                </a-button>
-
-
-          
-                <BtnCreate @click="openCreateModal" v-if="hasPermission('academic.students.create')" />
+                    <a-button @click="handlePrint">
+                        <template #icon><PrinterOutlined /></template>
+                        បោះពុម្ព (Print)
+                    </a-button>
+              
+                    <BtnCreate @click="openCreateModal" v-if="hasPermission('academic.students.create')" />
 
 <!-- 
                 <PdfExporter :pdfUrl="exportXlsUrl" :show-drawer="false">
@@ -1158,69 +1191,24 @@ onMounted(() => {
             </a-table-column>
             <!-- ✅ ACTION BUTTONS -->
             <a-table-column title="Action" key="action" 
-             align="right"
+             align="center"
     fixed="right"
     v-if="hasPermission(['academic.students.view', 'academic.students.edit', 'academic.students.delete'])">
                 <template #default="{ record }">
-                    <a-row>
-                    <a-col :xs="24" :md="0">
-                     <a-dropdown :trigger="['click']" v-if="hasPermission(['academic.students.view', 'academic.students.edit', 'academic.students.delete'])">
-                    <a-button type="text">
-                        <template #icon><MoreOutlined /></template> </a-button>
-                    <template #overlay>
-                        <a-menu>
-                        <a-menu-item key="view" v-if="hasPermission('academic.students.view')">
-                            <Link :href="`/students/${record.id}`">
-                                                                                    <BtnView />
-{{ t('view_student_info') }}</Link>
-                        </a-menu-item>
-                        <a-menu-item key="edit" @click="openEditModal(record)" v-if="hasPermission('academic.students.edit')">
-                          <BtnEdit/>  {{ t('edit') }}
-                        </a-menu-item>
-                        <a-menu-divider v-if="hasPermission('academic.students.edit') && hasPermission('academic.students.delete')" />
-                        <a-menu-item key="delete" danger v-if="hasPermission('academic.students.delete')">
-                            <a-popconfirm 
-                                :title="t('confirm_delete')" 
-                                @confirm="deleteStudent(record.id)"
-                                :ok-text="t('delete')"
-                                :cancel-text="t('no')"
-                            >
-                                                                                      <BtnDelete />
-  {{ t('delete_student') }}
-                            </a-popconfirm>
-                        </a-menu-item>
-                        </a-menu>
-                    </template>
-                    </a-dropdown>
-                        </a-col>
+                
+               
 
-                                            <a-col :xs="0" :md="24">
-
-                                                                 
-                                                 <a-space v-if="hasPermission(['academic.students.view', 'academic.students.edit', 'academic.students.delete'])">
+                               <a-space v-if="hasPermission(['academic.students.view', 'academic.students.edit', 'academic.students.delete'])">
                                                     <Link :href="`/students/${record.id}`" preserve-scroll v-if="hasPermission('academic.students.view')">
                                                     <BtnView />
                                                     </Link>
                                                     <BtnEdit @click="openEditModal(record)" v-if="hasPermission('academic.students.edit')" />
-                                                <!-- Delete (Popconfirm) -->
+                                     <!-- Delete (Popconfirm) -->
                                                     <a-popconfirm v-if="hasPermission('academic.students.delete')" :title="t('delete_student_confirm')" :ok-text="t('delete')" :cancel-text="t('cancel')"
                                                         ok-type="danger" @confirm="deleteStudent(record.id)">
                                                         <BtnDelete />
                                                     </a-popconfirm>
-                                                </a-space>
-
-                                            
-                                            </a-col>
-
-
-
-
-
-                 
-                    </a-row>
-
-
-               
+                               </a-space>
 
 
 
@@ -1261,6 +1249,61 @@ onMounted(() => {
         >
             <ActivityTimeline :activities="activities" />
         </a-drawer>
+        </div>
+
+        <!-- DEDICATED PRINT LAYOUT (only shows when printing) -->
+        <PrintReportLayout
+            title="បញ្ជីរាយនាមនិស្សិតផ្លូវការ (Official Student Enrollment Directory)"
+            :sub-title="[
+                selectedDegreeName ? `កម្រងសិក្សា៖ ${selectedDegreeName}` : '',
+                selectedMajorName ? `ជំនាញ៖ ${selectedMajorName}` : '',
+                selectedAcademicYearName ? `ឆ្នាំសិក្សា៖ ${selectedAcademicYearName}` : '',
+                selectedSemesterName ? `ឆមាស៖ ឆមាសទី ${selectedSemesterName}` : '',
+                selectedGenerationName ? `ជំនាន់៖ ជំនាន់ទី ${selectedGenerationName}` : '',
+                selectedShiftName ? `វេន៖ ${selectedShiftName}` : '',
+                filters.year_level ? `ឆ្នាំទី ${filters.year_level}` : ''
+            ].filter(Boolean).join(' | ')"
+            :faculty-name="''"
+            landscape
+        >
+            <div class="print-section mb-12">
+                <table class="print-table w-full">
+                    <thead>
+                        <tr>
+                            <th style="width: 50px;">ល.រ</th>
+                            <th style="width: 100px;">អត្តលេខ</th>
+                            <th>គោត្តនាម-នាមខ្លួន</th>
+                            <th>ឈ្មោះឡាតាំង</th>
+                            <th style="width: 60px;">ភេទ</th>
+                            <th style="width: 100px;">ថ្ងៃខែឆ្នាំកំណើត</th>
+                            <th>ជំនាញសិក្សា</th>
+                            <th style="width: 80px;">ឆ្នាំទី</th>
+                            <th style="width: 100px;">ជំនាន់</th>
+                            <th style="width: 100px;">វេនសិក្សា</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr v-for="(student, index) in studentsList" :key="student.id">
+                            <td class="text-center">{{ index + 1 }}</td>
+                            <td class="text-center font-bold">{{ student.code }}</td>
+                            <td class="font-bold">{{ student.khmer_name || (student.last_name + ' ' + student.first_name) }}</td>
+                            <td class="italic" style="text-align: left;">{{ student.latin_name || (student.latin_last_name + ' ' + student.latin_first_name) }}</td>
+                            <td class="text-center">{{ student.gender === 'Female' || student.gender === 'female' || student.gender === 'ស្រី' ? 'ស្រី' : 'ប្រុស' }}</td>
+                            <td class="text-center">
+                                {{ student.dob ? dayjs(student.dob).format('DD/MM/YYYY') : '—' }}
+                            </td>
+                            <td>{{ student.major?.name || '—' }}</td>
+                            <td class="text-center">{{ student.year_level || '—' }}</td>
+                            <td class="text-center">{{ student.generation?.generations || '—' }}</td>
+                            <td class="text-center">{{ student.shift?.name || '—' }}</td>
+                        </tr>
+                        <tr v-if="studentsList.length === 0">
+                            <td colspan="10" class="text-center py-4 text-slate-400">គ្មានទិន្នន័យ</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </PrintReportLayout>
     </AuthenticatedLayout>
 </template>
 

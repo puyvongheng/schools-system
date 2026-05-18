@@ -22,8 +22,7 @@ class MajorTotalScoreController extends Controller
     {
         foreach ($gradeSettings as $gs) {
             if (
-                $gs->academic_year_id == $academicYearId
-                && $avg >= (float) $gs->min_score
+                $avg >= (float) $gs->min_score
                 && $avg <= (float) $gs->max_score
             ) {
                 return [
@@ -374,8 +373,7 @@ class MajorTotalScoreController extends Controller
             'subjects_by_semester' => $subjects_by_semester ?? [],
             'dropdowns' => $dropdowns,
             'filters' => $filters,
-            'grade_settings' => ScoreGradeSetting::where('academic_year_id', $filters['academic_year_id'] ?? null)
-                ->orderByDesc('min_score')
+            'grade_settings' => ScoreGradeSetting::orderByDesc('min_score')
                 ->get(),
         ]);
     }
@@ -527,8 +525,7 @@ class MajorTotalScoreController extends Controller
             'subjects_by_semester' => $subjects_by_semester ?? [],
             'dropdowns' => $dropdowns,
             'filters' => $filters,
-            'grade_settings' => ScoreGradeSetting::where('academic_year_id', $filters['academic_year_id'] ?? null)
-                ->orderByDesc('min_score')
+            'grade_settings' => ScoreGradeSetting::orderByDesc('min_score')
                 ->get(),
         ]);
     }
@@ -716,7 +713,7 @@ class MajorTotalScoreController extends Controller
                     ->groupBy('student_enrollment_id');
                 
                 // Get grade settings for mapping
-                $gradeSettings = ScoreGradeSetting::where('academic_year_id', $cur->academic_year_id)->orderByDesc('min_score')->get();
+                $gradeSettings = ScoreGradeSetting::orderByDesc('min_score')->get();
 
                 foreach ($studentDataRaw as $st) {
                     $stScores = $studentScoresDetail->get($st->enrollment_id, collect());
@@ -968,8 +965,7 @@ class MajorTotalScoreController extends Controller
             'subjects' => $subjects,
             'dropdowns' => $dropdowns,
             'filters' => $filters,
-            'grade_settings' => ScoreGradeSetting::where('academic_year_id', $filters['academic_year_id'] ?? null)
-                ->orderByDesc('min_score')
+            'grade_settings' => ScoreGradeSetting::orderByDesc('min_score')
                 ->get(),
         ]);
     }

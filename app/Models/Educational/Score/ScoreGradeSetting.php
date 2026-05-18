@@ -4,7 +4,6 @@ namespace App\Models\Educational\Score;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use App\Models\Educational\Calendar\AcademicYear;
 
 use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Activitylog\LogOptions;
@@ -16,7 +15,7 @@ class ScoreGradeSetting extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['grade', 'min_score', 'max_score', 'grade_point', 'is_passing', 'academic_year_id'])
+            ->logOnly(['grade', 'min_score', 'max_score', 'grade_point', 'is_passing'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
             ->useLogName('grade_setting')
@@ -33,7 +32,6 @@ class ScoreGradeSetting extends Model
         'grade_point',
         'description',
         'is_passing',
-        'academic_year_id',
     ];
 
     protected $casts = [
@@ -43,18 +41,11 @@ class ScoreGradeSetting extends Model
         'is_passing'  => 'boolean',
     ];
 
-    // ──────────────────────────── Relationships ────────────────────────────
-
-    public function academicYear()
-    {
-        return $this->belongsTo(AcademicYear::class);
-    }
-
     // ──────────────────────────── Scopes ────────────────────────────
 
-    public function scopeForYear($query, int $academicYearId)
+    public function scopeForYear($query, ?int $academicYearId = null)
     {
-        return $query->where('academic_year_id', $academicYearId);
+        return $query; // No-op: academic_year_id has been removed
     }
 
     public function scopePassing($query)
@@ -65,23 +56,21 @@ class ScoreGradeSetting extends Model
     // ──────────────────────────── Helpers ────────────────────────────
 
     /**
-     * Resolve the grade letter and grade point for a given score and academic year.
+     * Resolve the grade letter and grade point for a given score.
      */
-    public static function resolveGrade(float $score, int $academicYearId): ?static
+    public static function resolveGrade(float $score, ?int $academicYearId = null): ?static
     {
-        return static::forYear($academicYearId)
-            ->where('min_score', '<=', $score)
+        return static::where('min_score', '<=', $score)
             ->where('max_score', '>=', $score)
             ->first();
     }
 
     /**
-     * Get all grade settings ordered for a given academic year.
+     * Get all grade settings ordered.
      */
-    public static function getForYear(int $academicYearId)
+    public static function getForYear(?int $academicYearId = null)
     {
-        return static::forYear($academicYearId)
-            ->orderByDesc('min_score')
+        return static::orderByDesc('min_score')
             ->get();
     }
 }

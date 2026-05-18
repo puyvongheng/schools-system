@@ -10,6 +10,7 @@ use App\Models\Educational\Evaluation\EvaluationScore;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
 
 class PublicEvaluationController extends Controller
 {
@@ -26,9 +27,13 @@ class PublicEvaluationController extends Controller
         }
 
         if ($formId) {
-            $evalForm = EvaluationForm::with(['criteria', 'subject', 'teachers.userInformation', 'majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel', 'studyShift', 'academicYear', 'semester'])->findOrFail($formId);
+            $evalForm = Cache::remember("evaluation_form_id_{$formId}", 3600, function() use ($formId) {
+                return EvaluationForm::with(['criteria', 'teachers.userInformation', 'majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel', 'studyShift', 'academicYear', 'semester'])->findOrFail($formId);
+            });
         } else {
-            $evalForm = EvaluationForm::with(['criteria', 'subject', 'teachers.userInformation', 'majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel', 'studyShift', 'academicYear', 'semester'])->where('slug', $slug)->firstOrFail();
+            $evalForm = Cache::remember("evaluation_form_slug_{$slug}", 3600, function() use ($slug) {
+                return EvaluationForm::with(['criteria', 'teachers.userInformation', 'majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel', 'studyShift', 'academicYear', 'semester'])->where('slug', $slug)->firstOrFail();
+            });
         }
 
 
@@ -102,16 +107,14 @@ class PublicEvaluationController extends Controller
             abort(403, 'ទម្រង់នេះបានទទួលមតិគ្រប់ចំនួនកំណត់ហើយ (Reached response limit: ' . $evalForm->response_limit . ')');
         }
 
-        $teachersList = $evalForm->teachers->count() > 0
-            ? $evalForm->teachers
-            : Teacher::with('userInformation')->get();
+        $teachersList = $evalForm->teachers->count() > 0 ? $evalForm->teachers : Teacher::with('userInformation')->get();
 
-        $teacherStats = DB::table('evaluations')
-            ->join('evaluation_scores', 'evaluations.id', '=', 'evaluation_scores.evaluation_id')
-            ->select('evaluations.teacher_id', DB::raw('AVG(evaluation_scores.score) as avg_score'))
-            ->groupBy('evaluations.teacher_id')
-            ->get()
-            ->pluck('avg_score', 'teacher_id');
+        $teacherStats = Cache::remember('evaluation_teacher_stats', 3600, function() {
+            return DB::table('evaluations')
+                ->join('evaluation_scores', 'evaluations.id', '=', 'evaluation_scores.evaluation_id')
+                ->select('evaluations.teacher_id', DB::raw('AVG(evaluation_scores.score) as avg_score'))
+                ->groupBy('evaluations.teacher_id')->get()->pluck('avg_score', 'teacher_id');
+        });
 
 
         $teachers = $teachersList->map(function ($t) {
@@ -135,9 +138,9 @@ class PublicEvaluationController extends Controller
                 'hasAlreadySubmitted' => $hasAlreadySubmitted,
             ])
         ])->withViewData([
-            'meta_title' => $evalForm->title,
-            'meta_description' => "ឆ្នាំសិក្សា៖ " . ($evalForm->academicYear->name ?? '') . " | ឆមាស៖ " . ($evalForm->semester->name ?? '') . " | វាយតម្លៃ៖ " . ($evalForm->category->name ?? ''),
-        ]);
+                    'meta_title' => $evalForm->title,
+                    'meta_description' => "ឆ្នាំសិក្សា៖ " . ($evalForm->academicYear->name ?? '') . " | ឆមាស៖ " . ($evalForm->semester->name ?? '') . " | វាយតម្លៃ៖ " . ($evalForm->category->name ?? ''),
+                ]);
     }
 
 
@@ -205,6 +208,7 @@ class PublicEvaluationController extends Controller
 
         // Broadcast the event for real-time updates
         event(new \App\Events\Evaluation\EvaluationStored($request->form_id));
+        Cache::forget('evaluation_teacher_stats');
 
         return back()->with('success', 'Evaluation submitted successfully!');
     }

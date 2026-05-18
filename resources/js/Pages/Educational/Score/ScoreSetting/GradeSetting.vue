@@ -30,12 +30,8 @@ const gradeColor = (g) => {
     return map[g] || '#6b7280'
 }
 
-// ─────────────────────── Academic Year Filter (Grade Table) ───────────────────────
-const selectedYear = ref(props.academicYears?.[0]?.id ?? null)
-
 const filteredGrades = computed(() =>
-    props.gradeSettings.filter(g => g.academic_year_id === selectedYear.value)
-        .sort((a, b) => b.min_score - a.min_score)
+    [...props.gradeSettings].sort((a, b) => b.min_score - a.min_score)
 )
 
 const exportPdfUrl = computed(() => {
@@ -55,13 +51,11 @@ const gradeForm = useForm({
     grade_point:      0,
     description:      '',
     is_passing:       true,
-    academic_year_id: null,
 })
 
 const openCreateGrade = () => {
     gradeIsEdit.value = false; gradeEditId.value = null
     gradeForm.reset()
-    gradeForm.academic_year_id = selectedYear.value
     gradeModal.value = true
 }
 const openEditGrade = (g) => {
@@ -69,7 +63,7 @@ const openEditGrade = (g) => {
     Object.assign(gradeForm, {
         grade: g.grade, min_score: g.min_score, max_score: g.max_score,
         grade_point: g.grade_point, description: g.description,
-        is_passing: g.is_passing, academic_year_id: g.academic_year_id,
+        is_passing: g.is_passing,
     })
     gradeModal.value = true
 }
@@ -85,10 +79,9 @@ const destroyGrade = (id) => router.delete(`/educational/scores/settings/grades/
 // ── Seed Defaults ──────────────────────────────────────────────────────────
 const seeding = ref(false)
 const seedDefaults = () => {
-    if (!selectedYear.value) return
     seeding.value = true
     router.post('/educational/scores/settings/grades/seed-defaults',
-        { academic_year_id: selectedYear.value },
+        {},
         { onFinish: () => seeding.value = false, preserveScroll: true }
     )
 }
@@ -118,11 +111,6 @@ const gradeCols = computed(() => [
             :title="t('grade_settings')"
         >
             <template #extra>
-                    <a-select v-model:value="selectedYear" class="w-full sm:w-auto min-w-[150px]" :placeholder="t('select_year')">
-                        <a-select-option v-for="y in academicYears" :key="y.id" :value="y.id">
-                            {{ y.name }}
-                        </a-select-option>
-                    </a-select>
                     <a-button v-if="hasPermission('create_scoressettings')" :loading="seeding" @click="seedDefaults" type="primary" shape="round" class="w-full sm:w-auto transition-transform hover:-translate-y-0.5 text-white" style="background:linear-gradient(135deg,#f59e0b,#d97706);border:none;box-shadow:0 4px 6px -1px rgba(245,158,11,.3);">
                         <ThunderboltOutlined /> {{ t('auto_seed_grades') }}
                     </a-button>
@@ -145,7 +133,7 @@ const gradeCols = computed(() => [
                 </div>
             </div>
 
-            <a-empty v-else-if="selectedYear" :description="t('msg_no_grades_auto_seed_hint')" />
+            <a-empty v-else :description="t('msg_no_grades_auto_seed_hint')" />
 
             <a-table :data-source="filteredGrades" :columns="gradeCols" row-key="id"
                 bordered class="premium-table" :pagination="{ pageSize: 10 }" :scroll="{ x: 'max-content' }">
@@ -216,13 +204,7 @@ const gradeCols = computed(() => [
                     </a-col>
                 </a-row>
 
-                <a-form-item :label="t('academic_year_required')">
-                    <a-select v-model:value="gradeForm.academic_year_id" class="w-full">
-                        <a-select-option v-for="y in academicYears" :key="y.id" :value="y.id">
-                            {{ y.name }}
-                        </a-select-option>
-                    </a-select>
-                </a-form-item>
+
 
                 <a-form-item :label="t('description')">
                     <a-input v-model:value="gradeForm.description" :placeholder="t('ph_grade_description_example')" />

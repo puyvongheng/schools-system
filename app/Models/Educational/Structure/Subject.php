@@ -73,11 +73,12 @@ class Subject extends Model
     {
         $cacheKey = 'subjects_list_' . ($facultyId ?? 'all');
         
-        return Cache::rememberForever($cacheKey, function () use ($facultyId) {
+        return Cache::remember($cacheKey, 86400, function () use ($facultyId) {
+            $query = self::select('id', 'name', 'code', 'faculty_id');
             if ($facultyId) {
-                return self::with('faculty')->where('faculty_id', $facultyId)->get();
+                return $query->where('faculty_id', $facultyId)->get();
             }
-            return self::with('faculty')->orderBy('faculty_id')->get();
+            return $query->orderBy('faculty_id')->get();
         });
     }
 }

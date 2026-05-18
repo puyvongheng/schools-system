@@ -26,14 +26,12 @@ return new class extends Migration {
         // 3. Score Grade Settings (A, B, C, D, E, F)
         Schema::create('score_grade_settings', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('academic_year_id')->constrained('academic_years')->cascadeOnDelete();
-            $table->string('grade', 10);
+            $table->string('grade', 10)->unique();
             $table->decimal('min_score', 5, 2);
             $table->decimal('max_score', 5, 2);
             $table->decimal('grade_point', 3, 2)->default(0);
             $table->string('description')->nullable();
             $table->boolean('is_passing')->default(true);
-            $table->unique(['academic_year_id', 'grade'], 'uq_year_grade');
             $table->timestamps();
         });
 

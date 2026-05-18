@@ -48,14 +48,7 @@ class NotificationController extends Controller
                             'created_at' => $n->created_at,
                             'payload'    => [
                                 'title'    => $notif->title,
-                                'subtitle' => $notif->subtitle,
                                 'message'  => $notif->message,
-                                'icon'     => $notif->icon,
-                                'avatar'   => $notif->avatar ?? asset('default.png'),
-                                'url'      => $notif->url,
-                                'actions'  => $notif->actions ?? [],
-                                'tags'     => $notif->tags,
-                                'meta'     => $notif->meta,
                             ],
                         ];
                     });
@@ -181,14 +174,7 @@ class NotificationController extends Controller
                 'time'    => $item->created_at->format('Y-m-d H:i'),
                 'payload' => [
                     'title'    => $item->notification->title,
-                    'subtitle' => $item->notification->subtitle,
                     'message'  => $item->notification->message,
-                    'icon'     => $item->notification->icon,
-                    'avatar'   => $item->notification->avatar,
-                    'url'      => $item->notification->url,
-                    'actions'  => $item->notification->actions,
-                    'tags'     => $item->notification->tags,
-                    'meta'     => $item->notification->meta,
                 ],
             ]);
         } catch (\Exception $e) {
@@ -226,29 +212,7 @@ class NotificationController extends Controller
             });
         }
 
-        // 🔍 Category filter
-        if ($request->filled('category')) {
-            $query->whereHas(
-                'notification',
-                fn ($q) => $q->where('category', $request->category)
-            );
-        }
-
-        // 🔍 Tags filter
-        if ($request->filled('tag')) {
-            $query->whereHas(
-                'notification',
-                fn ($q) => $q->whereJsonContains('tags', [$request->tag])
-            );
-        }
-
-        // 🔍 Priority filter
-        if ($request->filled('priority')) {
-            $query->whereHas(
-                'notification',
-                fn ($q) => $q->where('priority', $request->priority)
-            );
-        }
+        // Category, Tags, and Priority filters have been removed to align with Notification schema.
 
         // 🔍 Expiry date filter
         if ($request->filled('expires_before')) {
@@ -268,7 +232,7 @@ class NotificationController extends Controller
 
         return inertia('Notification/Index', [
             'items'   => $items,
-            'filters' => $request->only(['search', 'category', 'tag', 'priority', 'status', 'expires_before']),
+            'filters' => $request->only(['search', 'status', 'expires_before']),
             'settings' => [
                 'notify_telegram' => $user->notify_telegram,
                 'notify_email' => $user->notify_email,

@@ -102,7 +102,7 @@ class StudentPayment extends Model
 
     public function assignment()
     {
-        return $this->belongsTo(\App\Models\Educational\dms\StudentRoomAssignment::class, 'dms_student_room_assignment_id');
+        return $this->belongsTo(\App\Models\Dms\StudentRoomAssignment::class, 'dms_student_room_assignment_id');
     }
 
     public function registration()

@@ -91,14 +91,6 @@ const rawMenuData = computed(() => [
     visible: isStudent.value,
   },
   {
-    key: '/educational/student/leave',
-    href: '/educational/student/leave',
-    label: t('menu.student_leave'),
-    icon: 'FormOutlined',
-    badge: { count: 'New', color: 'pink' },
-    visible: isStudent.value,
-  },
-  {
       key: '/myTranscript',
       href: '/myTranscript',
       label: t('menu.my_transcript'),
@@ -213,7 +205,6 @@ const rawMenuData = computed(() => [
         children: [
           { key: '/educational/attendance', href: '/educational/attendance', label: t('menu.attendance'), icon: 'TeamOutlined', badge: { count: 'Dev', color: 'cyan' } },
           { key: '/educational/teacher/attendance', href: '/educational/teacher/attendance', label: t('menu.teacher_attendance'), icon: 'TeamOutlined', badge: { count: 'Dev', color: 'cyan' } },
-          { key: '/educational/student/leave/approval', href: '/educational/student/leave/approval', label: t('menu.leave_approval'), icon: 'CheckSquareOutlined', badge: { count: 'Pro', color: 'orange' } },
         ],
       },
       {

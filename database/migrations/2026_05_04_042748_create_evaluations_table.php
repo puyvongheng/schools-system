@@ -36,10 +36,8 @@ return new class extends Migration {
         Schema::create('evaluation_forms', function (Blueprint $table) {
             $table->id();
             $table->foreignId('category_id')->nullable()->constrained('evaluation_categories')->onDelete('set null');
-            $table->foreignId('subject_id')->nullable()->constrained('subjects')->onDelete('set null');
             $table->string('title');
             $table->string('slug')->unique();
-            $table->text('description')->nullable();
 
             // Academic Context
             $table->foreignId('academic_year_id')->nullable()->constrained('academic_years')->nullOnDelete();
@@ -53,7 +51,6 @@ return new class extends Migration {
             $table->boolean('requires_login')->default(false);
             $table->integer('response_limit')->nullable();
             $table->dateTime('expires_at')->nullable();
-            $table->json('settings')->nullable();
             $table->timestamps();
         });
 

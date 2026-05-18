@@ -1,41 +1,46 @@
 <template>
     <AuthenticatedLayout :header-title="t('teachers')">
-        <!-- ── Compact Toolbar ── -->
-        <PageHeader 
-            :title="t('teachers')" 
-            :subTitle="trashedFilter ? t('trash') : t('manage_teacher_staff')"
-        >
-            <template #extra>
-                <a-space wrap class="mb-3 md:mb-0">
-                    <BtnCreate @click="openAddModal" :title="t('add_teacher')" v-if="hasPermission('academic.teachers.create')" />
-        
-                    <a-button @click="isDisplayModal = true">
-                        <template #icon><ControlOutlined /></template>
-                    </a-button>
+        <div class="no-print">
+            <!-- ── Compact Toolbar ── -->
+            <PageHeader 
+                :title="t('teachers')" 
+                :subTitle="trashedFilter ? t('trash') : t('manage_teacher_staff')"
+            >
+                <template #extra>
+                    <a-space wrap class="mb-3 md:mb-0">
+                        <BtnCreate @click="openAddModal" :title="t('add_teacher')" v-if="hasPermission('academic.teachers.create')" />
+            
+                        <a-button @click="isDisplayModal = true">
+                            <template #icon><ControlOutlined /></template>
+                        </a-button>
 
-                    <BtnActivity @click="activityDrawer = true" v-if="hasPermission('system.activitylogs.view')" />
-                </a-space>
-            </template>
-        </PageHeader>
+                        <a-button @click="handlePrint">
+                            <template #icon><PrinterOutlined /></template>
+                        </a-button>
+     
+                        <BtnActivity @click="activityDrawer = true" v-if="hasPermission('system.activitylogs.view')" />
+                    </a-space>
+                </template>
+            </PageHeader>
 
-        <!-- ── Bulk-delete alert ── -->
-        <a-alert v-if="selectedRowKeys.length > 0" type="warning" show-icon class="mb-3">
-            <template #message>
-                <a-space>
-                    <span>{{ selectedRowKeys.length }} {{ t('selected') }}</span>
-                    <a-popconfirm
-                        v-if="hasPermission('academic.teachers.delete')"
-                        :title="t('msg_bulk_delete_confirm')"
-                        :ok-text="t('yes')"
-                        :cancel-text="t('no')"
-                        @confirm="handleBulkDelete"
-                    >
-                        <a-button type="primary" danger size="small">{{ t('delete_selected') }}</a-button>
-                    </a-popconfirm>
-                    <a-button size="small" @click="selectedRowKeys = []">{{ t('cancel') }}</a-button>
-                </a-space>
-            </template>
-        </a-alert>
+            <!-- ── Bulk-delete alert ── -->
+            <a-alert v-if="selectedRowKeys.length > 0" type="warning" show-icon class="mb-3">
+                <template #message>
+                    <a-space>
+                        <span>{{ selectedRowKeys.length }} {{ t('selected') }}</span>
+                        <a-popconfirm
+                            v-if="hasPermission('academic.teachers.delete')"
+                            :title="t('msg_bulk_delete_confirm')"
+                            :ok-text="t('yes')"
+                            :cancel-text="t('no')"
+                            @confirm="handleBulkDelete"
+                        >
+                            <a-button type="primary" danger size="small">{{ t('delete_selected') }}</a-button>
+                        </a-popconfirm>
+                        <a-button size="small" @click="selectedRowKeys = []">{{ t('cancel') }}</a-button>
+                    </a-space>
+                </template>
+            </a-alert>
 
         <!-- ── Main Table ── -->
         <a-table
@@ -222,52 +227,8 @@
 
                 <!-- Actions -->
                 <template v-if="column.key === 'actions'">
-                    <a-row justify="end">
-                        <a-col :xs="24" :md="0">
-                            <a-dropdown :trigger="['click']" v-if="hasPermission(['academic.teachers.view', 'academic.teachers.edit', 'academic.teachers.delete'])">
-                                <a-button type="text">
-                                    <template #icon><MoreOutlined /></template>
-                                </a-button>
-                                <template #overlay>
-                                    <a-menu>
-                                        <!-- <a-menu-item key="assign-subjects" @click="openSubjectModal(record)" v-if="hasPermission('edit_teacher')">
-                                            <BookOutlined /> {{ t('assign_subjects') }}
-                                        </a-menu-item> -->
-
-                                        <!-- <a-menu-item key="edit-info" @click="openEditUserInformation(record.user_information?.id)" v-if="hasPermission('edit_teacher')">
-                                            <BtnEdit size="small" /> {{ t('edit_user_info') }}
-                                        </a-menu-item> -->
-
-                                        <a-menu-item key="edit-teacher" @click="openEditModal(record)" v-if="hasPermission('academic.teachers.edit')">
-                                            <BtnEdit size="small" /> {{ t('edit_teacher') }}
-                                        </a-menu-item>
-
-                                        <a-menu-item key="view" v-if="hasPermission('academic.teachers.view')">
-                                            <Link :href="`/teachers/${record.id}`">
-                                                <BtnView size="small" /> {{ t('view_teacher') }}
-                                            </Link>
-                                        </a-menu-item>
-
-                                        <a-menu-divider v-if="hasPermission('academic.teachers.edit') && hasPermission('academic.teachers.delete')" />
-                                        <a-menu-item key="delete" danger v-if="hasPermission('academic.teachers.delete')">
-                                            <a-popconfirm
-                                                :title="t('delete_teacher_msg')"
-                                                :ok-text="t('yes')"
-                                                :cancel-text="t('no')"
-                                                @confirm="deleteTeacher(record.id)"
-                                            >
-                                                <div style="display: flex; align-items: center; gap: 8px;">
-                                                    <BtnDelete size="small" /> {{ t('delete') }}
-                                                </div>
-                                            </a-popconfirm>
-                                        </a-menu-item>
-                                    </a-menu>
-                                </template>
-                            </a-dropdown>
-                        </a-col>
-
-                        <a-col :xs="0" :md="24">
-                            <a-space v-if="hasPermission(['academic.teachers.view', 'academic.teachers.edit', 'academic.teachers.delete'])">
+               
+                        <a-space v-if="hasPermission(['academic.teachers.view', 'academic.teachers.edit', 'academic.teachers.delete'])">
                                 <template v-if="record.deleted_at">
                                     <a-tooltip :title="t('restore')" v-if="hasPermission('academic.teachers.delete')">
                                         <a-button type="primary" size="small" @click="restore(record.id)" :loading="restoreLoadingId === record.id">
@@ -307,8 +268,7 @@
                                     </a-popconfirm>
                                 </template>
                             </a-space>
-                        </a-col>
-                    </a-row>
+                            
                 </template>
             </template>
         </a-table>
@@ -367,6 +327,54 @@
                 />
             </a-space>
         </a-modal>
+        </div>
+
+        <!-- DEDICATED PRINT LAYOUT (only shows when printing) -->
+        <PrintReportLayout
+            title="បញ្ជីរាយនាមសាស្ត្រាចារ្យ និងបុគ្គលិកអប់រំ (Academic Faculty & Staff Directory)"
+            :sub-title="[
+                filters.gender ? `ភេទ៖ ${t(filters.gender)}` : '',
+                filters.position ? `តួនាទី៖ ${t(filters.position)}` : '',
+                filters.faculty_id ? `មហាវិទ្យាល័យ៖ ${selectedFacultyName}` : ''
+            ].filter(Boolean).join(' | ')"
+            :faculty-name="''"
+        >
+            <div class="print-section mb-12">
+                <table class="print-table w-full">
+                    <thead>
+                        <tr>
+                            <th style="width: 50px;">ល.រ</th>
+                            <th style="width: 100px;">អត្តលេខ</th>
+                            <th>គោត្តនាម-នាមខ្លួន</th>
+                            <th style="width: 70px;">ភេទ</th>
+                            <th style="width: 120px;">ថ្ងៃខែឆ្នាំកំណើត</th>
+                            <th style="width: 150px;">តួនាទី/ឋានៈ</th>
+                            <th>មហាវិទ្យាល័យ</th>
+                            <th>គណនីអ៊ីមែល</th>
+                            <th style="width: 120px;">លេខទូរស័ព្ទ</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr v-for="(teacher, index) in teachers.data" :key="teacher.id">
+                            <td class="text-center">{{ index + 1 }}</td>
+                            <td class="text-center font-bold">{{ teacher.code }}</td>
+                            <td class="font-bold">{{ teacher.user_information?.last_name }} {{ teacher.user_information?.first_name }}</td>
+                            <td class="text-center">{{ t(teacher.user_information?.gender) }}</td>
+                            <td class="text-center">
+                                {{ teacher.user_information?.dob ? dayjs(teacher.user_information.dob).format('DD/MM/YYYY') : '—' }}
+                            </td>
+                            <td class="text-center font-medium">{{ t(teacher.position) }}</td>
+                            <td class="text-center">{{ teacher.faculty ? teacher.faculty.name : '—' }}</td>
+                            <td>{{ teacher.user_information?.user?.email || '—' }}</td>
+                            <td class="text-center">{{ teacher.user_information?.phone || '—' }}</td>
+                        </tr>
+                        <tr v-if="teachers.data.length === 0">
+                            <td colspan="9" class="text-center py-4 text-slate-400">គ្មានទិន្នន័យ</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </PrintReportLayout>
     </AuthenticatedLayout>
 </template>
 
@@ -387,8 +395,10 @@ import {
     MoreOutlined,
     ControlOutlined,
     UndoOutlined,
+    PrinterOutlined,
 } from '@ant-design/icons-vue';
 import { usePermission } from '@/Pages/Permissions/usePermission';
+import PrintReportLayout from '../Evaluation/Reports/components/PrintReportLayout.vue';
 
 const { hasPermission } = usePermission();
 
@@ -675,6 +685,15 @@ onMounted(() => {
         }
     });
 });
+
+const selectedFacultyName = computed(() => {
+  const item = props.faculties?.find(f => Number(f.id) === Number(props.filters.faculty_id));
+  return item ? item.name : '';
+});
+
+const handlePrint = () => {
+  window.print();
+};
 </script>
 
 

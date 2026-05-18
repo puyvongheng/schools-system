@@ -156,23 +156,9 @@
                     {{ record.faculty?.name || '-' }}
                 </template>
 
-                <template v-if="column.key === 'teachers'">
-                    <Link v-for="t in record.teachers" :key="t.id" :href="`/teachers/${t.id}`">
-                        <a-tag color="blue" class="cursor-pointer mb-1">
-                            {{ t.user_information?.first_name }} {{ t.user_information?.last_name }}
-                        </a-tag>
-                    </Link>
-                    <span v-if="!record.teachers?.length">-</span>
-                </template>
-
-                 <template v-if="column.key === 'actions'">
+<template v-if="column.key === 'actions'">
                     <a-space v-if="hasPermission(['academic.structures.edit', 'academic.structures.delete'])">
-                        <a-tooltip :title="t('assign_teachers')" v-if="hasPermission('academic.structures.edit')">
-                            <a-button type="primary" size="small" @click="openAssign(record)">
-                                <template #icon><UserAddOutlined /></template>
-                            </a-button>
-                        </a-tooltip>
-                        <BtnEdit @click="openEdit(record)" v-if="hasPermission('academic.structures.edit')" />
+<BtnEdit @click="openEdit(record)" v-if="hasPermission('academic.structures.edit')" />
                         <a-popconfirm v-if="hasPermission('academic.structures.delete')" :title="t('delete_subject_msg')" :ok-text="t('yes')" :cancel-text="t('no')"
                             @confirm="destroy(record.id)">
                             <BtnDelete />
@@ -222,23 +208,7 @@
             </a-form>
         </a-modal>
 
-        <!-- Teacher Assignment Modal -->
-        <a-modal v-model:open="assignModalOpen" :title="t('assign_teachers')" @ok="submitAssign"
-           :confirmLoading="assignForm.processing" :okText="t('save')">
-            <a-form layout="vertical">
-                <a-form-item :label="t('select_teachers')" :validate-status="assignForm.errors.teacher_ids ? 'error' : ''" :help="assignForm.errors.teacher_ids">
-                    <a-select v-model:value="assignForm.teacher_ids" mode="multiple" :placeholder="t('ph_select_teachers')"
-                        style="width: 100%" option-filter-prop="label" allow-clear>
-                        <a-select-option v-for="t in teachers" :key="t.id" :value="t.id"
-                            :label="`${t.user_information?.first_name} ${t.user_information?.last_name}`">
-                            {{ t.user_information?.first_name }} {{ t.user_information?.last_name }} ({{ t.code }})
-                        </a-select-option>
-                    </a-select>
-                </a-form-item>
-            </a-form>
-        </a-modal>
-
-        <!-- ── DRAWER: Activity Log ── -->
+<!-- ── DRAWER: Activity Log ── -->
         <a-drawer
             :title="t('subjects_activity_log_title')"
             placement="right"
@@ -302,7 +272,6 @@
     const props = defineProps({
         subjects: Object, // paginator
         faculties: Array,
-        teachers: Array,
         filters: Object,
         activities: { type: Array, default: () => [] }
     })
@@ -347,11 +316,7 @@
             sortOrder: props.filters?.sort_field === 'code' ? props.filters.sort_order : null,
             customFilterDropdown: true,
         },
-        {
-            title: t('teachers'),
-            key: 'teachers',
-        },
-         ...(hasPermission(['academic.structures.edit', 'academic.structures.delete']) ? [{
+...(hasPermission(['academic.structures.edit', 'academic.structures.delete']) ? [{
             title: t('actions'),
             key: 'actions',
         }] : []),
@@ -359,13 +324,6 @@
 
     // Filter state
     const selectedFaculty = ref(props.filters?.faculty_id || null)
-    const selectedTeacher = ref(props.filters?.teacher_id || null)
-
-    const currentTeacherName = computed(() => {
-        if (!selectedTeacher.value || !props.teachers) return null
-        const t = props.teachers.find(item => item.id == selectedTeacher.value)
-        return t ? `${t.user_information?.first_name} ${t.user_information?.last_name}` : null
-    })
 
     const currentFacultyName = computed(() => {
         if (!selectedFaculty.value || !props.faculties) return null
@@ -391,9 +349,6 @@
         })
     }
 
-    // Assign Modal state
-    const assignModalOpen = ref(false)
-    const selectedSubjectId = ref(null)
 
     // Form
     const form = useForm({
@@ -402,9 +357,6 @@
         faculty_id: null,
     })
 
-    const assignForm = useForm({
-        teacher_ids: [],
-    })
 
     // ---------------- Multi-Selection Logic ----------------
     const selectedRowKeys = ref([])
@@ -556,28 +508,6 @@
         })
     }
 
-    // ---------------- Teacher Assignment ----------------
-
-    function openAssign(record) {
-        selectedSubjectId.value = record.id
-        assignForm.clearErrors()
-        assignForm.teacher_ids = record.teachers.map(t => t.id)
-        assignModalOpen.value = true
-    }
-
-    function submitAssign() {
-        assignForm.post(route('subjects.assign-teachers', selectedSubjectId.value), {
-            onSuccess: () => {
-                message.success(t('msg_teachers_assigned'))
-                assignModalOpen.value = false
-                router.reload({ preserveScroll: true })
-            },
-            onError: (errors) => {
-                console.error('Assign Error:', errors)
-                message.error(t('msg_op_failed'))
-            }
-        })
-    }
 </script>
 
 

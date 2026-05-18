@@ -16,5 +16,5 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile/notifications', [p::class, 'updateNotifications'])->name('profile.notifications.update');
 });
 Route::get('profile/show', [p::class, 'show']);
-Route::post('updateProfile', [p::class, 'updateProfile'])->name('profile.update');
+Route::post('updateProfile', [p::class, 'updateProfile'])->name('profile.updateProfile');
 Route::get('/user-information/{id}', [p::class, 'showById']);

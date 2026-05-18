@@ -30,3 +30,7 @@ Route::get('/teacher-portal/students/score/export', [TeacherPortalController::cl
 Route::get('/teacher-portal/students/attendance', [TeacherPortalController::class, 'attendance'])
     ->middleware(['role:Teacher|Admin|Super-Admin'])
     ->name('teachers.students.attendance');
+
+Route::get('/myAttendance_teacher', [TeacherPortalController::class, 'myAttendance'])
+    ->middleware(['auth', 'role:Teacher'])
+    ->name('teacher.myAttendance');

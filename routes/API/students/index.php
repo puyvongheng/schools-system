@@ -7,19 +7,19 @@ use App\Http\Controllers\Educational\Student\Portal\StudentTimetableController;
 use App\Http\Controllers\Educational\Student\Portal\StudentPortalController;
 
 Route::get('/myTranscript', [TranscriptController::class, 'apiMyTranscript'])
-    ->name('transcript.myTranscript');
+    ->name('api.transcript.myTranscript');
 
 Route::get('/myAttendance', [StudentPortalController::class, 'apiMyAttendance'])
-    ->name('student.myAttendance');
+    ->name('api.student.myAttendance');
 
 Route::get('/myTimetables', [StudentTimetableController::class, 'apiMyTimetables'])
-    ->name('student.myTimetables');
+    ->name('api.student.myTimetables');
 
 Route::get('/timetable/pdf', [StudentTimetableController::class, 'apiDownloadPdf'])
-    ->name('student.timetable.pdf');
+    ->name('api.student.timetable.pdf');
 
 Route::get('/myPayment', [StudentPortalController::class, 'apiMyPayment'])
-    ->name('student.myPayment');
+    ->name('api.student.myPayment');
 
 
 

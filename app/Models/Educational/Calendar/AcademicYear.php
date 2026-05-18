@@ -138,7 +138,7 @@ class AcademicYear extends Model
      */
     public static function getCachedList()
     {
-        return Cache::rememberForever('academic_years_list', function () {
+        return Cache::remember('academic_years_list', 86400, function () {
             return self::orderBy('generations', 'desc')->get();
         });
     }

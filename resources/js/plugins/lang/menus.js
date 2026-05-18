@@ -83,8 +83,6 @@ studentpayments: { en: 'Student Payments', km: 'ការបង់ប្រា�
   students_explorer: { en: 'Students Explorer', km: 'ស្វែងរកសិស្ស' },
   attendance: { en: 'Attendance', km: 'វត្តមានសិស្ស' },
   teacher_attendance: { en: 'Teacher Attendance', km: 'វត្តមានគ្រូ' },
-  student_leave: { en: 'Student Leave', km: 'សិស្សសុំច្បាប់' },
-  leave_approval: { en: 'Leave Approval', km: 'អនុម័តច្បាប់សិស្ស' },
   my_attendance: { en: 'My Attendance', km: 'វត្តមានរបស់ខ្ញុំ' },
   my_timetable: { en: 'My Timetable', km: 'កាលវិភាគរបស់ខ្ញុំ' },
   my_transcript: { en: 'My Transcript', km: 'ព្រឹត្តិប័ត្រពិន្ទុរបស់ខ្ញុំ' },
@@ -131,6 +129,5 @@ studentpayments: { en: 'Student Payments', km: 'ការបង់ប្រា�
   suggestion_box: { en: 'Suggestion Box', km: 'ប្តឹងផ្តល់ ឬមតិយោបល់' },
   student_debts: { en: 'Student Debts', km: 'ការបង់ប្រាក់ជំពាក់' },
   registration_billing: { en: 'Registration & Billing', km: 'ការចុះឈ្មោះ និងបង់ប្រាក់' },
-  events_menu: { en: 'Events', km: 'គ្រប់គ្រងព្រឹត្តិការណ៍' },
-  event_list: { en: 'Event List', km: 'បញ្ជីព្រឹត្តិការណ៍' },
+
 }

@@ -27,9 +27,9 @@ class AuthenticatedSessionController extends Controller
 {
     public function create(): Response|RedirectResponse
     {
-        if (Auth::check()) {
-            return redirect()->intended('/');
-        }
+        // if (Auth::check()) {
+        //     return redirect()->intended('/');
+        // }
         return Inertia::render('Auth/Login', [
             'canResetPassword' => Route::has('password.request'),
             'status' => session('status'),
@@ -53,13 +53,12 @@ class AuthenticatedSessionController extends Controller
             ]);
         }
 
-
-
         // 2. Check for other active sessions
-        $activeSessionsCount = DB::table('sessions')
-            ->where('user_id', $user->id)
-            ->where('last_activity', '>', Carbon::now()->subMinutes(config('session.lifetime'))->getTimestamp())
-            ->count();
+
+        /* $activeSessionsCount = DB::table('sessions')
+             ->where('user_id', $user->id)
+             ->where('last_activity', '>', Carbon::now()->subMinutes(config('session.lifetime'))->getTimestamp())
+             ->count();*/
 
         // 3. If active elsewhere, send approval email
         // if ($activeSessionsCount > 0 && !$request->has('approved')) {
@@ -83,9 +82,7 @@ class AuthenticatedSessionController extends Controller
                 'two_factor_code' => $code,
                 'two_factor_expires_at' => now()->addMinutes(10),
             ]);
-
             Mail::to($user->email)->send(new TwoFactorCodeMail($user->name ?? $user->email, $code));
-
             return Inertia::render('Auth/TwoFactorVerify', [
                 'email' => $user->email,
                 'remember' => $request->boolean('remember'),
@@ -114,39 +111,40 @@ class AuthenticatedSessionController extends Controller
 */
 
         // --- Auto link telegram if passing telegram info from mini-app login ---
-        if ($request->filled('telegram_id')) {
-            $existing = \App\Models\UserInformation\TelegramUser::where('telegram_id', $request->telegram_id)
-                ->where('user_id', '!=', $user->id)->first();
+        /*
+          if ($request->filled('telegram_id')) {
+              $existing = \App\Models\UserInformation\TelegramUser::where('telegram_id', $request->telegram_id)
+                  ->where('user_id', '!=', $user->id)->first();
 
-            if (!$existing) {
-                $telegramUserRecord = \App\Models\UserInformation\TelegramUser::where('user_id', $user->id)->first();
-                $isNewlyLinked = !$telegramUserRecord || $telegramUserRecord->telegram_id != $request->telegram_id;
+              if (!$existing) {
+                  $telegramUserRecord = \App\Models\UserInformation\TelegramUser::where('user_id', $user->id)->first();
+                  $isNewlyLinked = !$telegramUserRecord || $telegramUserRecord->telegram_id != $request->telegram_id;
 
-                \App\Models\UserInformation\TelegramUser::updateOrCreate(
-                    ['user_id' => $user->id],
-                    [
-                        'telegram_id' => $request->telegram_id,
-                        'username' => $request->telegram_username,
-                        'first_name' => $request->telegram_first_name,
-                        'last_name' => $request->telegram_last_name,
-                    ]
-                );
-                if ($isNewlyLinked) {
-                    $displayName = $user->email ?? $user->name;
-                    \App\Jobs\SendTelegramNotification::dispatch(
-                        \App\Services\Notification\TelegramFluent::make()
-                            ->chat($request->telegram_id)
-                            ->title("✅ ជោគជ័យ - ភ្ជាប់ Telegram")
-                            ->message("អ្នកបានភ្ជាប់គណនី (Email ឬ ឈ្មោះ): {$displayName} ជាមួយ Telegram ដោយជោគជ័យ។")
-                    );
-                }
-            } else {
-                throw \Illuminate\Validation\ValidationException::withMessages([
-                    'email' => 'Telegram នេះបានភ្ជាប់ជាមួយគណនីផ្សេងរួចហើយ។ សូមប្រើប្រាស់គណនីចាស់របស់អ្នក។',
-                ]);
-            }
-        }
-
+                  \App\Models\UserInformation\TelegramUser::updateOrCreate(
+                      ['user_id' => $user->id],
+                      [
+                          'telegram_id' => $request->telegram_id,
+                          'username' => $request->telegram_username,
+                          'first_name' => $request->telegram_first_name,
+                          'last_name' => $request->telegram_last_name,
+                      ]
+                  );
+                  if ($isNewlyLinked) {
+                      $displayName = $user->email ?? $user->name;
+                      \App\Jobs\SendTelegramNotification::dispatch(
+                          \App\Services\Notification\TelegramFluent::make()
+                              ->chat($request->telegram_id)
+                              ->title("✅ ជោគជ័យ - ភ្ជាប់ Telegram")
+                              ->message("អ្នកបានភ្ជាប់គណនី (Email ឬ ឈ្មោះ): {$displayName} ជាមួយ Telegram ដោយជោគជ័យ។")
+                      );
+                  }
+              } else {
+                  throw \Illuminate\Validation\ValidationException::withMessages([
+                      'email' => 'Telegram នេះបានភ្ជាប់ជាមួយគណនីផ្សេងរួចហើយ។ សូមប្រើប្រាស់គណនីចាស់របស់អ្នក។',
+                  ]);
+              }
+          }
+  */
 
         return $this->redirectByRole($user);
     }

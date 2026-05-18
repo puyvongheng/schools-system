@@ -19,28 +19,19 @@
     @component('Educational.pdf.components.table')
         @slot('thead')
             <tr>
-                <th width="5%">ល.រ</th>
-                <th width="20%">ឆ្នាំសិក្សា</th>
-                <th width="10%">និទ្ទេស</th>
-                <th width="15%">ពិន្ទុអប្បបរមា</th>
-                <th width="15%">ពិន្ទុអតិបរមា</th>
-                <th width="10%">កម្រិតមធ្យម</th>
+                <th width="8%">ល.រ</th>
+                <th width="12%">និទ្ទេស</th>
+                <th width="20%">ពិន្ទុអប្បបរមា</th>
+                <th width="20%">ពិន្ទុអតិបរមា</th>
+                <th width="15%">កម្រិតមធ្យម</th>
                 <th width="15%">ស្ថានភាព</th>
                 <th width="10%">ពណ៌នា</th>
             </tr>
         @endslot
 
-        @php $currentYear = null; @endphp
         @foreach($gradeSettings as $index => $item)
-            @if($currentYear != $item->academic_year_id)
-                <tr style="background-color: #f0f0f0;">
-                    <td colspan="8" class="text-bold">ឆ្នាំសិក្សា៖ {{ $item->academicYear->name }}</td>
-                </tr>
-                @php $currentYear = $item->academic_year_id; @endphp
-            @endif
             <tr>
                 <td class="text-center times">{{ $index + 1 }}</td>
-                <td class="text-center">{{ $item->academicYear->name }}</td>
                 <td class="text-center text-bold times">{{ $item->grade }}</td>
                 <td class="text-center times">{{ number_format($item->min_score, 2) }}</td>
                 <td class="text-center times">{{ number_format($item->max_score, 2) }}</td>

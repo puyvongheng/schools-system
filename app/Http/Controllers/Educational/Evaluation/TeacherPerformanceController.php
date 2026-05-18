@@ -65,9 +65,9 @@ class TeacherPerformanceController extends Controller implements HasMiddleware
         $stats = $statsQuery->groupBy('evaluations.teacher_id')->get()->keyBy('teacher_id');
 
         // Fetch data for filters
-        $academicYears = AcademicYear::orderBy('generations', 'desc')->get();
-        $semesters = $academicYearId ? Semester::where('academic_year_id', $academicYearId)->orderBy('name')->get() : [];
-        $faculties = Faculty::orderBy('name')->get();
+        $academicYears = AcademicYear::getCachedList();
+        $semesters = $academicYearId ? Semester::getCachedList($academicYearId) : [];
+        $faculties = Faculty::getCachedList();
 
         // Map statistics to teachers
         $teacherData = $teachersQuery->get()->map(function($teacher) use ($stats) {
@@ -161,8 +161,8 @@ class TeacherPerformanceController extends Controller implements HasMiddleware
             ->get();
 
         // Academic filters
-        $academicYears = AcademicYear::orderBy('generations', 'desc')->get();
-        $semesters = $academicYearId ? Semester::where('academic_year_id', $academicYearId)->orderBy('name')->get() : [];
+        $academicYears = AcademicYear::getCachedList();
+        $semesters = $academicYearId ? Semester::getCachedList($academicYearId) : [];
 
         return Inertia::render('Educational/Evaluation/Reports/Comparison', [
             'comparisonData' => $results,
@@ -227,9 +227,9 @@ class TeacherPerformanceController extends Controller implements HasMiddleware
         $topTeachers = $rankedTeachers->take(3)->values();
         $bottomTeachers = $rankedTeachers->reverse()->take(3)->values();
 
-        $academicYears = AcademicYear::orderBy('generations', 'desc')->get();
-        $semesters = $academicYearId ? Semester::where('academic_year_id', $academicYearId)->orderBy('name')->get() : [];
-        $faculties = Faculty::orderBy('name')->get();
+        $academicYears = AcademicYear::getCachedList();
+        $semesters = $academicYearId ? Semester::getCachedList($academicYearId) : [];
+        $faculties = Faculty::getCachedList();
 
         return Inertia::render('Educational/Evaluation/Reports/TeacherRanking', [
             'rankedTeachers' => $rankedTeachers,
@@ -314,8 +314,8 @@ class TeacherPerformanceController extends Controller implements HasMiddleware
             ->get();
 
         // Academic filters
-        $academicYears = AcademicYear::orderBy('generations', 'desc')->get();
-        $semesters = $academicYearId ? Semester::where('academic_year_id', $academicYearId)->orderBy('name')->get() : [];
+        $academicYears = AcademicYear::getCachedList();
+        $semesters = $academicYearId ? Semester::getCachedList($academicYearId) : [];
 
         return Inertia::render('Educational/Evaluation/Reports/TeacherAnalysis', [
             'teacher' => [

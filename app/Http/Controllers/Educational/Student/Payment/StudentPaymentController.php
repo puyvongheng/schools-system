@@ -49,10 +49,10 @@ class StudentPaymentController extends Controller implements HasMiddleware
 
         $summary = $this->calculateSummary($request);
 
-        $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'payment')
+            $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'payment')
             ->with('causer')
             ->latest()
-            ->take(20)
+            ->take(10)
             ->get()
             ->map(fn($a) => [
                 'id' => $a->id,

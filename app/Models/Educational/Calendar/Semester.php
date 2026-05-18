@@ -84,7 +84,7 @@ class Semester extends Model
     {
         $cacheKey = 'semesters_list_' . ($academicYearId ?? 'all');
         
-        return Cache::rememberForever($cacheKey, function () use ($academicYearId) {
+        return Cache::remember($cacheKey, 86400, function () use ($academicYearId) {
             if ($academicYearId) {
                 return self::where('academic_year_id', $academicYearId)->get();
             }

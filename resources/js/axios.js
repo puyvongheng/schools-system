@@ -14,6 +14,3 @@ axios.interceptors.request.use(config => {
 }, error => {
     return Promise.reject(error);
 });
-
-// import 'bootstrap/dist/css/bootstrap.min.css';   
-// import 'bootstrap/dist/js/bootstrap.bundle.min.js'; 

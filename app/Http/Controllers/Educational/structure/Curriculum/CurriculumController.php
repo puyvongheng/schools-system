@@ -1,5 +1,5 @@
 <?php
-namespace App\Http\Controllers\Educational\Structure\Curriculum;
+namespace App\Http\Controllers\Educational\structure\Curriculum;
 use App\Http\Controllers\Controller;
 use App\Models\Educational\Curriculum\{Curriculum, CurriculumSubject};
 use App\Models\Educational\Structure\{Major, Subject, MajorDegreeLevel};
@@ -66,12 +66,14 @@ class CurriculumController extends Controller implements HasMiddleware
 
         if ($showScholarshipDetails) {
             // Count students who have a discount in their registration
-            $query->withCount(['enrollments as scholarship_students_count' => function($q) {
-                $q->whereHas('registration', function($q) {
-                    $q->where('discount_amount', '>', 0);
-                });
-            }]);
-            
+            $query->withCount([
+                'enrollments as scholarship_students_count' => function ($q) {
+                    $q->whereHas('registration', function ($q) {
+                        $q->where('discount_amount', '>', 0);
+                    });
+                }
+            ]);
+
             // Note: withSum on nested relationships is tricky in Laravel < 9.
             // Since we already load curriculums, we'll calculate the sum in the collection loop for accuracy if needed,
             // or just show the count for now as "Total Scholarship" usually refers to the number of students.
@@ -165,20 +167,23 @@ class CurriculumController extends Controller implements HasMiddleware
 
 
         // Load recent activity logs
-        $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'curriculum')
-            ->with('causer')
-            ->latest()
-            ->take(20)
-            ->get()
-            ->map(fn($a) => [
-                'id' => $a->id,
-                'description' => $a->description,
-                'event' => $a->event,
-                'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
-                'subject_id' => $a->subject_id,
-                'properties' => $a->properties,
-                'created_at' => $a->created_at?->format('d/m/Y H:i'),
-            ]);
+        $activities = [];
+        if (\Illuminate\Support\Facades\Auth::user()?->can('system.activitylogs.view')) {
+            $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'curriculum')
+                ->with('causer')
+                ->latest()
+                ->take(10)
+                ->get()
+                ->map(fn($a) => [
+                    'id' => $a->id,
+                    'description' => $a->description,
+                    'event' => $a->event,
+                    'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
+                    'subject_id' => $a->subject_id,
+                    'properties' => $a->properties,
+                    'created_at' => $a->created_at?->format('d/m/Y H:i'),
+                ]);
+        }
 
         // Timetable entries for the current curriculums
         $timetableEntries = \App\Models\Educational\Timetable\Timetable::whereIn('academic_year_id', $curriculums->pluck('academic_year_id')->unique())
@@ -194,7 +199,7 @@ class CurriculumController extends Controller implements HasMiddleware
             ->whereIn('year_level', $curriculums->pluck('year_level')->unique())
             ->get(['id', 'academic_year_id', 'major_degree_level_id', 'year_level', 'fee_amount']);
 
-        $curriculums->each(function($cur) use ($tuitionFees, $timetableEntries, $showTimetableDetails) {
+        $curriculums->each(function ($cur) use ($tuitionFees, $timetableEntries, $showTimetableDetails) {
             $fee = $tuitionFees->where('academic_year_id', $cur->academic_year_id)
                 ->where('major_degree_level_id', $cur->major_degree_level_id)
                 ->where('year_level', $cur->year_level)
@@ -222,7 +227,7 @@ class CurriculumController extends Controller implements HasMiddleware
                 'selectedMajorId' => $selectedMajorId ? (int) $selectedMajorId : null,
                 'curriculums' => $curriculums,
                 'subjects' => $subjects,
-                'faculties' => \App\Models\Educational\Structure\Faculty::select('id', 'name')->get(),
+                'faculties' => \App\Models\Educational\Structure\Faculty::getCachedList(),
                 'filters' => $filters,
                 'activities' => $activities,
                 'teachers' => $teachers,
@@ -276,7 +281,7 @@ class CurriculumController extends Controller implements HasMiddleware
         ])->get(['id', 'subject_id', 'teacher_id']);
 
         // Attach statistics to subjects
-        $curriculum->subjects->each(function($subject) use ($curriculum, $timetableEntries) {
+        $curriculum->subjects->each(function ($subject) use ($curriculum, $timetableEntries) {
             // Count completed sessions from TeacherAttendance
             $attendanceCount = \App\Models\Educational\Teacher\TeacherAttendance::where([
                 'academic_year_id' => $curriculum->academic_year_id,
@@ -286,17 +291,17 @@ class CurriculumController extends Controller implements HasMiddleware
                 'year_level' => $curriculum->year_level,
                 'subject_id' => $subject->id,
             ])->count();
-            
+
             $subject->attendance_count = $attendanceCount;
-            
+
             // Count students who have scores for this subject in this curriculum
             $scoreCount = \App\Models\Educational\Score\Score::where('subject_id', $subject->id)
-                ->whereHas('studentEnrollment', function($q) use ($curriculum) {
+                ->whereHas('studentEnrollment', function ($q) use ($curriculum) {
                     $q->where('curriculum_id', $curriculum->id);
                 })
                 ->distinct('student_enrollment_id')
                 ->count('student_enrollment_id');
-            
+
             $subject->score_count = $scoreCount;
 
             // Check if scheduled in timetable
@@ -313,7 +318,7 @@ class CurriculumController extends Controller implements HasMiddleware
                 'students' => $students,
                 'teachers' => $teachers,
                 'allSubjects' => $allSubjects,
-                'faculties' => \App\Models\Educational\Structure\Faculty::select('id', 'name')->get(),
+                'faculties' => \App\Models\Educational\Structure\Faculty::getCachedList(),
                 'timetableEntries' => $timetableEntries,
                 'commonFilters' => $commonFilters,
             ]);

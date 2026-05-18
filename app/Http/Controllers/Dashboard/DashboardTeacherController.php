@@ -34,27 +34,26 @@ class DashboardTeacherController extends Controller implements HasMiddleware
         $academicYearId = $request->input('academic_year_id');
         $semesterId = $request->input('semester_id');
 
+        $allAYs = AcademicYear::getCachedList();
+        $allSemesters = \App\Models\Educational\Calendar\Semester::getCachedList();
+
         // Current Academic Year Selection logic
         if (!$academicYearId) {
-            $currentAY = AcademicYear::where('start_date', '<=', now())
-                ->where('end_date', '>=', now())
-                ->first();
+            $currentAY = $allAYs->first(function($ay) {
+                return $ay->start_date <= now() && $ay->end_date >= now();
+            }) ?? $allAYs->sortByDesc('id')->first();
             
-            if (!$currentAY) {
-                $currentAY = AcademicYear::orderByDesc('id')->first();
-            }
             $academicYearId = $currentAY ? $currentAY->id : null;
         }
 
-        $selectedAY = AcademicYear::with(['semesters' => function($q) {
-            $q->orderBy('id');
-        }])->find($academicYearId);
+        $selectedAY = $allAYs->firstWhere('id', $academicYearId);
+        $aySemesters = $academicYearId ? $allSemesters->where('academic_year_id', $academicYearId)->sortBy('id')->values() : collect();
 
-        if (!$semesterId && $selectedAY && $selectedAY->semesters->isNotEmpty()) {
-            $semesterId = $selectedAY->semesters->first()->id;
+        if (!$semesterId && $aySemesters->isNotEmpty()) {
+            $semesterId = $aySemesters->first()->id;
         }
 
-        $selectedSemester = \App\Models\Educational\Calendar\Semester::find($semesterId);
+        $selectedSemester = $allSemesters->firstWhere('id', $semesterId);
 
         // Get teacher basic info
         $teacher = $user->teacher()->with(['userInformation:id,first_name,last_name,gender,avatar,user_id'])->first();
@@ -120,9 +119,9 @@ class DashboardTeacherController extends Controller implements HasMiddleware
             )
             ->groupBy('evaluation_forms.academic_year_id', 'evaluation_forms.semester_id')
             ->get()
-            ->map(function($item) {
-                $ay = AcademicYear::find($item->academic_year_id);
-                $sem = \App\Models\Educational\Calendar\Semester::find($item->semester_id);
+            ->map(function($item) use ($allAYs, $allSemesters) {
+                $ay = $allAYs->firstWhere('id', $item->academic_year_id);
+                $sem = $allSemesters->firstWhere('id', $item->semester_id);
                 return [
                     'academic_year' => $ay ? $ay->name : 'N/A',
                     'semester' => $sem ? $sem->name : 'N/A',
@@ -151,8 +150,8 @@ class DashboardTeacherController extends Controller implements HasMiddleware
                 ] : null,
             ],
             'options' => [
-                'academicYears' => AcademicYear::orderByDesc('id')->get(['id', 'name']),
-                'semesters' => $selectedAY ? $selectedAY->semesters()->orderBy('id')->get(['id', 'name']) : []
+                'academicYears' => $allAYs->map(fn($ay) => ['id' => $ay->id, 'name' => $ay->name])->values(),
+                'semesters' => $aySemesters->map(fn($s) => ['id' => $s->id, 'name' => $s->name])->values()
             ],
             'filters' => [
                 'academic_year_id' => (int)$academicYearId,
@@ -216,8 +215,8 @@ class DashboardTeacherController extends Controller implements HasMiddleware
                 return $item->teacher_id === $teacher->id;
             }) + 1;
 
-            $ay = AcademicYear::find($myRecord->academic_year_id);
-            $sem = Semester::find($myRecord->semester_id);
+            $ay = AcademicYear::getCachedList()->firstWhere('id', $myRecord->academic_year_id);
+            $sem = \App\Models\Educational\Calendar\Semester::getCachedList()->firstWhere('id', $myRecord->semester_id);
 
             return [
                 'academic_year' => $ay ? $ay->name : 'N/A',
@@ -239,8 +238,8 @@ class DashboardTeacherController extends Controller implements HasMiddleware
                 'semester_id' => (int)$semesterId,
             ],
             'options' => [
-                'academicYears' => AcademicYear::orderByDesc('id')->get(['id', 'name']),
-                'semesters' => Semester::orderBy('name')->get(['id', 'name', 'academic_year_id'])
+                'academicYears' => AcademicYear::getCachedList()->map(fn($ay) => ['id' => $ay->id, 'name' => $ay->name])->values(),
+                'semesters' => \App\Models\Educational\Calendar\Semester::getCachedList()->map(fn($s) => ['id' => $s->id, 'name' => $s->name, 'academic_year_id' => $s->academic_year_id])->values()
             ]
         ]);
     }

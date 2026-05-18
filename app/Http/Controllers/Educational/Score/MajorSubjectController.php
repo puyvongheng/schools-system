@@ -43,16 +43,22 @@ class MajorSubjectController extends Controller
                 ->groupBy(['year_level', 'semester_name']);
         }
 
-        // Also get subjects that belong to the major but aren't in any timetable yet (Unscheduled)
-        $unscheduledSubjects = Subject::where('major_id', $selectedMajorId)
-            ->whereNotExists(function ($query) use ($selectedMajorId) {
-                $query->select(DB::raw(1))
-                    ->from('timetables')
-                    ->join('major_degree_levels', 'major_degree_levels.id', '=', 'timetables.major_degree_level_id')
-                    ->whereRaw('timetables.subject_id = subjects.id')
-                    ->where('major_degree_levels.major_id', $selectedMajorId);
-            })
-            ->get(['id', 'name', 'code', 'credit']);
+        // Also get subjects that belong to the major's faculty but aren't in any timetable yet (Unscheduled)
+        $major = Major::with('department')->find($selectedMajorId);
+        $facultyId = $major?->department?->faculty_id;
+
+        $unscheduledSubjects = collect();
+        if ($facultyId) {
+            $unscheduledSubjects = Subject::where('faculty_id', $facultyId)
+                ->whereNotExists(function ($query) use ($selectedMajorId) {
+                    $query->select(DB::raw(1))
+                        ->from('timetables')
+                        ->join('major_degree_levels', 'major_degree_levels.id', '=', 'timetables.major_degree_level_id')
+                        ->whereRaw('timetables.subject_id = subjects.id')
+                        ->where('major_degree_levels.major_id', $selectedMajorId);
+                })
+                ->get(['id', 'name', 'code', 'credit']);
+        }
 
         return Inertia::render('Educational/Structure/MajorSubject/Index', [
             'majors' => $majors,
@@ -65,7 +71,7 @@ class MajorSubjectController extends Controller
 
     public function store(Request $request)
     {
-        $validated = $request->validate([
+        $request->validate([
             'name' => 'required|string|max:255',
             'code' => 'nullable|string|max:50',
             'credit' => 'nullable|integer|min:1',
@@ -74,7 +80,15 @@ class MajorSubjectController extends Controller
             'semester_id' => 'nullable|exists:semesters,id',
         ]);
 
-        $subject = Subject::create($validated);
+        $major = Major::with('department')->find($request->major_id);
+        $facultyId = $major?->department?->faculty_id;
+
+        $subject = Subject::create([
+            'name' => $request->name,
+            'code' => $request->code,
+            'credit' => $request->credit ?? 3,
+            'faculty_id' => $facultyId
+        ]);
 
         if ($request->filled('year_level') && $request->filled('semester_id')) {
             $this->assign(new Request([

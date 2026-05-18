@@ -69,7 +69,7 @@ class EvaluationReportController extends Controller implements HasMiddleware
         ]);
 
         try {
-            EvaluationReport::createWithSpamCheck([
+            $report = EvaluationReport::createWithSpamCheck([
                 'user_id' => auth()->id(),
                 'title' => $request->title,
                 'description' => $request->description,
@@ -78,6 +78,39 @@ class EvaluationReportController extends Controller implements HasMiddleware
                 'is_encrypted' => $request->is_encrypted ?? false,
                 'status' => 'pending',
             ]);
+
+            // Notify Admins via Telegram
+            try {
+                $adminTelegramIds = \App\Models\UserInformation\TelegramUser::whereHas('user', function ($q) {
+                    $q->whereHas('roles', function ($sq) {
+                        $sq->whereIn('name', ['Admin', 'Super-Admin']);
+                    });
+                })->pluck('telegram_id')->toArray();
+
+                if (!empty($adminTelegramIds)) {
+                    $user = auth()->user();
+                    $userName = $user->userInformation->full_name ?? $user->name ?? $user->email;
+
+                    foreach ($adminTelegramIds as $chatId) {
+                        \App\Jobs\SendTelegramNotification::dispatch(
+                            \App\Services\Notification\TelegramFluent::make()
+                                ->chat($chatId)
+                                ->nav(['Evaluation', 'System Issue'])
+                                ->title('🔔 New Issue Reported')
+                                ->subtitle("By: {$userName}")
+                                ->kv('Category', $request->category)
+                                ->kv('Priority', $request->priority)
+                                ->message("<b>Title:</b> {$request->title}\n\n<b>Description:</b>\n" . (strlen($request->description) > 300 ? substr($request->description, 0, 300) . '...' : $request->description))
+                                ->buttons([
+                                    ['text' => '🔍 View Reports', 'url' => route('evaluation.reports.index')]
+                                ])
+                                ->footer('Report Management System')
+                        );
+                    }
+                }
+            } catch (\Exception $notifyEx) {
+                \Log::error("Failed to send Telegram notification for issue report: " . $notifyEx->getMessage());
+            }
 
             return back()->with('success', 'របាយការណ៍របស់អ្នកត្រូវបានបញ្ជូនដោយជោគជ័យ។ (Report submitted successfully)');
         } catch (\Exception $e) {

@@ -1,0 +1,17 @@
+<?php
+use Inertia\Inertia;
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Educational\Score\ScoreController;
+
+Route::prefix('educational')->name('educational.')->middleware(['auth'])->group(function () {
+    Route::get('scores/json', [ScoreController::class, 'getScoreSheetJson'])->name('scores.json')->middleware('can:academic.scores.view');
+    
+    Route::middleware(['can:academic.scores.view'])->group(function () {
+        Route::get('/scores', [ScoreController::class, 'index'])->name('scores.index');
+        Route::post('/scores/upsert', [ScoreController::class, 'upsert'])->name('scores.upsert');
+        Route::get('/scores/pdf', [ScoreController::class, 'pdf'])->name('scores.pdf');
+        Route::get('/scores/certificate/pdf', [ScoreController::class, 'certificatePdf'])->name('scores.certificate.pdf');
+    });
+});
+
+Route::get('/educational-score', fn() => Inertia::render('Educational/Score/Index'));

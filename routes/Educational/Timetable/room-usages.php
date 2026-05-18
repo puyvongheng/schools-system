@@ -1,0 +1,8 @@
+<?php
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Educational\timetable\RoomUsageController;
+
+Route::middleware('permission:academic.timetables.view')->group(function () {
+    Route::get('/timetables/room-usage', [RoomUsageController::class, 'index'])->name('timetables.room-usage');
+    Route::get('/timetables/room-usage/pdf', [RoomUsageController::class, 'pdf'])->name('timetables.room-usage.pdf');
+});

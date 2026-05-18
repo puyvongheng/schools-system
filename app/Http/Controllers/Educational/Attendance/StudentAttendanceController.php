@@ -178,10 +178,10 @@ class StudentAttendanceController extends Controller implements HasMiddleware
             ? Semester::getCachedList($request->academic_year_id)
             : [];
 
-        $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'student_attendance')
+            $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'student_attendance')
             ->with('causer')
             ->latest()
-            ->take(20)
+            ->take(10)
             ->get()
             ->map(fn($a) => [
                 'id' => $a->id,

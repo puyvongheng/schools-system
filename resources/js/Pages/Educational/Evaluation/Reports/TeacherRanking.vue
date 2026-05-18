@@ -7,6 +7,7 @@ import PageHeader from '@/Pages/components/PageHeader.vue'
 import AvatarTable from '@/Pages/components/AvatarTable.vue'
 import CollaborationOverlay from '@/Pages/components/real_time/CollaborationOverlay.vue'
 import Btn from '@/Pages/components/buttons/Btn.vue'
+import PrintReportLayout from './components/PrintReportLayout.vue'
 
 import {
   TrophyOutlined,
@@ -24,7 +25,8 @@ import {
   BankOutlined,
   SafetyCertificateOutlined,
   RocketOutlined,
-  TeamOutlined
+  TeamOutlined,
+  PrinterOutlined
 } from '@ant-design/icons-vue'
 
 const { useToken } = theme
@@ -57,6 +59,10 @@ const handleExport = format => {
   window.open(route('evaluation.reports.exportRanking', { ...filterData, format }), '_blank')
 }
 
+const printPage = () => {
+  window.print()
+}
+
 const resetFilters = () => {
   filterData.academic_year_id = null
   filterData.semester_id = null
@@ -76,6 +82,21 @@ const filteredSemesters = computed(() => {
   return (props.semesters || []).filter(s => Number(s.academic_year_id) === Number(filterData.academic_year_id))
 })
 
+const selectedFacultyName = computed(() => {
+  const f = (props.faculties || []).find(x => x.id === filterData.faculty_id)
+  return f ? f.name : ''
+})
+
+const selectedAcademicYearName = computed(() => {
+  const y = (props.academicYears || []).find(x => x.id === filterData.academic_year_id)
+  return y ? y.name : ''
+})
+
+const selectedSemesterName = computed(() => {
+  const s = (props.semesters || []).find(x => x.id === filterData.semester_id)
+  return s ? `ឆមាសទី ${s.name}` : ''
+})
+
 const onYearChange = () => {
   filterData.semester_id = null
   handleFilter()
@@ -92,7 +113,7 @@ const columns = [
 </script>
 
 <template>
-  <CollaborationOverlay page-key="evaluation-teacher-ranking" />
+  <CollaborationOverlay page-key="evaluation-teacher-ranking" class="no-print" />
 
   <a-space
     direction="vertical"
@@ -100,31 +121,32 @@ const columns = [
     class="w-full"
   >
 
+    <!-- PRINT-ONLY HEADER -->
+    <div class="print-header text-center w-full mb-6">
+      <h2 class="text-xl font-bold m-0" style="font-family: 'Khmer OS Muol Light', 'Inter', sans-serif; line-height: 1.8;">
+        {{ selectedFacultyName 
+             ? `របាយការណ៍វាយតម្លៃលទ្ធផលការបង្រៀនរបស់គ្រូប្រចាំមហាវិទ្យាល័យ ${selectedFacultyName}` 
+             : 'របាយការណ៍វាយតម្លៃលទ្ធផលការបង្រៀនរបស់គ្រូប្រចាំសាកលវិទ្យាល័យ' }}
+      </h2>
+      <div class="text-sm font-medium text-slate-500 mt-2" v-if="selectedAcademicYearName || selectedSemesterName">
+        {{ selectedAcademicYearName ? `ឆ្នាំសិក្សា៖ ${selectedAcademicYearName}` : '' }}
+        {{ selectedSemesterName ? ` | ${selectedSemesterName}` : '' }}
+      </div>
+    </div>
+
     <!-- Header -->
-    <PageHeader
+    <PageHeader class="no-print"
       title="ចំណាត់ថ្នាក់គ្រូបង្រៀន (Teacher Performance Rankings)"
     >
-      <template #title>
-        <a-space align="center">
-          <a-avatar
-            :size="48"
-            shape="square"
-          >
-            <template #icon>
-              <TrophyOutlined />
-            </template>
-          </a-avatar>
-          <a-typography-title
-            :level="4"
-            class="m-0"
-          >
-            ចំណាត់ថ្នាក់គ្រូបង្រៀន
-          </a-typography-title>
-        </a-space>
-      </template>
+  
 
       <template #extra>
-        <a-space wrap>
+        <a-space wrap class="no-print">
+          <a-button type="default" @click="printPage">
+            <template #icon><PrinterOutlined /></template>
+            Print
+          </a-button>
+
           <a-dropdown>
             <a-button type="primary">
               <template #icon><DownloadOutlined /></template>
@@ -154,8 +176,7 @@ const columns = [
     </PageHeader>
 
     <!-- Filters -->
-    <a-card :bordered="false">
-      <a-row :gutter="[24, 24]" align="bottom">
+      <a-row :gutter="[24, 24]" align="bottom"  class="no-print">
         <a-col :xs="24" :sm="12" :md="7">
           <a-space direction="vertical" class="w-full" size="small">
             <a-typography-text type="secondary" class="text-xs">ឆ្នាំសិក្សា (Academic Year)</a-typography-text>
@@ -214,7 +235,6 @@ const columns = [
           </a-button>
         </a-col>
       </a-row>
-    </a-card>
 
     <!-- Top 3 Champions -->
     <div class="champions-container">
@@ -327,7 +347,7 @@ const columns = [
       </a-col>
 
       <!-- Full Leaderboard -->
-      <a-col :xs="24" :lg="bottomTeachers.length > 0 ? 16 : 24">
+      <a-col :xs="24" :lg="bottomTeachers.length > 0 ? 16 : 24" class="no-print">
         <a-card :bordered="false" title="តារាងចំណាត់ថ្នាក់រួម (Full Leaderboard)">
           <a-table
             :columns="columns"
@@ -383,6 +403,68 @@ const columns = [
     </a-row>
 
   </a-space>
+
+  <!-- DEDICATED PRINT LAYOUT (only shows when printing) -->
+  <PrintReportLayout
+    :title="selectedFacultyName 
+             ? `របាយការណ៍វាយតម្លៃលទ្ធផលការបង្រៀនរបស់គ្រូប្រចាំមហាវិទ្យាល័យ ${selectedFacultyName}` 
+             : 'របាយការណ៍វាយតម្លៃលទ្ធផលការបង្រៀនរបស់គ្រូប្រចាំសាកលវិទ្យាល័យ'"
+    :sub-title="[
+      selectedAcademicYearName ? `ឆ្នាំសិក្សា៖ ${selectedAcademicYearName}` : '',
+      selectedSemesterName ? `ឆមាសទី៖ ${selectedSemesterName}` : ''
+    ].filter(Boolean).join(' | ')"
+    :faculty-name="selectedFacultyName"
+  >
+  
+    <!-- 1. Champions Section -->
+    <div class="print-section mb-8">
+      <h3 class="section-title mb-4">I. គ្រូបង្រៀនឆ្នើមប្រចាំស្ថាប័ន (Institutional Champions)</h3>
+      <table class="print-table w-full">
+        <thead>
+          <tr>
+            <th style="width: 100px;">ចំណាត់ថ្នាក់</th>
+            <th>ឈ្មោះគ្រូបង្រៀន</th>
+            <th style="width: 150px;">ពិន្ទុមធ្យមភាគ</th>
+            <th style="width: 150px;">និទ្ទេស</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(t, index) in topTeachers.slice(0, 3)" :key="t.id">
+            <td class="text-center font-bold">លេខ {{ index + 1 }}</td>
+            <td class="font-bold">{{ t.name }}</td>
+            <td class="text-center font-bold" style="color: #d97706;">{{ t.avg_score?.toFixed(2) }} / 5.00</td>
+            <td class="text-center"><span class="print-badge gold-badge">{{ t.grade }}</span></td>
+          </tr>
+          <tr v-if="topTeachers.length === 0">
+            <td colspan="4" class="text-center text-slate-400 py-4">គ្មានទិន្នន័យ</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 2. Needs Development Section -->
+    <div class="print-section mb-12" v-if="bottomTeachers.length > 0">
+      <h3 class="section-title mb-4">II. គ្រូបង្រៀនដែលត្រូវគាំទ្រ និងកែលម្អ (Needs Development)</h3>
+      <table class="print-table w-full">
+        <thead>
+          <tr>
+            <th style="width: 100px;">ល.រ</th>
+            <th>ឈ្មោះគ្រូបង្រៀន</th>
+            <th style="width: 150px;">ពិន្ទុមធ្យមភាគ</th>
+            <th style="width: 150px;">និទ្ទេស</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(t, index) in bottomTeachers" :key="t.id">
+            <td class="text-center">{{ index + 1 }}</td>
+            <td>{{ t.name }}</td>
+            <td class="text-center font-bold text-red-600">{{ t.avg_score?.toFixed(2) }} / 5.00</td>
+            <td class="text-center"><span class="print-badge red-badge">{{ t.grade }}</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </PrintReportLayout>
 </template>
 
 <style scoped>
@@ -523,4 +605,5 @@ const columns = [
 .dark .border-error-border {
   border-color: rgba(239, 68, 68, 0.1);
 }
+
 </style>

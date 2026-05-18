@@ -15,6 +15,19 @@ class Department extends Model
     use SoftDeletes;
     use LogsActivity;
 
+    protected static function booted()
+    {
+        static::saved(fn() => \Illuminate\Support\Facades\Cache::forget('departments_list'));
+        static::deleted(fn() => \Illuminate\Support\Facades\Cache::forget('departments_list'));
+    }
+
+    public static function getCachedList()
+    {
+        return \Illuminate\Support\Facades\Cache::remember('departments_list', 86400, function () {
+            return self::select('id', 'name', 'faculty_id')->get();
+        });
+    }
+
     protected $fillable = [
         'name', 
         'faculty_id'

@@ -16,6 +16,7 @@ import {
     FilterOutlined,
     TrophyOutlined,
     InfoCircleOutlined,
+    PrinterOutlined
 } from '@ant-design/icons-vue'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import PageHeader from '@/Pages/components/PageHeader.vue'
@@ -23,6 +24,7 @@ import PdfExporter from '@/Pages/components/PdfExporter.vue'
 import AvatarTable from '@/Pages/components/AvatarTable.vue'
 import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue'
 import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue'
+import PrintReportLayout from '../Evaluation/Reports/components/PrintReportLayout.vue'
 
 const { t } = useI18n()
 const { useToken } = theme
@@ -288,29 +290,67 @@ const navKey = (e, row, col) => {
         })
     }
 }
+
+const selectedAcademicYearName = computed(() => {
+  const item = props.dropdowns.academicYears?.find(y => Number(y.id) === Number(filters.academic_year_id));
+  return item ? item.name : '';
+});
+
+const selectedSemesterName = computed(() => {
+  const item = props.dropdowns.semesters?.find(s => Number(s.id) === Number(filters.semester_id));
+  return item ? item.name : '';
+});
+
+const selectedMajorName = computed(() => {
+  const item = props.dropdowns.majors?.find(m => Number(m.id) === Number(filters.major_degree_level_id));
+  return item ? item.name : '';
+});
+
+const selectedShiftName = computed(() => {
+  const item = props.dropdowns.shifts?.find(sh => Number(sh.id) === Number(filters.shift_id));
+  return item ? item.name : '';
+});
+
+const selectedSubjectName = computed(() => {
+  const item = props.dropdowns.subjects?.find(s => Number(s.id) === Number(filters.subject_id));
+  return item ? item.name : '';
+});
+
+const handlePrint = () => {
+  window.print();
+};
 </script>
 
 <template>
     <AuthenticatedLayout :header-title="t('student_grading')">
+        <div class="no-print">
+            <PageHeader :title="t('student_grading')">
+                <template #subTitle>
+                    <a-tag v-if="filters.subject_id" color="blue">
+                        {{ labelOf(props.dropdowns.subjects, filters.subject_id) }}
+                    </a-tag>
+                </template>
+                <template #extra>
+                    <PdfExporter :pdfUrl="exportPdfUrl" :disabled="!isFilterComplete"/>
+                    
+                    <a-button 
+                        class="!rounded-2xl" 
+                        @click="handlePrint" 
+                        :disabled="!isFilterComplete"
+                    >
+                        <template #icon><PrinterOutlined /></template>
+                        បោះពុម្ព (Print)
+                    </a-button>
 
-
-        <PageHeader :title="t('student_grading')">
-            <template #subTitle>
-                <a-tag v-if="filters.subject_id" color="blue">
-                    {{ labelOf(props.dropdowns.subjects, filters.subject_id) }}
-                </a-tag>
-            </template>
-            <template #extra>
-                <PdfExporter :pdfUrl="exportPdfUrl" :disabled="!isFilterComplete"/>
-                <Link
-                    v-if="isFilterComplete"
-                    :href="route('educational.scores.major-total.index', filters)"
-                >
-                    <a-button type="primary"><TableOutlined /> {{ t('total_score') }}</a-button>
-                </Link>
-                <BtnActivity @click="activityVisible = true" />
-            </template>
-        </PageHeader>
+                    <Link
+                        v-if="isFilterComplete"
+                        :href="route('educational.scores.major-total.index', filters)"
+                    >
+                        <a-button type="primary"><TableOutlined /> {{ t('total_score') }}</a-button>
+                    </Link>
+                    <BtnActivity @click="activityVisible = true" />
+                </template>
+            </PageHeader>
 
         <!-- ── Filter Bar ── -->
             <a-form layout="vertical">
@@ -537,7 +577,72 @@ const navKey = (e, row, col) => {
         >
             <ActivityTimeline :activities="activities" />
         </a-drawer>
-    </AuthenticatedLayout>
+    </div>
+
+    <!-- DEDICATED PRINT LAYOUT (only shows when printing) -->
+    <PrintReportLayout
+      v-if="isFilterComplete"
+      title="កំរងពិន្ទុវាយតម្លៃលទ្ធផលការសិក្សា (Student Class Scores Sheet)"
+      :sub-title="[
+        selectedSubjectName ? `មុខវិជ្ជា៖ ${selectedSubjectName}` : '',
+        selectedAcademicYearName ? `ឆ្នាំសិក្សា៖ ${selectedAcademicYearName}` : '',
+        selectedSemesterName ? `ឆមាស៖ ឆមាសទី ${selectedSemesterName}` : '',
+        selectedMajorName ? `ជំនាញ៖ ${selectedMajorName}` : '',
+        selectedShiftName ? `វេន៖ ${selectedShiftName}` : '',
+        filters.year_level ? `ឆ្នាំទី ${filters.year_level}` : ''
+      ].filter(Boolean).join(' | ')"
+      :faculty-name="''"
+      landscape
+    >
+      <div class="print-section mb-12">
+        <table class="print-table w-full">
+          <thead>
+            <tr>
+              <th style="width: 50px;">ល.រ</th>
+              <th style="width: 100px;">អត្តលេខ</th>
+              <th>គោត្តនាម-នាមខ្លួន</th>
+              <th>ឈ្មោះឡាតាំង</th>
+              <th style="width: 60px;">ភេទ</th>
+              <th style="width: 100px;">ថ្ងៃខែឆ្នាំកំណើត</th>
+              <!-- Dynamic Score Types Header -->
+              <th v-for="st in dropdowns.scoreTypes" :key="st.id" style="width: 100px;">
+                {{ st.name }} ({{ Math.round(st.max_score) }})
+              </th>
+              <th style="width: 90px;">សរុប</th>
+              <th style="width: 80px;">ចំណាត់ថ្នាក់</th>
+              <th style="width: 80px;">និទ្ទេស</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(student, index) in localStudents" :key="student.enrollment_id">
+              <td class="text-center">{{ index + 1 }}</td>
+              <td class="text-center font-bold">{{ student.code }}</td>
+              <td class="font-bold">{{ student.khmer_name }}</td>
+              <td class="italic" style="text-align: left; font-size: 11px;">{{ student.latin_name }}</td>
+              <td class="text-center">{{ student.gender }}</td>
+              <td class="text-center">
+                {{ student.dob ? new Date(student.dob).toLocaleDateString('en-GB') : '—' }}
+              </td>
+              <!-- Dynamic Score Types Body -->
+              <td v-for="st in dropdowns.scoreTypes" :key="st.id" class="text-center font-bold">
+                {{ student[`type_${st.id}`]?.value !== undefined && student[`type_${st.id}`]?.value !== '' ? student[`type_${st.id}`].value : '—' }}
+              </td>
+              <td class="text-center font-bold" style="color: #2563eb;">{{ student.total }}</td>
+              <td class="text-center font-bold">#{{ student.rank }}</td>
+              <td class="text-center">
+                <span :class="['print-badge', resolveGradeInfo(student.total).is_passing ? 'gold-badge' : 'red-badge']">
+                  {{ resolveGradeInfo(student.total).grade }}
+                </span>
+              </td>
+            </tr>
+            <tr v-if="localStudents.length === 0">
+              <td :colspan="10 + dropdowns.scoreTypes.length" class="text-center py-4 text-slate-400">គ្មានទិន្នន័យ</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </PrintReportLayout>
+  </AuthenticatedLayout>
 </template>
 
 <style scoped>

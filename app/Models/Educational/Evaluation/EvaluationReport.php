@@ -5,6 +5,7 @@ namespace App\Models\Educational\Evaluation;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
+
 class EvaluationReport extends Model
 {
     use HasFactory;

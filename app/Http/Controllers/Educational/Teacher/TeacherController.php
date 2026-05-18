@@ -51,13 +51,13 @@ class TeacherController extends Controller implements HasMiddleware
         ];
 
         // Load recent activity logs
-        $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'teacher')
+            $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'teacher')
             ->when(!auth()->user()->can('system.activitylogs.view'), function ($query) {
                 return $query->where('id', 0); // Hide if no permission
             })
             ->with('causer')
             ->latest()
-            ->take(20)
+            ->take(10)
             ->get()
             ->map(fn($a) => [
                 'id' => $a->id,
@@ -82,7 +82,7 @@ class TeacherController extends Controller implements HasMiddleware
             'teachers' => $teachers,
             'stats' => $stats,
             'filters' => $request->only(['search', 'position', 'subject_id', 'gender', 'faculty_id', 'sort_field', 'sort_order']),
-            'faculties' => \App\Models\Educational\Structure\Faculty::select('id', 'name')->get(),
+            'faculties' => \App\Models\Educational\Structure\Faculty::getCachedList(),
             'activities' => $activities,
         ]);
     }
@@ -96,8 +96,8 @@ class TeacherController extends Controller implements HasMiddleware
 
         return Inertia::render('Educational/Teacher/Partials/SubjectIndex', [
             'teachers' => $teachers,
-            'allSubjects' => Subject::select('id', 'name', 'code')->get(),
-            'faculties' => \App\Models\Educational\Structure\Faculty::select('id', 'name')->get(),
+            'allSubjects' => Subject::getCachedList(),
+            'faculties' => \App\Models\Educational\Structure\Faculty::getCachedList(),
             'filters' => $request->only(['search', 'subject_id', 'faculty_id']),
         ]);
     }

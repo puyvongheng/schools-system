@@ -74,8 +74,8 @@ class EvaluationDashboardController extends Controller implements HasMiddleware
             ->take(6)
             ->get();
 
-        $academicYears = AcademicYear::orderBy('generations', 'desc')->get();
-        $semesters = $academicYearId ? Semester::where('academic_year_id', $academicYearId)->orderBy('name')->get() : [];
+        $academicYears = AcademicYear::getCachedList();
+        $semesters = $academicYearId ? Semester::getCachedList($academicYearId) : [];
 
         return Inertia::render('Educational/Evaluation/Dashboard', [
             'stats' => [

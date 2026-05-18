@@ -12,11 +12,26 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Activitylog\LogOptions;
 
+use Illuminate\Support\Facades\Cache;
+
 class Faculty extends Model
 {
     use HasFactory;
     use SoftDeletes;
     use LogsActivity;
+
+    protected static function booted()
+    {
+        static::saved(fn() => Cache::forget('faculties_list'));
+        static::deleted(fn() => Cache::forget('faculties_list'));
+    }
+
+    public static function getCachedList()
+    {
+        return Cache::remember('faculties_list', 86400, function () {
+            return self::select('id', 'name')->get();
+        });
+    }
 
     protected $fillable = [
         'name',

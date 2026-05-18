@@ -6,7 +6,6 @@ use Illuminate\Database\Seeder;
 use App\Models\Educational\Score\ScoreType;
 use App\Models\Educational\Score\ScoreGradeSetting;
 use App\Models\Educational\Score\Score;
-use App\Models\Educational\Calendar\AcademicYear;
 use App\Models\Educational\Calendar\Semester;
 use App\Models\Educational\Structure\Subject;
 use App\Models\Educational\Student\StudentEnrollment;
@@ -34,27 +33,20 @@ class ScoreSeeder extends Seeder
 
 
         // 3. Seed Grade Settings (ការកំណត់និទ្ទេស)
-        $activeAY = AcademicYear::where('status', true)->first();
-        if (!$activeAY) {
-            $activeAY = AcademicYear::first();
-        }
+        $grades = [
+            ['grade' => 'A', 'min_score' => 85, 'max_score' => 100, 'grade_point' => 4.0, 'is_passing' => true, 'description' => 'Excellent (ល្អប្រសើរ)'],
+            ['grade' => 'B', 'min_score' => 75, 'max_score' => 84.99, 'grade_point' => 3.0, 'is_passing' => true, 'description' => 'Very Good (ល្អណាស់)'],
+            ['grade' => 'C', 'min_score' => 65, 'max_score' => 74.99, 'grade_point' => 2.0, 'is_passing' => true, 'description' => 'Good (ល្អ)'],
+            ['grade' => 'D', 'min_score' => 50, 'max_score' => 64.99, 'grade_point' => 1.0, 'is_passing' => true, 'description' => 'Fair (មធ្យម)'],
+            ['grade' => 'E', 'min_score' => 45, 'max_score' => 49.99, 'grade_point' => 0.5, 'is_passing' => false, 'description' => 'Poor (ខ្សោយ)'],
+            ['grade' => 'F', 'min_score' => 0, 'max_score' => 44.99, 'grade_point' => 0.0, 'is_passing' => false, 'description' => 'Failed (ធ្លាក់)'],
+        ];
 
-        if ($activeAY) {
-            $grades = [
-                ['grade' => 'A', 'min_score' => 85, 'max_score' => 100, 'grade_point' => 4.0, 'is_passing' => true, 'description' => 'Excellent (ល្អប្រសើរ)'],
-                ['grade' => 'B', 'min_score' => 75, 'max_score' => 84.99, 'grade_point' => 3.0, 'is_passing' => true, 'description' => 'Very Good (ល្អណាស់)'],
-                ['grade' => 'C', 'min_score' => 65, 'max_score' => 74.99, 'grade_point' => 2.0, 'is_passing' => true, 'description' => 'Good (ល្អ)'],
-                ['grade' => 'D', 'min_score' => 50, 'max_score' => 64.99, 'grade_point' => 1.0, 'is_passing' => true, 'description' => 'Fair (មធ្យម)'],
-                ['grade' => 'E', 'min_score' => 45, 'max_score' => 49.99, 'grade_point' => 0.5, 'is_passing' => false, 'description' => 'Poor (ខ្សោយ)'],
-                ['grade' => 'F', 'min_score' => 0, 'max_score' => 44.99, 'grade_point' => 0.0, 'is_passing' => false, 'description' => 'Failed (ធ្លាក់)'],
-            ];
-
-            foreach ($grades as $grade) {
-                ScoreGradeSetting::updateOrCreate(
-                    ['grade' => $grade['grade'], 'academic_year_id' => $activeAY->id],
-                    $grade
-                );
-            }
+        foreach ($grades as $grade) {
+            ScoreGradeSetting::updateOrCreate(
+                ['grade' => $grade['grade']],
+                $grade
+            );
         }
 
         // 4. Seed some Scores (if enrollments exist)

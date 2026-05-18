@@ -153,13 +153,13 @@ class StudentController extends Controller implements HasMiddleware
 
         $dropdowns['semesters'] = Semester::getCachedList($request->academic_year_id);
 
-        $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'student')
+            $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'student')
             ->when(!auth()->user()->can('system.activitylogs.view'), function ($query) {
                 return $query->where('id', 0); // Hide if no permission
             })
             ->with('causer')
             ->latest()
-            ->take(20)
+            ->take(10)
             ->get()
             ->map(fn($a) => [
                 'id' => $a->id,

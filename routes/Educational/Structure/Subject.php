@@ -1,5 +1,5 @@
 <?php
-use App\Http\Controllers\Educational\Structure\SubjectController;
+use App\Http\Controllers\Educational\structure\SubjectController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'can:academic.structures.view'])->group(function () {

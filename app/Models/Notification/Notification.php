@@ -11,21 +11,10 @@ class Notification extends Model
     protected $fillable = [
         'title',
         'message',
-        'icon',
-        'tags',
-        'meta',
-        'category',
-        'priority',
         'expires_at',
-        'actions',
-        'type',
-        'created_by',
     ];
 
     protected $casts = [
-        'tags' => 'array',
-        'meta' => 'array',
-        'actions' => 'array',
         'expires_at' => 'datetime',
     ];
 
@@ -34,11 +23,6 @@ class Notification extends Model
     public function receivers()
     {
         return $this->hasMany(UserNotification::class);
-    }
-
-    public function creator()
-    {
-        return $this->belongsTo(User::class, 'created_by');
     }
 
     // ─── Cache Helpers ────────────────────────────────────────────────────────

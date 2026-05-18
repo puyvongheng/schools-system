@@ -54,8 +54,7 @@
   }, { deep: true })
   const showDrawer = ref(false)
   const isMobile = ref(window.innerWidth < 768)
-
-
+  const isOnline = ref(typeof window !== 'undefined' ? navigator.onLine : true)
 
   async function openDrawer() {
     await yieldTask()
@@ -170,6 +169,8 @@
     window.addEventListener('resize', handleResize)
     window.addEventListener('beforeunload', handleBeforeUnload)
     window.addEventListener('keydown', handleGlobalKeyDown)
+    window.addEventListener('online', () => isOnline.value = true)
+    window.addEventListener('offline', () => isOnline.value = false)
     
     // Command Palette Theme Toggle Listener
     window.addEventListener('toggle-theme-request', () => {
@@ -195,13 +196,11 @@
         notification: 'Notification' in window ? Notification.permission : 'not supported',
         isStandalone: window.matchMedia('(display-mode: standalone)').matches
       };
-      
       let msg = `🛠 PWA Status:\n`;
       msg += `• SW: ${status.serviceWorker ? '✅' : '❌'}\n`;
       msg += `• Push: ${status.pushManager ? '✅' : '❌'}\n`;
       msg += `• Notifications: ${status.notification}\n`;
       msg += `• Installed: ${status.isStandalone ? '✅' : '❌'}`;
-      
       message.info({ content: msg, duration: 10, style: { whiteSpace: 'pre-wrap' } });
       console.log('Diagnostic:', status);
     };
@@ -225,36 +224,17 @@
       message.success(t('msg_app_installed') || 'កម្មវិធីត្រូវបានដំឡើងរួចរាល់!');
     });
 
-    // Offline Detection
-    const updateOnlineStatus = () => {
-      isOnline.value = navigator.onLine;
-      if (!isOnline.value) {
-        message.error({
-          content: t('msg_no_internet') || 'អ្នកមិនទាន់មានអុីនធឺណិតទេ (No Internet Connection)',
-          key: 'offline_status',
-          duration: 0, // Stay until closed manually or status changes
-        });
-      } else {
-        message.destroy('offline_status');
-        message.success(t('msg_back_online') || 'អុីនធឺណិតដំណើរការវិញហើយ (Back Online)');
-      }
-    };
 
-    window.addEventListener('online', updateOnlineStatus);
-    window.addEventListener('offline', updateOnlineStatus);
-    // Initial check
-    if (!navigator.onLine) updateOnlineStatus();
   })
 
   onBeforeUnmount(() => {
     window.removeEventListener('resize', handleResize)
     window.removeEventListener('beforeunload', handleBeforeUnload)
     window.removeEventListener('keydown', handleGlobalKeyDown)
-    window.removeEventListener('online', () => {})
-    window.removeEventListener('offline', () => {})
+    window.removeEventListener('online', () => isOnline.value = true)
+    window.removeEventListener('offline', () => isOnline.value = false)
   })
 
-  const isOnline = ref(navigator.onLine);
   const deferredPrompt = ref(null);
 
   const handleInstallApp = async () => {
@@ -267,13 +247,10 @@
 
   // Components
   import Menu from './Common/Menu.vue'
-  import Usermenu from './Common/user_menu.vue'
-    import Logout from './Common/Logout.vue'
+  import Logout from './Common/Logout.vue'
 
   import hader from './logo/Sidebar_hader.vue'
   import Nav from './Partials/nav.vue'
-  import Btn from '../Pages/components/buttons/Btn.vue'
-  import CollaborationOverlay from '@/Pages/components/real_time/CollaborationOverlay.vue'
   import CommandPalette from '@/Pages/components/CommandPalette.vue'
 
   // Props to control layout behavior
@@ -285,7 +262,7 @@
     show_sider_desktop: { type: Boolean, default: true }, 
     })
 
-import { MenuUnfoldOutlined, MenuFoldOutlined, DisconnectOutlined, DownloadOutlined } from '@ant-design/icons-vue';
+import {  DisconnectOutlined, DownloadOutlined } from '@ant-design/icons-vue';
 </script>
 
 <style scoped>
@@ -333,14 +310,11 @@ border-radius: v-bind('token.borderRadius + "px"') !important;
 </style>
 
 <template>
-  <CommandPalette />
-  
+  <!-- <CommandPalette /> -->
   <template v-if="isNested">
     <slot />
   </template>
 
-
-  
   <div v-else class="app-layout-container">
 
     
@@ -356,7 +330,7 @@ border-radius: v-bind('token.borderRadius + "px"') !important;
       <div v-if="!isOnline" class="offline-banner">
         <a-space>
           <DisconnectOutlined />
-          <span>{{ t('msg_no_internet_short') || 'គ្មានអុីនធឺណិត (Offline Mode)' }}</span>
+          <span>{{ t('msg_no_internet_short') !== 'msg_no_internet_short' ? t('msg_no_internet_short') : 'គ្មានអុីនធឺណិត (Offline Mode)' }}</span>
         </a-space>
       </div>
     </transition>

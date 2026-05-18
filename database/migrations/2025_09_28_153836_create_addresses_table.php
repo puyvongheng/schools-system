@@ -20,7 +20,6 @@ return new class extends Migration
             $table->string('district')->nullable()->comment('ស្រុក / ខណ្ឌ');
             $table->string('province')->nullable()->comment('ខេត្ត / រាជធានី');
             $table->string('city')->nullable()->comment('ទីក្រុង');
-            $table->string('country')->nullable()->comment('ប្រទេស');
             $table->timestamps();
         });
     }

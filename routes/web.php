@@ -16,7 +16,7 @@ Route::get('/', function () {
                 ->latest()
                 ->take(3)
                 ->get(),
-            'slideshows' => \App\Models\Ecommerce\Slideshow::getPublicSlides()
+            'slideshows' => \App\Models\Slideshow::getPublicSlides()
         ]);
     }
     // 1 ជោកជ័យចូលមកដល២  មាន័ថាគេបាន loginហើយ ចាប់យក role in role have  default_route  
@@ -34,12 +34,12 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard/teachers', [DashboardTeacherController::class, 'index'])->middleware(['role:Teacher'])->name('dashboard.teachers');
     Route::get('/dashboard/teachers/evaluations', [DashboardTeacherController::class, 'myEvaluation'])->middleware(['role:Teacher'])->name('dashboard.teachers.evaluation');
     Route::get('/dashboard/parents', [DashboardParentController::class, 'index'])->middleware(['role:Parent'])->name('dashboard.parents');
-    Route::get('/dashboard', [DashboardController::class, 'index'])->middleware(['role:Admin|Accountant'])->name('dashboard');
-    Route::post('/dashboard/pdf', [DashboardController::class, 'pdf'])->middleware(['role:Admin|Accountant'])->name('dashboard.pdf');
-    Route::get('/dashboard/tuition-fee-distribution', [DashboardController::class, 'tuitionFeeDistribution'])->middleware(['role:Admin|Accountant'])->name('dashboard.tuition.distribution');
-    Route::get('/dashboard/curriculum-distribution', [DashboardController::class, 'curriculumDistribution'])->middleware(['role:Admin|Accountant'])->name('dashboard.curriculum.distribution');
-    Route::get('/dashboard/curriculum-distribution/timetable', [DashboardController::class, 'curriculumTimetableDistribution'])->middleware(['role:Admin|Accountant'])->name('dashboard.curriculum.timetable.distribution');
-    Route::get('/dashboard/financial-distribution', [DashboardController::class, 'financialDistribution'])->middleware(['role:Admin|Accountant'])->name('dashboard.financial.distribution');
+    Route::get('/dashboard', [DashboardController::class, 'index'])->middleware(['role:Admin|Accountant|Super-Admin'])->name('dashboard');
+    Route::post('/dashboard/pdf', [DashboardController::class, 'pdf'])->middleware(['role:Admin|Accountant|Super-Admin'])->name('dashboard.pdf');
+    Route::get('/dashboard/tuition-fee-distribution', [DashboardController::class, 'tuitionFeeDistribution'])->middleware(['role:Admin|Accountant|Super-Admin'])->name('dashboard.tuition.distribution');
+    Route::get('/dashboard/curriculum-distribution', [DashboardController::class, 'curriculumDistribution'])->middleware(['role:Admin|Accountant|Super-Admin'])->name('dashboard.curriculum.distribution');
+    Route::get('/dashboard/curriculum-distribution/timetable', [DashboardController::class, 'curriculumTimetableDistribution'])->middleware(['role:Admin|Accountant|Super-Admin'])->name('dashboard.curriculum.timetable.distribution');
+    Route::get('/dashboard/financial-distribution', [DashboardController::class, 'financialDistribution'])->middleware(['role:Admin|Accountant|Super-Admin'])->name('dashboard.financial.distribution');
     Route::get('/portal', [\App\Http\Controllers\Portal\PortalController::class, 'index'])->name('portal');
 });
 
@@ -68,6 +68,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     foreach (glob(__DIR__ . '/System/*.php') as $routeFile) {
         require $routeFile;
     }
+
+
+
     foreach (glob(__DIR__ . '/Financial/*.php') as $routeFile) {
         require $routeFile;
     }
@@ -163,3 +166,4 @@ Route::middleware('auth')->group(function () {
         return \App\Models\Payment\PaymentMethod::where('status', true)->get();
     });
 });
+

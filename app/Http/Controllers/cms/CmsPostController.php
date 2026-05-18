@@ -6,6 +6,7 @@ use App\Models\cms\{CmsPost,CmsCategory,CmsTag};
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
 
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -56,8 +57,8 @@ class CmsPostController extends Controller implements HasMiddleware
     public function create()
     {
         return Inertia::render('cms/Post/Form', [
-            'categories' => CmsCategory::all(),
-            'tags' => CmsTag::all(),
+            'categories' => Cache::remember('cms_categories_all', 3600, fn() => CmsCategory::all()),
+            'tags' => Cache::remember('cms_tags_all', 3600, fn() => CmsTag::all()),
             'status_options' => [
                 ['label' => 'Draft', 'value' => 'draft'],
                 ['label' => 'Published', 'value' => 'published'],
@@ -111,6 +112,8 @@ class CmsPostController extends Controller implements HasMiddleware
             }
         }
 
+        Cache::forget('cms_categories_all');
+        Cache::forget('cms_tags_all');
         return redirect()->route('cms.posts.index')->with('success', 'Post created successfully');
     }
 
@@ -120,8 +123,8 @@ class CmsPostController extends Controller implements HasMiddleware
 
         return Inertia::render('cms/Post/Form', [
             'item' => $post,
-            'categories' => CmsCategory::all(),
-            'tags' => CmsTag::all(),
+            'categories' => Cache::remember('cms_categories_all', 3600, fn() => CmsCategory::all()),
+            'tags' => Cache::remember('cms_tags_all', 3600, fn() => CmsTag::all()),
             'status_options' => [
                 ['label' => 'Draft', 'value' => 'draft'],
                 ['label' => 'Published', 'value' => 'published'],
@@ -178,6 +181,9 @@ class CmsPostController extends Controller implements HasMiddleware
             }
         }
 
+        Cache::forget('cms_categories_all');
+        Cache::forget('cms_tags_all');
+        Cache::forget("cms_post_show_{$post->slug}");
         return redirect()->route('cms.posts.index')->with('success', 'Post updated successfully');
     }
 
@@ -231,6 +237,9 @@ class CmsPostController extends Controller implements HasMiddleware
             }
         }
         $post->delete();
+        Cache::forget('cms_categories_all');
+        Cache::forget('cms_tags_all');
+        Cache::forget("cms_post_show_{$post->slug}");
         return response()->json(['success' => true]);
     }
 }

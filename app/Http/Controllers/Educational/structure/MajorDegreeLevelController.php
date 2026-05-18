@@ -30,28 +30,31 @@ class MajorDegreeLevelController extends Controller implements HasMiddleware
         $data = $this->filterMajorDegreeLevels($request)->paginate(10)->withQueryString();
 
         // Load recent activity logs
-        $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'majordegreelevel')
-            ->with('causer')
-            ->latest()
-            ->take(20)
-            ->get()
-            ->map(fn($a) => [
-                'id' => $a->id,
-                'description' => $a->description,
-                'event' => $a->event,
-                'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
-                'subject_id' => $a->subject_id,
-                'properties' => $a->properties,
-                'created_at' => $a->created_at?->format('d/m/Y H:i'),
-            ]);
+        $activities = [];
+        if (\Illuminate\Support\Facades\Auth::user()?->can('system.activitylogs.view')) {
+            $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'majordegreelevel')
+                ->with('causer')
+                ->latest()
+                ->take(10)
+                ->get()
+                ->map(fn($a) => [
+                    'id' => $a->id,
+                    'description' => $a->description,
+                    'event' => $a->event,
+                    'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
+                    'subject_id' => $a->subject_id,
+                    'properties' => $a->properties,
+                    'created_at' => $a->created_at?->format('d/m/Y H:i'),
+                ]);
+        }
 
         try {
             return Inertia::render('Educational/Structure/MajorDegreeLevel/Index', [
                 'data' => $data,
-                'majors' => Major::get(),
-                'departments' => Department::get(),
-                'faculties' => Faculty::get(),
-                'degreeLevels' => DegreeLevel::get(),
+                'majors' => Major::getCachedList(),
+                'departments' => Department::getCachedList(),
+                'faculties' => Faculty::getCachedList(),
+                'degreeLevels' => DegreeLevel::getCachedList(),
                 'filters' => $request->only(['search', 'faculty_id', 'department_id', 'major_id', 'degree_level_id', 'sort_field', 'sort_order']),
                 'activities' => $activities,
             ]);

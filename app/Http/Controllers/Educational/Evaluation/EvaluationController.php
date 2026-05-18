@@ -37,9 +37,7 @@ class EvaluationController extends Controller implements HasMiddleware
                 $q->where('major_degree_level_id', $request->major_id);
             });
         }
-
         $evaluations = $query->latest()->paginate(10);
-
         $teachers = Teacher::with('userInformation')->get()->map(fn($t) => [
             'id' => $t->id,
             'name' => $t->userInformation->full_name ?? $t->code,

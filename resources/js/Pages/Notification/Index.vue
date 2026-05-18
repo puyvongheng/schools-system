@@ -18,20 +18,22 @@
         </template>
         <template #extra>
           <div class="flex items-center gap-3">
-            <Btn
+            <a-button
+              type="primary"
               :disabled="unreadCount === 0"
               @click="markAllRead"
-              gradient="primary"
-              class="!px-6 !py-3 !rounded-xl !text-xs !font-black shadow-lg shadow-[#2d9bd9]/30"
-              :icon-name="CheckOutlined"
-              :text="t('mark_all_read')"
-            />
+              class="!h-auto !px-6 !py-3 !rounded-xl !text-xs !font-black shadow-lg shadow-[#2d9bd9]/30 flex items-center gap-2 border-none"
+            >
+              <template #icon><CheckOutlined /></template>
+              {{ t('mark_all_read') }}
+            </a-button>
 
-            <Btn @click="settingsModal = true"
-              class="!px-6 !py-3 !rounded-xl !bg-slate-100 dark:!bg-white/5 !text-slate-600 dark:!text-slate-300 !font-black !text-xs transition-all hover:!bg-slate-200 dark:hover:!bg-white/10"
-              :icon-name="SettingOutlined"
-              :text="t('settings') || 'ការកំណត់'"
-            />
+            <a-button @click="settingsModal = true"
+              class="!h-auto !px-6 !py-3 !rounded-xl !bg-slate-100 dark:!bg-white/5 !text-slate-600 dark:!text-slate-300 !font-black !text-xs transition-all hover:!bg-slate-200 dark:hover:!bg-white/10 border-none flex items-center gap-2"
+            >
+              <template #icon><SettingOutlined /></template>
+              {{ t('settings') || 'ការកំណត់' }}
+            </a-button>
           </div>
         </template>
       </PageHeader>
@@ -56,21 +58,8 @@
           <a-col :xs="24" :md="16">
             <div class="flex flex-wrap gap-3">
               <a-select
-                v-model:value="filters.category"
-                class="min-w-[150px] flex-1"
-                allow-clear
-                size="large"
-                :placeholder="t('category')"
-                @change="filter"
-              >
-                <a-select-option value="student_registration">{{ t('registration') }}</a-select-option>
-                <a-select-option value="payment">{{ t('payment') }}</a-select-option>
-                <a-select-option value="system">{{ t('system') }}</a-select-option>
-              </a-select>
-
-              <a-select
                 v-model:value="filters.status"
-                class="min-w-[150px] flex-1"
+                class="min-w-[200px] flex-1"
                 allow-clear
                 size="large"
                 :placeholder="t('status')"
@@ -82,108 +71,32 @@
 
               <a-date-picker
                 v-model:value="filters.expires_before"
-                class="min-w-[150px] flex-1 !rounded-2xl"
+                class="min-w-[200px] flex-1 !rounded-2xl"
                 size="large"
                 :placeholder="t('before_date')"
                 @change="filter"
               />
-
-              <a-select
-                v-model:value="filters.priority"
-                class="min-w-[150px] flex-1"
-                allow-clear
-                size="large"
-                :placeholder="t('priority_label')"
-                @change="filter"
-              >
-                <a-select-option value="1">{{ t('normal_priority') }}</a-select-option>
-                <a-select-option value="2">{{ t('high_priority') }}</a-select-option>
-              </a-select>
             </div>
           </a-col>
         </a-row>
       </a-card>
 
       <!-- LIST -->
-      <a-card class="premium-card !p-0 overflow-hidden">
-        <div v-if="loading" class="p-20 flex justify-center">
-          <a-spin size="large" />
-        </div>
-        <div v-else-if="items.data.length === 0" class="p-20 text-center opacity-30">
-          <a-empty :description="t('no_notifications')" />
-        </div>
-        <div v-else>
-          <a-list item-layout="horizontal" :data-source="items.data" :split="false" class="premium-list">
-            <template #renderItem="{ item }">
-              <a-list-item 
-                @click="openDetail(item.id)" 
-                class="!px-8 !py-6 cursor-pointer transition-all hover:bg-slate-50 dark:hover:bg-white/5 group relative"
-                :class="{ 'bg-[#2d9bd9]/5 dark:bg-[#2d9bd9]/10': !item.is_read }"
-              >
-                <a-list-item-meta>
-                  <template #avatar>
-                    <a-badge :dot="!item.is_read" color="#2d9bd9" :offset="[-4, 4]">
-                      <a-avatar :size="64" :src="item.notification?.avatar" class="shadow-xl !rounded-2xl ring-4 ring-white dark:ring-slate-900 group-hover:scale-105 transition-transform">
-                        <template #icon><BellOutlined /></template>
-                      </a-avatar>
-                    </a-badge>
-                  </template>
-
-                  <template #title>
-                    <div class="flex justify-between items-start gap-4 mb-1">
-                      <span class="text-lg leading-tight transition-colors" 
-                        :class="!item.is_read ? 'font-black text-[#2d9bd9]' : 'font-bold text-slate-800 dark:text-slate-200'">
-                        {{ item.notification?.title }}
-                      </span>
-                      <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest shrink-0 mt-1 flex items-center gap-1.5">
-                        <ClockCircleOutlined />
-                        {{ timeAgo(item.created_at) }}
-                      </span>
-                    </div>
-                  </template>
-
-                  <template #description>
-                    <div class="flex flex-col gap-3">
-                      <p class="text-sm font-medium text-slate-500 dark:text-slate-400 line-clamp-2 m-0 leading-relaxed">
-                        {{ item.notification?.message?.replace(/<[^>]*>?/gm, '') }}
-                      </p>
-
-                      <div class="flex flex-wrap items-center justify-between gap-4 mt-2">
-                        <!-- TAGS -->
-                        <div class="flex flex-wrap gap-2">
-                          <span v-if="item.payload?.category" class="px-3 py-1 rounded-lg bg-slate-100 dark:bg-white/10 text-[9px] font-black uppercase text-slate-500">
-                            {{ item.payload.category }}
-                          </span>
-                          <span v-if="item.payload?.priority == 2" class="px-3 py-1 rounded-lg bg-red-500/10 text-red-500 text-[9px] font-black uppercase">
-                            {{ t('high_priority') }}
-                          </span>
-                        </div>
-
-                        <!-- ACTIONS -->
-                        <div class="flex items-center gap-3 opacity-0 group-hover:opacity-100 transition-all transform translate-x-4 group-hover:translate-x-0">
-                          <Btn @click.stop="openDetail(item.id)"
-                            class="!h-9 !px-4 !rounded-xl !bg-slate-100 dark:!bg-white/10 !text-slate-500 hover:!text-[#2d9bd9] !text-[11px] !font-black uppercase tracking-wider transition-all"
-                            :icon-name="EyeOutlined"
-                            :text="t('view') || 'View'"
-                          />
-                          <a-popconfirm :title="t('msg_confirm_delete_notif')" @confirm="deleteItem(item.id)">
-                            <Btn @click.stop
-                              class="!h-9 !w-9 !rounded-xl !flex !items-center !justify-center !bg-red-500/10 !text-red-400 hover:!bg-red-500 hover:!text-white transition-all"
-                              :icon-name="DeleteOutlined"
-                            />
-                          </a-popconfirm>
-                        </div>
-                      </div>
-                    </div>
-                  </template>
-                </a-list-item-meta>
-
-                <!-- Unread indicator line -->
-                <div v-if="!item.is_read" class="absolute left-0 top-0 bottom-0 w-1.5 bg-[#2d9bd9]"></div>
-              </a-list-item>
-            </template>
-          </a-list>
-        </div>
+      <div v-if="loading" class="p-20 flex justify-center bg-white dark:bg-slate-900 rounded-2xl shadow border dark:border-slate-800">
+        <a-spin size="large" />
+      </div>
+      <div v-else-if="items.data.length === 0" class="p-20 text-center opacity-30 bg-white dark:bg-slate-900 rounded-2xl shadow border dark:border-slate-800">
+        <a-empty :description="t('no_notifications')" />
+      </div>
+      <div v-else class="bg-white dark:bg-slate-900 rounded-2xl shadow border dark:border-slate-800 overflow-hidden">
+        <NotificationListCard
+          class="!border-none !shadow-none !rounded-none"
+          :notifications="normalizedNotifications"
+          :unread-count="unreadCount"
+          :show-footer="false"
+          @markAllRead="markAllRead"
+          @openItem="(item) => openDetail(item.id)"
+        />
 
         <div v-if="items.total > items.per_page" class="p-8 border-t dark:border-slate-800 flex justify-center">
           <a-pagination
@@ -195,19 +108,18 @@
             class="premium-pagination"
           />
         </div>
-      </a-card>
+      </div>
     </div>
 
     <!-- DETAIL MODAL -->
     <a-modal v-model:open="detailModal" :footer="null" centered width="650px" class="premium-modal">
       <div v-if="selectedItem" class="py-6 space-y-8">
         <div class="flex items-center gap-6 p-6 rounded-[2.5rem] bg-slate-50 dark:bg-white/5 border dark:border-slate-800">
-          <a-avatar :size="80" :src="selectedItem.payload?.avatar" class="shadow-xl !rounded-[1.5rem] ring-4 ring-white dark:ring-slate-900">
+          <a-avatar :size="80" class="shadow-xl !rounded-[1.5rem] ring-4 ring-white dark:ring-slate-900">
             <template #icon><BellOutlined /></template>
           </a-avatar>
           <div class="flex-1 min-w-0">
             <h4 class="text-2xl font-black text-slate-900 dark:text-white m-0 leading-tight truncate">{{ selectedItem.payload?.title }}</h4>
-            <p class="text-xs font-bold text-slate-500 mt-1 m-0">{{ selectedItem.payload?.subtitle }}</p>
           </div>
         </div>
 
@@ -215,25 +127,6 @@
 
         <div class="space-y-6">
           <div class="text-sm font-bold text-slate-700 dark:text-slate-300 leading-loose whitespace-pre-wrap message-content" v-html="selectedItem.payload?.message"></div>
-
-          <div v-if="selectedItem.payload?.meta" class="space-y-4">
-            <div class="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">{{ t('detail') }}</div>
-            <div class="grid grid-cols-2 gap-4">
-              <div v-for="(v, k) in selectedItem.payload.meta" :key="k"
-                class="p-4 rounded-2xl bg-slate-50 dark:bg-white/5 border dark:border-slate-800">
-                <div class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">{{ k }}</div>
-                <div class="text-xs font-black text-slate-900 dark:text-white">{{ v }}</div>
-              </div>
-            </div>
-          </div>
-
-          <div v-if="selectedItem.payload?.tags?.length" class="flex flex-wrap gap-2">
-            <span v-for="tag in selectedItem.payload.tags" :key="tag"
-              class="px-3 py-1 rounded-full bg-primary/10 text-primary text-[10px] font-black uppercase tracking-widest"
-              :style="{ backgroundColor: token.colorPrimary + '15', color: token.colorPrimary }">
-              #{{ tag }}
-            </span>
-          </div>
         </div>
 
         <div class="h-px bg-slate-100 dark:bg-slate-800"></div>
@@ -245,18 +138,11 @@
           </span>
           <div class="flex items-center gap-3">
             <a-popconfirm :title="t('msg_confirm_delete_notif')" @confirm="deleteItem(selectedItem.id); detailModal = false">
-              <Btn class="!px-6 !py-2.5 !rounded-xl !border !border-red-200 !text-red-500 !font-black !text-xs transition-all hover:!bg-red-50"
-                :icon-name="DeleteOutlined"
-                :text="t('delete')"
-              />
+              <a-button danger class="!h-auto !px-6 !py-2.5 !rounded-xl !border !border-red-200 hover:!bg-red-500 hover:!text-white !font-black !text-xs transition-all flex items-center gap-1.5">
+                <template #icon><DeleteOutlined /></template>
+                {{ t('delete') }}
+              </a-button>
             </a-popconfirm>
-            <Btn v-if="selectedItem.payload?.url" @click="go(selectedItem.payload.url)"
-              gradient="primary"
-              class="!px-6 !py-2.5 !rounded-xl !font-black !text-xs shadow-lg shadow-primary/30"
-              :icon-name="ArrowRightOutlined"
-              icon-position="right"
-              :text="t('open_link')"
-            />
           </div>
         </div>
       </div>
@@ -320,8 +206,9 @@ import {
   SearchOutlined, BellOutlined, ClockCircleOutlined,
   EyeOutlined, DeleteOutlined, ArrowRightOutlined,
   CalendarOutlined, CheckOutlined, SettingOutlined,
-  SendOutlined, MailOutlined
+  SendOutlined, MailOutlined, NotificationOutlined
 } from '@ant-design/icons-vue';
+import NotificationListCard from './components/NotificationListCard.vue';
 
 const { useToken } = theme;
 const { token } = useToken();
@@ -334,6 +221,16 @@ const props = defineProps({
 });
 
 const filters = reactive({ ...props.filters });
+
+const normalizedNotifications = computed(() => {
+  return (props.items?.data || []).map(n => ({
+    id: n.id,
+    is_read: !!n.is_read,
+    title: n.notification?.title || '',
+    message: n.notification?.message || '',
+    created_at: n.created_at
+  }));
+});
 const loading = ref(false);
 const detailModal = ref(false);
 const selectedItem = ref(null);

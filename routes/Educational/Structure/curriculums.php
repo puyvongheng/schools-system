@@ -1,6 +1,6 @@
 <?php
-use App\Http\Controllers\Educational\Structure\Curriculum\CurriculumController;
-use App\Http\Controllers\Educational\Structure\Curriculum\CurriculumSubjectController;
+use App\Http\Controllers\Educational\structure\Curriculum\CurriculumController;
+use App\Http\Controllers\Educational\structure\Curriculum\CurriculumSubjectController;
 use App\Http\Controllers\Educational\Score\MajorSubjectController;
 
 Route::prefix('educational')->name('educational.')->middleware(['auth'])->group(function () {

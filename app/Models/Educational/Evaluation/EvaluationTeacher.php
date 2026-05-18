@@ -17,6 +17,7 @@ class EvaluationTeacher extends Model
     protected $fillable = [
         'form_id',
         'teacher_id',
+        'subject_id',
     ];
 
     // ===========================
@@ -40,12 +41,21 @@ class EvaluationTeacher extends Model
     }
 
     /**
-     * Evaluations submitted for this teacher on this form.
+     * The Subject assigned to this form entry.
+     */
+    public function subject()
+    {
+        return $this->belongsTo(\App\Models\Educational\Structure\Subject::class, 'subject_id');
+    }
+
+    /**
+     * Evaluations submitted for this teacher and subject on this form.
      */
     public function evaluations()
     {
         return $this->hasMany(Evaluation::class, 'form_id', 'form_id')
-            ->where('teacher_id', $this->teacher_id);
+            ->where('teacher_id', $this->teacher_id)
+            ->where('subject_id', $this->subject_id);
     }
 
     /**

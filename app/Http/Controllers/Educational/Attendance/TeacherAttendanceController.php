@@ -167,10 +167,10 @@ class TeacherAttendanceController extends Controller implements HasMiddleware
             ? Semester::where('academic_year_id', $request->academic_year_id)->orderBy('name')->get()
             : collect();
 
-        $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'teacher_attendance')
+            $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'teacher_attendance')
             ->with('causer')
             ->latest()
-            ->take(20)
+            ->take(10)
             ->get()
             ->map(fn($a) => [
                 'id' => $a->id,

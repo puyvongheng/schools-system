@@ -10,18 +10,13 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Cache;
 
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 
-class CmsPublicController extends Controller implements HasMiddleware
+class CmsPublicController extends Controller
 {
-    public static function middleware(): array
-    {
-        return [
-            new Middleware('auth', only: ['toggleLike']),
-        ];
-    }
     public function index(Request $request)
     {
         $query = CmsPost::with(['categories', 'user', 'category'])
@@ -44,7 +39,7 @@ class CmsPublicController extends Controller implements HasMiddleware
 
         return Inertia::render('cms/Public/Index', [
             'posts' => $posts,
-            'categories' => CmsCategory::all(),
+            'categories' => Cache::remember('cms_categories_all', 3600, fn() => CmsCategory::all()),
             'filters' => $request->only(['search', 'category'])
         ])->withViewData([
             'meta_title' => 'ព័ត៌មាន និងព្រឹត្តិការណ៍',
@@ -54,10 +49,12 @@ class CmsPublicController extends Controller implements HasMiddleware
 
     public function show($slug)
     {
-        $post = CmsPost::with(['categories', 'tags', 'user', 'images', 'seo', 'category'])
-            ->where('slug', $slug)
-            ->where('status', 'published')
-            ->firstOrFail();
+        $post = Cache::remember("cms_post_show_{$slug}", 3600, function() use ($slug) {
+            return CmsPost::with(['categories', 'tags', 'user', 'images', 'seo', 'category'])
+                ->where('slug', $slug)
+                ->where('status', 'published')
+                ->firstOrFail();
+        });
 
         return Inertia::render('cms/Public/Show', [
             'post' => $post,
@@ -66,8 +63,6 @@ class CmsPublicController extends Controller implements HasMiddleware
                 'description' => $post->seo?->description,
                 'image' => $post->seo?->image ? asset('storage/' . $post->seo->image) : null,
             ],
-            'isLiked' => $post->isLikedBy(Auth::user()),
-            'likesCount' => $post->likes()->count(),
             'relatedPosts' => CmsPost::where('status', 'published')
                 ->where('id', '!=', $post->id)
                 ->where(function($q) use ($post) {
@@ -85,27 +80,5 @@ class CmsPublicController extends Controller implements HasMiddleware
         ]);
     }
 
-    public function toggleLike($id)
-    {
-        if (!Auth::check()) {
-            return response()->json(['error' => 'Unauthorized'], 401);
-        }
-
-        $post = CmsPost::findOrFail($id);
-        $user = Auth::user();
-
-        if ($post->likes()->where('user_id', $user->id)->exists()) {
-            $post->likes()->detach($user->id);
-            $liked = false;
-        } else {
-            $post->likes()->attach($user->id);
-            $liked = true;
-        }
-
-        return response()->json([
-            'liked' => $liked,
-            'likesCount' => $post->likes()->count()
-        ]);
-    }
 
 }

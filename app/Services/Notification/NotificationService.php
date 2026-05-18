@@ -261,15 +261,7 @@ class NotificationService
         $notification = \App\Models\Notification\Notification::create([
             'title' => $this->title,
             'message' => ($this->icon ? $this->icon . " " : "") . $this->message,
-            'icon' => $this->icon,
-            'tags' => $this->tags,
-            'meta' => $this->meta,
-            'category' => $this->category,
-            'priority' => $this->priority,
             'expires_at' => $this->expiresAt ? now()->addSeconds($this->expiresAt) : null,
-            'actions' => $this->actions,
-            'type' => $this->eventType === "broadcast" ? "system" : "system",
-            'created_by' => auth()->id(),
         ]);
 
 

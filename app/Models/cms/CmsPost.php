@@ -59,15 +59,4 @@ class CmsPost extends Model
         return $this->hasMany(CmsPostImage::class, 'post_id')->orderBy('sort_order');
     }
 
-    public function likes(): BelongsToMany
-    {
-        return $this->belongsToMany(User::class, 'cms_post_likes', 'post_id', 'user_id')->withTimestamps();
-    }
-
-    public function isLikedBy(?User $user): bool
-    {
-        if (!$user)
-            return false;
-        return $this->likes()->where('user_id', $user->id)->exists();
-    }
 }

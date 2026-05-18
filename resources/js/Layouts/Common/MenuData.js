@@ -206,18 +206,7 @@ export const getMenuData = (t, { isStudent, isTeacher, isAdmin, isLeader }) => [
   },
 
 
-  /*
-  {
-    key: 'events_menu',
-    label: 'គ្រប់គ្រងព្រឹត្តិការណ៍ (Events)',
-    icon: 'CalendarOutlined',
-    gradient: 'bg-gradient-to-br from-rose-500 to-pink-600',
-    can: ['events.events.view'],
-    children: [
-      { key: '/admin/events', href: '/admin/events', label: 'បញ្ជីព្រឹត្តិការណ៍', icon: 'UnorderedListOutlined', gradient: 'bg-gradient-to-br from-rose-400 to-rose-600' },
-    ],
-  },
-  */
+
 
   {
     key: 'academicyears',

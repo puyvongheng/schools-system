@@ -24,6 +24,45 @@ export default defineConfig({
                 },
             },
         }),
+        VitePWA({
+            outDir: 'public/build',
+            buildBase: '/build/',
+            scope: '/',
+            registerType: 'prompt',
+            injectRegister: false,
+            manifest: {
+                name: 'National Meanchey University',
+                short_name: 'NMU App',
+                description: 'National Meanchey University Portal',
+                start_url: '/',
+                scope: '/',
+                theme_color: '#ffffff',
+                background_color: '#ffffff',
+                display: 'standalone', // This ensures 100% app view without browser borders
+                orientation: 'portrait',
+                icons: [
+                    {
+                        src: '/img/logo/logo.png',
+                        sizes: '192x192',
+                        type: 'image/png'
+                    },
+                    {
+                        src: '/img/logo/logo.png',
+                        sizes: '512x512',
+                        type: 'image/png'
+                    }
+                ]
+            },
+            workbox: {
+                cleanupOutdatedCaches: true,
+                globPatterns: ['**/*.{js,css,ico,png,svg}'],
+                maximumFileSizeToCacheInBytes: 10 * 1024 * 1024, // 10 MiB limit
+            },
+            devOptions: {
+                enabled: true,
+                type: 'module',
+            },
+        }),
         AutoImport({
             imports: [
                 'vue',
@@ -47,10 +86,10 @@ export default defineConfig({
             ],
             dts: false,
         }),
-        viteCompression({
-            algorithm: 'gzip',
-            ext: '.gz',
-        }),
+        // viteCompression({
+        //     algorithm: 'gzip',
+        //     ext: '.gz',
+        // }),
     ],
     build: {
         chunkSizeWarningLimit: 1000,

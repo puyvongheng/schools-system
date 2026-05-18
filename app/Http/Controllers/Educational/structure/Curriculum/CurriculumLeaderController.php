@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Educational\Structure\Curriculum;
+namespace App\Http\Controllers\Educational\structure\Curriculum;
 
 use App\Http\Controllers\Controller;
 use App\Models\Educational\Curriculum\Curriculum;

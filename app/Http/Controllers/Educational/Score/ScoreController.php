@@ -97,12 +97,30 @@ class ScoreController extends Controller implements HasMiddleware
             }
 
             if ($subjects->isEmpty() && $request->major_degree_level_id) {
-                $mdl = MajorDegreeLevel::find($request->major_degree_level_id);
-                $majorId = $mdl?->major_id;
-                $subjects = $majorId ? Subject::where('major_id', $majorId)->get()->map(fn($s) => [
+                $subjects = CurriculumSubject::whereHas('curriculum', function ($q) use ($request) {
+                    $q->where('major_degree_level_id', $request->major_degree_level_id);
+                })
+                ->with('subject')
+                ->get()
+                ->pluck('subject')
+                ->filter()
+                ->unique('id')
+                ->map(fn($s) => [
                     'id' => $s->id,
                     'name' => $s->name . ($s->code ? ' (' . $s->code . ')' : '')
-                ]) : collect();
+                ])
+                ->values();
+
+                if ($subjects->isEmpty()) {
+                    $mdl = MajorDegreeLevel::with('major.department')->find($request->major_degree_level_id);
+                    $facultyId = $mdl?->major?->department?->faculty_id;
+                    if ($facultyId) {
+                        $subjects = Subject::where('faculty_id', $facultyId)->get()->map(fn($s) => [
+                            'id' => $s->id,
+                            'name' => $s->name . ($s->code ? ' (' . $s->code . ')' : '')
+                        ]);
+                    }
+                }
             }
         }
 
@@ -145,10 +163,10 @@ class ScoreController extends Controller implements HasMiddleware
             $students = Score::getRanking($filters, $dropdowns['scoreTypes']);
         }
 
-        $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'score')
+            $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'score')
             ->with('causer')
             ->latest()
-            ->take(20)
+            ->take(10)
             ->get()
             ->map(fn($a) => [
                 'id' => $a->id,
@@ -165,8 +183,7 @@ class ScoreController extends Controller implements HasMiddleware
             'filters' => $filters,
             'activities' => $activities,
             'score_types' => ScoreType::orderBy('id')->get(),
-            'grade_settings' => ScoreGradeSetting::where('academic_year_id', $selectedYearId)
-                ->orderByDesc('min_score')
+            'grade_settings' => ScoreGradeSetting::orderByDesc('min_score')
                 ->get(),
         ]);
     }

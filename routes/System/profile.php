@@ -11,7 +11,6 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [p::class, 'destroy'])->name('profile.destroy');
     Route::post('/profile/toggle-2fa', [p::class, 'toggleTwoFactor'])->name('profile.2fa.toggle');
     Route::post('/profile/avatar', [p::class, 'updateAvatar'])->name('profile.avatar.update');
-    Route::post('/profile/cover', [p::class, 'updateCover'])->name('profile.cover.update');
     Route::get('/profile/notifications', [p::class, 'Notifications'])->name('profile.notifications');
     Route::patch('/profile/notifications', [p::class, 'updateNotifications'])->name('profile.notifications.update');
 });

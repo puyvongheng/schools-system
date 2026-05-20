@@ -4,16 +4,11 @@
     <div class="space-y-8 pb-12">
       <PageHeader :title="'វិភាគលទ្ធផលវាយតម្លៃ (Evaluation Analytics Reports)'">
         <template #extra>
-          <a-space>
              <a-button type="primary" class="!rounded-2xl shadow-md" @click="handlePrint">
                <template #icon><PrinterOutlined /></template>
                បោះពុម្ព (Print Report)
              </a-button>
-             <a-button class="!rounded-2xl" @click="router.visit(route('evaluation.dashboard'))">
-               <template #icon><ArrowLeftOutlined /></template>
-               ត្រឡប់ក្រោយ
-             </a-button>
-          </a-space>
+         
         </template>
       </PageHeader>
 

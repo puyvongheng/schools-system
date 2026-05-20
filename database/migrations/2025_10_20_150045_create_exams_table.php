@@ -52,20 +52,6 @@ return new class extends Migration {
             $table->unique(['student_enrollment_id', 'subject_id', 'score_type_id', 'semester_id'], 'uq_score_record');
         });
 
-        // 6. Score Summaries (Final results per semester/subject)
-        Schema::create('score_summaries', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('student_enrollment_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('semester_id')->constrained('semesters')->cascadeOnDelete();
-            $table->foreignId('subject_id')->nullable()->constrained()->nullOnDelete();
-            $table->decimal('total_score', 8, 2)->nullable();
-            $table->decimal('average', 5, 2)->nullable();
-            $table->decimal('gpa', 3, 2)->nullable();
-            $table->integer('rank')->nullable();
-            $table->string('grade', 5)->nullable();
-            $table->text('teacher_comment')->nullable();
-            $table->timestamps();
-        });
     }
 
     /**
@@ -74,7 +60,6 @@ return new class extends Migration {
     public function down(): void
     {
         Schema::disableForeignKeyConstraints();
-        Schema::dropIfExists('score_summaries');
         Schema::dropIfExists('scores');
         Schema::dropIfExists('score_grade_settings');
         Schema::dropIfExists('score_types');

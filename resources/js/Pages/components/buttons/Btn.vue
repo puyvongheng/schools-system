@@ -41,7 +41,11 @@ function handleClick(e) {
     if (props.disabled || props.loading) return;
     
     if (props.goBack) {
-        router.back();
+        if (window.history.length > 1) {
+            window.history.back();
+        } else {
+            router.get('/');
+        }
         return;
     }
     
@@ -74,7 +78,7 @@ const slots = useSlots();
 </script>
 
 <template>
-    <Tooltip :title="tooltip" :color="tooltipColor" v-if="tooltip">
+    <!-- <Tooltip :title="tooltip" :color="tooltipColor" v-if="tooltip">
         <Button
             :type="type"
             :size="size"
@@ -117,6 +121,28 @@ const slots = useSlots();
             </slot>
         </template>
         <slot>{{ text }}</slot>
+    </Button> -->
+
+
+     <Button
+        :type="type"
+        :size="size"
+        :danger="danger"
+        :loading="loading"
+        :disabled="disabled"
+        :shape="shape"
+        :ghost="ghost"
+        :block="block"
+        :class="buttonClass"
+        :style="color ? { backgroundColor: color, borderColor: color, color: 'white' } : {}"
+        @click="handleClick"
+    >
+        <template #icon v-if="slots.icon || iconName">
+            <slot name="icon">
+                <component :is="iconName" v-if="iconName" />
+            </slot>
+        </template>
+        <slot>{{ text }}</slot>
     </Button>
 </template>
 
@@ -129,9 +155,9 @@ const slots = useSlots();
     font-weight: 500;
 }
 
+
 .btn-premium:not(:disabled):hover {
     transform: translateY(-1px) scale(1.02);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
 .btn-premium:not(:disabled):active {
@@ -191,8 +217,6 @@ const slots = useSlots();
 /* នៅពេល Hover ឱ្យវាបង្វិល 45 ដឺក្រេ */
 .btn-premium:not(:disabled):hover :deep(.anticon) {
     transform: rotate(12deg);
-    
-    
 }
 </style>
 

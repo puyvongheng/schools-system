@@ -15,7 +15,6 @@ return new class extends Migration {
             $table->id();
             $table->string('name')->comment('ឈ្មោះប្រភេទ');
             $table->string('slug')->unique()->comment('URL');
-            $table->text('description')->nullable()->comment('ពិពណ៌នា');
             $table->timestamps();
         });
 
@@ -33,7 +32,6 @@ return new class extends Migration {
             $table->foreignId('user_id')->constrained()->cascadeOnDelete()->comment('អ្នកបង្កើត');
             $table->timestamps();
         });
-
         // 3. Post Images (Gallery)
         Schema::create('cms_post_images', function (Blueprint $table) {
             $table->id();
@@ -42,48 +40,9 @@ return new class extends Migration {
             $table->integer('sort_order')->default(0)->comment('លំដាប់');
             $table->timestamps();
         });
-
-        // 4. Tags
-        Schema::create('cms_tags', function (Blueprint $table) {
-            $table->id();
-            $table->string('name')->comment('ឈ្មោះស្លាក');
-            $table->string('slug')->unique()->comment('URL');
-            $table->timestamps();
-        });
-
         // 5. Pivot: Category Post (Many-to-Many if needed)
-        Schema::create('cms_category_post', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('post_id')->constrained('cms_posts')->cascadeOnDelete();
-            $table->foreignId('category_id')->constrained('cms_categories')->cascadeOnDelete();
-        });
 
-        // 6. Pivot: Post Tag
-        Schema::create('cms_post_tag', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('post_id')->constrained('cms_posts')->cascadeOnDelete();
-            $table->foreignId('tag_id')->constrained('cms_tags')->cascadeOnDelete();
-        });
 
-        // 7. Comments
-        Schema::create('cms_comments', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('post_id')->constrained('cms_posts')->cascadeOnDelete();
-            $table->string('name')->comment('ឈ្មោះអ្នកមតិយោបល់');
-            $table->string('email')->nullable()->comment('អ៊ីមែល');
-            $table->text('message')->comment('ខ្លឹមសារមតិយោបល់');
-            $table->boolean('is_approved')->default(false)->comment('អនុម័តឬអត់');
-            $table->timestamps();
-        });
-
-        // 8. Likes
-        Schema::create('cms_post_likes', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('post_id')->constrained('cms_posts')->cascadeOnDelete();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->timestamps();
-            $table->unique(['post_id', 'user_id']);
-        });
     }
 
     /**
@@ -91,11 +50,6 @@ return new class extends Migration {
      */
     public function down(): void
     {
-        Schema::dropIfExists('cms_post_likes');
-        Schema::dropIfExists('cms_comments');
-        Schema::dropIfExists('cms_post_tag');
-        Schema::dropIfExists('cms_category_post');
-        Schema::dropIfExists('cms_tags');
         Schema::dropIfExists('cms_post_images');
         Schema::dropIfExists('cms_posts');
         Schema::dropIfExists('cms_categories');

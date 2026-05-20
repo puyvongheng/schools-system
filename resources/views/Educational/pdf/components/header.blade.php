@@ -26,10 +26,6 @@
         font-family: 'muol', 'Moul', serif;
     }
 
-    .times {
-        font-family: 'Times New Roman', serif;
-    }
-
     .text-right {
         text-align: right;
     }

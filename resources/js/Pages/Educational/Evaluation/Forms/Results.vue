@@ -3,30 +3,27 @@
 
   <PageHeader>
     <template #title>
-      <a-typography-text>លទ្ធផលវាយតម្លៃ: {{ form.title }}</a-typography-text>
+      <a-typography-text>{{ t('evaluation_results_for', { title: form.title }) }}</a-typography-text>
     </template>
     <template #subTitle>
       <a-typography-text class="!text-gray-500 !mt-1 !block">{{ form.description }}</a-typography-text>
     </template>
     <template #extra>
-      <a-space>
-          <a-tooltip :title="isParticipationLow ? 'ការចូលរួមត្រូវតែយ៉ាងតិច 50% ដើម្បីអាចនាំចេញលទ្ធផលបាន (Participation must be at least 50% to export)' : ''">
+          <a-tooltip :title="isParticipationLow ? t('export_participation_warning') : ''">
             <a-dropdown :disabled="isParticipationLow">
               <template #overlay>
                 <a-menu>
                   <a-menu-item key="xlsx" @click="handleExport('xlsx')">
-                    <FileExcelOutlined /> ទាញយកជា Excel (.xlsx)
+                    <FileExcelOutlined /> {{ t('download_excel') }}
                   </a-menu-item>
                   <a-menu-item key="csv" @click="handleExport('csv')">
-                    <FileTextOutlined /> ទាញយកជា CSV (.csv)
+                    <FileTextOutlined /> {{ t('download_csv') }}
                   </a-menu-item>
                 </a-menu>
               </template>
-              <Btn :gradient="isParticipationLow ? null : 'primary'" :disabled="isParticipationLow" :icon-name="DownloadOutlined" size="large" text="នាំចេញលទ្ធផល (Export Results)" />
+              <Btn :gradient="isParticipationLow ? null : 'primary'" :disabled="isParticipationLow" :icon-name="DownloadOutlined" :text="t('export_results')" />
             </a-dropdown>
           </a-tooltip>
-        <BtnBack route-name="evaluation.forms.index" />
-      </a-space>
     </template>
   </PageHeader>
 
@@ -36,58 +33,92 @@
       <a-col :xs="24" :lg="8">
         <div class="space-y-6 sticky top-6">
           <!-- Form Info Card -->
-          <a-card class="!rounded-[2rem] shadow-sm border-slate-100 dark:border-slate-800 dark:bg-antdark overflow-hidden" :bordered="false">
-             <div class="p-6">
-                <div class="flex items-center gap-3 mb-6">
-                   <div class="w-12 h-12 rounded-2xl bg-indigo-500/10 flex items-center justify-center text-indigo-600">
-                      <InfoCircleOutlined class="text-xl" />
-                   </div>
-                   <div>
-                      <a-typography-title :level="3" class="!text-lg !text-slate-800 dark:!text-white !m-0">ព័ត៌មានទម្រង់</a-typography-title>
-                      <a-typography-text class="!text-[10px] !text-slate-400 !block">Form Information</a-typography-text>
-                   </div>
-                </div>
+          <a-card >
+          
 
-                <div class="space-y-4">
-                   <div class="p-4 rounded-2xl bg-slate-50 dark:bg-white/5 border dark:border-slate-800">
-                      <a-typography-text class="!text-[10px] !text-slate-400 !mb-1 !block">ឈ្មោះទម្រង់</a-typography-text>
-                      <a-typography-text class="!text-sm !text-slate-700 dark:!text-slate-200 !block">{{ form.title }}</a-typography-text>
-                   </div>
 
-                   <div v-if="form.description" class="p-4 rounded-2xl bg-slate-50 dark:bg-white/5 border dark:border-slate-800">
-                      <a-typography-text class="!text-[10px] !text-slate-400 !mb-1 !block">ការពិពណ៌នា</a-typography-text>
-                      <a-typography-text class="!text-xs !text-slate-500 dark:!text-slate-400 !leading-relaxed !block">{{ form.description }}</a-typography-text>
-                   </div>
 
-                   <div class="grid grid-cols-2 gap-4">
-                      <div class="p-4 rounded-2xl bg-slate-50 dark:bg-white/5 border dark:border-slate-800">
-                         <a-typography-text class="!text-[10px] !text-slate-400 !mb-1 !block">ឆ្នាំសិក្សា</a-typography-text>
-                         <a-typography-text class="!text-xs !text-slate-700 dark:!text-slate-200 !block">{{ form.academic_year?.name || 'N/A' }}</a-typography-text>
-                      </div>
-                      <div class="p-4 rounded-2xl bg-slate-50 dark:bg-white/5 border dark:border-slate-800">
-                         <a-typography-text class="!text-[10px] !text-slate-400 !mb-1 !block">ឆមាស</a-typography-text>
-                         <a-typography-text class="!text-xs !text-slate-700 dark:!text-slate-200 !block">ឆមាសទី {{ form.semester?.name || 'N/A' }}</a-typography-text>
-                      </div>
-                   </div>
 
-                   <div class="p-4 rounded-2xl bg-red-50 dark:bg-red-500/5 border border-red-100 dark:border-red-500/20" v-if="form.expires_at">
-                      <a-typography-text class="!text-[10px] !text-red-400 !mb-1 !block">ថ្ងៃផុតកំណត់</a-typography-text>
-                      <a-typography-text class="!text-xs !text-red-600 dark:!text-red-400 !flex !items-center !gap-2 !block">
-                         <ClockCircleOutlined />
-                         {{ new Date(form.expires_at).toLocaleString('km-KH') }}
-                      </a-typography-text>
-                   </div>
-                </div>
-             </div>
+
+   <!-- Header -->
+   <div class="flex items-center gap-3 mb-6">
+      <div
+         class="w-12 h-12 rounded-2xl bg-indigo-500/10 flex items-center justify-center text-indigo-600"
+      >
+         <InfoCircleOutlined class="text-xl" />
+      </div>
+
+      <div>
+         <a-typography-title
+            :level="4"
+            class="!m-0 dark:!text-white"
+         >
+            {{ t('form_info_title') }}
+         </a-typography-title>
+
+         <a-typography-text class="!text-xs !text-slate-400">
+            {{ t('form_info_sub') }}
+         </a-typography-text>
+      </div>
+   </div>
+
+   <!-- Content -->
+   <a-descriptions
+      :column="1"
+      bordered
+      size="middle"
+      class="custom-descriptions"
+   >
+      <!-- Title -->
+      <a-descriptions-item :label="t('form_name')">
+         {{ form.title }}
+      </a-descriptions-item>
+
+      <!-- Description -->
+      <a-descriptions-item
+         v-if="form.description"
+         :label="t('description')"
+      >
+         <span class="text-slate-500 dark:text-slate-400">
+            {{ form.description }}
+         </span>
+      </a-descriptions-item>
+
+      <!-- Academic Year -->
+      <a-descriptions-item :label="t('academic_year')">
+         <a-tag color="blue">
+            {{ form.academic_year?.name || 'N/A' }}
+         </a-tag>
+      </a-descriptions-item>
+
+      <!-- Semester -->
+      <a-descriptions-item :label="t('semester')">
+         <a-tag color="purple">
+            {{ t('semester_with_number', { n: form.semester?.name || 'N/A' }) }}
+         </a-tag>
+      </a-descriptions-item>
+
+      <!-- Expire -->
+      <a-descriptions-item
+         v-if="form.expires_at"
+         :label="t('expiry_date')"
+      >
+         <a-space class="text-red-500">
+            <ClockCircleOutlined />
+            <span>
+               {{
+                  new Date(form.expires_at).toLocaleString('km-KH')
+               }}
+            </span>
+         </a-space>
+      </a-descriptions-item>
+   </a-descriptions>
+
           </a-card>
 
 
 <!-- Public Link Card -->
-<a-card
-  :bordered="false"
-  class="overflow-hidden !rounded-[32px] border "
-  :bodyStyle="{ padding: '0px' }"
->
+<a-card>
   <div class="p-6">
     
     <!-- Header -->
@@ -103,13 +134,13 @@
           :level="3"
           class="!text-lg !text-slate-800 dark:!text-white !m-0"
         >
-          តំណភ្ជាប់សាធារណៈ
+          {{ t('public_link_title') }}
         </a-typography-title>
 
         <a-typography-text
           class="!text-[10px] !text-slate-400 !block"
         >
-          Public Evaluation Link
+          {{ t('public_link_sub') }}
         </a-typography-text>
       </div>
     </div>
@@ -121,7 +152,7 @@
       <a-typography-text
         class="!text-[10px] !text-slate-400 !mb-3 !block"
       >
-        Evaluation URL
+        {{ t('evaluation_url_label') }}
       </a-typography-text>
 
       <div class="flex flex-col items-center gap-5">
@@ -155,7 +186,7 @@
       gradient="primary"
       :icon-name="CopyOutlined"
       @click="copyUrl"
-      text="ចម្លងតំណភ្ជាប់ (Copy Link)"
+      :text="t('copy_link')"
       class="!h-12 !rounded-2xl"
     />
   </div>
@@ -169,13 +200,13 @@
       <!-- Right Column: Filters & Table -->
       <a-col :xs="24" :lg="16">
         <div class="space-y-6">
-          <a-tabs v-model:activeKey="activeTab" type="card" class="premium-tabs">
+          <a-tabs v-model:activeKey="activeTab" type="card">
             <!-- Tab 1: Responses -->
             <a-tab-pane key="responses">
               <template #tab>
                 <a-space>
                   <FileDoneOutlined />
-                  <span>ការឆ្លើយតប (Responses)</span>
+                  <span>{{ t('responses') }}</span>
                   <a-badge :count="evaluations.total" :overflow-count="999" :number-style="{ backgroundColor: '#6366f1' }" />
                 </a-space>
               </template>
@@ -185,30 +216,29 @@
                    v-if="isParticipationLow"
                    type="info"
                    show-icon
-                   class="!rounded-2xl !mb-4"
                  >
                    <template #message>
-                      <span class="font-bold">លទ្ធផលបណ្តោះអាសន្ន (Preliminary Results)</span>
+                      <span class="font-bold">{{ t('preliminary_results') }}</span>
                    </template>
                    <template #description>
-                      ការចូលរួមបច្ចុប្បន្នគឺ {{ participationRate.toFixed(1) }}%។ លទ្ធផលអាចនឹងមិនត្រឹមត្រូវទាំងស្រុងរហូតដល់ការចូលរួមលើសពី 50%។
+                      {{ t('preliminary_results_desc', { rate: participationRate.toFixed(1) }) }}
                    </template>
                  </a-alert>
+                 <br>
                 <div v-if="isParticipationLow" class="p-12 text-center bg-slate-50 dark:bg-white/5 rounded-3xl border-2 border-dashed border-slate-200 dark:border-slate-800">
                   <div class="w-20 h-20 bg-amber-100 dark:bg-amber-900/30 rounded-full flex items-center justify-center mx-auto mb-6">
                     <ClockCircleOutlined class="text-4xl text-amber-600" />
                   </div>
-                  <a-typography-title :level="4" class="!mb-2">លទ្ធផលត្រូវបានចាក់សោ (Results Locked)</a-typography-title>
+                  <a-typography-title :level="4" class="!mb-2">{{ t('results_locked') }}</a-typography-title>
                   <a-typography-text class="!text-slate-500 dark:!text-slate-400 !block !mb-6">
-                    ដើម្បីធានាបាននូវភាពអនាមិក និងភាពត្រឹមត្រូវនៃលទ្ធផល លទ្ធផលនឹងត្រូវបង្ហាញលុះត្រាតែមានការចូលរួមលើសពី 50%។<br>
-                    បច្ចុប្បន្នភាពការចូលរួមគឺ <b>{{ participationRate.toFixed(1) }}%</b> ({{ evaluatedCount }}/{{ totalStudentsCount }})។
+                    {{ t('results_locked_desc') }}<br>
+                    <span v-html="t('participation_status', { rate: participationRate.toFixed(1), done: evaluatedCount, total: totalStudentsCount })"></span>
                   </a-typography-text>
                   <Btn 
                     gradient="primary" 
                     @click="activeTab = 'participation'" 
-                    text="មើលបញ្ជីការចូលរួម (View Participation List)" 
+                    :text="t('view_participation_list')" 
                     :icon-name="TeamOutlined"
-                    class="!rounded-2xl"
                   />
                 </div>
 
@@ -221,7 +251,7 @@
                   :scroll="{ x: 'max-content' }"
                 >
                   <a-table-column 
-                    title="ID" 
+                    :title="t('id')" 
                     data-index="id" 
                     key="id" 
                     :sorter="true" 
@@ -232,7 +262,7 @@
                     <template #filterDropdown="{ setSelectedKeys, selectedKeys, confirm, clearFilters }">
                       <div class="p-3 bg-white dark:bg-antdark shadow-2xl rounded-2xl border dark:border-slate-800">
                         <a-input
-                          placeholder="ស្វែងរក ID..."
+                          :placeholder="t('search_id_placeholder')"
                           :value="selectedKeys[0]"
                           class="mb-3 !rounded-xl"
                           @change="e => setSelectedKeys(e.target.value ? [e.target.value] : [])"
@@ -243,14 +273,14 @@
                             size="small" 
                             gradient="primary" 
                             @click="handleSearch(selectedKeys, confirm)" 
-                            text="ស្វែងរក" 
+                            :text="t('search')" 
                             :icon-name="SearchOutlined"
                             class="flex-1 !rounded-lg"
                           />
                           <Btn 
                             size="small" 
                             @click="handleReset(clearFilters, confirm)" 
-                            text="Reset" 
+                            :text="t('reset')" 
                             class="flex-1 !rounded-lg"
                           />
                         </div>
@@ -262,16 +292,16 @@
                   </a-table-column>
                   
                   <a-table-column 
-                    title="គ្រូបង្រៀន" 
+                    :title="t('teachers')" 
                     key="teacher"
                     :custom-filter-dropdown="true"
                   >
                     <template #filterDropdown="{ setSelectedKeys, selectedKeys, confirm, clearFilters }">
                       <div class="p-3 bg-white dark:bg-antdark shadow-2xl rounded-2xl border dark:border-slate-800 w-[280px]">
-                        <a-typography-text class="!text-[10px] !text-slate-400 !mb-2 !ml-1 !block">ជ្រើសរើសគ្រូបង្រៀន</a-typography-text>
+                        <a-typography-text class="!text-[10px] !text-slate-400 !mb-2 !ml-1 !block">{{ t('select_teacher') }}</a-typography-text>
                         <a-select 
                           v-model:value="filterForm.teacher_id" 
-                          placeholder="ទាំងអស់ (All)" 
+                          :placeholder="t('all_placeholder')" 
                           class="w-full mb-3 custom-select" 
                           allow-clear
                           @change="handleFilter"
@@ -284,7 +314,7 @@
                           block
                           size="small" 
                           @click="handleResetTeacher(clearFilters, confirm)" 
-                          text="Reset Filter" 
+                          :text="t('reset_filter')" 
                           class="!rounded-lg"
                         />
                       </div>
@@ -308,19 +338,19 @@
                     </template>
                   </a-table-column>
 
-                  <a-table-column title="ឆ្នាំ/ឆមាស" key="academic_info">
+                  <a-table-column :title="t('year_semester')" key="academic_info">
                     <template #default="{ record }">
-                      <a-typography-text class="!text-slate-700 dark:!text-slate-300 !block">ឆ្នាំទី {{ record.year_level }}</a-typography-text>
+                      <a-typography-text class="!text-slate-700 dark:!text-slate-300 !block">{{ t('year_level_with_number', { n: record.year_level }) }}</a-typography-text>
                       <a-typography-text class="!text-[10px] !text-slate-400 !block">
-                        ឆមាស {{ record.semester?.name }} ({{ record.academic_year?.name }})
+                        {{ t('semester_with_number', { n: record.semester?.name }) }} ({{ record.academic_year?.name }})
                       </a-typography-text>
                     </template>
                   </a-table-column>
 
-                  <a-table-column title="ជំនាញ" :data-index="['major_degree_level', 'major', 'name']" key="major" />
+                  <a-table-column :title="t('major_degree')" :data-index="['major_degree_level', 'major', 'name']" key="major" />
 
                   <a-table-column 
-                    title="ការដាក់ពិន្ទុ" 
+                    :title="t('scoring_title')" 
                     key="avg_score" 
                     :sorter="true" 
                     :sort-order="filterForm.sort_by === 'avg_score' ? (filterForm.sort_order === 'asc' ? 'ascend' : 'descend') : null"
@@ -332,7 +362,7 @@
                           @click="showDetail(record)" 
                           class="!p-0 !text-left !text-xs"
                           :icon-name="EyeOutlined"
-                          :text="'ពិន្ទុលម្អិត (' + (record.scores?.length || 0) + ' Qs)'"
+                          :text="t('detailed_scores', { count: record.scores?.length || 0 })"
                         />
                         <div class="mt-2 flex items-center gap-2">
                           <a-progress 
@@ -353,7 +383,7 @@
                   </a-table-column>
 
 
-                  <a-table-column title="កាលបរិច្ឆេទ" key="created_at" :sorter="true" :sort-order="filterForm.sort_by === 'date' ? (filterForm.sort_order === 'asc' ? 'ascend' : 'descend') : null">
+                  <a-table-column :title="t('date_title')" key="created_at" :sorter="true" :sort-order="filterForm.sort_by === 'date' ? (filterForm.sort_order === 'asc' ? 'ascend' : 'descend') : null">
                     <template #default="{ record }">
                       <a-typography-text class="!text-xs !text-slate-500 dark:!text-slate-400 !block">{{ new Date(record.created_at).toLocaleDateString('km-KH') }}</a-typography-text>
                       <a-typography-text class="!text-[9px] !text-slate-400 !block">{{ new Date(record.created_at).toLocaleTimeString('km-KH', { hour: '2-digit', minute: '2-digit' }) }}</a-typography-text>
@@ -370,7 +400,7 @@
               <template #tab>
                 <a-space>
                   <TeamOutlined />
-                  <span>ការចូលរួម (Participation)</span>
+                  <span>{{ t('participation') }}</span>
                   <a-badge 
                     :count="evaluatedCount + '/' + totalStudentsCount" 
                     :number-style="{ backgroundColor: isParticipationLow ? '#ef4444' : '#10b981' }" 
@@ -382,13 +412,12 @@
                  <a-alert
                    type="warning"
                    show-icon
-                   class="!rounded-2xl"
                  >
                    <template #message>
-                      <span class="font-bold">ការចូលរួមមិនទាន់គ្រប់គ្រាន់ (Insufficient Participation)</span>
+                      <span class="font-bold">{{ t('insufficient_participation') }}</span>
                    </template>
                    <template #description>
-                      ចំនួនសិស្សដែលបានវាយតម្លៃមានត្រឹមតែ {{ participationRate.toFixed(1) }}% ប៉ុណ្ណោះ។ លទ្ធផលដែលល្អបំផុតគួរតែមានការចូលរួមយ៉ាងតិច 50% នៃសិស្សសរុប។
+                      {{ t('insufficient_participation_desc', { rate: participationRate.toFixed(1) }) }}
                    </template>
                  </a-alert>
               </div>
@@ -414,7 +443,7 @@
                             <CheckCircleOutlined v-if="item.has_evaluated" />
                             <ClockCircleOutlined v-else />
                           </template>
-                          {{ item.has_evaluated ? 'បានវាយតម្លៃ (Done)' : 'មិនទាន់វាយតម្លៃ (Pending)' }}
+                          {{ item.has_evaluated ? t('evaluated_done') : t('evaluated_pending') }}
                         </a-tag>
                       </template>
                     </a-list-item>
@@ -422,7 +451,7 @@
                 </a-list>
 
                 <div v-if="enrolledStudents.length === 0" class="p-12 text-center">
-                  <a-empty description="រកមិនឃើញទិន្នន័យសិស្សក្នុងថ្នាក់នេះ (No students found in this class curriculum)" />
+                  <a-empty :description="t('no_students_found_in_class')" />
                 </div>
               </div>
             </a-tab-pane>
@@ -433,21 +462,21 @@
   </div>
  
     <!-- Detail Modal -->
-    <a-modal v-model:visible="modalVisible" title="ពិន្ទុវាយតម្លៃលម្អិត (Evaluation Detail)" :footer="null" width="900px">
+    <a-modal v-model:visible="modalVisible" :title="t('evaluation_detail_title')" :footer="null" width="900px">
       <div v-if="selectedRecord" class="p-2">
         <a-card class="mb-6 bg-gray-50 border-gray-100" size="small">
           <a-row :gutter="[24, 12]">
-            <a-col :span="12"><a-typography-text class="!text-slate-500 !mr-1">គ្រូបង្រៀន:</a-typography-text> <a-typography-text>{{ selectedRecord.teacher?.user_information?.full_name }}</a-typography-text></a-col>
-            <a-col :span="12"><a-typography-text class="!text-slate-500 !mr-1">ជំនាញ:</a-typography-text> <a-typography-text>{{ selectedRecord.major_degree_level?.major?.name }}</a-typography-text></a-col>
-            <a-col :span="12"><a-typography-text class="!text-slate-500 !mr-1">ឆ្នាំសិក្សា:</a-typography-text> <a-typography-text>{{ selectedRecord.academic_year?.name }}</a-typography-text></a-col>
-            <a-col :span="12"><a-typography-text class="!text-slate-500 !mr-1">ឆមាស:</a-typography-text> <a-typography-text>ឆមាសទី {{ selectedRecord.semester?.name }}</a-typography-text></a-col>
-            <a-col :span="12"><a-typography-text class="!text-slate-500 !mr-1">ឆ្នាំទី:</a-typography-text> <a-typography-text>ឆ្នាំទី {{ selectedRecord.year_level }}</a-typography-text></a-col>
-            <a-col :span="12"><a-typography-text class="!text-slate-500 !mr-1">វេនសិក្សា:</a-typography-text> <a-typography-text>{{ selectedRecord.study_shift?.name }}</a-typography-text></a-col>
+            <a-col :span="12"><a-typography-text class="!text-slate-500 !mr-1">{{ t('teachers') }}៖</a-typography-text> <a-typography-text>{{ selectedRecord.teacher?.user_information?.full_name }}</a-typography-text></a-col>
+            <a-col :span="12"><a-typography-text class="!text-slate-500 !mr-1">{{ t('major_degree') }}៖</a-typography-text> <a-typography-text>{{ selectedRecord.major_degree_level?.major?.name }}</a-typography-text></a-col>
+            <a-col :span="12"><a-typography-text class="!text-slate-500 !mr-1">{{ t('academic_year') }}៖</a-typography-text> <a-typography-text>{{ selectedRecord.academic_year?.name }}</a-typography-text></a-col>
+            <a-col :span="12"><a-typography-text class="!text-slate-500 !mr-1">{{ t('semester') }}៖</a-typography-text> <a-typography-text>{{ t('semester_with_number', { n: selectedRecord.semester?.name }) }}</a-typography-text></a-col>
+            <a-col :span="12"><a-typography-text class="!text-slate-500 !mr-1">{{ t('year_level') }}៖</a-typography-text> <a-typography-text>{{ t('year_level_with_number', { n: selectedRecord.year_level }) }}</a-typography-text></a-col>
+            <a-col :span="12"><a-typography-text class="!text-slate-500 !mr-1">{{ t('study_shift') }}៖</a-typography-text> <a-typography-text>{{ selectedRecord.study_shift?.name }}</a-typography-text></a-col>
           </a-row>
         </a-card>
 
         <a-typography-title :level="3" class="!mb-4 !flex !items-center !text-primary">
-          <CheckCircleOutlined class="!mr-2" /> ការដាក់ពិន្ទុតាមលក្ខខណ្ឌ
+          <CheckCircleOutlined class="!mr-2" /> {{ t('criteria_scoring') }}
         </a-typography-title>
         
         <a-table 
@@ -475,17 +504,17 @@
           <a-col :xs="24" :md="12">
             <div class="bg-green-50 p-4 rounded-lg border border-green-100 h-full">
               <a-typography-title :level="4" class="!text-green-700 !mb-2 !flex !items-center">
-                <SmileOutlined class="!mr-2" /> ចំណុចល្អ (Good Points)
+                <SmileOutlined class="!mr-2" /> {{ t('good_points_title') }}
               </a-typography-title>
-              <a-typography-paragraph class="!m-0 !text-gray-700">{{ selectedRecord.good_points || 'គ្មានមតិ' }}</a-typography-paragraph>
+              <a-typography-paragraph class="!m-0 !text-gray-700">{{ selectedRecord.good_points || t('no_comments') }}</a-typography-paragraph>
             </div>
           </a-col>
           <a-col :xs="24" :md="12">
             <div class="bg-orange-50 p-4 rounded-lg border border-orange-100 h-full">
               <a-typography-title :level="4" class="!text-orange-700 !mb-2 !flex !items-center">
-                <BulbOutlined class="!mr-2" /> ចំណុចត្រូវកែលម្អ (Improvements)
+                <BulbOutlined class="!mr-2" /> {{ t('improvements_title') }}
               </a-typography-title>
-              <a-typography-paragraph class="!m-0 !text-gray-700">{{ selectedRecord.improvements || 'គ្មានមតិ' }}</a-typography-paragraph>
+              <a-typography-paragraph class="!m-0 !text-gray-700">{{ selectedRecord.improvements || t('no_comments') }}</a-typography-paragraph>
             </div>
           </a-col>
         </a-row>
@@ -495,6 +524,8 @@
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { useI18n } from 'vue-i18n';
+const { t } = useI18n();
 import { router } from '@inertiajs/vue3';
 import { message } from 'ant-design-vue';
 import { 
@@ -537,19 +568,19 @@ const filterForm = ref({
   id: props.filters?.id || null
 });
 
-const columns = [
-  { title: 'គ្រូបង្រៀន', key: 'teacher' },
-  { title: 'ឆ្នាំ/ឆមាស', key: 'academic_info' },
-  { title: 'ជំនាញ', dataIndex: ['major_degree_level', 'major', 'name'] },
-  { title: 'ការដាក់ពិន្ទុ', key: 'scores' },
-  { title: 'កាលបរិច្ឆេទ', key: 'created_at' },
-];
+const columns = computed(() => [
+  { title: t('teachers'), key: 'teacher' },
+  { title: t('year_semester'), key: 'academic_info' },
+  { title: t('major_degree'), dataIndex: ['major_degree_level', 'major', 'name'] },
+  { title: t('scoring_title'), key: 'scores' },
+  { title: t('date_title'), key: 'created_at' },
+]);
 
-const detailColumns = [
-  { title: 'កូដ', key: 'code', width: 80 },
-  { title: 'សំណួរ', key: 'question' },
-  { title: 'ពិន្ទុ', key: 'score', align: 'center', width: 100 },
-];
+const detailColumns = computed(() => [
+  { title: t('id'), key: 'code', width: 80 },
+  { title: t('template_label'), key: 'question' },
+  { title: t('score'), key: 'score', align: 'center', width: 100 },
+]);
 
 const modalVisible = ref(false);
 const selectedRecord = ref(null);
@@ -635,7 +666,7 @@ const handleResetTeacher = (clearFilters, confirm) => {
 
 const handleExport = (format) => {
   if (isParticipationLow.value) {
-    message.error('ការចូលរួមមិនទាន់គ្រប់ 50% នៅឡើយទេ មិនអាចនាំចេញបានទេ!');
+    message.error(t('participation_low_error'));
     return;
   }
   window.open(route('evaluation.forms.export-results', { form: props.form.id, format, ...filterForm.value }), '_blank');
@@ -647,7 +678,7 @@ const publicUrl = computed(() => {
 
 const copyUrl = () => {
    navigator.clipboard.writeText(publicUrl.value);
-   message.success('តំណភ្ជាប់ត្រូវបានចម្លងទុកក្នុង Clipboard!');
+   message.success(t('copied_to_clipboard'));
 };
 
 const evaluatedCount = computed(() => props.enrolledStudents.filter(s => s.has_evaluated).length);
@@ -664,7 +695,7 @@ onMounted(() => {
           preserveScroll: true, 
           preserveState: true,
           onSuccess: () => {
-            message.success('ទិន្នន័យថ្មីត្រូវបានបញ្ចូល! (New evaluation received)');
+            message.success(t('new_evaluation_received'));
           }
         });
       });

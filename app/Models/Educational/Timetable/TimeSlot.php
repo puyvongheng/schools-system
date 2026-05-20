@@ -50,7 +50,7 @@ class TimeSlot extends Model
         });
     }
 
-    protected $table = 'time_slots';
+    protected $table = 'timetables_time_slots';
 
     protected $fillable = [
         'shift_id',

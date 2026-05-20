@@ -89,9 +89,17 @@
                 </div>
 
                 <!-- Guest Actions -->
-                <div v-if="isGuest" class="hidden lg:flex items-center gap-5">
-                    <Link href="/login" class="text-[15px] no-underline transition-colors hover:text-primary" :style="{ color: token.colorTextSecondary }"><a-typography-text :style="{ color: token.colorTextSecondary }">{{ $t('login_account') }}</a-typography-text></Link>
-                </div>
+         <div v-if="isGuest" class="hidden lg:flex items-center gap-4">
+    <Link href="/login">
+        <a-button
+            type="primary"
+            size="large"
+        >
+            {{ $t('login_account') }}
+        </a-button>
+    </Link>
+</div>
+
 
                 <!-- Authenticated User -->
                 <div v-else class="flex items-center">
@@ -115,12 +123,14 @@
                                     </Link>
                                 </a-menu-item>
                                 <a-menu-divider />
+
                                 <a-menu-item key="logout" @click="logout" danger class="!rounded-xl">
                                     <div class="flex items-center gap-2.5 p-2 w-full">
                                         <LogoutOutlined />
                                         <a-typography-text type="danger">{{ $t('sign_out') }}</a-typography-text>
                                     </div>
                                 </a-menu-item>
+
                             </a-menu>
                         </template>
                     </a-dropdown>

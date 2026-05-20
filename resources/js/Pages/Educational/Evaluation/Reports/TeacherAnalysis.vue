@@ -94,45 +94,20 @@ const onYearChange = () => {
 <template>
   <CollaborationOverlay page-key="evaluation-teacher-analysis" />
 
-  <a-space
-    direction="vertical"
-    :size="24"
-    class="w-full"
-  >
+
 
     <!-- Header -->
     <PageHeader
       :title="`ការវិភាគលម្អិត៖ ${teacher.name}`"
     >
-      <template #title>
-        <a-space align="center">
-          <a-avatar
-            :size="48"
-            shape="square"
-          >
-            <template #icon>
-              <BarChartOutlined />
-            </template>
-          </a-avatar>
-          <a-typography-title
-            :level="4"
-            class="m-0"
-          >
-            ការវិភាគលម្អិតគ្រូបង្រៀន
-          </a-typography-title>
-        </a-space>
-      </template>
+    
+            <template #extra>
+              </template>
 
-      <template #extra>
-        <a-button @click="router.visit(route('evaluation.reports.index'))">
-          <template #icon><ArrowLeftOutlined /></template>
-          Back to Rankings
-        </a-button>
-      </template>
+
     </PageHeader>
 
     <!-- Filters -->
-    <a-card :bordered="false">
       <a-row :gutter="[24, 24]" align="bottom">
         <a-col :xs="24" :sm="12" :md="10">
           <a-space direction="vertical" class="w-full" size="small">
@@ -176,7 +151,7 @@ const onYearChange = () => {
           </a-button>
         </a-col>
       </a-row>
-    </a-card>
+      <br>
 
     <a-row :gutter="[24, 24]">
       <!-- Left Profile Column -->
@@ -344,7 +319,6 @@ const onYearChange = () => {
         </a-space>
       </a-col>
     </a-row>
-  </a-space>
 </template>
 
 <style scoped>

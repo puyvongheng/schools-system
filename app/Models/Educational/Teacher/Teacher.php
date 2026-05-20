@@ -105,7 +105,7 @@ class Teacher extends Model
     // New: Relationship to Subjects
     public function subjects()
     {
-        return $this->belongsToMany(Subject::class, 'subject_teacher');
+        return $this->belongsToMany(Subject::class, 'teacher_subjects');
     }
 
     // ✅ New: Relationship to TimeSlots (Many-to-Many via the custom pivot/table)

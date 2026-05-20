@@ -169,8 +169,8 @@ class DashboardStudentController extends Controller implements HasMiddleware
 
 
         $academicYearId = $selectedEnrollment->curriculum->academic_year_id;
-        $hasYearSettings = ScoreGradeSetting::where('academic_year_id', $academicYearId)->exists();
-        $resolverYearId = $hasYearSettings ? $academicYearId : ScoreGradeSetting::max('academic_year_id');
+        $hasYearSettings = ScoreGradeSetting::exists();
+        $resolverYearId = $hasYearSettings ? $academicYearId : null;
 
         $all_subjects = $selectedEnrollment->curriculum->subjects->map(function ($sub) use ($scores, $resolverYearId) {
             $scoreValue = isset($scores[$sub->id]) ? (float) $scores[$sub->id] : null;

@@ -10,7 +10,7 @@ Route::get('/', function () {
         return Inertia::render('Public/Welcome/Welcome', [
             'canLogin' => Route::has('login'),
             'canRegister' => Route::has('register'),
-            'posts' => \App\Models\cms\CmsPost::with(['categories', 'category'])
+            'posts' => \App\Models\cms\CmsPost::with(['category'])
                 ->where('status', 'published')
                 ->orderBy('is_featured', 'desc')
                 ->latest()

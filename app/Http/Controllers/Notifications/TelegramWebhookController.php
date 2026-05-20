@@ -10,7 +10,6 @@ use App\Models\User;
 use App\Models\Educational\Leave\StudentLeaveRequest;
 use App\Models\Educational\Leave\LeaveApproval;
 use App\Models\Educational\Announcement\Announcement;
-use App\Models\Educational\PublicRegister\Applicant;
 use App\Models\Educational\Timetable\Timetable;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\DB;
@@ -73,8 +72,7 @@ class TelegramWebhookController extends Controller
                         $user = User::find($tgUser->user_id);
                         if ($user && $user->hasRole('Admin')) {
                             $buttons[] = [
-                                ['text' => '📊 Dashboard', 'callback_data' => 'menu_dashboard'],
-                                ['text' => '📈 Summary', 'callback_data' => 'menu_summary']
+                                ['text' => '📊 Dashboard', 'callback_data' => 'menu_dashboard']
                             ];
                         }
                     }
@@ -276,30 +274,13 @@ class TelegramWebhookController extends Controller
 
             if ($data == 'menu_dashboard') {
                 $totalUsers = User::count();
-                $totalApplicants = Applicant::count();
-                $newToday = Applicant::whereDate('created_at', now())->count();
                 $dashText = "📊 <b>Admin Dashboard Summary</b>\n\n";
                 $dashText .= "👥 <b>សរុបអ្នកប្រើប្រាស់៖</b> {$totalUsers} នាក់\n";
-                $dashText .= "📝 <b>សរុបអ្នកចុះឈ្មោះ៖</b> {$totalApplicants} នាក់\n";
-                $dashText .= "✨ <b>ចុះឈ្មោះថ្មីថ្ងៃនេះ៖</b> {$newToday} នាក់\n";
                 TelegramService::sendMessage($dashText, $chatId);
                 TelegramService::answerCallbackQuery($callbackQuery['id']);
             }
 
-            if ($data == 'menu_summary') {
-                $statusSummary = Applicant::select('status', DB::raw('count(*) as total'))
-                    ->groupBy('status')
-                    ->get();
 
-                $sumText = "📈 <b>របាយការណ៍សង្ខេប (Status)</b>\n\n";
-                foreach ($statusSummary as $item) {
-                    $statusName = strtoupper($item->status ?: 'N/A');
-                    $sumText .= "• {$statusName}: <b>{$item->total}</b> នាក់\n";
-                }
-
-                TelegramService::sendMessage($sumText, $chatId);
-                TelegramService::answerCallbackQuery($callbackQuery['id']);
-            }
 
             if ($data == 'test_send') {
                 TelegramService::sendMessage("This is a NEW message sent at " . now()->toDateTimeString(), $chatId);
@@ -420,14 +401,7 @@ class TelegramWebhookController extends Controller
             }
 
 
-            $applicant = Applicant::where('user_id', $user->id)->first();
-            if ($applicant) {
-                $gender = $applicant->gender == 'male' ? 'ប្រុស' : ($applicant->gender == 'female' ? 'ស្រី' : 'មិនបញ្ជាក់');
-                $phone = $applicant->phone ?? 'មិនមាន';
-                $infoText .= "• <b>ភេទ៖</b> $gender\n";
-                $infoText .= "• <b>លេខទូរស័ព្ទ៖</b> $phone\n";
-                $infoText .= "• <b>ស្ថានភាព៖</b> " . strtoupper($applicant->status ?? 'N/A') . "\n";
-            }
+
             return $infoText;
         }
         return "❌ អ្នកមិនទាន់បានភ្ជាប់គណនីជាមួយប្រព័ន្ធនៅឡើយទេ។";

@@ -43,7 +43,7 @@
           <div v-if="isEvaluating" class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             
             <!-- LEFT SIDEBAR: Info & Progress -->
-            <div class="lg:col-span-4 sticky top-4 space-y-6">
+            <div class="lg:col-span-4 lg:sticky lg:top-4 space-y-6">
               
               <!-- Teacher Card -->
               <EvaluationTeacher :teacher="currentTeacher" />

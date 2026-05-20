@@ -25,10 +25,7 @@ class TranscriptController extends Controller implements HasMiddleware
             new Middleware('permission:academic.scores.view', only: ['index', 'indexPdf']),
         ];
     }
-    /**
-     * Authorize that the current user can view the requested student's transcript.
-     * #comment: Allow admins/teachers with view_scores permission or the student themselves.
-     */
+
     private function authorizeStudentView($student_id)
     {
         $user = Auth::user();
@@ -121,13 +118,6 @@ class TranscriptController extends Controller implements HasMiddleware
             });
         }
 
-        // --- C. FILTER: Term (Via Scores/Exams) ---
-        // Since Terms are usually linked to Exams, we filter students who have taken an exam in this term.
-        // if (!empty($filters['term_id'])) {
-        //     $query->whereHas('scores.exam', function ($q) use ($filters) {
-        //         $q->where('term_id', $filters['term_id']);
-        //     });
-        // }
 
         // Fetch Collection
         $studentsCollection = $query->get();
@@ -401,8 +391,6 @@ class TranscriptController extends Controller implements HasMiddleware
         if (!$user->student) {
             return redirect()->back()->with('error', 'Only students can access their transcript.');
         }
-
-        // get id of studnt excmaple 1
         $student_id = $user->student->id;
 
         //get data studnt with infomatosn and ....
@@ -424,6 +412,7 @@ class TranscriptController extends Controller implements HasMiddleware
 
 
 
+
         //ចាប់យកកាចុះឈ្មោះតែ១ទ
         $enrollmentIds = $student->enrollments->pluck('id');
 
@@ -432,10 +421,7 @@ class TranscriptController extends Controller implements HasMiddleware
             ->whereIn('student_enrollment_id', $enrollmentIds)
             ->get();
 
-        // (Evaluation compliance will be checked per teacher/form in the loop below)
 
-
-        // Build a lookup map for CurriculumSubject (curriculum_id -> subject_id -> curriculumSubject)
         $csMap = [];
         foreach ($student->enrollments as $enrollment) {
             if ($enrollment->curriculum && $enrollment->curriculum->curriculumSubjects) {
@@ -480,10 +466,8 @@ class TranscriptController extends Controller implements HasMiddleware
 
                 $scoreSubjectIds = $scoresInSem->pluck('subject_id')->unique()->toArray();
                 $allSubjectIdsInSem = array_unique(array_merge($curriculumSubjectIds, $scoreSubjectIds));
-
                 // Check if all teachers in this semester have been evaluated
                 $teachersInSem = $scoresInSem->pluck('teacher_id')->filter()->unique()->toArray();
-
                 // Fallback 1: Get teachers from the Curriculum (since we follow Curriculum)
                 if (empty($teachersInSem)) {
                     $curriculumIdsInSem = $student->enrollments->where('semester_id', $semId)->pluck('curriculum_id')->unique();
@@ -495,18 +479,7 @@ class TranscriptController extends Controller implements HasMiddleware
                     }
                 }
 
-                // Fallback 2: If still empty, find teachers from Timetable
-                if (empty($teachersInSem)) {
-                    $enrollment = $student->enrollments->where('semester_id', $semId)->first() ?? $student->enrollments->first();
-                    if ($enrollment && $enrollment->curriculum) {
-                        $teachersInSem = \App\Models\Educational\Timetable\Timetable::where('semester_id', $semId)
-                            ->where('major_degree_level_id', $enrollment->curriculum->major_degree_level_id)
-                            ->pluck('teacher_id')
-                            ->filter()
-                            ->unique()
-                            ->toArray();
-                    }
-                }
+
 
                 // Check if an active evaluation form exists for this context
                 $activeForm = \App\Models\Educational\Evaluation\EvaluationForm::where('is_active', true)
@@ -526,28 +499,10 @@ class TranscriptController extends Controller implements HasMiddleware
 
                 $needsEvaluation = false;
                 if ($hasActiveForm && !empty($teachersInSem)) {
-                    $userId = auth()->id();
-                    foreach ($teachersInSem as $tId) {
-                        $expectedToken = Evaluation::generateHashedToken(
-                            $userId,
-                            $tId,
-                            $activeForm->id,
-                            $activeForm->academic_year_id
-                        );
-
-                        if (!Evaluation::where('hashed_student_token', $expectedToken)->exists()) {
-                            $needsEvaluation = true;
-                            break;
-                        }
-                    }
+                    $needsEvaluation = !$activeForm->isCompletedByStudent(auth()->id(), $teachersInSem);
                 }
 
-
                 $noEvaluationForm = !$hasActiveForm && !empty($teachersInSem);
-
-
-
-
 
                 // Inside Semester, process each subject (even without scores)
                 $subjects = collect($allSubjectIdsInSem)->map(function ($subjectId) use ($scoresInSem, $csMap, $student, $allSubjects) {
@@ -579,7 +534,7 @@ class TranscriptController extends Controller implements HasMiddleware
                             'score' => $s->score,
                             'max' => $s->scoreType->max_score ?? 100
                         ];
-                    });
+                    })->values();
 
                     return [
                         'subject' => $subject->name,
@@ -594,7 +549,6 @@ class TranscriptController extends Controller implements HasMiddleware
                 $totalPoints = $subjects->sum(fn($s) => $s['gpa_point'] * $s['credits']);
                 $totalCredits = $subjects->sum('credits');
                 $gpa = $totalCredits > 0 ? round($totalPoints / $totalCredits, 2) : 0;
-
                 $enrollment = $student->enrollments->firstWhere('semester_id', $semId) ?? $student->enrollments->first();
                 $shiftId = $enrollment->curriculum->shift_id ?? null;
                 $yearLevel = $enrollment->curriculum->year_level ?? null;
@@ -612,7 +566,8 @@ class TranscriptController extends Controller implements HasMiddleware
                     'courses' => ($needsEvaluation || $noEvaluationForm) ? [] : $subjects->values(),
                     'needs_evaluation' => $needsEvaluation,
                     'no_evaluation_form' => $noEvaluationForm,
-                    'evaluation_slug' => $evaluationSlug
+                    'evaluation_slug' => $evaluationSlug,
+                    'evaluation_url' => $activeForm ? route('evaluation.custom', base64_encode($activeForm->id)) : null
                 ];
             })->sortBy('start_date')->values();
 
@@ -620,7 +575,6 @@ class TranscriptController extends Controller implements HasMiddleware
             $allCoursesInYear = $semesters->pluck('courses')->flatten(1);
             $yearTotalPoints = $allCoursesInYear->sum(fn($c) => $c['gpa_point'] * $c['credits']);
             $annualGPA = $annualCredits > 0 ? round($yearTotalPoints / $annualCredits, 2) : 0;
-
             return [
                 'year' => $year,
                 'annual_gpa' => $annualGPA,
@@ -631,7 +585,6 @@ class TranscriptController extends Controller implements HasMiddleware
         })->filter(function ($group) {
             return $group['year'] !== 'Unknown Year';
         })->sortBy('year')->values();
-
         return inertia('students/MyTranscript', [
             'student' => [
                 'id' => $student->id,
@@ -646,6 +599,7 @@ class TranscriptController extends Controller implements HasMiddleware
             'academic_history' => $grouped->values()
         ]);
     }
+
 
     public function show($student_id)
     {
@@ -873,7 +827,7 @@ class TranscriptController extends Controller implements HasMiddleware
                 }
 
                 foreach ($teachersInSem as $tId) {
-                    $expectedToken = Evaluation::generateHashedToken(
+                    $expectedToken = Evaluation::generate_hash(
                         $user->id,
                         $tId,
                         $activeForm->id,
@@ -1072,7 +1026,7 @@ class TranscriptController extends Controller implements HasMiddleware
                 }
 
                 foreach ($teachersInSem as $tId) {
-                    $expectedToken = Evaluation::generateHashedToken(
+                    $expectedToken = Evaluation::generate_hash(
                         $user->id,
                         $tId,
                         $activeForm->id,
@@ -1253,9 +1207,6 @@ class TranscriptController extends Controller implements HasMiddleware
 
 
 
-
-
-
     private function generateTranscriptView($student_id)
     {
         // ... Your existing logic for Show ...
@@ -1414,20 +1365,7 @@ class TranscriptController extends Controller implements HasMiddleware
                 // If any teacher is not evaluated, block the semester's scores
                 $needsEvaluation = false;
                 if ($hasActiveForm && !empty($teachersInSem)) {
-                    $userId = auth()->id();
-                    foreach ($teachersInSem as $tId) {
-                        $expectedToken = Evaluation::generateHashedToken(
-                            $userId,
-                            $tId,
-                            $activeForm->id,
-                            $activeForm->academic_year_id
-                        );
-
-                        if (!Evaluation::where('hashed_student_token', $expectedToken)->exists()) {
-                            $needsEvaluation = true;
-                            break;
-                        }
-                    }
+                    $needsEvaluation = !$activeForm->isCompletedByStudent(auth()->id(), $teachersInSem);
                 }
                 $noEvaluationForm = !$hasActiveForm && !empty($teachersInSem);
 
@@ -1477,7 +1415,8 @@ class TranscriptController extends Controller implements HasMiddleware
                     'courses' => ($needsEvaluation || $noEvaluationForm) ? [] : $subjects->values(),
                     'needs_evaluation' => $needsEvaluation,
                     'no_evaluation_form' => $noEvaluationForm,
-                    'evaluation_slug' => $evaluationSlug
+                    'evaluation_slug' => $evaluationSlug,
+                    'evaluation_url' => $activeForm ? route('evaluation.custom', base64_encode($activeForm->id)) : null
                 ];
             })->sortBy('start_date')->values();
 
@@ -1512,40 +1451,14 @@ class TranscriptController extends Controller implements HasMiddleware
 
     private function calculateGrade($score)
     {
-        if ($score >= 85)
-            return 'A';
-        if ($score >= 80)
-            return 'B+';
-        if ($score >= 70)
-            return 'B';
-        if ($score >= 65)
-            return 'C+';
-        if ($score >= 50)
-            return 'C';
-        if ($score >= 45)
-            return 'D';
-        if ($score >= 40)
-            return 'E';
-        return 'F';
+        $setting = \App\Models\Educational\Score\ScoreGradeSetting::resolveGrade((float) $score);
+        return $setting ? $setting->grade : 'F';
     }
 
     private function calculateGPAPoint($score)
     {
-        if ($score >= 85)
-            return 4.0;
-        if ($score >= 80)
-            return 3.5;
-        if ($score >= 70)
-            return 3.0;
-        if ($score >= 65)
-            return 2.5;
-        if ($score >= 50)
-            return 2.0;
-        if ($score >= 45)
-            return 1.5;
-        if ($score >= 40)
-            return 1.0;
-        return 0.0;
+        $setting = \App\Models\Educational\Score\ScoreGradeSetting::resolveGrade((float) $score);
+        return $setting ? (float) $setting->grade_point : 0.0;
     }
 
     public function apiMyTranscriptPdf(Request $request)

@@ -18,16 +18,17 @@ return new class extends Migration {
             $table->string('profession', 100)->nullable()->comment('មុខរបរ');
             $table->string('phone', 12)->nullable()->comment('ទូរស័ព្ទ');
             $table->string('avatar')->nullable()->comment('ប្រវត្តិរូប');
-            $table->string('cover')->nullable()->comment('រូបភាពគម្រប');
             $table->foreignId('mom_user_information_id')->nullable()->constrained('user_information')->nullOnDelete();
             $table->foreignId('dad_user_information_id')->nullable()->constrained('user_information')->nullOnDelete();
+
             $table->foreignId('birth_address_id')->nullable()->constrained('addresses')->nullOnDelete()->comment('អាសយដ្ឋានកំណើត');
             $table->foreignId('current_address_id')->nullable()->constrained('addresses')->nullOnDelete()->comment('អាសយដ្ឋានបច្ចុប្បន្ន');
+
             $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete()->after('id')->comment('អត្តសញ្ញាណអ្នកប្រើប្រាស់');
             $table->unique('user_id');
-
             $table->timestamps();
         });
+
         Schema::create('academic_years', function (Blueprint $table) {
             $table->id();
             $table->string('name', 200)->comment('ឆ្នាំសិក្សា e.g., 2025-2026');
@@ -38,7 +39,7 @@ return new class extends Migration {
             $table->softDeletes();
             $table->timestamps();
         });
-        Schema::create('semesters', function (Blueprint $table) {
+        Schema::create('academic_semesters', function (Blueprint $table) {
             $table->id();
             $table->integer('name', 1)->comment('ឈ្មោះឆមាស (ប្ដូរទៅជាលេខ)');
             $table->foreignId('academic_year_id')->constrained('academic_years')->onDelete('cascade')->comment('ឆ្នាំសិក្សា');
@@ -49,6 +50,16 @@ return new class extends Migration {
             $table->timestamps();
 
         });
+
+        Schema::create('academic_study_shifts', function (Blueprint $table) {
+            $table->id();
+            $table->string('name', 30)->comment('ឈ្មោះវេនជាភាសាខ្មែរ ឧ. ចន្ទ-សុក្រ / សៅ-អាទិត្យ');
+            $table->time('start_time')->nullable()->comment('ម៉ោងចាប់ផ្ដើម');
+            $table->time('end_time')->nullable()->comment('ម៉ោងបញ្ចប់');
+            $table->timestamps();
+        });
+
+
 
         Schema::create('faculties', function (Blueprint $table) {
             $table->id();
@@ -95,11 +106,7 @@ return new class extends Migration {
             $table->decimal('tuition_per_credit', 8, 2)->default(0)->comment('តម្លៃសិក្សា ក្នុងមួយគ្រឿងវិស្ស័យ');
             $table->timestamps();
         });
-        Schema::create('rooms', function (Blueprint $table) {
-            $table->id();
-            $table->string('name', 200)->comment('ឈ្មោះបន្ទប់');
-            $table->timestamps();
-        });
+
         Schema::create('tuition_fees', function (Blueprint $table) {
             $table->id();
             $table->foreignId('major_id')->constrained('majors')->onDelete('cascade')->comment('ជំនាញសិក្សា');
@@ -133,8 +140,9 @@ return new class extends Migration {
         Schema::dropIfExists('majors');
         Schema::dropIfExists('departments');
         Schema::dropIfExists('faculties');
-        Schema::dropIfExists('semesters');
+        Schema::dropIfExists('academic_semesters');
         Schema::dropIfExists('academic_years');
+        Schema::dropIfExists('timetables_rooms');
         Schema::dropIfExists('user_information');
         Schema::enableForeignKeyConstraints();
 

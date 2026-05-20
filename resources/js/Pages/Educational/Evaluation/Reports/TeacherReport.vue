@@ -28,7 +28,6 @@
   </PageHeader>
 
   <!-- FILTERS -->
-  <a-card class="!mb-6 !rounded-2xl shadow-sm border-0 bg-white/50 backdrop-blur-md">
     <a-form layout="vertical">
       <a-row :gutter="[16, 16]" align="bottom">
         <a-col :xs="24" :sm="12" :md="8" :lg="6">
@@ -38,7 +37,6 @@
               class="w-full" 
               placeholder="គ្រប់ឆ្នាំសិក្សា" 
               allowClear 
-              size="large"
               @change="handleFilter"
             >
               <a-select-option v-for="y in academicYears" :key="y.id" :value="y.id">
@@ -55,7 +53,6 @@
               class="w-full" 
               placeholder="គ្រប់ឆមាស" 
               allowClear 
-              size="large"
               @change="handleFilter"
             >
               <a-select-option v-for="s in semesters" :key="s.id" :value="s.id">
@@ -72,7 +69,6 @@
               class="w-full" 
               placeholder="គ្រប់មហាវិទ្យាល័យ" 
               allowClear 
-              size="large"
               @change="handleFilter"
             >
               <a-select-option v-for="f in faculties" :key="f.id" :value="f.id">
@@ -90,8 +86,8 @@
         </a-col>
       </a-row>
     </a-form>
-  </a-card>
 
+    <br>
   <!-- CHARTS SECTION -->
   <a-row :gutter="[24, 24]" class="mb-8">
     <a-col :xs="24" :lg="10">
@@ -157,13 +153,13 @@
   </a-row>
 
   <!-- TEACHER LIST TABLE -->
-  <a-card class="!rounded-3xl shadow-sm border-0 overflow-hidden" :body-style="{ padding: '0' }">
     <a-table 
       :columns="columns" 
       :data-source="teachers" 
       row-key="id"
+                  :scroll="{ x: 'max-content' }"
+
       :pagination="{ pageSize: 15, showSizeChanger: true, showTotal: (total) => `Total ${total} Teachers` }"
-      class="premium-table"
     >
       <template #bodyCell="{ column, record }">
         <!-- Teacher Profile -->
@@ -226,7 +222,6 @@
         </template>
       </template>
     </a-table>
-  </a-card>
 </template>
 
 <script setup>
@@ -347,13 +342,13 @@ const getScoreColor = (score) => {
 };
 
 const columns = [
-  { title: 'គ្រូបង្រៀន (Teacher)', key: 'teacher', fixed: 'left' },
-  { title: 'ភេទ (Gender)', dataIndex: 'gender', key: 'gender', width: 100, align: 'center' },
+  { title: 'គ្រូបង្រៀន (Teacher)', key: 'teacher', },
+  { title: 'ភេទ (Gender)', dataIndex: 'gender', key: 'gender', },
   { title: 'មតិវាយតម្លៃ (Responses)', key: 'response_count', align: 'center', sorter: (a, b) => a.response_count - b.response_count },
   { title: 'ពិន្ទុសរុប (Total)', key: 'total_score', align: 'center' },
   { title: 'មធ្យមភាគ (Average)', key: 'avg_score', sorter: (a, b) => a.avg_score - b.avg_score },
   { title: 'និទ្ទេស (Grade)', key: 'grade', align: 'center' },
-  { title: 'សកម្មភាព', key: 'action', align: 'center', fixed: 'right' },
+  { title: 'សកម្មភាព', key: 'action', align: 'center'},
 ];
 </script>
 

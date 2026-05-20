@@ -1,0 +1,18 @@
+export default {
+    welcome: { en: 'Welcome', km: 'ស្វាគមន៍' },
+    wallet_balance: { en: 'Wallet Balance', km: 'សមតុល្យកាបូប' },
+    wallet: { en: 'Wallet', km: 'កាបូប' },
+    welcome_back: { en: 'Welcome Back', km: 'ស្វាគមន៍ការត្រលប់មកវិញ' },
+    welcome_to: { en: 'Welcome to', km: 'សូមស្វាគមន៍មកកាន់' },
+    weekly_timetable: { en: 'Weekly Timetable', km: 'កាលវិភាគប្រចាំសប្តាហ៍' },
+    weekend: { en: 'Weekend', km: 'ចុងសប្តាហ៍' },
+    wed: { en: 'Wed', km: 'ពុធ' },
+    wednesday: { en: 'Wednesday', km: 'ថ្ងៃពុធ' },
+    welcome_to_nmu_lms: { en: 'Welcome to NMU Learning Management System', km: 'សូមស្វាគមន៍មកកាន់ប្រព័ន្ធគ្រប់គ្រងការសិក្សា NMU' },
+    welcome_portal: { km: 'សូមស្វាគមន៍មកកាន់ កម្រងកម្មវិធី', en: 'Welcome to App Portal' },
+    weight_percent_desc: { en: 'Weight %', km: 'ទម្ងន់ % (Weight)' },
+    website: { en: 'Website', km: 'គេហទំព័រ' },
+    width_label: { en: 'Width', km: 'ទទឹង' },
+    welcome_portal_desc: { en: 'Welcome to the Learning Management System', km: 'ស្វាគមន៍មកកាន់ប្រព័ន្ធគ្រប់គ្រងការសិក្សា' },
+    wallet_pay_hint: { en: 'You can use Wallet to pay quickly', km: 'អ្នកអាចប្រើ Wallet ដើម្បីបង់ប្រាក់បានយ៉ាងឆាប់រហ័ស' },
+};

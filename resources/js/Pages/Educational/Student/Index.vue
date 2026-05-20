@@ -1195,24 +1195,17 @@ const handlePrint = () => {
     fixed="right"
     v-if="hasPermission(['academic.students.view', 'academic.students.edit', 'academic.students.delete'])">
                 <template #default="{ record }">
-                
-               
-
                                <a-space v-if="hasPermission(['academic.students.view', 'academic.students.edit', 'academic.students.delete'])">
-                                                    <Link :href="`/students/${record.id}`" preserve-scroll v-if="hasPermission('academic.students.view')">
+                                             <Link :href="`/students/${record.id}`" preserve-scroll v-if="hasPermission('academic.students.view')">
                                                     <BtnView />
-                                                    </Link>
-                                                    <BtnEdit @click="openEditModal(record)" v-if="hasPermission('academic.students.edit')" />
+                                            </Link>
+                                         <BtnEdit @click="openEditModal(record)" v-if="hasPermission('academic.students.edit')" />
                                      <!-- Delete (Popconfirm) -->
-                                                    <a-popconfirm v-if="hasPermission('academic.students.delete')" :title="t('delete_student_confirm')" :ok-text="t('delete')" :cancel-text="t('cancel')"
-                                                        ok-type="danger" @confirm="deleteStudent(record.id)">
-                                                        <BtnDelete />
-                                                    </a-popconfirm>
+                                        <a-popconfirm v-if="hasPermission('academic.students.delete')" :title="t('delete_student_confirm')" :ok-text="t('delete')" :cancel-text="t('cancel')"
+                                                  ok-type="danger" @confirm="deleteStudent(record.id)">
+                                                 <BtnDelete />
+                                        </a-popconfirm>
                                </a-space>
-
-
-
-           
                 </template>
             </a-table-column>
 
@@ -1225,12 +1218,14 @@ const handlePrint = () => {
             :dropdowns="dropdowns"
             @success="() => { selectedRowKeys = []; applyFilter(); }"
         />
+
         <BulkRegistrationModal
             v-model:open="bulkRegisterModalVisible"
             :student-ids="selectedRowKeys"
             :dropdowns="dropdowns"
             @success="() => { selectedRowKeys = []; applyFilter(); }"
         />
+        
         <LuckyDrawModal
             v-model:open="luckyDrawVisible"
             :students="selectedStudentsObjects"

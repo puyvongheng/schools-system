@@ -3,7 +3,7 @@
     "colorPrimary": "#2d9bd9",
     "colorPrimaryHover": "#253982",
     "borderRadius": 12,
-    "fontFamily": "'Kantumruy Pro', 'Noto Sans Khmer', 'Khmer OS', sans-serif"
+    "fontFamily": "'Kantumruy Pro', 'Khmer OS Battambang', sans-serif"
   },
   "components": {
     "Menu": {

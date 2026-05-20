@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Educational\Evaluation;
 use App\Http\Controllers\Controller;
 use App\Models\Educational\Calendar\AcademicYear;
 use App\Models\Educational\Calendar\Semester;
-use App\Models\Educational\Structure\MajorDegreeLevel;
+use App\Models\Educational\Structure\{MajorDegreeLevel, Subject};
 use App\Models\Educational\Structure\Faculty;
 use App\Models\Educational\Teacher\Teacher;
 use App\Models\Educational\Timetable\StudyShift;
@@ -34,7 +34,7 @@ class EvaluationFormController extends Controller implements HasMiddleware
     }
     public function index(Request $request)
     {
-        $query = EvaluationForm::with(['academicYear', 'semester', 'teachers.userInformation', 'majorDegreeLevel.major.department.faculty', 'majorDegreeLevel.degreeLevel', 'studyShift'])
+        $query = EvaluationForm::with(['academicYear', 'generation', 'semester', 'teachers.userInformation', 'majorDegreeLevel.major.department.faculty', 'majorDegreeLevel.degreeLevel', 'studyShift'])
             ->withCount(['criteria', 'evaluations', 'teachers'])
             ->withAvg('allScores', 'score');
 
@@ -138,8 +138,9 @@ class EvaluationFormController extends Controller implements HasMiddleware
         ]);
     }
 
-    public function create()
+    public function create(Request $request)
     {
+
         $criteria = EvaluationCriteria::getCachedList();
         $teachers = Teacher::with('userInformation')->get()->map(fn($t) => [
             'id' => $t->id,
@@ -153,10 +154,10 @@ class EvaluationFormController extends Controller implements HasMiddleware
         ]);
         $academicYears = AcademicYear::getCachedList();
         $generations = $academicYears->whereNotNull('generations')->unique('generations')->pluck('generations');
-        $semesters = request('academic_year_id') ? Semester::getCachedList(request('academic_year_id')) : [];
-        $categories = \App\Models\Educational\Evaluation\EvaluationCategory::getCachedList();
+        $semesters = $request->academic_year_id ? Semester::getCachedList($request->academic_year_id) : [];
+        $categories = EvaluationCategory::getCachedList();
 
-        $allSubjects = \App\Models\Educational\Structure\Subject::getCachedList();
+        $allSubjects = Subject::getCachedList();
 
         return Inertia::render('Educational/Evaluation/Forms/Form', [
             'criteria' => $criteria,
@@ -178,18 +179,18 @@ class EvaluationFormController extends Controller implements HasMiddleware
             'category_id' => 'required|exists:evaluation_categories,id',
             'subject_ids' => 'nullable|array',
             'subject_ids.*' => 'exists:subjects,id',
-            'academic_year_id' => 'nullable|exists:academic_years,id',
-            'semester_id' => 'nullable|exists:semesters,id',
-            'major_degree_level_id' => 'nullable|exists:major_degree_levels,id',
-            'study_shift_id' => 'nullable|exists:study_shifts,id',
-            'year_level' => 'nullable|integer|between:1,5',
+            'academic_year_id' => 'required|exists:academic_years,id',
+            'semester_id' => 'required|exists:semesters,id',
+            'major_degree_level_id' => 'required|exists:major_degree_levels,id',
+            'study_shift_id' => 'required|exists:academic_study_shifts,id',
+            'year_level' => 'required|integer|between:1,5',
             'teacher_ids' => 'nullable|array',
             'teacher_ids.*' => 'exists:teachers,id',
             'teacher_subject_pairs' => 'nullable|array',
             'expires_at' => 'nullable|date',
             'requires_login' => 'boolean',
             'response_limit' => 'nullable|integer|min:1',
-            'generations_id' => 'nullable|integer',
+            'generations_id' => 'required|exists:academic_years,id',
         ]);
 
         DB::transaction(function () use ($request) {
@@ -276,7 +277,7 @@ class EvaluationFormController extends Controller implements HasMiddleware
 
                 // 1. Check student count for this group
                 $studentCount = \App\Models\Educational\Student\Student::query()
-                    ->whereHas('latestEnrollment', function ($q) use ($curriculumIds) {
+                    ->whereHas('enrollments', function ($q) use ($curriculumIds) {
                         $q->whereIn('curriculum_id', $curriculumIds);
                     })->count();
 
@@ -299,7 +300,7 @@ class EvaluationFormController extends Controller implements HasMiddleware
                     $skippedCount++;
                     continue;
                 }
-                
+
                 // 3. Collect teacher-subject pairs
                 $subjectTeachers = \App\Models\Educational\Curriculum\CurriculumSubject::whereIn('curriculum_id', $curriculumIds)
                     ->whereNotNull('teacher_id')
@@ -326,7 +327,7 @@ class EvaluationFormController extends Controller implements HasMiddleware
                     'year_level' => $firstCurriculum->year_level,
                     'response_limit' => $studentCount, // Set limit based on enrolled students
                     'is_active' => true,
-                    'requires_login' => false,
+                    'requires_login' => true,
                 ]);
 
                 // Sync criteria
@@ -399,17 +400,18 @@ class EvaluationFormController extends Controller implements HasMiddleware
             'category_id' => 'required|exists:evaluation_categories,id',
             'subject_ids' => 'nullable|array',
             'subject_ids.*' => 'exists:subjects,id',
-            'academic_year_id' => 'nullable|exists:academic_years,id',
-            'semester_id' => 'nullable|exists:semesters,id',
-            'major_degree_level_id' => 'nullable|exists:major_degree_levels,id',
-            'study_shift_id' => 'nullable|exists:study_shifts,id',
-            'year_level' => 'nullable|integer|between:1,5',
+            'academic_year_id' => 'required|exists:academic_years,id',
+            'semester_id' => 'required|exists:semesters,id',
+            'major_degree_level_id' => 'required|exists:major_degree_levels,id',
+            'study_shift_id' => 'required|exists:academic_study_shifts,id',
+            'year_level' => 'required|integer|between:1,5',
             'teacher_ids' => 'nullable|array',
             'teacher_ids.*' => 'exists:teachers,id',
             'teacher_subject_pairs' => 'nullable|array',
             'expires_at' => 'nullable|date',
             'requires_login' => 'boolean',
             'response_limit' => 'nullable|integer|min:1',
+            'generations_id' => 'required|exists:academic_years,id',
         ]);
 
         DB::transaction(function () use ($request, $form) {
@@ -514,13 +516,12 @@ class EvaluationFormController extends Controller implements HasMiddleware
                     // We check if any of the possible hashes for this student exist in the DB
                     if ($userId) {
                         foreach ($form->teachers as $teacher) {
-                            $expectedToken = Evaluation::generateHashedToken(
+                            $expectedToken = Evaluation::generate_hash(
                                 $userId,
                                 $teacher->id,
                                 $form->id,
                                 $form->academic_year_id
                             );
-
 
                             if (in_array($expectedToken, $allHashes)) {
                                 $hasEvaluated = true;
@@ -648,7 +649,7 @@ class EvaluationFormController extends Controller implements HasMiddleware
 
         // Count students in this curriculum branch
         $studentCount = \App\Models\Educational\Student\Student::query()
-            ->whereHas('latestEnrollment.curriculum', function ($q) use ($request) {
+            ->whereHas('enrollments.curriculum', function ($q) use ($request) {
                 $q->where('academic_year_id', $request->academic_year_id)
                     ->where('semester_id', $request->semester_id)
                     ->where('major_degree_level_id', $request->major_degree_level_id)

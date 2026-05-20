@@ -62,11 +62,6 @@
       </template>
     </a-tab-pane>
 
-    <a-tab-pane key="/rooms">
-      <template #tab>
-        <Link href="/rooms" preserve-scroll preserve-state replace prefetch>{{ t('rooms') }}</Link>
-      </template>
-    </a-tab-pane>
   </a-tabs>
 </template>
 

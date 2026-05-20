@@ -1,47 +1,27 @@
 <template>
-  <div class="min-h-screen bg-[#f8fafc] dark:bg-[#0f172a] p-4 lg:p-8">
-    <div class="max-w-[1600px] mx-auto">
-      <!-- Header Section -->
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
-        <div class="flex items-center gap-4">
-          <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary to-primary-600 flex items-center justify-center text-white shadow-xl shadow-primary/20">
-            <template v-if="form">
-              <EditOutlined class="text-2xl" />
-            </template>
-            <template v-else>
-              <PlusOutlined class="text-2xl" />
-            </template>
-          </div>
-          <div>
-            <h1 class="text-2xl md:text-3xl font-black text-slate-800 dark:text-white mb-1">
-              {{ form ? 'កែប្រែទម្រង់' : 'បង្កើតទម្រង់វាយតម្លៃថ្មី' }}
-            </h1>
-            <p class="text-slate-500 dark:text-slate-400 text-sm font-medium flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
-              {{ form ? 'Update existing evaluation form' : 'Create a new evaluation template for academic assessment' }}
-            </p>
-          </div>
-        </div>
-        <div class="flex items-center gap-3">
-          <BtnBack route-name="evaluation.forms.index" class="!rounded-2xl !px-6 shadow-sm" />
+      <!-- Header Section using PageHeader -->
+      <PageHeader 
+        :title="form ? 'កែប្រែទម្រង់' : 'បង្កើតទម្រង់វាយតម្លៃថ្មី'"
+        :sub-title="form ? 'Update existing evaluation form' : 'Create a new evaluation template for academic assessment'"
+      >
+        <template #extra>
           <a-button 
             type="primary" 
-            class="!h-12 !px-8 !rounded-2xl !text-sm font-bold shadow-xl shadow-primary/30 flex items-center gap-2"
             @click="submit"
             :loading="formData.processing"
           >
             <template #icon><SaveOutlined /></template>
             រក្សាទុកទម្រង់ (Save Form)
           </a-button>
-        </div>
-      </div>
+        </template>
+      </PageHeader>
 
       <a-form layout="vertical" @submit.prevent="submit">
         <a-row :gutter="[32, 32]">
           <!-- Left Column: Core Settings -->
           <a-col :xs="24" :lg="16" class="space-y-8">
             <!-- Academic Context Card -->
-            <a-card class="premium-card !rounded-[2.5rem] overflow-hidden" :bordered="false">
+            <a-card >
               <div class="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-primary via-primary-400 to-primary-600"></div>
               <div class="p-2">
                 <div class="flex items-center gap-3 mb-8">
@@ -59,14 +39,13 @@
                       <a-input 
                         v-model:value="formData.title" 
                         placeholder="ឧទាហរណ៍: ការវាយតម្លៃឆមាសទី១ ២០២៥" 
-                        class="premium-input !rounded-2xl"
                         size="large" 
                       />
                     </a-form-item>
                   </a-col>
                   
                   <a-col :xs="24" :md="12" :lg="6">
-                    <a-form-item label="ឆ្នាំសិក្សា (Academic Year)">
+                    <a-form-item label="ឆ្នាំសិក្សា (Academic Year)" required :validate-status="formData.errors.academic_year_id ? 'error' : ''" :help="formData.errors.academic_year_id">
                       <a-select v-model:value="formData.academic_year_id" allowClear size="large" class="premium-select">
                         <a-select-option v-for="y in academicYears" :key="y.id" :value="y.id">
                           {{ y.name }} {{ y.generations ? `(ជំានន់ទី ${y.generations})` : '' }}
@@ -75,14 +54,16 @@
                     </a-form-item>
                   </a-col>
                   <a-col :xs="24" :md="12" :lg="6">
-                    <a-form-item label="ជំានន់ (Generation)">
+                    <a-form-item label="ជំានន់ (Generation)" required :validate-status="formData.errors.generations_id ? 'error' : ''" :help="formData.errors.generations_id">
                       <a-select v-model:value="formData.generations_id" allowClear size="large" class="premium-select" placeholder="ជ្រើសរើសជំានន់">
-                        <a-select-option v-for="g in generations" :key="g" :value="g">ជំានន់ទី {{ g }}</a-select-option>
+                        <template v-for="y in academicYears" :key="y.id">
+                          <a-select-option v-if="y.generations" :value="y.id">ជំានន់ទី {{ y.generations }}</a-select-option>
+                        </template>
                       </a-select>
                     </a-form-item>
                   </a-col>
                   <a-col :xs="24" :md="12" :lg="6">
-                    <a-form-item label="ឆមាស (Semester)">
+                    <a-form-item label="ឆមាស (Semester)" required :validate-status="formData.errors.semester_id ? 'error' : ''" :help="formData.errors.semester_id">
                       <a-select 
                         v-model:value="formData.semester_id" 
                         allowClear 
@@ -96,7 +77,7 @@
                     </a-form-item>
                   </a-col>
                   <a-col :xs="24" :md="12" :lg="6">
-                    <a-form-item label="ឆ្នាំទី (Year Level)">
+                    <a-form-item label="ឆ្នាំទី (Year Level)" required :validate-status="formData.errors.year_level ? 'error' : ''" :help="formData.errors.year_level">
                       <a-select v-model:value="formData.year_level" allowClear placeholder="ជ្រើសរើសឆ្នាំទី" size="large" class="premium-select">
                         <a-select-option v-for="n in 4" :key="n" :value="n">ឆ្នាំទី {{ n }}</a-select-option>
                       </a-select>
@@ -104,14 +85,14 @@
                   </a-col>
 
                   <a-col :xs="24" :md="12">
-                    <a-form-item label="ជំនាញ/កម្រិត (Major/Degree)">
+                    <a-form-item label="ជំនាញ/កម្រិត (Major/Degree)" required :validate-status="formData.errors.major_degree_level_id ? 'error' : ''" :help="formData.errors.major_degree_level_id">
                       <a-select v-model:value="formData.major_degree_level_id" allowClear size="large" class="premium-select">
                         <a-select-option v-for="m in majorDegreeLevels" :key="m.id" :value="m.id">{{ m.name }}</a-select-option>
                       </a-select>
                     </a-form-item>
                   </a-col>
                   <a-col :xs="24" :md="12">
-                    <a-form-item label="វេនសិក្សា (Study Shift)">
+                    <a-form-item label="វេនសិក្សា (Study Shift)" required :validate-status="formData.errors.study_shift_id ? 'error' : ''" :help="formData.errors.study_shift_id">
                       <a-select v-model:value="formData.study_shift_id" allowClear size="large" class="premium-select">
                         <a-select-option v-for="sh in shifts" :key="sh.id" :value="sh.id">{{ sh.name }}</a-select-option>
                       </a-select>
@@ -122,7 +103,7 @@
             </a-card>
 
             <!-- Assignment Card -->
-            <a-card class="premium-card !rounded-[2.5rem] overflow-hidden" :bordered="false">
+            <a-card >
               <div class="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-blue-500 via-blue-400 to-cyan-500"></div>
               <div class="p-2">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
@@ -137,116 +118,211 @@
                     </div>
                   </div>
                   
-                  <div class="flex items-center bg-slate-100 dark:bg-white/5 p-1 rounded-2xl">
-                    <a-radio-group v-model:value="selectionMode" size="small" button-style="solid" class="premium-radio-group">
-                      <a-radio-button value="curriculum" class="!rounded-xl">តាមកម្មវិធីសិក្សា</a-radio-button>
-                      <a-radio-button value="custom" class="!rounded-xl">កំណត់ដោយខ្លួនឯង</a-radio-button>
+                    <a-radio-group v-model:value="selectionMode" size="small" >
+                      <a-radio-button value="curriculum" >តាមកម្មវិធីសិក្សា</a-radio-button>
+                      <a-radio-button value="custom" >កំណត់ដោយខ្លួនឯង</a-radio-button>
                     </a-radio-group>
-                  </div>
                 </div>
 
                 <div class="space-y-6">
                   <!-- Curriculum Info Bar -->
-                  <div v-if="selectionMode === 'curriculum'" class="relative overflow-hidden p-6 rounded-[2rem] bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-900/10 dark:to-indigo-900/10 border border-blue-100 dark:border-blue-800/20">
-                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
-                      <div class="flex items-center gap-4">
-                        <div class="w-12 h-12 rounded-2xl bg-white dark:bg-white/10 flex items-center justify-center text-blue-600 shadow-sm">
-                          <SyncOutlined :spin="loadingSubjects" class="text-xl" />
-                        </div>
-                        <div>
-                          <div class="text-[10px] font-black text-blue-400 uppercase tracking-widest mb-1">ស្វ័យប្រវត្តិកម្មកម្មវិធីសិក្សា</div>
-                          <div class="text-sm font-bold text-slate-700 dark:text-slate-200">
-                            {{ uniqueTeachersInCurriculum.length }} គ្រូបង្រៀន និង {{ curriculumSubjects.length }} មុខវិជ្ជាត្រូវបានរកឃើញ
-                          </div>
-                        </div>
-                      </div>
-                      <a-button 
-                        type="primary" 
-                        shape="round"
-                        class="!bg-blue-600 !h-10 !px-6 border-none shadow-lg shadow-blue-600/20 font-bold"
-                        @click="fetchCurriculumData"
-                        :loading="loadingSubjects"
-                      >
-                        <template #icon><SyncOutlined /></template>
-                        ធ្វើបច្ចុប្បន្នភាពទិន្នន័យ
-                      </a-button>
-                    </div>
-                    <div class="absolute -right-8 -bottom-8 opacity-5">
-                      <ControlOutlined class="text-[120px]" />
-                    </div>
-                  </div>
+            <!-- Curriculum Info Bar -->
+<a-alert
+  v-if="selectionMode === 'curriculum'"
+  type="info"
+  show-icon
+  banner
+  class="mb-6"
+>
+  <template #icon>
+    <SyncOutlined :spin="loadingSubjects" />
+  </template>
 
-                  <!-- Assignment Container -->
-                  <div class="p-6 rounded-[2.5rem] bg-slate-50/50 dark:bg-white/5 border border-slate-100 dark:border-white/10">
-                    <div class="flex items-center justify-between mb-8">
-                       <span class="text-sm font-black text-slate-400 uppercase tracking-widest">បញ្ជីការចាត់តាំង (Assignment List)</span>
-                       <a-button 
-                        v-if="selectionMode === 'custom'" 
-                        type="primary" 
-                        shape="round" 
-                        ghost
-                        class="!h-10 font-bold"
-                        @click="openAssignmentModal"
-                      >
-                         <template #icon><PlusOutlined /></template>
-                         បន្ថែមការចាត់តាំងថ្មី
-                       </a-button>
-                    </div>
+  <template #message>
+    <a-row
+      justify="space-between"
+      align="middle"
+      :gutter="[16, 16]"
+    >
+      <!-- Left Info -->
+      <a-col flex="auto">
+        <a-space align="start">
+          <a-avatar
+            :size="48"
+            shape="square"
+          >
+            <template #icon>
+              <ControlOutlined />
+            </template>
+          </a-avatar>
 
-                    <!-- Empty State -->
-                    <div v-if="formData.teacher_subject_pairs.length === 0" class="py-20 flex flex-col items-center justify-center text-center">
-                       <div class="w-20 h-20 rounded-[2rem] bg-slate-100 dark:bg-white/5 flex items-center justify-center text-slate-300 dark:text-slate-700 mb-6">
-                         <UsergroupAddOutlined class="text-4xl" />
-                       </div>
-                       <h4 class="text-lg font-black text-slate-400 m-0">មិនទាន់មានការចាត់តាំងនៅឡើយទេ</h4>
-                       <p class="text-slate-300 dark:text-slate-600 text-xs font-medium uppercase tracking-widest mt-2">No assignments currently active</p>
-                    </div>
+          <a-space direction="vertical" size="small">
+            <a-typography-text type="secondary">
+              ស្វ័យប្រវត្តិកម្មកម្មវិធីសិក្សា
+            </a-typography-text>
 
-                    <!-- Grid of Pairs -->
-                    <a-row :gutter="[20, 20]">
-                       <a-col v-for="(pair, index) in formData.teacher_subject_pairs" :key="index" :xs="24" :md="12">
-                          <div class="group relative p-5 rounded-[2rem] bg-white dark:bg-white/5 border border-slate-100 dark:border-white/10 hover:border-primary-200 dark:hover:border-primary-800 transition-all duration-300 shadow-sm hover:shadow-xl hover:shadow-primary-500/5">
-                             <div class="flex items-center gap-4">
-                                <AvatarTable 
-                                  :size="56" 
-                                  :avatar="getTeacherAvatar(pair.teacher_id)" 
-                                  :name="getTeacherName(pair.teacher_id)"
-                                  shape="square"
-                                  borderRadius="1.25rem"
-                                  class="shadow-sm"
-                                />
-                                <div class="flex flex-col flex-1 min-w-0">
-                                   <div class="text-[15px] font-black text-slate-800 dark:text-white truncate mb-1">
-                                      {{ getTeacherName(pair.teacher_id) }}
-                                   </div>
-                                   <div class="flex items-center gap-2">
-                                      <div class="px-3 py-1 rounded-lg bg-slate-100 dark:bg-white/5 text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                                         <BookOutlined class="text-[10px]" />
-                                         {{ pair.subject_id ? getSubjectName(pair.subject_id) : 'មិនបានកំណត់មុខវិជ្ជា' }}
-                                      </div>
-                                   </div>
-                                </div>
-                                <a-button 
-                                  v-if="selectionMode === 'custom'" 
-                                  type="text" 
-                                  danger 
-                                  shape="circle" 
-                                  class="!w-10 !h-10 opacity-0 group-hover:opacity-100 transition-all hover:bg-red-50 dark:hover:bg-red-500/10" 
-                                  @click="removeTeacher(pair.teacher_id)"
-                                >
-                                   <template #icon><DeleteOutlined /></template>
-                                </a-button>
-                             </div>
-                          </div>
-                       </a-col>
-                    </a-row>
-                  </div>
+            <a-typography-text strong>
+              {{ uniqueTeachersInCurriculum.length }}
+              គ្រូបង្រៀន និង
+              {{ curriculumSubjects.length }}
+              មុខវិជ្ជាត្រូវបានរកឃើញ
+            </a-typography-text>
+          </a-space>
+        </a-space>
+      </a-col>
+
+      <!-- Action -->
+      <a-col>
+        <a-button
+          type="primary"
+          :loading="loadingSubjects"
+          @click="fetchCurriculumData"
+        >
+          <template #icon>
+            <SyncOutlined />
+          </template>
+
+          ធ្វើបច្ចុប្បន្នភាពទិន្នន័យ
+        </a-button>
+      </a-col>
+    </a-row>
+  </template>
+</a-alert>
+
+
+             <!-- Assignment Container -->
+
+
+<a-card
+>
+  <!-- Header -->
+  <a-row justify="space-between" align="middle" class="mb-6">
+    <a-col>
+      <a-typography-text strong type="secondary">
+        បញ្ជីការចាត់តាំង (Assignment List)
+      </a-typography-text>
+    </a-col>
+
+    <a-col>
+      <a-button
+        v-if="selectionMode === 'custom'"
+        type="primary"
+        @click="openAssignmentModal"
+      >
+        <template #icon>
+          <PlusOutlined />
+        </template>
+
+        បន្ថែមការចាត់តាំងថ្មី
+      </a-button>
+    </a-col>
+  </a-row>
+
+  <!-- Empty State -->
+  <div
+    v-if="formData.teacher_subject_pairs.length === 0"
+    style="padding: 80px 0"
+  >
+    <a-empty>
+      <template #image>
+        <UsergroupAddOutlined style="font-size: 60px; color: #bfbfbf" />
+      </template>
+
+      <template #description>
+        <div>
+          <a-typography-title :level="5">
+            មិនទាន់មានការចាត់តាំងនៅឡើយទេ
+          </a-typography-title>
+
+          <a-typography-text type="secondary">
+            No assignments currently active
+          </a-typography-text>
+        </div>
+      </template>
+    </a-empty>
+  </div>
+
+
+
+
+  <!-- Assignment Grid -->
+  <a-row
+    v-else
+    :gutter="[16, 16]"
+  >
+    <a-col
+      v-for="(pair, index) in formData.teacher_subject_pairs"
+      :key="index"
+      :xs="24"
+      :sm="24"
+      :md="12"
+      :lg="12"
+      :xl="8"
+    >
+      <a-card
+        hoverable
+        :bordered="true"
+      >
+        <a-row
+          align="middle"
+          :gutter="16"
+        >
+          <!-- Avatar -->
+          <a-col flex="56px">
+            <AvatarTable
+              :size="56"
+              :avatar="getTeacherAvatar(pair.teacher_id)"
+              :name="getTeacherName(pair.teacher_id)"
+              shape="square"
+            />
+          </a-col>
+
+          <!-- Info -->
+          <a-col flex="auto">
+            <a-space direction="vertical" size="small">
+              <a-typography-text strong>
+                {{ getTeacherName(pair.teacher_id) }}
+              </a-typography-text>
+
+              <a-tag color="blue">
+                <template #icon>
+                  <BookOutlined />
+                </template>
+
+                {{
+                  pair.subject_id
+                    ? getSubjectName(pair.subject_id)
+                    : 'មិនបានកំណត់មុខវិជ្ជា'
+                }}
+              </a-tag>
+            </a-space>
+          </a-col>
+
+          <!-- Delete -->
+          <a-col v-if="selectionMode === 'custom'">
+            <a-popconfirm
+              title="លុបការចាត់តាំងនេះ?"
+              ok-text="យល់ព្រម"
+              cancel-text="បោះបង់"
+              @confirm="removeTeacher(pair.teacher_id)"
+            >
+          
+              <BtnDelete />
+            </a-popconfirm>
+          </a-col>
+        </a-row>
+      </a-card>
+    </a-col>
+  </a-row>
+</a-card>
+
+
                 </div>
               </div>
             </a-card>
 
             <!-- Additional Settings Card -->
-            <a-card class="premium-card !rounded-[2.5rem] overflow-hidden" :bordered="false">
+            <a-card >
               <div class="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-amber-500 via-amber-400 to-orange-500"></div>
               <div class="p-2">
                 <div class="flex items-center gap-3 mb-8">
@@ -271,21 +347,46 @@
                       />
                     </a-form-item>
                   </a-col>
-                  <a-col :xs="24" :md="6" :lg="8">
-                    <a-form-item label="តម្រូវឱ្យចូលប្រើ (Requires Login)">
-                      <div class="flex items-center gap-3 h-12 px-4 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-white/10">
-                        <a-switch v-model:checked="formData.requires_login" checked-children="បាទ" un-checked-children="ទេ" />
-                        <span class="text-xs font-bold text-slate-500">{{ formData.requires_login ? 'តម្រូវឱ្យចូល' : 'មិនតម្រូវ' }}</span>
-                      </div>
-                    </a-form-item>
-                  </a-col>
+
+           <a-col :xs="24" :md="6" :lg="8">
+  <a-form-item label="តម្រូវឱ្យចូលប្រើ (Requires Login)">
+    
+    <a-card size="small">
+      <a-row align="middle" justify="space-between">
+        
+        <!-- Switch -->
+        <a-col>
+          <a-switch
+            v-model:checked="formData.requires_login"
+            checked-children="បាទ"
+            un-checked-children="ទេ"
+          />
+        </a-col>
+
+        <!-- Status -->
+        <a-col>
+          <a-tag :color="formData.requires_login ? 'blue' : 'default'">
+            {{
+              formData.requires_login
+                ? 'តម្រូវឱ្យចូល'
+                : 'មិនតម្រូវ'
+            }}
+          </a-tag>
+        </a-col>
+
+      </a-row>
+    </a-card>
+
+  </a-form-item>
+</a-col>
+
+
                   <a-col :xs="24" :md="6" :lg="8">
                     <a-form-item label="កំណត់ចំនួនមតិ (Response Limit)">
                       <a-input-number 
                         v-model:value="formData.response_limit" 
                         :min="1" 
                         placeholder="Unlimited" 
-                        class="premium-input !w-full" 
                         size="large"
                       >
                         <template #addonAfter>
@@ -295,16 +396,6 @@
                     </a-form-item>
                   </a-col>
 
-                  <a-col :span="24">
-                    <a-form-item label="ការពិពណ៌នា (Form Description)">
-                      <a-textarea 
-                        v-model:value="formData.description" 
-                        placeholder="បញ្ចូលការពិពណ៌នាខ្លីៗអំពីគោលបំណងនៃទម្រង់នេះ..." 
-                        :rows="3" 
-                        class="premium-input !rounded-2xl"
-                      />
-                    </a-form-item>
-                  </a-col>
                 </a-row>
               </div>
             </a-card>
@@ -314,7 +405,7 @@
           <a-col :xs="24" :lg="8">
             <div class="sticky top-8 space-y-8">
               <!-- Template Card -->
-              <a-card class="premium-card !rounded-[2.5rem] overflow-hidden" :bordered="false">
+              <a-card >
                 <div class="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-purple-500 via-purple-400 to-pink-500"></div>
                 <div class="p-2">
                   <div class="flex items-center gap-3 mb-8">
@@ -339,255 +430,569 @@
                     </a-select>
                   </a-form-item>
 
-                  <div v-if="selectedCategory" class="mt-8 p-6 rounded-[2rem] bg-gradient-to-br from-purple-50 to-pink-50 dark:from-purple-900/10 dark:to-pink-900/10 border border-purple-100 dark:border-purple-800/30">
-                    <div class="flex items-center justify-between mb-4">
-                      <div class="flex items-center gap-2">
-                        <div class="w-2 h-4 rounded-full bg-purple-500"></div>
-                        <span class="text-[11px] font-black text-purple-600 uppercase tracking-widest">លក្ខណៈវិនិច្ឆ័យ ({{ selectedCategory.criteria?.length || 0 }} Criteria)</span>
-                      </div>
-                    </div>
-                    <div class="max-h-[350px] overflow-y-auto pr-2 custom-scrollbar space-y-3">
-                      <div v-for="c in selectedCategory.criteria" :key="c.id" class="flex gap-3 items-start group">
-                         <div class="w-8 h-8 rounded-lg bg-white dark:bg-white/10 flex items-center justify-center text-[10px] font-black text-purple-600 shadow-sm border border-purple-100/50 dark:border-white/5 shrink-0 group-hover:bg-purple-500 group-hover:text-white transition-all duration-300">
-                            {{ c.code }}
-                         </div>
-                         <p class="text-[11px] text-slate-600 dark:text-slate-400 font-bold leading-relaxed m-0 pt-1 group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors">
-                            {{ c.question }}
-                         </p>
-                      </div>
-                    </div>
-                  </div>
+          <a-card
+  v-if="selectedCategory"
+  size="small"
+  class="mt-6"
+>
+  <!-- Header -->
+  <a-row
+    justify="space-between"
+    align="middle"
+    class="mb-4"
+  >
+    <a-col>
+      <a-space align="center">
+        
+        <a-badge status="processing" color="purple" />
+
+        <a-typography-text strong>
+          លក្ខណៈវិនិច្ឆ័យ
+          ({{ selectedCategory.criteria?.length || 0 }} Criteria)
+        </a-typography-text>
+
+      </a-space>
+    </a-col>
+  </a-row>
+
+  <!-- Criteria List -->
+  <a-list
+    :data-source="selectedCategory.criteria"
+    :split="false"
+    size="small"
+    style="max-height: 350px; overflow-y: auto"
+  >
+    <template #renderItem="{ item }">
+      <a-list-item>
+        
+        <a-space align="start">
+          
+          <!-- Code -->
+          <a-avatar
+            shape="square"
+            size="small"
+          >
+            {{ item.code }}
+          </a-avatar>
+
+          <!-- Question -->
+          <a-typography-text>
+            {{ item.question }}
+          </a-typography-text>
+
+        </a-space>
+
+      </a-list-item>
+    </template>
+  </a-list>
+</a-card>
+
+
                 </div>
               </a-card>
+
+
 
               <!-- Quick Summary Card -->
-              <a-card class="premium-card !rounded-[2.5rem] bg-slate-900 border-none shadow-2xl shadow-slate-900/40" :bordered="false">
-                <div class="p-2">
-                  <div class="flex items-center gap-3 mb-8">
-                    <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-white">
-                      <CheckCircleOutlined class="text-lg" />
-                    </div>
-                    <h3 class="text-lg font-black text-white m-0 uppercase tracking-tight">សង្ខេបទម្រង់ <span class="text-slate-400 font-medium lowercase">(Summary)</span></h3>
-                  </div>
+           <a-card>
+  <!-- Header -->
+  <a-space
+    align="center"
+    class="mb-6"
+  >
+    <a-avatar
+      :size="40"
+      shape="square"
+    >
+      <template #icon>
+        <CheckCircleOutlined />
+      </template>
+    </a-avatar>
 
-                  <div class="space-y-4">
-                    <div class="flex items-center justify-between p-4 rounded-2xl bg-white/5 border border-white/5">
-                      <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">សរុបគ្រូបង្រៀន</span>
-                      <span class="text-xl font-black text-white">{{ formData.teacher_ids.length }}</span>
-                    </div>
-                    <div class="flex items-center justify-between p-4 rounded-2xl bg-white/5 border border-white/5">
-                      <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">សរុបមុខវិជ្ជា</span>
-                      <span class="text-xl font-black text-white">{{ formData.subject_ids.length }}</span>
-                    </div>
-                    <div class="flex items-center justify-between p-4 rounded-2xl bg-white/5 border border-white/5">
-                      <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">កម្រិតពិន្ទុ</span>
-                      <span class="text-xl font-black text-white">1 - 5</span>
-                    </div>
-                  </div>
+    <a-typography-title
+      :level="4"
+      style="margin: 0"
+    >
+      សង្ខេបទម្រង់
+      <a-typography-text type="secondary">
+        (Summary)
+      </a-typography-text>
+    </a-typography-title>
+  </a-space>
 
-                  <div class="mt-8 pt-6 border-t border-white/10 flex flex-col gap-3">
-                    <BtnSave 
-                      v-if="hasPermission('evaluations.evaluationforms.create') || hasPermission('evaluations.evaluationforms.edit')" 
-                      @click="submit" 
-                      :loading="formData.processing" 
-                      class="!w-full !h-14 !rounded-2xl !text-base shadow-xl shadow-primary/20"
-                      :text="form ? 'ធ្វើបច្ចុប្បន្នភាព' : 'រក្សាទុកទម្រង់'" 
-                    />
-                    <a-button 
-                      block 
-                      size="large" 
-                      class="!h-12 !rounded-2xl !bg-transparent !text-slate-400 !border-white/10 hover:!text-white hover:!border-white/20"
-                      @click="router.get(route('evaluation.forms.index'))"
-                    >
-                      បោះបង់ (Cancel)
-                    </a-button>
-                  </div>
-                </div>
-              </a-card>
+  <!-- Summary Stats -->
+  <a-space
+    direction="vertical"
+    style="width: 100%"
+    size="middle"
+  >
+    <!-- Teachers -->
+    <a-card size="small">
+      <a-row justify="space-between" align="middle">
+        <a-col>
+          <a-typography-text type="secondary">
+            សរុបគ្រូបង្រៀន
+          </a-typography-text>
+        </a-col>
+
+        <a-col>
+          <a-statistic
+            :value="formData.teacher_ids.length"
+            :value-style="{ fontSize: '20px' }"
+          />
+        </a-col>
+      </a-row>
+    </a-card>
+
+    <!-- Subjects -->
+    <a-card size="small">
+      <a-row justify="space-between" align="middle">
+        <a-col>
+          <a-typography-text type="secondary">
+            សរុបមុខវិជ្ជា
+          </a-typography-text>
+        </a-col>
+
+        <a-col>
+          <a-statistic
+            :value="formData.subject_ids.length"
+            :value-style="{ fontSize: '20px' }"
+          />
+        </a-col>
+      </a-row>
+    </a-card>
+
+    <!-- Score -->
+    <a-card size="small">
+      <a-row justify="space-between" align="middle">
+        <a-col>
+          <a-typography-text type="secondary">
+            កម្រិតពិន្ទុ
+          </a-typography-text>
+        </a-col>
+
+        <a-col>
+          <a-typography-text strong>
+            1 - 5
+          </a-typography-text>
+        </a-col>
+      </a-row>
+    </a-card>
+  </a-space>
+
+  <!-- Actions -->
+  <a-divider />
+
+  <a-space
+    direction="vertical"
+    style="width: 100%"
+    size="middle"
+  >
+    <BtnSave
+      v-if="
+        hasPermission('evaluations.evaluationforms.create') ||
+        hasPermission('evaluations.evaluationforms.edit')
+      "
+      block
+      size="large"
+      @click="submit"
+      :loading="formData.processing"
+      :text="form ? 'ធ្វើបច្ចុប្បន្នភាព' : 'រក្សាទុកទម្រង់'"
+    />
+
+    <a-button
+      block
+      size="large"
+      @click="router.get(route('evaluation.forms.index'))"
+    >
+      បោះបង់ (Cancel)
+    </a-button>
+  </a-space>
+</a-card>
+
             </div>
           </a-col>
         </a-row>
       </a-form>
-    </div>
 
-    <!-- Assignments Modal -->
-    <a-modal
-      v-model:open="assignmentModalVisible"
-      title="ចាត់តាំងគ្រូ និងមុខវិជ្ជា (Assignment Manager)"
-      width="1100px"
-      @ok="assignmentModalVisible = false"
-      :bodyStyle="{ padding: '0px' }"
-      class="premium-modal"
-    >
-      <div class="flex h-[650px] overflow-hidden">
-        <!-- Sidebar: Teacher Selection -->
-        <div class="w-[40%] border-r border-slate-100 dark:border-white/10 flex flex-col bg-slate-50/50 dark:bg-white/5">
-          <div class="p-6 border-b border-slate-100 dark:border-white/10">
-            <h4 class="text-sm font-black text-slate-800 dark:text-white uppercase tracking-wider mb-4 flex items-center gap-2">
-              <span class="w-6 h-6 rounded-lg bg-primary/10 text-primary flex items-center justify-center text-[10px]">1</span>
+<!-- Assignment Modal -->
+<a-modal
+  v-model:open="assignmentModalVisible"
+  title="ចាត់តាំងគ្រូ និងមុខវិជ្ជា (Assignment Manager)"
+  width="1100px"
+  :footer="null"
+>
+
+  <a-row :gutter="0">
+
+    <!-- LEFT: Teacher Selection -->
+    <a-col :xs="24" :md="10">
+
+      <a-card
+        :bordered="false"
+        style="height: 650px"
+      >
+
+        <!-- Header -->
+        <a-space
+          direction="vertical"
+          style="width: 100%"
+          size="middle"
+        >
+          <a-space align="center">
+
+            <a-avatar
+              size="small"
+              style="background: #1677ff"
+            >
+              1
+            </a-avatar>
+
+            <a-typography-text strong>
               ជ្រើសរើសគ្រូបង្រៀន
-            </h4>
-            <a-input-search 
-              v-model:value="assignmentSearchText" 
-              placeholder="ស្វែងរកឈ្មោះគ្រូ..." 
-              allow-clear 
-              size="large"
-              class="premium-input-search"
-            />
-          </div>
-          <div class="flex-1 overflow-y-auto p-4 space-y-2 custom-scrollbar">
-            <div v-for="t in filteredTeachersForAssignment" :key="t.id" 
-                 class="group flex items-center gap-4 p-4 rounded-3xl cursor-pointer transition-all border border-transparent"
-                 :class="formData.teacher_ids.includes(t.id) ? 'bg-white dark:bg-white/10 shadow-lg shadow-primary/5 border-primary/20' : 'hover:bg-white dark:hover:bg-white/5'"
-                 @click="toggleTeacherAssignment(t.id)">
-              <div class="relative">
-                <AvatarTable 
-                  :size="48" 
-                  :avatar="t.avatar" 
-                  :name="t.name"
-                  shape="square"
-                  borderRadius="1rem"
-                />
-                <div v-if="formData.teacher_ids.includes(t.id)" class="absolute -top-1 -right-1 w-5 h-5 bg-primary rounded-full flex items-center justify-center text-white border-2 border-white dark:border-slate-800 scale-110">
-                   <CheckOutlined class="text-[8px] font-black" />
-                </div>
-              </div>
-              <div class="flex flex-col min-w-0 flex-1">
-                <span class="text-sm font-bold text-slate-700 dark:text-slate-200 truncate">{{ t.name }}</span>
-                <span v-if="isTeacherInCurriculum(t.id)" class="text-[9px] text-blue-500 font-black uppercase tracking-tighter mt-0.5">Found in Curriculum</span>
-              </div>
-              <a-checkbox :checked="formData.teacher_ids.includes(t.id)" @click.stop="toggleTeacherAssignment(t.id)" class="opacity-0 group-hover:opacity-100" />
-            </div>
-          </div>
-        </div>
+            </a-typography-text>
 
-        <!-- Main Content: Subject Linkage -->
-        <div class="w-[60%] flex flex-col bg-white dark:bg-[#0f172a]">
-          <div class="p-6 border-b border-slate-100 dark:border-white/10 bg-slate-50/30 dark:bg-black/10">
-            <h4 class="text-sm font-black text-slate-800 dark:text-white uppercase tracking-wider mb-0 flex items-center gap-2">
-              <span class="w-6 h-6 rounded-lg bg-blue-500/10 text-blue-600 flex items-center justify-center text-[10px]">2</span>
-              ភ្ជាប់មុខវិជ្ជាទៅគ្រូ
-            </h4>
-          </div>
-          <div class="flex-1 overflow-hidden p-6">
-             <div v-if="formData.teacher_ids.length === 0" class="h-full flex flex-col items-center justify-center text-center opacity-40">
-                <div class="w-20 h-20 rounded-3xl bg-slate-100 dark:bg-white/5 flex items-center justify-center mb-6">
-                   <SwapOutlined class="text-4xl" />
-                </div>
-                <p class="text-sm font-bold text-slate-400 uppercase tracking-widest">សូមជ្រើសរើសគ្រូបង្រៀនពីផ្នែកខាងឆ្វេង</p>
-             </div>
-             <a-table
-                v-else
-                :columns="assignmentTableColumns"
-                :data-source="assignmentTableData"
-                :pagination="{ pageSize: 10, size: 'small' }"
-                size="middle"
-                class="premium-table"
-             >
-                <template #bodyCell="{ column, record }">
-                   <template v-if="column.key === 'teacher'">
-                      <div class="flex items-center gap-3">
-                         <AvatarTable 
-                           :size="40" 
-                           :avatar="record.teacher.avatar" 
-                           :name="record.teacher.name"
-                           shape="square"
-                           borderRadius="0.75rem"
-                         />
-                         <div class="text-[13px] font-black text-slate-700 dark:text-slate-200 truncate">{{ record.teacher.name }}</div>
-                      </div>
-                   </template>
-                   <template v-else-if="column.key === 'subject'">
-                      <div class="flex items-center justify-between bg-slate-50 dark:bg-white/5 p-2 px-3 rounded-xl border border-slate-100 dark:border-white/10 group">
-                         <div class="flex flex-col min-w-0">
-                            <span v-if="record.subject_id" class="text-[11px] font-bold text-primary truncate">{{ getSubjectName(record.subject_id) }}</span>
-                            <span v-else class="text-[11px] text-slate-400 font-medium italic">មិនទាន់កំណត់</span>
-                         </div>
-                         <a-button type="primary" size="small" ghost class="!rounded-lg !text-[10px] !h-7 !px-3 font-bold" @click="openSubjectSelector(record.id)">
-                            ជ្រើសរើស
-                         </a-button>
-                      </div>
-                   </template>
-                   <template v-else-if="column.key === 'action'">
-                      <a-button type="text" danger shape="circle" class="hover:bg-red-50 dark:hover:bg-red-500/10" @click="toggleTeacherAssignment(record.id)">
-                         <template #icon><DeleteOutlined /></template>
-                      </a-button>
-                   </template>
+          </a-space>
+
+          <a-input-search
+            v-model:value="assignmentSearchText"
+            placeholder="ស្វែងរកឈ្មោះគ្រូ..."
+            allow-clear
+          />
+        </a-space>
+
+        <a-divider />
+
+        <!-- Teacher List -->
+        <a-list
+          :data-source="filteredTeachersForAssignment"
+          item-layout="horizontal"
+          style="overflow-y: auto; max-height: 500px"
+        >
+          <template #renderItem="{ item }">
+
+            <a-list-item
+              @click="toggleTeacherAssignment(item.id)"
+              style="cursor: pointer"
+            >
+
+              <a-list-item-meta>
+
+                <template #avatar>
+                  <a-badge
+                    :dot="formData.teacher_ids.includes(item.id)"
+                    color="blue"
+                  >
+                    <AvatarTable
+                      :size="48"
+                      :avatar="item.avatar"
+                      :name="item.name"
+                      shape="square"
+                    />
+                  </a-badge>
                 </template>
-             </a-table>
-          </div>
-        </div>
-      </div>
-      
-      <template #footer>
-        <div class="flex items-center justify-between p-4 bg-slate-50 dark:bg-white/5 border-t border-slate-100 dark:border-white/10">
-          <div class="flex items-center gap-4">
-             <div class="px-4 py-2 rounded-xl bg-white dark:bg-white/5 border border-slate-100 dark:border-white/10 flex items-center gap-3">
-                <div class="text-[10px] font-black text-slate-400 uppercase tracking-widest">គ្រូសរុប</div>
-                <div class="text-lg font-black text-primary">{{ formData.teacher_ids.length }}</div>
-             </div>
-          </div>
-          <a-button 
-            type="primary" 
-            size="large" 
-            class="!h-12 !px-12 !rounded-2xl font-black shadow-xl shadow-primary/20" 
-            @click="assignmentModalVisible = false"
+
+                <template #title>
+                  <a-space>
+
+                    <span>
+                      {{ item.name }}
+                    </span>
+
+                    <a-tag
+                      v-if="isTeacherInCurriculum(item.id)"
+                      color="blue"
+                    >
+                      Curriculum
+                    </a-tag>
+
+                  </a-space>
+                </template>
+
+              </a-list-item-meta>
+
+              <template #actions>
+                <a-checkbox
+                  :checked="formData.teacher_ids.includes(item.id)"
+                  @click.stop="toggleTeacherAssignment(item.id)"
+                />
+              </template>
+
+            </a-list-item>
+
+          </template>
+        </a-list>
+
+      </a-card>
+    </a-col>
+
+    <!-- RIGHT: Subject Assignment -->
+    <a-col :xs="24" :md="14">
+
+      <a-card
+        :bordered="false"
+        style="height: 650px"
+      >
+
+        <!-- Header -->
+        <a-space align="center" class="mb-4">
+
+          <a-avatar
+            size="small"
+            style="background: #52c41a"
           >
-            រួចរាល់ (Finish Setup)
-          </a-button>
-        </div>
-      </template>
-    </a-modal>
+            2
+          </a-avatar>
 
-    <!-- Subject Picker Modal -->
-    <a-modal
-      v-model:open="subjectModalVisible"
-      title="ជ្រើសរើសមុខវិជ្ជា (Subject Picker)"
-      width="600px"
-      :footer="null"
-      centered
-      class="premium-modal"
+          <a-typography-text strong>
+            ភ្ជាប់មុខវិជ្ជាទៅគ្រូ
+          </a-typography-text>
+
+        </a-space>
+
+        <!-- Empty -->
+        <a-empty
+          v-if="formData.teacher_ids.length === 0"
+          description="សូមជ្រើសរើសគ្រូបង្រៀនពីផ្នែកខាងឆ្វេង"
+        />
+
+        <!-- Table -->
+        <a-table
+          v-else
+          :columns="assignmentTableColumns"
+          :data-source="assignmentTableData"
+          :pagination="{ pageSize: 10, size: 'small' }"
+          row-key="id"
+        >
+
+          <template #bodyCell="{ column, record }">
+
+            <!-- Teacher -->
+            <template v-if="column.key === 'teacher'">
+
+              <a-space>
+
+                <AvatarTable
+                  :size="40"
+                  :avatar="record.teacher.avatar"
+                  :name="record.teacher.name"
+                  shape="square"
+                />
+
+                <a-typography-text strong>
+                  {{ record.teacher.name }}
+                </a-typography-text>
+
+              </a-space>
+
+            </template>
+
+            <!-- Subject -->
+            <template v-else-if="column.key === 'subject'">
+
+              <a-space>
+
+                <a-tag
+                  v-if="record.subject_id"
+                  color="processing"
+                >
+                  {{ getSubjectName(record.subject_id) }}
+                </a-tag>
+
+                <a-typography-text v-else type="secondary">
+                  មិនទាន់កំណត់
+                </a-typography-text>
+
+                <a-button
+                  type="link"
+                  @click="openSubjectSelector(record.id)"
+                >
+                  ជ្រើសរើស
+                </a-button>
+
+              </a-space>
+
+            </template>
+
+            <!-- Action -->
+            <template v-else-if="column.key === 'action'">
+
+              <a-popconfirm
+                title="លុបគ្រូនេះ?"
+                ok-text="យល់ព្រម"
+                cancel-text="បោះបង់"
+                @confirm="toggleTeacherAssignment(record.id)"
+              >
+                <BtnDelete />
+              </a-popconfirm>
+
+            </template>
+
+          </template>
+
+        </a-table>
+
+      </a-card>
+    </a-col>
+
+  </a-row>
+
+  <!-- Footer -->
+  <a-divider />
+
+  <a-row
+    justify="space-between"
+    align="middle"
+  >
+
+    <a-col>
+      <a-statistic
+        title="គ្រូសរុប"
+        :value="formData.teacher_ids.length"
+      />
+    </a-col>
+
+    <a-col>
+      <a-button
+        type="primary"
+        size="large"
+        @click="assignmentModalVisible = false"
+      >
+        រួចរាល់ (Finish Setup)
+      </a-button>
+    </a-col>
+
+  </a-row>
+
+</a-modal>
+    <!-- Subject Picker Modal  class="max-w-[1600px] mx-auto" -->
+  <!-- Subject Picker Modal -->
+<a-modal
+  v-model:open="subjectModalVisible"
+  title="ជ្រើសរើសមុខវិជ្ជា (Subject Picker)"
+  width="600px"
+  :footer="null"
+  centered
+>
+
+  <a-space
+    direction="vertical"
+    style="width: 100%"
+    size="large"
+  >
+
+    <!-- Teacher Info -->
+    <a-card size="small">
+
+      <a-space align="center">
+
+        <a-avatar
+          :size="48"
+          shape="square"
+        >
+          <template #icon>
+            <BookOutlined />
+          </template>
+        </a-avatar>
+
+        <a-space direction="vertical" size="small">
+
+          <a-typography-text type="secondary">
+            កំពុងចាត់តាំងមុខវិជ្ជាជូន
+          </a-typography-text>
+
+          <a-typography-text strong>
+            {{ getTeacherName(currentTeacherForSubject) }}
+          </a-typography-text>
+
+        </a-space>
+
+      </a-space>
+
+    </a-card>
+
+    <!-- Search -->
+    <a-input-search
+      v-model:value="subjectSearchText"
+      placeholder="ស្វែងរកតាមឈ្មោះមុខវិជ្ជា..."
+      allow-clear
+    />
+
+    <!-- Subject List -->
+    <a-list
+      :data-source="filteredSubjectsForAssignment"
+      item-layout="horizontal"
+      bordered
+      style="max-height: 400px; overflow-y: auto"
     >
-      <div class="p-6">
-        <div class="flex items-center gap-4 mb-8">
-           <div class="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary">
-              <BookOutlined class="text-xl" />
-           </div>
-           <div>
-              <div class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">កំពុងចាត់តាំងមុខវិជ្ជាជូន</div>
-              <div class="text-base font-black text-slate-800 dark:text-white">{{ getTeacherName(currentTeacherForSubject) }}</div>
-           </div>
-        </div>
 
-        <div class="mb-6">
-           <a-input-search 
-             v-model:value="subjectSearchText" 
-             placeholder="ស្វែងរកតាមឈ្មោះមុខវិជ្ជា..." 
-             allow-clear 
-             size="large"
-             class="premium-input-search"
-           />
-        </div>
-        
-        <div class="max-h-[400px] overflow-y-auto custom-scrollbar pr-2">
-           <div v-for="s in filteredSubjectsForAssignment" :key="s.id" 
-                class="flex items-center justify-between p-4 rounded-2xl mb-2 cursor-pointer transition-all border border-slate-100 dark:border-white/10 hover:border-primary-300 hover:bg-primary-50/30 dark:hover:bg-primary-900/10"
-                @click="selectSubjectForTeacher(s.id)">
-              <div class="flex flex-col min-w-0">
-                 <span class="text-sm font-bold text-slate-700 dark:text-slate-200 truncate">{{ s.name }}</span>
-                 <span v-if="isSubjectInCurriculum(s.id)" class="text-[9px] text-blue-500 font-black uppercase tracking-tight mt-0.5">Recommended from Curriculum</span>
-              </div>
-              <div v-if="getSubjectForTeacher(currentTeacherForSubject) === s.id" class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/20">
-                 <CheckOutlined class="text-xs" />
-              </div>
-              <a-button v-else type="text" shape="circle" class="text-slate-300 group-hover:text-primary transition-colors">
-                 <RightOutlined />
-              </a-button>
-           </div>
-        </div>
-      </div>
-    </a-modal>
-  </div>
+      <template #renderItem="{ item }">
+
+        <a-list-item
+          @click="selectSubjectForTeacher(item.id)"
+          style="cursor: pointer"
+        >
+
+          <!-- Subject Info -->
+          <a-list-item-meta>
+
+            <template #title>
+
+              <a-space>
+
+                <span>
+                  {{ item.name }}
+                </span>
+
+                <a-tag
+                  v-if="isSubjectInCurriculum(item.id)"
+                  color="blue"
+                >
+                  Recommended
+                </a-tag>
+
+              </a-space>
+
+            </template>
+
+          </a-list-item-meta>
+
+          <!-- Action -->
+          <template #actions>
+
+            <a-button
+              v-if="getSubjectForTeacher(currentTeacherForSubject) === item.id"
+              type="primary"
+              shape="circle"
+            >
+              <template #icon>
+                <CheckOutlined />
+              </template>
+            </a-button>
+
+            <a-button
+              v-else
+              type="text"
+              shape="circle"
+            >
+              <template #icon>
+                <RightOutlined />
+              </template>
+            </a-button>
+
+          </template>
+
+        </a-list-item>
+
+      </template>
+
+    </a-list>
+
+  </a-space>
+
+</a-modal>
+
+
 </template>
 
 <script setup>
@@ -616,8 +1021,10 @@ import axios from 'axios';
 import { message } from 'ant-design-vue';
 import BtnBack from '@/Pages/components/buttons/BtnBack.vue';
 import BtnSave from '@/Pages/components/buttons/BtnSave.vue';
+import PageHeader from '@/Pages/components/PageHeader.vue';
 import { usePermission } from '@/Pages/Permissions/usePermission';
 import AvatarTable from '@/Pages/components/AvatarTable.vue';
+import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
 
 const { hasPermission } = usePermission();
 const selectionMode = ref('curriculum');

@@ -2,7 +2,7 @@
   <Head>
     <title>{{ seo?.title || post.title }} | NMU</title>
     <meta name="description" :content="seo?.description || plainContent.substring(0, 160)" />
-    <meta name="keywords" :content="post.tags?.map(t => t.name).join(', ') || 'NMU News, National Meanchey University'" />
+    <meta name="keywords" content="NMU News, National Meanchey University" />
     <link rel="canonical" :href="currentUrl" />
     <meta property="og:type" content="article" />
     <meta property="og:title" :content="seo?.title || post.title" />
@@ -74,10 +74,7 @@
                 </a-row>
               </div>
 
-              <!-- Tags -->
-              <a-space wrap v-if="post.tags?.length">
-                <a-tag v-for="tag in post.tags" :key="tag.id">#{{ tag.name }}</a-tag>
-              </a-space>
+
             </a-space>
           </a-col>
 

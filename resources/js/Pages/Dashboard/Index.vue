@@ -14,8 +14,6 @@ import {
     FilePdfOutlined
 } from '@ant-design/icons-vue'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
-import RecentPayments from './components/RecentPayments.vue'
-import RecentStudentsApplicant from './components/RecentStudentsApplicant.vue'
 import DashboardStats from '@/Pages/components/dashboard/DashboardStats.vue'
 import DashboardCharts from '@/Pages/components/dashboard/DashboardCharts.vue'
 import PageHeader from '@/Pages/components/PageHeader.vue'
@@ -34,8 +32,6 @@ const dashboardChartsRef = ref(null)
 const isExporting = ref(false)
 
 const props = defineProps({
-    recentPayments: { type: Array, default: () => [] },
-    recentApplicants: { type: Array, default: () => [] },
     total: { type: Object, default: () => ({}) },
     charts: { type: Object, default: () => ({}) },
     filters: { type: Object, default: () => ({ year: new Date().getFullYear() }) }
@@ -49,7 +45,7 @@ const handleYearChange = (year) => {
     router.get(route('dashboard'), { year }, { 
         preserveState: true, 
         preserveScroll: true,
-        only: ['recentPayments', 'recentApplicants', 'total', 'charts', 'filters'],
+        only: ['total', 'charts', 'filters'],
         onFinish: () => (isRefreshing.value = false)
     })
 }
@@ -57,47 +53,13 @@ const handleYearChange = (year) => {
 // KPI Stats
 const stats = computed(() => [
     {
-        title: t('dashboard.total_applicants'),
-        value: props.total.totalApplicants,
-        suffix: t('dashboard.people'),
-        icon: UserAddOutlined,
-        color: '#6366f1',
-        trend: '+12%',
-        bg: isDarkMode.value ? 'linear-gradient(135deg, #1e1b4b 0%, #111827 100%)' : 'linear-gradient(135deg, #e0e7ff 0%, #ffffff 100%)'
-    },
-    {
         title: t('dashboard.total_students'),
         value: props.total.totalStudents,
         suffix: t('dashboard.people'),
         icon: TeamOutlined,
         color: '#10b981',
-        trend: '+5%',
+        trend: 'Active',
         bg: isDarkMode.value ? 'linear-gradient(135deg, #064e3b 0%, #111827 100%)' : 'linear-gradient(135deg, #d1fae5 0%, #ffffff 100%)'
-    },
-    {
-        title: t('dashboard.total_revenue'),
-        value: Number(props.total.totalRevenue).toLocaleString(),
-        icon: DollarCircleOutlined,
-        color: '#f59e0b',
-        trend: '+8%',
-        bg: isDarkMode.value ? 'linear-gradient(135deg, #451a03 0%, #111827 100%)' : 'linear-gradient(135deg, #fef3c7 0%, #ffffff 100%)'
-    },
-    {
-        title: t('dashboard.pending_applicants'),
-        value: props.total.pendingApplicants,
-        suffix: t('dashboard.apps_unit'),
-        icon: ClockCircleOutlined,
-        color: '#ef4444',
-        trend: 'High',
-        bg: isDarkMode.value ? 'linear-gradient(135deg, #450a0a 0%, #111827 100%)' : 'linear-gradient(135deg, #fee2e2 0%, #ffffff 100%)'
-    },
-    {
-        title: 'បំណុលសរុប (Total Debt)',
-        value: '$' + Number(props.total.totalDebt).toLocaleString(),
-        icon: WarningOutlined,
-        color: '#f43f5e',
-        trend: 'Unpaid',
-        bg: isDarkMode.value ? 'linear-gradient(135deg, #4c1d95 0%, #111827 100%)' : 'linear-gradient(135deg, #ffe4e6 0%, #ffffff 100%)'
     },
     {
         title: 'គ្រូបង្រៀនសរុប (Total Teachers)',
@@ -107,6 +69,24 @@ const stats = computed(() => [
         color: '#8b5cf6',
         trend: 'Active',
         bg: isDarkMode.value ? 'linear-gradient(135deg, #312e81 0%, #111827 100%)' : 'linear-gradient(135deg, #ede9fe 0%, #ffffff 100%)'
+    },
+    {
+        title: 'ជំនាញសិក្សាសរុប (Total Majors)',
+        value: props.total.totalMajors,
+        suffix: 'ជំនាញ',
+        icon: UserAddOutlined,
+        color: '#6366f1',
+        trend: 'Active',
+        bg: isDarkMode.value ? 'linear-gradient(135deg, #1e1b4b 0%, #111827 100%)' : 'linear-gradient(135deg, #e0e7ff 0%, #ffffff 100%)'
+    },
+    {
+        title: 'បន្ទប់សិក្សាសរុប (Total Rooms)',
+        value: props.total.totalRooms,
+        suffix: 'បន្ទប់',
+        icon: DollarCircleOutlined,
+        color: '#f59e0b',
+        trend: 'Active',
+        bg: isDarkMode.value ? 'linear-gradient(135deg, #451a03 0%, #111827 100%)' : 'linear-gradient(135deg, #fef3c7 0%, #ffffff 100%)'
     }
 ])
 
@@ -124,10 +104,7 @@ const exportToPdf = async () => {
             const { imgURI } = await charts.majorChart.dataURI()
             chartImages.majors = imgURI
         }
-        if (charts?.statusChart) {
-            const { imgURI } = await charts.statusChart.dataURI()
-            chartImages.status = imgURI
-        }
+
         
         const response = await axios.post(route('dashboard.pdf'), {
             year: selectedYear.value,
@@ -210,44 +187,7 @@ const exportToPdf = async () => {
                 :charts="charts" 
             />
 
-            <!-- DATA TABLES SECTION -->
-            <transition name="fade-up" appear>
-                <a-row :gutter="[24, 24]" class="mt-8">
-                    <a-col :xs="24" :lg="12">
-                        <a-card :bordered="false" class="dashboard-table-card">
-                            <template #title>
-                                <a-space>
-                                    <span class="indicator-dot blue"></span>
-                                    <span>{{ t('dashboard.recent_applicants_title') }}</span>
-                                </a-space>
-                            </template>
-                            <template #extra>
-                                <a-button type="link" @click="() => router.get('/educational/public-register/applicants')">
-                                    {{ t('dashboard.view_all') }} <RightOutlined />
-                                </a-button>
-                            </template>
-                            <RecentStudentsApplicant :applicants="recentApplicants" />
-                        </a-card>
-                    </a-col>
 
-                    <a-col :xs="24" :lg="12">
-                        <a-card :bordered="false" class="dashboard-table-card">
-                            <template #title>
-                                <a-space>
-                                    <span class="indicator-dot green"></span>
-                                    <span>{{ t('dashboard.verified_revenue_title') }}</span>
-                                </a-space>
-                            </template>
-                            <template #extra>
-                                <a-button type="link" @click="() => router.get('/educational/students/payment')">
-                                    {{ t('dashboard.view_all') }} <RightOutlined />
-                                </a-button>
-                            </template>
-                            <RecentPayments :payments="recentPayments" />
-                        </a-card>
-                    </a-col>
-                </a-row>
-            </transition>
     </AuthenticatedLayout>
 </template>
 

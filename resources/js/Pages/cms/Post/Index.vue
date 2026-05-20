@@ -95,12 +95,6 @@
             </a-space>
           </template>
 
-          <template v-if="column.key === 'tags'">
-            <a-space wrap>
-              <a-tag v-for="tag in record.tags" :key="tag.id">#{{ tag.name }}</a-tag>
-            </a-space>
-          </template>
-
           <template v-if="column.key === 'created_at'">
             {{ dayjs(record.created_at).format('DD/MM/YYYY') }}
           </template>
@@ -150,7 +144,6 @@ const columns = computed(() => [
   { title: t('featured'), key: 'is_featured', align: 'center' },
   { title: t('info_type'), key: 'type', align: 'center' },
   { title: t('categories'), key: 'categories' },
-  { title: t('tags'), key: 'tags' },
   { title: t('author'), dataIndex: ['user', 'name'], key: 'author' },
   { title: t('date'), key: 'created_at', width: 110, sorter: true },
   ...(hasPermission(['cms.posts.edit', 'cms.posts.delete']) ? [{ title: t('actions'), key: 'actions', align: 'center', fixed: 'right', width: 100 }] : []),

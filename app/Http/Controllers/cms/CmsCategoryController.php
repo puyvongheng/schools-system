@@ -34,13 +34,11 @@ class CmsCategoryController extends Controller implements HasMiddleware
     {
         $request->validate([
             'name' => 'required|string|max:255',
-            'description' => 'nullable|string',
         ]);
 
         CmsCategory::create([
             'name' => $request->name,
             'slug' => Str::slug($request->name),
-            'description' => $request->description,
         ]);
 
         return redirect()->back()->with('success', 'Category created successfully');
@@ -52,13 +50,11 @@ class CmsCategoryController extends Controller implements HasMiddleware
 
         $request->validate([
             'name' => 'required|string|max:255',
-            'description' => 'nullable|string',
         ]);
 
         $category->update([
             'name' => $request->name,
             'slug' => Str::slug($request->name),
-            'description' => $request->description,
         ]);
 
         return redirect()->back()->with('success', 'Category updated successfully');

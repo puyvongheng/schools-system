@@ -17,7 +17,7 @@ return new class extends Migration {
 
             $table->timestamps();
         });
-        Schema::create('subject_teacher', function (Blueprint $table) {
+        Schema::create('teacher_subjects', function (Blueprint $table) {
             $table->id();
             $table->foreignId('subject_id')->constrained('subjects')->onDelete('cascade');
             $table->foreignId('teacher_id')->constrained('teachers')->onDelete('cascade');

@@ -3,7 +3,7 @@
 namespace App\Models\cms;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class CmsCategory extends Model
 {
@@ -12,11 +12,10 @@ class CmsCategory extends Model
     protected $fillable = [
         'name',
         'slug',
-        'description',
     ];
 
-    public function posts(): BelongsToMany
+    public function posts(): HasMany
     {
-        return $this->belongsToMany(CmsPost::class, 'cms_category_post', 'category_id', 'post_id');
+        return $this->hasMany(CmsPost::class, 'category_id');
     }
 }

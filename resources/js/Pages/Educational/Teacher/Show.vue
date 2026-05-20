@@ -2,7 +2,7 @@
     <AuthenticatedLayout :header-title="t('teacher_profile') + '៖ ' + teacher.user_information?.full_name">
         <PageHeader :title="t('teacher_info')">
             <template #extra v-if="hasPermission('academic.teachers.edit')">
-                <BtnEdit @click="openEditUserInformation(teacher.user_information_id)" />
+                <BtnEdit size="lang" @click="isModalOpen = true" />
             </template>
         </PageHeader>
 
@@ -118,6 +118,7 @@
         <TeacherTeachingForm v-if="hasPermission('academic.teachers.edit')" :teacher-id="teacher.id" />
 
         <!-- DRAWERS & MODALS -->
+        <TeacherFormModal v-model:open="isModalOpen" :teacher-data="teacher" :faculties="faculties" @success="() => $inertia.reload()" />
         <a-drawer v-model:open="showUserInfoDrawer" width="min(100vw, 520px)" destroyOnClose>
             <UserInformationForm v-if="selectedUserInfoId" :user-information-id="selectedUserInfoId" mode="update"
                 @cancel="showUserInfoDrawer = false" @updatesuccess="showUserInfoDrawer = false" />
@@ -148,14 +149,20 @@ import TeacherTeachingForm from '@/Pages/Educational/Teacher/Partials/TeacherTea
 import AddressForm from '@/Pages/Educational/UserInformation/AddressForm.vue'
 import SubjectModal from '@/Pages/Educational/Teacher/Partials/SubjectModal.vue'
 import TeacherClasses from '@/Pages/Educational/Teacher/Partials/TeacherClasses.vue'
+import TeacherFormModal from '@/Pages/Educational/Teacher/Partials/TeacherForm.vue'
 import { usePermission } from '@/Pages/Permissions/usePermission'
 
 const { hasPermission } = usePermission()
 
 const props = defineProps({
-    teacher: Object
+    teacher: Object,
+    faculties: {
+        type: Array,
+        default: () => []
+    }
 })
 
+const isModalOpen = ref(false)
 const { t } = useI18n()
 
 // Address Form

@@ -129,8 +129,8 @@ createInertiaApp({
                     ConfigProvider,
                     {
                         theme: ant_them.value,
-                        component: componentDefaults, // ✅ Inject component defaults
-                        componentSize: componentSize, // ✅ correct
+                        // component: componentDefaults, // ✅ Inject component defaults
+                        // componentSize: componentSize, // ✅ correct
                         locale: antdLocale.value
                     },
 

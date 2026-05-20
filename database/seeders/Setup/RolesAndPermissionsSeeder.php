@@ -30,7 +30,6 @@ class RolesAndPermissionsSeeder extends Seeder
             'cms' => [
                 'posts' => ['view', 'create', 'edit', 'delete'],
                 'categories' => ['view', 'create', 'edit', 'delete'],
-                'tags' => ['view', 'create', 'edit', 'delete'],
             ],
 
             'finance' => [
@@ -43,7 +42,6 @@ class RolesAndPermissionsSeeder extends Seeder
                 'teachers' => ['view', 'create', 'edit', 'delete', 'bypass_validation'],
                 'attendances' => ['view', 'create', 'edit', 'delete'],
                 'academic_years' => ['view', 'create', 'edit', 'delete'],
-                'applicants' => ['view', 'create', 'edit', 'delete'],
 
                 'curriculums' => ['view', 'create', 'edit', 'delete'],
                 'semesters' => ['view', 'create', 'edit', 'delete'],
@@ -65,10 +63,6 @@ class RolesAndPermissionsSeeder extends Seeder
                 'evaluationcriteria' => ['view', 'create', 'edit', 'delete'],
                 'evaluationforms' => ['view', 'create', 'edit', 'delete'],
                 'evaluationreports' => ['view', 'create', 'edit', 'delete'],
-            ],
-
-            'events' => [
-                'events' => ['view', 'create', 'edit', 'delete'],
             ],
         ];
 
@@ -102,7 +96,6 @@ class RolesAndPermissionsSeeder extends Seeder
             'monitor' => 'ការត្រួតពិនិត្យប្រព័ន្ធ',
             'dashboard' => 'ផ្ទាំងគ្រប់គ្រង',
             'categories' => 'ប្រភេទ',
-            'tags' => 'ស្លាក',
             'payments' => 'ការបង់ប្រាក់',
             'methods' => 'វិធីសាស្រ្តបង់ប្រាក់',
             'banners' => 'បដា (Banners)',
@@ -132,8 +125,6 @@ class RolesAndPermissionsSeeder extends Seeder
             'evaluationforms' => 'ទម្រង់វាយតម្លៃ',
             'evaluationreports' => 'របាយការណ៍វាយតម្លៃ',
             'registrations' => 'ការចុះឈ្មោះសិក្សា',
-            'applicants' => 'ការចុះឈ្មោះចូលរៀន (Applicants)',
-            'events' => 'ព្រឹត្តិការណ៍ (Events)',
         ];
 
         $moduleEnglish = [
@@ -143,7 +134,6 @@ class RolesAndPermissionsSeeder extends Seeder
             'monitor' => 'Monitor',
             'dashboard' => 'Dashboard',
             'categories' => 'Categories',
-            'tags' => 'Tags',
             'payments' => 'Payments',
             'methods' => 'Methods',
             'banners' => 'Banners',
@@ -172,8 +162,6 @@ class RolesAndPermissionsSeeder extends Seeder
             'evaluationforms' => 'Evaluation Forms',
             'evaluationreports' => 'Evaluation Reports',
             'registrations' => 'Registrations',
-            'applicants' => 'Applicants',
-            'events' => 'Events',
         ];
 
         foreach ($permissionGroups as $group => $resources) {

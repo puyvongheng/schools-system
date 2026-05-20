@@ -12,6 +12,8 @@ class StudentScholarship extends Model
 {
     use HasFactory;
 
+    protected $table = 'scholarship_students';
+
     protected $fillable = [
         'student_id',
         'scholarship_id',

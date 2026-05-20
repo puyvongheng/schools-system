@@ -1,5 +1,7 @@
 <script setup>
 import { reactive, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
 import { router } from '@inertiajs/vue3'
 import { theme } from 'ant-design-vue'
 
@@ -94,7 +96,7 @@ const selectedAcademicYearName = computed(() => {
 
 const selectedSemesterName = computed(() => {
   const s = (props.semesters || []).find(x => x.id === filterData.semester_id)
-  return s ? `ឆមាសទី ${s.name}` : ''
+  return s ? t('semester_num', { num: s.name }) : ''
 })
 
 const onYearChange = () => {
@@ -102,55 +104,51 @@ const onYearChange = () => {
   handleFilter()
 }
 
-const columns = [
-  { title: 'ចំណាត់ថ្នាក់', key: 'rank', width: 100, align: 'center' },
-  { title: 'គ្រូបង្រៀន', key: 'teacher' },
-  { title: 'មតិវាយតម្លៃ', dataIndex: 'response_count', key: 'response_count', align: 'center', width: 150 },
-  { title: 'មធ្យមភាគ', key: 'avg_score', align: 'center', width: 180 },
-  { title: 'និទ្ទេស', dataIndex: 'grade', key: 'grade', align: 'center', width: 120 },
-  { title: 'សកម្មភាព', key: 'action', align: 'center', width: 120 }
-]
+const columns = computed(() => [
+  { title: t('rank_label'), key: 'rank', width: 100, align: 'center' },
+  { title: t('cat_teacher'), key: 'teacher' },
+  { title: t('evaluations_count'), dataIndex: 'response_count', key: 'response_count', align: 'center', width: 150 },
+  { title: t('average_label'), key: 'avg_score', align: 'center', width: 180 },
+  { title: t('grade_label'), dataIndex: 'grade', key: 'grade', align: 'center', width: 120 },
+  { title: t('actions'), key: 'action', align: 'center', width: 120 }
+])
 </script>
 
 <template>
   <CollaborationOverlay page-key="evaluation-teacher-ranking" class="no-print" />
 
-  <a-space
-    direction="vertical"
-    :size="24"
-    class="w-full"
-  >
 
     <!-- PRINT-ONLY HEADER -->
     <div class="print-header text-center w-full mb-6">
-      <h2 class="text-xl font-bold m-0" style="font-family: 'Khmer OS Muol Light', 'Inter', sans-serif; line-height: 1.8;">
+      <h2 class="text-xl font-bold m-0" >
         {{ selectedFacultyName 
-             ? `របាយការណ៍វាយតម្លៃលទ្ធផលការបង្រៀនរបស់គ្រូប្រចាំមហាវិទ្យាល័យ ${selectedFacultyName}` 
-             : 'របាយការណ៍វាយតម្លៃលទ្ធផលការបង្រៀនរបស់គ្រូប្រចាំសាកលវិទ្យាល័យ' }}
+             ? t('faculty_report_title', { faculty: selectedFacultyName }) 
+             : t('university_report_title') }}
+
       </h2>
+      
       <div class="text-sm font-medium text-slate-500 mt-2" v-if="selectedAcademicYearName || selectedSemesterName">
-        {{ selectedAcademicYearName ? `ឆ្នាំសិក្សា៖ ${selectedAcademicYearName}` : '' }}
+        {{ selectedAcademicYearName ? t('academic_year_prefix', { year: selectedAcademicYearName }) : '' }}
         {{ selectedSemesterName ? ` | ${selectedSemesterName}` : '' }}
       </div>
     </div>
 
     <!-- Header -->
     <PageHeader class="no-print"
-      title="ចំណាត់ថ្នាក់គ្រូបង្រៀន (Teacher Performance Rankings)"
+      :title="t('teacher_rankings_title')"
     >
   
 
       <template #extra>
-        <a-space wrap class="no-print">
           <a-button type="default" @click="printPage">
             <template #icon><PrinterOutlined /></template>
-            Print
+            {{ t('print') }}
           </a-button>
 
           <a-dropdown>
             <a-button type="primary">
               <template #icon><DownloadOutlined /></template>
-              Export
+              {{ t('export') }}
             </a-button>
             <template #overlay>
               <a-menu>
@@ -166,12 +164,6 @@ const columns = [
               </a-menu>
             </template>
           </a-dropdown>
-
-          <a-button @click="router.visit(route('evaluation.reports.index'))">
-            <template #icon><ArrowLeftOutlined /></template>
-            Back
-          </a-button>
-        </a-space>
       </template>
     </PageHeader>
 
@@ -179,13 +171,13 @@ const columns = [
       <a-row :gutter="[24, 24]" align="bottom"  class="no-print">
         <a-col :xs="24" :sm="12" :md="7">
           <a-space direction="vertical" class="w-full" size="small">
-            <a-typography-text type="secondary" class="text-xs">ឆ្នាំសិក្សា (Academic Year)</a-typography-text>
+            <a-typography-text type="secondary" class="text-xs">{{ t('academic_year') }}</a-typography-text>
             <a-select
               v-model:value="filterData.academic_year_id"
               class="w-full"
               allow-clear
               @change="onYearChange"
-              placeholder="Select Year"
+              :placeholder="t('select_year_placeholder')"
             >
               <template #prefix><CalendarOutlined class="opacity-50" /></template>
               <a-select-option v-for="y in academicYears" :key="y.id" :value="y.id">
@@ -197,30 +189,30 @@ const columns = [
 
         <a-col :xs="24" :sm="12" :md="6">
           <a-space direction="vertical" class="w-full" size="small">
-            <a-typography-text type="secondary" class="text-xs">ឆមាស (Semester)</a-typography-text>
+            <a-typography-text type="secondary" class="text-xs">{{ t('semester') }}</a-typography-text>
             <a-select
               v-model:value="filterData.semester_id"
               class="w-full"
               allow-clear
               @change="handleFilter"
-              placeholder="Select Semester"
+              :placeholder="t('select_semester_placeholder')"
               :disabled="!filterData.academic_year_id"
             >
               <template #prefix><SolutionOutlined class="opacity-50" /></template>
-              <a-select-option v-for="s in filteredSemesters" :key="s.id" :value="s.id">Semester {{ s.name }}</a-select-option>
+              <a-select-option v-for="s in filteredSemesters" :key="s.id" :value="s.id">{{ t('semester_num', { num: s.name }) }}</a-select-option>
             </a-select>
           </a-space>
         </a-col>
 
         <a-col :xs="24" :sm="12" :md="7">
           <a-space direction="vertical" class="w-full" size="small">
-            <a-typography-text type="secondary" class="text-xs">មហាវិទ្យាល័យ (Faculty)</a-typography-text>
+            <a-typography-text type="secondary" class="text-xs">{{ t('faculty') }}</a-typography-text>
             <a-select
               v-model:value="filterData.faculty_id"
               class="w-full"
               allow-clear
               @change="handleFilter"
-              placeholder="Select Faculty"
+              :placeholder="t('select_faculty_placeholder')"
             >
               <template #prefix><BankOutlined class="opacity-50" /></template>
               <a-select-option v-for="f in faculties" :key="f.id" :value="f.id">{{ f.name }}</a-select-option>
@@ -231,16 +223,17 @@ const columns = [
         <a-col :xs="24" :md="4">
           <a-button block @click="resetFilters">
             <template #icon><ReloadOutlined /></template>
-            Reset
+            {{ t('reset') }}
           </a-button>
         </a-col>
       </a-row>
+
 
     <!-- Top 3 Champions -->
     <div class="champions-container">
       <div class="flex items-center gap-3 mb-8 px-2">
         <div class="w-1.5 h-6 rounded-full bg-primary" :style="{ background: token.colorPrimary }"></div>
-        <a-typography-title :level="4" class="m-0 uppercase tracking-wider">Institutional Champions</a-typography-title>
+        <a-typography-title :level="4" class="m-0 uppercase tracking-wider">{{ t('champions_title') }}</a-typography-title>
       </div>
 
       <a-row :gutter="[24, 24]" align="bottom">
@@ -261,7 +254,7 @@ const columns = [
                 v-if="topTeachers[1]"
                 @click="router.get(route('evaluation.reports.teacher', topTeachers[1].id))"
                 :icon-name="EyeOutlined"
-                text="Analysis"
+                :text="t('analysis')"
                 size="small"
               />
             </a-space>
@@ -285,7 +278,7 @@ const columns = [
                 v-if="topTeachers[0]"
                 @click="router.get(route('evaluation.reports.teacher', topTeachers[0].id))"
                 :icon-name="EyeOutlined"
-                text="Detailed Analysis"
+                :text="t('detailed_analysis')"
                 gradient="primary"
               />
             </a-space>
@@ -309,7 +302,7 @@ const columns = [
                 v-if="topTeachers[2]"
                 @click="router.get(route('evaluation.reports.teacher', topTeachers[2].id))"
                 :icon-name="EyeOutlined"
-                text="Analysis"
+                :text="t('analysis')"
                 size="small"
               />
             </a-space>
@@ -325,7 +318,7 @@ const columns = [
           <template #title>
             <a-space>
               <WarningOutlined class="text-error" />
-              <span>Needs Development</span>
+              <span>{{ t('needs_dev_title') }}</span>
             </a-space>
           </template>
           
@@ -348,13 +341,17 @@ const columns = [
 
       <!-- Full Leaderboard -->
       <a-col :xs="24" :lg="bottomTeachers.length > 0 ? 16 : 24" class="no-print">
-        <a-card :bordered="false" title="តារាងចំណាត់ថ្នាក់រួម (Full Leaderboard)">
+              <br>
+
           <a-table
             :columns="columns"
             :data-source="rankedTeachers"
             row-key="id"
             :pagination="{ pageSize: 15 }"
             size="middle"
+                        :scroll="{ x: 'max-content' }"
+
+             class="no-print"
           >
             <template #bodyCell="{ column, record, index }">
               <template v-if="column.key === 'rank'">
@@ -393,50 +390,48 @@ const columns = [
 
               <template v-if="column.key === 'action'">
                 <a-button type="link" size="small" @click="router.get(route('evaluation.reports.teacher', record.id))">
-                  View
+                  {{ t('view') }}
                 </a-button>
               </template>
             </template>
           </a-table>
-        </a-card>
       </a-col>
     </a-row>
 
-  </a-space>
 
   <!-- DEDICATED PRINT LAYOUT (only shows when printing) -->
   <PrintReportLayout
     :title="selectedFacultyName 
-             ? `របាយការណ៍វាយតម្លៃលទ្ធផលការបង្រៀនរបស់គ្រូប្រចាំមហាវិទ្យាល័យ ${selectedFacultyName}` 
-             : 'របាយការណ៍វាយតម្លៃលទ្ធផលការបង្រៀនរបស់គ្រូប្រចាំសាកលវិទ្យាល័យ'"
+             ? t('faculty_report_title', { faculty: selectedFacultyName }) 
+             : t('university_report_title')"
     :sub-title="[
-      selectedAcademicYearName ? `ឆ្នាំសិក្សា៖ ${selectedAcademicYearName}` : '',
-      selectedSemesterName ? `ឆមាសទី៖ ${selectedSemesterName}` : ''
+      selectedAcademicYearName ? t('academic_year_prefix', { year: selectedAcademicYearName }) : '',
+      selectedSemesterName ? `${selectedSemesterName}` : ''
     ].filter(Boolean).join(' | ')"
     :faculty-name="selectedFacultyName"
   >
   
     <!-- 1. Champions Section -->
     <div class="print-section mb-8">
-      <h3 class="section-title mb-4">I. គ្រូបង្រៀនឆ្នើមប្រចាំស្ថាប័ន (Institutional Champions)</h3>
+      <h3 class="section-title mb-4">I. {{ t('champions_title') }}</h3>
       <table class="print-table w-full">
         <thead>
           <tr>
-            <th style="width: 100px;">ចំណាត់ថ្នាក់</th>
-            <th>ឈ្មោះគ្រូបង្រៀន</th>
-            <th style="width: 150px;">ពិន្ទុមធ្យមភាគ</th>
-            <th style="width: 150px;">និទ្ទេស</th>
+            <th style="width: 100px;">{{ t('rank_label') }}</th>
+            <th>{{ t('cat_teacher') }}</th>
+            <th style="width: 150px;">{{ t('average_label') }}</th>
+            <th style="width: 150px;">{{ t('grade_label') }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="(t, index) in topTeachers.slice(0, 3)" :key="t.id">
-            <td class="text-center font-bold">លេខ {{ index + 1 }}</td>
+            <td class="text-center font-bold">{{ t('rank_num_prefix', { num: index + 1 }) }}</td>
             <td class="font-bold">{{ t.name }}</td>
             <td class="text-center font-bold" style="color: #d97706;">{{ t.avg_score?.toFixed(2) }} / 5.00</td>
             <td class="text-center"><span class="print-badge gold-badge">{{ t.grade }}</span></td>
           </tr>
           <tr v-if="topTeachers.length === 0">
-            <td colspan="4" class="text-center text-slate-400 py-4">គ្មានទិន្នន័យ</td>
+            <td colspan="4" class="text-center text-slate-400 py-4">{{ t('no_data') }}</td>
           </tr>
         </tbody>
       </table>
@@ -444,14 +439,14 @@ const columns = [
 
     <!-- 2. Needs Development Section -->
     <div class="print-section mb-12" v-if="bottomTeachers.length > 0">
-      <h3 class="section-title mb-4">II. គ្រូបង្រៀនដែលត្រូវគាំទ្រ និងកែលម្អ (Needs Development)</h3>
+      <h3 class="section-title mb-4">II. {{ t('needs_dev_title') }}</h3>
       <table class="print-table w-full">
         <thead>
           <tr>
-            <th style="width: 100px;">ល.រ</th>
-            <th>ឈ្មោះគ្រូបង្រៀន</th>
-            <th style="width: 150px;">ពិន្ទុមធ្យមភាគ</th>
-            <th style="width: 150px;">និទ្ទេស</th>
+            <th style="width: 100px;">{{ t('no_abbr') }}</th>
+            <th>{{ t('cat_teacher') }}</th>
+            <th style="width: 150px;">{{ t('average_label') }}</th>
+            <th style="width: 150px;">{{ t('grade_label') }}</th>
           </tr>
         </thead>
         <tbody>

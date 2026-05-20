@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Educational\Room\Room;
 use App\Models\Educational\Structure\MajorDegreeLevel;
 use App\Models\Educational\Student\{Student, StudentPayment};
-use App\Models\Educational\PublicRegister\Applicant;
 use Inertia\Inertia;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -34,14 +33,11 @@ class DashboardController extends Controller implements HasMiddleware
             $startOfYear = Carbon::create($year)->startOfYear();
             $endOfYear = Carbon::create($year)->endOfYear();
 
-            // 1. KPI Counts
             $counts = DB::query()
-                ->selectRaw('(SELECT COUNT(*) FROM applicants) as totalApplicants')
-                ->selectRaw('(SELECT COUNT(*) FROM applicants WHERE status = "pending") as pendingApplicants')
                 ->selectRaw('(SELECT COUNT(*) FROM students) as totalStudents')
                 ->selectRaw('(SELECT COUNT(*) FROM teachers) as totalTeacher')
                 ->selectRaw('(SELECT COUNT(*) FROM major_degree_levels) as totalMajors')
-                ->selectRaw('(SELECT COUNT(*) FROM rooms) as totalRooms')
+                ->selectRaw('(SELECT COUNT(*) FROM timetables_rooms) as totalRooms')
                 ->first();
 
             $paymentStats = StudentPayment::query()
@@ -52,20 +48,11 @@ class DashboardController extends Controller implements HasMiddleware
                 ->whereYear('payment_date', $year)
                 ->first();
 
-            // Calculate Overall True Debt across all registrations
-            $totalDebt = DB::table('student_registrations')
-                ->leftJoin(DB::raw('(SELECT student_registration_id, SUM(amount_paid) as total_paid FROM student_payments WHERE verify_status = "verified" GROUP BY student_registration_id) as p'), 'student_registrations.id', '=', 'p.student_registration_id')
-                ->selectRaw('SUM(GREATEST(0, final_fee - COALESCE(p.total_paid, 0))) as outstanding_debt')
-                ->value('outstanding_debt') ?? 0;
+            // Overall True Debt calculation removed for performance
+            $totalDebt = 0;
 
             // 2. Monthly Data for Multi-Bar/Area Charts
             $months = collect(range(1, 12))->map(fn($m) => Carbon::create($year, $m, 1)->format('M'));
-
-            $monthlyRegistrations = Applicant::selectRaw('MONTH(created_at) as month, COUNT(*) as count')
-                ->whereYear('created_at', $year)
-                ->groupBy('month')
-                ->pluck('count', 'month')
-                ->toArray();
 
             $monthlyRevenue = StudentPayment::selectRaw('MONTH(payment_date) as month, SUM(amount_paid) as total')
                 ->where('verify_status', 'verified')
@@ -82,7 +69,6 @@ class DashboardController extends Controller implements HasMiddleware
 
             $chartMonthly = [
                 'labels' => $months,
-                'registrations' => array_values(array_replace(array_fill(1, 12, 0), $monthlyRegistrations)),
                 'revenue' => array_values(array_replace(array_fill(1, 12, 0), $monthlyRevenue)),
                 'expected' => array_values(array_replace(array_fill(1, 12, 0), $monthlyExpected)),
             ];
@@ -98,11 +84,6 @@ class DashboardController extends Controller implements HasMiddleware
                     'name' => $m->major->name ?? 'Unknown',
                     'count' => $m->student_count
                 ]);
-
-            // 4. Applicant Status (Pie Chart)
-            $applicantStatuses = Applicant::select('status', DB::raw('count(*) as count'))
-                ->groupBy('status')
-                ->get();
 
             // 5. Tuition Fee Registrations
             $tuitionFeeStats = \App\Models\Educational\Student\StudentRegistration::with([
@@ -126,54 +107,18 @@ class DashboardController extends Controller implements HasMiddleware
                 ->sortByDesc('count')
                 ->values();
 
-            // 5. Recent Data
-            $recentPayments = StudentPayment::with(['paymentMethod:id,name'])
-                ->where('verify_status', 'verified')
-                ->latest('payment_date')
-                ->limit(5)
-                ->get()
-                ->map(fn($p) => [
-                    'id' => $p->id,
-                    'amount' => $p->amount_paid,
-                    'invoice' => $p->transaction_ref ?? 'N/A',
-                    'method' => $p->paymentMethod->name ?? 'Cash',
-                    'date' => Carbon::parse($p->payment_date)->format('d M Y'),
-                ]);
-
-            $recentApplicants = Applicant::with(['majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel'])
-                ->latest()
-                ->limit(5)
-                ->get()
-                ->map(fn($a) => [
-                    'id' => $a->id,
-                    'app_no' => $a->app_no,
-                    'name_kh' => trim(($a->last_name ?? '') . ' ' . ($a->first_name ?? '')),
-                    'name_en' => trim(($a->latin_last_name ?? '') . ' ' . ($a->latin_first_name ?? '')),
-                    'major' => $a->majorDegreeLevel?->major?->name,
-                    'status' => $a->status,
-                    'date' => $a->created_at->diffForHumans(),
-                ]);
-
             return [
                 'total' => [
-                    'totalApplicants' => $counts->totalApplicants,
-                    'pendingApplicants' => $counts->pendingApplicants,
                     'totalStudents' => $counts->totalStudents,
                     'totalTeacher' => $counts->totalTeacher,
                     'totalMajors' => $counts->totalMajors,
                     'totalRooms' => $counts->totalRooms,
-                    'totalRevenue' => $paymentStats->verified_amount ?? 0,
-                    'pendingPayments' => $paymentStats->pending_count ?? 0,
-                    'totalDebt' => (float) $totalDebt,
                 ],
                 'charts' => [
                     'monthly' => $chartMonthly,
                     'majors' => $majorStats,
-                    'applicantStatus' => $applicantStatuses,
                     'tuitionFees' => $tuitionFeeStats,
                 ],
-                'recentPayments' => $recentPayments,
-                'recentApplicants' => $recentApplicants,
             ];
         });
 
@@ -220,14 +165,11 @@ class DashboardController extends Controller implements HasMiddleware
         $startOfYear = Carbon::create($year)->startOfYear();
         $endOfYear = Carbon::create($year)->endOfYear();
 
-        // 1. KPI Counts
         $counts = DB::query()
-            ->selectRaw('(SELECT COUNT(*) FROM applicants) as totalApplicants')
-            ->selectRaw('(SELECT COUNT(*) FROM applicants WHERE status = "pending") as pendingApplicants')
             ->selectRaw('(SELECT COUNT(*) FROM students) as totalStudents')
             ->selectRaw('(SELECT COUNT(*) FROM teachers) as totalTeacher')
             ->selectRaw('(SELECT COUNT(*) FROM major_degree_levels) as totalMajors')
-            ->selectRaw('(SELECT COUNT(*) FROM rooms) as totalRooms')
+            ->selectRaw('(SELECT COUNT(*) FROM timetables_rooms) as totalRooms')
             ->first();
 
         $paymentStats = StudentPayment::query()
@@ -238,20 +180,11 @@ class DashboardController extends Controller implements HasMiddleware
             ->whereYear('payment_date', $year)
             ->first();
 
-        // Calculate Overall True Debt
-        $totalDebt = DB::table('student_registrations')
-            ->leftJoin(DB::raw('(SELECT student_registration_id, SUM(amount_paid) as total_paid FROM student_payments WHERE verify_status = "verified" GROUP BY student_registration_id) as p'), 'student_registrations.id', '=', 'p.student_registration_id')
-            ->selectRaw('SUM(GREATEST(0, final_fee - COALESCE(p.total_paid, 0))) as outstanding_debt')
-            ->value('outstanding_debt') ?? 0;
+        // Overall True Debt calculation removed for performance
+        $totalDebt = 0;
 
         // 2. Monthly Data
         $months = collect(range(1, 12))->map(fn($m) => Carbon::create($year, $m, 1)->format('M'));
-
-        $monthlyRegistrations = Applicant::selectRaw('MONTH(created_at) as month, COUNT(*) as count')
-            ->whereYear('created_at', $year)
-            ->groupBy('month')
-            ->pluck('count', 'month')
-            ->toArray();
 
         $monthlyRevenue = StudentPayment::selectRaw('MONTH(payment_date) as month, SUM(amount_paid) as total')
             ->where('verify_status', 'verified')
@@ -262,7 +195,6 @@ class DashboardController extends Controller implements HasMiddleware
 
         $chartMonthly = [
             'labels' => $months,
-            'registrations' => array_values(array_replace(array_fill(1, 12, 0), $monthlyRegistrations)),
             'revenue' => array_values(array_replace(array_fill(1, 12, 0), $monthlyRevenue)),
         ];
 
@@ -280,8 +212,6 @@ class DashboardController extends Controller implements HasMiddleware
 
         return [
             'total' => [
-                'totalApplicants' => $counts->totalApplicants,
-                'pendingApplicants' => $counts->pendingApplicants,
                 'totalStudents' => $counts->totalStudents,
                 'totalTeacher' => $counts->totalTeacher,
                 'totalMajors' => $counts->totalMajors,

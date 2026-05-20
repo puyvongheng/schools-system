@@ -370,13 +370,7 @@ border-radius: v-bind('token.borderRadius + "px"') !important;
  width="min(80vw, 900px)"
          class="glass-drawer " 
         :header-style="{ display: 'none' }" 
-        :body-style="{ padding: 0 }"
-      >
-
-
-
-
-
+        :body-style="{ padding: 0 }">
 
         <div class="drawer-content ">
           <hader :showToggle="false" />

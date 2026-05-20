@@ -52,11 +52,11 @@ class Subject extends Model
 
     public function teachers()
     {
-        return $this->belongsToMany(Teacher::class, 'subject_teacher');
+        return $this->belongsToMany(Teacher::class, 'teacher_subjects');
     }
 
     public function subjects() {
-        return $this->belongsToMany(Subject::class, 'subject_teacher');
+        return $this->belongsToMany(Subject::class, 'teacher_subjects');
     }
 
     protected static function booted()

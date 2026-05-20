@@ -4,18 +4,60 @@
         class="responsive-header"
         style="padding: 0 0 24px 0;"
     >
+
         <template #breadcrumb v-if="$slots.breadcrumb">
             <slot name="breadcrumb" />
         </template>
         <template #title v-if="$slots.title || title">
-            <slot name="title">{{ title }}</slot>
+
+                <!-- <BtnBack  v-if="!screens.md" style="margin-right: 5px;" />
+    <slot name="title">{{ title }}</slot> -->
+
+
+    <div
+  style="
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    width: 100%;
+  "
+>
+  <!-- Back Button -->
+  <div
+    v-if="!screens.md"
+ 
+  >
+    <BtnBack  style="margin-right: 5px;"/>
+  </div>
+
+  <!-- Title -->
+  <div style="text-align: center;">
+    <slot name="title">{{ title }}</slot>
+  </div>
+</div>
+
+
+
         </template>
         <template #subTitle v-if="$slots.subTitle || subTitle">
             <slot name="subTitle">{{ subTitle }}</slot>
         </template>
         <template #extra v-if="$slots.extra">
             <a-space :size="[8,8]" wrap>
-                <slot name="extra" />
+
+                   <template v-if="!screens.md">
+        <!-- <BtnBack /> -->
+        <slot name="extra" />
+      </template>
+
+      <!-- Desktop -->
+      <template v-else>
+        <slot name="extra" />
+        <BtnBack />
+      </template>
+      
+
             </a-space>
         </template>
     </a-page-header>
@@ -23,6 +65,12 @@
 
 <script setup>
 import { Head } from '@inertiajs/vue3'
+import BtnBack from './buttons/BtnBack.vue'
+import { Grid } from 'ant-design-vue'
+
+const { useBreakpoint } = Grid
+const screens = useBreakpoint()
+
 
 defineProps({
     title: {

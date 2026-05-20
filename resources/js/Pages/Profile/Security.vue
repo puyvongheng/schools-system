@@ -1,7 +1,74 @@
+<template>
+  <ProfileLayout :title="t('authentication')" :subTitle="t('manage_auth_desc') || 'Secure your account with a strong password and 2FA'">
+    <!-- ប្រើ a-row ជំនួស a-space ដើម្បីចែក Layout ឆ្វេង-ស្តាំ -->
+    <a-row :gutter="[24, 24]">
+      
+      <!-- 🔐 Change Password Section (ខាងឆ្វេង - ទំហំ 12/24 នៅលើ screen ធំ) -->
+      <a-col :xs="24" :lg="12">
+        <a-card style="height: 100%;">
+          <template #title>
+            <a-typography-title :level="4" style="margin: 0;">
+              {{ t('change_password') || 'ប្តូរពាក្យសម្ងាត់ (Change Password)' }}
+            </a-typography-title>
+          </template>
+          <template #extra>
+            <LockOutlined style="font-size: 20px; opacity: 0.45;" />
+          </template>
+          
+          <UpdatePasswordForm style="width: 100%;" />
+        </a-card>
+      </a-col>
+
+      <!-- 🛡️ 2FA Section (ខាងស្តាំ - ទំហំ 12/24 នៅលើ screen ធំ) -->
+      <a-col :xs="24" :lg="12">
+        <a-card style="height: 100%;">
+          <template #title>
+            <a-typography-title :level="4" style="margin: 0;">
+              {{ t('two_factor_auth') || 'ផ្ទៀងផ្ទាត់ ២ ជាន់ (Two-Factor Authentication)' }}
+            </a-typography-title>
+          </template>
+          <template #extra>
+            <SecurityScanOutlined style="font-size: 20px; opacity: 0.45;" />
+          </template>
+
+          <div :style="statusBoxStyle">
+            <a-row type="flex" justify="space-between" align="middle" :gutter="[16, 16]" style="width: 100%;">
+              <a-col :xs="24" :sm="16">
+                <a-space direction="vertical" size="small">
+                  <a-typography-title :level="5" style="margin: 0;">Email 2FA</a-typography-title>
+                  <a-typography-paragraph type="secondary" style="margin: 0;">
+                    ទទួលបានលេខកូដ OTP តាមអ៊ីមែលរាល់ពេលចូលប្រើប្រាស់។
+                  </a-typography-paragraph>
+                </a-space>
+              </a-col>
+              
+              <a-col :xs="24" :sm="8" style="display: flex; justify-content: flex-end; align-items: center;">
+                <a-space size="middle">
+                  <a-typography-text :type="record.two_factor_enabled ? 'success' : 'secondary'" style="font-size: 12px; font-weight: bold;">
+                    {{ record.two_factor_enabled ? 'Enabled' : 'Disabled' }}
+                  </a-typography-text>
+                  <a-switch 
+                    :checked="record.two_factor_enabled" 
+                    :loading="isProcessing"
+                    @change="toggleTwoFactor"
+                    checked-children="បាទ" 
+                    un-checked-children="ទេ" 
+                  />
+                </a-space>
+              </a-col>
+            </a-row>
+          </div>
+        </a-card>
+      </a-col>
+
+    </a-row>
+  </ProfileLayout>
+</template>
+
 <script setup>
 import ProfileLayout from './ProfileLayout.vue';
 import { Head } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import UpdatePasswordForm from './Partials/UpdatePasswordForm.vue';
 import { 
@@ -34,66 +101,7 @@ const toggleTwoFactor = () => {
         }
     });
 };
+
+
 </script>
-
-<template>
-    <ProfileLayout :title="t('authentication')" :subTitle="t('manage_auth_desc') || 'Secure your account with a strong password and 2FA'">
-        <div class="flex flex-col gap-6 w-full">
-            
-            <!-- 🔐 Change Password Section -->
-            <div class="bg-white dark:bg-antdark rounded-[2rem] shadow-xl dark:border dark:border-slate-800 overflow-hidden transition-all duration-300">
-                <div class="px-8 py-6 border-b dark:border-slate-800 flex items-center justify-between">
-                    <a-typography-title :level="3" class="!text-lg !text-slate-900 dark:!text-white !m-0">
-                        {{ t('change_password') || 'ប្តូរពាក្យសម្ងាត់ (Change Password)' }}
-                    </a-typography-title>
-                    <LockOutlined class="text-xl text-slate-400" />
-                </div>
-                <div class="p-8">
-                    <UpdatePasswordForm class="max-w-xl" />
-                </div>
-            </div>
-
-            <!-- 🛡️ 2FA Section -->
-            <div class="bg-white dark:bg-antdark rounded-[2rem] shadow-xl dark:border dark:border-slate-800 overflow-hidden transition-all duration-300">
-                <div class="px-8 py-6 border-b dark:border-slate-800 flex items-center justify-between">
-                    <a-typography-title :level="3" class="!text-lg !text-slate-900 dark:!text-white !m-0">
-                        {{ t('two_factor_auth') || 'ផ្ទៀងផ្ទាត់ ២ ជាន់ (Two-Factor Authentication)' }}
-                    </a-typography-title>
-                    <SecurityScanOutlined class="text-xl text-slate-400" />
-                </div>
-                <div class="p-8">
-                    <div class="flex flex-col sm:flex-row items-center justify-between gap-6 p-6 rounded-2xl bg-slate-50 dark:bg-white/5 border dark:border-slate-800">
-                        <div class="space-y-1 text-center sm:text-left">
-                            <a-typography-title :level="4" class="!text-base !text-slate-900 dark:!text-white !m-0">Email 2FA</a-typography-title>
-                            <a-typography-paragraph class="text-sm text-slate-500 dark:text-slate-400 !m-0">
-                                ទទួលបានលេខកូដ OTP តាមអ៊ីមែលរាល់ពេលចូលប្រើប្រាស់។
-                            </a-typography-paragraph>
-                        </div>
-                        <div class="flex items-center gap-4">
-                            <a-typography-text class="!text-xs !text-slate-400" :class="{ '!text-emerald-500': record.two_factor_enabled }">
-                                {{ record.two_factor_enabled ? 'Enabled' : 'Disabled' }}
-                            </a-typography-text>
-                            <a-switch 
-                                :checked="record.two_factor_enabled" 
-                                :loading="isProcessing"
-                                @change="toggleTwoFactor"
-                                checked-children="បាទ" 
-                                un-checked-children="ទេ" 
-                            />
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-        </div>
-    </ProfileLayout>
-</template>
-
-<style scoped>
-</style>
-
-
-
-
-
 

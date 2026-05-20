@@ -20,12 +20,11 @@ return new class extends Migration {
             $table->text('description')->nullable();
             $table->boolean('is_active')->default(true);
             $table->decimal('admin_fee', 10, 2)->default(0)->after('discount_percent');
-
             $table->timestamps();
         });
 
         // 2. Student Scholarship Claims & Status table
-        Schema::create('student_scholarships', function (Blueprint $table) {
+        Schema::create('scholarships_students', function (Blueprint $table) {
             $table->id();
             $table->foreignId('student_id')->constrained('students')->onDelete('cascade');
             $table->foreignId('scholarship_id')->constrained('scholarships')->onDelete('cascade');
@@ -54,10 +53,8 @@ return new class extends Migration {
             $table->date('dob')->nullable();
             $table->string('id_number')->unique(); // អត្តសញ្ញាណប័ណ្ណ
             $table->string('phone', 12)->nullable();
-
             $table->foreignId('scholarship_id')->constrained('scholarships')->onDelete('cascade');
             $table->foreignId('major_degree_level_id')->nullable()->constrained('major_degree_levels')->onDelete('set null');
-
             $table->boolean('is_claimed')->default(false);
             $table->timestamp('claimed_at')->nullable();
             $table->foreignId('claimed_by_student_id')->nullable()->constrained('students')->onDelete('set null');

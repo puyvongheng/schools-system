@@ -38,7 +38,7 @@
 </head>
 <body>
     @include('Educational.pdf.components.header', [
-        'title' => 'របាយការណ៍លទ្ធផលវាយតម្លៃគ្រូបង្រៀន',
+        'title' => 'របាយការណ៍លទ្ធផលវាយតម្លៃគ្រូ បង្រៀន',
         'exportedBy' => $exportedBy ?? 'N/A',
         'date' => $date ?? now()->format('d/m/Y')
     ])

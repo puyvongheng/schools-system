@@ -3,9 +3,6 @@
       <CollaborationOverlay :page-key="$page.component.replace(/\//g, '_')" />
       <PageHeader :title="t('evaluation_dashboard_kh') || 'ផ្ទាំងគ្រប់គ្រងការវាយតម្លៃ (Evaluation Dashboard)'">
         <template #extra>
-                      <!-- <CollaborationOverlay page-key="evaluation-dashboard" /> -->
-
-
            <a-select 
                 v-model:value="filterData.academic_year_id" 
                 placeholder="ជ្រើសរើសឆ្នាំសិក្សា" 
@@ -25,38 +22,13 @@
                 <a-select-option v-for="semester in filteredSemesters" :key="semester.id" :value="semester.id">
                   ឆមាស {{ semester.name }}
                 </a-select-option>
-                              </a-select>
-
-         
+             </a-select>
         </template>
       </PageHeader>
 
       <DashboardStats :stats="kpiStats" :lg="6" :xl="6" />
       <br>
 
-      <!-- Quick Actions (Shortcuts) -->
-      <a-row :gutter="[16, 16]">
-        <a-col v-for="action in quickActions" :key="action.title" :xs="24" :sm="12" :md="6">
-          <Link v-if="!action.permission || hasPermission(action.permission)" :href="action.href">
-            <a-card hoverable class="group !rounded-[2rem] !border-slate-100 dark:!border-slate-800">
-              <a-flex align="center" :gap="16">
-                <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-xl transition-transform group-hover:scale-110"
-                  :style="{ backgroundColor: action.color + '15', color: action.color }">
-                  <component :is="action.icon" />
-                </div>
-                <a-flex vertical :gap="0">
-                  <a-typography-text type="secondary" class="!text-[10px] !block">
-                    {{ action.subtitle }}
-                  </a-typography-text>
-                  <a-typography-text class="!text-sm !block">
-                    {{ action.title }}
-                  </a-typography-text>
-                </a-flex>
-              </a-flex>
-            </a-card>
-          </Link>
-        </a-col>
-      </a-row>
 
       <a-row :gutter="[32, 32]">
 

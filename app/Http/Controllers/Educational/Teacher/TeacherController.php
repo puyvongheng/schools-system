@@ -31,7 +31,7 @@ class TeacherController extends Controller implements HasMiddleware
     {
         $query = Teacher::filter($request->all())
             ->with([
-                'userInformation:id,user_id,first_name,last_name,latin_first_name,latin_last_name,gender,dob,phone,avatar,profession,birth_address_id,current_address_id,cover',
+                'userInformation:id,user_id,first_name,last_name,latin_first_name,latin_last_name,gender,dob,phone,avatar,profession,birth_address_id,current_address_id',
                 'userInformation.user:id,email',
                 'userInformation.user.roles:id,name',
                 'userInformation.birthAddress',
@@ -224,7 +224,6 @@ class TeacherController extends Controller implements HasMiddleware
 
         $validated = $request->validate(array_merge($rules, [
             'avatar' => 'nullable|image|max:2048',
-            'cover' => 'nullable|image|max:2048',
 
             // Addresses
             'current_address' => 'nullable|string',
@@ -250,7 +249,6 @@ class TeacherController extends Controller implements HasMiddleware
 
                 $userInfoData = array_merge($validated, [
                     'avatar' => request()->file('avatar'),
-                    'cover' => request()->file('cover'),
                 ]);
 
                 Teacher::createWithUserInformation(null, $teacherData, $userInfoData);
@@ -304,7 +302,6 @@ class TeacherController extends Controller implements HasMiddleware
 
         $validated = $request->validate(array_merge($rules, [
             'avatar' => 'nullable|image|max:2048',
-            'cover' => 'nullable|image|max:2048',
 
             // Addresses
             'current_address' => 'nullable|string',
@@ -330,7 +327,6 @@ class TeacherController extends Controller implements HasMiddleware
 
                 $userInfoData = array_merge($validated, [
                     'avatar' => request()->file('avatar'),
-                    'cover' => request()->file('cover'),
                 ]);
 
                 $teacher->userInformation->updateForUser($userInfoData);

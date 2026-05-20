@@ -45,7 +45,7 @@
                         </template>
                     </template>
                     <template #summary>
-                        <a-table-summary-row class="bg-gray-50">
+                        <a-table-summary-row>
                             <a-table-summary-cell :index="0" :col-span="2" class="text-right">
                                 <span class="font-moul text-[11px]">{{ t('total') }}</span>
                             </a-table-summary-cell>
@@ -245,12 +245,7 @@ function destroy(id) {
 
 </script>
 
-<style scoped>
-</style>
-
-
-
-
+<
 
 
 

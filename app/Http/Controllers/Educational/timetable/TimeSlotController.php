@@ -150,7 +150,7 @@ class TimeSlotController extends Controller implements HasMiddleware
             ]);
 
             $data = $request->validate([
-                'shift_id' => 'required|exists:study_shifts,id',
+                'shift_id' => 'required|exists:academic_study_shifts,id',
                 'slot_type' => 'nullable|string|max:50',
                 'label' => 'nullable|string|max:100',
                 'session_day' => 'required|string',
@@ -193,7 +193,7 @@ class TimeSlotController extends Controller implements HasMiddleware
             ]);
 
             $data = $request->validate([
-                'shift_id' => 'required|exists:study_shifts,id',
+                'shift_id' => 'required|exists:academic_study_shifts,id',
                 'slot_type' => 'nullable|string|max:50',
                 'session_day' => 'required|string',
                 'session_time_start' => 'required|date_format:H:i',

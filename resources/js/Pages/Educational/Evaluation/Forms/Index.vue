@@ -2,14 +2,15 @@
   <div class="no-print">
     <CollaborationOverlay page-key="evaluation-forms-index" />
 
-    <PageHeader title="គ្រប់គ្រងទម្រង់វាយតម្លៃ (Evaluation Forms)">
+    <PageHeader :title="t('evaluation_forms_management')">
       <template #extra>
+        
           <Btn 
             v-if="hasPermission('evaluations.evaluationforms.create')"
             gradient="success"
             @click="showAutoCreateModal = true" 
             :icon-name="SyncOutlined"
-            text="បង្កើតដោយស្វ័យប្រវត្តិ (Auto Create)"
+            :text="t('auto_create')"
           />
 
           <a-dropdown>
@@ -17,36 +18,30 @@
             <template #overlay>
               <a-menu>
                 <a-menu-item key="xlsx" @click="handleExport('xlsx')">
-                  <FileExcelOutlined /> ទាញយកជា Excel (.xlsx)
+                  <FileExcelOutlined /> {{ t('download_excel') }}
                 </a-menu-item>
                 <a-menu-item key="csv" @click="handleExport('csv')">
-                  <FileTextOutlined /> ទាញយកជា CSV (.csv)
+                  <FileTextOutlined /> {{ t('download_csv') }}
                 </a-menu-item>
                 <a-menu-item key="pdf" @click="handleExport('pdf')">
-                  <FilePdfOutlined /> ទាញយកជា PDF (.pdf)
+                  <FilePdfOutlined /> {{ t('download_pdf') }}
                 </a-menu-item>
               </a-menu>
             </template>
-            <Btn gradient="primary" :icon-name="DownloadOutlined" text="នាំចេញទិន្នន័យ (Export)" />
+            <Btn gradient="primary" :icon-name="DownloadOutlined" :text="t('export_data')" />
           </a-dropdown>
-
-          <Btn 
-            gradient="info" 
-            :icon-name="PrinterOutlined" 
-            text="បោះពុម្ព (Print)" 
-            @click="handlePrint" 
-          />
 
           <!-- ── Delete All Forms by Academic Year ── -->
           <a-popconfirm
             v-if="hasPermission('evaluations.evaluationforms.delete')"
-            :title="`លុបទម្រង់វាយតម្លៃទាំងអស់${filterData.academic_year_id ? ' សម្រាប់ (' + selectedAcademicYearName + ')' : ''}?`"
+            :title="filterData.academic_year_id
+              ? t('delete_all_forms_for', { year: selectedAcademicYearName })
+              : t('delete_all_forms_confirm')"
             :description="filterData.academic_year_id
-              ? 'ទិន្នន័យទាំងអស់ (ទម្រង់, លទ្ធផល, ការវាយតម្លៃ) នឹងត្រូវបានលុបជាអចិន្ត្រៃយ៍!'
-              : 'សូមជ្រើសរើស ឆ្នាំសិក្សា ជាមុនសិន ដើម្បីអាចលុប!'"
-            ok-text="លុបចោលទាំងអស់"
-            ok-type="danger"
-            cancel-text="បោះបង់"
+              ? t('delete_all_forms_desc')
+              : t('select_academic_year_to_delete')"
+            :ok-text="t('delete_all')"
+            :cancel-text="t('cancel')"
             @confirm="handleDeleteByYear"
             :disabled="!filterData.academic_year_id"
           >
@@ -57,11 +52,11 @@
               :disabled="!filterData.academic_year_id"
             >
               <template #icon><DeleteOutlined /></template>
-              លុបតាមឆ្នាំសិក្សា
+              {{ t('delete_by_academic_year') }}
             </a-button>
           </a-popconfirm>
 
-          <BtnCreate v-if="hasPermission('evaluations.evaluationforms.create')" @click="router.get(route('evaluation.forms.create'))" text="បង្កើតទម្រង់ថ្មី" />
+          <BtnCreate v-if="hasPermission('evaluations.evaluationforms.create')" @click="router.get(route('evaluation.forms.create'))" />
       </template>
     </PageHeader>
 
@@ -69,56 +64,56 @@
         <a-row :gutter="[16, 16]" align="bottom">
     
           <a-col :xs="24" :sm="12" :md="6" :lg="3">
-            <a-form-item label="ជំានន់ (Gen)" class="mb-0">
-              <a-select v-model:value="filterData.generations_id" class="w-full" placeholder="ជំានន់" allowClear @change="handleFilter">
-                <a-select-option v-for="g in generations" :key="g" :value="g">ជំានន់ទី {{ g }}</a-select-option>
+            <a-form-item :label="t('generation_gen')" class="mb-0">
+              <a-select v-model:value="filterData.generations_id" class="w-full" :placeholder="t('generation_gen')" allowClear @change="handleFilter">
+                <a-select-option v-for="g in generations" :key="g" :value="g">{{ t('generation_with_number', { n: g }) }}</a-select-option>
               </a-select>
             </a-form-item>
           </a-col>
           <a-col :xs="24" :sm="12" :md="6" :lg="3">
-            <a-form-item label="ឆ្នាំសិក្សា" class="mb-0">
-              <a-select v-model:value="filterData.academic_year_id" class="w-full" placeholder="ឆ្នាំសិក្សា" allowClear @change="handleYearChange">
+            <a-form-item :label="t('academic_year')" class="mb-0">
+              <a-select v-model:value="filterData.academic_year_id" class="w-full" :placeholder="t('academic_year')" allowClear @change="handleYearChange">
                 <a-select-option v-for="y in academicYears" :key="y.id" :value="y.id">{{ y.name }}</a-select-option>
               </a-select>
             </a-form-item>
           </a-col>
           <a-col :xs="24" :sm="12" :md="6" :lg="3">
-            <a-form-item label="ឆមាស" class="mb-0">
-              <a-select v-model:value="filterData.semester_id" class="w-full" placeholder="ឆមាស" allowClear @change="handleFilter">
-                <a-select-option v-for="s in filteredSemesters" :key="s.id" :value="s.id">ឆមាសទី {{ s.name }}</a-select-option>
+            <a-form-item :label="t('semester')" class="mb-0">
+              <a-select v-model:value="filterData.semester_id" class="w-full" :placeholder="t('semester')" allowClear @change="handleFilter">
+                <a-select-option v-for="s in filteredSemesters" :key="s.id" :value="s.id">{{ t('semester_with_number', { n: s.name }) }}</a-select-option>
               </a-select>
             </a-form-item>
           </a-col>
           <a-col :xs="24" :sm="12" :md="6" :lg="2">
-            <a-form-item label="ឆ្នាំទី" class="mb-0">
-              <a-select v-model:value="filterData.year_level" class="w-full" placeholder="ឆ្នាំទី" allowClear @change="handleFilter">
-                <a-select-option v-for="n in 4" :key="n" :value="n">ឆ្នាំទី {{ n }}</a-select-option>
+            <a-form-item :label="t('year_level')" class="mb-0">
+              <a-select v-model:value="filterData.year_level" class="w-full" :placeholder="t('year_level')" allowClear @change="handleFilter">
+                <a-select-option v-for="n in 4" :key="n" :value="n">{{ t('year_level_with_number', { n: n }) }}</a-select-option>
               </a-select>
             </a-form-item>
           </a-col>
           <a-col :xs="24" :sm="12" :md="12" :lg="5">
-            <a-form-item label="មហាវិទ្យាល័យ (Faculty)" class="mb-0">
-              <a-select v-model:value="filterData.faculty_id" class="w-full" placeholder="ជ្រើសរើសមហាវិទ្យាល័យ" allowClear show-search option-filter-prop="label" @change="handleFacultyChange">
+            <a-form-item :label="t('faculty')" class="mb-0">
+              <a-select v-model:value="filterData.faculty_id" class="w-full" :placeholder="t('select_faculty')" allowClear show-search option-filter-prop="label" @change="handleFacultyChange">
                 <a-select-option v-for="f in faculties" :key="f.id" :value="f.id" :label="f.name">{{ f.name }}</a-select-option>
               </a-select>
             </a-form-item>
           </a-col>
           <a-col :xs="24" :sm="12" :md="12" :lg="5">
-            <a-form-item label="ជំនាញ/កម្រិត (Major/Degree)" class="mb-0">
-              <a-select v-model:value="filterData.major_degree_level_id" class="w-full" placeholder="ជ្រើសរើសជំនាញ" allowClear show-search option-filter-prop="label" @change="handleFilter">
+            <a-form-item :label="t('major_degree')" class="mb-0">
+              <a-select v-model:value="filterData.major_degree_level_id" class="w-full" :placeholder="t('select_major')" allowClear show-search option-filter-prop="label" @change="handleFilter">
                 <a-select-option v-for="m in modalFilteredMajorDegreeLevels" :key="m.id" :value="m.id" :label="m.name">{{ m.name }}</a-select-option>
               </a-select>
             </a-form-item>
           </a-col>
           <a-col :xs="24" :sm="12" :md="6" :lg="3">
-            <a-form-item label="វេនសិក្សា (Study Shift)" class="mb-0">
-              <a-select v-model:value="filterData.study_shift_id" class="w-full" placeholder="វេនសិក្សា" allowClear @change="handleFilter">
+            <a-form-item :label="t('study_shift')" class="mb-0">
+              <a-select v-model:value="filterData.study_shift_id" class="w-full" :placeholder="t('study_shift')" allowClear @change="handleFilter">
                 <a-select-option v-for="shift in shifts" :key="shift.id" :value="shift.id">{{ shift.name }}</a-select-option>
               </a-select>
             </a-form-item>
           </a-col>
           <a-col>
-            <BtnReset @click="resetFilters" text="លុបការចម្រាញ់" />
+            <BtnReset @click="resetFilters" :text="t('reset_filter')" />
           </a-col>
         </a-row>
       </a-form>
@@ -146,24 +141,37 @@
                 +{{ record.teachers_count - 5 }}
               </a-tag>
             </a-flex>
-            <a-typography-text type="secondary" italic v-else>មិនមាន (General)</a-typography-text>
+            <a-typography-text type="secondary" italic v-else>{{ t('general_no_teacher') }}</a-typography-text>
           </template>
 
           <template v-if="column.key === 'academic_year'">
             <div v-if="record.academic_year">
               <a-typography-text class="!block">{{ record.academic_year.name }}</a-typography-text>
-              <a-tag v-if="record.academic_year.generations" color="cyan" class="!m-0 text-[10px]">ជំានន់ទី {{ record.academic_year.generations }}</a-tag>
+              <a-tag v-if="record.academic_year.generations" color="cyan" class="!m-0 text-[10px]">{{ t('generation_with_number', { n: record.academic_year.generations }) }}</a-tag>
             </div>
             <a-typography-text type="secondary" v-else>-</a-typography-text>
           </template>
 
+          <template v-if="column.key === 'generations'">
+            <div v-if="record.generation">
+              <a-tag color="cyan" class="!m-0 font-bold">{{ t('generation_with_number', { n: record.generation.generations }) }}</a-tag>
+            </div>
+            <div v-else-if="record.generations">
+              <a-tag color="cyan" class="!m-0 font-bold">{{ t('generation_with_number', { n: record.generations.generations || record.generations }) }}</a-tag>
+            </div>
+            <a-typography-text type="secondary" v-else>-</a-typography-text>
+          </template>
+          
+
+
+
           <template v-if="column.key === 'semester'">
-            <a-tag color="blue" v-if="record.semester" class="!m-0">ឆមាស {{ record.semester.name }}</a-tag>
+            <a-tag color="blue" v-if="record.semester" class="!m-0">{{ t('semester_with_number', { n: record.semester.name }) }}</a-tag>
             <a-typography-text type="secondary" v-else>-</a-typography-text>
           </template>
 
           <template v-if="column.key === 'year_level'">
-            <a-tag color="purple" v-if="record.year_level" class="!m-0">ឆ្នាំទី {{ record.year_level }}</a-tag>
+            <a-tag color="purple" v-if="record.year_level" class="!m-0">{{ t('year_level_with_number', { n: record.year_level }) }}</a-tag>
             <a-typography-text type="secondary" v-else>-</a-typography-text>
           </template>
 
@@ -184,7 +192,7 @@
           <template v-if="column.key === 'settings_info'">
             <a-space direction="vertical" :size="4">
               <a-tag :color="record.requires_login ? 'orange' : 'blue'" class="!m-0 text-[10px]">
-                <UserOutlined /> {{ record.requires_login ? 'តម្រូវឱ្យចូលប្រើ' : 'សាធារណៈ (Public)' }}
+                <UserOutlined /> {{ record.requires_login ? t('requires_login_tag') : t('public_tag') }}
               </a-tag>
             </a-space>
           </template>
@@ -198,7 +206,7 @@
                   :value-style="{ fontSize: '12px', color: '#1890ff', fontWeight: 'bold' }"
                 >
                   <template #title>
-                    <a-typography-text type="secondary" class="text-[10px]"><ClockCircleOutlined /> ផុតកំណត់ក្នុងរយៈពេល៖</a-typography-text>
+                    <a-typography-text type="secondary" class="text-[10px]"><ClockCircleOutlined /> {{ t('expires_in_countdown') }}</a-typography-text>
                   </template>
                 </a-statistic-countdown>
               </div>
@@ -206,7 +214,7 @@
                 <a-typography-text type="danger">
                   <ClockCircleOutlined /> {{ formatDate(record.expires_at) }}
                 </a-typography-text>
-                <a-tag color="error" class="mt-1 block text-[9px] w-fit">បានផុតកំណត់</a-tag>
+                <a-tag color="error" class="mt-1 block text-[9px] w-fit">{{ t('expired_tag') }}</a-tag>
               </div>
             </div>
             <a-typography-text type="secondary" v-else>-</a-typography-text>
@@ -252,7 +260,7 @@
                     class="!m-0"
                  />
                  <div v-if="record.response_limit && record.unique_evaluations_count < record.response_limit" class="text-[9px] font-bold text-orange-500 uppercase tracking-tighter">
-                    ខ្វះ {{ record.response_limit - record.unique_evaluations_count }} ទៀត
+                    {{ t('missing_responses', { n: record.response_limit - record.unique_evaluations_count }) }}
                  </div>
               </a-flex>
            </template>
@@ -262,25 +270,25 @@
               :disabled="!hasPermission('evaluations.evaluationforms.edit')"
               :checked="record.is_active" 
               @change="toggleStatus(record)" 
-              checked-children="បើក" 
-              un-checked-children="បិទ" 
+              :checked-children="t('active')" 
+              :un-checked-children="t('inactive')" 
             />
           </template>
 
           <template v-if="column.key === 'action'">
             <a-space>
-              <BtnView @click="router.get(route('evaluation.forms.results', record.id))" :tooltip="'មើលលទ្ធផល'" />
+              <BtnView @click="router.get(route('evaluation.forms.results', record.id))" :tooltip="t('view_results')" />
               
               <Btn 
                 :icon-name="LinkOutlined" 
                 @click="copyLink(record)"
                 gradient="primary"
-                :tooltip="'ចម្លងតំណភ្ជាប់'"
+                :tooltip="t('copy_link')"
               />
               
-              <BtnEdit v-if="hasPermission('evaluations.evaluationforms.edit')" editRoute="evaluation.forms.edit" :id="record.id" :tooltip="'កែប្រែ'" />
+              <BtnEdit v-if="hasPermission('evaluations.evaluationforms.edit')" editRoute="evaluation.forms.edit" :id="record.id" :tooltip="t('edit')" />
               
-              <BtnDelete v-if="hasPermission('evaluations.evaluationforms.delete')" deleteRoute="evaluation.forms.destroy" :id="record.id" :tooltip="'លុប'" />
+              <BtnDelete v-if="hasPermission('evaluations.evaluationforms.delete')" deleteRoute="evaluation.forms.destroy" :id="record.id" :tooltip="t('delete')" />
             </a-space>
           </template>
         </template>
@@ -289,11 +297,11 @@
     <!-- AUTO CREATE MODAL -->
     <a-modal
       v-model:visible="showAutoCreateModal"
-      title="បង្កើតទម្រង់វាយតម្លៃស្វ័យប្រវត្តិ (Auto Create Evaluation Forms)"
+      :title="t('auto_create_modal_title')"
       @ok="handleAutoCreate"
       :confirmLoading="autoCreating"
-      okText="ចាប់ផ្តើមបង្កើត (Start Creation)"
-      cancelText="បោះបង់"
+      :okText="t('start_creation')"
+      :cancelText="t('cancel')"
       :okButtonProps="{ disabled: !selectedTemplateId }"
       centered
       :bodyStyle="{ padding: '24px' }"
@@ -304,17 +312,17 @@
             <SyncOutlined class="text-xl" />
           </div>
           <div>
-            <div class="text-sm font-black text-slate-800 dark:text-white uppercase tracking-widest">ជ្រើសរើសពុម្ពគំរូ (Select Template)</div>
-            <div class="text-[11px] text-slate-400 mt-0.5 italic">ប្រព័ន្ធនឹងបង្កើតទម្រង់វាយតម្លៃសម្រាប់គ្រប់ថ្នាក់ទាំងអស់តាមពុម្ពគំរូដែលអ្នកជ្រើសរើស។</div>
+            <div class="text-sm font-black text-slate-800 dark:text-white uppercase tracking-widest">{{ t('select_template') }}</div>
+            <div class="text-[11px] text-slate-400 mt-0.5 italic">{{ t('auto_create_modal_desc') }}</div>
           </div>
         </div>
 
         <div class="space-y-4">
           <div>
-            <div class="text-[11px] font-bold text-slate-400 mb-1 uppercase">ពុម្ពគំរូ (Template)</div>
+            <div class="text-[11px] font-bold text-slate-400 mb-1 uppercase">{{ t('template_label') }}</div>
             <a-select 
               v-model:value="selectedTemplateId" 
-              placeholder="ជ្រើសរើសពុម្ពគំរូដែលចង់ប្រើ" 
+              :placeholder="t('select_template_placeholder')" 
               size="large"
               style="width: 100%"
               class="premium-select"
@@ -327,31 +335,31 @@
 
           <a-row :gutter="16">
             <a-col :span="12">
-              <div class="text-[11px] font-bold text-slate-400 mb-1 uppercase">ឆ្នាំសិក្សា (Academic Year)</div>
+              <div class="text-[11px] font-bold text-slate-400 mb-1 uppercase">{{ t('academic_year') }}</div>
               <a-select 
                 v-model:value="autoCreateData.academic_year_id" 
-                placeholder="ជ្រើសរើសឆ្នាំសិក្សា" 
+                :placeholder="t('select_academic_year')" 
                 size="large"
                 style="width: 100%"
                 allowClear
                 @change="autoCreateData.semester_id = null"
               >
                 <a-select-option v-for="y in academicYears" :key="y.id" :value="y.id">
-                  {{ y.name }} {{ y.generations ? `(ជំានន់ទី ${y.generations})` : '' }}
+                  {{ y.name }} {{ y.generations ? `(${t('generation_with_number', { n: y.generations })})` : '' }}
                 </a-select-option>
               </a-select>
             </a-col>
             <a-col :span="12">
-              <div class="text-[11px] font-bold text-slate-400 mb-1 uppercase">ឆមាស (Semester)</div>
+              <div class="text-[11px] font-bold text-slate-400 mb-1 uppercase">{{ t('semester') }}</div>
               <a-select 
                 v-model:value="autoCreateData.semester_id" 
-                placeholder="ជ្រើសរើសឆមាស" 
+                :placeholder="t('select_semester')" 
                 size="large"
                 style="width: 100%"
                 allowClear
               >
                 <a-select-option v-for="s in modalFilteredSemesters" :key="s.id" :value="s.id">
-                  ឆមាសទី {{ s.name }}
+                  {{ t('semester_with_number', { n: s.name }) }}
                 </a-select-option>
               </a-select>
             </a-col>
@@ -361,7 +369,7 @@
         <div v-if="selectedTemplateId" class="mt-4 p-4 rounded-2xl bg-blue-50 dark:bg-blue-900/10 border border-blue-100 dark:border-blue-800/30">
            <div class="flex items-center gap-2 text-blue-600 dark:text-blue-400">
               <InfoCircleOutlined />
-              <span class="text-xs font-bold italic">ទម្រង់ដែលបង្កើតថ្មីនឹងរាប់បញ្ចូលគ្រប់សំណួរទាំងអស់ក្នុងពុម្ពគំរូនេះ។</span>
+              <span class="text-xs font-bold italic">{{ t('new_forms_will_include_all_questions') }}</span>
            </div>
         </div>
       </div>
@@ -370,11 +378,11 @@
 
   <!-- DEDICATED PRINT LAYOUT (only shows when printing) -->
   <PrintReportLayout
-    title="បញ្ជីទម្រង់វាយតម្លៃលទ្ធផលការបង្រៀន (Evaluation Forms List)"
+    :title="t('forms_list_print_title')"
     :sub-title="[
-      selectedAcademicYearName ? `ឆ្នាំសិក្សា៖ ${selectedAcademicYearName}` : '',
-      selectedSemesterName ? `ឆមាស៖ ឆមាសទី ${selectedSemesterName}` : '',
-      selectedFacultyName ? `មហាវិទ្យាល័យ៖ ${selectedFacultyName}` : ''
+      selectedAcademicYearName ? `${t('academic_year')}៖ ${selectedAcademicYearName}` : '',
+      selectedSemesterName ? `${t('semester')}៖ ${t('semester_with_number', { n: selectedSemesterName })}` : '',
+      selectedFacultyName ? `${t('faculty')}៖ ${selectedFacultyName}` : ''
     ].filter(Boolean).join(' | ')"
     :faculty-name="selectedFacultyName"
   >
@@ -382,14 +390,14 @@
       <table class="print-table w-full">
         <thead>
           <tr>
-            <th style="width: 50px;">ល.រ</th>
-            <th>ឈ្មោះទម្រង់វាយតម្លៃ</th>
-            <th style="width: 120px;">ឆ្នាំសិក្សា</th>
-            <th style="width: 80px;">ឆមាស</th>
-            <th style="width: 80px;">ឆ្នាំទី</th>
-            <th>ជំនាញ/មហាវិទ្យាល័យ</th>
-            <th>គ្រូបង្រៀន</th>
-            <th style="width: 80px;">ស្ថានភាព</th>
+            <th style="width: 50px;">{{ t('id') }}</th>
+            <th>{{ t('evaluationforms') }}</th>
+            <th style="width: 120px;">{{ t('academic_year') }}</th>
+            <th style="width: 80px;">{{ t('semester') }}</th>
+            <th style="width: 80px;">{{ t('year_level') }}</th>
+            <th>{{ t('major_degree') }}</th>
+            <th>{{ t('teachers') }}</th>
+            <th style="width: 80px;">{{ t('status') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -399,14 +407,14 @@
             <td class="text-center">
               {{ f.academic_year?.name }}
               <div v-if="f.academic_year?.generations" class="text-[9px] text-slate-500 font-bold">
-                (ជំនាន់ទី {{ f.academic_year.generations }})
+                ({{ t('generation_with_number', { n: f.academic_year.generations }) }})
               </div>
             </td>
             <td class="text-center">
-              {{ f.semester ? `ឆមាសទី ${f.semester.name}` : '-' }}
+              {{ f.semester ? t('semester_with_number', { n: f.semester.name }) : '-' }}
             </td>
             <td class="text-center">
-              {{ f.year_level ? `ឆ្នាំទី ${f.year_level}` : '-' }}
+              {{ f.year_level ? t('year_level_with_number', { n: f.year_level }) : '-' }}
             </td>
             <td>
               <div class="font-bold text-[10px] text-blue-800" v-if="f.major_degree_level?.major?.department?.faculty?.name">
@@ -420,16 +428,16 @@
               <div v-if="f.teachers_count > 0" class="text-[10px]">
                 {{ f.teachers.map(t => t.user_information?.full_name || t.userInformation?.full_name || t.code).join(', ') }}
               </div>
-              <div class="italic text-slate-400" v-else>មិនមាន (General)</div>
+              <div class="italic text-slate-400" v-else>{{ t('general_no_teacher') }}</div>
             </td>
             <td class="text-center">
               <span :class="['print-badge', f.is_active ? 'gold-badge' : 'red-badge']">
-                {{ f.is_active ? 'បើក' : 'បិទ' }}
+                {{ f.is_active ? t('active') : t('inactive') }}
               </span>
             </td>
           </tr>
           <tr v-if="forms.length === 0">
-            <td colspan="8" class="text-center py-4 text-slate-400">គ្មានទិន្នន័យ</td>
+            <td colspan="8" class="text-center py-4 text-slate-400">{{ t('no_data') }}</td>
           </tr>
         </tbody>
       </table>
@@ -464,6 +472,8 @@ import { message } from 'ant-design-vue';
 import { usePermission } from '@/Pages/Permissions/usePermission';
 
 const { hasPermission } = usePermission();
+import { useI18n } from 'vue-i18n';
+const { t } = useI18n();
 import PageHeader from '@/Pages/components/PageHeader.vue';
 import AvatarTable from '@/Pages/components/AvatarTable.vue';
 import Btn from '@/Pages/components/buttons/Btn.vue';
@@ -542,12 +552,12 @@ const handleAutoCreate = () => {
             selectedTemplateId.value = null;
             autoCreateData.academic_year_id = null;
             autoCreateData.semester_id = null;
-            message.success(flash.success || 'បានបង្កើតទម្រង់វាយតម្លៃស្វ័យប្រវត្តដោយជោគជ័យ');
+            message.success(flash.success || t('auto_create_success_msg'));
         },
         onError: (errors) => {
             autoCreating.value = false;
             const firstError = Object.values(errors)[0];
-            message.error(firstError || 'មានបញ្ហា! សូមព្យាយាមម្ដងទៀត។');
+            message.error(firstError || t('operation_error_msg'));
         }
     });
 };
@@ -611,23 +621,24 @@ const resetFilters = () => {
   handleFilter();
 };
 
-const columns = [
-  { title: 'ID', dataIndex: 'id', key: 'id', width: 60, sorter: true },
-  { title: 'ចំណងជើង', dataIndex: 'title', key: 'title', sorter: true },
-  { title: 'គ្រូបង្រៀន (Teachers)', key: 'teachers' },
-  { title: 'ឆ្នាំសិក្សា', key: 'academic_year' },
-  { title: 'ឆមាស', key: 'semester' },
-  { title: 'ឆ្នាំទី', key: 'year_level' },
-  { title: 'ជំនាញ', key: 'major' },
-  { title: 'វេន', key: 'study_shift' },
-  { title: 'ការកំណត់ (Settings)', key: 'settings_info' },
-  { title: 'ផុតកំណត់ (Expiry)', key: 'expiry_info' },
-  { title: 'ចំនួនសំណួរ', dataIndex: 'criteria_count', key: 'criteria_count', align: 'center' },
-  { title: 'ចំនួនសិស្សដែលបានវាយតម្លៃ (%)', key: 'evaluations_count', align: 'center', sorter: true },
-  { title: 'កំណត់ចំនួនមតិ (Limit)', key: 'limit_info', dataIndex: 'response_limit', align: 'center', sorter: true },
-  { title: 'ស្ថានភាព', key: 'is_active', dataIndex: 'is_active', align: 'center' },
-  { title: 'សកម្មភាព', key: 'action', align: 'center' },
-];
+const columns = computed(() => [
+  { title: t('id'), dataIndex: 'id', key: 'id', width: 60, sorter: true },
+  { title: t('evaluationforms'), dataIndex: 'title', key: 'title', sorter: true },
+  { title: t('teachers'), key: 'teachers' },
+  { title: t('academic_year'), key: 'academic_year' },
+  { title: t('generation_gen'), key: 'generations', align: 'center' },
+  { title: t('semester'), key: 'semester' },
+  { title: t('year_level'), key: 'year_level' },
+  { title: t('major_degree'), key: 'major' },
+  { title: t('study_shift'), key: 'study_shift' },
+  { title: t('settings_info'), key: 'settings_info' },
+  { title: t('expiry_info'), key: 'expiry_info' },
+  { title: t('question_count'), dataIndex: 'criteria_count', key: 'criteria_count', align: 'center' },
+  { title: t('evaluated_students_count'), key: 'evaluations_count', align: 'center', sorter: true },
+  { title: t('limit_responses'), key: 'limit_info', dataIndex: 'response_limit', align: 'center', sorter: true },
+  { title: t('status'), key: 'is_active', dataIndex: 'is_active', align: 'center' },
+  { title: t('action'), key: 'action', align: 'center' },
+]);
 
 const handleExport = (format) => {
   window.open(route('evaluation.forms.export', { ...filterData, format }), '_blank');
@@ -639,19 +650,19 @@ const copyLink = (record) => {
   const url = window.location.origin + '/evaluation/f/' + encodedId;
   
   navigator.clipboard.writeText(url);
-  message.success('បានចម្លងតំណភ្ជាប់ (Base64) រួចរាល់!');
+  message.success(t('copied_link_success'));
 };
 
 const deleteForm = (id) => {
   router.delete(route('evaluation.forms.destroy', id), {
-    onSuccess: () => message.success('បានលុបដោយជោគជ័យ')
+    onSuccess: () => message.success(t('msg_deleted'))
   });
 };
 
 const toggleStatus = (record) => {
   router.patch(route('evaluation.forms.toggle-status', record.id), {}, {
     preserveScroll: true,
-    onSuccess: () => message.success('ស្ថានភាពត្រូវបានផ្លាស់ប្តូរ')
+    onSuccess: () => message.success(t('msg_status_updated'))
   });
 };
 
@@ -696,14 +707,14 @@ const deleteByYearLoading = ref(false);
 
 const handleDeleteByYear = () => {
   if (!filterData.academic_year_id) {
-    message.warning('សូមជ្រើសរើស ឆ្នាំសិក្សា មុនពេលលុប!');
+    message.warning(t('select_academic_year_to_delete'));
     return;
   }
   router.delete(route('evaluation.forms.delete-by-year', filterData.academic_year_id), {
     onStart: () => { deleteByYearLoading.value = true; },
     onFinish: () => { deleteByYearLoading.value = false; },
-    onSuccess: () => { message.success('បានលុបទម្រង់វាយតម្លៃទាំងអស់ដោយជោគជ័យ!'); },
-    onError: () => { message.error('មានបញ្ហា! សូមព្យាយាមម្ដងទៀត។'); },
+    onSuccess: () => { message.success(t('msg_deleted')); },
+    onError: () => { message.error(t('operation_error_msg')); },
   });
 };
 </script>

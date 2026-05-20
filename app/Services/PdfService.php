@@ -68,32 +68,48 @@ class PdfService
 
             'fontDir' => [public_path('fonts')],
             'fontdata' => [
+
                 'battambang' => [
                     'R' => 'KhmerOSbattambang.ttf',
                     'useOTL' => 0xFF,
                 ],
+
                 'Kantumruy_Pro' => [
                     'R' => 'Kantumruy_Pro/static/KantumruyPro-Regular.ttf',
                     'useOTL' => 0xFF,
                 ],
-                'muol' => [
-                    'R' => 'KHMMOOL.TTF',
-                    'useOTL' => 0xFF,
-                ],
-
-                'Moul' => [
-                    'R' => 'KHMMOOL.TTF',
-                    'useOTL' => 0xFF,
-                ],
-
 
                 'siemreap' => [
                     'R' => 'KhmerOSsiemreap.ttf',
                     'useOTL' => 0xFF,
                 ],
+
                 'tacteng' => [
                     'R' => 'TACTENG.TTF',
                 ],
+
+
+
+
+                'muol' => [
+                    'R' => 'KHMMOOL.ttf',
+                    'useOTL' => 0xFF,
+                ],
+
+                'Moul' => [
+                    'R' => 'KHMMOOL.ttf',
+                    'useOTL' => 0xFF,
+                ],
+
+
+                'MoulRegular' => [
+                    'R' => 'MoulRegular.ttf',
+                    'useOTL' => 0xFF,
+                ],
+
+
+
+
             ],
 
 

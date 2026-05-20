@@ -41,17 +41,37 @@ return new class extends Migration {
 
         Schema::create('curriculums', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('academic_year_id')->nullable()->constrained('academic_years')->nullOnDelete()->comment('ឆ្នាំសិក្សា ex: 2024-2025');
+            $table->foreignId('academic_year_id')
+                ->constrained('academic_years')
+                ->restrictOnDelete()
+                ->comment('ឆ្នាំសិក្សា ex: 2024-2025');
+
+            $table->foreignId('generation_id')->nullable()->constrained('academic_years')->nullOnDelete()->comment('ជំនាន់សិក្សា (ឧ. ជំនាន់ទី១៦)');
+
+
             $table->foreignId('semester_id')->nullable()->constrained('semesters')->nullOnDelete();
-            $table->foreignId('major_degree_level_id')->constrained('major_degree_levels')->onDelete('cascade')->comment('ជំនាញ + សញ្ញាបត្រ ex: ជំនាញ + សញ្ញាបត្រ');
-            $table->foreignId('shift_id')->nullable()->constrained('study_shifts')->nullOnDelete()->comment('វេនសិក្សា (ឧ. ចន្ទ-សុក្រ, សៅរ៍-អាទិត្យ)');
-            $table->integer('year_level')->comment('ឆ្នាំសិក្សា (1,2,3,4)');
-            $table->decimal('price', 10, 2)->nullable()->comment('តម្លៃ');
+
+            $table->foreignId('semester_id')
+                ->constrained('semesters')
+                ->restrictOnDelete();
+
+            $table->foreignId('major_degree_level_id')
+                ->constrained('major_degree_levels')
+                ->restrictOnDelete()
+                ->comment('ជំនាញ + សញ្ញាបត្រ ex: ជំនាញ + សញ្ញាបត្រ');
+
+            $table->foreignId('shift_id')
+                ->constrained('study_shifts')
+                ->restrictOnDelete()
+                ->comment('វេនសិក្សា (ឧ. ចន្ទ-សុក្រ, សៅរ៍-អាទិត្យ)');
+
+            $table->integer('year_level')
+                ->comment('ឆ្នាំសិក្សា (1,2,3,4)');
+
+
             // តម្លៃបត់បែនតាម Curriculum
             $table->integer('max_students')->nullable()->comment('ចំនួនសិស្សអតិបរមា');
             $table->string('group')->nullable()->comment('ក្រុម');
-            $table->foreignId('generation_id')->nullable()->constrained('academic_years')->nullOnDelete()->comment('ជំនាន់សិក្សា (ឧ. ជំនាន់ទី១៦)');
-            $table->string('name')->nullable()->comment('ឈ្មោះ Curriculum ឧ. CS Year 1 Semester 1');
             $table->boolean('is_active')->default(true)->comment('សកម្មភាព ex: true, false');
             $table->timestamps();
         });
@@ -76,15 +96,12 @@ return new class extends Migration {
             $table->timestamps();
         });
 
-
-
         Schema::create('student_registrations', function (Blueprint $table) {
             $table->id();
             $table->foreignId('student_id')->constrained('students')->onDelete('cascade');
             $table->foreignId('academic_year_id')->constrained('academic_years')->onDelete('cascade');
             $table->foreignId('major_degree_level_id')->nullable()->constrained('major_degree_levels')->onDelete('set null');
             $table->integer('year_level')->default(1);
-
             // Financial Details (Package)
             $table->decimal('total_fee', 10, 2)->default(0); // Full annual fee
             $table->decimal('discount_amount', 10, 2)->default(0);
@@ -97,7 +114,6 @@ return new class extends Migration {
             $table->timestamps();
             $table->softDeletes();
         });
-
 
 
 
@@ -135,7 +151,6 @@ return new class extends Migration {
             $table->string('transaction_ref')->nullable()->comment('លេខបង់ប្រាក់ ឬលេខវិក្កយបត្រ');
             $table->foreignId('student_id')->constrained('students')->onDelete('cascade');
             $table->foreignId('student_enrollment_id')->nullable()->constrained('student_enrollments')->nullOnDelete()->comment('ការចុះឈ្មោះសិក្សាដែលការបង់ប្រាក់នេះទាក់ទង');
-
             $table->decimal('amount_due', 12, 2)->default(0)->comment('តម្លៃត្រូវបង់សរុប');
             $table->decimal('amount_paid', 12, 2)->default(0)->comment('ប្រាក់បានបង់');
             $table->decimal('balance', 12, 2)->default(0)->comment('ប្រាក់នៅសល់');
@@ -151,8 +166,6 @@ return new class extends Migration {
             $table->string('description')->comment('ឧ. បង់ថ្លៃសិក្សា ឆ្នាំទី១ ឆមាសទី១');
             $table->text('remarks')->nullable();
             $table->foreignId('student_registration_id')->nullable()->constrained('student_registrations')->nullOnDelete();
-
-
 
             $table->timestamps();
         });

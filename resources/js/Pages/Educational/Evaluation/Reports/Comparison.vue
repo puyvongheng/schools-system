@@ -1,5 +1,7 @@
 <script setup>
 import { reactive, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
 import { router } from '@inertiajs/vue3'
 import { theme } from 'ant-design-vue'
 import apexchart from 'vue3-apexcharts'
@@ -157,16 +159,16 @@ const selectedAcademicYearName = computed(() => {
 
 const selectedSemesterName = computed(() => {
   const item = props.semesters?.find(s => Number(s.id) === Number(filterData.semester_id));
-  return item ? item.name : '';
+  return item ? t('semester_num', { num: item.name }) : '';
 });
 
 const getGrade = (score) => {
   const s = parseFloat(score);
-  if (s >= 4.5) return 'Excellent (A)';
-  if (s >= 4.0) return 'Very Good (B)';
-  if (s >= 3.0) return 'Good (C)';
-  if (s >= 2.0) return 'Fair (D)';
-  return 'Needs Improvement (F)';
+  if (s >= 4.5) return t('grade_a');
+  if (s >= 4.0) return t('grade_b');
+  if (s >= 3.0) return t('grade_c');
+  if (s >= 2.0) return t('grade_d');
+  return t('grade_f');
 };
 
 const handlePrint = () => {
@@ -181,13 +183,12 @@ const handlePrint = () => {
 
       <!-- Header -->
       <PageHeader
-        title="ការប្រៀបធៀបតាមមហាវិទ្យាល័យ (Faculty Comparison)" >
+        :title="t('faculty_comparison_title')" >
         <template #extra>
-          <a-space wrap>
             <a-dropdown>
               <a-button type="primary">
                 <template #icon><DownloadOutlined /></template>
-                Export
+                {{ t('export') }}
               </a-button>
               <template #overlay>
                 <a-menu>
@@ -206,14 +207,10 @@ const handlePrint = () => {
 
             <a-button class="!rounded-2xl" @click="handlePrint">
               <template #icon><PrinterOutlined /></template>
-              បោះពុម្ព (Print)
+              {{ t('print') }}
             </a-button>
 
-            <a-button @click="router.visit(route('evaluation.reports.index'))">
-              <template #icon><ArrowLeftOutlined /></template>
-              Back
-            </a-button>
-          </a-space>
+     
         </template>
       </PageHeader>
 
@@ -221,13 +218,13 @@ const handlePrint = () => {
       <a-row :gutter="[24, 24]" align="bottom">
         <a-col :xs="24" :sm="12" :md="10">
           <a-space direction="vertical" class="w-full" size="small">
-            <a-typography-text type="secondary" class="text-xs">ឆ្នាំសិក្សា (Academic Year)</a-typography-text>
+            <a-typography-text type="secondary" class="text-xs">{{ t('academic_year') }}</a-typography-text>
             <a-select
               v-model:value="filterData.academic_year_id"
               class="w-full"
               allow-clear
               @change="onYearChange"
-              placeholder="Select Academic Year"
+              :placeholder="t('select_year_placeholder')"
             >
               <template #prefix><CalendarOutlined class="opacity-50" /></template>
               <a-select-option v-for="y in academicYears" :key="y.id" :value="y.id">
@@ -239,17 +236,17 @@ const handlePrint = () => {
 
         <a-col :xs="24" :sm="12" :md="10">
           <a-space direction="vertical" class="w-full" size="small">
-            <a-typography-text type="secondary" class="text-xs">ឆមាស (Semester)</a-typography-text>
+            <a-typography-text type="secondary" class="text-xs">{{ t('semester') }}</a-typography-text>
             <a-select
               v-model:value="filterData.semester_id"
               class="w-full"
               allow-clear
               @change="handleFilter"
-              placeholder="Select Semester"
+              :placeholder="t('select_semester_placeholder')"
               :disabled="!filterData.academic_year_id"
             >
               <template #prefix><SolutionOutlined class="opacity-50" /></template>
-              <a-select-option v-for="s in filteredSemesters" :key="s.id" :value="s.id">Semester {{ s.name }}</a-select-option>
+              <a-select-option v-for="s in filteredSemesters" :key="s.id" :value="s.id">{{ t('semester_num', { num: s.name }) }}</a-select-option>
             </a-select>
           </a-space>
         </a-col>
@@ -257,7 +254,7 @@ const handlePrint = () => {
         <a-col :xs="24" :md="4">
           <a-button block @click="resetFilters">
             <template #icon><ReloadOutlined /></template>
-            Reset
+            {{ t('reset') }}
           </a-button>
         </a-col>
       </a-row>
@@ -266,7 +263,7 @@ const handlePrint = () => {
     <!-- Visual Benchmarks -->
     <a-row :gutter="[24, 24]">
       <a-col :xs="24" :lg="12">
-        <a-card :bordered="false" class="chart-card" title="Faculty Quality Benchmark">
+        <a-card :bordered="false" class="chart-card" :title="t('faculty_benchmark_title')">
           <template #extra>
             <PieChartOutlined class="opacity-30" />
           </template>
@@ -279,7 +276,7 @@ const handlePrint = () => {
         </a-card>
       </a-col>
       <a-col :xs="24" :lg="12">
-        <a-card :bordered="false" class="chart-card" title="Institutional Quality Trend">
+        <a-card :bordered="false" class="chart-card" :title="t('faculty_trend_title')">
           <template #extra>
             <GlobalOutlined class="opacity-30" />
           </template>
@@ -296,7 +293,7 @@ const handlePrint = () => {
     <a-row :gutter="[24, 24]">
       <!-- Faculty Ranking List -->
       <a-col :xs="24" :lg="15">
-        <a-card :bordered="false" title="Faculty Rankings">
+        <a-card :bordered="false" :title="t('faculty_comparison_title')">
           <div class="space-y-8">
             <div
               v-for="(item, index) in comparisonData"
@@ -338,19 +335,19 @@ const handlePrint = () => {
                   <div class="flex items-center gap-4 mt-3">
                     <a-space :size="4">
                       <TeamOutlined class="text-[10px] opacity-40" />
-                      <a-typography-text type="secondary" class="text-[10px] uppercase font-bold">{{ item.response_count }} Feedbacks</a-typography-text>
+                      <a-typography-text type="secondary" class="text-[10px] uppercase font-bold">{{ t('evaluations_count') }}: {{ item.response_count }}</a-typography-text>
                     </a-space>
                     <a-divider type="vertical" />
                     <a-space :size="4">
                       <SafetyCertificateOutlined class="text-[10px] opacity-40" />
-                      <a-typography-text type="secondary" class="text-[10px] uppercase font-bold">{{ item.total_points }} Points Earned</a-typography-text>
+                      <a-typography-text type="secondary" class="text-[10px] uppercase font-bold">{{ t('points_earned') }}: {{ item.total_points }}</a-typography-text>
                     </a-space>
                   </div>
                 </div>
               </div>
             </div>
 
-            <a-empty v-if="comparisonData.length === 0" description="No comparison data available for this period" />
+            <a-empty v-if="comparisonData.length === 0" :description="t('no_ranking_data')" />
           </div>
         </a-card>
       </a-col>
@@ -361,7 +358,7 @@ const handlePrint = () => {
           <!-- Top Faculty Card -->
           <a-card :bordered="false" class="best-performer-card">
             <div class="card-content">
-              <a-typography-text class="label">Best Performing Faculty</a-typography-text>
+              <a-typography-text class="label">{{ t('best_faculty') }}</a-typography-text>
               <a-typography-title :level="2" class="faculty-name">
                 {{ comparisonData[0]?.name || 'N/A' }}
               </a-typography-title>
@@ -370,7 +367,7 @@ const handlePrint = () => {
                 <div class="stat-item">
                   <TrophyOutlined class="stat-icon" />
                   <div>
-                    <div class="stat-label">Avg Quality</div>
+                    <div class="stat-label">{{ t('average_label') }}</div>
                     <div class="stat-value">{{ comparisonData[0] ? parseFloat(comparisonData[0].avg_score).toFixed(2) : '0.00' }}</div>
                   </div>
                 </div>
@@ -380,15 +377,15 @@ const handlePrint = () => {
           </a-card>
 
           <!-- Global Statistics -->
-          <a-card :bordered="false" title="Global Insights">
+          <a-card :bordered="false" :title="t('global_insights')">
             <a-space direction="vertical" class="w-full" :size="20">
               <div class="insight-box blue">
                 <a-space align="start" :size="16">
                   <div class="icon-circle"><BarChartOutlined /></div>
                   <div>
-                    <a-typography-text type="secondary" class="text-[10px] uppercase font-black tracking-widest block mb-1">Institution Participation</a-typography-text>
+                    <a-typography-text type="secondary" class="text-[10px] uppercase font-black tracking-widest block mb-1">{{ t('global_participation') }}</a-typography-text>
                     <div class="text-2xl font-black">{{ globalTotalResponses }}</div>
-                    <a-typography-text type="secondary" class="text-xs">Evaluations Processed</a-typography-text>
+                    <a-typography-text type="secondary" class="text-xs">{{ t('evaluations_count') }}</a-typography-text>
                   </div>
                 </a-space>
               </div>
@@ -397,9 +394,9 @@ const handlePrint = () => {
                 <a-space align="start" :size="16">
                   <div class="icon-circle"><StarOutlined /></div>
                   <div>
-                    <a-typography-text type="secondary" class="text-[10px] uppercase font-black tracking-widest block mb-1">Global Quality Index</a-typography-text>
+                    <a-typography-text type="secondary" class="text-[10px] uppercase font-black tracking-widest block mb-1">{{ t('global_quality_index') }}</a-typography-text>
                     <div class="text-2xl font-black text-success">{{ globalAvgScore }}</div>
-                    <a-typography-text type="secondary" class="text-xs">Out of 5.00 Total Score</a-typography-text>
+                    <a-typography-text type="secondary" class="text-xs">{{ t('average_label') }}</a-typography-text>
                   </div>
                 </a-space>
               </div>
@@ -413,22 +410,22 @@ const handlePrint = () => {
 
   <!-- DEDICATED PRINT LAYOUT (only shows when printing) -->
   <PrintReportLayout
-    title="របាយការណ៍ប្រៀបធៀបគុណភាពការបង្រៀនតាមមហាវិទ្យាល័យ (Faculty Comparison Quality Report)"
+    :title="t('comparison_print_title')"
     :sub-title="[
-      selectedAcademicYearName ? `ឆ្នាំសិក្សា៖ ${selectedAcademicYearName}` : '',
-      selectedSemesterName ? `ឆមាស៖ ឆមាសទី ${selectedSemesterName}` : ''
+      selectedAcademicYearName ? t('academic_year_prefix', { year: selectedAcademicYearName }) : '',
+      selectedSemesterName ? `${selectedSemesterName}` : ''
     ].filter(Boolean).join(' | ')"
     :faculty-name="''"
   >
     <!-- Summary Section -->
     <div class="print-section mb-6">
-      <h3 class="section-title mb-4">I. សេចក្តីសង្ខេបលទ្ធផលទូទៅ (Executive Quality Index Summary)</h3>
+      <h3 class="section-title mb-4">I. {{ t('comparison_summary_title') }}</h3>
       <table class="print-table w-full">
         <thead>
           <tr>
-            <th>សន្ទស្សន៍គុណភាពស្ថាប័ន (Global Quality Index)</th>
-            <th>ចំនួនមតិវាយតម្លៃសរុប (Global Feedback Responses)</th>
-            <th>មហាវិទ្យាល័យឆ្នើមជាងគេ (Top Performing Faculty)</th>
+            <th>{{ t('global_quality_index') }}</th>
+            <th>{{ t('evaluations_count') }}</th>
+            <th>{{ t('best_faculty') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -449,22 +446,22 @@ const handlePrint = () => {
 
     <!-- Comparative Table -->
     <div class="print-section mb-12">
-      <h3 class="section-title mb-4">II. ចំណាត់ថ្នាក់គុណភាពបង្រៀនតាមមហាវិទ្យាល័យ (Detailed Faculty Rankings)</h3>
+      <h3 class="section-title mb-4">II. {{ t('faculty_comparison_title') }}</h3>
       <table class="print-table w-full">
         <thead>
           <tr>
-            <th style="width: 80px;">ចំណាត់ថ្នាក់</th>
-            <th>ឈ្មោះមហាវិទ្យាល័យ (Faculty Name)</th>
-            <th style="width: 150px;">ចំនួនមតិយោបល់ (Feedbacks)</th>
-            <th style="width: 150px;">ពិន្ទុរួមសរុប (Points)</th>
-            <th style="width: 150px;">ពិន្ទុមធ្យមភាគ (Avg Score)</th>
-            <th style="width: 150px;">និទ្ទេសវាយតម្លៃ (Quality Grade)</th>
+            <th style="width: 80px;">{{ t('rank_label') }}</th>
+            <th>{{ t('faculty') }}</th>
+            <th style="width: 150px;">{{ t('evaluations_count') }}</th>
+            <th style="width: 150px;">{{ t('points_earned') }}</th>
+            <th style="width: 150px;">{{ t('average_label') }}</th>
+            <th style="width: 150px;">{{ t('grade_label') }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="(item, index) in comparisonData" :key="item.id">
             <td class="text-center font-bold">
-              {{ index === 0 ? '🏆 លេខ ១' : index === 1 ? '🥈 លេខ ២' : index === 2 ? '🥉 លេខ ៣' : `លេខ ${index + 1}` }}
+              {{ index === 0 ? '🏆 ' + t('rank_num_prefix', { num: 1 }) : index === 1 ? '🥈 ' + t('rank_num_prefix', { num: 2 }) : index === 2 ? '🥉 ' + t('rank_num_prefix', { num: 3 }) : t('rank_num_prefix', { num: index + 1 }) }}
             </td>
             <td class="font-bold">{{ item.name }}</td>
             <td class="text-center">{{ item.response_count }}</td>
@@ -477,7 +474,7 @@ const handlePrint = () => {
             </td>
           </tr>
           <tr v-if="comparisonData.length === 0">
-            <td colspan="6" class="text-center py-4 text-slate-400">គ្មានទិន្នន័យ</td>
+            <td colspan="6" class="text-center py-4 text-slate-400">{{ t('no_data') }}</td>
           </tr>
         </tbody>
       </table>

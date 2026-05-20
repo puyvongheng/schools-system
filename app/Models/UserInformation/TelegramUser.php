@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class TelegramUser extends Model
 {
+    protected $table = 'users_telegram';
+
     protected $fillable = [
         'telegram_id',
         'user_id',

@@ -1,5 +1,5 @@
 <script setup>
-import { router } from '@inertiajs/vue3';
+import { router, Link } from '@inertiajs/vue3';
 import PageHeader from '@/Pages/components/PageHeader.vue';
 import { 
     DashboardOutlined, 
@@ -150,11 +150,13 @@ const getLevelColor = (level) => {
                     </a-card>
                 </a-col>
                 <a-col :xs="24" :md="6">
-                    <a-card hoverable>
-                        <a-statistic title="Failed Jobs" :value="queue_stats.failed">
-                            <template #prefix><BugOutlined style="color: #f5222d;" /></template>
-                        </a-statistic>
-                    </a-card>
+                    <Link :href="route('system.failed-jobs')">
+                        <a-card hoverable>
+                            <a-statistic title="Failed Jobs" :value="queue_stats.failed">
+                                <template #prefix><BugOutlined style="color: #f5222d;" /></template>
+                            </a-statistic>
+                        </a-card>
+                    </Link>
                 </a-col>
                  <a-col :xs="24" :md="6">
                     <a-card hoverable>
@@ -247,6 +249,12 @@ const getLevelColor = (level) => {
                         <!-- NEW Quick Links Section -->
                         <a-card title="Resource Discovery">
                             <a-list size="small">
+                                <a-list-item>
+                                    <a-button block @click="$inertia.visit(route('system.failed-jobs'))" type="dashed" danger>
+                                        <template #icon><BugOutlined /></template>
+                                        Failed Jobs Control Center
+                                    </a-button>
+                                </a-list-item>
                                 <a-list-item>
                                     <a-button block @click="$inertia.visit(route('system.routes'))" type="dashed">
                                         <template #icon><ApiOutlined /></template>

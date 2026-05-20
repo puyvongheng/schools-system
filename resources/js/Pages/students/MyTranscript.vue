@@ -2,7 +2,7 @@
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { theme } from 'ant-design-vue'
-import { router } from '@inertiajs/vue3'
+import { router, Link } from '@inertiajs/vue3'
 import dayjs from 'dayjs'
 
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
@@ -60,70 +60,16 @@ const openModal = course => {
   selectedCourse.value = course
   isModalVisible.value = true
 }
-
-const goToEvaluation = semester => {
-  localStorage.setItem(
-    'evaluation_context',
-    JSON.stringify({
-      academic_year_id: semester.academic_year_id,
-      semester_id: semester.semester_id,
-      major_degree_level_id: semester.major_degree_level_id,
-      study_shift_id: semester.study_shift_id,
-      year_level: semester.year_level
-    })
-  )
-  router.visit(route('evaluation.custom', { slug: semester.evaluation_slug }))
-}
 </script>
 
 <template>
-  <AuthenticatedLayout
-    :header-title="t('my_transcript')"
-  >
-    <a-space
-      direction="vertical"
-      :size="24"
-      class="w-full"
-    >
-
-      <!-- Header -->
-      <PageHeader
-        :title="
-          t('academic_operation_summary_kh') ||
-          'Academic Summary'
-        "
-      >
-        <template #title>
-          <a-space align="center">
-            <a-avatar
-              :size="48"
-              shape="square"
-            >
-              <template #icon>
-                <SafetyCertificateOutlined />
-              </template>
-            </a-avatar>
-            <a-typography-title
-              :level="4"
-              class="m-0"
-            >
-              {{ t('my_transcript') }}
-            </a-typography-title>
-          </a-space>
-        </template>
-
+  <AuthenticatedLayout>
+      <PageHeader   :title=" t('my_transcript')|| 'Academic Summary'  " >
         <template #extra>
-          <Btn
-            @click="downloadPdf"
-            gradient="success"
-            :icon-name="FilePdfOutlined"
-            :text="t('download_pdf')"
-          />
         </template>
       </PageHeader>
-
       <!-- Student Profile Card -->
-      <a-card :bordered="false">
+      <a-card >
         <a-row :gutter="[24, 24]">
           <a-col :xs="24" :md="12" :lg="6">
             <a-statistic
@@ -168,6 +114,12 @@ const goToEvaluation = semester => {
         </a-row>
       </a-card>
 
+
+
+
+
+
+
       <a-row :gutter="[24, 24]">
         <!-- Academic History Timeline -->
         <a-col :xs="24" :lg="16">
@@ -179,22 +131,17 @@ const goToEvaluation = semester => {
             <div
               v-for="yearGroup in academic_history"
               :key="yearGroup.year"
-              class="year-section"
             >
-              <div class="flex items-center gap-3 mb-6">
-                <div class="w-1.5 h-6 rounded-full bg-primary" :style="{ background: token.colorPrimary }"></div>
-                <a-typography-title :level="4" class="m-0">
+
+                <a-typography-title :level="4">
                   {{ t('academic_year_label') }} {{ yearGroup.year }}
                 </a-typography-title>
-              </div>
+            
 
-              <a-space direction="vertical" class="w-full" :size="20">
+              <a-space direction="vertical" class="w-full">
                 <a-card
                   v-for="semester in yearGroup.semesters"
                   :key="semester.semester_name"
-                  :bordered="false"
-                  hoverable
-                  class="semester-card"
                 >
                   <template #title>
                     <div class="flex items-center justify-between flex-wrap gap-4">
@@ -224,13 +171,11 @@ const goToEvaluation = semester => {
                       </a-space>
                     </div>
                   </template>
-
                   <!-- Content -->
                   <div v-if="semester.no_evaluation_form" class="empty-state-container">
                     <a-empty
                       :image="false"
-                      description="សាលាមិនទាន់បានដាក់ឱ្យវាយតម្លៃគ្រូបង្រៀនសម្រាប់ឆមាសនេះនៅឡើយទេ។"
-                    >
+                      description="សាលាមិនទាន់បានដាក់ឱ្យវាយតម្លៃគ្រូបង្រៀនសម្រាប់ឆមាសនេះនៅឡើយទេ។" >
                       <template #image>
                         <HourglassOutlined style="font-size: 40px; color: #d1d5db" />
                       </template>
@@ -248,15 +193,19 @@ const goToEvaluation = semester => {
                           {{ t('evaluation_required_desc') || 'Please evaluate all your teachers to unlock your academic results.' }}
                         </a-typography-text>
                       </div>
-                      <Btn
-                        @click="goToEvaluation(semester)"
-                        gradient="primary"
-                        :icon-name="CheckOutlined"
-                        :text="t('go_to_evaluation')"
-                      />
+                      <Link
+                        :href="semester.evaluation_url"
+                      >
+                        <Btn
+                          gradient="primary"
+                          :icon-name="CheckOutlined"
+                          :text="t('go_to_evaluation')"
+                        />
+                      </Link>
                     </a-space>
                   </div>
 
+                  
                   <a-table
                     v-else
                     :dataSource="semester.courses"
@@ -299,7 +248,6 @@ const goToEvaluation = semester => {
               <div class="w-1.5 h-6 rounded-full bg-primary" :style="{ background: token.colorPrimary }"></div>
               <a-typography-title :level="5" class="m-0">{{ t('annual_summary') }}</a-typography-title>
             </div>
-
             <a-card
               v-for="year in academic_history"
               :key="'summary-' + year.year"
@@ -383,6 +331,5 @@ const goToEvaluation = semester => {
         </div>
       </a-modal>
 
-    </a-space>
   </AuthenticatedLayout>
 </template>

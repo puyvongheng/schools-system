@@ -4,15 +4,11 @@ namespace App\Models\cms;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use App\Models\User;
 
-use RalphJSmit\Laravel\SEO\Support\HasSEO;
-
 class CmsPost extends Model
 {
-    use HasSEO;
 
     protected $table = 'cms_posts';
 
@@ -43,15 +39,7 @@ class CmsPost extends Model
         return $this->belongsTo(CmsCategory::class, 'category_id');
     }
 
-    public function categories(): BelongsToMany
-    {
-        return $this->belongsToMany(CmsCategory::class, 'cms_category_post', 'post_id', 'category_id');
-    }
 
-    public function tags(): BelongsToMany
-    {
-        return $this->belongsToMany(CmsTag::class, 'cms_post_tag', 'post_id', 'tag_id');
-    }
 
 
     public function images(): HasMany

@@ -1,0 +1,18 @@
+export default {
+    yesterday: { en: 'Yesterday', km: 'កាលពីម្សិលមិញ' },
+    yes: { en: 'Yes', km: 'បាទ/ចាស' },
+    year: { en: 'Year', km: 'ឆ្នាំ' },
+    year_semester: { en: 'Year / Semester', km: 'ឆ្នាំ/ឆមាស' },
+    yes_delete_account: { en: 'Yes, Delete Account', km: 'បាទ លុបគណនី' },
+    your_role_definition: { en: 'Your Role Definition', km: 'តួនាទីរបស់អ្នក' },
+    year_1: { en: 'Year 1', km: 'ឆ្នាំ១' },
+    year_2: { en: 'Year 2', km: 'ឆ្នាំ២' },
+    year_3: { en: 'Year 3', km: 'ឆ្នាំ៣' },
+    year_4: { en: 'Year 4', km: 'ឆ្នាំ៤' },
+    year_level_desc: { en: 'Year Level', km: 'ឆ្នាំទី (Year Level)' },
+    yearly_score: { en: 'Yearly Score', km: 'ពិន្ទុប្រចាំឆ្នាំ' },
+    year_n: { en: 'Year {n}', km: 'ឆ្នាំទី {n}' },
+    y_axis: { en: 'Y Axis', km: 'អ័ក្ស Y' },
+    year_level: { en: 'Year', km: 'ឆ្នាំទី' },
+    year_level_with_number: { en: 'Year {n}', km: 'ឆ្នាំទី {n}' },
+};

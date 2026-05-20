@@ -89,7 +89,7 @@
                     <a-col :span="12">
                         <a-form-item :label="t('slug')" required :help="form.errors.slug"
                             :validate-status="form.errors.slug ? 'error' : ''">
-                            <a-input v-model:value="form.slug" placeholder="e.g. aba-pay" />
+                            <a-input v-model:value="form.slug" :disabled="isEdit" placeholder="e.g. aba-pay" />
                         </a-form-item>
                     </a-col>
 

@@ -407,18 +407,7 @@ class ProfileController extends Controller
         return back()->with('success', 'Avatar updated successfully.');
     }
 
-    public function updateCover(Request $request)
-    {
-        $request->validate([
-            'cover' => 'required|image|mimes:jpeg,png,jpg,gif|max:5120',
-        ]);
 
-        $user = Auth::user();
-        $userInfo = $user->userInformation ?? UserInformation::createForUser($user->id, []);
-        $userInfo->updateForUser(['cover' => $request->file('cover')]);
-
-        return back()->with('success', 'Cover photo updated successfully.');
-    }
 
     public function Notifications(Request $request): Response
     {

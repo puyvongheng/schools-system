@@ -263,16 +263,16 @@
         <PageHeader :title="t('personal_info')">
             <template #extra>
                 <a-space>
-                    <a-button v-if="hasPermission('academic.students.edit')" type="primary" size="small" @click="showRegistrationDrawer = true" class="bg-green-600 border-none hover:bg-green-500">
+                    <a-button v-if="hasPermission('academic.students.edit')" type="primary"  @click="showRegistrationDrawer = true" class="bg-green-600 border-none hover:bg-green-500">
                         <BankOutlined /> ការចុះឈ្មោះ
                     </a-button>
                     <Link :href="route('educational.transcript.show', student.id)" v-if="hasPermission('academic.students.view')">
-                        <a-button type="primary" size="small">
+                        <a-button type="primary" >
                             Transcript
                         </a-button>
                     </Link>
-                    <BtnEdit @click="openEditModal" v-if="hasPermission('academic.students.edit')" />
-                    <a-button type="primary" size="small" @click="printProfile" v-if="hasPermission('academic.students.view')">
+                    <BtnEdit @click="openEditModal" size="lang" v-if="hasPermission('academic.students.edit')" />
+                    <a-button type="primary"  @click="printProfile" v-if="hasPermission('academic.students.view')">
                        PDF
                     </a-button>
                 </a-space>

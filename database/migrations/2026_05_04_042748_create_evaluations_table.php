@@ -21,10 +21,13 @@ return new class extends Migration {
         });
 
 
-        // 3. Evaluation Criteria
+        // 3. Evaluation Criteria       កមម្រងសំណុរ
         Schema::create('evaluation_criteria', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('category_id')->nullable()->constrained('evaluation_categories')->onDelete('set null');
+            $table->foreignId('category_id')
+                ->constrained('evaluation_categories')
+                ->cascadeOnDelete();
+
             $table->string('code')->unique();
             $table->text('question');
             $table->integer('sort_order')->default(0);
@@ -32,20 +35,39 @@ return new class extends Migration {
             $table->timestamps();
         });
 
-        // 4. Evaluation Forms
         Schema::create('evaluation_forms', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('category_id')->nullable()->constrained('evaluation_categories')->onDelete('set null');
-            $table->string('title');
-            $table->string('slug')->unique();
+            $table->foreignId('category_id')
+                ->constrained('evaluation_categories')
+                ->cascadeOnDelete();
 
-            // Academic Context
-            $table->foreignId('academic_year_id')->nullable()->constrained('academic_years')->nullOnDelete();
-            $table->foreignId('semester_id')->nullable()->constrained('semesters')->nullOnDelete();
-            $table->foreignId('major_degree_level_id')->nullable()->constrained('major_degree_levels')->nullOnDelete();
-            $table->foreignId('study_shift_id')->nullable()->constrained('study_shifts')->nullOnDelete();
-            $table->integer('year_level')->nullable();
-            $table->unsignedBigInteger('generations_id')->nullable();
+            $table->string('title');
+
+            $table->foreignId('academic_year_id')
+                ->constrained('academic_years')
+                ->cascadeOnDelete();
+
+            $table->foreignId('semester_id')
+                ->constrained('semesters')
+                ->cascadeOnDelete();
+
+            $table->foreignId('major_degree_level_id')
+                ->constrained('major_degree_levels')
+                ->cascadeOnDelete();
+
+            $table->foreignId('study_shift_id')
+                ->constrained('study_shifts')
+                ->cascadeOnDelete();
+
+            $table->integer('year_level');
+
+            $table->foreignId('generations_id')
+                ->nullable()
+                ->constrained('academic_years')
+                ->nullOnDelete();
+
+
+
 
             $table->boolean('is_active')->default(true);
             $table->boolean('requires_login')->default(false);
@@ -72,16 +94,13 @@ return new class extends Migration {
             $table->timestamps();
         });
 
+
         // 7. Evaluations (Submissions)
         Schema::create('evaluations', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('form_id')->nullable()->constrained('evaluation_forms')->nullOnDelete();
+            $table->foreignId('form_id')->nullable()->constrained('evaluation_forms')->onDelete('cascade');
             $table->foreignId('teacher_id')->constrained('teachers')->onDelete('cascade');
-            $table->foreignId('student_id')->nullable()->constrained('students')->onDelete('cascade');
             $table->string('hashed_student_token')->nullable()->unique();
-            $table->string('participant_token')->nullable()->index();
-            $table->string('anonymous_token', 64)->nullable()->unique();
-            $table->string('ip_address')->nullable();
             $table->text('good_points')->nullable();
             $table->text('improvements')->nullable();
             $table->timestamps();
@@ -94,6 +113,7 @@ return new class extends Migration {
             $table->integer('score');
             $table->timestamps();
         });
+
         // 9. Evaluation Reports (Feedback/Grievance)
         Schema::create('evaluation_reports', function (Blueprint $table) {
             $table->id();
@@ -104,10 +124,10 @@ return new class extends Migration {
             $table->string('priority')->default('medium');
             $table->string('status')->default('pending');
             $table->text('resolution_note')->nullable();
-            $table->string('ip_address')->nullable();
             $table->string('hashed_user_token')->nullable()->unique();
             $table->timestamps();
         });
+
 
     }
 

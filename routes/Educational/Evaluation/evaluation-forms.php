@@ -11,6 +11,7 @@ Route::prefix('evaluation')->middleware(['auth', 'verified'])->group(function ()
         Route::get('/curriculum-data', [EvaluationFormController::class, 'getCurriculumData'])->name('evaluation.forms.curriculum-data');
         Route::get('/export', [EvaluationFormController::class, 'export'])->name('evaluation.forms.export');
         Route::get('/{form}/edit', [EvaluationFormController::class, 'edit'])->name('evaluation.forms.edit');
+
         Route::get('/{form}/results', [EvaluationFormController::class, 'results'])->name('evaluation.forms.results');
         Route::get('/{form}/export-results', [EvaluationFormController::class, 'exportResults'])->name('evaluation.forms.export-results');
         Route::patch('/{form}/toggle-status', [EvaluationFormController::class, 'toggleStatus'])->name('evaluation.forms.toggle-status');

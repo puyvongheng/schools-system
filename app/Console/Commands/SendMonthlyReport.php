@@ -4,7 +4,6 @@ namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
 use App\Models\User;
-use App\Models\Educational\PublicRegister\Applicant;
 use App\Models\Educational\Student\Student;
 use App\Jobs\SendTelegramNotification;
 use App\Services\Notification\TelegramFluent;
@@ -66,9 +65,6 @@ class SendMonthlyReport extends Command
 
         $this->info("Generating report for {$monthNameEn} {$year} ({$startOfMonth->format('Y-m-d')} to {$endOfMonth->format('Y-m-d')})...");
 
-        // 1. New Applicants
-        $newApplicantsCount = Applicant::whereBetween('created_at', [$startOfMonth, $endOfMonth])->count();
-
         // 2. New Students (Actual enrolled students)
         $newStudentsCount = Student::whereBetween('created_at', [$startOfMonth, $endOfMonth])->count();
 
@@ -81,7 +77,6 @@ class SendMonthlyReport extends Command
         $message = "📊 <b>{$testTag}របាយការណ៍ប្រចាំខែ (Monthly Report)</b>\n\n";
         $message .= "🗓 <b>ខែ (Month):</b> {$monthNameKh} {$year}\n";
         $message .= "━━━━━━━━━━━━━━━━━\n";
-        $message .= "👥 <b>អ្នកចុះឈ្មោះថ្មី (New Applicants):</b> {$newApplicantsCount} នាក់\n";
         $message .= "🎓 <b>សិស្សថ្មីសរុប (New Students):</b> {$newStudentsCount} នាក់\n";
         $message .= "👤 <b>អ្នកប្រើប្រាស់ប្រព័ន្ធ (New Accounts):</b> {$newUsersCount} នាក់\n";
         $message .= "━━━━━━━━━━━━━━━━━\n";

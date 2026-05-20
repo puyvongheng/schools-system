@@ -1,7 +1,7 @@
 <template>
   <div class="no-print">
     <CollaborationOverlay page-key="evaluation-criteria-index" />
-    <PageHeader title="គ្រប់គ្រងលក្ខខណ្ឌវាយតម្លៃ (Evaluation Criteria)">
+    <PageHeader :title="t('evaluation_criteria_title')">
       <template #extra>
         <!-- Export Dropdown -->
         <a-dropdown>
@@ -13,7 +13,7 @@
           </template>
           <a-button class="!rounded-2xl">
             <template #icon><DownloadOutlined /></template>
-            ទាញយក (Export) <DownOutlined />
+            {{ t('export') }} <DownOutlined />
           </a-button>
         </a-dropdown>
 
@@ -24,7 +24,7 @@
 
         <a-button class="!rounded-2xl" @click="handlePrint">
           <template #icon><PrinterOutlined /></template>
-          បោះពុម្ព (Print)
+          {{ t('print') }}
         </a-button>
 
         <!-- Import -->
@@ -36,17 +36,17 @@
         >
           <a-button class="!rounded-2xl">
             <template #icon><UploadOutlined /></template>
-            បញ្ចូល (Import)
+            {{ t('import') }}
           </a-button>
         </a-upload>
 
         <a-button v-if="hasPermission('evaluations.evaluationcriteria.create')" type="primary" class="!rounded-2xl shadow-md" @click="openCreateModal">
           <template #icon><PlusOutlined /></template>
-          បន្ថែមលក្ខខណ្ឌ
+          {{ t('add_criteria') }}
         </a-button>
         <a-button v-if="hasPermission('evaluations.evaluationcriteria.edit')" class="!rounded-2xl" @click="openCategoryModal()">
           <template #icon><SettingOutlined /></template>
-          គ្រប់គ្រងពុម្ពគំរូ
+          {{ t('manage_templates') }}
         </a-button>
         <BtnActivity @click="activityDrawer = true" v-if="hasPermission('view_activitylog')" />
       </template>
@@ -56,10 +56,10 @@
     <a-form layout="vertical" class="!mb-0">
       <a-row :gutter="16" align="bottom">
         <a-col :xs="24" :sm="12" :md="8">
-          <a-form-item label="ចម្រាញ់តាមពុម្ពគំរូ (Filter by Template)" class="!mb-0">
+          <a-form-item :label="t('filter_by_template')" class="!mb-0">
             <a-select 
               v-model:value="filterData.category_id" 
-              placeholder="គ្រប់ពុម្ពគំរូទាំងអស់" 
+              :placeholder="t('all_templates_placeholder')" 
               allow-clear
               style="width: 100%"
               @change="handleFilter"
@@ -71,16 +71,16 @@
           </a-form-item>
         </a-col>
         <a-col :xs="24" :sm="12" :md="6">
-          <a-form-item label="ស្ថានភាព (Status)" class="!mb-0">
+          <a-form-item :label="t('status')" class="!mb-0">
             <a-select 
               v-model:value="filterData.is_active" 
-              placeholder="ទាំងអស់" 
+              :placeholder="t('all_placeholder')" 
               allow-clear
               style="width: 100%"
               @change="handleFilter"
             >
-              <a-select-option :value="1">សកម្ម (Active)</a-select-option>
-              <a-select-option :value="0">មិនសកម្ម (Inactive)</a-select-option>
+              <a-select-option :value="1">{{ t('active_status') }}</a-select-option>
+              <a-select-option :value="0">{{ t('inactive_status') }}</a-select-option>
             </a-select>
           </a-form-item>
         </a-col>
@@ -89,10 +89,10 @@
             <a-space>
                <a-button @click="resetFilters">
                  <template #icon><ReloadOutlined /></template>
-                 លុបការចម្រាញ់
+                 {{ t('clear_filter') }}
                </a-button>
                <a-button v-if="filterData.category_id" class="!rounded-2xl shadow-sm" @click="openCategoryModal(currentCategory)">
-                 <template #icon><EditOutlined /></template> កែប្រែពុម្ពគំរូ
+                 <template #icon><EditOutlined /></template> {{ t('edit_template') }}
                </a-button>
             </a-space>
           </a-form-item>
@@ -108,8 +108,8 @@
               :checked="record.is_active === 1" 
               @change="checked => toggleStatus(record, checked)"
               size="small"
-              checked-children="បើក" 
-              un-checked-children="បិទ" 
+              :checked-children="t('status_on')" 
+              :un-checked-children="t('status_off')" 
             />
           </template>
           <template v-if="column.key === 'action'">
@@ -119,9 +119,9 @@
                 <template #icon><EditOutlined /></template>
               <a-popconfirm
                 v-if="hasPermission('evaluations.evaluationcriteria.delete')"
-                title="តើអ្នកប្រាកដជាចង់លុបមែនទេ?"
-                ok-text="លុប"
-                cancel-text="បោះបង់"
+                :title="t('delete_confirm_title')"
+                :ok-text="t('delete')"
+                :cancel-text="t('cancel')"
                 @confirm="deleteCriteria(record.id)"
               >
               <BtnDelete />
@@ -135,13 +135,13 @@
     <!-- Form Modal -->
     <a-modal
       v-model:visible="modalVisible"
-      :title="editId ? 'កែប្រែលក្ខខណ្ឌ' : 'បន្ថែមលក្ខខណ្ឌថ្មី'"
+      :title="editId ? t('edit_criteria') : t('add_new_criteria')"
       @ok="submitForm"
       :confirm-loading="form.processing"
     >
       <a-form layout="vertical">
-        <a-form-item label="ពុម្ពគំរូ (Template)" required :validate-status="form.errors.category_id ? 'error' : ''" :help="form.errors.category_id">
-          <a-select v-model:value="form.category_id" placeholder="ជ្រើសរើសពុម្ពគំរូ (Template)">
+        <a-form-item :label="t('template_label')" required :validate-status="form.errors.category_id ? 'error' : ''" :help="form.errors.category_id">
+          <a-select v-model:value="form.category_id" :placeholder="t('select_template_placeholder')">
             <a-select-option v-for="cat in categories" :key="cat.id" :value="cat.id">
               {{ cat.name }}
             </a-select-option>
@@ -150,21 +150,21 @@
         
         <a-row :gutter="16">
           <a-col :span="18">
-            <a-form-item label="លេខកូដ (Code)" required :validate-status="form.errors.code ? 'error' : ''" :help="form.errors.code">
-              <a-input v-model:value="form.code" placeholder="ឧទាហរណ៍: 2.1" />
+            <a-form-item :label="t('code_label')" required :validate-status="form.errors.code ? 'error' : ''" :help="form.errors.code">
+              <a-input v-model:value="form.code" :placeholder="t('example_code_placeholder')" />
             </a-form-item>
           </a-col>
           <a-col :span="6">
-            <a-form-item label="លំដាប់ (Sort)" :validate-status="form.errors.sort_order ? 'error' : ''" :help="form.errors.sort_order">
+            <a-form-item :label="t('sort_order')" :validate-status="form.errors.sort_order ? 'error' : ''" :help="form.errors.sort_order">
               <a-input-number v-model:value="form.sort_order" :min="0" style="width: 100%" />
             </a-form-item>
           </a-col>
         </a-row>
 
-        <a-form-item label="សំណួរ (Question)" required :validate-status="form.errors.question ? 'error' : ''" :help="form.errors.question">
-          <a-textarea v-model:value="form.question" placeholder="បញ្ចូលសំណួរវាយតម្លៃ..." :rows="4" />
+        <a-form-item :label="t('question_label')" required :validate-status="form.errors.question ? 'error' : ''" :help="form.errors.question">
+          <a-textarea v-model:value="form.question" :placeholder="t('enter_question_placeholder')" :rows="4" />
         </a-form-item>
-        <a-form-item label="ស្ថានភាព (Status)">
+        <a-form-item :label="t('status')">
           <a-switch v-model:checked="form.is_active" />
         </a-form-item>
       </a-form>
@@ -173,7 +173,7 @@
     <!-- Category Modal -->
     <a-modal
       v-model:visible="categoryModalVisible"
-      :title="categoryForm.id ? 'កែប្រែពុម្ពគំរូ' : 'បន្ថែមពុម្ពគំរូថ្មី'"
+      :title="categoryForm.id ? t('edit_template') : t('add_new_template')"
       @ok="submitCategoryForm"
       :confirm-loading="categoryForm.processing"
     >
@@ -182,28 +182,28 @@
            <div>
               <a-popconfirm
                  v-if="categoryForm.id"
-                 title="តើអ្នកប្រាកដជាចង់លុបពុម្ពគំរូនេះមែនទេ?"
-                 ok-text="លុប"
-                 cancel-text="បោះបង់"
+                 :title="t('delete_confirm_title')"
+                 :ok-text="t('delete')"
+                 :cancel-text="t('cancel')"
                  @confirm="deleteCategory(categoryForm.id)"
               >
-                 <a-button type="primary" danger>លុបពុម្ពគំរូ</a-button>
+                 <a-button type="primary" danger>{{ t('delete_template') }}</a-button>
               </a-popconfirm>
            </div>
            <a-space>
-              <a-button @click="categoryModalVisible = false">បោះបង់</a-button>
-              <a-button type="primary" @click="submitCategoryForm" :loading="categoryForm.processing">រក្សាទុក</a-button>
+              <a-button @click="categoryModalVisible = false">{{ t('cancel') }}</a-button>
+              <a-button type="primary" @click="submitCategoryForm" :loading="categoryForm.processing">{{ t('save') }}</a-button>
            </a-space>
         </div>
       </template>
       <a-form layout="vertical">
-        <a-form-item label="ឈ្មោះពុម្ពគំរូ (Template Name)" required :validate-status="categoryForm.errors.name ? 'error' : ''" :help="categoryForm.errors.name">
-          <a-input v-model:value="categoryForm.name" placeholder="ឧទាហរណ៍: ការបង្រៀនទូទៅ" />
+        <a-form-item :label="t('template_name_label')" required :validate-status="categoryForm.errors.name ? 'error' : ''" :help="categoryForm.errors.name">
+          <a-input v-model:value="categoryForm.name" :placeholder="t('example_template_name_placeholder')" />
         </a-form-item>
-        <a-form-item label="ការពិពណ៌នា (Description)">
-          <a-textarea v-model:value="categoryForm.description" placeholder="បញ្ជាក់បន្ថែម..." :rows="3" />
+        <a-form-item :label="t('description')">
+          <a-textarea v-model:value="categoryForm.description" :placeholder="t('additional_info_placeholder')" :rows="3" />
         </a-form-item>
-        <a-form-item label="ស្ថានភាព (Status)">
+        <a-form-item :label="t('status')">
           <a-switch v-model:checked="categoryForm.is_active" />
         </a-form-item>
       </a-form>
@@ -211,31 +211,31 @@
 
     <!-- ACTIVITY LOG DRAWER -->
     <a-drawer
-      title="ប្រវត្តិកិច្ចការងារ (Activity Log)"
+      :title="t('activity_log')"
       placement="right"
       width="min(100vw, 600px)"
       v-model:open="activityDrawer"
     >
-      <ActivityTimeline :activities="activities" empty-text="មិនទាន់មានប្រវត្តិការងារនៅឡើយទេ" />
+      <ActivityTimeline :activities="activities" :empty-text="t('no_activity_log')" />
     </a-drawer>
   </div>
 
   <!-- DEDICATED PRINT LAYOUT (only shows when printing) -->
   <PrintReportLayout
-    title="បញ្ជីលក្ខខណ្ឌវាយតម្លៃលទ្ធផលការសិក្សា (Evaluation Criteria List)"
-    :sub-title="selectedCategoryName ? `ពុម្ពគំរូ៖ ${selectedCategoryName}` : 'គ្រប់ពុម្ពគំរូទាំងអស់'"
+    :title="t('evaluation_criteria_print_title')"
+    :sub-title="selectedCategoryName ? `${t('template_label')}៖ ${selectedCategoryName}` : t('all_templates')"
     :faculty-name="''"
   >
     <div class="print-section mb-12">
       <table class="print-table w-full">
         <thead>
           <tr>
-            <th style="width: 60px;">ល.រ</th>
-            <th style="width: 100px;">លេខកូដ</th>
-            <th style="width: 200px;">ពុម្ពគំរូ (Template)</th>
-            <th>សំណួរវាយតម្លៃ (Question)</th>
-            <th style="width: 80px;">លំដាប់</th>
-            <th style="width: 80px;">ស្ថានភាព</th>
+            <th style="width: 60px;">{{ t('no_abbr') }}</th>
+            <th style="width: 100px;">{{ t('code_label') }}</th>
+            <th style="width: 200px;">{{ t('template_label') }}</th>
+            <th>{{ t('question_label') }}</th>
+            <th style="width: 80px;">{{ t('sort_order') }}</th>
+            <th style="width: 80px;">{{ t('status') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -247,12 +247,12 @@
             <td class="text-center">{{ item.sort_order }}</td>
             <td class="text-center">
               <span :class="['print-badge', item.is_active === 1 ? 'gold-badge' : 'red-badge']">
-                {{ item.is_active === 1 ? 'បើក' : 'បិទ' }}
+                {{ item.is_active === 1 ? t('status_on') : t('status_off') }}
               </span>
             </td>
           </tr>
           <tr v-if="filteredCriteria.length === 0">
-            <td colspan="6" class="text-center py-4 text-slate-400">គ្មានទិន្នន័យ</td>
+            <td colspan="6" class="text-center py-4 text-slate-400">{{ t('no_data') }}</td>
           </tr>
         </tbody>
       </table>
@@ -262,6 +262,8 @@
 
 <script setup>
 import { ref, reactive, computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+const { t } = useI18n();
 import { useForm, router } from '@inertiajs/vue3';
 import {
   EditOutlined,
@@ -294,15 +296,15 @@ const props = defineProps({
   activities: { type: Array, default: () => [] }
 });
 
-const columns = [
-  { title: 'ID', dataIndex: 'id', key: 'id' },
-  { title: 'ពុម្ពគំរូ (Template)', dataIndex: ['category', 'name'], key: 'category' },
-  { title: 'លេខកូដ', dataIndex: 'code', key: 'code' },
-  { title: 'សំណួរ', dataIndex: 'question', key: 'question' },
-  { title: 'លំដាប់', dataIndex: 'sort_order', key: 'sort_order' },
-  { title: 'ស្ថានភាព', key: 'is_active' },
-  { title: 'សកម្មភាព', key: 'action' },
-];
+const columns = computed(() => [
+  { title: t('id'), dataIndex: 'id', key: 'id' },
+  { title: t('template_label'), dataIndex: ['category', 'name'], key: 'category' },
+  { title: t('code_label'), dataIndex: 'code', key: 'code' },
+  { title: t('question_label'), dataIndex: 'question', key: 'question' },
+  { title: t('sort_order'), dataIndex: 'sort_order', key: 'sort_order' },
+  { title: t('status'), key: 'is_active' },
+  { title: t('actions'), key: 'action' },
+]);
 
 const modalVisible = ref(false);
 const editId = ref(null);
@@ -360,10 +362,10 @@ const beforeImport = (file) => {
   
   router.post(route('evaluation.criteria.import'), formData, {
     onSuccess: () => {
-        message.success('បានបញ្ចូលទិន្នន័យដោយជោគជ័យ');
+        message.success(t('import_success'));
     },
     onError: (errors) => {
-        message.error(errors.file || 'ការបញ្ចូលទិន្នន័យបានបរាជ័យ');
+        message.error(errors.file || t('import_failed'));
     }
   });
   return false;
@@ -390,14 +392,14 @@ const submitForm = () => {
     form.put(route('evaluation.criteria.update', editId.value), {
       onSuccess: () => {
         modalVisible.value = false;
-        message.success('បានកែប្រែដោយជោគជ័យ');
+        message.success(t('update_success_msg'));
       }
     });
   } else {
     form.post(route('evaluation.criteria.store'), {
       onSuccess: () => {
         modalVisible.value = false;
-        message.success('បានបន្ថែមដោយជោគជ័យ');
+        message.success(t('add_success_msg'));
         form.reset();
       }
     });
@@ -422,14 +424,14 @@ const submitCategoryForm = () => {
     categoryForm.put(route('evaluation.categories.update', categoryForm.id), {
       onSuccess: () => {
         categoryModalVisible.value = false;
-        message.success('បានកែប្រែពុម្ពគំរូជោគជ័យ');
+        message.success(t('template_update_success'));
       }
     });
   } else {
     categoryForm.post(route('evaluation.categories.store'), {
       onSuccess: () => {
         categoryModalVisible.value = false;
-        message.success('បានបន្ថែមពុម្ពគំរូថ្មីជោគជ័យ');
+        message.success(t('template_add_success'));
         categoryForm.reset();
       }
     });
@@ -440,11 +442,11 @@ const deleteCategory = (id) => {
   categoryForm.delete(route('evaluation.categories.destroy', id), {
     onSuccess: () => {
       categoryModalVisible.value = false;
-      filterCategoryId.value = null;
-      message.success('បានលុបពុម្ពគំរូដោយជោគជ័យ');
+      filterData.category_id = null;
+      message.success(t('template_delete_success'));
     },
     onError: (errors) => {
-      message.error(errors.message || 'មិនអាចលុបបានទេ ព្រោះពុម្ពគំរូនេះកំពុងប្រើប្រាស់');
+      message.error(errors.message || t('template_delete_error'));
     }
   });
 };
@@ -455,14 +457,14 @@ const toggleStatus = (record, checked) => {
     is_active: checked ? 1 : 0
   }, {
     preserveScroll: true,
-    onSuccess: () => message.success('បានប្តូរស្ថានភាពជោគជ័យ'),
+    onSuccess: () => message.success(t('status_change_success')),
   });
 };
 
 const deleteCriteria = (id) => {
   form.delete(route('evaluation.criteria.destroy', id), {
     onSuccess: () => {
-      message.success('បានលុបដោយជោគជ័យ');
+      message.success(t('delete_success_msg'));
     }
   });
 };

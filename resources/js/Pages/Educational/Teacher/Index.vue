@@ -14,9 +14,7 @@
                             <template #icon><ControlOutlined /></template>
                         </a-button>
 
-                        <a-button @click="handlePrint">
-                            <template #icon><PrinterOutlined /></template>
-                        </a-button>
+                    
      
                         <BtnActivity @click="activityDrawer = true" v-if="hasPermission('system.activitylogs.view')" />
                     </a-space>
@@ -245,14 +243,6 @@
                                 </template>
                                 <template v-else>
 
-                                    <!-- <a-tooltip :title="t('assign_subjects')" v-if="hasPermission('edit_teacher')">
-                                        <a-button @click="openSubjectModal(record)" size="small">
-                                            <template #icon><BookOutlined /></template>
-                                        </a-button>
-                                    </a-tooltip>
-                                    <a-tooltip :title="t('edit_user_info')" v-if="hasPermission('edit_teacher')">
-                                        <BtnEdit @click="openEditUserInformation(record.user_information?.id)" />
-                                    </a-tooltip> -->
                                         <BtnEdit @click="openEditModal(record)" v-if="hasPermission('academic.teachers.edit')" />
                                         <Link :href="`/teachers/${record.id}`"  v-if="hasPermission('academic.teachers.view')">
                                             <BtnView />

@@ -14,6 +14,8 @@ class StudyShift extends Model
 {
     use HasFactory, LogsActivity;
 
+    protected $table = 'academic_study_shifts';
+
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()

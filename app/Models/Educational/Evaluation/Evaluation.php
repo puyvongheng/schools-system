@@ -22,7 +22,6 @@ class Evaluation extends Model
             $evaluation->scores()->delete();
         });
     }
-
     protected $fillable = [
         'form_id',
         'teacher_id',
@@ -31,12 +30,6 @@ class Evaluation extends Model
         'is_anonymous',
         'hashed_student_token',
     ];
-
-    protected $hidden = [
-        'student_id',
-        'anonymous_token',
-    ];
-
     protected $casts = [
         'is_anonymous' => 'boolean',
     ];
@@ -126,13 +119,27 @@ class Evaluation extends Model
      * បង្កើត One-Way Hash (សុវត្ថិភាពបំផុត)
      * រួមបញ្ចូលទាំង (សិស្ស + គ្រូ + វិញ្ញាសា + ឆ្នាំសិក្សា)
      */
-    public static function generateHashedToken($studentId, $teacherId, $formId, $academicYearId)
+    public static function generate_hash($auth_id, $teacherId, $formId, $academicYearId)
     {
-        if (!$studentId || !$teacherId || !$formId)
+        if (!$auth_id || !$teacherId || !$formId)
             return null;
-
         $salt = config('app.key');
-        return hash('sha256', $studentId . $salt . $teacherId . $formId . $academicYearId);
+        return hash('sha256', $auth_id . $salt . $teacherId . $formId . $academicYearId);
+    }
+
+    public static function verify($formId, $academicYearId, $teacherIds)
+    {
+        if (empty($teacherIds)) {
+            return false;
+        }
+        $identifier = auth()->check() ? auth()->id() : session()->getId();
+        foreach ($teacherIds as $teacherId) {
+            $hash = static::generate_hash($identifier, $teacherId, $formId, $academicYearId);
+            if (static::where('hashed_student_token', $hash)->exists()) {
+                return true;
+            }
+        }
+        return false;
     }
 
 
@@ -153,16 +160,13 @@ class Evaluation extends Model
 
         $form = EvaluationForm::findOrFail($formId);
         $academicYearId = $form->academic_year_id;
-
         if (!$studentId && $form->requires_login) {
             throw new \Exception("តម្រូវឱ្យមានការចូលប្រើប្រាស់ប្រព័ន្ធ (Login) ដើម្បីវាយតម្លៃ។");
         }
-
         // Use Session ID as identifier for guests
         $identifier = $studentId ?: session()->getId();
-
         // បង្កើត Hash Token
-        $hashedToken = static::generateHashedToken($identifier, $teacherId, $formId, $academicYearId);
+        $hashedToken = static::generate_hash($identifier, $teacherId, $formId, $academicYearId);
 
         // ពិនិត្យភាពស្ទួន
         if (static::where('hashed_student_token', $hashedToken)->exists()) {

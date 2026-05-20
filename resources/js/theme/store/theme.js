@@ -13,6 +13,7 @@ const syncChannel = new BroadcastChannel('app_state_sync');
 // load initial value from localStorage or default to false
 export const isDarkMode = ref(localStorage.getItem('darkMode') === 'true');
 
+
 // Listen for changes from other tabs
 syncChannel.onmessage = (event) => {
   if (event.data.type === 'THEME_CHANGE') {
@@ -40,7 +41,7 @@ export const ant_them = computed(() => {
 // Default props for components
 // ---------------------------
 export const componentDefaults = {
-  Button: { size: 'middle', shape: 'round' },
+  Button: { size: 'middle', },
   Input: { size: 'middle' },
 
 
@@ -75,7 +76,7 @@ watch(isDarkMode, (val) => {
   } else {
     document.documentElement.classList.remove('dark');
   }
-  
+
   // Broadcast to other tabs
   syncChannel.postMessage({ type: 'THEME_CHANGE', payload: val });
 }, { immediate: true });

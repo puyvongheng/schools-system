@@ -5,8 +5,8 @@
     "colorBgContainer": "#141414",
     "colorBgLayout": "#141414",
     "fontSize": 12,
-    "borderRadius": 16,
-    "fontFamily": "'Kantumruy Pro', 'Noto Sans Khmer', 'Khmer OS', sans-serif"
+    "fontFamily": "'Kantumruy Pro', 'Khmer OS Battambang', sans-serif",
+    "borderRadius": 16
   },
   "components": {
     "Menu": {

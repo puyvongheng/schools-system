@@ -39,10 +39,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::prefix('cms')->group(function () {
         Route::delete('/posts/{id}', [\App\Http\Controllers\cms\CmsPostController::class, 'destroy']);
         Route::delete('/categories/{id}', [\App\Http\Controllers\cms\CmsCategoryController::class, 'destroy']);
-        Route::delete('/tags/{id}', [\App\Http\Controllers\cms\CmsTagController::class, 'destroy']);
 
         // Management
-        Route::delete('/posts/featured-image', [\App\Http\Controllers\cms\CmsPostController::class, 'removeFeaturedImage']);
+        Route::delete('/posts/{id}/featured-image', [\App\Http\Controllers\cms\CmsPostController::class, 'removeFeaturedImage']);
         Route::delete('/posts/images/{id}', [\App\Http\Controllers\cms\CmsPostController::class, 'deleteImage']);
     });
     // Profile & Security API

@@ -10,7 +10,7 @@ class SubjectTeacher extends Model
 {
     use HasFactory;
 
-    protected $table = 'subject_teacher';
+    protected $table = 'teacher_subjects';
 
     protected $fillable = [
         'subject_id',

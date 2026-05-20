@@ -501,7 +501,7 @@ class TimetableController extends Controller implements HasMiddleware
             'teacher_id' => 'required|exists:teachers,id',
             'semester_id' => 'required|exists:semesters,id',
             'subject_id' => 'required|exists:subjects,id', // គួរតែមាន Subject ផង
-            'shift_id' => 'required|exists:study_shifts,id',
+            'shift_id' => 'required|exists:academic_study_shifts,id',
             'batch' => 'nullable|integer',
             'year_level' => 'required|in:1,2,3,4',
             'generation_id' => 'required|exists:academic_years,id',
@@ -615,7 +615,7 @@ class TimetableController extends Controller implements HasMiddleware
             'teacher_id' => 'required|exists:teachers,id',
             'semester_id' => 'required|exists:semesters,id',
             'subject_id' => 'required|exists:subjects,id',
-            'shift_id' => 'required|exists:study_shifts,id',
+            'shift_id' => 'required|exists:academic_study_shifts,id',
             'year_level' => 'required|in:1,2,3,4',
             'generation_id' => 'required|exists:academic_years,id',
         ]);

@@ -16,6 +16,8 @@ class Semester extends Model
     use SoftDeletes;
     use LogsActivity;
 
+    protected $table = 'academic_semesters';
+
     protected $fillable = [
         'name',
         'academic_year_id',

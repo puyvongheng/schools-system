@@ -5,7 +5,6 @@ namespace App\Http\Controllers\cms;
 use App\Http\Controllers\Controller;
 use App\Models\cms\CmsPost;
 use App\Models\cms\CmsCategory;
-use App\Models\cms\CmsTag;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Auth;
@@ -19,7 +18,7 @@ class CmsPublicController extends Controller
 {
     public function index(Request $request)
     {
-        $query = CmsPost::with(['categories', 'user', 'category'])
+        $query = CmsPost::with(['user', 'category'])
             ->where('status', 'published');
 
         if ($request->search) {
@@ -27,7 +26,7 @@ class CmsPublicController extends Controller
         }
 
         if ($request->category) {
-            $query->whereHas('categories', function($q) use ($request) {
+            $query->whereHas('category', function($q) use ($request) {
                 $q->where('slug', $request->category);
             });
         }
@@ -50,7 +49,7 @@ class CmsPublicController extends Controller
     public function show($slug)
     {
         $post = Cache::remember("cms_post_show_{$slug}", 3600, function() use ($slug) {
-            return CmsPost::with(['categories', 'tags', 'user', 'images', 'seo', 'category'])
+            return CmsPost::with(['user', 'images', 'category'])
                 ->where('slug', $slug)
                 ->where('status', 'published')
                 ->firstOrFail();
@@ -59,9 +58,9 @@ class CmsPublicController extends Controller
         return Inertia::render('cms/Public/Show', [
             'post' => $post,
             'seo' => [
-                'title' => $post->seo?->title,
-                'description' => $post->seo?->description,
-                'image' => $post->seo?->image ? asset('storage/' . $post->seo->image) : null,
+                'title' => $post->title,
+                'description' => Str::limit(strip_tags($post->content), 160),
+                'image' => $post->featured_image ? asset('storage/' . $post->featured_image) : null,
             ],
             'relatedPosts' => CmsPost::where('status', 'published')
                 ->where('id', '!=', $post->id)
@@ -74,9 +73,9 @@ class CmsPublicController extends Controller
                 ->take(3)
                 ->get()
         ])->withViewData([
-            'meta_title' => $post->seo?->title ?? $post->title,
-            'meta_description' => $post->seo?->description ?? Str::limit(strip_tags($post->content), 160),
-            'meta_image' => $post->seo?->image ? asset('storage/' . $post->seo->image) : ($post->featured_image ? asset('storage/' . $post->featured_image) : null),
+            'meta_title' => $post->title,
+            'meta_description' => Str::limit(strip_tags($post->content), 160),
+            'meta_image' => $post->featured_image ? asset('storage/' . $post->featured_image) : null,
         ]);
     }
 

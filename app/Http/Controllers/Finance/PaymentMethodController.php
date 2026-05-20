@@ -140,8 +140,16 @@ class PaymentMethodController extends Controller implements HasMiddleware
             $path = $request->file('icon_file')->store('payment_icons', 'public');
             $data['icon'] = $path;
         } else {
-            // no new file uploaded → keep existing icon
-            $data['icon'] = $paymentMethod->icon;
+            if ($request->icon_url !== $paymentMethod->icon) {
+                if (
+                    $paymentMethod->icon &&
+                    !Str::startsWith($paymentMethod->icon, ['http://', 'https://']) &&
+                    Storage::disk('public')->exists($paymentMethod->icon)
+                ) {
+                    Storage::disk('public')->delete($paymentMethod->icon);
+                }
+            }
+            $data['icon'] = $request->icon_url;
         }
 
 

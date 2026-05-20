@@ -131,23 +131,19 @@
             <div class="kpi-value">${{ number_format($total['totalRevenue'], 2) }}</div>
         </div>
         <div class="kpi-card">
-            <div class="kpi-title">បំណុលសរុប (Total Debt)</div>
-            <div class="kpi-value" style="color: #ef4444;">${{ number_format($total['totalDebt'], 2) }}</div>
+            <div class="kpi-title">គ្រូបង្រៀន (Teachers)</div>
+            <div class="kpi-value">{{ number_format($total['totalTeacher']) }} នាក់</div>
         </div>
     </div>
 
     <div class="kpi-container">
-        <div class="kpi-card">
-            <div class="kpi-title">អ្នកដាក់ពាក្យ (Applicants)</div>
-            <div class="kpi-value">{{ number_format($total['totalApplicants']) }} នាក់</div>
-        </div>
-        <div class="kpi-card">
-            <div class="kpi-title">គ្រូបង្រៀន (Teachers)</div>
-            <div class="kpi-value">{{ number_format($total['totalTeacher']) }} នាក់</div>
-        </div>
-        <div class="kpi-card">
+        <div class="kpi-card" style="width: 48%; margin-right: 4%;">
             <div class="kpi-title">ជំនាញសិក្សា (Majors)</div>
             <div class="kpi-value">{{ number_format($total['totalMajors']) }} ជំនាញ</div>
+        </div>
+        <div class="kpi-card" style="width: 48%; margin-right: 0;">
+            <div class="kpi-title">បន្ទប់សិក្សា (Rooms)</div>
+            <div class="kpi-value">{{ number_format($total['totalRooms']) }} បន្ទប់</div>
         </div>
     </div>
 
@@ -162,15 +158,15 @@
 
     <div class="header">
         <h1>របាយការណ៍សង្ខេបប្រព័ន្ធគ្រប់គ្រងសាលារៀន</h1>
-        <p>ការបែងចែកជំនាញ និងស្ថានភាពអ្នកដាក់ពាក្យ</p>
+        <p>ការបែងចែកជំនាញសិក្សា</p>
     </div>
 
     <div style="width: 100%;">
-        <div style="width: 48%; display: inline-block; vertical-align: top;">
+        <div style="width: 100%;">
             <div class="section-title">ការបែងចែកជំនាញ (Major Distribution)</div>
             @if(isset($chartImages['majors']))
                 <div class="chart-container">
-                    <img src="{{ $chartImages['majors'] }}" class="chart-image" alt="Major Chart">
+                    <img src="{{ $chartImages['majors'] }}" class="chart-image" alt="Major Chart" style="max-height: 250px;">
                 </div>
             @endif
             <table class="table">
@@ -189,15 +185,6 @@
                     @endforeach
                 </tbody>
             </table>
-        </div>
-
-        <div style="width: 48%; display: inline-block; vertical-align: top; margin-left: 3%;">
-            <div class="section-title">ស្ថានភាពអ្នកដាក់ពាក្យ (Applicant Status)</div>
-            @if(isset($chartImages['status']))
-                <div class="chart-container">
-                    <img src="{{ $chartImages['status'] }}" class="chart-image" alt="Status Chart">
-                </div>
-            @endif
         </div>
     </div>
 

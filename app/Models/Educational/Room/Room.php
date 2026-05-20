@@ -10,6 +10,8 @@ use Spatie\Activitylog\LogOptions;
 class Room extends Model
 {
     use HasFactory, LogsActivity;
+
+    protected $table = 'timetables_rooms';
     
     public function getActivitylogOptions(): LogOptions
     {

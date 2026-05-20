@@ -47,27 +47,19 @@
               </a-card>
 
               <a-card size="small" :title="t('featured_image')">
-                <a-upload
-                  v-model:file-list="featuredFileList"
-                  list-type="picture-card"
-                  :max-count="1"
-                  :before-upload="() => false"
-                  @change="handleFeaturedChange"
-                >
-                  <div v-if="featuredFileList.length < 1">
-                    <PlusOutlined />
-                    <div style="margin-top: 8px">{{ t('upload') }}</div>
-                  </div>
-                </a-upload>
-                <div v-if="featuredSize" style="margin-top: 8px; text-align: center">
-                  <a-typography-text type="secondary" size="small">
-                    {{ t('size') }}: {{ featuredSize }} MB
-                  </a-typography-text>
-                </div>
-                <div v-if="item?.featured_image && !featuredFileList.length" class="image-preview">
-                  <a-image :src="'/storage/' + item.featured_image" />
-                  <a-button danger type="text" block @click="removeFeatured(item.id)">{{ t('remove') }}</a-button>
-                </div>
+                <ImageUploader
+                  v-model="form.featured_image"
+                  :label="t('featured_image')"
+                  :max-width="1200"
+                  :max-height="1200"
+                  :quality="0.8"
+                  aspect-ratio="16:9"
+                  :preview="item?.featured_image ? '/storage/' + item.featured_image : ''"
+                  :delete-from-server="true"
+                  :record-id="item?.id ? item.id + '/featured-image' : null"
+                  delete-url="/api/cms/posts"
+                  @deleted="router.reload({ only: ['item'] })"
+                />
               </a-card>
 
               <a-card size="small" :title="t('gallery_images')">
@@ -92,44 +84,7 @@
               </a-card>
 
               <a-card size="small" :title="t('categorization')">
-                <a-form-item>
-                  <template #label>
-                    <a-space justify="space-between" style="width: 100%">
-                      <span>{{ t('news.sidebar_cats') }}</span>
-                      <a-button type="link" size="small" @click="router.get(route('cms.categories.index'))" style="padding: 0">
-                        <template #icon><SettingOutlined /></template>
-                      </a-button>
-                    </a-space>
-                  </template>
-                  <a-select 
-                    v-model:value="form.category_ids" 
-                    mode="tags" 
-                    style="width: 100%" 
-                    :placeholder="t('ph_select_or_create_cat')"
-                    :token-separators="[',']"
-                  >
-                    <a-select-option v-for="cat in categories" :key="cat.id" :value="cat.name">{{ cat.name }}</a-select-option>
-                  </a-select>
-                </a-form-item>
-                <a-form-item>
-                  <template #label>
-                    <a-space justify="space-between" style="width: 100%">
-                      <span>{{ t('tags') }}</span>
-                      <a-button type="link" size="small" @click="router.get(route('cms.tags.index'))" style="padding: 0">
-                        <template #icon><SettingOutlined /></template>
-                      </a-button>
-                    </a-space>
-                  </template>
-                  <a-select 
-                    v-model:value="form.tag_ids" 
-                    mode="tags" 
-                    style="width: 100%" 
-                    :placeholder="t('ph_select_or_create_tag')"
-                    :token-separators="[',']"
-                  >
-                    <a-select-option v-for="tag in tags" :key="tag.id" :value="tag.name">{{ tag.name }}</a-select-option>
-                  </a-select>
-                </a-form-item>
+
                 <a-form-item>
                   <template #label>
                     <a-space justify="space-between" style="width: 100%">
@@ -163,15 +118,15 @@ import PageHeader from '@/Pages/components/PageHeader.vue';
 import RichEditor from '@/Pages/components/form/RichEditor.vue';
 import axios from 'axios';
 import { OptimizeImage } from '@/Pages/components/carmera_bqrcode/optimize_img.js';
+import ImageUploader from '@/Pages/ImageUploader.vue';
 
 const { useToken } = theme;
 const { token } = useToken();
 const { t } = useI18n();
 
-const optimizer = new OptimizeImage({ maxWidth: 1200, maxHeight: 1200, quality: 0.8, aspectRatio: '16:9', crop: true });
 const galleryOptimizer = new OptimizeImage({ maxWidth: 1000, maxHeight: 1000, quality: 0.7, crop: false });
 
-const props = defineProps({ item: Object, categories: Array, tags: Array, status_options: Array });
+const props = defineProps({ item: Object, categories: Array, status_options: Array });
 
 const form = useForm({
   title: props.item?.title || '',
@@ -180,29 +135,12 @@ const form = useForm({
   is_featured: props.item?.is_featured || false,
   featured_image: null,
   gallery_images: [],
-  category_ids: props.item?.categories?.map(c => c.name) || [],
-  tag_ids: props.item?.tags?.map(t => t.name) || [],
   category_id: props.item?.category_id || null,
   _method: props.item ? 'put' : 'post'
 });
 
-const featuredFileList = ref([]);
 const galleryFileList = ref([]);
-const featuredSize = ref(null);
 const { validate, validateInfos } = Form.useForm(form, { title: [{ required: true, message: t('msg_please_enter_title') }] });
-
-const handleFeaturedChange = async ({ fileList }) => {
-  if (fileList.length > 0 && fileList[0].originFileObj) {
-    try {
-      const optimized = await optimizer.optimize(fileList[0].originFileObj);
-      fileList[0].originFileObj = optimized;
-      fileList[0].url = URL.createObjectURL(optimized);
-      featuredSize.value = (optimized.size / (1024 * 1024)).toFixed(2);
-    } catch (e) { console.error('Optimization failed', e); }
-  } else { featuredSize.value = null; }
-  featuredFileList.value = fileList;
-  form.featured_image = fileList[0]?.originFileObj || null;
-};
 
 const handleGalleryChange = async ({ fileList }) => {
   for (let file of fileList) {
@@ -225,13 +163,6 @@ const submit = () => {
       forceFormData: true,
       onSuccess: () => message.success(props.item ? t('msg_post_updated') : t('msg_post_created')),
     });
-  });
-};
-
-const removeFeatured = (id) => {
-  Modal.confirm({
-    title: t('msg_confirm_remove_image'),
-    onOk: () => axios.delete(`/api/cms/posts/${id}/featured-image`).then(() => router.reload({ only: ['item'] }))
   });
 };
 

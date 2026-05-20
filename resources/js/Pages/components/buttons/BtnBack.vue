@@ -26,7 +26,7 @@ const shouldGoBack = computed(() => {
 <template>
     <Btn 
         v-bind="$attrs"
-        :text="text || t('actions.back') || 'ត្រលប់ក្រោយ'"
+        :text="text || t('back') || 'ត្រលប់ក្រោយ'"
         :icon-name="ArrowLeftOutlined"
         :route-name="routeName"
         :route-params="routeParams"

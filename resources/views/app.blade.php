@@ -43,6 +43,8 @@
             console.log('[Telegram] Not running inside Telegram WebApp.');
         }
     </script>
+
+
 </head>
 
 <body>

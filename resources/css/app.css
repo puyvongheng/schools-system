@@ -3,3 +3,7 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+body, html, #app {
+    font-family: var(--font-family, 'Kantumruy Pro', 'Kantumruy_Pro', 'Khmer OS Battambang', 'Khmer_OS_Battambang', sans-serif);
+}

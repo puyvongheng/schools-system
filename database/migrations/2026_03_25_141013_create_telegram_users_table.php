@@ -10,7 +10,7 @@ return new class extends Migration {
      */
     public function up(): void
     {
-        Schema::create('telegram_users', function (Blueprint $table) {
+        Schema::create('users_telegram', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
             $table->bigInteger('telegram_id')->unique();
@@ -28,6 +28,6 @@ return new class extends Migration {
      */
     public function down(): void
     {
-        Schema::dropIfExists('telegram_users');
+        Schema::dropIfExists('users_telegram');
     }
 };

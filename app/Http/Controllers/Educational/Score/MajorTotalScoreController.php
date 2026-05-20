@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Educational\Score;
 use App\Http\Controllers\Controller;
-use App\Models\Educational\Score\{Score, ScoreType, ScoreGradeSetting, ScoreSummary};
+use App\Models\Educational\Score\{Score, ScoreType, ScoreGradeSetting};
 use App\Models\Educational\Structure\{Major, Subject, MajorDegreeLevel};
 use App\Models\Educational\Calendar\{AcademicYear, Semester};
 use App\Models\Educational\Timetable\{Timetable, StudyShift};

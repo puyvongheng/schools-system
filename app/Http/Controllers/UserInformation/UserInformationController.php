@@ -47,7 +47,6 @@ class UserInformationController extends Controller
     {
         $data = $request->validate([
             'avatar' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
-            'cover' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
 
             'first_name' => 'required|string|max:100',
             'last_name' => 'required|string|max:100',
@@ -94,7 +93,7 @@ class UserInformationController extends Controller
                 'required',
                 'string',
                 'max:100',
-                \Illuminate\Validation\Rule::unique('telegram_users', 'telegram_id')->ignore($existingTelegram?->id),
+                \Illuminate\Validation\Rule::unique('users_telegram', 'telegram_id')->ignore($existingTelegram?->id),
             ],
             'username' => 'nullable|string|max:100',
             'first_name' => 'nullable|string|max:100',

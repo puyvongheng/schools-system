@@ -488,7 +488,6 @@ class StudentController extends Controller implements HasMiddleware
 
         $validated = $request->validate(array_merge($rules, [
             'avatar' => 'nullable|image|max:2048',
-            'cover' => 'nullable|image|max:4096',
 
             'birth_address' => 'nullable|string|max:255',
             'current_address' => 'nullable|string|max:255',

@@ -25,7 +25,7 @@
                 }" 
                 :width="size" :height="size" 
                 :style="{ 
-                    borderRadius: borderRadius, 
+                    borderRadius: computedBorderRadius, 
                     objectFit: 'cover', 
                     aspectRatio: '1/1',
                     border: borderStyle,
@@ -56,6 +56,7 @@
 
 <script setup>
 import { computed } from 'vue';
+import { theme } from 'ant-design-vue';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import updateLocale from 'dayjs/plugin/updateLocale';
@@ -105,7 +106,7 @@ const props = defineProps({
     },
     borderRadius: {
         type: String,
-        default: '30%'
+        default: ''
     },
     fallbackChar: {
         type: String,
@@ -128,6 +129,15 @@ const props = defineProps({
         default: null
     }
 })
+
+const { useToken } = theme;
+const { token } = useToken();
+
+const computedBorderRadius = computed(() => {
+    if (props.borderRadius) return props.borderRadius;
+    if (props.shape === 'circle') return '50%';
+    return `${token.value.borderRadius}px`;
+});
 
 const isRecent = computed(() => {
     if (!props.lastSeenAt || props.isOnline) return false;
@@ -154,7 +164,8 @@ const fallbackStyle = computed(() => ({
     backgroundColor: props.name || props.firstName ? '#1890ff' : '#d9d9d9',
     display: 'flex',
     alignItems: 'center',
-    justifyContent: 'center'
+    justifyContent: 'center',
+    borderRadius: computedBorderRadius.value
 }));
 </script>
 

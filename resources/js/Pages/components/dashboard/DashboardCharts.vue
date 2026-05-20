@@ -14,8 +14,7 @@ const { t } = useI18n()
 const props = defineProps({
     charts: { type: Object, required: true },
     monthlyChartRef: Object,
-    majorChartRef: Object,
-    statusChartRef: Object
+    majorChartRef: Object
 })
 
 // 1. Monthly Performance Chart
@@ -41,12 +40,12 @@ const monthlyChartOptions = computed(() => ({
     grid: { borderColor: isDarkMode.value ? '#374151' : '#f1f5f9', strokeDashArray: 4 },
     yaxis: [
         { 
-            title: { text: t('dashboard.chart_y1_applicants'), style: { color: '#6366f1' } },
+            title: { text: t('dashboard.chart_y1_expected') || 'Expected ($)', style: { color: '#6366f1' } },
             labels: { style: { colors: token.value.colorTextDescription } }
         },
         { 
             opposite: true, 
-            title: { text: t('dashboard.chart_y2_revenue'), style: { color: '#10b981' } },
+            title: { text: t('dashboard.chart_y2_revenue') || 'Collected ($)', style: { color: '#10b981' } },
             labels: { style: { colors: token.value.colorTextDescription } }
         }
     ],
@@ -74,8 +73,8 @@ const monthlyChartOptions = computed(() => ({
 }))
 
 const monthlyChartSeries = computed(() => [
-    { name: t('dashboard.chart_leg_applicants'), type: 'column', data: props.charts.monthly.registrations },
-    { name: t('dashboard.chart_leg_revenue'), type: 'line', data: props.charts.monthly.revenue }
+    { name: t('dashboard.chart_leg_expected') || 'Expected', type: 'column', data: props.charts.monthly.expected },
+    { name: t('dashboard.chart_leg_revenue') || 'Collected', type: 'line', data: props.charts.monthly.revenue }
 ])
 
 // 2. Major Distribution
@@ -120,26 +119,7 @@ const majorChartOptions = computed(() => ({
 
 const majorChartSeries = computed(() => props.charts.majors.map(m => m.count))
 
-const statusChartOptions = computed(() => ({
-    chart: { background: 'transparent' },
-    theme: { mode: isDarkMode.value ? 'dark' : 'light' },
-    labels: props.charts.applicantStatus.map(s => s.status.toUpperCase()),
-    colors: ['#fbbf24', '#10b981', '#ef4444', '#6366f1'],
-    legend: { 
-        position: 'bottom',
-        labels: { colors: token.value.colorText }
-    },
-    stroke: { width: 0 },
-    responsive: [
-        {
-            breakpoint: 768,
-            options: {
-                legend: { position: 'bottom', fontSize: '10px' }
-            }
-        }
-    ]
-}))
-const statusChartSeries = computed(() => props.charts.applicantStatus.map(s => s.count))
+
 
 // 3. Tuition Fees Stats (Horizontal Bar)
 const tuitionChartOptions = computed(() => ({
@@ -173,42 +153,13 @@ const tuitionChartSeries = computed(() => [{
     data: props.charts.tuitionFees.map(t => t.count)
 }])
 
-// 4. Financial Status (Stacked Bar)
-const financialSummaryChartOptions = computed(() => ({
-    chart: { type: 'bar', stacked: true, background: 'transparent', toolbar: { show: false } },
-    theme: { mode: isDarkMode.value ? 'dark' : 'light' },
-    colors: ['#10b981', '#f43f5e'], // Green for Collected, Red for Debt
-    plotOptions: { bar: { horizontal: false, columnWidth: '55%', borderRadius: 6 } },
-    dataLabels: { enabled: false },
-    xaxis: { 
-        categories: props.charts.monthly.labels,
-        labels: { style: { colors: token.value.colorTextDescription } }
-    },
-    yaxis: { labels: { show: false } },
-    grid: { show: false },
-    legend: { position: 'top', horizontalAlign: 'right' },
-    tooltip: { theme: 'dark' }
-}))
-
-const financialSummaryChartSeries = computed(() => {
-    const collected = props.charts.monthly.revenue;
-    const expected = props.charts.monthly.expected || Array(12).fill(0);
-    const debt = expected.map((exp, i) => Math.max(0, exp - (collected[i] || 0)));
-    
-    return [
-        { name: 'ប្រាក់បានបង់រួច (Collected)', data: collected },
-        { name: 'ប្រាក់ជំពាក់ (Debt)', data: debt }
-    ]
-})
 
 const monthlyChart = ref(null)
 const majorChart = ref(null)
-const statusChart = ref(null)
 
 defineExpose({
     monthlyChart,
-    majorChart,
-    statusChart
+    majorChart
 })
 </script>
 
@@ -254,23 +205,8 @@ defineExpose({
                         <VueApexCharts ref="majorChart" type="donut" width="100%" height="280" :options="majorChartOptions" :series="majorChartSeries" />
                     </div>
                 </a-card>
-                <a-card :title="t('dashboard.applicant_status_title')" :bordered="false" class="dashboard-chart-card">
-                    <div class="chart-wrapper-antd flex-center">
-                        <VueApexCharts ref="statusChart" type="pie" width="100%" height="280" :options="statusChartOptions" :series="statusChartSeries" />
-                    </div>
-                </a-card>
 
-                <!-- Financial Comparison Chart -->
-                <a-card title="ប្រៀបធៀបចំណូល និងបំណុល" :bordered="false" class="dashboard-chart-card">
-                    <template #extra>
-                        <a-button type="link" @click="() => router.get('/dashboard/financial-distribution')">
-                            Full <RightOutlined />
-                        </a-button>
-                    </template>
-                    <div class="chart-wrapper-antd">
-                        <VueApexCharts type="bar" height="280" :options="financialSummaryChartOptions" :series="financialSummaryChartSeries" />
-                    </div>
-                </a-card>
+
             </a-space>
         </a-col>
     </a-row>

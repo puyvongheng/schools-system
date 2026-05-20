@@ -7,13 +7,11 @@ export default {
     hero_desc: { en: 'National Meanchey University is a leading public higher education institution in the northwestern region of Cambodia.', km: 'សាកលវិទ្យាល័យជាតិមានជ័យ គឺជាគ្រឹះស្ថានឧត្តមសិក្សាសាធារណៈឈានមុខគេក្នុងតំបន់ភូមិភាគពាយព្យ នៃប្រទេសកម្ពុជា។' },
     learn_more: { en: 'Learn More', km: 'ស្វែងយល់បន្ថែម' },
     contact_us: { en: 'Contact Us', km: 'ទំនាក់ទំនង' },
-    
     // Stats
     stat_est: { en: 'Established', km: 'ឆ្នាំបង្កើត' },
     stat_students: { en: 'Total Students', km: 'និស្សិតសរុប' },
     stat_faculties: { en: 'Faculties', km: 'មហាវិទ្យាល័យ' },
     stat_majors: { en: 'Majors', km: 'ជំនាញសិក្សា' },
-
     // Story Section
     est_year_label: { en: 'Year Established', km: 'ឆ្នាំបង្កើត' },
     story_eyebrow: { en: 'History and Identity', km: 'ប្រវត្តិ និងអត្តសញ្ញាណ' },
@@ -59,7 +57,7 @@ export default {
     acc_title: { en: 'Officially Recognized<br />', km: 'ទទួលស្គាល់ជាផ្លូវការ<br />' },
     acc_title_em: { en: 'by MoEYS', km: 'ដោយក្រសួងអប់រំ' },
     acc_desc: { en: 'Public higher education institution providing education with national and international standards', km: 'គ្រឹះស្ថានឧត្តមសិក្សារបស់រដ្ឋ ដែលផ្តល់ការអប់រំ ប្រកបដោយស្តង់ដារជាតិ និងអន្តរជាតិ' },
-    
+
     badge_1: { en: 'National Recognition', km: 'ការទទួលស្គាល់ជាតិ' },
     badge_2: { en: 'MoEYS Certified', km: 'ការបញ្ជាក់ MoEYS' },
     badge_3: { en: 'High Education Standards', km: 'ស្តង់ដារអប់រំខ្ពស់' },

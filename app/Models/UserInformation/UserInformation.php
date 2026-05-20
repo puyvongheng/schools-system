@@ -44,6 +44,38 @@ class UserInformation extends Model
                 default => "user_info_triggered|{\"event\":\"{$eventName}\",\"name\":\"{$this->full_name}\"}",
             });
     }
+
+    protected static function booted()
+    {
+        static::deleted(function ($userInfo) {
+            if ($userInfo->birthAddress) {
+                $addressId = $userInfo->birth_address_id;
+                $isUsed = self::where('id', '!=', $userInfo->id)
+                    ->where(function($q) use ($addressId) {
+                        $q->where('birth_address_id', $addressId)
+                          ->orWhere('current_address_id', $addressId);
+                    })
+                    ->exists();
+                if (!$isUsed) {
+                    $userInfo->birthAddress->delete();
+                }
+            }
+
+            if ($userInfo->currentAddress) {
+                $addressId = $userInfo->current_address_id;
+                $isUsed = self::where('id', '!=', $userInfo->id)
+                    ->where(function($q) use ($addressId) {
+                        $q->where('birth_address_id', $addressId)
+                          ->orWhere('current_address_id', $addressId);
+                    })
+                    ->exists();
+                if (!$isUsed) {
+                    $userInfo->currentAddress->delete();
+                }
+            }
+        });
+    }
+
     protected $table = 'user_information';
     protected $fillable = [
         'first_name',
@@ -54,7 +86,6 @@ class UserInformation extends Model
         'gender',
         'dob',
         'avatar',
-        'cover',
         'birth_address_id',
         'current_address_id',
         'user_id',
@@ -71,7 +102,6 @@ class UserInformation extends Model
         'gender' => 'string',
         'dob' => 'date:Y-m-d',
         'avatar' => 'string',
-        'cover' => 'string',
         'birth_address_id' => 'integer',
         'current_address_id' => 'integer',
         'user_id' => 'integer',
@@ -167,10 +197,7 @@ class UserInformation extends Model
             }
         }
 
-        // Handle cover upload
-        if (!empty($data['cover']) && $data['cover'] instanceof UploadedFile) {
-            $updateData['cover'] = $data['cover']->store('covers', 'public');
-        }
+
 
         // Use updateOrCreate if userId is provided to enforce 1-to-1, otherwise create new
         if (!empty($userId)) {
@@ -193,7 +220,6 @@ class UserInformation extends Model
                 'district' => $data[$type . '_district'] ?? null,
                 'commune' => $data[$type . '_commune'] ?? null,
                 'village' => $data[$type . '_village'] ?? null,
-                'country' => 'Cambodia',
             ];
 
             if ($userInfo->{$field . '_id'}) {
@@ -237,19 +263,7 @@ class UserInformation extends Model
 
 
 
-        if (array_key_exists('cover', $data)) {
-            if ($data['cover']) {
-                if ($this->cover && Storage::disk('public')->exists($this->cover)) {
-                    Storage::disk('public')->delete($this->cover);
-                }
-                $data['cover'] = $data['cover']->store('covers', 'public');
-            } else {
-                if ($this->cover && Storage::disk('public')->exists($this->cover)) {
-                    Storage::disk('public')->delete($this->cover);
-                }
-                $data['cover'] = null;
-            }
-        }
+
 
 
 
@@ -267,7 +281,6 @@ class UserInformation extends Model
                 'district' => $data[$type . '_district'] ?? null,
                 'commune' => $data[$type . '_commune'] ?? null,
                 'village' => $data[$type . '_village'] ?? null,
-                'country' => 'Cambodia',
             ];
 
             if ($this->{$field . '_id'}) {

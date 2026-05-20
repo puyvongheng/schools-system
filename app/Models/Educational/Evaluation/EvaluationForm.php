@@ -13,7 +13,6 @@ class EvaluationForm extends Model
     protected $fillable = [
         'title',
         'category_id',
-        'slug',
         'academic_year_id',
         'generations_id',
         'semester_id',
@@ -31,6 +30,11 @@ class EvaluationForm extends Model
         return $this->belongsTo(EvaluationCategory::class, 'category_id');
     }
 
+    public function getSlugAttribute()
+    {
+        return base64_encode($this->id);
+    }
+
     protected $casts = [
         'expires_at' => 'datetime',
         'is_active' => 'boolean',
@@ -41,10 +45,8 @@ class EvaluationForm extends Model
 
     protected static function booted()
     {
-        static::creating(function ($form) {
-            if (empty($form->slug)) {
-                $form->slug = \Illuminate\Support\Str::random(10);
-            }
+        static::saved(function ($form) {
+            \Illuminate\Support\Facades\Cache::forget("evaluation_form_id_{$form->id}");
         });
 
         // Delete associated evaluations when the form is deleted
@@ -52,6 +54,10 @@ class EvaluationForm extends Model
             $form->evaluations()->each(function ($evaluation) {
                 $evaluation->delete();
             });
+        });
+
+        static::deleted(function ($form) {
+            \Illuminate\Support\Facades\Cache::forget("evaluation_form_id_{$form->id}");
         });
     }
 
@@ -137,7 +143,7 @@ class EvaluationForm extends Model
         // Count how many of these teachers the student has already evaluated for THIS form
         $submittedCount = 0;
         foreach ($teacherIds as $teacherId) {
-            $hash = Evaluation::generateHashedToken($identifier, $teacherId, $this->id, $this->academic_year_id);
+            $hash = Evaluation::generate_hash($identifier, $teacherId, $this->id, $this->academic_year_id);
             if (Evaluation::where('hashed_student_token', $hash)->exists()) {
                 $submittedCount++;
             }

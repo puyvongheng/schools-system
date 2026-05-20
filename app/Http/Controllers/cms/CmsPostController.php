@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\cms;
 use App\Http\Controllers\Controller;
-use App\Models\cms\{CmsPost,CmsCategory,CmsTag};
+use App\Models\cms\{CmsPost,CmsCategory};
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Auth;
@@ -25,7 +25,7 @@ class CmsPostController extends Controller implements HasMiddleware
     }
     public function index(Request $request)
     {
-        $query = CmsPost::with(['user', 'categories', 'tags', 'category']);
+        $query = CmsPost::with(['user', 'category']);
 
         if ($request->filled('search')) {
             $query->where('title', 'like', "%{$request->search}%");
@@ -58,7 +58,6 @@ class CmsPostController extends Controller implements HasMiddleware
     {
         return Inertia::render('cms/Post/Form', [
             'categories' => Cache::remember('cms_categories_all', 3600, fn() => CmsCategory::all()),
-            'tags' => Cache::remember('cms_tags_all', 3600, fn() => CmsTag::all()),
             'status_options' => [
                 ['label' => 'Draft', 'value' => 'draft'],
                 ['label' => 'Published', 'value' => 'published'],
@@ -73,8 +72,6 @@ class CmsPostController extends Controller implements HasMiddleware
             'content' => 'nullable|string',
             'status' => 'required|in:draft,published',
             'is_featured' => 'boolean',
-            'category_ids' => 'array',
-            'tag_ids' => 'array',
             'category_id' => 'nullable|exists:cms_categories,id',
             'featured_image' => 'nullable|image|max:2048',
             'gallery_images.*' => 'nullable|image|max:2048',
@@ -97,13 +94,9 @@ class CmsPostController extends Controller implements HasMiddleware
             'user_id' => Auth::id(),
         ]);
 
-        if ($request->category_ids) {
-            $post->categories()->sync($this->resolveTaxonomies(CmsCategory::class, $request->category_ids));
-        }
 
-        if ($request->tag_ids) {
-            $post->tags()->sync($this->resolveTaxonomies(CmsTag::class, $request->tag_ids));
-        }
+
+
 
         if ($request->hasFile('gallery_images')) {
             foreach ($request->file('gallery_images') as $img) {
@@ -113,18 +106,16 @@ class CmsPostController extends Controller implements HasMiddleware
         }
 
         Cache::forget('cms_categories_all');
-        Cache::forget('cms_tags_all');
         return redirect()->route('cms.posts.index')->with('success', 'Post created successfully');
     }
 
     public function edit($id)
     {
-        $post = CmsPost::with(['categories', 'tags', 'images'])->findOrFail($id);
+        $post = CmsPost::with(['images'])->findOrFail($id);
 
         return Inertia::render('cms/Post/Form', [
             'item' => $post,
             'categories' => Cache::remember('cms_categories_all', 3600, fn() => CmsCategory::all()),
-            'tags' => Cache::remember('cms_tags_all', 3600, fn() => CmsTag::all()),
             'status_options' => [
                 ['label' => 'Draft', 'value' => 'draft'],
                 ['label' => 'Published', 'value' => 'published'],
@@ -141,8 +132,6 @@ class CmsPostController extends Controller implements HasMiddleware
             'content' => 'nullable|string',
             'status' => 'required|in:draft,published',
             'is_featured' => 'boolean',
-            'category_ids' => 'nullable|array',
-            'tag_ids' => 'nullable|array',
             'category_id' => 'nullable|exists:cms_categories,id',
             'featured_image' => 'nullable|image|max:2048',
             'gallery_images' => 'nullable|array',
@@ -164,8 +153,8 @@ class CmsPostController extends Controller implements HasMiddleware
 
         $post->update($data);
 
-        $post->categories()->sync($this->resolveTaxonomies(CmsCategory::class, $request->category_ids ?? []));
-        $post->tags()->sync($this->resolveTaxonomies(CmsTag::class, $request->tag_ids ?? []));
+
+
 
         // Handle Gallery Images
         if ($request->hasFile('gallery_images')) {
@@ -182,7 +171,6 @@ class CmsPostController extends Controller implements HasMiddleware
         }
 
         Cache::forget('cms_categories_all');
-        Cache::forget('cms_tags_all');
         Cache::forget("cms_post_show_{$post->slug}");
         return redirect()->route('cms.posts.index')->with('success', 'Post updated successfully');
     }

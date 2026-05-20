@@ -11,18 +11,7 @@
               <a-breadcrumb-item>Evaluation Report</a-breadcrumb-item>
             </a-breadcrumb>
           </template>
-          <template #extra>
-             <a-button 
-               v-if="$page.props.auth.user"
-               type="link" 
-               @click="$inertia.visit('/')" 
-               class="transition-all"
-               :style="{ color: token.colorTextDescription }"
-             >
-               <template #icon><ArrowLeftOutlined /></template>
-               ត្រឡប់ក្រោយ
-             </a-button>
-          </template>
+       
         </PageHeader>
 
         <div class="mb-12">

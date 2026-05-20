@@ -20,8 +20,8 @@ class SystemMonitorController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:system.monitor.view', only: ['index', 'activityLogs', 'errorIntelligence', 'appEnvironment', 'routesList', 'readme', 'documents']),
-            new Middleware('permission:system.monitor.edit', only: ['runCommand', 'clearLogs']),
+            new Middleware('permission:system.monitor.view', only: ['index', 'activityLogs', 'errorIntelligence', 'appEnvironment', 'routesList', 'readme', 'documents', 'failedJobs']),
+            new Middleware('permission:system.monitor.edit', only: ['runCommand', 'clearLogs', 'retryJob', 'deleteJob', 'retryAllFailedJobs', 'clearAllFailedJobs', 'deleteErrorLog']),
         ];
     }
     public function index()
@@ -302,7 +302,7 @@ class SystemMonitorController extends Controller implements HasMiddleware
         return $stats;
     }
 
-    protected function getRecentLogs($lines = 200)
+    protected function getRecentLogs($lines = 1000)
     {
         $logPath = storage_path('logs/laravel.log');
         
@@ -311,17 +311,23 @@ class SystemMonitorController extends Controller implements HasMiddleware
         }
 
         $file = file($logPath);
-        $count = count($file);
         $data = array_slice($file, -$lines);
 
         $parsedLogs = [];
+        $currentIndex = -1;
+
         foreach ($data as $line) {
             if (preg_match('/^\[(?P<date>.*)\] (?P<env>\w+)\.(?P<level>\w+): (?P<message>.*)/', $line, $matches)) {
                 $parsedLogs[] = [
                     'date' => $matches['date'],
                     'level' => strtoupper($matches['level']),
-                    'message' => $matches['message'],
+                    'message' => rtrim($matches['message']),
                 ];
+                $currentIndex++;
+            } else {
+                if ($currentIndex >= 0) {
+                    $parsedLogs[$currentIndex]['message'] .= "\n" . rtrim($line);
+                }
             }
         }
 
@@ -338,5 +344,96 @@ class SystemMonitorController extends Controller implements HasMiddleware
         }
 
         return back()->with('error', 'Log file not found');
+    }
+
+    public function failedJobs(Request $request)
+    {
+        $query = DB::table('failed_jobs')->orderBy('failed_at', 'desc');
+
+        if ($request->search) {
+            $query->where(function($q) use ($request) {
+                $q->where('connection', 'like', "%{$request->search}%")
+                  ->orWhere('queue', 'like', "%{$request->search}%")
+                  ->orWhere('payload', 'like', "%{$request->search}%")
+                  ->orWhere('exception', 'like', "%{$request->search}%");
+            });
+        }
+
+        $failedJobs = $query->paginate(15)->withQueryString();
+
+        return Inertia::render('System/FailedJobs', [
+            'failedJobs' => $failedJobs,
+            'filters' => $request->only('search')
+        ]);
+    }
+
+    public function retryJob($id)
+    {
+        try {
+            Artisan::call('queue:retry', ['id' => [$id]]);
+            return back()->with('success', "Job #{$id} has been retried successfully.");
+        } catch (\Exception $e) {
+            return back()->with('error', "Failed to retry job: " . $e->getMessage());
+        }
+    }
+
+    public function deleteJob($id)
+    {
+        try {
+            DB::table('failed_jobs')->where('id', $id)->delete();
+            return back()->with('success', "Job #{$id} has been deleted successfully.");
+        } catch (\Exception $e) {
+            return back()->with('error', "Failed to delete job: " . $e->getMessage());
+        }
+    }
+
+    public function retryAllFailedJobs()
+    {
+        try {
+            Artisan::call('queue:retry', ['id' => ['all']]);
+            return back()->with('success', "All failed jobs have been retried successfully.");
+        } catch (\Exception $e) {
+            return back()->with('error', "Failed to retry all jobs: " . $e->getMessage());
+        }
+    }
+
+    public function clearAllFailedJobs()
+    {
+        try {
+            DB::table('failed_jobs')->truncate();
+            return back()->with('success', "All failed jobs have been cleared successfully.");
+        } catch (\Exception $e) {
+            return back()->with('error', "Failed to clear failed jobs: " . $e->getMessage());
+        }
+    }
+
+    public function deleteErrorLog(Request $request)
+    {
+        $date = $request->input('date');
+        $message = $request->input('message');
+
+        $logPath = storage_path('logs/laravel.log');
+        if (!File::exists($logPath)) {
+            return back()->with('error', 'Log file not found');
+        }
+
+        $lines = file($logPath);
+        $newLines = [];
+        $deleted = false;
+
+        foreach ($lines as $line) {
+            if (str_contains($line, $date) && str_contains($line, $message)) {
+                $deleted = true;
+                continue;
+            }
+            $newLines[] = $line;
+        }
+
+        if ($deleted) {
+            File::put($logPath, implode('', $newLines));
+            return back()->with('success', 'Log entry deleted successfully.');
+        }
+
+        return back()->with('error', 'Log entry not found.');
     }
 }

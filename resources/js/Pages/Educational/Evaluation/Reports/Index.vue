@@ -1,5 +1,7 @@
 <script setup>
 import { ref, reactive, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
 import { router, useForm } from '@inertiajs/vue3'
 import { theme, message } from 'ant-design-vue'
 import dayjs from 'dayjs'
@@ -63,20 +65,20 @@ const openCreateModal = () => {
 const submitCreateReport = () => {
   createForm.post(route('evaluation.reports.store'), {
     onSuccess: () => {
-      message.success('បន្ថែមរបាយការណ៍ជោគជ័យ')
+      message.success(t('report_add_success'))
       createModalVisible.value = false
     }
   })
 }
 
-const columns = [
-  { title: 'អ្នករាយការណ៍', key: 'user', width: 220 },
-  { title: 'ចំណងជើង', dataIndex: 'title', key: 'title' },
-  { title: 'ប្រភេទ', key: 'category', width: 120 },
-  { title: 'អាទិភាព', key: 'priority', width: 100 },
-  { title: 'ស្ថានភាព', key: 'status', width: 140 },
-  { title: 'សកម្មភាព', key: 'action', width: 120, align: 'center' }
-]
+const columns = computed(() => [
+  { title: t('reporter_label'), key: 'user', width: 220 },
+  { title: t('title_label'), dataIndex: 'title', key: 'title' },
+  { title: t('category_label'), key: 'category', width: 120 },
+  { title: t('priority_label'), key: 'priority', width: 100 },
+  { title: t('status'), key: 'status', width: 140 },
+  { title: t('actions'), key: 'action', width: 120, align: 'center' }
+])
 
 const pagination = computed(() => ({
   total: props.reports.total,
@@ -107,7 +109,7 @@ const openModal = report => {
 const updateStatus = () => {
   statusForm.patch(route('evaluation.issues.update-status', selectedReport.value.id), {
     onSuccess: () => {
-      message.success('ស្ថានភាពត្រូវបានធ្វើបច្ចុប្បន្នភាព')
+      message.success(t('report_status_update_success'))
       modalVisible.value = false
     }
   })
@@ -115,7 +117,7 @@ const updateStatus = () => {
 
 const deleteReport = id => {
   router.delete(route('evaluation.issues.destroy', id), {
-    onSuccess: () => message.success('បានលុបដោយជោគជ័យ')
+    onSuccess: () => message.success(t('delete_success_msg'))
   })
 }
 
@@ -135,7 +137,13 @@ const getStatusBadge = status => {
 }
 
 const getStatusText = status => {
-  const texts = { pending: 'រង់ចាំ', received: 'បានទទួល', processing: 'កំពុងដោះស្រាយ', completed: 'រួចរាល់', rejected: 'បដិសេធ' }
+  const texts = { 
+    pending: t('status_pending'), 
+    received: t('status_received'), 
+    processing: t('status_processing'), 
+    completed: t('status_completed'), 
+    rejected: t('status_rejected') 
+  }
   return texts[status] || status
 }
 </script>
@@ -145,16 +153,15 @@ const getStatusText = status => {
 
     <!-- Header -->
     <PageHeader
-      title="ប្រអប់មតិ និងការរាយការណ៍ (Reports & Suggestion Box)"
+      :title="t('suggestion_box_title')"
     >
 
 
       <template #extra>
-        <a-space wrap>
           <a-dropdown>
             <a-button>
               <template #icon><DownloadOutlined /></template>
-              Export
+              {{ t('export') }}
             </a-button>
             <template #overlay>
               <a-menu>
@@ -171,26 +178,20 @@ const getStatusText = status => {
             </template>
           </a-dropdown>
 
-          <Btn
-            @click="openCreateModal"
-            gradient="primary"
-            :icon-name="PlusOutlined"
-            text="បន្ថែមរបាយការណ៍"
-          />
-        </a-space>
+  
       </template>
     </PageHeader>
 
     <!-- Filter Card -->
         <a-space>
           <FilterOutlined class="opacity-50" />
-          <a-typography-text strong>ស្ថានភាព (Status):</a-typography-text>
+          <a-typography-text strong>{{ t('status') }}:</a-typography-text>
           <a-radio-group
             v-model:value="filterData.status"
             button-style="solid"
             @change="handleFilter"
           >
-            <a-radio-button value="">ទាំងអស់</a-radio-button>
+            <a-radio-button value="">{{ t('all_templates') }}</a-radio-button>
             <a-radio-button value="pending">Pending</a-radio-button>
             <a-radio-button value="processing">Processing</a-radio-button>
             <a-radio-button value="completed">Completed</a-radio-button>
@@ -198,17 +199,18 @@ const getStatusText = status => {
         </a-space>
 
         <a-typography-text type="secondary" class="text-xs">
-          Total: {{ reports.total }} reports found
+          {{ t('total_reports_found', { count: reports.total }) }}
         </a-typography-text>
  
         <br>
     <!-- Reports Table -->
-    <a-card :bordered="false">
       <a-table
         :columns="columns"
         :data-source="reports.data"
         :pagination="pagination"
         row-key="id"
+         :scroll="{ x: 'max-content' }"
+
         @change="handleTableChange"
       >
         <template #bodyCell="{ column, record }">
@@ -232,7 +234,7 @@ const getStatusText = status => {
               v-else
               color="default"
               class="rounded-full"
-            >Anonymous</a-tag>
+            >{{ t('anonymous') }}</a-tag>
           </template>
 
           <!-- Category -->
@@ -274,9 +276,9 @@ const getStatusText = status => {
                 <template #icon><EyeOutlined class="text-primary" /></template>
               </a-button>
               <a-popconfirm
-                title="តើអ្នកប្រាកដជាចង់លុបមែនទេ?"
-                ok-text="លុប"
-                cancel-text="បោះបង់"
+                :title="t('delete_confirm_title')"
+                :ok-text="t('delete')"
+                :cancel-text="t('cancel')"
                 @confirm="deleteReport(record.id)"
               >
                 <a-button
@@ -290,7 +292,6 @@ const getStatusText = status => {
           </template>
         </template>
       </a-table>
-    </a-card>
 
     <!-- Status Update Modal -->
     <a-modal
@@ -310,7 +311,7 @@ const getStatusText = status => {
             <div>
               <a-typography-title :level="4" class="m-0">{{ selectedReport.title }}</a-typography-title>
               <a-space class="text-[10px] opacity-50" :size="16">
-                <span><UserOutlined /> {{ selectedReport.user?.user_information?.full_name || 'អនាមិក' }}</span>
+                <span><UserOutlined /> {{ selectedReport.user?.user_information?.full_name || t('anonymous') }}</span>
                 <span><ClockCircleOutlined /> {{ dayjs(selectedReport.created_at).format('DD-MM-YYYY HH:mm') }}</span>
               </a-space>
             </div>
@@ -328,7 +329,7 @@ const getStatusText = status => {
         <a-divider />
 
         <a-form layout="vertical" class="mt-6">
-          <a-form-item label="ស្ថានភាពថ្មី (Update Status)">
+          <a-form-item :label="t('update_status_label')">
             <a-select
               v-model:value="statusForm.status"
               size="large"
@@ -341,20 +342,20 @@ const getStatusText = status => {
             </a-select>
           </a-form-item>
           
-          <a-form-item label="កំណត់ចំណាំ/ដំណោះស្រាយ (Resolution Note)">
+          <a-form-item :label="t('resolution_note_label')">
             <a-textarea
               v-model:value="statusForm.resolution_note"
-              placeholder="Describe the action taken or reasoning..."
+              :placeholder="t('resolution_note_placeholder')"
               :rows="4"
             />
           </a-form-item>
 
           <div class="flex justify-end gap-3 mt-8">
-            <a-button @click="modalVisible = false">បោះបង់</a-button>
+            <a-button @click="modalVisible = false">{{ t('cancel') }}</a-button>
             <Btn
               @click="updateStatus"
               gradient="primary"
-              text="ធ្វើបច្ចុប្បន្នភាព"
+              :text="t('save')"
               :loading="statusForm.processing"
             />
           </div>
@@ -365,7 +366,7 @@ const getStatusText = status => {
     <!-- Create Report Modal -->
     <a-modal
       v-model:open="createModalVisible"
-      title="បន្ថែមរបាយការណ៍ថ្មី"
+      :title="t('add_new_report')"
       @ok="submitCreateReport"
       :confirm-loading="createForm.processing"
       centered
@@ -376,14 +377,14 @@ const getStatusText = status => {
         class="pt-4"
       >
         <a-form-item
-          label="ប្រធានបទ (Title)"
+          :label="t('title_label')"
           required
           :validate-status="createForm.errors.title ? 'error' : ''"
           :help="createForm.errors.title"
         >
           <a-input
             v-model:value="createForm.title"
-            placeholder="បញ្ចូលចំណងជើង..."
+            :placeholder="t('enter_title_placeholder')"
             size="large"
           />
         </a-form-item>
@@ -391,46 +392,46 @@ const getStatusText = status => {
         <a-row :gutter="24">
           <a-col :span="12">
             <a-form-item
-              label="ប្រភេទ (Category)"
+              :label="t('category_label')"
               required
             >
               <a-select
                 v-model:value="createForm.category"
                 size="large"
               >
-                <a-select-option value="facility">សម្ភារៈបរិក្ខារ</a-select-option>
-                <a-select-option value="academic">ការសិក្សា</a-select-option>
-                <a-select-option value="teacher">គ្រូបង្រៀន</a-select-option>
-                <a-select-option value="general">ទូទៅ</a-select-option>
+                <a-select-option value="facility">{{ t('cat_facility') }}</a-select-option>
+                <a-select-option value="academic">{{ t('cat_academic') }}</a-select-option>
+                <a-select-option value="teacher">{{ t('cat_teacher') }}</a-select-option>
+                <a-select-option value="general">{{ t('cat_general') }}</a-select-option>
               </a-select>
             </a-form-item>
           </a-col>
           <a-col :span="12">
             <a-form-item
-              label="អាទិភាព (Priority)"
+              :label="t('priority_label')"
               required
             >
               <a-select
                 v-model:value="createForm.priority"
                 size="large"
               >
-                <a-select-option value="low">ទាប (Low)</a-select-option>
-                <a-select-option value="medium">មធ្យម (Medium)</a-select-option>
-                <a-select-option value="high">ខ្ពស់ (High)</a-select-option>
+                <a-select-option value="low">{{ t('priority_low') }}</a-select-option>
+                <a-select-option value="medium">{{ t('priority_medium') }}</a-select-option>
+                <a-select-option value="high">{{ t('priority_high') }}</a-select-option>
               </a-select>
             </a-form-item>
           </a-col>
         </a-row>
 
         <a-form-item
-          label="ការរៀបរាប់ (Description)"
+          :label="t('description')"
           required
           :validate-status="createForm.errors.description ? 'error' : ''"
           :help="createForm.errors.description"
         >
           <a-textarea
             v-model:value="createForm.description"
-            placeholder="រៀបរាប់អំពីបញ្ហា..."
+            :placeholder="t('description_placeholder')"
             :rows="5"
           />
         </a-form-item>
@@ -438,74 +439,3 @@ const getStatusText = status => {
     </a-modal>
 
 </template>
-
-<style scoped>
-:deep(.ant-card) {
-  border-radius: 24px;
-}
-
-:deep(.ant-table-thead > tr > th) {
-  background: transparent !important;
-  font-size: 11px;
-  text-transform: uppercase;
-  color: #94a3b8;
-}
-
-:deep(.ant-radio-button-wrapper) {
-  border-radius: 10px !important;
-  margin: 0 4px;
-  border: 1px solid transparent !important;
-  box-shadow: none !important;
-}
-
-:deep(.ant-radio-button-wrapper:first-child) {
-  border-radius: 10px !important;
-}
-
-:deep(.ant-radio-button-wrapper-checked) {
-  background: v-bind('token.colorPrimary') !important;
-  color: white !important;
-}
-
-.premium-badge :deep(.ant-badge-status-text) {
-  font-size: 11px;
-  font-weight: 700;
-  color: #64748b;
-}
-
-.modal-wrapper {
-  padding: 1rem;
-}
-
-.report-detail-header {
-  padding: 1.5rem;
-  background: rgba(0, 0, 0, 0.02);
-  border-radius: 24px;
-}
-
-.icon-box {
-  width: 3rem;
-  height: 3rem;
-  border-radius: 16px;
-  background: v-bind('token.colorPrimary + "10"');
-  color: v-bind('token.colorPrimary');
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.25rem;
-}
-
-.description-box {
-  font-size: 0.9rem;
-  color: #475569;
-  line-height: 1.6;
-  white-space: pre-wrap;
-  padding: 1rem;
-  background: white;
-  border-radius: 16px;
-  border: 1px solid #f1f5f9;
-}
-
-.dark .report-detail-header { background: rgba(255, 255, 255, 0.05); }
-.dark .description-box { background: rgba(0, 0, 0, 0.2); border-color: rgba(255, 255, 255, 0.05); color: #94a3b8; }
-</style>

@@ -4,7 +4,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Educational\Score\{Score, ScoreType, ScoreGradeSetting};
 use App\Models\Educational\Structure\{Major, Subject, MajorDegreeLevel};
 use App\Models\Educational\Calendar\{AcademicYear, Semester};
-use App\Models\Educational\Timetable\{StudyShift, Timetable};
+use App\Models\Educational\Timetable\StudyShift;
 use App\Models\Educational\Student\StudentEnrollment;
 use App\Models\Educational\Curriculum\{Curriculum, CurriculumSubject};
 use Illuminate\Support\Facades\{Auth, DB, Log};
@@ -78,25 +78,9 @@ class ScoreController extends Controller implements HasMiddleware
             }
         }
 
-        // Fallback to Timetable or Major subjects ONLY if no curriculum filters are applied or no subjects found in curriculum
+        // Fallback to Major subjects ONLY if no curriculum filters are applied or no subjects found in curriculum
         if ($subjects->isEmpty()) {
-            $subjectsQuery = Timetable::query()
-                ->when($request->academic_year_id, fn($q, $v) => $q->where('academic_year_id', $v))
-                ->when($request->semester_id, fn($q, $v) => $q->where('semester_id', $v))
-                ->when($request->major_degree_level_id, fn($q, $v) => $q->where('major_degree_level_id', $v))
-                ->when($request->year_level, fn($q, $v) => $q->where('year_level', $v))
-                ->when($request->shift_id, fn($q, $v) => $q->where('shift_id', $v));
-
-            $timetableSubjects = $subjectsQuery->with('subject:id,name,code')->get()->pluck('subject')->filter();
-
-            if ($timetableSubjects->isNotEmpty()) {
-                $subjects = $timetableSubjects->map(fn($s) => [
-                    'id' => $s->id,
-                    'name' => $s->name . ($s->code ? ' (' . $s->code . ')' : '')
-                ])->unique('id')->values();
-            }
-
-            if ($subjects->isEmpty() && $request->major_degree_level_id) {
+            if ($request->major_degree_level_id) {
                 $subjects = CurriculumSubject::whereHas('curriculum', function ($q) use ($request) {
                     $q->where('major_degree_level_id', $request->major_degree_level_id);
                 })
@@ -194,14 +178,8 @@ class ScoreController extends Controller implements HasMiddleware
                 'student_enrollment_id' => 'required|exists:student_enrollments,id',
                 'subject_id' => 'required|exists:subjects,id',
                 'score_type_id' => 'required|exists:score_types,id',
-                'semester_id' => 'nullable|exists:semesters,id',
                 'score' => 'nullable|numeric|min:0|max:100',
             ]);
-
-            $periodId = $data['semester_id'];
-            if (!$periodId) {
-                return response()->json(['success' => false, 'message' => 'Missing score period or semester ID'], 400);
-            }
 
             // CHECK: Financial Status check before entering scores
             $enrollment = StudentEnrollment::with('registration')->find($data['student_enrollment_id']);
@@ -260,9 +238,7 @@ class ScoreController extends Controller implements HasMiddleware
                 [
                     'student_enrollment_id' => $data['student_enrollment_id'],
                     'subject_id' => $data['subject_id'],
-                    'semester_id' => $periodId,
                     'score_type_id' => $data['score_type_id'],
-                    'retake_attempt' => 1,
                 ],
                 [
                     'score' => $data['score'],
@@ -272,7 +248,7 @@ class ScoreController extends Controller implements HasMiddleware
             );
 
             // 4. Notify Student (Background Jobs)
-            $enrollment->load(['student.userInformation.user.telegramUser']);
+            $enrollment->load(['student.userInformation.user', 'student.userInformation.telegramChat']);
             $studentUser = $enrollment->student->userInformation->user ?? null;
 
             if ($studentUser) {
@@ -295,10 +271,11 @@ class ScoreController extends Controller implements HasMiddleware
                 }
 
                 // Telegram Notification (via Queue)
-                if ($studentUser->notify_telegram && $studentUser->telegramUser?->chat_id) {
+                $telegramChat = $enrollment->student->userInformation->telegramChat ?? null;
+                if ($studentUser->notify_telegram && $telegramChat && $telegramChat->chat_id) {
                     SendTelegramNotification::dispatch(
                         TelegramFluent::make()
-                            ->chat($studentUser->telegramUser->chat_id)
+                            ->chat($telegramChat->chat_id)
                             ->title("📊 ពិន្ទុថ្មី៖ $subjectName")
                             ->message(
                                 "<b>ប្រភេទ៖</b> $typeName\n" .
@@ -360,7 +337,6 @@ class ScoreController extends Controller implements HasMiddleware
 
         $scores = Score::whereIn('student_enrollment_id', $enrollments->pluck('enrollment_id'))
             ->where('subject_id', $request->subject_id)
-            ->where('semester_id', $periodId)
             ->get()
             ->groupBy('student_enrollment_id');
 
@@ -472,7 +448,6 @@ class ScoreController extends Controller implements HasMiddleware
         // We still need total for the certificate display
         $totalScore = DB::table('scores')
             ->where('student_enrollment_id', $enrollmentId)
-            ->where('semester_id', $semester_id)
             ->sum('score');
 
         // ── Resolve grade from ScoreGradeSetting ───────────────────

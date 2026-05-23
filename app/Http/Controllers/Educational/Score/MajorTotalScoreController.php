@@ -5,7 +5,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Educational\Score\{Score, ScoreType, ScoreGradeSetting};
 use App\Models\Educational\Structure\{Major, Subject, MajorDegreeLevel};
 use App\Models\Educational\Calendar\{AcademicYear, Semester};
-use App\Models\Educational\Timetable\{Timetable, StudyShift};
+use App\Models\Educational\Timetable\StudyShift;
 use App\Models\Educational\Curriculum\{Curriculum, CurriculumSubject};
 
 use Illuminate\Http\Request;
@@ -222,18 +222,6 @@ class MajorTotalScoreController extends Controller
                 ->unique('id')
                 ->values();
 
-            if ($subjects->isEmpty()) {
-                $subjects = DB::table('timetables as t')
-                    ->join('subjects as sub', 'sub.id', '=', 't.subject_id')
-                    ->where('t.academic_year_id', $request->academic_year_id)
-                    ->whereIn('t.semester_id', $semesterIds)
-                    ->where('t.major_degree_level_id', $request->major_degree_level_id)
-                    ->when($request->year_level, fn($q, $v) => $q->where('t.year_level', $v))
-                    ->when($request->shift_id, fn($q, $v) => $q->where('t.shift_id', $v))
-                    ->select(['sub.id', 'sub.name'])
-                    ->distinct()
-                    ->get();
-            }
             // ── Group subjects by Curriculum for grouped table head ──
             $subjects_by_semester = [];
             $curriculums = Curriculum::where('academic_year_id', $request->academic_year_id)
@@ -471,23 +459,9 @@ class MajorTotalScoreController extends Controller
                             $subjectScores = $stScores->where('subject_id', $sub->id)
                                 ->where('semester_id', $semGroup['semester_id']);
 
-                            // Group by attempt and sum all category scores (Attendance, Midterm, Final, etc.)
-                            $attempts = $subjectScores->groupBy('retake_attempt')->map(function ($items) {
-                                return $items->sum('score');
-                            });
-
-                            $retakeLimit = (int) ($request->retake_limit ?? 0);
-                            if ($retakeLimit > 0) {
-                                // Only keep attempts up to the specified limit
-                                $attempts = $attempts->filter(fn($score, $attempt) => $attempt <= $retakeLimit);
-                            }
-
-                            $maxAttempt = $attempts->keys()->max() ?: 1;
-                            $finalScore = $attempts->get($maxAttempt, 0);
-                            $retakeInfo = $maxAttempt > 1 ? ($maxAttempt - 1) : null;
+                            $finalScore = $subjectScores->sum('score');
 
                             $row["sub_{$sub->id}"] = round($finalScore, 2);
-                            $row["sub_{$sub->id}_retake"] = $retakeInfo;
 
                             $semTotal += $finalScore;
                             $semSubCount++;

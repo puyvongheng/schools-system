@@ -7,6 +7,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile/sessions', [p::class, 'Sessions'])->name('profile.sessions');
     Route::get('/profile/danger', [p::class, 'DangerZone'])->name('profile.danger');
     Route::get('/profile/telegram', [p::class, 'Telegram'])->name('profile.telegram');
+    Route::post('/profile/telegram/test', [p::class, 'testTelegram'])->name('profile.telegram.test');
     Route::patch('/profile', [p::class, 'update'])->name('profile.update');
     Route::delete('/profile', [p::class, 'destroy'])->name('profile.destroy');
     Route::post('/profile/toggle-2fa', [p::class, 'toggleTwoFactor'])->name('profile.2fa.toggle');

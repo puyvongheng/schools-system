@@ -3,13 +3,16 @@
 
   <PageHeader>
     <template #title>
-      <a-typography-text>{{ t('evaluation_results_for', { title: form.title }) }}</a-typography-text>
+     {{ t('evaluation_results_for', { title: form.title }) }}
     </template>
     <template #subTitle>
-      <a-typography-text class="!text-gray-500 !mt-1 !block">{{ form.description }}</a-typography-text>
+     {{ form.description }}
     </template>
     <template #extra>
+
+
           <a-tooltip :title="isParticipationLow ? t('export_participation_warning') : ''">
+           
             <a-dropdown :disabled="isParticipationLow">
               <template #overlay>
                 <a-menu>
@@ -21,13 +24,12 @@
                   </a-menu-item>
                 </a-menu>
               </template>
-              <Btn :gradient="isParticipationLow ? null : 'primary'" :disabled="isParticipationLow" :icon-name="DownloadOutlined" :text="t('export_results')" />
+              <Btn :disabled="isParticipationLow" :icon-name="DownloadOutlined" :text="t('export_results')" />
             </a-dropdown>
           </a-tooltip>
     </template>
   </PageHeader>
 
-  <div class="px-6 pb-12">
     <a-row :gutter="[24, 24]">
       <!-- Left Column: Form Details & Link -->
       <a-col :xs="24" :lg="8">
@@ -42,7 +44,8 @@
 
    <!-- Header -->
    <div class="flex items-center gap-3 mb-6">
-      <div
+     
+    <div
          class="w-12 h-12 rounded-2xl bg-indigo-500/10 flex items-center justify-center text-indigo-600"
       >
          <InfoCircleOutlined class="text-xl" />
@@ -93,9 +96,9 @@
 
       <!-- Semester -->
       <a-descriptions-item :label="t('semester')">
-         <a-tag color="purple">
-            {{ t('semester_with_number', { n: form.semester?.name || 'N/A' }) }}
-         </a-tag>
+          <a-tag color="purple">
+             ឆមាសទី {{ form.semester?.name || 'N/A' }}
+          </a-tag>
       </a-descriptions-item>
 
       <!-- Expire -->
@@ -119,54 +122,17 @@
 
 <!-- Public Link Card -->
 <a-card>
-  <div class="p-6">
     
-    <!-- Header -->
-    <div class="flex items-center gap-4 mb-6">
-      <div
-        class="w-14 h-14 rounded-2xl bg-emerald-500/10 flex items-center justify-center"
-      >
-        <LinkOutlined class="text-2xl text-emerald-600" />
-      </div>
-
-      <div>
-        <a-typography-title
-          :level="3"
-          class="!text-lg !text-slate-800 dark:!text-white !m-0"
-        >
-          {{ t('public_link_title') }}
-        </a-typography-title>
-
-        <a-typography-text
-          class="!text-[10px] !text-slate-400 !block"
-        >
-          {{ t('public_link_sub') }}
-        </a-typography-text>
-      </div>
-    </div>
 
     <!-- URL Box -->
     <div
       class="rounded-3xl border border-slate-200  p-5 mb-5"
     >
-      <a-typography-text
-        class="!text-[10px] !text-slate-400 !mb-3 !block"
-      >
-        {{ t('evaluation_url_label') }}
-      </a-typography-text>
+  
 
       <div class="flex flex-col items-center gap-5">
         
-        <!-- URL -->
-        <div
-          class="w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-antdark p-4"
-        >
-          <p
-            class="text-[11px] font-mono text-center break-all text-indigo-600 dark:text-indigo-400 mb-0"
-          >
-            {{ publicUrl }}
-          </p>
-        </div>
+     
 
         <!-- QR -->
         <div
@@ -187,13 +153,8 @@
       :icon-name="CopyOutlined"
       @click="copyUrl"
       :text="t('copy_link')"
-      class="!h-12 !rounded-2xl"
     />
-  </div>
 </a-card>
-
-
-
         </div>
       </a-col>
 
@@ -242,6 +203,7 @@
                   />
                 </div>
 
+              
                 <a-table 
                   v-else
                   :data-source="evaluations.data" 
@@ -340,9 +302,9 @@
 
                   <a-table-column :title="t('year_semester')" key="academic_info">
                     <template #default="{ record }">
-                      <a-typography-text class="!text-slate-700 dark:!text-slate-300 !block">{{ t('year_level_with_number', { n: record.year_level }) }}</a-typography-text>
+                      <a-typography-text class="!text-slate-700 dark:!text-slate-300 !block">ឆ្នាំទី {{ record.year_level }}</a-typography-text>
                       <a-typography-text class="!text-[10px] !text-slate-400 !block">
-                        {{ t('semester_with_number', { n: record.semester?.name }) }} ({{ record.academic_year?.name }})
+                        ឆមាសទី {{ record.semester?.name }} ({{ record.academic_year?.name }})
                       </a-typography-text>
                     </template>
                   </a-table-column>
@@ -356,16 +318,12 @@
                     :sort-order="filterForm.sort_by === 'avg_score' ? (filterForm.sort_order === 'asc' ? 'ascend' : 'descend') : null"
                   >
                     <template #default="{ record }">
-                      <div class="flex flex-col">
-                        <Btn 
-                          type="link" 
-                          @click="showDetail(record)" 
-                          class="!p-0 !text-left !text-xs"
-                          :icon-name="EyeOutlined"
-                          :text="t('detailed_scores', { count: record.scores?.length || 0 })"
-                        />
+
+
+
                         <div class="mt-2 flex items-center gap-2">
-                          <a-progress 
+                 
+                                   <a-progress 
                             :percent="(parseFloat(record.scores_avg_score || 0) / (form.settings?.max_score || 5)) * 100" 
                             :steps="form.settings?.max_score || 5" 
                             size="small" 
@@ -374,11 +332,19 @@
                             class="m-0"
                             style="width: 70px"
                           />
+
+                          
+                        <Btn 
+                          type="link" 
+                          @click="showDetail(record)" 
+                          :icon-name="EyeOutlined"
+                        />
+
+                          
                           <a-typography-text class="!text-xs" :style="{ color: getScoreHexColor(record.scores_avg_score) }">
                             {{ parseFloat(record.scores_avg_score || 0).toFixed(1) }}
                           </a-typography-text>
                         </div>
-                      </div>
                     </template>
                   </a-table-column>
 
@@ -422,20 +388,21 @@
                  </a-alert>
               </div>
 
-              <div class="mt-4 bg-white dark:bg-antdark rounded-2xl overflow-hidden border dark:border-slate-800">
+              <div class="mt-4 overflow-hidden ">
                 <a-list :data-source="enrolledStudents" :pagination="{ pageSize: 12 }">
                   <template #renderItem="{ item }">
                     <a-list-item class="!px-6 !py-4 hover:bg-slate-50/50 dark:hover:bg-white/5 transition-colors">
                       <a-list-item-meta>
+
                         <template #avatar>
                           <AvatarTable :avatar="item.avatar" :first-name="item.name" />
                         </template>
+
+
                         <template #title>
-                          <span class="fw-bold">{{ item.name }}</span>
+                      {{ item.name }}
                         </template>
-                        <template #description>
-                          <a-tag size="small" class="!text-[10px]">{{ item.enrollment_status?.toUpperCase() }}</a-tag>
-                        </template>
+                     
                       </a-list-item-meta>
                       <template #actions>
                         <a-tag :color="item.has_evaluated ? 'success' : 'warning'" class="rounded-pill px-3">
@@ -459,18 +426,17 @@
         </div>
       </a-col>
     </a-row>
-  </div>
  
     <!-- Detail Modal -->
     <a-modal v-model:visible="modalVisible" :title="t('evaluation_detail_title')" :footer="null" width="900px">
       <div v-if="selectedRecord" class="p-2">
-        <a-card class="mb-6 bg-gray-50 border-gray-100" size="small">
+        <a-card class="mb-6 " size="small">
           <a-row :gutter="[24, 12]">
             <a-col :span="12"><a-typography-text class="!text-slate-500 !mr-1">{{ t('teachers') }}៖</a-typography-text> <a-typography-text>{{ selectedRecord.teacher?.user_information?.full_name }}</a-typography-text></a-col>
             <a-col :span="12"><a-typography-text class="!text-slate-500 !mr-1">{{ t('major_degree') }}៖</a-typography-text> <a-typography-text>{{ selectedRecord.major_degree_level?.major?.name }}</a-typography-text></a-col>
             <a-col :span="12"><a-typography-text class="!text-slate-500 !mr-1">{{ t('academic_year') }}៖</a-typography-text> <a-typography-text>{{ selectedRecord.academic_year?.name }}</a-typography-text></a-col>
-            <a-col :span="12"><a-typography-text class="!text-slate-500 !mr-1">{{ t('semester') }}៖</a-typography-text> <a-typography-text>{{ t('semester_with_number', { n: selectedRecord.semester?.name }) }}</a-typography-text></a-col>
-            <a-col :span="12"><a-typography-text class="!text-slate-500 !mr-1">{{ t('year_level') }}៖</a-typography-text> <a-typography-text>{{ t('year_level_with_number', { n: selectedRecord.year_level }) }}</a-typography-text></a-col>
+            <a-col :span="12"><a-typography-text class="!text-slate-500 !mr-1">{{ t('semester') }}៖</a-typography-text> <a-typography-text>ឆមាសទី {{ selectedRecord.semester?.name }}</a-typography-text></a-col>
+            <a-col :span="12"><a-typography-text class="!text-slate-500 !mr-1">{{ t('year_level') }}៖</a-typography-text> <a-typography-text>ឆ្នាំទី {{ selectedRecord.year_level }}</a-typography-text></a-col>
             <a-col :span="12"><a-typography-text class="!text-slate-500 !mr-1">{{ t('study_shift') }}៖</a-typography-text> <a-typography-text>{{ selectedRecord.study_shift?.name }}</a-typography-text></a-col>
           </a-row>
         </a-card>
@@ -502,7 +468,7 @@
 
         <a-row :gutter="[16, 16]">
           <a-col :xs="24" :md="12">
-            <div class="bg-green-50 p-4 rounded-lg border border-green-100 h-full">
+            <div class=" p-4  border-green-100 h-full">
               <a-typography-title :level="4" class="!text-green-700 !mb-2 !flex !items-center">
                 <SmileOutlined class="!mr-2" /> {{ t('good_points_title') }}
               </a-typography-title>
@@ -510,7 +476,7 @@
             </div>
           </a-col>
           <a-col :xs="24" :md="12">
-            <div class="bg-orange-50 p-4 rounded-lg border border-orange-100 h-full">
+            <div class=" p-4  border-orange-100 h-full">
               <a-typography-title :level="4" class="!text-orange-700 !mb-2 !flex !items-center">
                 <BulbOutlined class="!mr-2" /> {{ t('improvements_title') }}
               </a-typography-title>
@@ -536,9 +502,7 @@ import {
   DownloadOutlined,
   FileExcelOutlined,
   FileTextOutlined,
-  ReloadOutlined,
   InfoCircleOutlined,
-  LinkOutlined,
   CopyOutlined,
   ClockCircleOutlined,
   SearchOutlined,
@@ -548,9 +512,6 @@ import {
 } from '@ant-design/icons-vue';
 import PageHeader from '@/Pages/components/PageHeader.vue';
 import Btn from '@/Pages/components/buttons/Btn.vue';
-import BtnBack from '@/Pages/components/buttons/BtnBack.vue';
-import BtnReset from '@/Pages/components/buttons/BtnReset.vue';
-import BtnView from '@/Pages/components/buttons/BtnView.vue';
 import AvatarTable from '@/Pages/components/AvatarTable.vue';
 import CollaborationOverlay from '@/Pages/components/real_time/CollaborationOverlay.vue';
 
@@ -684,7 +645,7 @@ const copyUrl = () => {
 const evaluatedCount = computed(() => props.enrolledStudents.filter(s => s.has_evaluated).length);
 const totalStudentsCount = computed(() => props.enrolledStudents.length);
 const participationRate = computed(() => totalStudentsCount.value > 0 ? (evaluatedCount.value / totalStudentsCount.value) * 100 : 0);
-const isParticipationLow = computed(() => participationRate.value < 50);
+const isParticipationLow = computed(() => props.form.requires_login && participationRate.value < 50);
 
 // Real-time updates
 onMounted(() => {

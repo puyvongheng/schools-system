@@ -91,7 +91,7 @@
                                 allow-clear 
                                 @change="handleFilter"
                             >
-                                <a-select-option v-for="n in 6" :key="n" :value="n">ឆ្នាំទី {{ n }}</a-select-option>
+                                <a-select-option v-for="n in 4" :key="n" :value="n">ឆ្នាំទី {{ n }}</a-select-option>
                             </a-select>
                         </a-form-item>
                     </a-col>
@@ -136,7 +136,7 @@
                 <template #default="{ record }">{{ record.major_degree_level?.degree_level?.name }}</template>
             </a-table-column>
             
-            <a-table-column title="ឆ្នាំទី" dataIndex="year_level" key="year_level" :sorter="true" :sort-order="filters.sortField === 'year_level' && filters.sortOrder" :filters="[1, 2, 3, 4, 5, 6].map(n => ({ text: 'ឆ្នាំទី ' + n, value: n }))" />
+            <a-table-column title="ឆ្នាំទី" dataIndex="year_level" key="year_level" :sorter="true" :sort-order="filters.sortField === 'year_level' && filters.sortOrder" :filters="[1, 2, 3, 4].map(n => ({ text: 'ឆ្នាំទី ' + n, value: n }))" />
             
             <a-table-column v-if="showCurriculums" title="កម្មវិធីសិក្សាពាក់ព័ន្ធ" key="associated_curriculums">
                 <template #default="{ record }">
@@ -241,7 +241,7 @@
                     </a-col>
                     <a-col :span="24" :md="12">
                         <a-form-item label="ឆ្នាំទី (Year Level)" required>
-                            <a-input-number v-model:value="form.year_level" :min="1" :max="6" style="width: 100%" />
+                            <a-input-number v-model:value="form.year_level" :min="1" :max="4" style="width: 100%" />
                         </a-form-item>
                     </a-col>
                     <a-col :span="24" :md="12">

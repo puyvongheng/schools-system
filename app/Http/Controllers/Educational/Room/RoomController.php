@@ -104,7 +104,7 @@ class RoomController extends Controller implements HasMiddleware
     {
         $validated = $request->validate([
             'ids' => 'required|array',
-            'ids.*' => 'exists:rooms,id',
+            'ids.*' => 'exists:timetables_rooms,id',
         ]);
 
         try {

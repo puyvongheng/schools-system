@@ -21,7 +21,7 @@ class Score extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['score', 'student_enrollment_id', 'subject_id', 'semester_id', 'score_type_id'])
+            ->logOnly(['score', 'student_enrollment_id', 'subject_id', 'score_type_id'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
             ->useLogName('score')
@@ -36,24 +36,17 @@ class Score extends Model
 
     protected $fillable = [
         'student_enrollment_id',
-        'semester_id',
         'subject_id',
         'score_type_id',
         'score',
-        'is_retake',
-        'retake_attempt',
-        'replaced_score_id',
         'teacher_id',
         'created_by_id',
     ];
 
     protected $casts = [
         'score' => 'decimal:2',
-        'semester_id' => 'integer',
         'subject_id' => 'integer',
         'score_type_id' => 'integer',
-        'is_retake' => 'boolean',
-        'retake_attempt' => 'integer',
     ];
 
     public function studentEnrollment()
@@ -61,16 +54,6 @@ class Score extends Model
         return $this->belongsTo(StudentEnrollment::class);
     }
 
-
-    public function period()
-    {
-        return $this->belongsTo(Semester::class, 'semester_id');
-    }
-
-    public function semester()
-    {
-        return $this->belongsTo(Semester::class, 'semester_id');
-    }
 
     public function subject()
     {
@@ -82,16 +65,6 @@ class Score extends Model
         return $this->belongsTo(ScoreType::class);
     }
 
-
-    public function replacedScore()
-    {
-        return $this->belongsTo(self::class, 'replaced_score_id');
-    }
-
-    public function retakeScores()
-    {
-        return $this->hasMany(self::class, 'replaced_score_id');
-    }
 
 
     public function teacher()
@@ -119,7 +92,6 @@ class Score extends Model
     {
         $scores = self::where('student_enrollment_id', $enrollmentId)
             ->where('subject_id', $subjectId)
-            ->where('semester_id', $periodId)
             ->with('scoreType')
             ->get();
 
@@ -167,7 +139,6 @@ class Score extends Model
     public static function calculateSemesterAverage($enrollmentId, $periodId)
     {
         $scores = self::where('student_enrollment_id', $enrollmentId)
-            ->where('semester_id', $periodId)
             ->get();
 
         if ($scores->isEmpty()) return 0.0;
@@ -293,7 +264,6 @@ class Score extends Model
 
         $scores = self::whereIn('student_enrollment_id', $enrollments->pluck('enrollment_id'))
             ->where('subject_id', $filters['subject_id'])
-            ->where('semester_id', $filters['semester_id'] ?? null)
             ->get()
             ->groupBy('student_enrollment_id');
 

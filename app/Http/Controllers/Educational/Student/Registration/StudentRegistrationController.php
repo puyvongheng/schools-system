@@ -510,7 +510,7 @@ class StudentRegistrationController extends Controller implements HasMiddleware
             ]);
             // Send Telegram Notification
             try {
-                $reg->load(['student.userInformation.telegramUser', 'academicYear', 'majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel']);
+                $reg->load(['student.userInformation.telegramChat', 'academicYear', 'majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel']);
                 $student = $reg->student;
                 $studentName = $student?->userInformation?->full_name ?? 'Unknown Student';
                 $majorName = $reg->majorDegreeLevel?->major?->name ?? 'Unknown Major';
@@ -541,10 +541,10 @@ class StudentRegistrationController extends Controller implements HasMiddleware
                 );
 
                 // 2. Send to Student (if linked)
-                if ($student?->userInformation?->telegramUser?->telegram_id) {
+                if ($student?->userInformation?->telegramChat?->chat_id) {
                     SendTelegramNotification::dispatch(
                         TelegramFluent::make()
-                            ->chat($student->userInformation->telegramUser->telegram_id)
+                            ->chat($student->userInformation->telegramChat->chat_id)
                             ->title("🎉 ការចុះឈ្មោះរបស់អ្នកទទួលបានជោគជ័យ")
                             ->message(
                                 "ជម្រាបសួរ " . $studentName . ",\n\n" .
@@ -646,7 +646,7 @@ class StudentRegistrationController extends Controller implements HasMiddleware
 
             // Send Telegram Notification for Payment
             try {
-                $reg->load(['student.userInformation.telegramUser', 'academicYear', 'majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel']);
+                $reg->load(['student.userInformation.telegramChat', 'academicYear', 'majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel']);
                 $student = $reg->student;
                 $studentName = $student?->userInformation?->full_name ?? 'Unknown Student';
                 $majorName = $reg->majorDegreeLevel?->major?->name ?? 'Unknown Major';
@@ -687,10 +687,10 @@ class StudentRegistrationController extends Controller implements HasMiddleware
 
 
                 // 2. Send to Student (if linked)
-                if ($student?->userInformation?->telegramUser?->telegram_id) {
+                if ($student?->userInformation?->telegramChat?->chat_id) {
                     SendTelegramNotification::dispatch(
                         TelegramFluent::make()
-                            ->chat($student->userInformation->telegramUser->telegram_id)
+                            ->chat($student->userInformation->telegramChat->chat_id)
                             ->title("🎉 ការបង់ប្រាក់របស់អ្នកត្រូវបានទទួល")
                             ->message(
                                 "ជម្រាបសួរ " . $studentName . ",\n\n" .

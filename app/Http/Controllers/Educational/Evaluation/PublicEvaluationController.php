@@ -36,6 +36,8 @@ class PublicEvaluationController extends Controller
         if ($evalForm->requires_login && !auth()->check()) {
             return redirect()->route('login')->with('info', 'សូមចូលប្រើគណនី (Login) ដើម្បីបំពេញទម្រង់វាយតម្លៃនេះ។');
         }
+
+
         if (!$evalForm->is_active) {
             abort(403, 'This form is currently inactive.');
         }
@@ -44,6 +46,7 @@ class PublicEvaluationController extends Controller
         }
 
 
+        
         // Check Enrollment Compliance (Only for Students)
         if (auth()->check() && $evalForm->requires_login) {
             $student = auth()->user()->student;

@@ -8,7 +8,7 @@ const props = defineProps({
     id: [String, Number],
     editRoute: String,
     text: { type: String },
-    size: { type: String, default: 'small' },
+    size: { type: String, default: 'middle' },
     type: { type: String, default: 'primary' },
     useModal: { type: Boolean, default: false },
     modalTitle: { type: String, default: '' },

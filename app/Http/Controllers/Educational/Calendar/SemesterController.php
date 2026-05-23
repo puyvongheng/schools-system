@@ -271,7 +271,7 @@ class SemesterController extends Controller implements HasMiddleware
     {
         $validated = $request->validate([
             'ids' => 'required|array',
-            'ids.*' => 'exists:semesters,id',
+            'ids.*' => 'exists:academic_semesters,id',
         ]);
 
         try {

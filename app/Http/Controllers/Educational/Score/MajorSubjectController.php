@@ -77,7 +77,7 @@ class MajorSubjectController extends Controller
             'credit' => 'nullable|integer|min:1',
             'major_id' => 'required|exists:majors,id',
             'year_level' => 'nullable|integer|min:1|max:4',
-            'semester_id' => 'nullable|exists:semesters,id',
+            'semester_id' => 'nullable|exists:academic_semesters,id',
         ]);
 
         $major = Major::with('department')->find($request->major_id);
@@ -130,7 +130,7 @@ class MajorSubjectController extends Controller
     {
         $request->validate([
             'subject_id' => 'required|exists:subjects,id',
-            'semester_id' => 'required|exists:semesters,id',
+            'semester_id' => 'required|exists:academic_semesters,id',
             'year_level' => 'required|integer|min:1|max:4',
             'major_id' => 'required|exists:majors,id',
         ]);
@@ -166,7 +166,7 @@ class MajorSubjectController extends Controller
     {
         $request->validate([
             'subject_id' => 'required|exists:subjects,id',
-            'semester_id' => 'required|exists:semesters,id',
+            'semester_id' => 'required|exists:academic_semesters,id',
             'year_level' => 'required|integer',
         ]);
 

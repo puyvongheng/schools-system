@@ -35,7 +35,7 @@ class TeacherTeachingTimeController extends Controller implements HasMiddleware
     {
         $data = $request->validate([
             'teacher_id'   => 'required|exists:teachers,id',
-            'time_slot_id' => 'required|exists:time_slots,id',
+            'time_slot_id' => 'required|exists:timetables_time_slots,id',
             'checked'      => 'required|boolean',
         ]);
 

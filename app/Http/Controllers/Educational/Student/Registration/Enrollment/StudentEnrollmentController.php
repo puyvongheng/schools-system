@@ -135,9 +135,9 @@ class StudentEnrollmentController extends Controller implements HasMiddleware
                         ->where('year_level', $reg->year_level);
                 })
                 ->join('curriculums', 'student_enrollments.curriculum_id', '=', 'curriculums.id')
-                ->join('semesters', 'curriculums.semester_id', '=', 'semesters.id')
-                ->orderBy('semesters.name', 'desc')
-                ->select('student_enrollments.*', 'semesters.name as sem_name')
+                ->join('academic_semesters', 'curriculums.semester_id', '=', 'academic_semesters.id')
+                ->orderBy('academic_semesters.name', 'desc')
+                ->select('student_enrollments.*', 'academic_semesters.name as sem_name')
                 ->first();
 
             if ($latestEnrollment) {

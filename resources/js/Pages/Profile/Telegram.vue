@@ -27,11 +27,36 @@ const props = defineProps({
     connect_url: String
 });
 
-const userInfo = computed(() => props.record?.user_information);
-const telegramUser = computed(() => props.record?.telegram_user);
+const userInfo = computed(() => props.record?.user_information || props.record?.userInformation);
+const telegramUser = computed(() => userInfo.value?.telegram_chat || userInfo.value?.telegramChat);
 
 const handleConnect = () => {
     window.open(props.connect_url, '_blank');
+};
+
+import { router } from '@inertiajs/vue3';
+import { message } from 'ant-design-vue';
+import { ref } from 'vue';
+
+const isTesting = ref(false);
+
+const testNotification = () => {
+    isTesting.value = true;
+    router.post(route('profile.telegram.test'), {}, {
+        preserveScroll: true,
+        onSuccess: (page) => {
+            isTesting.value = false;
+            if (page.props.flash?.success) {
+                message.success(page.props.flash.success);
+            } else if (page.props.flash?.error) {
+                message.error(page.props.flash.error);
+            }
+        },
+        onError: () => {
+            isTesting.value = false;
+            message.error('Timeout or failed to send test message.');
+        }
+    });
 };
 </script>
 
@@ -110,6 +135,15 @@ const handleConnect = () => {
                             </div>
                         </div>
                     </div>
+                </div>
+                
+                <!-- Test Notification Button -->
+                <div class="px-8 py-6 border-t dark:border-slate-800 bg-slate-50 dark:bg-white/5 flex justify-end">
+                    <a-button type="primary" :loading="isTesting" @click="testNotification" class="bg-blue-500 shadow-lg shadow-blue-500/30 border-0 flex items-center gap-2 h-10 px-6 rounded-xl">
+                        <SendOutlined /> 
+                        <span v-if="!isTesting">Test Notification</span>
+                        <span v-else>Sending...</span>
+                    </a-button>
                 </div>
             </div>
 

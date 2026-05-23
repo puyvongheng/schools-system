@@ -84,7 +84,7 @@ class CmsPostController extends Controller implements HasMiddleware
 
         $post = CmsPost::create([
             'title' => $request->title,
-            'slug' => Str::slug($request->title) . '-' . time(),
+            'slug' => $this->makeSlug($request->title) . '-' . time(),
             'content' => $request->content,
             'category_id' => $request->category_id,
             'status' => $request->status,
@@ -186,7 +186,7 @@ class CmsPostController extends Controller implements HasMiddleware
                 // It's a new name or a name that wasn't selected by ID
                 $record = $model::firstOrCreate(
                     ['name' => $item],
-                    ['slug' => Str::slug($item)]
+                    ['slug' => $this->makeSlug($item)]
                 );
                 $ids[] = $record->id;
             }
@@ -229,5 +229,12 @@ class CmsPostController extends Controller implements HasMiddleware
         Cache::forget('cms_tags_all');
         Cache::forget("cms_post_show_{$post->slug}");
         return response()->json(['success' => true]);
+    }
+
+    private function makeSlug($string)
+    {
+        $slug = preg_replace('/[^\p{L}\p{M}\p{N}\s-]+/u', '', $string);
+        $slug = preg_replace('/[\s-]+/u', '-', $slug);
+        return mb_strtolower(trim($slug, '-'), 'UTF-8') ?: 'post';
     }
 }

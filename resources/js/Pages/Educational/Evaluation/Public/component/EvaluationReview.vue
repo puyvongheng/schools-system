@@ -1,16 +1,10 @@
 <template>
   <div class="review-step">
-    <a-typography-text 
-        class="!inline-block !bg-slate-100 dark:!bg-white/5 !text-slate-600 dark:!text-slate-400 !text-[10px] !px-4 !py-1.5 !mb-4"
-        :style="{ borderRadius: token.borderRadiusLG + 'px' }"
-    >
-        ពិនិត្យឡើងវិញ និងបញ្ជូន (Review & Submit)
-    </a-typography-text>
+   
     <a-card 
-        class="glass-card !bg-white/90 dark:!bg-antdark/90 backdrop-blur-2xl !shadow-2xl !border-white/20 dark:!border-white/10 !p-10" 
-        :bordered="false"
-        :style="{ borderRadius: token.borderRadiusLG * 4 + 'px' }"
     >
+            ពិនិត្យឡើងវិញ និងបញ្ជូន (Review & Submit)
+
         <div class="text-center py-4">
           <div class="flex justify-center mb-6">
             <div 

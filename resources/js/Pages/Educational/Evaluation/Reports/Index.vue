@@ -28,6 +28,8 @@ import {
   WarningOutlined,
   InfoCircleOutlined
 } from '@ant-design/icons-vue'
+import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue'
+import BtnView from '@/Pages/components/buttons/BtnView.vue'
 
 const { useToken } = theme
 const { token } = useToken()
@@ -184,8 +186,6 @@ const getStatusText = status => {
 
     <!-- Filter Card -->
         <a-space>
-          <FilterOutlined class="opacity-50" />
-          <a-typography-text strong>{{ t('status') }}:</a-typography-text>
           <a-radio-group
             v-model:value="filterData.status"
             button-style="solid"
@@ -202,6 +202,7 @@ const getStatusText = status => {
           {{ t('total_reports_found', { count: reports.total }) }}
         </a-typography-text>
  
+        <br>
         <br>
     <!-- Reports Table -->
       <a-table
@@ -269,24 +270,17 @@ const getStatusText = status => {
           <!-- Action -->
           <template v-else-if="column.key === 'action'">
             <a-space>
-              <a-button
-                type="text"
-                @click="openModal(record)"
-              >
-                <template #icon><EyeOutlined class="text-primary" /></template>
-              </a-button>
+          
+              <BtnView                  @click="openModal(record)"
+/>
               <a-popconfirm
                 :title="t('delete_confirm_title')"
                 :ok-text="t('delete')"
                 :cancel-text="t('cancel')"
                 @confirm="deleteReport(record.id)"
               >
-                <a-button
-                  type="text"
-                  danger
-                >
-                  <template #icon><DeleteOutlined /></template>
-                </a-button>
+              
+                <BtnDelete />
               </a-popconfirm>
             </a-space>
           </template>

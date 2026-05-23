@@ -46,6 +46,9 @@ Route::middleware(['auth'])->group(function () {
 
 require __DIR__ . '/auth.php';
 Route::any('/telegram/webhook', [\App\Http\Controllers\Notifications\TelegramWebhookController::class, 'handleTelegramWebhook']);
+Route::get('/admin/config-telegram-bot/{domain?}', [\App\Http\Controllers\Notifications\TelegramWebhookController::class, 'setWebhook'])
+    ->middleware(['auth', 'role:Admin|Super-Admin'])
+    ->name('admin.config.telegram');
 foreach (glob(__DIR__ . '/Public/*.php') as $routeFile) {
     require $routeFile;
 }

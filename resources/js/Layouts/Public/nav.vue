@@ -59,20 +59,20 @@
               
 
 
-                     <Link href="/" class=" px-5 py-2 transition-all duration-300 flex items-center gap-2 no-underline whitespace-nowrap" :class="{ 'active': $page.url === '/' }" :style="navLinkStyle('/')">
+                     <Link href="/" class=" hover:bg-blue-50/80 dark:hover:bg-slate-800/90 px-5 py-2 transition-all duration-300 flex items-center gap-2 no-underline whitespace-nowrap" :class="{ 'active': $page.url === '/' }" :style="navLinkStyle('/')">
                         <a-typography-text :style="navLinkStyle('/')">{{ $t('home') }}</a-typography-text>
                     </Link>
 
-                    <Link href="/news" class=" px-5 py-2 transition-all duration-300 flex items-center gap-2 no-underline whitespace-nowrap" :class="{ 'active': $page.url.startsWith('/news') }" :style="navLinkStyle('/news')">
+                    <Link href="/news" class=" hover:bg-blue-50/80 dark:hover:bg-slate-800/90 px-5 py-2 transition-all duration-300 flex items-center gap-2 no-underline whitespace-nowrap" :class="{ 'active': $page.url.startsWith('/news') }" :style="navLinkStyle('/news')">
                         <a-typography-text :style="navLinkStyle('/news')">{{ $t('menu.news') }}</a-typography-text>
                     </Link>
-                    <Link href="/services" class=" px-5 py-2 transition-all duration-300 flex items-center gap-2 no-underline whitespace-nowrap" :class="{ 'active': $page.url === '/services' }" :style="navLinkStyle('/services')">
+                    <Link href="/services" class=" hover:bg-blue-50/80 dark:hover:bg-slate-800/90 px-5 py-2 transition-all duration-300 flex items-center gap-2 no-underline whitespace-nowrap" :class="{ 'active': $page.url === '/services' }" :style="navLinkStyle('/services')">
                         <a-typography-text :style="navLinkStyle('/services')">{{ $t('menu.services') }}</a-typography-text>
                     </Link>
-                    <Link href="/about" class="px-5 py-2 transition-all duration-300 flex items-center gap-2 no-underline whitespace-nowrap" :class="{ 'active': $page.url === '/about' }" :style="navLinkStyle('/about')">
+                    <Link href="/about" class="hover:bg-blue-50/80 dark:hover:bg-slate-800/90 px-5 py-2 transition-all duration-300 flex items-center gap-2 no-underline whitespace-nowrap" :class="{ 'active': $page.url === '/about' }" :style="navLinkStyle('/about')">
                         <a-typography-text :style="navLinkStyle('/about')">{{ $t('menu.about_us') }}</a-typography-text>
                     </Link>
-                    <Link href="/contact" class="px-5 py-2 transition-all duration-300 flex items-center gap-2 no-underline whitespace-nowrap" :class="{ 'active': $page.url === '/contact' }" :style="navLinkStyle('/contact')">
+                    <Link href="/contact" class="hover:bg-blue-50/80 dark:hover:bg-slate-800/90 px-5 py-2 transition-all duration-300 flex items-center gap-2 no-underline whitespace-nowrap" :class="{ 'active': $page.url === '/contact' }" :style="navLinkStyle('/contact')">
                         <a-typography-text :style="navLinkStyle('/contact')">{{ $t('contact') }}</a-typography-text>
                     </Link>
                 </nav>
@@ -188,81 +188,80 @@
                     <a-tag color="processing" class="!rounded-full !px-3 !text-[10px]">Active</a-tag>
                 </div>
 
-                  <div class="flex items-center gap-2 ml-auto mr-2">
+                 
+
+                <!-- ── Nav Body ── -->
+                <div class="flex-1 overflow-y-auto px-4 py-6">
+                    <div class="flex flex-col gap-3">
+                        <DrawerMenuItem
+                            href="/"
+                            :active="$page.url === '/'"
+                            :icon="HomeOutlined"
+                            :title="$t('home')"
+                            subtitle="Dashboard overview"
+                            @click="showDrawer = false"
+                        />
+                        <DrawerMenuItem
+                            href="/news"
+                            :active="$page.url.startsWith('/news')"
+                            :icon="NotificationOutlined"
+                            :title="$t('menu.news')"
+                            subtitle="Latest university updates"
+                            @click="showDrawer = false"
+                        />
+                        <DrawerMenuItem
+                            href="/services"
+                            :active="$page.url === '/services'"
+                            :icon="AppstoreOutlined"
+                            :title="$t('menu.services')"
+                            subtitle="Explore university services"
+                            @click="showDrawer = false"
+                        />
+                        <DrawerMenuItem
+                            href="/about"
+                            :active="$page.url === '/about'"
+                            :icon="InfoCircleOutlined"
+                            :title="$t('menu.about_us')"
+                            subtitle="Learn more about NMU"
+                            @click="showDrawer = false"
+                        />
+                        <DrawerMenuItem
+                            href="/contact"
+                            :active="$page.url === '/contact'"
+                            :icon="PhoneOutlined"
+                            :title="$t('contact')"
+                            subtitle="Get in touch with us"
+                            @click="showDrawer = false"
+                        />
+                    </div>
+                </div>
+
+                 <div class="flex items-center gap-2 ml-auto mr-2">
                         <Theme />
                         <Locale />
                     </div>
 
-                <!-- ── Nav Body ── -->
-                <div class="flex-1 overflow-y-auto p-4 space-y-3">
-                    <a-menu class="!border-none !bg-transparent !p-0" mode="vertical" :selectable="false">
-                        <!-- Home Section -->
-                        <Link href="/" @click="showDrawer = false" class="no-underline block">
-                            <UserMenuItem 
-                                :title="$t('home')" 
-                                :active="$page.url === '/'" 
-                                :icon-name="HomeOutlined" 
-                            />
-                        </Link>
-                        
-
-
-                        <div class="py-2 opacity-50">
-                            <a-divider class="!m-0" />
-                        </div>
-
-                        <Link href="/news" @click="showDrawer = false" class="no-underline block">
-                            <UserMenuItem 
-                                :title="$t('menu.news')" 
-                                :active="$page.url.startsWith('/news')" 
-                                :icon-name="NotificationOutlined"
-                            />
-                        </Link>
-
-                        <Link href="/services" @click="showDrawer = false" class="no-underline block">
-                            <UserMenuItem 
-                                :title="$t('menu.services')" 
-                                :active="$page.url === '/services'" 
-                                :icon-name="AppstoreOutlined"
-                            />
-                        </Link>
-
-                        <Link href="/about" @click="showDrawer = false" class="no-underline block">
-                            <UserMenuItem 
-                                :title="$t('menu.about_us')" 
-                                :active="$page.url === '/about'" 
-                                :icon-name="InfoCircleOutlined"
-                            />
-                        </Link>
-
-                        <Link href="/contact" @click="showDrawer = false" class="no-underline block">
-                            <UserMenuItem 
-                                :title="$t('contact')" 
-                                :active="$page.url === '/contact'" 
-                                :icon-name="PhoneOutlined"
-                            />
-                        </Link>
-                    </a-menu>
-                </div>
-
                 <!-- ── Footer ── -->
                 <div class="p-5 pb-8 shrink-0 flex flex-col gap-3.5 border-t" :style="{ borderColor: token.colorBorderSecondary }">
+                  
                     <div v-if="isGuest" class="w-full">
                         <Link href="/login" @click="showDrawer = false" class="block w-full">
-                            <a-button block size="large" class="!rounded-xl !h-12" :style="{ borderColor: token.colorBorderSecondary, color: token.colorTextHeading }">
+                            <a-button block size="large" >
                                 <a-typography-text>{{ $t('login_account') }}</a-typography-text>
                             </a-button>
                         </Link>
                     </div>
 
                      <div v-else class="grid grid-cols-2 gap-3 w-full">
+
                         <Link href="/" @click="showDrawer = false" class="block w-full">
                             <a-button block size="large" class="!rounded-xl !h-12 !flex !items-center !justify-center !gap-2" :style="{ borderColor: token.colorBorderSecondary, color: token.colorTextHeading }">
                                 <DashboardOutlined />
                                 <a-typography-text>{{ $t('menu_dashboard') }}</a-typography-text>
                             </a-button>
                         </Link>
-                        <a-button block danger size="large" class="!rounded-xl !h-12 !flex !items-center !justify-center !gap-2" @click="logout">
+
+                        <a-button block danger size="large"  @click="logout">
                             <LogoutOutlined />
                             <a-typography-text type="danger">{{ $t('sign_out') }}</a-typography-text>
                         </a-button>
@@ -275,16 +274,15 @@
 
 <script setup>
 import { ref, computed } from "vue";
-import { Link, usePage, router } from "@inertiajs/vue3";
+import { Link, usePage } from "@inertiajs/vue3";
 import {
-    MenuOutlined, DownOutlined, ReadOutlined, TeamOutlined,
-    LogoutOutlined, DashboardOutlined, CloseOutlined, HomeOutlined,
-    NotificationOutlined, AppstoreOutlined, InfoCircleOutlined, PhoneOutlined
+    MenuOutlined, LogoutOutlined, DashboardOutlined, CloseOutlined,
+    HomeOutlined, NotificationOutlined, AppstoreOutlined, InfoCircleOutlined, PhoneOutlined
 } from "@ant-design/icons-vue";
 import Theme from "@/Layouts/Common/Theme.vue";
 import Locale from "@/Layouts/Common/Locale.vue";
 import DrawerBrand from "../logo/DrawerBrand.vue";
-import UserMenuItem from "@/Layouts/Common/UserMenuItem.vue";
+import DrawerMenuItem from "./DrawerMenuItem.vue";
 import { theme, message } from 'ant-design-vue';
 import { isDarkMode } from '@/theme/store/theme';
 import axios from 'axios';
@@ -297,10 +295,6 @@ const isGuest = computed(() => !page.props.auth?.user);
 
 const showDrawer = ref(false);
 
-
-
-
-
 const navLinkStyle = (path) => {
     const currentPath = page.url;
     const isActive = Array.isArray(path)
@@ -309,9 +303,9 @@ const navLinkStyle = (path) => {
 
     if (isActive) {
         return {
-            background: '#3a9bdb',
+            background: token.value.colorPrimary,
             color: '#ffffff',
-            boxShadow: '0 4px 14px 0 rgba(58, 155, 219, 0.4)',
+            boxShadow: `0 4px 14px 0 ${token.value.colorPrimary}40`,
             borderRadius: token.value.borderRadiusLG + 'px'
         };
     }
@@ -331,11 +325,4 @@ const logout = async () => {
     }
 };
 </script>
-
-<style scoped>
-</style>
-
-
-
-
 

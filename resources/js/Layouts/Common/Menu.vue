@@ -192,26 +192,22 @@ watch(openKeys, v => {
     padding-inline: 0 !important;
     padding-inline: calc(11% ) !important;;
     
+    
 }
 
 /* Active Item Styling */
 :deep(.ant-menu-item-selected) {
-    @apply bg-gradient-to-r   shadow-blue-500/90  mx-3 !important;
+    @apply    mx-3 !important;
+
     width: calc(100% - 24px) !important;
 
-
 background: v-bind('token.colorPrimary') !important;
-    
     /* ⚪ អក្សរពណ៌សជានិច្ចពេលទាញយក (Selected) */
     color: #ffffff !important;
-    
     /* 🔄 Border Radius រត់តាម Ant Design Token ទាំងស្រុង */
     border-radius: v-bind('token.borderRadiusLG + "px"') !important;
     
     /* 🪄 បន្ថែម Shadow ស្រទន់ទៅតាមពណ៌ Primary របស់ Theme */
-    box-shadow: 0 8px 16px -4px v-bind('token.theme === "dark" ? "rgba(0, 0, 0, 0.5)" : "rgba(59, 130, 246, 0.3)"') !important;
-    
-    
     transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1) !important;
 }
 
@@ -220,6 +216,9 @@ background: v-bind('token.colorPrimary') !important;
 :deep(.ant-menu-submenu-selected > .ant-menu-submenu-title) {
     @apply bg-gradient-to-r shadow-blue-500/40  mx-3 !important;
     width: calc(100% - 24px) !important;
+
+
+
     transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1) !important;
 }
 
@@ -238,8 +237,13 @@ background: v-bind('token.colorPrimary') !important;
 
 /* Submenu Title active state (when a child is selected) */
 :deep(.ant-menu-submenu-selected > .ant-menu-submenu-title) {
-    @apply text-[#2d9bd9] font-bold !important;
+        
+    background: v-bind('token.colorPrimary' ) !important;
+    color: #ffffff !important;
+
+
 }
+
 
 /* Icon scaling on hover */
 :deep(.ant-menu-item:hover .anticon),

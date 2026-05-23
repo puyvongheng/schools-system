@@ -71,7 +71,7 @@ class TimetableController extends Controller implements HasMiddleware
 
         # ឆែក គ្រូមិនមាន មុខវិជ្ជានេះ
 
-        $teacherCanTeach = \DB::table('subject_teacher')
+        $teacherCanTeach = \DB::table('teacher_subjects')
             ->where('teacher_id', $request->teacher_id)
             ->where('subject_id', $request->subject_id)
             ->exists();
@@ -156,7 +156,7 @@ class TimetableController extends Controller implements HasMiddleware
             function () use ($request) {
                 $teachersQuery = Teacher::with('userInformation:id,first_name,last_name');
                 if ($request->filled('subject_id')) {
-                    $teacherIds = DB::table('subject_teacher')
+                    $teacherIds = DB::table('teacher_subjects')
                         ->where('subject_id', $request->subject_id)
                         ->pluck('teacher_id');
                     $teachersQuery->whereIn('id', $teacherIds);
@@ -173,7 +173,7 @@ class TimetableController extends Controller implements HasMiddleware
 
         $subjectsQuery = Subject::select('id', 'name');
         if ($request->filled('teacher_id') && $request->teacher_id !== 'all') {
-            $subjectIds = DB::table('subject_teacher')
+            $subjectIds = DB::table('teacher_subjects')
                 ->where('teacher_id', $request->teacher_id)
                 ->pluck('subject_id');
             $subjectsQuery->whereIn('id', $subjectIds);
@@ -496,10 +496,10 @@ class TimetableController extends Controller implements HasMiddleware
         $data = $request->validate([
             'major_degree_level_id' => 'required|exists:major_degree_levels,id',
             'academic_year_id' => 'required|exists:academic_years,id',
-            'time_slots_id' => 'required|exists:time_slots,id',
-            'room_id' => 'required|exists:rooms,id',
+            'time_slots_id' => 'required|exists:timetables_time_slots,id',
+            'room_id' => 'required|exists:timetables_rooms,id',
             'teacher_id' => 'required|exists:teachers,id',
-            'semester_id' => 'required|exists:semesters,id',
+            'semester_id' => 'required|exists:academic_semesters,id',
             'subject_id' => 'required|exists:subjects,id', // គួរតែមាន Subject ផង
             'shift_id' => 'required|exists:academic_study_shifts,id',
             'batch' => 'nullable|integer',
@@ -538,7 +538,7 @@ class TimetableController extends Controller implements HasMiddleware
 
         # ឆែក គ្រូមិនមាន មុខវិជ្ជានេះ
 
-        $teacherCanTeach = \DB::table('subject_teacher')
+        $teacherCanTeach = \DB::table('teacher_subjects')
             ->where('teacher_id', $data['teacher_id'])
             ->where('subject_id', $data['subject_id'])
             ->exists();
@@ -610,10 +610,10 @@ class TimetableController extends Controller implements HasMiddleware
         $data = $request->validate([
             'major_degree_level_id' => 'required|exists:major_degree_levels,id',
             'academic_year_id' => 'required|exists:academic_years,id',
-            'time_slots_id' => 'required|exists:time_slots,id',
-            'room_id' => 'required|exists:rooms,id',
+            'time_slots_id' => 'required|exists:timetables_time_slots,id',
+            'room_id' => 'required|exists:timetables_rooms,id',
             'teacher_id' => 'required|exists:teachers,id',
-            'semester_id' => 'required|exists:semesters,id',
+            'semester_id' => 'required|exists:academic_semesters,id',
             'subject_id' => 'required|exists:subjects,id',
             'shift_id' => 'required|exists:academic_study_shifts,id',
             'year_level' => 'required|in:1,2,3,4',
@@ -627,7 +627,7 @@ class TimetableController extends Controller implements HasMiddleware
         }
 
         // ឆែក គ្រូមិនមាន មុខវិជ្ជានេះ
-        $teacherCanTeach = \DB::table('subject_teacher')
+        $teacherCanTeach = \DB::table('teacher_subjects')
             ->where('teacher_id', $data['teacher_id'])
             ->where('subject_id', $data['subject_id'])
             ->exists();

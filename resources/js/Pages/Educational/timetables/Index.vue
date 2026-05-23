@@ -649,7 +649,7 @@ const selectedNames = computed(() => ({
                     </PdfExporter>
                     
                     <a-button 
-                        v-if="filter.academic_years_id && filter.semester_id && hasPermission('edit_timetables')"
+                        v-if="filter.academic_years_id && filter.semester_id && hasPermission('academic.timetables.edit')"
                         type="primary" 
                         class="bg-green-600"
                         @click="downloadZip"
@@ -659,7 +659,7 @@ const selectedNames = computed(() => ({
                     </a-button>
 
                     <a-button 
-                        v-if="filter.academic_years_id && filter.semester_id && hasPermission('delete_timetables')"
+                        v-if="filter.academic_years_id && filter.semester_id && hasPermission('academic.timetables.delete')"
                         type="primary" 
                         danger 
                         @click="handleDeleteFiltered"
@@ -672,7 +672,7 @@ const selectedNames = computed(() => ({
 
         <!-- 🚀 Bulk Action Bar -->
         <a-alert 
-            v-if="isSelectionMode && selectedIds.length > 0 && hasPermission('edit_timetables')" 
+            v-if="isSelectionMode && selectedIds.length > 0 && hasPermission('academic.timetables.edit')" 
             type="info" 
             show-icon 
         >
@@ -941,14 +941,14 @@ const selectedNames = computed(() => ({
 
 
 
-<div class="table-responsive">
+<div style="width: 100%; overflow-x: auto;">
   <!-- <table class="border text-sm w-full min-w-[900px]"> -->
 
-            <table class="border text-sm" style="width: 100%;">
+            <table style="border: 1px solid #e5e7eb; font-size: 14px; width: 100%;">
                 <thead>
                     <tr>
-                        <th class=" p-2 text-center">{{ t('time') }}</th>
-                        <th v-for="d in days" :key="d" class="border p-2 text-center">{{ t(d.toLowerCase()) }}</th>
+                        <th style="padding: 0.5rem; text-align: center;">{{ t('time') }}</th>
+                        <th v-for="d in days" :key="d" style="border: 1px solid #e5e7eb; padding: 0.5rem; text-align: center;">{{ t(d.toLowerCase()) }}</th>
                     </tr>
                 </thead>
 
@@ -959,23 +959,22 @@ const selectedNames = computed(() => ({
                 <tbody>
                     <tr v-for="r in tableRows" :key="r.time">
 
-                        <td class="border p-2 text-center">{{ r.time }}</td>
+                        <td style="border: 1px solid #e5e7eb; padding: 0.5rem; text-align: center;">{{ r.time }}</td>
 
                         <template v-for="d in days">
 
 
                         <!-- Existing timetable -->
-                            <td v-if="r[d]" :key="d" class="border ptext-center" style="min-width: 200px;">
+                            <td v-if="r[d]" :key="d" style="border: 1px solid #e5e7eb; padding: 0.5rem; text-align: center; min-width: 200px;">
                                 <div 
                                     v-for="item in r[d]" 
                                     :key="item.id" 
-                                    class="p-2   shadow-sm border transition-all duration-300"
                                     :class="[
                                         isSelectionMode && selectedIds.includes(item.id) ? 'bg-blue-50 border-blue-400 scale-[1.02]' : 'border-gray-100',
                                         isSelectionMode ? 'cursor-pointer hover:shadow-md' : ''
                                     ]"
                                     @click="isSelectionMode ? toggleSelection(item.id) : null"
-                                    style="position: relative; text-align: left;"
+                                    style="padding: 0.5rem; box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); border: 1px solid #e5e7eb; transition: all 0.3s; position: relative; text-align: left;"
                                 >
                                     <!-- Selection Overlay -->
                                     <div v-if="isSelectionMode" style="position: absolute; top: 12px; left: 10px; z-index: 2;">
@@ -1041,15 +1040,15 @@ const selectedNames = computed(() => ({
 
                                                     <a-divider style="margin: 4px 0;" />
                                                             
-                                                    <CanPermission :can="['create_timetables']">     
+                                                    <CanPermission :can="['academic.timetables.create']">     
                                                         <a-button size="small" type="primary" ghost @click="openCreateFromGrid(r.time, d, item)">{{ t('add') }}</a-button>
                                                     </CanPermission>
                                                     
-                                                    <CanPermission :can="['edit_timetables']">     
+                                                    <CanPermission :can="['academic.timetables.edit']">     
                                                         <a-button size="small" @click="openEdit(item)">{{ t('edit') }}</a-button>
                                                     </CanPermission>
                                                     
-                                                    <CanPermission :can="['delete_timetables']">     
+                                                    <CanPermission :can="['academic.timetables.delete']">     
                                                         <a-button size="small" danger @click="deleteSlot(item.id)">{{ t('delete') }}</a-button>
                                                     </CanPermission>
                                                 </div>
@@ -1063,17 +1062,17 @@ const selectedNames = computed(() => ({
                             </td>
 
                             <!-- Empty cell (Add button) -->
-                            <td v-else :key="d + '_empty'" class="border p-4 text-center">
+                            <td v-else :key="d + '_empty'" style="border: 1px solid #e5e7eb; padding: 1rem; text-align: center;">
                                 <!-- if time slot does NOT exist -->
                                 <template v-if="!getTimeSlotId(r.time, d)">
-                                    <span class="text-gray-400 text-sm">
+                                    <span style="color: #9ca3af; font-size: 14px;">
 
                                     </span>
                                 </template>
 
                                 <!-- if time slot exists -->
                                 <template v-else>
-                                        <CanPermission :can="['create_timetables']">     
+                                        <CanPermission :can="['academic.timetables.create']">     
                                <BtnCreate @click="openCreateFromGrid(r.time, d)" size="small" />
                                </CanPermission>
                                 </template>
@@ -1403,7 +1402,7 @@ const selectedNames = computed(() => ({
 
 
 
-                             <a-tooltip :title="t('selection_mode')" v-if="hasPermission('edit_timetables')">
+                             <a-tooltip :title="t('selection_mode')" v-if="hasPermission('academic.timetables.edit')">
                         <a-switch v-model:checked="isSelectionMode" checked-children="Select" un-checked-children="View" />
                     </a-tooltip>
 
@@ -1429,10 +1428,6 @@ const selectedNames = computed(() => ({
 
 
 <style scoped>
-.table-responsive {
-  width: 100%;
-  overflow-x: auto;
-}
 
 .sticky-column {
   position: sticky;

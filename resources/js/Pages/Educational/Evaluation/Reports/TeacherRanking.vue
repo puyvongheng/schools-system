@@ -140,11 +140,7 @@ const columns = computed(() => [
   
 
       <template #extra>
-          <a-button type="default" @click="printPage">
-            <template #icon><PrinterOutlined /></template>
-            {{ t('print') }}
-          </a-button>
-
+        
           <a-dropdown>
             <a-button type="primary">
               <template #icon><DownloadOutlined /></template>
@@ -229,172 +225,159 @@ const columns = computed(() => [
       </a-row>
 
 
-    <!-- Top 3 Champions -->
-    <div class="champions-container">
-      <div class="flex items-center gap-3 mb-8 px-2">
-        <div class="w-1.5 h-6 rounded-full bg-primary" :style="{ background: token.colorPrimary }"></div>
-        <a-typography-title :level="4" class="m-0 uppercase tracking-wider">{{ t('champions_title') }}</a-typography-title>
-      </div>
+    <a-row :gutter="[24, 24]" class="mt-4">
+      <!-- LEFT COLUMN: Champions & Bottom Performers -->
+      <a-col :xs="24" :lg="8">
+        <a-space direction="vertical" class="w-full" :size="24">
+          <!-- Top 3 Champions -->
+          <div class="champions-container w-full">
 
-      <a-row :gutter="[24, 24]" align="bottom">
-        <!-- 2nd Place -->
-        <a-col :xs="24" :md="8" class="order-2 md:order-1">
-          <a-card class="champion-card silver" hoverable>
-            <div class="rank-badge">2</div>
-            <a-space direction="vertical" align="center" class="w-full" :size="16">
-              <div class="avatar-wrapper">
-                <AvatarTable :avatar="topTeachers[1]?.avatar" :first-name="topTeachers[1]?.name" :size="80" />
-              </div>
-              <div class="text-center">
-                <a-typography-title :level="5" class="m-0 truncate max-w-[180px]">{{ topTeachers[1]?.name || 'N/A' }}</a-typography-title>
-                <div class="score-text text-silver">{{ topTeachers[1]?.avg_score?.toFixed(2) || '0.00' }}</div>
-                <a-tag color="processing">{{ topTeachers[1]?.grade }}</a-tag>
-              </div>
-              <Btn
-                v-if="topTeachers[1]"
-                @click="router.get(route('evaluation.reports.teacher', topTeachers[1].id))"
-                :icon-name="EyeOutlined"
-                :text="t('analysis')"
-                size="small"
-              />
-            </a-space>
-          </a-card>
-        </a-col>
-
-        <!-- 1st Place -->
-        <a-col :xs="24" :md="8" class="order-1 md:order-2">
-          <a-card class="champion-card gold" hoverable>
-            <div class="rank-badge gold-bg"><CrownOutlined /> 1</div>
-            <a-space direction="vertical" align="center" class="w-full" :size="20">
-              <div class="avatar-wrapper larger">
-                <AvatarTable :avatar="topTeachers[0]?.avatar" :first-name="topTeachers[0]?.name" :size="110" />
-              </div>
-              <div class="text-center">
-                <a-typography-title :level="4" class="m-0 truncate max-w-[220px]">{{ topTeachers[0]?.name || 'N/A' }}</a-typography-title>
-                <div class="score-text text-gold">{{ topTeachers[0]?.avg_score?.toFixed(2) || '0.00' }}</div>
-                <a-tag color="warning" class="premium-tag">{{ topTeachers[0]?.grade }}</a-tag>
-              </div>
-              <Btn
-                v-if="topTeachers[0]"
-                @click="router.get(route('evaluation.reports.teacher', topTeachers[0].id))"
-                :icon-name="EyeOutlined"
-                :text="t('detailed_analysis')"
-                gradient="primary"
-              />
-            </a-space>
-          </a-card>
-        </a-col>
-
-        <!-- 3rd Place -->
-        <a-col :xs="24" :md="8" class="order-3">
-          <a-card class="champion-card bronze" hoverable>
-            <div class="rank-badge">3</div>
-            <a-space direction="vertical" align="center" class="w-full" :size="16">
-              <div class="avatar-wrapper">
-                <AvatarTable :avatar="topTeachers[2]?.avatar" :first-name="topTeachers[2]?.name" :size="80" />
-              </div>
-              <div class="text-center">
-                <a-typography-title :level="5" class="m-0 truncate max-w-[180px]">{{ topTeachers[2]?.name || 'N/A' }}</a-typography-title>
-                <div class="score-text text-bronze">{{ topTeachers[2]?.avg_score?.toFixed(2) || '0.00' }}</div>
-                <a-tag color="warning">{{ topTeachers[2]?.grade }}</a-tag>
-              </div>
-              <Btn
-                v-if="topTeachers[2]"
-                @click="router.get(route('evaluation.reports.teacher', topTeachers[2].id))"
-                :icon-name="EyeOutlined"
-                :text="t('analysis')"
-                size="small"
-              />
-            </a-space>
-          </a-card>
-        </a-col>
-      </a-row>
-    </div>
-
-    <a-row :gutter="[24, 24]">
-      <!-- Bottom Performers -->
-      <a-col :xs="24" :lg="8" v-if="bottomTeachers.length > 0">
-        <a-card :bordered="false" class="h-full">
-          <template #title>
-            <a-space>
-              <WarningOutlined class="text-error" />
-              <span>{{ t('needs_dev_title') }}</span>
-            </a-space>
-          </template>
-          
-          <a-space direction="vertical" class="w-full" :size="16">
-            <div v-for="t in bottomTeachers" :key="t.id" class="performer-item">
-              <div class="flex items-center gap-4 p-4 rounded-2xl bg-error-light border border-error-border">
-                <AvatarTable :avatar="t.avatar" :first-name="t.name" :size="48" />
-                <div class="flex-1 min-w-0">
-                  <div class="font-bold truncate text-sm">{{ t.name }}</div>
-                  <div class="text-error font-black">{{ t.avg_score.toFixed(2) }}</div>
-                </div>
-                <a-button type="text" shape="circle" @click="router.get(route('evaluation.reports.teacher', t.id))">
-                  <template #icon><EyeOutlined /></template>
-                </a-button>
-              </div>
+            <div class="flex items-center gap-3 mb-6 px-2">
+              <div class="w-1.5 h-6 rounded-full bg-primary" :style="{ background: token.colorPrimary }"></div>
+              <a-typography-title :level="4" class="m-0  ">{{ t('champions_title') }}</a-typography-title>
             </div>
-          </a-space>
-        </a-card>
+
+            <a-row :gutter="[16, 16]">
+              <!-- 1st Place -->
+              <a-col :span="24">
+                <a-card class="champion-card gold w-full" hoverable :body-style="{ padding: '16px' }">
+                  <div class="rank-badge gold-bg"><CrownOutlined /> 1</div>
+                  <div class="flex items-center gap-4">
+                    <div class="avatar-wrapper mb-2">
+                      <AvatarTable :avatar="topTeachers[0]?.avatar" :first-name="topTeachers[0]?.name" :size="64" />
+                    </div>
+                    <div class="flex flex-col items-start min-w-0">
+                      <a-typography-title :level="5" class="m-0 truncate w-full">{{ topTeachers[0]?.name || 'N/A' }}</a-typography-title>
+                      <div class="score-text text-gold !text-2xl my-1">{{ topTeachers[0]?.avg_score?.toFixed(2) || '0.00' }}</div>
+                      <a-space>
+                        <a-tag color="warning" class="premium-tag">{{ topTeachers[0]?.grade }}</a-tag>
+                        <a-button type="primary" size="small" shape="circle" v-if="topTeachers[0]" @click="router.get(route('evaluation.reports.teacher', topTeachers[0].id))">
+                          <template #icon><EyeOutlined /></template>
+                        </a-button>
+                      </a-space>
+                    </div>
+                  </div>
+                </a-card>
+              </a-col>
+
+              <!-- 2nd Place -->
+              <a-col :xs="24" :sm="12">
+                <a-card class="champion-card silver w-full h-full text-center" hoverable :body-style="{ padding: '12px' }">
+                  <div class="rank-badge !top-0 !left-0 !rounded-br-2xl !rounded-tl-2xl !w-6 !h-6 !text-xs !leading-6">2</div>
+                  <div class="flex flex-col items-center gap-2">
+                    <div class="avatar-wrapper !p-1">
+                      <AvatarTable :avatar="topTeachers[1]?.avatar" :first-name="topTeachers[1]?.name" :size="48" />
+                    </div>
+                    <a-typography-text strong class="truncate w-full text-xs" :title="topTeachers[1]?.name">{{ topTeachers[1]?.name || 'N/A' }}</a-typography-text>
+                    <div class="font-black text-silver text-lg leading-none">{{ topTeachers[1]?.avg_score?.toFixed(2) || '0.00' }}</div>
+                    <a-tag color="processing" class="!m-0 text-[10px]">{{ topTeachers[1]?.grade }}</a-tag>
+                    <a-button type="text" shape="circle" size="small" v-if="topTeachers[1]" @click="router.get(route('evaluation.reports.teacher', topTeachers[1].id))">
+                      <template #icon><EyeOutlined /></template>
+                    </a-button>
+                  </div>
+                </a-card>
+              </a-col>
+
+              <!-- 3rd Place -->
+              <a-col :xs="24" :sm="12">
+                <a-card class="champion-card bronze w-full h-full text-center" hoverable :body-style="{ padding: '12px' }">
+                  <div class="rank-badge !top-0 !left-0 !rounded-br-2xl !rounded-tl-2xl !w-6 !h-6 !text-xs !leading-6">3</div>
+                  <div class="flex flex-col items-center gap-2">
+                    <div class="avatar-wrapper !p-1">
+                      <AvatarTable :avatar="topTeachers[2]?.avatar" :first-name="topTeachers[2]?.name" :size="48" />
+                    </div>
+                    <a-typography-text strong class="truncate w-full text-xs" :title="topTeachers[2]?.name">{{ topTeachers[2]?.name || 'N/A' }}</a-typography-text>
+                    <div class="font-black text-bronze text-lg leading-none">{{ topTeachers[2]?.avg_score?.toFixed(2) || '0.00' }}</div>
+                    <a-tag color="warning" class="!m-0 text-[10px]">{{ topTeachers[2]?.grade }}</a-tag>
+                    <a-button type="text" shape="circle" size="small" v-if="topTeachers[2]" @click="router.get(route('evaluation.reports.teacher', topTeachers[2].id))">
+                      <template #icon><EyeOutlined /></template>
+                    </a-button>
+                  </div>
+                </a-card>
+              </a-col>
+            </a-row>
+          </div>
+
+          <!-- Bottom Performers -->
+          <a-card v-if="bottomTeachers.length > 0" :bordered="false" class="w-full h-full shadow-sm !rounded-3xl">
+            <template #title>
+              <a-space>
+                <WarningOutlined class="text-error" />
+                <span>{{ t('needs_dev_title') }}</span>
+              </a-space>
+            </template>
+            
+            <a-space direction="vertical" class="w-full" :size="16">
+              <div v-for="teacher in bottomTeachers" :key="teacher.id" class="performer-item">
+                <div class="flex items-center gap-4 p-4 rounded-2xl bg-error-light border border-error-border">
+                  <AvatarTable :avatar="teacher.avatar" :first-name="teacher.name" :size="48" />
+                  <div class="flex-1 min-w-0">
+                    <div class="font-bold truncate text-sm">{{ teacher.name }}</div>
+                    <div class="text-error font-black">{{ teacher.avg_score.toFixed(2) }}</div>
+                  </div>
+                  <a-button type="text" shape="circle" @click="router.get(route('evaluation.reports.teacher', teacher.id))">
+                    <template #icon><EyeOutlined /></template>
+                  </a-button>
+                </div>
+              </div>
+            </a-space>
+          </a-card>
+        </a-space>
       </a-col>
 
-      <!-- Full Leaderboard -->
-      <a-col :xs="24" :lg="bottomTeachers.length > 0 ? 16 : 24" class="no-print">
-              <br>
+      <!-- RIGHT COLUMN: Full Leaderboard Table -->
+      <a-col :xs="24" :lg="16" class="no-print">
+          <a-card class="!rounded-3xl shadow-sm border-0 h-full" title="បញ្ជីចំណាត់ថ្នាក់គ្រូបង្រៀន (Full Leaderboard)">
+            <a-table
+              :columns="columns"
+              :data-source="rankedTeachers"
+              row-key="id"
+              :pagination="{ pageSize: 15 }"
+              size="middle"
+              :scroll="{ x: 'max-content' }"
+              class="no-print"
+            >
+              <template #bodyCell="{ column, record, index }">
+                <template v-if="column.key === 'rank'">
+                  <a-typography-text strong type="secondary">#{{ index + 1 }}</a-typography-text>
+                </template>
 
-          <a-table
-            :columns="columns"
-            :data-source="rankedTeachers"
-            row-key="id"
-            :pagination="{ pageSize: 15 }"
-            size="middle"
-                        :scroll="{ x: 'max-content' }"
+                <template v-if="column.key === 'teacher'">
+                  <a-space>
+                    <AvatarTable :avatar="record.avatar" :name="record.name" :size="32" />
+                    <a-typography-text strong>{{ record.name }}</a-typography-text>
+                  </a-space>
+                </template>
 
-             class="no-print"
-          >
-            <template #bodyCell="{ column, record, index }">
-              <template v-if="column.key === 'rank'">
-                <a-typography-text strong type="secondary">#{{ index + 1 }}</a-typography-text>
+                <template v-if="column.key === 'avg_score'">
+                  <a-space direction="vertical" :size="0" class="w-full">
+                    <div class="flex justify-between items-center mb-1">
+                      <a-typography-text strong :style="{ color: getScoreColor(record.avg_score) }">
+                        {{ record.avg_score.toFixed(2) }}
+                      </a-typography-text>
+                      <a-typography-text type="secondary" class="text-[10px]">/ 5.00</a-typography-text>
+                    </div>
+                    <a-progress
+                      :percent="record.avg_score * 20"
+                      size="small"
+                      :stroke-color="getScoreColor(record.avg_score)"
+                    />
+                  </a-space>
+                </template>
+
+                <template v-if="column.key === 'grade'">
+                  <a-tag :color="getScoreColor(record.avg_score) === '#10b981' ? 'success' : 'processing'">
+                    {{ record.grade }}
+                  </a-tag>
+                </template>
+
+                <template v-if="column.key === 'action'">
+                  
+                  <BtnView @click="router.get(route('evaluation.reports.teacher', record.id))" />
+                </template>
               </template>
-
-              <template v-if="column.key === 'teacher'">
-                <a-space>
-                  <AvatarTable :avatar="record.avatar" :name="record.name" :size="32" />
-                  <a-typography-text strong>{{ record.name }}</a-typography-text>
-                </a-space>
-              </template>
-
-              <template v-if="column.key === 'avg_score'">
-                <a-space direction="vertical" :size="0" class="w-full">
-                  <div class="flex justify-between items-center mb-1">
-                    <a-typography-text strong :style="{ color: getScoreColor(record.avg_score) }">
-                      {{ record.avg_score.toFixed(2) }}
-                    </a-typography-text>
-                    <a-typography-text type="secondary" class="text-[10px]">/ 5.00</a-typography-text>
-                  </div>
-                  <a-progress
-                    :percent="record.avg_score * 20"
-                    size="small"
-                    :stroke-color="getScoreColor(record.avg_score)"
-                    :show-info="false"
-                  />
-                </a-space>
-              </template>
-
-              <template v-if="column.key === 'grade'">
-                <a-tag :color="getScoreColor(record.avg_score) === '#10b981' ? 'success' : 'processing'">
-                  {{ record.grade }}
-                </a-tag>
-              </template>
-
-              <template v-if="column.key === 'action'">
-                <a-button type="link" size="small" @click="router.get(route('evaluation.reports.teacher', record.id))">
-                  {{ t('view') }}
-                </a-button>
-              </template>
-            </template>
-          </a-table>
+            </a-table>
+          </a-card>
       </a-col>
     </a-row>
 
@@ -424,11 +407,11 @@ const columns = computed(() => [
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(t, index) in topTeachers.slice(0, 3)" :key="t.id">
+          <tr v-for="(teacher, index) in topTeachers.slice(0, 3)" :key="teacher.id">
             <td class="text-center font-bold">{{ t('rank_num_prefix', { num: index + 1 }) }}</td>
-            <td class="font-bold">{{ t.name }}</td>
-            <td class="text-center font-bold" style="color: #d97706;">{{ t.avg_score?.toFixed(2) }} / 5.00</td>
-            <td class="text-center"><span class="print-badge gold-badge">{{ t.grade }}</span></td>
+            <td class="font-bold">{{ teacher.name }}</td>
+            <td class="text-center font-bold" style="color: #d97706;">{{ teacher.avg_score?.toFixed(2) }} / 5.00</td>
+            <td class="text-center"><span class="print-badge gold-badge">{{ teacher.grade }}</span></td>
           </tr>
           <tr v-if="topTeachers.length === 0">
             <td colspan="4" class="text-center text-slate-400 py-4">{{ t('no_data') }}</td>
@@ -450,11 +433,11 @@ const columns = computed(() => [
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(t, index) in bottomTeachers" :key="t.id">
+          <tr v-for="(teacher, index) in bottomTeachers" :key="teacher.id">
             <td class="text-center">{{ index + 1 }}</td>
-            <td>{{ t.name }}</td>
-            <td class="text-center font-bold text-red-600">{{ t.avg_score?.toFixed(2) }} / 5.00</td>
-            <td class="text-center"><span class="print-badge red-badge">{{ t.grade }}</span></td>
+            <td>{{ teacher.name }}</td>
+            <td class="text-center font-bold text-red-600">{{ teacher.avg_score?.toFixed(2) }} / 5.00</td>
+            <td class="text-center"><span class="print-badge red-badge">{{ teacher.grade }}</span></td>
           </tr>
         </tbody>
       </table>
@@ -474,22 +457,18 @@ const columns = computed(() => [
   border-radius: 32px;
   border: none;
   background: rgba(255, 255, 255, 0.8);
-  backdrop-filter: blur(10px);
 }
 
 .champion-card.gold {
   padding: 2rem 0;
-  box-shadow: 0 20px 40px rgba(245, 158, 11, 0.15);
   border-top: 4px solid #f59e0b;
 }
 
 .champion-card.silver {
-  box-shadow: 0 10px 30px rgba(148, 163, 184, 0.1);
   border-top: 4px solid #94a3b8;
 }
 
 .champion-card.bronze {
-  box-shadow: 0 10px 30px rgba(217, 119, 6, 0.1);
   border-top: 4px solid #d97706;
 }
 

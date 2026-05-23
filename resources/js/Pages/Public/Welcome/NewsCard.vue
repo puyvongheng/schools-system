@@ -159,7 +159,11 @@ const imageSrc = computed(() => {
 
 const go = () => {
     if (props.post?.slug) {
-        router.get(`/news/${props.post.slug}`)
+        const d = new Date(props.post.created_at || Date.now())
+        const year = isNaN(d.getFullYear()) ? new Date().getFullYear() : d.getFullYear()
+        const month = String(isNaN(d.getMonth()) ? new Date().getMonth() + 1 : d.getMonth() + 1).padStart(2, '0')
+        const day = String(isNaN(d.getDate()) ? new Date().getDate() : d.getDate()).padStart(2, '0')
+        router.get(`/${year}/${month}/${day}/${props.post.slug}`)
     }
 }
 

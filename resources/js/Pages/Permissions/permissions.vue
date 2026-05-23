@@ -2,7 +2,6 @@
     <AuthenticatedLayout :header-title="t('permissions')">
         <PageHeader :title="t('permissions')" :sub-title="t('manage_access_control')">
             <template #extra>
-                <a-space>
                     <a-radio-group v-model:value="viewMode" size="small" button-style="solid">
                         <a-radio-button value="table"><TableOutlined /></a-radio-button>
                         <a-radio-button value="grid"><AppstoreOutlined /></a-radio-button>
@@ -20,7 +19,8 @@
                         allow-clear
                         @search="handleGlobalSearch"
                     />
-                </a-space>
+                                        <BtnCreate @click="submitCreate" :loading="createForm.processing" />
+
             </template>
         </PageHeader>
 
@@ -59,9 +59,7 @@
                         </a-form-item>
                     </a-col>
                 </a-row>
-                <div class="d-flex justify-content-end mt-2">
-                    <BtnCreate @click="submitCreate" :loading="createForm.processing" size="large" class="px-5"/>
-                </div>
+         
         </div>
 
         <template v-if="viewMode === 'table'">

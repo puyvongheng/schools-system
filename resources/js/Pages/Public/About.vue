@@ -29,7 +29,9 @@
                         
                         <a-typography-title :level="1" class="!text-5xl sm:!text-7xl lg:!text-8xl !leading-[1.1] !mb-8">
                             <span v-html="t('about.hero_title')"></span>
-                            <em class="italic bg-gradient-to-r from-[#2d9bd9] to-[#253982] bg-clip-text text-transparent not-italic">{{ t('about.hero_title_em') }}</em><br />
+                            <em class="italic bg-gradient-to-r from-[#2d9bd9] to-[#253982] bg-clip-text text-transparent not-italic">
+                              <div class="p-3"> </div>
+                                {{ t('about.hero_title_em') }}</em><br />
                             <a-typography-text class=" !text-3xl sm:!text-4xl lg:!text-5xl">{{ t('about.hero_title_sub') }}</a-typography-text>
                         </a-typography-title>
                         
@@ -41,8 +43,6 @@
                             <Btn 
                                 href="#about-story"
                                 size="large"
-                                shape="round"
-                                gradient="primary"
                                 :iconName="ArrowDownOutlined"
                                 :text="t('about.learn_more')"
                                 class="!px-8 !py-4"
@@ -50,7 +50,6 @@
                             <Btn 
                                 href="/contact"
                                 size="large"
-                                shape="round"
                                 ghost
                                 :text="t('about.contact_us')"
                                 class="!px-8 !py-4 !text-white !border-white/30 hover:!bg-white/20"

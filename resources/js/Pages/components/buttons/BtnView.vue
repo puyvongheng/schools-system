@@ -5,7 +5,7 @@ import Btn from './Btn.vue';
 
 const props = defineProps({
     text: { type: String },
-    size: { type: String, default: 'small' },
+    size: { type: String, default: 'middle' },
     type: { type: String, default: 'primary' },
 });
 
@@ -21,7 +21,6 @@ const { t } = useI18n();
         :text="text"
         :icon-name="EyeOutlined"
         :tooltip="text || t('view')"
-        gradient="primary"
     />
 </template>
 

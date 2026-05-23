@@ -27,11 +27,11 @@
                 </div>
 
                 <!-- Text Content -->
-                <a-typography-title :level="3" class="!text-2xl !text-slate-900 dark:!text-white !mb-4 group-hover:!text-primary transition-colors">
+                <a-typography-title :level="3" class="!text-2xl  !mb-4  transition-colors">
                     {{ feat.title }}
                 </a-typography-title>
                 
-                <a-typography-paragraph class="text-slate-600 dark:text-slate-400 leading-relaxed mb-8 flex-grow">
+                <a-typography-paragraph class="text-slate-600 leading-relaxed mb-8 flex-grow">
                     {{ feat.desc }}
                 </a-typography-paragraph>
 
@@ -42,7 +42,6 @@
                         :color="feat.color"
                         :iconName="ArrowRightOutlined"
                         text="ស្វែងយល់បន្ថែម"
-                        class="!p-0 !h-auto !text-xs"
                     />
                 </div>
             </div>

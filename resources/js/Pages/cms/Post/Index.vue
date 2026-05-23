@@ -1,15 +1,17 @@
 <template>
   <AuthenticatedLayout>
-    <a-card :bordered="false" class="main-card">
-      <template #title>
-        <PageHeader :title="t('cms_posts')" :sub-title="t('manage_news_articles')" />
-      </template>
-      <template #extra>
-        <a-button v-if="hasPermission('cms.posts.create')" type="primary" shape="round" @click="goToCreate">
-          <template #icon><PlusOutlined /></template>
-          {{ t('create_new') }}
-        </a-button>
-      </template>
+        <PageHeader :title="t('cms_posts')" :sub-title="t('manage_news_articles')" >
+
+          
+  
+        <template #extra >
+      
+        <BtnCreate v-if="hasPermission('cms.posts.create')"@click="goToCreate"/>
+
+        </template>
+
+          </PageHeader>
+
 
       <a-table
         :columns="columns"
@@ -101,19 +103,16 @@
 
           <template v-if="column.key === 'actions'">
             <a-space>
-              <a-button v-if="hasPermission('cms.posts.edit')" type="text" shape="circle" @click="editPost(record.id)">
-                <template #icon><EditOutlined /></template>
-              </a-button>
+            
+              <BtnEdit  v-if="hasPermission('cms.posts.edit')" @click="editPost(record.id)"/>
               <a-popconfirm v-if="hasPermission('cms.posts.delete')" :title="t('msg_delete_post_confirm')" @confirm="deletePost(record.id)">
-                <a-button type="text" shape="circle" danger>
-                  <template #icon><DeleteOutlined /></template>
-                </a-button>
+         
+                <BtnDelete />
               </a-popconfirm>
             </a-space>
           </template>
         </template>
       </a-table>
-    </a-card>
   </AuthenticatedLayout>
 </template>
 
@@ -128,6 +127,7 @@ import dayjs from 'dayjs';
 import axios from 'axios';
 import { PlusOutlined, SearchOutlined, EditOutlined, DeleteOutlined, StarFilled } from '@ant-design/icons-vue';
 import { usePermission } from '@/Pages/Permissions/usePermission';
+import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
 
 const { useToken } = theme;
 const { token } = useToken();

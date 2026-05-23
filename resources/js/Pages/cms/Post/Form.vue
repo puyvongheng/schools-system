@@ -1,15 +1,20 @@
 <template>
   <AuthenticatedLayout :title="item ? t('edit_post') : t('new_post')">
-    <a-card :bordered="false" class="form-container">
-      <template #title>
-        <PageHeader :title="item ? t('edit_post') : t('create_new_post')" />
-      </template>
-      <template #extra>
-        <a-button @click="router.get(route('cms.posts.index'))" shape="round">
-          <template #icon><ArrowLeftOutlined /></template>
-          {{ t('back') }}
-        </a-button>
-      </template>
+
+       <PageHeader :title="item ? t('edit_post') : t('create_new_post')" >
+
+          
+  
+        <template #extra >
+      
+
+        </template>
+
+          </PageHeader>
+
+
+    
+    
 
       <a-form layout="vertical" @finish="submit">
         <a-row :gutter="24">
@@ -103,7 +108,6 @@
           </a-col>
         </a-row>
       </a-form>
-    </a-card>
   </AuthenticatedLayout>
 </template>
 

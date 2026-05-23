@@ -46,9 +46,9 @@ class CmsPublicController extends Controller
         ]);
     }
 
-    public function show($slug)
+    public function show($year, $month, $day, $slug)
     {
-        $post = Cache::remember("cms_post_show_{$slug}", 3600, function() use ($slug) {
+        $post = Cache::remember("cms_post_show_{$year}_{$month}_{$day}_{$slug}", 3600, function() use ($slug) {
             return CmsPost::with(['user', 'images', 'category'])
                 ->where('slug', $slug)
                 ->where('status', 'published')

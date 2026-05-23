@@ -14,8 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Mail;
 use App\Mail\LoginApprovalMail;
-use App\Mail\NewLoginNotificationMail;
-use App\Mail\TwoFactorCodeMail;
+
 use App\Models\User;
 use Carbon\Carbon;
 use Jenssegers\Agent\Agent;
@@ -75,19 +74,7 @@ class AuthenticatedSessionController extends Controller
 
 
 
-        // 3.5 Check for 2FA (Must be before authenticate)
-        if ($user->two_factor_enabled && !$request->has('two_factor_verified')) {
-            $code = rand(100000, 999999);
-            $user->update([
-                'two_factor_code' => $code,
-                'two_factor_expires_at' => now()->addMinutes(10),
-            ]);
-            Mail::to($user->email)->send(new TwoFactorCodeMail($user->name ?? $user->email, $code));
-            return Inertia::render('Auth/TwoFactorVerify', [
-                'email' => $user->email,
-                'remember' => $request->boolean('remember'),
-            ]);
-        }
+
 
 
 
@@ -117,18 +104,25 @@ class AuthenticatedSessionController extends Controller
                   ->where('user_id', '!=', $user->id)->first();
 
               if (!$existing) {
-                  $telegramUserRecord = \App\Models\UserInformation\TelegramUser::where('user_id', $user->id)->first();
-                  $isNewlyLinked = !$telegramUserRecord || $telegramUserRecord->telegram_id != $request->telegram_id;
+                  $telegramChatRecord = \App\Models\UserInformation\UserInformation::where('user_id', $user->id)
+                      ->whereHas('telegramChat', function ($q) use ($request) {
+                          $q->where('chat_id', $request->telegram_id);
+                      })->first();
+                  $isNewlyLinked = !$telegramChatRecord;
 
-                  \App\Models\UserInformation\TelegramUser::updateOrCreate(
-                      ['user_id' => $user->id],
+                  $chat = \App\Models\UserInformation\TelegramChat::updateOrCreate(
+                      ['chat_id' => $request->telegram_id],
                       [
-                          'telegram_id' => $request->telegram_id,
-                          'username' => $request->telegram_username,
-                          'first_name' => $request->telegram_first_name,
-                          'last_name' => $request->telegram_last_name,
+                          'title' => trim(($request->telegram_first_name ?? '') . ' ' . ($request->telegram_last_name ?? '')) ?: ($request->telegram_username ?? 'Unknown'),
+                          'type' => \App\Models\UserInformation\TelegramChatType::Person,
+                          'photo_url' => $request->telegram_photo_url,
                       ]
                   );
+                  
+                  if ($user->userInformation) {
+                      $user->userInformation->update(['telegram_chat_id' => $chat->id]);
+                  }
+                  
                   if ($isNewlyLinked) {
                       $displayName = $user->email ?? $user->name;
                       \App\Jobs\SendTelegramNotification::dispatch(
@@ -163,48 +157,12 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        // Send Login Alerts (from approval)
-        $this->sendLoginAlert($user, $request);
+
 
         return $this->redirectByRole($user);
     }
 
-    /**
-     * Verify the 2FA code.
-     */
-    public function verifyTwoFactor(Request $request): RedirectResponse
-    {
-        $request->validate([
-            'email' => 'required|email',
-            'code' => 'required|numeric',
-        ]);
 
-        $user = User::where('email', $request->email)
-            ->where('two_factor_code', $request->code)
-            ->where('two_factor_expires_at', '>', now())
-            ->first();
-
-        if (!$user) {
-            throw \Illuminate\Validation\ValidationException::withMessages([
-                'code' => 'លេខកូដមិនត្រឹមត្រូវ ឬផុតកំណត់ហើយ។ (Invalid or expired code.)',
-            ]);
-        }
-
-        // Clear the code
-        $user->update([
-            'two_factor_code' => null,
-            'two_factor_expires_at' => null,
-        ]);
-
-        // Log the user in
-        Auth::login($user, $request->boolean('remember'));
-        $request->session()->regenerate();
-
-        // Send Login Alerts (from 2FA verify)
-        $this->sendLoginAlert($user, $request);
-
-        return $this->redirectByRole($user);
-    }
     public function destroy(Request $request): RedirectResponse
     {
         $user = Auth::user();
@@ -275,41 +233,5 @@ class AuthenticatedSessionController extends Controller
         return redirect($role->default_route ?? '/');
     }
 
-    private function sendLoginAlert($user, $request)
-    {
-        $agent = new Agent();
-        $device = $agent->browser() . ' on ' . $agent->platform();
-        $ip = $request->ip();
-        $time = now()->format('Y-m-d H:i:s');
 
-        // 1. Email Login Alert
-        if ($user->notify_login_email) {
-            Mail::to($user->email)->send(new NewLoginNotificationMail([
-                'name' => $user->name ?? $user->email,
-                'ip' => $ip,
-                'device' => $device,
-                'time' => $time,
-            ]));
-        }
-
-        // 2. Telegram Login Alert
-        if ($user->notify_login_telegram && $user->telegramUser) {
-            SendTelegramNotification::dispatch(
-                TelegramFluent::make()
-                    ->chat($user->telegramUser->telegram_id)
-                    ->title("🚨 សេចក្តីជូនដំណឹងអំពីការចូលប្រើ (New Login)")
-                    ->message("សួស្តី {$user->name}!\n\nគណនីរបស់អ្នកត្រូវបានចូលប្រើប្រាស់។\n\n🌐 Device: {$device}\n📍 IP: {$ip}\n⏰ Time: {$time}")
-            );
-        }
-
-        // 3. System Login Alert
-        if ($user->notify_login_system) {
-            NotificationService::toUser($user->id)
-                ->title("សេចក្តីជូនដំណឹងអំពីការចូលប្រើ (New Login)")
-                ->subtitle($device)
-                ->category("system")
-                ->message("គណនីរបស់អ្នកត្រូវបានចូលប្រើពី IP: {$ip} នៅម៉ោង {$time}")
-                ->send();
-        }
-    }
 }

@@ -30,20 +30,14 @@ const submit = () => {
   <div class="h-screen w-full relative overflow-hidden flex items-center justify-center p-0 md:p-8 bg-slate-50 dark:bg-[#0f172a]">
     <Head :title="t('forgot_password')" />
 
-    <!-- Animated Background Blobs -->
-    <div class="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-[#2d9bd9]/10 rounded-full blur-[120px] animate-pulse"></div>
-    <div class="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-[#253982]/10 rounded-full blur-[120px] animate-pulse" style="animation-delay: 2s;"></div>
-
+  
 
     <div 
-        class="w-full max-w-md h-full md:h-auto z-10 bg-white md:bg-white/70 dark:bg-slate-900 dark:md:bg-slate-900/70 backdrop-blur-xl rounded-none shadow-2xl overflow-hidden md:border border-none border-white/20 dark:md:border-slate-700/50 p-8 md:p-12 text-center flex flex-col justify-center"
-        :style="{ borderRadius: token.borderRadiusLG * 4 + 'px' }"
+        class="w-full max-w-md h-full md:h-auto z-10 bg-white md:bg-white/70 dark:bg-slate-900 dark:md:bg-slate-900/70 md:border   p-8 md:p-12 text-center flex flex-col justify-center"
     >
       
       <div class="mb-8 flex justify-center">
         <div 
-            class="p-4 bg-white dark:bg-slate-800 shadow-xl border border-slate-100 dark:border-slate-700"
-            :style="{ borderRadius: token.borderRadiusLG * 2 + 'px' }"
         >
           <img 
             src="/img/logo/logo.png" 
@@ -77,7 +71,7 @@ const submit = () => {
           class="mb-8"
         >
           <template #label>
-            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">អ៊ីមែល (Email Address)</span>
+     អ៊ីមែល (Email Address)
           </template>
           <a-input 
             v-model:value="form.email" 
@@ -96,13 +90,9 @@ const submit = () => {
             block 
             size="large" 
             html-type="submit"
-            class="h-14 border-none shadow-lg shadow-[#2d9bd9]/20 hover:shadow-[#2d9bd9]/40 flex items-center justify-center gap-2 group transition-all"
-            style="background: linear-gradient(135deg, #2d9bd9 0%, #253982 100%);"
-            :style="{ borderRadius: token.borderRadiusLG + 'px' }"
             :loading="form.processing"
         >
-            <span class="text-lg font-bold">{{ t('send_request') }}</span>
-            <KeyOutlined class="text-xl group-hover:rotate-12 transition-transform" />
+           {{ t('send_request') }}
         </a-button>
 
         <div class="mt-10 flex flex-col items-center gap-4">
@@ -119,13 +109,5 @@ const submit = () => {
 
   </div>
 </template>
-
-<style scoped>
-:deep(.custom-input) {
-  border-radius: v-bind('token.borderRadiusLG + "px"') !important;
-}
-</style>
-
-
 
 

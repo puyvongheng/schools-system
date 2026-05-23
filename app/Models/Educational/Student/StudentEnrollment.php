@@ -15,11 +15,12 @@ class StudentEnrollment extends Model
 
     protected $fillable = [
         'student_id',
-        'status',
         'curriculum_id',
-        'semester_id',
         'academic_year_id',
+        'semester_id',
         'remarks',
+        'status',
+
         'student_registration_id',
     ];
 
@@ -97,9 +98,7 @@ class StudentEnrollment extends Model
         $discount = $data['discount'] ?? 0;
         $finalFee = $data['final_fee'] ?? 0;
         $remarks = $data['remarks'] ?? null;
-
         $currentCurriculum = Curriculum::findOrFail($curriculumId);
-
         $nextSemesterCurriculum = Curriculum::where('major_degree_level_id', $currentCurriculum->major_degree_level_id)
             ->where('academic_year_id', $currentCurriculum->academic_year_id)
             ->where('year_level', $currentCurriculum->year_level)

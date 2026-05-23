@@ -1,13 +1,11 @@
 <template>
   <a-card 
     :id="id"
-    class="glass-card criteria-card !bg-white/90 dark:!bg-antdark/90 backdrop-blur-2xl !shadow-2xl !border-white/20 dark:!border-white/10 !p-2 transition-all hover:-translate-y-1" 
-    :bordered="false" 
+    class="glass-card criteria-card !bg-white/90 dark:!bg-antdark/90 backdrop-blur-2xl   dark:!border-white/10 !p-2 transition-all" 
     :class="{ 
       '!border-[#519B06]/50 !bg-[#519B06]/5 dark:!bg-[#519B06]/10': score,
       '!border-[#F90019] !bg-[#F90019]/5 dark:!bg-[#F90019]/10': showError && !score
     }"
-    :style="{ borderRadius: token.borderRadiusLG * 3 + 'px' }"
   >
     <div class="criteria-header flex items-center justify-between mb-4">
       <div class="flex items-center">
@@ -48,6 +46,7 @@
         </a-typography-text>
       </div>
     </div>
+    
     <div v-if="isLocked" class="mt-2 text-center">
        <a-typography-text class="!text-[9px] !text-slate-400 !italic animate-pulse">
           សូមអានសំណួរ... (Please read carefully)

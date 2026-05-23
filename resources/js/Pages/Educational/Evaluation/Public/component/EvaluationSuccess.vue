@@ -1,8 +1,6 @@
 <template>
   <a-modal v-model:visible="internalVisible" :footer="null" :closable="false" centered width="500px">
     <div 
-        class="success-content py-8 text-center bg-white dark:bg-antdark overflow-hidden"
-        :style="{ borderRadius: token.borderRadiusLG * 4 + 'px' }"
     >
       <div class="flex justify-center mb-6">
         <div 

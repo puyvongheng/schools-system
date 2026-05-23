@@ -15,9 +15,11 @@
     <meta name="twitter:title" :content="d.title" />
     <meta name="twitter:description" :content="`ឆ្នាំសិក្សា៖ ${d.academic_year?.name} | ឆមាស៖ ${d.semester?.name}`" />
   </Head>
+
       
-      <a-card >
-      <div class="form-wrapper">
+<div class="min-h-screen items-center justify-center p-2 md:p-8 bg-slate-50 dark:bg-[#141414]">
+
+    <div class="form-wrapper">
         <!-- Already Submitted View -->
         <EvaluationSubmitted v-if="d.hasAlreadySubmitted" />
 
@@ -30,6 +32,7 @@
           :expiresAt="d.expires_at"
           @finish="onFinish"
         />
+
 
         <a-form @submit.prevent="submit" layout="vertical" v-if="!d.hasAlreadySubmitted">
           
@@ -50,9 +53,6 @@
 
               <!-- Progress Card -->
               <a-card 
-                class="glass-card !bg-white/80 dark:!bg-antdark/80 backdrop-blur-xl !shadow-xl !border-white/20 dark:!border-white/10 !p-6" 
-                :bordered="false"
-                :style="{ borderRadius: token.borderRadiusLG * 3 + 'px' }"
               >
                 <div class="progress-info flex justify-between items-center mb-4">
                   <div class="flex items-center gap-3">
@@ -79,9 +79,6 @@
 
               <!-- Academic Context Card -->
               <a-card 
-                class="glass-card !bg-white/80 dark:!bg-antdark/80 backdrop-blur-xl !shadow-xl !border-white/20 dark:!border-white/10 !p-6" 
-                :bordered="false"
-                :style="{ borderRadius: token.borderRadiusLG * 3 + 'px' }"
               >
                 <a-typography-text 
                     class="!inline-block !bg-slate-100 dark:!bg-white/5 !text-slate-600 dark:!text-slate-400 !text-[9px] !px-3 !py-1 !mb-4"
@@ -107,9 +104,6 @@
 
               <!-- Privacy/Anonymity Card       in computeer  -->
               <a-card 
-                class="glass-card !bg-[#519B06]/5 dark:!bg-[#519B06]/10 !border-[#519B06]/20 !p-6" 
-                :bordered="false"
-                :style="{ borderRadius: token.borderRadiusLG * 3 + 'px' }"
               >
                 <div class="flex items-start gap-3">
                   <div 
@@ -164,23 +158,18 @@
 
           <!-- Navigation Footer -->
           <div class="footer-actions flex gap-4 mt-12">
+          
             <Btn v-if="currentStep > 0" 
               size="large" 
-              shape="round"
               @click="prevStep" 
-              class="flex-1 !h-[54px]"
-              :style="{ borderRadius: token.borderRadiusLG + 'px' }"
-              text="ត្រឡប់ក្រោយ (Back)"
+              text="Back"
             />
 
             <Btn 
               v-if="currentStep < (d.teachers?.length || 0) + 1"
               gradient="primary"
-              size="large" 
-              shape="round"
               @click="nextStep"
               :disabled="cooldown > 0"
-              class="flex-1 !h-[54px]"
               :style="{ borderRadius: token.borderRadiusLG + 'px' }"
               :text="cooldown > 0 ? `សូមរង់ចាំ... (${cooldown}s)` : (currentStep === 0 ? 'ចាប់ផ្តើមវាយតម្លៃ' : 'បន្តទៅមុខទៀត')"
               :iconName="cooldown > 0 ? null : ArrowRightOutlined"
@@ -189,20 +178,17 @@
             <Btn 
               v-else
               size="large" 
-              shape="round"
               @click="submit"
               :loading="isSubmitting"
               color="#519B06"
-              class="flex-1 !h-[54px] !text-white shadow-lg shadow-green-200"
-              :style="{ borderRadius: token.borderRadiusLG + 'px' }"
-              text="បញ្ជូនមតិវាយតម្លៃ (Submit)"
+              text="Submit"
+              block
               :iconName="SendOutlined"
             />
           </div>
         </a-form>
-      </div>
 
-    <!-- Success Modal -->
+           <!-- Success Modal -->
     <EvaluationSuccess 
       v-model:visible="showSuccess"
       :teachers="d.teachers"
@@ -210,7 +196,14 @@
       :getPersonalAvg="getPersonalAvg"
       @finish="finishSession"
     />
-    </a-card>
+
+     
+      </div>
+
+ 
+
+
+    </div>
 </template>
 
 <script setup>

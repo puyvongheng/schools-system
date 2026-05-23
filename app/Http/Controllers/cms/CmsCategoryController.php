@@ -38,7 +38,7 @@ class CmsCategoryController extends Controller implements HasMiddleware
 
         CmsCategory::create([
             'name' => $request->name,
-            'slug' => Str::slug($request->name),
+            'slug' => $this->makeSlug($request->name),
         ]);
 
         return redirect()->back()->with('success', 'Category created successfully');
@@ -54,7 +54,7 @@ class CmsCategoryController extends Controller implements HasMiddleware
 
         $category->update([
             'name' => $request->name,
-            'slug' => Str::slug($request->name),
+            'slug' => $this->makeSlug($request->name),
         ]);
 
         return redirect()->back()->with('success', 'Category updated successfully');
@@ -66,5 +66,12 @@ class CmsCategoryController extends Controller implements HasMiddleware
         $category->delete();
 
         return response()->json(['success' => true]);
+    }
+
+    private function makeSlug($string)
+    {
+        $slug = preg_replace('/[^\p{L}\p{M}\p{N}\s-]+/u', '', $string);
+        $slug = preg_replace('/[\s-]+/u', '-', $slug);
+        return mb_strtolower(trim($slug, '-'), 'UTF-8') ?: 'category';
     }
 }

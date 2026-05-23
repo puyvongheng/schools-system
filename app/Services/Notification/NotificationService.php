@@ -261,6 +261,7 @@ class NotificationService
         $notification = \App\Models\Notification\Notification::create([
             'title' => $this->title,
             'message' => ($this->icon ? $this->icon . " " : "") . $this->message,
+            'url' => $this->url,
             'expires_at' => $this->expiresAt ? now()->addSeconds($this->expiresAt) : null,
         ]);
 

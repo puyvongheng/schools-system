@@ -82,6 +82,12 @@
                     </a-form-item>
                 </a-col>
 
+                <a-col :xs="24" :sm="12">
+                    <a-form-item label="Telegram Group ID" help="Example: -100123456789">
+                        <a-input v-model:value="curriculumModal.form.telegram_group_id" placeholder="Enter Telegram Group ID" />
+                    </a-form-item>
+                </a-col>
+
 
             </a-row>
         </a-form>

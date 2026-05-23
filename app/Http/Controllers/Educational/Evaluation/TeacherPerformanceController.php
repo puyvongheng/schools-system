@@ -313,6 +313,35 @@ class TeacherPerformanceController extends Controller implements HasMiddleware
             ->orderBy('avg_score', 'desc')
             ->get();
 
+        // Calculate Performance by Subject
+        $subjectStats = DB::table('evaluation_scores')
+            ->join('evaluations', 'evaluation_scores.evaluation_id', '=', 'evaluations.id')
+            ->join('evaluation_forms', 'evaluations.form_id', '=', 'evaluation_forms.id')
+            ->join('evaluation_form_teachers', function($join) {
+                $join->on('evaluations.form_id', '=', 'evaluation_form_teachers.form_id')
+                     ->on('evaluations.teacher_id', '=', 'evaluation_form_teachers.teacher_id');
+            })
+            ->join('subjects', 'evaluation_form_teachers.subject_id', '=', 'subjects.id')
+            ->where('evaluations.teacher_id', $teacher->id)
+            ->select(
+                'subjects.id as subject_id',
+                'subjects.name as subject_name',
+                'subjects.code as subject_code',
+                DB::raw('AVG(evaluation_scores.score) as avg_score'),
+                DB::raw('COUNT(DISTINCT evaluations.id) as response_count')
+            );
+
+        if ($academicYearId) {
+            $subjectStats->where('evaluation_forms.academic_year_id', $academicYearId);
+        }
+        if ($semesterId) {
+            $subjectStats->where('evaluation_forms.semester_id', $semesterId);
+        }
+
+        $subjectBreakdown = $subjectStats->groupBy('subjects.id', 'subjects.name', 'subjects.code')
+            ->orderBy('avg_score', 'desc')
+            ->get();
+
         // Academic filters
         $academicYears = AcademicYear::getCachedList();
         $semesters = $academicYearId ? Semester::getCachedList($academicYearId) : [];
@@ -327,6 +356,7 @@ class TeacherPerformanceController extends Controller implements HasMiddleware
             'evaluations' => $evaluations,
             'criteriaBreakdown' => $criteriaBreakdown,
             'classBreakdown' => $classBreakdown,
+            'subjectBreakdown' => $subjectBreakdown,
             'academicYears' => $academicYears,
             'semesters' => $semesters,
             'filters' => $request->only(['academic_year_id', 'semester_id']),

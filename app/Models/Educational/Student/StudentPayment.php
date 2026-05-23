@@ -39,10 +39,8 @@ class StudentPayment extends Model
 
     protected $fillable = [
         'student_id',
-        'student_enrollment_id',
         'student_registration_id',
         'amount_due',
-        'date_due',
         'amount_paid',
         'balance',
         'payment_status',
@@ -55,18 +53,15 @@ class StudentPayment extends Model
         'verified_by',
         'verified_at',
         'remarks',
-        'dms_student_room_assignment_id',
     ];
 
     protected $casts = [
         'student_id' => 'integer',
-        'student_enrollment_id' => 'integer',
         'amount_due' => 'decimal:2',
         'amount_paid' => 'decimal:2',
         'balance' => 'decimal:2',
         'payment_status' => 'string',
         'transaction_ref' => 'string',
-        'date_due' => 'date',
         'payment_date' => 'date',
         'payment_method_id' => 'integer',
         'created_by' => 'integer',
@@ -95,25 +90,14 @@ class StudentPayment extends Model
     {
         return $this->belongsTo(Student::class, 'student_id');
     }
-    public function enrollment()
-    {
-        return $this->belongsTo(StudentEnrollment::class, 'student_enrollment_id');
-    }
-
-    public function assignment()
-    {
-        return $this->belongsTo(\App\Models\Dms\StudentRoomAssignment::class, 'dms_student_room_assignment_id');
-    }
-
     public function registration()
     {
         return $this->belongsTo(StudentRegistration::class, 'student_registration_id');
     }
 
-
     public function academicYear()
     {
-        return $this->enrollment->curriculum?->academicYear;
+        return $this->registration->curriculum?->academicYear;
     }
 
 
@@ -149,19 +133,12 @@ class StudentPayment extends Model
             ->when($filters['payment_status'] ?? null, fn($q, $v) => $q->where('payment_status', $v))
             ->when($filters['verify_status'] ?? null, fn($q, $v) => $q->where('verify_status', $v))
             ->when($filters['major_degree_level_id'] ?? null, function ($q, $v) {
-                $q->whereHas('enrollment.curriculum', fn($c) => $c->where('major_degree_level_id', $v));
+                $q->whereHas('registration.curriculum', fn($c) => $c->where('major_degree_level_id', $v));
             })
             ->when($filters['year_level'] ?? null, function ($q, $v) {
-                $q->whereHas('enrollment.curriculum', fn($c) => $c->where('year_level', $v));
+                $q->whereHas('registration.curriculum', fn($c) => $c->where('year_level', $v));
             })
             ->when($filters['payment_method_id'] ?? null, fn($q, $v) => $q->where('payment_method_id', $v))
-            ->when($filters['due_status'] ?? null, function ($q, $v) {
-                if ($v == 'overdue') {
-                    $q->where('balance', '>', 0)->where('date_due', '<', now());
-                } elseif ($v == 'due_soon') {
-                    $q->where('balance', '>', 0)->whereBetween('date_due', [now(), now()->addDays(7)]);
-                }
-            })
             ->when($filters['from_date'] ?? null, fn($q, $v) => $q->whereDate('payment_date', '>=', $v))
             ->when($filters['to_date'] ?? null, fn($q, $v) => $q->whereDate('payment_date', '<=', $v));
     }
@@ -184,11 +161,11 @@ class StudentPayment extends Model
     public static function processPayment(array $data, $receiptFile = null)
     {
         return \Illuminate\Support\Facades\DB::transaction(function () use ($data, $receiptFile) {
-            $enrollment = StudentEnrollment::with(['student', 'curriculum.majorDegreeLevel.major'])->findOrFail($data['student_enrollment_id']);
-            $student = $enrollment->student;
-            $curriculum = $enrollment->curriculum;
+            $registration = StudentRegistration::with(['student', 'curriculum.majorDegreeLevel.major'])->findOrFail($data['student_registration_id']);
+            $student = $registration->student;
+            $curriculum = $registration->curriculum;
             $user = $student->user;
-            $amountDue = $enrollment->final_fee ?? $curriculum->price ?? 0;
+            $amountDue = $registration->final_fee ?? $curriculum->price ?? 0;
             $amountPaid = $data['amount_paid'];
 
             if (isset($data['payment_method_id'])) {
@@ -202,7 +179,7 @@ class StudentPayment extends Model
                 }
             }
 
-            $totalPaidBefore = self::where('student_enrollment_id', $enrollment->id)->sum('amount_paid');
+            $totalPaidBefore = self::where('student_registration_id', $registration->id)->sum('amount_paid');
             $newTotalPaid = $totalPaidBefore + $amountPaid;
             $balance = $amountDue - $newTotalPaid;
             $status = $balance <= 0 ? 'paid' : ($balance < $amountDue ? 'partial' : 'unpaid');
@@ -211,8 +188,7 @@ class StudentPayment extends Model
 
             return self::create([
                 'student_id' => $student->id,
-                'student_registration_id' => $enrollment->student_registration_id, // Link to Parent Registration
-                'student_enrollment_id' => $enrollment->id,
+                'student_registration_id' => $registration->id,
                 'amount_due' => $amountDue,
                 'amount_paid' => $amountPaid,
                 'balance' => max($balance, 0),

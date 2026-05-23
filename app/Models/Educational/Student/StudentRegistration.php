@@ -22,7 +22,6 @@ class StudentRegistration extends Model
         'discount_amount',
         'scholarship_percentage',
         'final_fee',
-        'payment_term',
         'status',
         'remarks',
         'created_by',

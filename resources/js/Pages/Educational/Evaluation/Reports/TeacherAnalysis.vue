@@ -35,6 +35,7 @@ const props = defineProps({
   evaluations: Array,
   criteriaBreakdown: Array,
   classBreakdown: Array,
+  subjectBreakdown: Array,
   academicYears: Array,
   semesters: Array,
   filters: Object
@@ -156,16 +157,16 @@ const onYearChange = () => {
     <a-row :gutter="[24, 24]">
       <!-- Left Profile Column -->
       <a-col :xs="24" :lg="8">
-        <div class="sticky-profile">
-          <a-card :bordered="false" class="profile-card overflow-hidden">
-            <div class="profile-gradient-header" :style="{ background: `linear-gradient(135deg, ${token.colorPrimary}, ${token.colorPrimary}CC)` }"></div>
-            <div class="profile-content">
-              <div class="avatar-container">
+        <div class="sticky top-8">
+          <a-card :bordered="false" class="overflow-hidden !rounded-3xl shadow-sm" :body-style="{ padding: 0 }">
+            <div class="h-[100px]" :style="{ background: `linear-gradient(135deg, ${token.colorPrimary}, ${token.colorPrimary}CC)` }"></div>
+            <div class="px-8 pb-8 -mt-[50px] relative z-10">
+              <div class="flex justify-center">
                 <AvatarTable
                   :avatar="teacher.avatar"
                   :first-name="teacher.name"
                   :size="100"
-                  class="teacher-avatar"
+                  class="border-4 border-white dark:border-slate-800 shadow-xl bg-white rounded-full"
                 />
               </div>
               
@@ -178,15 +179,15 @@ const onYearChange = () => {
 
               <a-row :gutter="16">
                 <a-col :span="12">
-                  <div class="stat-insight">
-                    <a-typography-text class="insight-label">Responses</a-typography-text>
-                    <div class="insight-value text-primary" :style="{ color: token.colorPrimary }">{{ evaluations.length }}</div>
+                  <div class="text-center p-6 bg-black/5 dark:bg-white/5 rounded-[20px] border border-black/5 dark:border-white/5">
+                    <a-typography-text class="block text-[9px] uppercase font-black text-slate-400 tracking-widest mb-2">Responses</a-typography-text>
+                    <div class="text-3xl font-black" :style="{ color: token.colorPrimary }">{{ evaluations.length }}</div>
                   </div>
                 </a-col>
                 <a-col :span="12">
-                  <div class="stat-insight">
-                    <a-typography-text class="insight-label">Avg Quality</a-typography-text>
-                    <div class="insight-value text-success">{{ totalAvg }}</div>
+                  <div class="text-center p-6 bg-black/5 dark:bg-white/5 rounded-[20px] border border-black/5 dark:border-white/5">
+                    <a-typography-text class="block text-[9px] uppercase font-black text-slate-400 tracking-widest mb-2">Avg Quality</a-typography-text>
+                    <div class="text-3xl font-black text-emerald-500">{{ totalAvg }}</div>
                   </div>
                 </a-col>
               </a-row>
@@ -207,13 +208,13 @@ const onYearChange = () => {
         <a-space direction="vertical" :size="24" class="w-full">
           
           <!-- Criteria Breakdown -->
-          <a-card :bordered="false" title="ការវិភាគតាមលក្ខខណ្ឌនីមួយៗ (Criteria Breakdown)">
+          <a-card :bordered="false" title="ការវិភាគតាមលក្ខខណ្ឌនីមួយៗ (Criteria Breakdown)" class="!rounded-3xl shadow-sm">
             <template #extra><PieChartOutlined class="opacity-30" /></template>
             <div class="space-y-8">
-              <div v-for="item in criteriaBreakdown" :key="item.id" class="criteria-item">
+              <div v-for="item in criteriaBreakdown" :key="item.id" class="relative">
                 <div class="flex items-start justify-between mb-3">
                   <div class="flex gap-4">
-                    <div class="criteria-code" :style="{ background: token.colorPrimary + '15', color: token.colorPrimary }">{{ item.code }}</div>
+                    <div class="w-8 h-8 rounded-lg flex items-center justify-center font-black text-[10px] shrink-0" :style="{ background: token.colorPrimary + '15', color: token.colorPrimary }">{{ item.code }}</div>
                     <a-typography-text strong class="text-sm leading-relaxed max-w-[450px]">
                       {{ item.question }}
                     </a-typography-text>
@@ -236,12 +237,41 @@ const onYearChange = () => {
             </div>
           </a-card>
 
+          <!-- Subject Performance Grid -->
+          <a-card :bordered="false" title="លទ្ធផលតាមមុខវិជ្ជា (Performance by Subject)" class="!rounded-3xl shadow-sm">
+            <template #extra><BarChartOutlined class="opacity-30" /></template>
+            <a-row :gutter="[20, 20]">
+              <a-col v-for="sub in subjectBreakdown" :key="sub.subject_id" :xs="24" :md="12">
+                <div class="p-6 bg-black/5 dark:bg-white/5 rounded-[20px] border border-transparent transition-all duration-300 hover:bg-white dark:hover:bg-slate-800 hover:border-slate-200 dark:hover:border-slate-700 hover:shadow-lg">
+                  <div class="flex justify-between items-start mb-4">
+                    <div>
+                      <a-typography-text strong class="block text-sm">{{ sub.subject_name }}</a-typography-text>
+                      <a-typography-text type="secondary" class="text-[10px] uppercase font-bold tracking-wider">Code: {{ sub.subject_code }}</a-typography-text>
+                    </div>
+                    <div class="text-right">
+                      <div class="text-xl font-black" :style="{ color: getScoreColor(sub.avg_score) }">{{ parseFloat(sub.avg_score).toFixed(2) }}</div>
+                      <div class="text-[9px] opacity-40 uppercase font-black">{{ sub.response_count }} Resp.</div>
+                    </div>
+                  </div>
+                  <a-progress
+                    :percent="sub.avg_score * 20"
+                    size="small"
+                    :stroke-color="getScoreColor(sub.avg_score)"
+                    :show-info="false"
+                    stroke-width="6"
+                  />
+                </div>
+              </a-col>
+            </a-row>
+            <a-empty v-if="subjectBreakdown?.length === 0" />
+          </a-card>
+
           <!-- Class Performance Grid -->
-          <a-card :bordered="false" title="លទ្ធផលតាមថ្នាក់នីមួយៗ (Performance by Class)">
+          <a-card :bordered="false" title="លទ្ធផលតាមថ្នាក់នីមួយៗ (Performance by Class)" class="!rounded-3xl shadow-sm">
             <template #extra><RocketOutlined class="opacity-30" /></template>
             <a-row :gutter="[20, 20]">
               <a-col v-for="cls in classBreakdown" :key="cls.form_id" :xs="24" :md="12">
-                <div class="class-score-card">
+                <div class="p-6 bg-black/5 dark:bg-white/5 rounded-[20px] border border-transparent transition-all duration-300 hover:bg-white dark:hover:bg-slate-800 hover:border-slate-200 dark:hover:border-slate-700 hover:shadow-lg">
                   <div class="flex justify-between items-start mb-4">
                     <div>
                       <a-typography-text strong class="block text-sm">{{ cls.major_name }}</a-typography-text>
@@ -266,8 +296,8 @@ const onYearChange = () => {
           </a-card>
 
           <!-- Qualitative Feedback Tabs -->
-          <a-card :bordered="false" class="feedback-tabs-card">
-            <a-tabs default-active-key="1" class="modern-tabs">
+          <a-card :bordered="false" class="!rounded-3xl shadow-sm">
+            <a-tabs default-active-key="1" type="card">
               <a-tab-pane key="1">
                 <template #tab>
                   <a-space>
@@ -277,7 +307,7 @@ const onYearChange = () => {
                 </template>
                 <div class="space-y-4 py-4">
                   <template v-for="evalItem in evaluations" :key="evalItem.id">
-                    <div v-if="evalItem.good_points" class="feedback-bubble positive">
+                    <div v-if="evalItem.good_points" class="p-6 rounded-3xl relative bg-green-50 dark:bg-emerald-900/20 border border-green-100 dark:border-emerald-800">
                       <div class="flex justify-between items-center mb-3">
                         <a-tag color="success" class="rounded-full text-[9px] font-black uppercase">
                           {{ evalItem.form?.academic_year?.name }} • S{{ evalItem.form?.semester?.name }}
@@ -300,7 +330,7 @@ const onYearChange = () => {
                 </template>
                 <div class="space-y-4 py-4">
                   <template v-for="evalItem in evaluations" :key="evalItem.id">
-                    <div v-if="evalItem.improvements" class="feedback-bubble negative">
+                    <div v-if="evalItem.improvements" class="p-6 rounded-3xl relative bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-800">
                       <div class="flex justify-between items-center mb-3">
                         <a-tag color="warning" class="rounded-full text-[9px] font-black uppercase">
                           {{ evalItem.form?.academic_year?.name }} • S{{ evalItem.form?.semester?.name }}
@@ -320,138 +350,3 @@ const onYearChange = () => {
       </a-col>
     </a-row>
 </template>
-
-<style scoped>
-:deep(.ant-card) {
-  border-radius: 24px;
-}
-
-.sticky-profile {
-  position: sticky;
-  top: 2rem;
-}
-
-.profile-card {
-  padding: 0;
-}
-
-.profile-gradient-header {
-  height: 100px;
-}
-
-.profile-content {
-  padding: 0 2rem 2rem 2rem;
-  margin-top: -50px;
-}
-
-.avatar-container {
-  display: flex;
-  justify-content: center;
-}
-
-.teacher-avatar {
-  border: 4px solid white;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
-}
-
-.stat-insight {
-  text-align: center;
-  padding: 1.5rem;
-  background: rgba(0, 0, 0, 0.02);
-  border-radius: 20px;
-  border: 1px solid rgba(0, 0, 0, 0.03);
-}
-
-.insight-label {
-  display: block;
-  font-size: 9px;
-  text-transform: uppercase;
-  font-weight: 900;
-  color: #94a3b8;
-  letter-spacing: 0.1em;
-  margin-bottom: 0.5rem;
-}
-
-.insight-value {
-  font-size: 1.75rem;
-  font-weight: 900;
-}
-
-.criteria-item {
-  position: relative;
-}
-
-.criteria-code {
-  width: 2rem;
-  height: 2rem;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 900;
-  font-size: 10px;
-}
-
-.class-score-card {
-  padding: 1.5rem;
-  background: rgba(0, 0, 0, 0.02);
-  border-radius: 20px;
-  border: 1px solid transparent;
-  transition: all 0.3s ease;
-}
-
-.class-score-card:hover {
-  background: white;
-  border-color: #e2e8f0;
-  box-shadow: 0 10px 20px rgba(0,0,0,0.03);
-  transform: translateY(-2px);
-}
-
-.modern-tabs :deep(.ant-tabs-nav::before) {
-  display: none;
-}
-
-.modern-tabs :deep(.ant-tabs-tab) {
-  padding: 12px 24px;
-  border-radius: 12px;
-  margin: 0 8px 0 0;
-  background: transparent;
-  border: 1px solid transparent;
-  transition: all 0.3s ease;
-}
-
-.modern-tabs :deep(.ant-tabs-tab-active) {
-  background: white;
-  border-color: #f1f5f9;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.03);
-}
-
-.feedback-bubble {
-  padding: 1.5rem;
-  border-radius: 24px;
-  position: relative;
-}
-
-.feedback-bubble.positive {
-  background: #f0fdf4;
-  border: 1px solid #dcfce7;
-}
-
-.feedback-bubble.negative {
-  background: #fffbeb;
-  border: 1px solid #fef3c7;
-}
-
-.text-success { color: #10b981; }
-
-.dark .profile-card,
-.dark .stat-insight,
-.dark .class-score-card,
-.dark .modern-tabs :deep(.ant-tabs-tab-active) {
-  background: rgba(255, 255, 255, 0.05);
-}
-
-.dark .teacher-avatar { border-color: #1e293b; }
-.dark .feedback-bubble.positive { background: rgba(16, 185, 129, 0.05); border-color: rgba(16, 185, 129, 0.1); }
-.dark .feedback-bubble.negative { background: rgba(245, 158, 11, 0.05); border-color: rgba(245, 158, 11, 0.1); }
-</style>

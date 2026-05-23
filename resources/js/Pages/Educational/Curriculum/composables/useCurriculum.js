@@ -100,6 +100,7 @@ export const curriculumModal = reactive({
         name: '',
         max_students: null,
         group: '',
+        telegram_group_id: '',
     },
 })
 
@@ -116,6 +117,7 @@ export function showCurriculumModal(cur = null) {
             name: cur.name,
             max_students: cur.max_students,
             group: cur.group,
+            telegram_group_id: cur.telegram_chat?.chat_id || '',
         }
     } else {
         curriculumModal.form = {
@@ -128,6 +130,7 @@ export function showCurriculumModal(cur = null) {
             name: '',
             max_students: null,
             group: '',
+            telegram_group_id: '',
         }
     }
     curriculumModal.visible = true

@@ -27,13 +27,6 @@
               <template #icon><CheckOutlined /></template>
               {{ t('mark_all_read') }}
             </a-button>
-
-            <a-button @click="settingsModal = true"
-              class="!h-auto !px-6 !py-3 !rounded-xl !bg-slate-100 dark:!bg-white/5 !text-slate-600 dark:!text-slate-300 !font-black !text-xs transition-all hover:!bg-slate-200 dark:hover:!bg-white/10 border-none flex items-center gap-2"
-            >
-              <template #icon><SettingOutlined /></template>
-              {{ t('settings') || 'ការកំណត់' }}
-            </a-button>
           </div>
         </template>
       </PageHeader>
@@ -95,7 +88,7 @@
           :unread-count="unreadCount"
           :show-footer="false"
           @markAllRead="markAllRead"
-          @openItem="(item) => openDetail(item.id)"
+          @openItem="(item) => openDetail(item)"
         />
 
         <div v-if="items.total > items.per_page" class="p-8 border-t dark:border-slate-800 flex justify-center">
@@ -151,46 +144,6 @@
       </div>
     </a-modal>
 
-    <!-- SETTINGS MODAL -->
-    <a-modal v-model:open="settingsModal" :title="t('notification_settings') || 'Notification Settings'" @ok="saveSettings" :confirmLoading="savingSettings" centered class="premium-modal">
-      <div class="py-6 space-y-8">
-        <div class="space-y-4">
-          <div v-for="s in [
-            { key: 'notify_telegram', title: 'Telegram Notification', desc: 'Receive alerts via Telegram Bot', icon: SendOutlined, color: '#0088cc' },
-            { key: 'notify_email', title: 'Email Notification', desc: 'Receive alerts via Email', icon: MailOutlined, color: '#ef4444' },
-            { key: 'notify_system', title: 'System Notification', desc: 'Receive in-app bell alerts', icon: BellOutlined, color: '#8b5cf6' }
-          ]" :key="s.key"
-            class="p-5 rounded-3xl bg-slate-50 dark:bg-white/5 border dark:border-slate-800 flex items-center justify-between group">
-            <div class="flex items-center gap-4">
-              <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-white text-xl shadow-lg shadow-black/10 transition-transform group-hover:scale-110"
-                :style="{ background: s.color }">
-                <component :is="s.icon" />
-              </div>
-              <div>
-                <div class="text-xs font-black text-slate-900 dark:text-white">{{ s.title }}</div>
-                <div class="text-[10px] font-bold text-slate-500">{{ s.desc }}</div>
-              </div>
-            </div>
-            <a-switch v-model:checked="localSettings[s.key]" size="small" />
-          </div>
-        </div>
-
-        <div class="space-y-4">
-          <div class="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] border-l-2 border-primary pl-3" :style="{ borderLeftColor: token.colorPrimary }">Security Alerts (New Login)</div>
-          <div class="grid grid-cols-1 gap-3">
-            <div v-for="s in [
-              { key: 'notify_login_email', title: 'Login Alert via Email' },
-              { key: 'notify_login_telegram', title: 'Login Alert via Telegram' },
-              { key: 'notify_login_system', title: 'Login Alert via System' }
-            ]" :key="s.key"
-              class="p-4 rounded-2xl bg-slate-100/50 dark:bg-white/5 flex items-center justify-between">
-              <span class="text-xs font-bold text-slate-600 dark:text-slate-300">{{ s.title }}</span>
-              <a-switch v-model:checked="localSettings[s.key]" size="small" />
-            </div>
-          </div>
-        </div>
-      </div>
-    </a-modal>
   </AuthenticatedLayout>
 </template>
 
@@ -205,8 +158,7 @@ import { useI18n } from 'vue-i18n';
 import {
   SearchOutlined, BellOutlined, ClockCircleOutlined,
   EyeOutlined, DeleteOutlined, ArrowRightOutlined,
-  CalendarOutlined, CheckOutlined, SettingOutlined,
-  SendOutlined, MailOutlined, NotificationOutlined
+  CalendarOutlined, CheckOutlined, NotificationOutlined
 } from '@ant-design/icons-vue';
 import NotificationListCard from './components/NotificationListCard.vue';
 
@@ -228,35 +180,13 @@ const normalizedNotifications = computed(() => {
     is_read: !!n.is_read,
     title: n.notification?.title || '',
     message: n.notification?.message || '',
+    url: n.notification?.url || '',
     created_at: n.created_at
   }));
 });
 const loading = ref(false);
 const detailModal = ref(false);
 const selectedItem = ref(null);
-const settingsModal = ref(false);
-const savingSettings = ref(false);
-const localSettings = reactive({ 
-  notify_telegram: props.settings?.notify_telegram ?? true,
-  notify_email: props.settings?.notify_email ?? true,
-  notify_system: props.settings?.notify_system ?? true,
-  notify_login_email: props.settings?.notify_login_email ?? true,
-  notify_login_telegram: props.settings?.notify_login_telegram ?? true,
-  notify_login_system: props.settings?.notify_login_system ?? true,
-});
-
-const saveSettings = async () => {
-  savingSettings.value = true;
-  try {
-    await axios.post("/notifications/settings", localSettings);
-    message.success(t('msg_settings_updated') || 'បានរក្សាទុកការកំណត់ជោគជ័យ');
-    settingsModal.value = false;
-  } catch (e) {
-    message.error('បរាជ័យក្នុងការរក្សាទុក');
-  } finally {
-    savingSettings.value = false;
-  }
-};
 
 const unreadCount = computed(() => props.items.data.filter(i => !i.is_read).length);
 
@@ -300,7 +230,15 @@ const timeAgo = (date) => {
   return t('n_day_ago', { n: days });
 };
 
-const openDetail = async (id) => {
+const openDetail = async (item) => {
+  const id = typeof item === 'object' ? item.id : item;
+
+  if (typeof item === 'object' && item.url) {
+    fetch(`/notifications/${id}`, { headers: { Accept: "application/json" } });
+    window.location.href = item.url;
+    return;
+  }
+
   selectedItem.value = null;
   detailModal.value = true;
   try {

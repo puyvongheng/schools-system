@@ -69,7 +69,7 @@ class UserController extends Controller implements HasMiddleware
 
     public function show(User $user)
     {
-        $user->load(['roles:id,name', 'userInformation', 'telegramUser', 'student', 'teacher']);
+        $user->load(['roles:id,name', 'userInformation.telegramChat', 'student', 'teacher']);
 
         $mapAct = fn($a) => [
             'id' => $a->id,
@@ -90,7 +90,7 @@ class UserController extends Controller implements HasMiddleware
                 'roles' => $user->roles,
                 'avatar' => $user->userInformation?->avatar ? asset('storage/' . $user->userInformation->avatar) : null,
                 'information' => $user->userInformation,
-                'telegram' => $user->telegramUser,
+                'telegram' => $user->userInformation?->telegramChat,
                 'student' => $user->student,
                 'teacher' => $user->teacher,
             ],

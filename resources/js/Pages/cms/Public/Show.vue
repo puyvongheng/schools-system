@@ -112,7 +112,7 @@
           </a-divider>
           <a-row :gutter="[24, 24]">
             <a-col v-for="rel in relatedPosts" :key="rel.id" :xs="24" :md="12" :lg="8">
-              <a-card hoverable @click="router.get(`/news/${rel.slug}`)" class="related-card">
+              <a-card hoverable @click="router.get(postUrl(rel))" class="related-card">
                 <template #cover>
                   <img v-if="rel.featured_image" :src="'/storage/' + rel.featured_image" class="cover-img" @error="(e) => e.target.src = '/img/Load_failed.webp'" />
                   <div v-else class="img-placeholder"><ReadOutlined /></div>
@@ -176,6 +176,15 @@ const formatDateShort = (d) => new Date(d).toLocaleDateString('km-KH', { year: '
 const copyLink = () => {
   navigator.clipboard.writeText(window.location.href)
   message.success(t('news.success_copy'))
+}
+
+const postUrl = (post) => {
+  if (!post?.slug) return '#'
+  const d = new Date(post.created_at || Date.now())
+  const year = isNaN(d.getFullYear()) ? new Date().getFullYear() : d.getFullYear()
+  const month = String(isNaN(d.getMonth()) ? new Date().getMonth() + 1 : d.getMonth() + 1).padStart(2, '0')
+  const day = String(isNaN(d.getDate()) ? new Date().getDate() : d.getDate()).padStart(2, '0')
+  return `/${year}/${month}/${day}/${post.slug}`
 }
 </script>
 

@@ -3,15 +3,18 @@
         <div class="max-w-7xl mx-auto">
 
             <!-- Section Header -->
-            <div class="flex flex-col md:flex-row justify-between items-end gap-6 mb-16">
+            <div class="flex flex-col md:flex-row justify-between  gap-6 mb-16">
                 <div class="max-w-2xl">
                     <div class="flex items-center gap-3 text-[11px] mb-4" :style="{ color: token.colorPrimary }">
                         <span class="w-2 h-2 animate-pulse" :style="{ background: token.colorPrimary, borderRadius: token.borderRadius + 'px' }"></span>
                         <a-typography-text class="!text-primary" :style="{ color: token.colorPrimary }">{{ t('welcome.news_events') }}</a-typography-text>
                     </div>
                     <a-typography-title :level="2" class="!text-4xl md:!text-5xl !leading-tight !mb-4 dark:!text-white">
-                        {{ t('welcome.latest_news') }}<br class="hidden sm:block" />
-                        <em class="italic font-normal" :style="{ color: token.colorPrimary }">{{ t('welcome.updates_news') }}</em>
+                        {{ t('welcome.latest_news') }}
+                        <br class="hidden !sm:block " />
+                        <br class="hidden !sm:block " />
+
+                        <em :style="{ color: token.colorPrimary }">{{ t('welcome.updates_news') }}</em>
                     </a-typography-title>
                     <a-typography-paragraph class="text-slate-500 dark:text-slate-400 leading-relaxed text-sm md:text-base" v-html="t('welcome.news_desc')"></a-typography-paragraph>
                 </div>

@@ -9,7 +9,7 @@ const props = defineProps({
     id: [String, Number],
     deleteRoute: String,
     text: { type: String },
-    size: { type: String, default: 'small' }
+    size: { type: String, default: 'middle' }
 });
 
 const emit = defineEmits(['delete']);

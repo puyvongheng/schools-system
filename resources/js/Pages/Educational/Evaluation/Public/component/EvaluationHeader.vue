@@ -1,5 +1,5 @@
 <template>
-  <div class=" dark:!bg-antdark/90 backdrop-blur-2xl dark:!border-white/10 !mb-8 text-center !p-8" :bordered="false">
+  <div class=" dark:!bg-antdark/90 backdrop-blur-2xl dark:!border-white/10 !mb-8 text-center !p-8" >
     <div class="school-logo mb-6 flex justify-center">
        <img src="/img/logo/logo.png" alt="School Logo" class="h-20 w-auto object-contain drop-shadow-xl" />
     </div>

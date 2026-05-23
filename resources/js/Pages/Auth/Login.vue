@@ -67,15 +67,19 @@ const brandSecondary = '#253982'
         <div class="relative z-10">
           <div class="flex items-center gap-3 mb-8">
             <div 
-                class="bg-white p-1 shadow-lg"
-                :style="{ borderRadius: token.borderRadiusLG + 'px' }"
+                class="bg-white p-1 rounded-full shadow-lg"
             >
-                <img 
+                
+                  <a href="/"  class="no-underline block">
+                 
+
+            <img 
                     src="/img/logo/logo.png" 
                     alt="NMU Logo" 
-                    class="w-16 h-16 object-cover"
-                    :style="{ borderRadius: token.borderRadius + 'px' }"
+                class="w-20 h-20 rounded-full object-cover" 
                 />
+                  </a>
+
             </div>
             <div>
                 <a-typography-title :level="2" class="!text-xl !font-bold !leading-tight !m-0 !text-white">NMU</a-typography-title>
@@ -120,8 +124,7 @@ const brandSecondary = '#253982'
             <img 
                 src="/img/logo/logo.png" 
                 alt="Logo" 
-                class="w-20 h-20 shadow-xl" 
-                :style="{ borderRadius: token.borderRadiusLG + 'px' }"
+                class="w-20 h-20 rounded-full object-cover" 
             />
           </div>
 
@@ -152,7 +155,6 @@ const brandSecondary = '#253982'
                 v-model:value="form.email" 
                 size="large" 
                 placeholder="example@nmu.edu.kh" 
-                class="custom-input"
               >
                 <template #prefix>
                   <UserOutlined class="text-slate-400" />
@@ -172,7 +174,6 @@ const brandSecondary = '#253982'
                 v-model:value="form.password" 
                 size="large" 
                 placeholder="••••••••" 
-                class="custom-input"
               >
                 <template #prefix>
                   <LockOutlined class="text-slate-400" />
@@ -195,11 +196,8 @@ const brandSecondary = '#253982'
               size="large"
               html-type="submit"
               :loading="form.processing"
-              class="h-14 border-none shadow-lg shadow-[#2d9bd9]/20 hover:shadow-[#2d9bd9]/40 flex items-center justify-center gap-2 group transition-all"
-              style="background: linear-gradient(135deg, #2d9bd9 0%, #253982 100%);"
-              :style="{ borderRadius: token.borderRadiusLG + 'px' }"
             >
-              <a-typography-text class="!text-lg !font-bold !text-white">{{ t('login') }}</a-typography-text>
+          {{ t('login') }}
             </a-button>
 
          
@@ -213,8 +211,3 @@ const brandSecondary = '#253982'
   
 </template>
 
-<style scoped>
-:deep(.custom-input) {
-  border-radius: v-bind('token.borderRadiusLG + "px"') !important;
-}
-</style>

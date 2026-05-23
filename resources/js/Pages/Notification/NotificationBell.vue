@@ -56,6 +56,7 @@ const loadNotifications = async () => {
             is_read: !!n.read_at,
             title: n.payload?.title || '',
             message: n.payload?.message || '',
+            url: n.payload?.url || '',
             created_at: n.created_at
         }));
         unreadCount.value = notifications.value.filter(n => !n.is_read).length;
@@ -233,6 +234,7 @@ const subscribeEcho = () => {
                 is_read: false,
                 title: e.payload.title,
                 message: e.payload.message,
+                url: e.payload.url || '',
                 created_at: new Date().toISOString(),
             };
             notifications.value.unshift(newItem);

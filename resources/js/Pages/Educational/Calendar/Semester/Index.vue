@@ -185,11 +185,7 @@
                                         <a-col :span="12">
 
                 <a-form-item :label="t('name')" required v-bind="validate('name')">
-                    <a-select v-model:value="form.name" :placeholder="t('ph_semester')">
-                        <a-select-option :value="1">{{ t('semester') }} 1</a-select-option>
-                        <a-select-option :value="2">{{ t('semester') }} 2</a-select-option>
-                        <a-select-option :value="3">{{ t('summer') || 'Summer' }}</a-select-option>
-                    </a-select>
+                    <a-input v-model:value="form.name" :placeholder="t('ph_semester')" />
                 </a-form-item>
                 </a-col>
 

@@ -9,23 +9,20 @@
             <a-menu @click="handleExport">
               <a-menu-item key="xlsx"><FileExcelOutlined /> Excel (.xlsx)</a-menu-item>
               <a-menu-item key="csv"><FileTextOutlined /> CSV (.csv)</a-menu-item>
+               <a-menu-item key="pdf"><FileTextOutlined /> PDF (.pdf)</a-menu-item>
+
+
+        
+      
             </a-menu>
           </template>
-          <a-button class="!rounded-2xl">
+          <a-button>
             <template #icon><DownloadOutlined /></template>
             {{ t('export') }} <DownOutlined />
           </a-button>
         </a-dropdown>
 
-        <a-button class="!rounded-2xl" @click="exportPdf">
-          <template #icon><FilePdfOutlined /></template>
-          PDF
-        </a-button>
-
-        <a-button class="!rounded-2xl" @click="handlePrint">
-          <template #icon><PrinterOutlined /></template>
-          {{ t('print') }}
-        </a-button>
+      
 
         <!-- Import -->
         <a-upload
@@ -34,26 +31,24 @@
           :before-upload="beforeImport"
           accept=".xlsx,.csv,.xls"
         >
-          <a-button class="!rounded-2xl">
+          <a-button >
             <template #icon><UploadOutlined /></template>
             {{ t('import') }}
           </a-button>
         </a-upload>
 
-        <a-button v-if="hasPermission('evaluations.evaluationcriteria.create')" type="primary" class="!rounded-2xl shadow-md" @click="openCreateModal">
-          <template #icon><PlusOutlined /></template>
-          {{ t('add_criteria') }}
-        </a-button>
-        <a-button v-if="hasPermission('evaluations.evaluationcriteria.edit')" class="!rounded-2xl" @click="openCategoryModal()">
-          <template #icon><SettingOutlined /></template>
-          {{ t('manage_templates') }}
-        </a-button>
+        <BtnCreate   v-if="hasPermission('evaluations.evaluationcriteria.create')"  @click="openCreateModal"/>
+
+
+           <BtnCreate :text="t('manage_templates')" v-if="hasPermission('evaluations.evaluationcriteria.edit')" " @click="openCategoryModal()"/>
+
+
         <BtnActivity @click="activityDrawer = true" v-if="hasPermission('view_activitylog')" />
       </template>
     </PageHeader>
 
     <!-- FILTER BAR -->
-    <a-form layout="vertical" class="!mb-0">
+    <a-form layout="vertical" >
       <a-row :gutter="16" align="bottom">
         <a-col :xs="24" :sm="12" :md="8">
           <a-form-item :label="t('filter_by_template')" class="!mb-0">
@@ -100,6 +95,7 @@
       </a-row>
     </a-form>
 
+    <br/>
       <a-table :columns="columns" :data-source="filteredCriteria" row-key="id">
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'is_active'">
@@ -107,9 +103,7 @@
               :disabled="!hasPermission('evaluations.evaluationcriteria.edit')"
               :checked="record.is_active === 1" 
               @change="checked => toggleStatus(record, checked)"
-              size="small"
-              :checked-children="t('status_on')" 
-              :un-checked-children="t('status_off')" 
+           
             />
           </template>
           <template v-if="column.key === 'action'">

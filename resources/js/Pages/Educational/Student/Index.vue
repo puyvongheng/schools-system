@@ -511,21 +511,9 @@ const handlePrint = () => {
                         {{ t('advanced_filter') }}
                     </a-button>
 
-                    <a-button @click="handlePrint">
-                        <template #icon><PrinterOutlined /></template>
-                        បោះពុម្ព (Print)
-                    </a-button>
-              
                     <BtnCreate @click="openCreateModal" v-if="hasPermission('academic.students.create')" />
 
-<!-- 
-                <PdfExporter :pdfUrl="exportXlsUrl" :show-drawer="false">
-                    <template #button-label><span>{{ $t('xls') }}</span></template>
-                </PdfExporter>
-                
-                <PdfExporter :pdfUrl="exportPdfUrl" class="w-full">
-                    <template #button-label ><span >{{ $t('pdf') }}</span></template>
-                </PdfExporter> -->
+
 
                                 <BtnActivity @click="activityVisible = true" v-if="hasPermission('system.activitylogs.view')" />
 

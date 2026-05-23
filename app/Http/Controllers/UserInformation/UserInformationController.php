@@ -68,13 +68,25 @@ class UserInformationController extends Controller
 
     public function getTelegramUser(UserInformation $userInformation)
     {
-        $telegramUser = $userInformation->telegramUser;
-        if (!$telegramUser && $userInformation->user) {
-            $telegramUser = $userInformation->user->telegramUser;
+        $telegramChat = $userInformation->telegramChat;
+        if (!$telegramChat && $userInformation->user && $userInformation->user->userInformation) {
+            $telegramChat = $userInformation->user->userInformation->telegramChat;
+        }
+
+        // Map telegramChat fields back to frontend expected fields temporarily
+        $responseData = null;
+        if ($telegramChat) {
+            $responseData = [
+                'id' => $telegramChat->id,
+                'telegram_id' => $telegramChat->chat_id,
+                'first_name' => $telegramChat->title,
+                'last_name' => '',
+                'photo_url' => $telegramChat->photo_url,
+            ];
         }
 
         return response()->json([
-            'data' => $telegramUser,
+            'data' => $responseData,
             'user_id' => $userInformation->user_id,
             'bot_username' => config('services.telegram.bot_username', 'tscbot_koy_bot')
         ]);
@@ -82,34 +94,34 @@ class UserInformationController extends Controller
 
     public function updateTelegramUser(Request $request, UserInformation $userInformation)
     {
-        // Try to find if an existing link already exists to ignore it in uniqueness check
-        $existingTelegram = $userInformation->telegramUser;
-        if (!$existingTelegram && $userInformation->user) {
-            $existingTelegram = $userInformation->user->telegramUser;
-        }
-
         $data = $request->validate([
             'telegram_id' => [
                 'required',
                 'string',
-                'max:100',
-                \Illuminate\Validation\Rule::unique('users_telegram', 'telegram_id')->ignore($existingTelegram?->id),
             ],
             'username' => 'nullable|string|max:100',
             'first_name' => 'nullable|string|max:100',
             'last_name' => 'nullable|string|max:100',
         ], [
-            'telegram_id.unique' => 'This Telegram ID is already linked to another user.'
+            'telegram_id.required' => 'Telegram ID is required.',
         ]);
 
-        // Prioritize linking to user_information_id to support all cases
-        $telegramUser = \App\Models\UserInformation\TelegramUser::updateOrCreate(
-            ['telegram_id' => $data['telegram_id']],
-            array_merge($data, [
-                'user_information_id' => $userInformation->id,
-                'user_id' => $userInformation->user_id // Keep user_id link if available
-            ])
+        $chatTitle = trim(($data['first_name'] ?? '') . ' ' . ($data['last_name'] ?? ''));
+        if (empty($chatTitle)) {
+            $chatTitle = $data['username'] ?? 'Unknown User';
+        }
+
+        $chat = \App\Models\UserInformation\TelegramChat::updateOrCreate(
+            ['chat_id' => $data['telegram_id']],
+            [
+                'title' => $chatTitle,
+                'type' => \App\Models\UserInformation\TelegramChatType::Person,
+            ]
         );
+
+        $userInformation->update([
+            'telegram_chat_id' => $chat->id,
+        ]);
 
         return redirect()->back()->with('success', 'Telegram User Updated');
     }

@@ -45,15 +45,6 @@ class User extends Authenticatable implements MustVerifyEmail
         'name',
         'email',
         'password',
-        'two_factor_enabled',
-        'two_factor_code',
-        'two_factor_expires_at',
-        'notify_telegram',
-        'notify_email',
-        'notify_system',
-        'notify_login_email',
-        'notify_login_telegram',
-        'notify_login_system',
     ];
 
     /**
@@ -76,13 +67,6 @@ class User extends Authenticatable implements MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
-            'two_factor_enabled' => 'boolean',
-            'notify_telegram' => 'boolean',
-            'notify_email' => 'boolean',
-            'notify_system' => 'boolean',
-            'notify_login_email' => 'boolean',
-            'notify_login_telegram' => 'boolean',
-            'notify_login_system' => 'boolean',
         ];
     }
 
@@ -96,11 +80,6 @@ class User extends Authenticatable implements MustVerifyEmail
 
 
 
-
-    public function telegramUser()
-    {
-        return $this->hasOne(TelegramUser::class);
-    }
 
     // 👨‍🏫 User → Teacher (តាមរយៈតារាង UserInformation)
     public function teacher()

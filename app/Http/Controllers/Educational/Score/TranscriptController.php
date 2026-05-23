@@ -29,7 +29,7 @@ class TranscriptController extends Controller implements HasMiddleware
     private function authorizeStudentView($student_id)
     {
         $user = Auth::user();
-        if ($user->can('view_scores')) {
+        if ($user->can('academic.scores.view')) {
             return true;
         }
 
@@ -417,7 +417,7 @@ class TranscriptController extends Controller implements HasMiddleware
         $enrollmentIds = $student->enrollments->pluck('id');
 
         // sore of enroolment
-        $rawScores = Score::with(['subject', 'scoreType', 'semester.academicYear', 'studentEnrollment'])
+        $rawScores = Score::with(['subject', 'scoreType', 'studentEnrollment'])
             ->whereIn('student_enrollment_id', $enrollmentIds)
             ->get();
 
@@ -433,7 +433,7 @@ class TranscriptController extends Controller implements HasMiddleware
 
         // Fetch all relevant semesters (from enrollments and scores)
         $enrollmentSemIds = $student->enrollments->pluck('semester_id')->unique()->filter()->toArray();
-        $scoreSemIds = $rawScores->pluck('semester_id')->unique()->filter()->toArray();
+        $scoreSemIds = [];
         $allSemIds = array_unique(array_merge($enrollmentSemIds, $scoreSemIds));
 
         $allSemesters = Semester::with('academicYear')->whereIn('id', $allSemIds)->get();
@@ -451,7 +451,7 @@ class TranscriptController extends Controller implements HasMiddleware
             // Inside Year, Group by Semester ID for stable sorting
             $semesters = $semestersInYear->map(function ($semester) use ($rawScores, $csMap, $student, $allSubjects) {
                 $semId = $semester->id;
-                $scoresInSem = $rawScores->where('semester_id', $semId);
+                $scoresInSem = $rawScores->filter(function($s) use ($semId) { return optional($s->studentEnrollment)->semester_id == $semId; });
                 $semName = $semester->name ?? 'Unknown Semester';
                 $semDate = $semester->start_date ?? '';
 
@@ -624,7 +624,7 @@ class TranscriptController extends Controller implements HasMiddleware
         // 2. Fetch Scores
         $enrollmentIds = $student->enrollments->pluck('id');
 
-        $rawScores = Score::with(['subject', 'scoreType', 'semester.academicYear', 'studentEnrollment'])
+        $rawScores = Score::with(['subject', 'scoreType', 'studentEnrollment'])
             ->whereIn('student_enrollment_id', $enrollmentIds)
             ->get();
 
@@ -640,7 +640,7 @@ class TranscriptController extends Controller implements HasMiddleware
 
         // Fetch all relevant semesters (from enrollments and scores)
         $enrollmentSemIds = $student->enrollments->pluck('semester_id')->unique()->filter()->toArray();
-        $scoreSemIds = $rawScores->pluck('semester_id')->unique()->filter()->toArray();
+        $scoreSemIds = [];
         $allSemIds = array_unique(array_merge($enrollmentSemIds, $scoreSemIds));
 
         $allSemesters = Semester::with('academicYear')->whereIn('id', $allSemIds)->get();
@@ -658,7 +658,7 @@ class TranscriptController extends Controller implements HasMiddleware
             // Inside Year, Group by Semester ID for stable sorting
             $semesters = $semestersInYear->map(function ($semester) use ($rawScores, $csMap, $student, $allSubjects) {
                 $semId = $semester->id;
-                $scoresInSem = $rawScores->where('semester_id', $semId);
+                $scoresInSem = $rawScores->filter(function($s) use ($semId) { return optional($s->studentEnrollment)->semester_id == $semId; });
                 $semName = $semester->name ?? 'Unknown Semester';
                 $semDate = $semester->start_date ?? '';
 
@@ -785,19 +785,19 @@ class TranscriptController extends Controller implements HasMiddleware
         // 2. Fetch Scores
         $enrollmentIds = $student->enrollments->pluck('id');
 
-        $rawScores = Score::with(['subject', 'scoreType', 'semester.academicYear', 'studentEnrollment'])
+        $rawScores = Score::with(['subject', 'scoreType', 'studentEnrollment'])
             ->whereIn('student_enrollment_id', $enrollmentIds)
             ->get();
 
         // Check evaluation requirement for students
         $user = auth()->user();
-        if ($user && $user->student && $user->student->id == $student_id && !$user->can('view_scores')) {
-            foreach ($rawScores->groupBy('semester_id') as $semId => $scoresInSem) {
+        if ($user && $user->student && $user->student->id == $student_id && !$user->can('academic.scores.view')) {
+            foreach ($rawScores->groupBy(function($s) { return optional($s->studentEnrollment)->semester_id; }) as $semId => $scoresInSem) {
                 $firstScore = $scoresInSem->first();
 
                 // Find the active form for this semester context
                 $activeForm = \App\Models\Educational\Evaluation\EvaluationForm::where('is_active', true)
-                    ->where('academic_year_id', $firstScore->semester->academic_year_id)
+                    ->where('academic_year_id', \App\Models\Educational\Calendar\Semester::find($semId)?->academic_year_id)
                     ->where('semester_id', $semId)
                     ->where(function ($q) use ($student) {
                         $enrollment = $student->enrollments->first();
@@ -984,19 +984,19 @@ class TranscriptController extends Controller implements HasMiddleware
         // 2. Fetch Scores
         $enrollmentIds = $student->enrollments->pluck('id');
 
-        $rawScores = Score::with(['subject', 'scoreType', 'semester.academicYear', 'studentEnrollment'])
+        $rawScores = Score::with(['subject', 'scoreType', 'studentEnrollment'])
             ->whereIn('student_enrollment_id', $enrollmentIds)
             ->get();
 
         // Check evaluation requirement for students
         $user = auth()->user();
-        if ($user && $user->student && $user->student->id == $student_id && !$user->can('view_scores')) {
-            foreach ($rawScores->groupBy('semester_id') as $semId => $scoresInSem) {
+        if ($user && $user->student && $user->student->id == $student_id && !$user->can('academic.scores.view')) {
+            foreach ($rawScores->groupBy(function($s) { return optional($s->studentEnrollment)->semester_id; }) as $semId => $scoresInSem) {
                 $firstScore = $scoresInSem->first();
 
                 // Find the active form for this semester context
                 $activeForm = \App\Models\Educational\Evaluation\EvaluationForm::where('is_active', true)
-                    ->where('academic_year_id', $firstScore->semester->academic_year_id)
+                    ->where('academic_year_id', \App\Models\Educational\Calendar\Semester::find($semId)?->academic_year_id)
                     ->where('semester_id', $semId)
                     ->where(function ($q) use ($student) {
                         $enrollment = $student->enrollments->first();
@@ -1052,7 +1052,7 @@ class TranscriptController extends Controller implements HasMiddleware
 
         // Fetch all relevant semesters (from enrollments and scores)
         $enrollmentSemIds = $student->enrollments->pluck('semester_id')->unique()->filter()->toArray();
-        $scoreSemIds = $rawScores->pluck('semester_id')->unique()->filter()->toArray();
+        $scoreSemIds = [];
         $allSemIds = array_unique(array_merge($enrollmentSemIds, $scoreSemIds));
 
         $allSemesters = Semester::with('academicYear')->whereIn('id', $allSemIds)->get();
@@ -1069,7 +1069,7 @@ class TranscriptController extends Controller implements HasMiddleware
 
             $semesters = $semestersInYear->map(function ($semester) use ($rawScores, $csMap, $student, $allSubjects) {
                 $semId = $semester->id;
-                $scoresInSem = $rawScores->where('semester_id', $semId);
+                $scoresInSem = $rawScores->filter(function($s) use ($semId) { return optional($s->studentEnrollment)->semester_id == $semId; });
                 $semName = $semester->name ?? 'Unknown Semester';
                 $semDate = $semester->start_date ?? '';
 
@@ -1270,7 +1270,7 @@ class TranscriptController extends Controller implements HasMiddleware
 
         // Fetch Scores
         $enrollmentIds = $student->enrollments->pluck('id');
-        $rawScores = Score::with(['subject', 'scoreType', 'semester.academicYear', 'studentEnrollment'])
+        $rawScores = Score::with(['subject', 'scoreType', 'studentEnrollment'])
             ->whereIn('student_enrollment_id', $enrollmentIds)
             ->get();
 
@@ -1288,7 +1288,7 @@ class TranscriptController extends Controller implements HasMiddleware
 
         // Fetch all relevant semesters (from enrollments and scores)
         $enrollmentSemIds = $student->enrollments->pluck('semester_id')->unique()->filter()->toArray();
-        $scoreSemIds = $rawScores->pluck('semester_id')->unique()->filter()->toArray();
+        $scoreSemIds = [];
         $allSemIds = array_unique(array_merge($enrollmentSemIds, $scoreSemIds));
 
         $allSemesters = Semester::with('academicYear')->whereIn('id', $allSemIds)->get();
@@ -1304,7 +1304,7 @@ class TranscriptController extends Controller implements HasMiddleware
         })->map(function ($semestersInYear, $year) use ($rawScores, $csMap, $student, $allSubjects) {
             $semesters = $semestersInYear->map(function ($semester) use ($rawScores, $csMap, $student, $allSubjects) {
                 $semId = $semester->id;
-                $scoresInSem = $rawScores->where('semester_id', $semId);
+                $scoresInSem = $rawScores->filter(function($s) use ($semId) { return optional($s->studentEnrollment)->semester_id == $semId; });
                 $semName = $semester->name ?? 'Unknown Semester';
                 $semDate = $semester->start_date ?? '';
 
@@ -1408,7 +1408,7 @@ class TranscriptController extends Controller implements HasMiddleware
                     'semester_id' => $semId,
                     'semester_name' => $semName,
                     'start_date' => $semDate,
-                    'academic_year_id' => $firstScore->semester->academic_year_id ?? null,
+                    'academic_year_id' => \App\Models\Educational\Calendar\Semester::find($semId)?->academic_year_id ?? null,
                     'major_degree_level_id' => $student->enrollments->first()?->curriculum?->major_degree_level_id ?? null,
                     'gpa' => $gpa,
                     'credits' => $totalCredits,

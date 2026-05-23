@@ -11,6 +11,7 @@ class Notification extends Model
     protected $fillable = [
         'title',
         'message',
+        'url',
         'expires_at',
     ];
 

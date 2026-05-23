@@ -92,6 +92,7 @@ class UserInformation extends Model
         'phone',
         'mom_user_information_id',
         'dad_user_information_id',
+        'telegram_chat_id',
     ];
     protected $casts = [
         'first_name' => 'string',
@@ -157,7 +158,7 @@ class UserInformation extends Model
 
     public function user()
     {
-        return $this->belongsTo(User::class, 'user_id', 'id');
+        return $this->belongsTo(\App\Models\User::class);
     }
 
     public function student()
@@ -170,9 +171,9 @@ class UserInformation extends Model
         return $this->hasOne(Teacher::class, 'user_information_id');
     }
 
-    public function telegramUser()
+    public function telegramChat()
     {
-        return $this->hasOne(\App\Models\UserInformation\TelegramUser::class, 'user_information_id');
+        return $this->belongsTo(\App\Models\UserInformation\TelegramChat::class, 'telegram_chat_id');
     }
 
     public static function createForUser(?int $userId, array $data)

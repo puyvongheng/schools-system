@@ -365,7 +365,7 @@ class TeacherController extends Controller implements HasMiddleware
             'subject_ids' => 'array',
             'subject_ids.*' => 'exists:subjects,id',
             'time_slot_ids' => 'array',
-            'time_slot_ids.*' => 'exists:time_slots,id',
+            'time_slot_ids.*' => 'exists:timetables_time_slots,id',
         ]);
 
         try {

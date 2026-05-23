@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use App\Services\PdfService;
+use App\Services\Notification\NotificationService;
 
 class EvaluationFormController extends Controller implements HasMiddleware
 {
@@ -180,7 +181,7 @@ class EvaluationFormController extends Controller implements HasMiddleware
             'subject_ids' => 'nullable|array',
             'subject_ids.*' => 'exists:subjects,id',
             'academic_year_id' => 'required|exists:academic_years,id',
-            'semester_id' => 'required|exists:semesters,id',
+            'semester_id' => 'required|exists:academic_semesters,id',
             'major_degree_level_id' => 'required|exists:major_degree_levels,id',
             'study_shift_id' => 'required|exists:academic_study_shifts,id',
             'year_level' => 'required|integer|between:1,5',
@@ -237,7 +238,7 @@ class EvaluationFormController extends Controller implements HasMiddleware
         $request->validate([
             'category_id' => 'required|exists:evaluation_categories,id',
             'academic_year_id' => 'nullable|exists:academic_years,id',
-            'semester_id' => 'nullable|exists:semesters,id',
+            'semester_id' => 'nullable|exists:academic_semesters,id',
         ]);
 
         $category = EvaluationCategory::with('criteria')->findOrFail($request->category_id);
@@ -358,7 +359,7 @@ class EvaluationFormController extends Controller implements HasMiddleware
         return back()->with('success', $message);
     }
 
-    public function edit(EvaluationForm $form)
+    public function edit(Request $request, EvaluationForm $form)
     {
         $form->load(['criteria', 'teachers']);
         $criteria = EvaluationCriteria::getCachedList();
@@ -374,7 +375,10 @@ class EvaluationFormController extends Controller implements HasMiddleware
         ]);
         $academicYears = AcademicYear::getCachedList();
         $generations = $academicYears->whereNotNull('generations')->unique('generations')->pluck('generations');
-        $semesters = $form->academic_year_id ? Semester::getCachedList($form->academic_year_id) : [];
+        
+        $selectedAcademicYearId = $request->academic_year_id ?? $form->academic_year_id;
+        $semesters = $selectedAcademicYearId ? Semester::getCachedList($selectedAcademicYearId) : [];
+        
         $categories = \App\Models\Educational\Evaluation\EvaluationCategory::getCachedList();
 
         $allSubjects = \App\Models\Educational\Structure\Subject::getCachedList();
@@ -401,7 +405,7 @@ class EvaluationFormController extends Controller implements HasMiddleware
             'subject_ids' => 'nullable|array',
             'subject_ids.*' => 'exists:subjects,id',
             'academic_year_id' => 'required|exists:academic_years,id',
-            'semester_id' => 'required|exists:semesters,id',
+            'semester_id' => 'required|exists:academic_semesters,id',
             'major_degree_level_id' => 'required|exists:major_degree_levels,id',
             'study_shift_id' => 'required|exists:academic_study_shifts,id',
             'year_level' => 'required|integer|between:1,5',
@@ -692,5 +696,125 @@ class EvaluationFormController extends Controller implements HasMiddleware
         });
 
         return back()->with('success', "បានលុបទម្រង់វាយតម្លៃចំនួន {$count} ទម្រង់ សម្រាប់ឆ្នាំសិក្សា '{$academicYear->name}' ដោយជោគជ័យ!");
+    }
+
+    /**
+     * Send a notification to all students targeted by this evaluation form.
+     */
+    public function notifyStudents(Request $request, EvaluationForm $form)
+    {
+        // Require specific permission or just create permission
+        if (!auth()->user()->can('evaluations.evaluationforms.create')) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        // Anti-spam: check if notification for this form was already sent within the last 30 minutes
+        $encodedId = base64_encode((string)$form->id);
+        $formUrl = '/evaluation/f/' . $encodedId;
+
+        // $recentNotification = \App\Models\Notification\Notification::where('url', $formUrl)
+        //     ->where('created_at', '>=', now()->subMinutes(30))
+        //     ->first();
+
+        // if ($recentNotification) {
+        //     $sentAt = $recentNotification->created_at->format('H:i');
+        //     return back()->with('warning', "ការជូនដំណឹងសម្រាប់ទម្រង់នេះត្រូវបានផ្ញើរួចហើយនៅម៉ោង {$sentAt}។ សូមរង់ចាំ 30 នាទីមុននឹងផ្ញើម្តងទៀត។ (Already sent at {$sentAt}. Please wait 30 minutes before sending again.)");
+        // }
+
+        // Get the curriculum matching the form's criteria
+        $curriculum = \App\Models\Educational\Curriculum\Curriculum::where([
+            'academic_year_id' => $form->academic_year_id,
+            'semester_id' => $form->semester_id,
+            'major_degree_level_id' => $form->major_degree_level_id,
+            'shift_id' => $form->study_shift_id,
+            'year_level' => $form->year_level,
+            'generation_id' => $form->generations_id,
+        ])->first();
+
+        if (!$curriculum) {
+            return back()->with('error', 'រកមិនឃើញកម្មវិធីសិក្សាសម្រាប់ទម្រង់នេះទេ។ (Curriculum not found)');
+        }
+
+        // Fetch all submitted hashes for this form to compare
+        $allHashes = Evaluation::where('form_id', $form->id)
+            ->pluck('hashed_student_token')
+            ->toArray();
+
+        $enrolledStudents = $curriculum->enrollments()
+            ->with(['student.userInformation.telegramChat'])
+            ->get();
+
+        $usersToNotify = [];
+
+        foreach ($enrolledStudents as $enrollment) {
+            $student = $enrollment->student;
+            if (!$student) continue;
+
+            $userId = $student->userInformation?->user_id ?? $student->id;
+            if (!$userId) continue;
+
+            $hasEvaluated = false;
+            foreach ($form->teachers as $teacher) {
+                $expectedToken = Evaluation::generate_hash(
+                    $userId,
+                    $teacher->id,
+                    $form->id,
+                    $form->academic_year_id
+                );
+
+                if (in_array($expectedToken, $allHashes)) {
+                    $hasEvaluated = true;
+                    break;
+                }
+            }
+
+            // If the student hasn't evaluated yet, add them to list
+            if (!$hasEvaluated) {
+                $user = \App\Models\User::find($userId);
+                if ($user) {
+                    $usersToNotify[] = $user;
+                }
+            }
+        }
+
+        $notifiedCount = count($usersToNotify);
+
+        $telegramCount = 0;
+        $telegramChat = $curriculum->telegramChat;
+
+        if ($telegramChat && $telegramChat->chat_id) {
+            // Send Telegram message to the Curriculum's Telegram Group
+            $fullUrl = config('app.url') . $formUrl;
+            
+            try {
+                $telegramMessage = "📋 <b>សូមចូលរួមវាយតម្លៃ</b>\n\n"
+                    . "📝 {$form->title}\n\n"
+                    . "🔗 <a href=\"{$fullUrl}\">ចុចទីនេះដើម្បីវាយតម្លៃ (Click here to evaluate)</a>";
+
+                \App\Services\Notification\TelegramService::sendMessage(
+                    $telegramMessage,
+                    $telegramChat->chat_id,
+                    [
+                        'reply_markup' => json_encode([
+                            'inline_keyboard' => [[
+                                ['text' => '📝 វាយតម្លៃឥឡូវ (Evaluate Now)', 'url' => $fullUrl]
+                            ]]
+                        ])
+                    ]
+                );
+                $telegramCount = 1;
+            } catch (\Exception $e) {
+                \Illuminate\Support\Facades\Log::warning("Telegram send failed for curriculum group: " . $e->getMessage());
+                return back()->with('warning', "រកឃើញសិស្ស {$notifiedCount} នាក់! ប៉ុន្តែមានបញ្ហាក្នុងការផ្ញើសារទៅកាន់ Telegram Group: " . $e->getMessage());
+            }
+        } else {
+            if ($notifiedCount > 0) {
+                return back()->with('warning', "រកឃើញសិស្ស {$notifiedCount} នាក់ដែលត្រូវវាយតម្លៃ! ប៉ុន្តែកម្មវិធីសិក្សា (Curriculum) នេះមិនទាន់ភ្ជាប់ Telegram Group ទេ។ (Notified {$notifiedCount} students, but no Telegram Group is linked)");
+            }
+        }
+
+        $telegramMsg = ($telegramCount > 0) ? " | បានផ្ញើសារចូល Group Telegram រួចរាល់"  : '';
+
+        return back()->with('success', "រកឃើញសិស្ស {$notifiedCount} នាក់ដែលត្រូវវាយតម្លៃ!{$telegramMsg}");
     }
 }

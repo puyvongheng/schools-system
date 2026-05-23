@@ -107,6 +107,21 @@ class TelegramService
                 ])->json();
     }
 
+    public static function sendDocumentLocal(string $filePath, string $caption = '', ?string $chatId = null)
+    {
+        $chatId = $chatId ?? env('TELEGRAM_CHAT_ID');
+
+        return Http::attach(
+            'document',
+            file_get_contents($filePath),
+            basename($filePath)
+        )->post(self::apiUrl() . "/sendDocument", [
+                    'chat_id' => $chatId,
+                    'caption' => $caption,
+                    'parse_mode' => 'HTML'
+                ])->json();
+    }
+
     public static function sendVideo(string $videoUrl, string $caption = '', ?string $chatId = null)
     {
         $chatId = $chatId ?? env('TELEGRAM_CHAT_ID');

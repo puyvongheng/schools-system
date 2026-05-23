@@ -34,6 +34,7 @@ class Curriculum extends Model
         'discount_value',
         'effective_date',
         'expiry_date',
+        'telegram_chat_id',
     ];
     protected $casts = [
         'major_degree_level_id' => 'integer',
@@ -49,6 +50,7 @@ class Curriculum extends Model
         'discount_value' => 'decimal:2',
         'effective_date' => 'date',
         'expiry_date' => 'date',
+        'telegram_chat_id' => 'integer',
     ];
 
     public function getActivitylogOptions(): LogOptions
@@ -61,11 +63,12 @@ class Curriculum extends Model
                 'semester_id',
                 'shift_id',
                 'year_level',
-                'max_students',
-                'group',
                 'is_active',
                 'discount_type',
-                'discount_value'
+                'discount_value',
+                'effective_date',
+                'expiry_date',
+                'telegram_chat_id',
             ])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
@@ -150,6 +153,11 @@ class Curriculum extends Model
     public function enrollments()
     {
         return $this->hasMany(StudentEnrollment::class, 'curriculum_id');
+    }
+
+    public function telegramChat()
+    {
+        return $this->belongsTo(\App\Models\UserInformation\TelegramChat::class, 'telegram_chat_id');
     }
 }
 

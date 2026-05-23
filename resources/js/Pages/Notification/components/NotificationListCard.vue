@@ -45,6 +45,15 @@
                   <div class="text-xs text-gray-500 dark:text-gray-400 line-clamp-2 leading-relaxed">
                     {{ item.message }}
                   </div>
+                  <a 
+                    v-if="item.url" 
+                    :href="item.url" 
+                    @click.stop
+                    class="inline-flex items-center gap-1 text-xs font-semibold text-blue-500 hover:text-blue-600 dark:text-blue-400 dark:hover:text-blue-300 transition-colors w-fit"
+                  >
+                    <LinkOutlined />
+                    {{ t('open') || 'Open' }}
+                  </a>
                 </div>
               </template>
             </a-list-item-meta>
@@ -67,7 +76,7 @@
 </template>
 
 <script setup>
-import { CheckOutlined, NotificationOutlined } from "@ant-design/icons-vue";
+import { CheckOutlined, NotificationOutlined, LinkOutlined } from "@ant-design/icons-vue";
 import { Empty } from "ant-design-vue";
 import { useI18n } from 'vue-i18n';
 

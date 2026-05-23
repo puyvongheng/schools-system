@@ -77,13 +77,13 @@
                                 <a-typography-paragraph>
                                     <strong>{{ t('current_address') }}:</strong>
                                     {{ teacher.user_information?.current_address?.address_line1 || '................' }}
-                                    <BtnEdit v-if="hasPermission('academic.teachers.edit')" class="ml-2" @click="openAddressForm(teacher.user_information?.current_address?.id)" />
+                                    <!-- <BtnEdit v-if="hasPermission('academic.teachers.edit')" class="ml-2" @click="openAddressForm(teacher.user_information?.current_address?.id)" /> -->
                                 </a-typography-paragraph>
 
                                 <a-typography-paragraph>
                                     <strong>{{ t('birth_address') }}:</strong>
                                     {{ teacher.user_information?.birth_address?.address_line1 || '................' }}
-                                    <BtnEdit v-if="hasPermission('academic.teachers.edit')" class="ml-2" @click="openAddressForm(teacher.user_information?.birth_address?.id)" />
+                                    <!-- <BtnEdit v-if="hasPermission('academic.teachers.edit')" class="ml-2" @click="openAddressForm(teacher.user_information?.birth_address?.id)" /> -->
                                 </a-typography-paragraph>
                             </a-typography>
                         </a-tab-pane>
@@ -102,11 +102,11 @@
                             </div>
                             <a-empty v-else :description="t('no_taught_subjects')" />
                         </a-tab-pane>
-
+<!-- 
                         <a-tab-pane key="schedule" :tab="t('teaching_schedule')">
                             <a-table :data-source="teacher.time_slots" :columns="scheduleColumns" size="small" :pagination="false" />
                             <a-empty v-if="!teacher.time_slots?.length" :description="t('no_schedule')" />
-                        </a-tab-pane>
+                        </a-tab-pane> -->
 
                         <a-tab-pane key="classes" :tab="t('assigned_classes')">
                             <TeacherClasses :teacher-id="teacher.id" />
@@ -114,8 +114,8 @@
                     </a-tabs>
                 </a-col>
             </a-row>
-
-        <TeacherTeachingForm v-if="hasPermission('academic.teachers.edit')" :teacher-id="teacher.id" />
+<!-- 
+        <TeacherTeachingForm v-if="hasPermission('academic.teachers.edit')" :teacher-id="teacher.id" /> -->
 
         <!-- DRAWERS & MODALS -->
         <TeacherFormModal v-model:open="isModalOpen" :teacher-data="teacher" :faculties="faculties" @success="() => $inertia.reload()" />

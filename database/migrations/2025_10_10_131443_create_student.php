@@ -121,22 +121,10 @@ return new class extends Migration {
             $table->id();
             $table->foreignId('student_id')->constrained('students')->onDelete('cascade')->comment('សិស្សដែលបានចុះឈ្មោះ');
             $table->enum('status', ['pending', 'registered', 'active', 'graduated', 'dropped', 'transferred', 'suspended'])->default('pending')->comment(' ស្ថានភាពសិស្ស៖  pending=រង់ចាំចុះឈ្មោះ,  registered=បានចុះឈ្មោះ, active=សិក្សា,   graduated=បញ្ចប់, dropped=បោះបង់,  transferred=ផ្ទេរ,suspended=ព្យួរ');
-            $table->foreignId('curriculum_id')
-                ->nullable()
-                ->constrained('curriculums')
-                ->nullOnDelete();
+            $table->foreignId('curriculum_id')->nullable()->constrained('curriculums') ->nullOnDelete();
             $table->foreignId('semester_id')->nullable()->constrained('semesters')->nullOnDelete()->comment('ឆមាស');
             $table->foreignId('academic_year_id')->nullable()->constrained('academic_years')->nullOnDelete()->comment('ឆ្នាំសិក្សា');
-            $table->decimal('total_fee_to_pay', 12, 2)->default(0)->comment('តម្លៃសរុប');
-            $table->decimal('discount', 12, 2)->default(0)->comment('បញ្ចុះតម្លៃ');
-            $table->decimal('final_fee', 12, 2)->default(0)->comment('តម្លៃចុងក្រោយដែលត្រូវបង់');
-            $table->unsignedBigInteger('student_registration_id')->nullable();
-            $table->foreign('student_registration_id')
-                ->references('id')
-                ->on('student_registrations')
-                ->onDelete('set null');
-
-
+            $table->foreign('student_registration_id') ->references('id') ->on('student_registrations')->onDelete('set null');
             $table->text('remarks')->nullable()->comment('សម្គាល់');
             $table->timestamps();
         });
@@ -166,7 +154,6 @@ return new class extends Migration {
             $table->string('description')->comment('ឧ. បង់ថ្លៃសិក្សា ឆ្នាំទី១ ឆមាសទី១');
             $table->text('remarks')->nullable();
             $table->foreignId('student_registration_id')->nullable()->constrained('student_registrations')->nullOnDelete();
-
             $table->timestamps();
         });
     }

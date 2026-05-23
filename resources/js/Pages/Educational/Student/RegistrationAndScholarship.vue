@@ -27,14 +27,10 @@ const activeKey = ref('1')
             :sub-title="student.code + ' - ' + student.name"
         >
             <template #extra>
-                <Link :href="route('students.show', student.id)">
-                    <a-button>{{ t('back') }}</a-button>
-                </Link>
+             
             </template>
         </PageHeader>
 
-        <div class="p-4">
-            <a-card>
                 <a-tabs v-model:activeKey="activeKey">
                     <a-tab-pane key="1" tab="Financial Flow (Registration New)">
                         <StudentRegistrationForm :student-id="student.id" :scholarships="scholarships" />
@@ -49,8 +45,7 @@ const activeKey = ref('1')
                         />
                     </a-tab-pane>
                 </a-tabs>
-            </a-card>
-        </div>
+           
     </AuthenticatedLayout>
 </template>
 

@@ -403,7 +403,7 @@
                                                 <a-typography-text>
                                                     {{ birth_address?.address_line1 || '................' }}
 
-                                                    <BtnEdit  @click="openAddressForm(birth_address?.id)" v-if="hasPermission('academic.students.edit')" />
+                                                    <!-- <BtnEdit  @click="openAddressForm(birth_address?.id)" v-if="hasPermission('academic.students.edit')" /> -->
 
                                                 </a-typography-text>
                                             </a-col>
@@ -412,7 +412,7 @@
                                                 <a-typography-text strong>{{ t('current_address') }}៖ </a-typography-text>
                                                 <a-typography-text>
                                                     {{ current_address?.address_line1 || '................' }}
-                                                    <BtnEdit  @click="openAddressForm(current_address?.id)" v-if="hasPermission('academic.students.edit')" />
+                                                    <!-- <BtnEdit  @click="openAddressForm(current_address?.id)" v-if="hasPermission('academic.students.edit')" /> -->
                                                 </a-typography-text>
                                             </a-col>
 

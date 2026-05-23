@@ -3,12 +3,7 @@
     <AuthenticatedLayout>
         <div class="banner-manager-container">
 
-            <div class="alert-section" v-if="successMessage || errorMessage">
-                <a-alert v-if="successMessage" type="success" :message="successMessage" show-icon closable
-                    @close="successMessage = ''" />
-                <a-alert v-if="errorMessage" type="error" :message="errorMessage" show-icon closable
-                    @close="errorMessage = ''" />
-            </div>
+
 
 
 
@@ -186,7 +181,7 @@
 
     import ImageUploader from '@/Pages/ImageUploader.vue';
     import axios from "axios";
-    import { notification } from 'ant-design-vue';
+    import { notification, message } from 'ant-design-vue';
     import {
         CloudUploadOutlined, PlusCircleOutlined,
         EditOutlined, DeleteOutlined,
@@ -197,8 +192,7 @@
     const slides = ref([]);
     const loadingList = ref(false);
     const loadingSubmit = ref(false); // Used for both Add & Update loading state
-    const successMessage = ref("");
-    const errorMessage = ref("");
+
     const submitAttempted = ref(false);
 
     // MODAL STATE
@@ -247,7 +241,7 @@
         loadingList.value = true;
         axios.get(`/slideshows`)
             .then(res => slides.value = res.data.sort((a, b) => a.sort_order - b.sort_order))
-            .catch(() => errorMessage.value = "Load failed")
+            .catch(() => message.error("Load failed"))
             .finally(() => loadingList.value = false);
     };
     onMounted(loadSlides);
@@ -302,15 +296,15 @@
 
         axios.post("/slideshows", formData)
             .then(() => {
-                successMessage.value = "Added Successfully!";
+                message.success('📸 រូបថតត្រូវបានជោគជ័យ!');
                 modalVisible.value = false;
                 loadSlides();
             })
             .catch(err => {
                 if (err.response && err.response.data && err.response.data.error) {
-                    errorMessage.value = err.response.data.error;
+                    message.error(err.response.data.error);
                 } else {
-                    errorMessage.value = "Failed to add slide";
+                    message.error("Failed to add slide");
                 }
             })
             .finally(() => loadingSubmit.value = false);
@@ -329,7 +323,7 @@
 
         axios.post(`/slideshows/${form.id}`, formData)
             .then(() => {
-                successMessage.value = "Updated Successfully!";
+                message.success('📸 រូបថតត្រូវបានជោគជ័យ!');
                 modalVisible.value = false;
                 loadSlides();
             })
@@ -339,7 +333,7 @@
 
     const destroySlide = (id) => {
         axios.delete(`/slideshows/${id}`).then(() => {
-            successMessage.value = "Deleted";
+            message.success('📸 រូបថតត្រូវបានជោគជ័យ!');
             loadSlides();
         });
     };

@@ -129,5 +129,10 @@ studentpayments: { en: 'Student Payments', km: 'ការបង់ប្រា�
   suggestion_box: { en: 'Suggestion Box', km: 'ប្តឹងផ្តល់ ឬមតិយោបល់' },
   student_debts: { en: 'Student Debts', km: 'ការបង់ប្រាក់ជំពាក់' },
   registration_billing: { en: 'Registration & Billing', km: 'ការចុះឈ្មោះ និងបង់ប្រាក់' },
+  tuition_fees: { en: 'Tuition Fees', km: 'តម្លៃសិក្សាគោល' },
+  evaluation_reports: { en: 'Evaluation Reports', km: 'របាយការណ៍លទ្ធផល' },
+  teacher_rankings: { en: 'Teacher Rankings', km: 'ចំណាត់ថ្នាក់គ្រូបង្រៀន' },
+  faculty_comparison: { en: 'Faculty Comparison', km: 'ប្រៀបធៀបមហាវិទ្យាល័យ' },
+  issues: { en: 'Issues', km: 'មតិយោបល់ (Issues)' },
 
 }

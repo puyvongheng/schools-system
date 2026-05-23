@@ -5,14 +5,7 @@
     <PageHeader :title="t('evaluation_forms_management')">
       <template #extra>
         
-          <Btn 
-            v-if="hasPermission('evaluations.evaluationforms.create')"
-            gradient="success"
-            @click="showAutoCreateModal = true" 
-            :icon-name="SyncOutlined"
-            :text="t('auto_create')"
-          />
-
+        
           <a-dropdown>
 
             <template #overlay>
@@ -28,7 +21,7 @@
                 </a-menu-item>
               </a-menu>
             </template>
-            <Btn gradient="primary" :icon-name="DownloadOutlined" :text="t('export_data')" />
+            <Btn  :icon-name="DownloadOutlined" :text="t('export_data')" />
           </a-dropdown>
 
           <!-- ── Delete All Forms by Academic Year ── -->
@@ -56,6 +49,15 @@
             </a-button>
           </a-popconfirm>
 
+            <Btn 
+            v-if="hasPermission('evaluations.evaluationforms.create')"
+            gradient="success"
+            @click="showAutoCreateModal = true" 
+            :icon-name="SyncOutlined"
+            :text="t('auto_create')"
+          />
+
+          
           <BtnCreate v-if="hasPermission('evaluations.evaluationforms.create')" @click="router.get(route('evaluation.forms.create'))" />
       </template>
     </PageHeader>
@@ -63,13 +65,7 @@
       <a-form layout="vertical">
         <a-row :gutter="[16, 16]" align="bottom">
     
-          <a-col :xs="24" :sm="12" :md="6" :lg="3">
-            <a-form-item :label="t('generation_gen')" class="mb-0">
-              <a-select v-model:value="filterData.generations_id" class="w-full" :placeholder="t('generation_gen')" allowClear @change="handleFilter">
-                <a-select-option v-for="g in generations" :key="g" :value="g">{{ t('generation_with_number', { n: g }) }}</a-select-option>
-              </a-select>
-            </a-form-item>
-          </a-col>
+  
           <a-col :xs="24" :sm="12" :md="6" :lg="3">
             <a-form-item :label="t('academic_year')" class="mb-0">
               <a-select v-model:value="filterData.academic_year_id" class="w-full" :placeholder="t('academic_year')" allowClear @change="handleYearChange">
@@ -80,14 +76,23 @@
           <a-col :xs="24" :sm="12" :md="6" :lg="3">
             <a-form-item :label="t('semester')" class="mb-0">
               <a-select v-model:value="filterData.semester_id" class="w-full" :placeholder="t('semester')" allowClear @change="handleFilter">
-                <a-select-option v-for="s in filteredSemesters" :key="s.id" :value="s.id">{{ t('semester_with_number', { n: s.name }) }}</a-select-option>
+                <a-select-option v-for="s in filteredSemesters" :key="s.id" :value="s.id">ឆមាសទី {{ s.name }}</a-select-option>
               </a-select>
             </a-form-item>
           </a-col>
+
+          <a-col :xs="24" :sm="12" :md="6" :lg="3">
+            <a-form-item :label="t('generation_gen')" class="mb-0">
+              <a-select v-model:value="filterData.generations_id" class="w-full" :placeholder="t('generation_gen')" allowClear @change="handleFilter">
+                <a-select-option v-for="g in generations" :key="g" :value="g">ជំនាន់ទី {{ g }}</a-select-option>
+              </a-select>
+            </a-form-item>
+          </a-col>
+
           <a-col :xs="24" :sm="12" :md="6" :lg="2">
             <a-form-item :label="t('year_level')" class="mb-0">
               <a-select v-model:value="filterData.year_level" class="w-full" :placeholder="t('year_level')" allowClear @change="handleFilter">
-                <a-select-option v-for="n in 4" :key="n" :value="n">{{ t('year_level_with_number', { n: n }) }}</a-select-option>
+                <a-select-option v-for="n in 4" :key="n" :value="n">ឆ្នាំទី {{ n }}</a-select-option>
               </a-select>
             </a-form-item>
           </a-col>
@@ -147,17 +152,17 @@
           <template v-if="column.key === 'academic_year'">
             <div v-if="record.academic_year">
               <a-typography-text class="!block">{{ record.academic_year.name }}</a-typography-text>
-              <a-tag v-if="record.academic_year.generations" color="cyan" class="!m-0 text-[10px]">{{ t('generation_with_number', { n: record.academic_year.generations }) }}</a-tag>
+              <a-tag v-if="record.academic_year.generations" color="cyan" class="!m-0 text-[10px]">ជំនាន់ទី {{ record.academic_year.generations }}</a-tag>
             </div>
             <a-typography-text type="secondary" v-else>-</a-typography-text>
           </template>
 
           <template v-if="column.key === 'generations'">
             <div v-if="record.generation">
-              <a-tag color="cyan" class="!m-0 font-bold">{{ t('generation_with_number', { n: record.generation.generations }) }}</a-tag>
+              <a-tag color="cyan" class="!m-0 font-bold">ជំនាន់ទី {{ record.generation.generations }}</a-tag>
             </div>
             <div v-else-if="record.generations">
-              <a-tag color="cyan" class="!m-0 font-bold">{{ t('generation_with_number', { n: record.generations.generations || record.generations }) }}</a-tag>
+              <a-tag color="cyan" class="!m-0 font-bold">ជំនាន់ទី {{ record.generations.generations || record.generations }}</a-tag>
             </div>
             <a-typography-text type="secondary" v-else>-</a-typography-text>
           </template>
@@ -166,12 +171,12 @@
 
 
           <template v-if="column.key === 'semester'">
-            <a-tag color="blue" v-if="record.semester" class="!m-0">{{ t('semester_with_number', { n: record.semester.name }) }}</a-tag>
+            <a-tag color="blue" v-if="record.semester" class="!m-0">ឆមាសទី {{ record.semester.name }}</a-tag>
             <a-typography-text type="secondary" v-else>-</a-typography-text>
           </template>
 
           <template v-if="column.key === 'year_level'">
-            <a-tag color="purple" v-if="record.year_level" class="!m-0">{{ t('year_level_with_number', { n: record.year_level }) }}</a-tag>
+            <a-tag color="purple" v-if="record.year_level" class="!m-0">ឆ្នាំទី {{ record.year_level }}</a-tag>
             <a-typography-text type="secondary" v-else>-</a-typography-text>
           </template>
 
@@ -228,21 +233,17 @@
                    <span class="text-slate-500">{{ record.students_enrolled_count || 0 }}</span>
                 </div>
                 <a-progress 
-                   :percent="record.students_enrolled_count > 0 ? Math.min((record.unique_evaluations_count / record.students_enrolled_count) * 100, 100) : 0" 
+                   :percent="record.students_enrolled_count > 0 ? Number(Math.min((record.unique_evaluations_count / record.students_enrolled_count) * 100, 100).toFixed(1)) : 0" 
                    size="small" 
-                   :show-info="false"
-                   :stroke-color="record.students_enrolled_count > 0 && (record.unique_evaluations_count / record.students_enrolled_count) < 0.5 ? '#faad14' : '#52c41a'"
-                   style="width: 70px"
+                   :status="record.students_enrolled_count > 0 && record.unique_evaluations_count < record.students_enrolled_count ? 'active' : 'success'"
+                   style="width: 100px"
                    class="!m-0"
                  />
-                <div class="text-[10px] font-black text-slate-400">
-                   {{ record.students_enrolled_count > 0 ? ((record.unique_evaluations_count / record.students_enrolled_count) * 100).toFixed(1) : 0 }}%
-                </div>
              </a-flex>
           </template>
 
            <template v-if="column.key === 'limit_info'">
-              <a-flex vertical align="center" :gap="4" class="w-full">
+              <a-flex vertical align="center" :gap="2" class="w-full">
                  <div class="text-[11px] font-black">
                     <span :class="record.response_limit && record.unique_evaluations_count < record.response_limit ? 'text-orange-500' : 'text-green-600'">
                        {{ record.unique_evaluations_count }}
@@ -252,14 +253,13 @@
                  </div>
                  <a-progress 
                     v-if="record.response_limit"
-                    :percent="Math.min((record.unique_evaluations_count / record.response_limit) * 100, 100)" 
+                    :percent="Number(Math.min((record.unique_evaluations_count / record.response_limit) * 100, 100).toFixed(1))" 
                     size="small" 
-                    :show-info="false"
-                    :stroke-color="record.unique_evaluations_count < record.response_limit ? '#faad14' : '#52c41a'"
-                    style="width: 60px"
+                    :status="record.unique_evaluations_count < record.response_limit ? 'active' : 'success'"
+                    style="width: 100px"
                     class="!m-0"
                  />
-                 <div v-if="record.response_limit && record.unique_evaluations_count < record.response_limit" class="text-[9px] font-bold text-orange-500 uppercase tracking-tighter">
+                 <div v-if="record.response_limit && record.unique_evaluations_count < record.response_limit" class="text-[9px] font-bold text-orange-500 uppercase tracking-tighter mt-1">
                     {{ t('missing_responses', { n: record.response_limit - record.unique_evaluations_count }) }}
                  </div>
               </a-flex>
@@ -270,8 +270,7 @@
               :disabled="!hasPermission('evaluations.evaluationforms.edit')"
               :checked="record.is_active" 
               @change="toggleStatus(record)" 
-              :checked-children="t('active')" 
-              :un-checked-children="t('inactive')" 
+            
             />
           </template>
 
@@ -285,6 +284,19 @@
                 gradient="primary"
                 :tooltip="t('copy_link')"
               />
+
+              <a-popconfirm
+                :title="t('confirm_notify_students') || 'Are you sure you want to notify students?'"
+                @confirm="notifyStudents(record)"
+              >
+                <Btn 
+                  v-if="hasPermission('evaluations.evaluationforms.create')"
+                  :icon-name="SendOutlined"
+                  gradient="success"
+                  :tooltip="t('notify_students') || 'Notify Students'"
+                  :loading="notifyingId === record.id"
+                />
+              </a-popconfirm>
               
               <BtnEdit v-if="hasPermission('evaluations.evaluationforms.edit')" editRoute="evaluation.forms.edit" :id="record.id" :tooltip="t('edit')" />
               
@@ -345,7 +357,7 @@
                 @change="autoCreateData.semester_id = null"
               >
                 <a-select-option v-for="y in academicYears" :key="y.id" :value="y.id">
-                  {{ y.name }} {{ y.generations ? `(${t('generation_with_number', { n: y.generations })})` : '' }}
+                  {{ y.name }} {{ y.generations ? `(ជំនាន់ទី ${y.generations})` : '' }}
                 </a-select-option>
               </a-select>
             </a-col>
@@ -359,7 +371,7 @@
                 allowClear
               >
                 <a-select-option v-for="s in modalFilteredSemesters" :key="s.id" :value="s.id">
-                  {{ t('semester_with_number', { n: s.name }) }}
+                  ឆមាសទី {{ s.name }}
                 </a-select-option>
               </a-select>
             </a-col>
@@ -381,7 +393,7 @@
     :title="t('forms_list_print_title')"
     :sub-title="[
       selectedAcademicYearName ? `${t('academic_year')}៖ ${selectedAcademicYearName}` : '',
-      selectedSemesterName ? `${t('semester')}៖ ${t('semester_with_number', { n: selectedSemesterName })}` : '',
+      selectedSemesterName ? `${t('semester')}៖ ឆមាសទី ${selectedSemesterName}` : '',
       selectedFacultyName ? `${t('faculty')}៖ ${selectedFacultyName}` : ''
     ].filter(Boolean).join(' | ')"
     :faculty-name="selectedFacultyName"
@@ -407,14 +419,14 @@
             <td class="text-center">
               {{ f.academic_year?.name }}
               <div v-if="f.academic_year?.generations" class="text-[9px] text-slate-500 font-bold">
-                ({{ t('generation_with_number', { n: f.academic_year.generations }) }})
+                (ជំនាន់ទី {{ f.academic_year.generations }})
               </div>
             </td>
             <td class="text-center">
-              {{ f.semester ? t('semester_with_number', { n: f.semester.name }) : '-' }}
+              {{ f.semester ? `ឆមាសទី ${f.semester.name}` : '-' }}
             </td>
             <td class="text-center">
-              {{ f.year_level ? t('year_level_with_number', { n: f.year_level }) : '-' }}
+              {{ f.year_level ? `ឆ្នាំទី ${f.year_level}` : '-' }}
             </td>
             <td>
               <div class="font-bold text-[10px] text-blue-800" v-if="f.major_degree_level?.major?.department?.faculty?.name">
@@ -465,7 +477,8 @@ import {
   ReloadOutlined,
   InfoCircleOutlined,
   FilePdfOutlined,
-  PrinterOutlined
+  PrinterOutlined,
+  SendOutlined
 } from '@ant-design/icons-vue';
 import dayjs from 'dayjs';
 import { message } from 'ant-design-vue';
@@ -663,6 +676,24 @@ const toggleStatus = (record) => {
   router.patch(route('evaluation.forms.toggle-status', record.id), {}, {
     preserveScroll: true,
     onSuccess: () => message.success(t('msg_status_updated'))
+  });
+};
+
+const notifyingId = ref(null);
+const notifyStudents = (record) => {
+  notifyingId.value = record.id;
+  router.post(route('evaluation.forms.notify', record.id), {}, {
+    preserveScroll: true,
+    onSuccess: (page) => {
+      notifyingId.value = null;
+      const flash = page.props?.flash || {};
+      if (flash.success) message.success(flash.success);
+      if (flash.error) message.error(flash.error);
+    },
+    onError: () => {
+      notifyingId.value = null;
+      message.error(t('operation_error_msg') || 'Operation failed');
+    }
   });
 };
 

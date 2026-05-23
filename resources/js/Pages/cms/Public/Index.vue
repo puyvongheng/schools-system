@@ -4,30 +4,38 @@
         <meta name="description" :content="t('news.hero_sub')" />
         <meta name="keywords" content="NMU News, National Meanchey University Updates, University Events, NMU Announcements" />
     </Head>
+
     <Master>
         <div class="relative min-h-screen font-['Kantumruy_Pro'] bg-white dark:bg-antdark transition-colors duration-300 pb-24 overflow-hidden">
-            
+
             <!-- Ambient Background -->
             <div class="absolute inset-0 pointer-events-none">
                 <div class="absolute top-[-100px] -right-32 w-[700px] h-[700px] rounded-full bg-[#2d9bd9]/10 blur-[120px] dark:bg-[#2d9bd9]/5"></div>
                 <div class="absolute bottom-[15%] -left-24 w-[500px] h-[500px] rounded-full bg-[#253982]/5 blur-[120px] dark:bg-[#253982]/3"></div>
-                <div class="absolute inset-0 opacity-[0.03] dark:opacity-[0.055]" 
+                <div class="absolute inset-0 opacity-[0.03] dark:opacity-[0.55]" 
                     style="background-image: linear-gradient(#2d9bd9 1px, transparent 1px), linear-gradient(90deg, #2d9bd9 1px, transparent 1px); background-size: 52px 52px;">
                 </div>
             </div>
+
+
+
 
             <!-- HERO SECTION -->
             <section class="relative z-10 pt-32 pb-16 text-center px-6">
                 <div class="max-w-4xl mx-auto">
                 
-                    <a-typography-title :level="1" class="!text-4xl md:!text-6xl !text-slate-900 dark:!text-white !leading-tight !mb-6">
+                    
+                    <a-typography-title :level="1" class="!text-4xl p-5 md:!text-6xl ">
                         {{ t('news.hero_title') }}
-                        <em class="italic bg-gradient-to-r from-[#2d9bd9] to-[#253982] bg-clip-text text-transparent not-italic block">
+                       
+
+                        <p class=" bg-gradient-to-r from-[#2d9bd9] to-[#253982] p-5 bg-clip-text text-transparent">
                             {{ t('news.hero_title_em') }}
-                        </em>
+                        </p>
+                        
                     </a-typography-title>
                     
-                    <a-typography-paragraph class="text-slate-500 dark:text-slate-400 text-base md:text-lg leading-relaxed mb-10 max-w-2xl mx-auto">
+                    <a-typography-paragraph >
                         {{ t('news.hero_sub') }}
                     </a-typography-paragraph>
 
@@ -42,6 +50,7 @@
                             <a-typography-text>{{ t('news.stat_categories') }}</a-typography-text>
                         </div>
                     </div>
+
 
                     <!-- Search Bar -->
                     <div class="max-w-3xl mx-auto group">
@@ -83,6 +92,7 @@
                         </div>
                     </div>
 
+
                     <!-- Active category chips -->
                     <div v-if="categories.length" class="flex flex-wrap justify-center gap-2.5 mt-10">
                         <button class="px-5 py-2 text-xs font-black transition-all hover:scale-105 active:scale-95"
@@ -114,7 +124,6 @@
                         {{ t('news.results_articles') }}
                     </div>
                     <button v-if="filters.search || filters.category"
-                        class="inline-flex items-center gap-2 px-4 py-2 border border-[#F90019]/20 bg-[#F90019]/5 text-[#F90019] text-xs font-black transition-all hover:bg-[#F90019]/10 active:scale-95"
                         :style="{ borderRadius: token.borderRadius + 'px' }"
                         @click="resetFilters">
                         <CloseCircleOutlined /> <a-typography-text class="!text-[#F90019] !text-xs">{{ t('news.reset_filters') }}</a-typography-text>
@@ -125,7 +134,7 @@
                 <div v-if="posts.data.length" 
                     class="group relative grid grid-cols-1 lg:grid-cols-2 bg-white dark:bg-antdark overflow-hidden shadow-2xl border dark:border-slate-800 cursor-pointer mb-12 transition-all duration-500 hover:-translate-y-2"
                     :style="{ borderRadius: token.borderRadiusLG * 4 + 'px' }"
-                    @click="router.get(`/news/${posts.data[0].slug}`)">
+                    @click="router.get(postUrl(posts.data[0]))">
                     
                     <div class="relative h-[300px] lg:h-auto overflow-hidden">
                         <img v-if="posts.data[0].featured_image"
@@ -187,7 +196,7 @@
                     <div v-for="(post, i) in posts.data.slice(1)" :key="post.id"
                         class="group bg-white dark:bg-antdark overflow-hidden border dark:border-red-800 shadow-lg  cursor-pointer flex flex-col"
                         :style="{ borderRadius: token.borderRadiusLG * 3 + 'px' }"
-                        @click="router.get(`/news/${post.slug}`)">
+                        @click="router.get(postUrl(post))">
                         
                         <div class="relative h-56 overflow-hidden">
                             <img v-if="post.featured_image"
@@ -313,6 +322,15 @@ const fmtDay = (d) => {
 const fmtMonth = (d) => {
     const dt = new Date(d)
     return isNaN(dt) ? '' : dt.toLocaleString('default', { month: 'short' })
+}
+
+const postUrl = (post) => {
+    if (!post?.slug) return '#'
+    const d = new Date(post.created_at || Date.now())
+    const year = isNaN(d.getFullYear()) ? new Date().getFullYear() : d.getFullYear()
+    const month = String(isNaN(d.getMonth()) ? new Date().getMonth() + 1 : d.getMonth() + 1).padStart(2, '0')
+    const day = String(isNaN(d.getDate()) ? new Date().getDate() : d.getDate()).padStart(2, '0')
+    return `/${year}/${month}/${day}/${post.slug}`
 }
 
 let _timer

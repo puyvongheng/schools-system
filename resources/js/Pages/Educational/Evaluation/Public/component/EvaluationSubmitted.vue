@@ -1,9 +1,8 @@
 <template>
   <div class="already-submitted-view">
     <a-card 
-        class="glass-card !bg-white/90 dark:!bg-antdark/90 backdrop-blur-2xl !shadow-2xl !border-white/20 dark:!border-white/10 !p-12 text-center" 
+        class=" text-center" 
         :bordered="false"
-        :style="{ borderRadius: token.borderRadiusLG * 4 + 'px' }"
     >
       <div class="flex justify-center mb-6">
         <div 
@@ -22,9 +21,6 @@
       <Btn 
         gradient="primary" 
         size="large" 
-        shape="round" 
-        class="!h-[54px] !px-12 shadow-xl shadow-indigo-500/30" 
-        :style="{ borderRadius: token.borderRadiusLG + 'px' }"
         @click="goHome" 
         text="ត្រឡប់ទៅទំព័រដើម" 
       />

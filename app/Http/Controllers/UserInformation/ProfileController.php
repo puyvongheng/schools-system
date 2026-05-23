@@ -19,12 +19,12 @@ class ProfileController extends Controller
         $user->load([
             'userInformation.birthAddress',
             'userInformation.currentAddress',
+            'userInformation.telegramChat',
             'userInformation.mom',
             'userInformation.dad',
             'student.academicYear',
             'student.generation',
             'teacher.subjects',
-            'telegramUser',
             'roles:id,name,display_name,color'
         ]);
 
@@ -132,7 +132,7 @@ class ProfileController extends Controller
     public function Telegram(Request $request): Response
     {
         $user = Auth::user();
-        $user->load('telegramUser');
+        $user->load('userInformation.telegramChat');
         $botUsername = config('services.telegram.bot_username', 'tscbot_koy_bot');
         $connectUrl = "https://t.me/{$botUsername}?start=link_" . base64_encode($user->id);
         return Inertia::render('Profile/Telegram', [
@@ -140,6 +140,38 @@ class ProfileController extends Controller
             'bot_username' => $botUsername,
             'connect_url' => $connectUrl,
         ]);
+    }
+
+    public function testTelegram(Request $request)
+    {
+        $user = Auth::user();
+        $user->load('userInformation.telegramChat');
+        
+        $chatId = $user->userInformation?->telegramChat?->chat_id;
+                
+        if (!$chatId) {
+            return back()->with('error', 'No connected Telegram account found.');
+        }
+
+        try {
+            $response = \App\Services\Notification\TelegramFluent::make()
+                ->chat($chatId)
+                ->title("✅ Connection Successful!")
+                ->message("Your Telegram account is correctly linked.")
+                ->footer("Student Portal System")
+                ->send();
+
+            if (isset($response['ok']) && $response['ok'] === false) {
+                $errorMsg = $response['description'] ?? 'Unknown Telegram Error';
+                \Illuminate\Support\Facades\Log::error('Telegram test failed: ' . $errorMsg);
+                return back()->with('error', "Failed to send message: " . $errorMsg);
+            }
+
+            return back()->with('success', 'Test message sent successfully! Please check your Telegram.');
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('Telegram test failed: ' . $e->getMessage());
+            return back()->with('error', 'Failed to send test message: ' . $e->getMessage());
+        }
     }
 
 
@@ -315,30 +347,7 @@ class ProfileController extends Controller
         return Redirect::to('/');
     }
 
-    /**
-     * Toggle Two-Factor Authentication.
-     */
-    public function toggleTwoFactor(Request $request): RedirectResponse
-    {
-        try {
-            $user = $request->user();
-            $user->two_factor_enabled = !$user->two_factor_enabled;
-            $user->save();
 
-            $status = $user->two_factor_enabled
-                ? 'បានបើកការផ្ទៀងផ្ទាត់ ២ ជាន់ជោគជ័យ។ (2FA Enabled successfully.)'
-                : 'បានបិទការផ្ទៀងផ្ទាត់ ២ ជាន់ជោគជ័យ។ (2FA Disabled successfully.)';
-
-            return back()->with('success', $status);
-        } catch (\Exception $e) {
-            Log::error('2FA Toggle Error: ' . $e->getMessage(), [
-                'user_id' => Auth::id(),
-                'trace' => $e->getTraceAsString()
-            ]);
-
-            return back()->with('error', 'មានបញ្ហាបច្ចេកទេស។ សូមព្យាយាមម្តងទៀត។ (Technical error. Please try again.)');
-        }
-    }
 
     // ✅ API Endpoints for Mobile App
     public function apiSecurity(Request $request)
@@ -367,28 +376,19 @@ class ProfileController extends Controller
             });
 
         return response()->json([
-            'two_factor_enabled' => (bool) $user->two_factor_enabled,
             'sessions' => $sessions
         ]);
     }
 
-    public function apiToggleTwoFactor(Request $request)
-    {
-        $user = $request->user();
-        $user->two_factor_enabled = !$user->two_factor_enabled;
-        $user->save();
-        return response()->json([
-            'success' => true,
-            'two_factor_enabled' => (bool) $user->two_factor_enabled
-        ]);
-    }
+
 
     public function apiTelegramStatus(Request $request)
     {
-        $user = Auth::user()->load('telegramUser');
+        $user = Auth::user()->load('userInformation.telegramChat');
+        
         return response()->json([
-            'is_connected' => $user->telegramUser !== null,
-            'telegram_user' => $user->telegramUser,
+            'is_connected' => $user->userInformation?->telegramChat !== null,
+            'telegram_user' => $user->userInformation?->telegramChat,
             'bot_username' => config('services.telegram.bot_username', 'StudentPortalBot'),
             'connect_url' => "https://t.me/" . config('services.telegram.bot_username', 'StudentPortalBot') . "?start=link_" . base64_encode($user->id)
         ]);
@@ -418,21 +418,5 @@ class ProfileController extends Controller
         ]);
     }
 
-    public function updateNotifications(Request $request)
-    {
-        $user = Auth::user();
 
-        $validated = $request->validate([
-            'notify_telegram' => 'boolean',
-            'notify_email' => 'boolean',
-            'notify_system' => 'boolean',
-            'notify_login_email' => 'boolean',
-            'notify_login_telegram' => 'boolean',
-            'notify_login_system' => 'boolean',
-        ]);
-
-        $user->update($validated);
-
-        return back()->with('success', 'Notification settings updated successfully.');
-    }
 }

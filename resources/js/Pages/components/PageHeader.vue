@@ -1,5 +1,6 @@
 <template>
     <Head :title="title" v-if="title" />
+
     <a-page-header
         class="responsive-header"
         style="padding: 0 0 24px 0;"
@@ -10,9 +11,7 @@
         </template>
         <template #title v-if="$slots.title || title">
 
-                <!-- <BtnBack  v-if="!screens.md" style="margin-right: 5px;" />
-    <slot name="title">{{ title }}</slot> -->
-
+          
 
     <div
   style="
@@ -32,9 +31,11 @@
   </div>
 
   <!-- Title -->
-  <div style="text-align: center;">
+  <a-typography-title :level="5" class="header-title-primary" style="margin: 0;">
     <slot name="title">{{ title }}</slot>
-  </div>
+  </a-typography-title>
+
+
 </div>
 
 
@@ -85,6 +86,13 @@ defineProps({
 </script>
 
 <style scoped>
+/* បង្ខំឲ្យអក្សរ Title ចេញពណ៌ Primary របស់ Ant Design */
+.header-title-text {
+    color: var(--ant-primary-color, #1677ff); /* ប្រើ CSS Variable របស់ Ant Design ជំនាន់ថ្មី */
+    font-weight: 600;
+}
+
+
 @media (max-width: 576px) {
     .responsive-header :deep(.ant-page-header-heading) {
         flex-direction: column;

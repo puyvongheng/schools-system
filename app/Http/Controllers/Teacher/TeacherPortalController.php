@@ -231,7 +231,6 @@ class TeacherPortalController extends Controller
                     
                     $existingScores = Score::where('student_enrollment_id', $enrollmentId)
                         ->where('subject_id', $activeCS->subject_id)
-                        ->where('semester_id', $activeCS->curriculum->semester_id)
                         ->get();
                     
                     $scoreData = [];
@@ -294,7 +293,6 @@ class TeacherPortalController extends Controller
                     $enrollmentId = $enrollment?->id;
                     $existingScores = \App\Models\Educational\Score\Score::where('student_enrollment_id', $enrollmentId)
                         ->where('subject_id', $activeCS->subject_id)
-                        ->where('semester_id', $activeCS->curriculum->semester_id)
                         ->get();
 
                     $scoreData = [];
@@ -348,13 +346,14 @@ class TeacherPortalController extends Controller
         ]);
 
         $teacher = $this->getTeacher();
-        $cs = CurriculumSubject::with('curriculum')->findOrFail($request->curriculum_subject_id);
-
+        $cs = CurriculumSubject::with(['curriculum', 'subject'])->findOrFail($request->curriculum_subject_id);
         foreach ($request->scores as $studentId => $types) {
-            $student = Student::findOrFail($studentId);
+            $student = Student::with('userInformation')->findOrFail($studentId);
             $enrollment = $student->enrollments()->where('curriculum_id', $cs->curriculum_id)->first();
             
             if (!$enrollment) continue;
+
+            $updated = false;
 
             foreach ($types as $typeId => $value) {
                 if ($value === null || $value === '') {
@@ -362,17 +361,14 @@ class TeacherPortalController extends Controller
                     Score::where([
                         'student_enrollment_id' => $enrollment->id,
                         'subject_id' => $cs->subject_id,
-                        'semester_id' => $cs->curriculum->semester_id,
                         'score_type_id' => $typeId,
                     ])->delete();
                     continue;
                 }
-
                 Score::updateOrCreate(
                     [
                         'student_enrollment_id' => $enrollment->id,
                         'subject_id' => $cs->subject_id,
-                        'semester_id' => $cs->curriculum->semester_id,
                         'score_type_id' => $typeId,
                     ],
                     [
@@ -381,6 +377,19 @@ class TeacherPortalController extends Controller
                         'created_by_id' => Auth::id(),
                     ]
                 );
+                $updated = true;
+            }
+            if ($updated && $student->userInformation?->telegramChat?->chat_id) {
+                try {
+                    \App\Services\Notification\TelegramFluent::make()
+                        ->chat($student->userInformation->telegramChat->chat_id)
+                        ->title("🎓 Score Update")
+                        ->message("Your scores for '{$cs->subject->name}' have been updated.")
+                        ->footer("Teacher Portal")
+                        ->send();
+                } catch (\Exception $e) {
+                    \Illuminate\Support\Facades\Log::error('Failed to send telegram score notification: ' . $e->getMessage());
+                }
             }
         }
 

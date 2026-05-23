@@ -64,7 +64,7 @@ class NotifyClassStart extends Command
 
         // Get timetables for these timeslots
         $timetables = Timetable::with([
-            'teacher.userInformation.user.telegramUser',
+            'teacher.userInformation.user.telegramUser.telegramChat',
             'subject',
             'room',
             'timeSlot'
@@ -89,15 +89,16 @@ class NotifyClassStart extends Command
             $message .= "⏰ ម៉ោង (Time): {$timeSlot->session_time_start} - {$timeSlot->session_time_end}\n";
 
             // Notify Teacher
-            $teacherTelegramUser = $timetable->teacher?->userInformation?->user?->telegramUser;
-            if ($teacherTelegramUser && $teacherTelegramUser->telegram_id) {
-                SendTelegramNotification::dispatch(
-                    TelegramFluent::make()
-                        ->chat($teacherTelegramUser->telegram_id)
-                        ->title("Teacher Class Reminder")
-                        ->message("👨‍🏫 " . $message)
+            $teacherTelegramChat = $timetable->teacher?->userInformation?->telegramChat;
+            if ($teacherTelegramChat && $teacherTelegramChat->chat_id) {
+                // Dispatch job for teacher
+                \App\Jobs\SendTelegramNotificationJob::dispatch(
+                    \App\Services\Notification\TelegramMessage::create('លោកគ្រូ/អ្នកគ្រូមានម៉ោងបង្រៀនចាប់ផ្តើមនៅពេលនេះ។')
+                        ->chat($teacherTelegramChat->chat_id)
+                        ->toArray()
                 );
-                $this->info("-> Job Dispatched for TEACHER ID: {$teacherTelegramUser->telegram_id}");
+                
+                $this->info("-> Job Dispatched for TEACHER ID: {$teacherTelegramChat->chat_id}");
                 $notificationsSent++;
             }
 
@@ -111,21 +112,22 @@ class NotifyClassStart extends Command
                   ->pluck('id');
                   
             if ($matchingCurriculums->isNotEmpty()) {
-                $enrollments = StudentEnrollment::with('student.userInformation.user.telegramUser')
+                $enrollments = StudentEnrollment::with('student.userInformation.telegramChat')
                     ->whereIn('curriculum_id', $matchingCurriculums)
                     ->get();
                     
                 foreach ($enrollments as $enrollment) {
-                    $studentTelegramUser = $enrollment->student?->userInformation?->user?->telegramUser;
+                    $studentTelegramChat = $enrollment->student?->userInformation?->telegramChat;
                     
-                    if ($studentTelegramUser && $studentTelegramUser->telegram_id) {
-                        SendTelegramNotification::dispatch(
-                            TelegramFluent::make()
-                                ->chat($studentTelegramUser->telegram_id)
-                                ->title("Student Class Reminder")
-                                ->message("👨‍🎓 " . $message)
+                    if ($studentTelegramChat && $studentTelegramChat->chat_id) {
+                        // Dispatch job for student
+                        \App\Jobs\SendTelegramNotificationJob::dispatch(
+                            \App\Services\Notification\TelegramMessage::create('អ្នកមានម៉ោងរៀនចាប់ផ្តើមនៅពេលនេះ។')
+                                ->chat($studentTelegramChat->chat_id)
+                                ->toArray()
                         );
-                        $this->info("-> Job Dispatched for STUDENT ID: {$studentTelegramUser->telegram_id}");
+
+                        $this->info("-> Job Dispatched for STUDENT ID: {$studentTelegramChat->chat_id}");
                         $notificationsSent++;
                     }
                 }

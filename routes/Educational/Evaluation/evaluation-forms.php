@@ -14,6 +14,7 @@ Route::prefix('evaluation')->middleware(['auth', 'verified'])->group(function ()
 
         Route::get('/{form}/results', [EvaluationFormController::class, 'results'])->name('evaluation.forms.results');
         Route::get('/{form}/export-results', [EvaluationFormController::class, 'exportResults'])->name('evaluation.forms.export-results');
+        Route::post('/{form}/notify', [EvaluationFormController::class, 'notifyStudents'])->name('evaluation.forms.notify');
         Route::patch('/{form}/toggle-status', [EvaluationFormController::class, 'toggleStatus'])->name('evaluation.forms.toggle-status');
         Route::put('/{form}', [EvaluationFormController::class, 'update'])->name('evaluation.forms.update');
         Route::delete('/{form}', [EvaluationFormController::class, 'destroy'])->name('evaluation.forms.destroy');

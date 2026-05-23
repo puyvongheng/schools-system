@@ -308,7 +308,7 @@ class StudentAttendanceController extends Controller implements HasMiddleware
                 'month' => 'required|date_format:Y-m',
                 'subject_id' => 'required|exists:subjects,id',
                 'session' => 'nullable|integer',
-                'time_slots_id' => 'nullable|exists:time_slots,id',
+                'time_slots_id' => 'nullable|exists:timetables_time_slots,id',
                 'attendances' => 'required|array',
                 'attendances.*.student_id' => 'required|exists:students,id',
                 'attendances.*.student_enrollment_id' => 'required|exists:student_enrollments,id',
@@ -332,8 +332,9 @@ class StudentAttendanceController extends Controller implements HasMiddleware
 
                 foreach ($request->attendances as $att) {
                     // Load student with user information for notifications
-                    $student = Student::with(['userInformation.user.telegramUser'])->find($att['student_id']);
-                    $studentUser = $student->userInformation->user ?? null;
+                    $student = Student::with(['userInformation.user', 'userInformation.telegramChat'])->find($att['student_id']);
+                    $studentUser = $student?->userInformation?->user;
+                    $telegramChat = $student?->userInformation?->telegramChat;
 
                     foreach ($att['days'] as $date => $status) {
                         if (empty($status) || $status === 'none') {
@@ -384,10 +385,10 @@ class StudentAttendanceController extends Controller implements HasMiddleware
                                 }
 
                                 // Telegram Notification
-                                if ($studentUser->notify_telegram && $studentUser->telegramUser?->chat_id) {
+                                if ($studentUser->notify_telegram && $telegramChat && $telegramChat->chat_id) {
                                     SendTelegramNotification::dispatch(
                                         TelegramFluent::make()
-                                            ->chat($studentUser->telegramUser->chat_id)
+                                            ->chat($telegramChat->chat_id)
                                             ->title("📝 វត្តមាន៖ $subjectName")
                                             ->message(
                                                 "<b>កាលបរិច្ឆេទ៖</b> $dateFormatted\n" .

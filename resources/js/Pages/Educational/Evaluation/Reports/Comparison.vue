@@ -205,10 +205,7 @@ const handlePrint = () => {
               </template>
             </a-dropdown>
 
-            <a-button class="!rounded-2xl" @click="handlePrint">
-              <template #icon><PrinterOutlined /></template>
-              {{ t('print') }}
-            </a-button>
+      
 
      
         </template>

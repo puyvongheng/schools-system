@@ -5,7 +5,8 @@ namespace App\Http\Controllers\Notifications;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Services\Notification\TelegramService;
-use App\Models\UserInformation\TelegramUser;
+use App\Models\UserInformation\UserInformation;
+use App\Models\UserInformation\TelegramChat;
 use App\Models\User;
 use App\Models\Educational\Leave\StudentLeaveRequest;
 use App\Models\Educational\Leave\LeaveApproval;
@@ -17,6 +18,45 @@ use Illuminate\Support\Facades\DB;
 class TelegramWebhookController extends Controller
 {
     /**
+     * Auto configure Telegram Webhook based on the domain being visited
+     */
+    public function setWebhook(Request $request, $domain = null)
+    {
+        $token = env('TELEGRAM_BOT_TOKEN');
+        if (!$token) {
+            return response()->json(['success' => false, 'error' => 'TELEGRAM_BOT_TOKEN is not configured in .env'], 400);
+        }
+
+        if ($domain) {
+            // Ensure the domain has https:// prefix if they just passed the host
+            if (!preg_match("~^(?:f|ht)tps?://~i", $domain)) {
+                $domain = "https://" . $domain;
+            }
+            $domain = rtrim($domain, '/');
+            $url = $domain . '/telegram/webhook';
+        } else {
+            $url = $request->getSchemeAndHttpHost() . '/telegram/webhook';
+        }
+
+        $response = Http::get("https://api.telegram.org/bot{$token}/setWebhook?url={$url}");
+
+        if ($response->successful()) {
+            return response()->json([
+                'success' => true, 
+                'message' => '✅ Telegram Webhook ត្រូវបានកំណត់ទៅកាន់៖ ' . $url,
+                'telegram_response' => $response->json()
+            ]);
+        }
+
+        return response()->json([
+            'success' => false, 
+            'error' => 'បរាជ័យក្នុងការកំណត់ Webhook',
+            'telegram_response' => $response->json()
+        ], 400);
+    }
+
+    
+    /**
      * Handle Telegram Webhook
      */
     public function handleTelegramWebhook(Request $request)
@@ -26,6 +66,18 @@ class TelegramWebhookController extends Controller
         if (isset($update['message'])) {
             $chatId = $update['message']['chat']['id'];
             $text = $update['message']['text'] ?? '';
+            $chatType = $update['message']['chat']['type'] ?? 'private';
+
+            // --- Group Chat Handling ---
+            if (in_array($chatType, ['group', 'supergroup'])) {
+                $curriculum = Curriculum::where('telegram_chat_id', $chatId)->first();
+                if ($curriculum && ($text === '/start' || str_starts_with($text, '/start@'))) {
+                    $this->showGroupMenu($chatId, $curriculum);
+                }
+                // Stop further processing for groups so it doesn't trigger private bot commands
+                return response()->json(['status' => 'ok']);
+            }
+
 
             // Handle Deep Linking (/start link_USERID)
             if (str_starts_with($text, '/start link_')) {
@@ -35,17 +87,36 @@ class TelegramWebhookController extends Controller
                 if (is_numeric($userId)) {
                     $user = User::find($userId);
                     if ($user) {
-                        TelegramUser::updateOrCreate(
-                            ['user_id' => $user->id],
-                            [
-                                'telegram_id' => $chatId,
-                                'user_information_id' => $user->userInformation?->id,
-                                'username' => $update['message']['from']['username'] ?? null,
-                                'first_name' => $update['message']['from']['first_name'] ?? null,
-                                'last_name' => $update['message']['from']['last_name'] ?? null,
-                            ]
-                        );
-                        TelegramService::sendMessage("✅ <b>ការភ្ជាប់បានជោគជ័យ!</b>\nគណនីរបស់អ្នក (<b>{$user->name}</b>) ត្រូវបានភ្ជាប់ជាមួយ Telegram នេះរួចរាល់ហើយ។", $chatId);
+                        // Ensure user_information exists — prevent ghost data
+                        $userInfo = $user->userInformation;
+                        if (!$userInfo) {
+                            $userInfo = \App\Models\UserInformation\UserInformation::createForUser($user->id, [
+                                'first_name' => $update['message']['from']['first_name'] ?? $user->name ?? '',
+                                'last_name' => $update['message']['from']['last_name'] ?? '',
+                            ]);
+                        }
+
+                        // Check if this telegram_id is already linked to ANOTHER user
+                        $existingLink = UserInformation::whereHas('telegramChat', function ($q) use ($chatId) {
+                            $q->where('chat_id', $chatId);
+                        })->where('user_id', '!=', $user->id)->first();
+
+                        if ($existingLink) {
+                            TelegramService::sendMessage("❌ Telegram នេះត្រូវបានភ្ជាប់ជាមួយគណនីផ្សេងរួចហើយ។\n(This Telegram is already linked to another account.)", $chatId);
+                        } else {
+                            $chat = \App\Models\UserInformation\TelegramChat::firstOrCreate(
+                                ['chat_id' => $chatId],
+                                [
+                                    'title' => trim(($update['message']['from']['first_name'] ?? '') . ' ' . ($update['message']['from']['last_name'] ?? '')) ?: ($update['message']['from']['username'] ?? 'Unknown'),
+                                    'type' => \App\Models\UserInformation\TelegramChatType::Person,
+                                ]
+                            );
+
+                            $userInfo->update([
+                                'telegram_chat_id' => $chat->id,
+                            ]);
+                            TelegramService::sendMessage("✅ <b>ការភ្ជាប់បានជោគជ័យ!</b>\nគណនីរបស់អ្នក (<b>{$user->name}</b>) ត្រូវបានភ្ជាប់ជាមួយ Telegram នេះរួចរាល់ហើយ។", $chatId);
+                        }
                         $text = '/start'; // Continue to show main menu
                     }
                 }
@@ -65,11 +136,13 @@ class TelegramWebhookController extends Controller
                     ]
                 ];
 
-                $tgUser = TelegramUser::where('telegram_id', $chatId)->with(['userInformation.student', 'userInformation.teacher'])->first();
-                if ($tgUser) {
+                $userInfo = UserInformation::whereHas('telegramChat', function ($q) use ($chatId) {
+                    $q->where('chat_id', $chatId);
+                })->with(['student', 'teacher'])->first();
+                if ($userInfo) {
                     // Check Admin Role via User
-                    if ($tgUser->user_id) {
-                        $user = User::find($tgUser->user_id);
+                    if ($userInfo->user_id) {
+                        $user = User::find($userInfo->user_id);
                         if ($user && $user->hasRole('Admin')) {
                             $buttons[] = [
                                 ['text' => '📊 Dashboard', 'callback_data' => 'menu_dashboard']
@@ -78,12 +151,10 @@ class TelegramWebhookController extends Controller
                     }
 
                     // Check Student/Teacher Role via UserInformation
-                    if ($tgUser->userInformation) {
-                        if ($tgUser->userInformation->student) {
-                            $buttons[] = [['text' => '🎓 អ្នកជានិស្សិត', 'callback_data' => 'menu_info']];
-                        } elseif ($tgUser->userInformation->teacher) {
-                            $buttons[] = [['text' => '👨‍🏫 អ្នកជាគ្រូ', 'callback_data' => 'menu_info']];
-                        }
+                    if ($userInfo->student) {
+                        $buttons[] = [['text' => '🎓 អ្នកជានិស្សិត', 'callback_data' => 'menu_info']];
+                    } elseif ($userInfo->teacher) {
+                        $buttons[] = [['text' => '👨‍🏫 អ្នកជាគ្រូ', 'callback_data' => 'menu_info']];
                     }
                 }
 
@@ -147,14 +218,16 @@ class TelegramWebhookController extends Controller
             }
 
             if ($data == 'menu_timetable') {
-                $tgUser = TelegramUser::where('telegram_id', $chatId)->first();
-                if (!$tgUser || !$tgUser->user_id) {
+                $userInfo = UserInformation::whereHas('telegramChat', function ($q) use ($chatId) {
+                    $q->where('chat_id', $chatId);
+                })->first();
+                if (!$userInfo || !$userInfo->user_id) {
                     TelegramService::sendMessage("❌ អ្នកមិនទាន់បានភ្ជាប់គណនីជាមួយប្រព័ន្ធនៅឡើយទេ។", $chatId);
                     TelegramService::answerCallbackQuery($callbackQuery['id']);
                     return response()->json(['status' => 'ok']);
                 }
 
-                $user = User::find($tgUser->user_id);
+                $user = User::find($userInfo->user_id);
                 if (!$user) {
                     TelegramService::sendMessage("❌ រកមិនឃើញគណនីអ្នកប្រើប្រាស់។", $chatId);
                     TelegramService::answerCallbackQuery($callbackQuery['id']);
@@ -341,8 +414,10 @@ class TelegramWebhookController extends Controller
                     return response()->json(['status' => 'already_processed']);
                 }
 
-                $tgUser = TelegramUser::where('telegram_id', $chatId)->first();
-                $approverId = $tgUser ? $tgUser->user_id : null;
+                $userInfo = UserInformation::whereHas('telegramChat', function ($q) use ($chatId) {
+                    $q->where('chat_id', $chatId);
+                })->first();
+                $approverId = $userInfo ? $userInfo->user_id : null;
 
                 $leaveRequest->update(['status' => $status]);
 
@@ -363,6 +438,11 @@ class TelegramWebhookController extends Controller
 
                 TelegramService::answerCallbackQuery($callbackQuery['id'], "បានរក្សាទុក៖ " . $status);
             }
+
+            // --- Group Action Handlers ---
+            if (str_starts_with($data, 'grp_')) {
+                $this->handleGroupCallback($chatId, $messageId, $data, $callbackQuery['id']);
+            }
         }
 
         return response()->json(['status' => 'ok']);
@@ -370,9 +450,11 @@ class TelegramWebhookController extends Controller
 
     protected function getTelegramUserInfo($chatId)
     {
-        $telegramUser = TelegramUser::where('telegram_id', $chatId)->first();
-        if ($telegramUser && $telegramUser->user_id) {
-            $user = User::find($telegramUser->user_id);
+        $userInfo = UserInformation::whereHas('telegramChat', function ($q) use ($chatId) {
+            $q->where('chat_id', $chatId);
+        })->first();
+        if ($userInfo && $userInfo->user_id) {
+            $user = User::find($userInfo->user_id);
             if (!$user)
                 return "❌ រកមិនឃើញគណនីអ្នកប្រើប្រាស់។";
 
@@ -458,5 +540,136 @@ class TelegramWebhookController extends Controller
         }
 
         return $text;
+    }
+
+    protected function showGroupMenu($chatId, $curriculum)
+    {
+        $text = "🏫 <b>សូមស្វាគមន៍មកកាន់ថ្នាក់៖ {$curriculum->name}</b>\n\nសូមជ្រើសរើសជម្រើសខាងក្រោម៖";
+        $buttons = [
+            [
+                ['text' => '🏫 ព័ត៌មានថ្នាក់ (Class Details)', 'callback_data' => "grp_details_{$curriculum->id}"],
+                ['text' => '👥 សិស្សសរុប (Total Students)', 'callback_data' => "grp_students_{$curriculum->id}"]
+            ],
+            [
+                ['text' => '📋 គ្រូបង្រៀន (Teacher Subjects)', 'callback_data' => "grp_teachers_{$curriculum->id}"],
+                ['text' => '❌ សិស្សមិនទាន់វាយតម្លៃ', 'callback_data' => "grp_missing_{$curriculum->id}"]
+            ]
+        ];
+
+        TelegramService::sendMessage($text, $chatId, [
+            'reply_markup' => json_encode([
+                'inline_keyboard' => $buttons
+            ])
+        ]);
+    }
+
+    protected function handleGroupCallback($chatId, $messageId, $data, $callbackId)
+    {
+        $parts = explode('_', $data);
+        $action = $parts[1] ?? '';
+        $curriculumId = end($parts);
+
+        $curriculum = \App\Models\Educational\Curriculum\Curriculum::with(['academicYear', 'semester', 'studyShift', 'majorDegreeLevel.major'])->find($curriculumId);
+        
+        if (!$curriculum) {
+            TelegramService::answerCallbackQuery($callbackId, "រកមិនឃើញថ្នាក់នេះទេ។");
+            return;
+        }
+
+        if ($action == 'details') {
+            $msg = "🏫 <b>ព័ត៌មានថ្នាក់ (Class Details)</b>\n";
+            $msg .= "• <b>ID:</b> {$curriculum->id}\n";
+            $msg .= "• <b>ឈ្មោះ:</b> {$curriculum->name}\n";
+            $msg .= "• <b>ឆ្នាំសិក្សា:</b> " . ($curriculum->academicYear->name ?? 'N/A') . "\n";
+            $msg .= "• <b>ឆមាស:</b> " . ($curriculum->semester->name ?? 'N/A') . "\n";
+            $msg .= "• <b>វេន:</b> " . ($curriculum->studyShift->name ?? 'N/A') . "\n";
+            $msg .= "• <b>ឆ្នាំទី:</b> {$curriculum->year_level}\n";
+            $msg .= "• <b>ជំនាញ:</b> " . ($curriculum->majorDegreeLevel->major->name ?? 'N/A') . "\n";
+
+            TelegramService::sendMessage($msg, $chatId);
+            TelegramService::answerCallbackQuery($callbackId);
+        }
+        elseif ($action == 'students') {
+            $total = $curriculum->enrollments()->count();
+            $msg = "👥 <b>ចំនួនសិស្សសរុបក្នុងថ្នាក់នេះ៖</b> {$total} នាក់";
+            TelegramService::sendMessage($msg, $chatId);
+            TelegramService::answerCallbackQuery($callbackId);
+        }
+        elseif ($action == 'teachers') {
+            $subjects = $curriculum->subjects()->withPivot('teacher_id')->get();
+            if ($subjects->isEmpty()) {
+                TelegramService::sendMessage("📭 មិនទាន់មានគ្រូបង្រៀនមុខវិជ្ជានៅឡើយទេ។", $chatId);
+            } else {
+                $msg = "📋 <b>បញ្ជីគ្រូបង្រៀន និងមុខវិជ្ជា៖</b>\n\n";
+                foreach ($subjects as $subject) {
+                    $teacher = \App\Models\Educational\Teacher\Teacher::with('userInformation')->find($subject->pivot->teacher_id);
+                    $teacherName = $teacher ? ($teacher->userInformation->full_name ?? $teacher->code) : 'មិនទាន់កំណត់';
+                    $msg .= "• 📖 <b>{$subject->name}</b>\n";
+                    $msg .= "  👨‍🏫 បង្រៀនដោយ៖ {$teacherName}\n\n";
+                }
+                TelegramService::sendMessage($msg, $chatId);
+            }
+            TelegramService::answerCallbackQuery($callbackId);
+        }
+        elseif ($action == 'missing') {
+            // Find active evaluation form
+            $form = \App\Models\Educational\Evaluation\EvaluationForm::where('academic_year_id', $curriculum->academic_year_id)
+                ->where('is_active', true)->first();
+            
+            if (!$form) {
+                TelegramService::sendMessage("⚠️ មិនមានទម្រង់វាយតម្លៃដែលកំពុងបើកដំណើរការទេ។", $chatId);
+                TelegramService::answerCallbackQuery($callbackId);
+                return;
+            }
+
+            // Get teachers for this curriculum
+            $teacherIds = $curriculum->subjects()->pluck('curriculum_subjects.teacher_id')->filter()->unique();
+            
+            if ($teacherIds->isEmpty()) {
+                TelegramService::sendMessage("⚠️ មិនទាន់មានគ្រូបង្រៀនសម្រាប់ថ្នាក់នេះទេ។", $chatId);
+                TelegramService::answerCallbackQuery($callbackId);
+                return;
+            }
+
+            // Get all students
+            $enrollments = $curriculum->enrollments()->with('student.userInformation', 'student.userInformation.user')->get();
+            $missingStudents = [];
+
+            foreach ($enrollments as $enrollment) {
+                $student = $enrollment->student;
+                // Student's user_id is in userInformation
+                $userId = $student->userInformation->user_id ?? null;
+                
+                if (!$userId) continue;
+
+                $identifier = $userId; // Using user_id as identifier since they log in to evaluate
+                $hasEvaluatedAll = true;
+
+                foreach ($teacherIds as $teacherId) {
+                    $hash = \App\Models\Educational\Evaluation\Evaluation::generate_hash($identifier, $teacherId, $form->id, $curriculum->academic_year_id);
+                    $exists = \App\Models\Educational\Evaluation\Evaluation::where('hashed_student_token', $hash)->exists();
+                    
+                    if (!$exists) {
+                        $hasEvaluatedAll = false;
+                        break;
+                    }
+                }
+
+                if (!$hasEvaluatedAll) {
+                    $missingStudents[] = $student->userInformation->full_name ?? $student->code;
+                }
+            }
+
+            if (empty($missingStudents)) {
+                TelegramService::sendMessage("✅ សិស្សទាំងអស់បានវាយតម្លៃរួចរាល់!", $chatId);
+            } else {
+                $msg = "❌ <b>បញ្ជីឈ្មោះសិស្សមិនទាន់បានវាយតម្លៃសរុប " . count($missingStudents) . " នាក់៖</b>\n\n";
+                foreach ($missingStudents as $index => $name) {
+                    $msg .= ($index + 1) . ". {$name}\n";
+                }
+                TelegramService::sendMessage($msg, $chatId);
+            }
+            TelegramService::answerCallbackQuery($callbackId);
+        }
     }
 }

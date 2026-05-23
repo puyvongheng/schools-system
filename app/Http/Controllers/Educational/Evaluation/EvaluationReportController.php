@@ -81,17 +81,19 @@ class EvaluationReportController extends Controller implements HasMiddleware
 
             // Notify Admins via Telegram
             try {
-                $adminTelegramIds = \App\Models\UserInformation\TelegramUser::whereHas('user', function ($q) {
+                $adminTelegramChatIds = \App\Models\UserInformation\UserInformation::whereHas('user', function ($q) {
                     $q->whereHas('roles', function ($sq) {
                         $sq->whereIn('name', ['Admin', 'Super-Admin']);
                     });
-                })->pluck('telegram_id')->toArray();
+                })->whereNotNull('telegram_chat_id')->pluck('telegram_chat_id');
 
-                if (!empty($adminTelegramIds)) {
+                if ($adminTelegramChatIds->isNotEmpty()) {
+                    $chatIds = \App\Models\UserInformation\TelegramChat::whereIn('id', $adminTelegramChatIds)->pluck('chat_id')->toArray();
+                    
                     $user = auth()->user();
                     $userName = $user->userInformation->full_name ?? $user->name ?? $user->email;
 
-                    foreach ($adminTelegramIds as $chatId) {
+                    foreach ($chatIds as $chatId) {
                         \App\Jobs\SendTelegramNotification::dispatch(
                             \App\Services\Notification\TelegramFluent::make()
                                 ->chat($chatId)

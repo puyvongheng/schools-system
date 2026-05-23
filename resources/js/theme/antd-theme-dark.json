@@ -4,8 +4,11 @@
     "colorPrimaryHover": "#253982",
     "colorBgContainer": "#141414",
     "colorBgLayout": "#141414",
-    "fontSize": 12,
     "fontFamily": "'Kantumruy Pro', 'Khmer OS Battambang', sans-serif",
+    "fontSize": 12,
+    "fontSizeSM": 10,
+    "fontSizeLG": 10,
+    "fontSizeXL": 10,
     "borderRadius": 16
   },
   "components": {
@@ -16,7 +19,7 @@
     },
     "Table": {
       "borderRadius": 12,
-      "borderRadiusLG": 12,
+      "borderRadiusLG": 3,
       "headerBg": "#2d9bd9",
       "headerColor": "#ffffff",
       "headerSortActiveBg": "#253982",

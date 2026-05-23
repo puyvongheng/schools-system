@@ -29,13 +29,12 @@ class CurriculumController extends Controller implements HasMiddleware
 
     public function index(Request $request)
     {
-        $majors = \App\Models\Educational\Structure\Major::getCachedList();
-
-        $academicYears = \App\Models\Educational\Calendar\AcademicYear::getCachedList();
-
-        $studyShifts = \App\Models\Educational\Timetable\StudyShift::getCachedList();
-
-        $majorDegreeLevels = \App\Models\Educational\Structure\MajorDegreeLevel::getCachedList();
+        $majors =Major::getCachedList();
+        $academicYears = AcademicYear::getCachedList();
+        $academicYearIdToUse = $request->academic_year_id ?? ($academicYears->isNotEmpty() ? $academicYears->last()->id : null);
+        $semesters = Semester::getCachedList($academicYearIdToUse);
+        $studyShifts = StudyShift::getCachedList();
+        $majorDegreeLevels = MajorDegreeLevel::getCachedList();
 
         // null = "show all" — do NOT auto-select the first major
         $selectedMajorId = $request->major_id ? (int) $request->major_id : null;
@@ -51,7 +50,8 @@ class CurriculumController extends Controller implements HasMiddleware
             'academicYear',
             'studyShift',
             'semester',
-            'generation'
+            'generation',
+            'telegramChat'
         ];
 
         if ($showSubjectsDetails) {
@@ -74,10 +74,6 @@ class CurriculumController extends Controller implements HasMiddleware
                 }
             ]);
 
-            // Note: withSum on nested relationships is tricky in Laravel < 9.
-            // Since we already load curriculums, we'll calculate the sum in the collection loop for accuracy if needed,
-            // or just show the count for now as "Total Scholarship" usually refers to the number of students.
-            // But let's try to get the sum if possible via a raw select or similar if requested.
         }
 
 
@@ -132,7 +128,6 @@ class CurriculumController extends Controller implements HasMiddleware
         }
 
 
-        $semesters = Semester::getCachedList($request->academic_year_id);
 
         // Load ALL subjects so the frontend AddSubjectsModal can search the entire pool
         $subjects = \App\Models\Educational\Structure\Subject::getCachedList();
@@ -251,6 +246,7 @@ class CurriculumController extends Controller implements HasMiddleware
             'studyShift',
             'semester',
             'generation',
+            'telegramChat',
             'leaders.student.userInformation',
         ]);
 
@@ -337,13 +333,14 @@ class CurriculumController extends Controller implements HasMiddleware
             'major_id' => 'required|exists:majors,id',
             'major_degree_level_id' => 'nullable|exists:major_degree_levels,id',
             'academic_year_id' => 'nullable|exists:academic_years,id',
-            'semester_id' => 'nullable|exists:semesters,id',
+            'semester_id' => 'nullable|exists:academic_semesters,id',
             'shift_id' => 'nullable|exists:academic_study_shifts,id',
             'year_level' => 'required|integer|min:1|max:4',
             'name' => 'nullable|string|max:255',
             'max_students' => 'nullable|integer|min:0',
             'group' => 'nullable|max:255',
             'generation_id' => 'nullable|exists:academic_years,id',
+            'telegram_group_id' => 'nullable|string',
         ]);
 
         try {
@@ -372,7 +369,7 @@ class CurriculumController extends Controller implements HasMiddleware
                 return back()->with('error', 'កម្មវិធីសិក្សានេះមានរួចហើយ ⚠️');
             }
 
-            Curriculum::create([
+            $data = [
                 'major_degree_level_id' => $mdl_id,
                 'academic_year_id' => $request->academic_year_id,
                 'semester_id' => $request->semester_id,
@@ -382,7 +379,20 @@ class CurriculumController extends Controller implements HasMiddleware
                 'max_students' => $request->max_students,
                 'group' => $request->group,
                 'generation_id' => $request->generation_id,
-            ]);
+            ];
+
+            if ($request->filled('telegram_group_id')) {
+                $chat = \App\Models\UserInformation\TelegramChat::updateOrCreate(
+                    ['chat_id' => $request->telegram_group_id],
+                    [
+                        'title' => $data['name'] ?? 'Curriculum Group',
+                        'type' => \App\Models\UserInformation\TelegramChatType::Group,
+                    ]
+                );
+                $data['telegram_chat_id'] = $chat->id;
+            }
+
+            Curriculum::create($data);
 
             return back()->with('success', 'កម្មវិធីសិក្សាត្រូវបានបង្កើតដោយជោគជ័យ ✅');
         } catch (\Exception $e) {
@@ -398,7 +408,7 @@ class CurriculumController extends Controller implements HasMiddleware
         try {
             $validated = $request->validate([
                 'academic_year_id' => 'nullable|exists:academic_years,id',
-                'semester_id' => 'nullable|exists:semesters,id',
+                'semester_id' => 'nullable|exists:academic_semesters,id',
                 'shift_id' => 'nullable|exists:academic_study_shifts,id',
                 'year_level' => 'sometimes|required|integer|min:1|max:6',
                 'name' => 'nullable|string|max:255',
@@ -406,7 +416,21 @@ class CurriculumController extends Controller implements HasMiddleware
                 'max_students' => 'nullable|integer|min:0',
                 'group' => 'nullable|max:255',
                 'generation_id' => 'nullable|exists:academic_years,id',
+                'telegram_group_id' => 'nullable|string',
             ]);
+
+            if ($request->filled('telegram_group_id')) {
+                $chat = \App\Models\UserInformation\TelegramChat::updateOrCreate(
+                    ['chat_id' => $request->telegram_group_id],
+                    [
+                        'title' => $validated['name'] ?? $curriculum->name ?? 'Curriculum Group',
+                        'type' => \App\Models\UserInformation\TelegramChatType::Group,
+                    ]
+                );
+                $validated['telegram_chat_id'] = $chat->id;
+            } else {
+                $validated['telegram_chat_id'] = null;
+            }
 
             $curriculum->update($validated);
 
@@ -475,7 +499,7 @@ class CurriculumController extends Controller implements HasMiddleware
         $request->validate([
             'year_level' => 'nullable|integer|min:1|max:6',
             'academic_year_id' => 'nullable|exists:academic_years,id',
-            'semester_id' => 'nullable|exists:semesters,id',
+            'semester_id' => 'nullable|exists:academic_semesters,id',
             'shift_id' => 'nullable|exists:academic_study_shifts,id',
             'name' => 'nullable|string|max:255',
             'copy_subjects' => 'nullable|boolean',
@@ -530,7 +554,7 @@ class CurriculumController extends Controller implements HasMiddleware
             'major_id' => 'required|exists:majors,id',
             'items' => 'required|array|min:1',
             'items.*.year_level' => 'required|integer|min:1|max:6',
-            'items.*.semester_id' => 'nullable|exists:semesters,id',
+            'items.*.semester_id' => 'nullable|exists:academic_semesters,id',
             'items.*.shift_id' => 'nullable|exists:academic_study_shifts,id',
             'items.*.academic_year_id' => 'nullable|exists:academic_years,id',
             'items.*.major_degree_level_id' => 'nullable|exists:major_degree_levels,id',

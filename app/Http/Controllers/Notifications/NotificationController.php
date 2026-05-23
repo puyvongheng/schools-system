@@ -49,6 +49,7 @@ class NotificationController extends Controller
                             'payload'    => [
                                 'title'    => $notif->title,
                                 'message'  => $notif->message,
+                                'url'      => $notif->url,
                             ],
                         ];
                     });
@@ -175,6 +176,7 @@ class NotificationController extends Controller
                 'payload' => [
                     'title'    => $item->notification->title,
                     'message'  => $item->notification->message,
+                    'url'      => $item->notification->url,
                 ],
             ]);
         } catch (\Exception $e) {

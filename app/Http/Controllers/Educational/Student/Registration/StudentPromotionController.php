@@ -95,7 +95,7 @@ class StudentPromotionController extends Controller implements HasMiddleware
     {
         $request->validate([
             'academic_year_id' => 'required|exists:academic_years,id',
-            'semester_id' => 'required|exists:semesters,id',
+            'semester_id' => 'required|exists:academic_semesters,id',
         ]);
 
         \App\Jobs\Educational\Student\PromoteStudentsJob::dispatch(

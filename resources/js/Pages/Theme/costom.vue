@@ -15,32 +15,30 @@
     import Locale from '@/Layouts/Common/Locale.vue'
     import Theme from '@/Layouts/Common/Theme.vue'
     import { Head } from '@inertiajs/vue3'
+    import PageHeader from '@/Pages/components/PageHeader.vue';
+
 
     const { useToken } = theme
     const { token } = useToken()
 </script>
 
 <template>
-    <Head :title="t('advanced_theme_customization')" />
 
     <AuthenticatedLayout :header-title="t('advanced_theme_customization')">
-        <a-space direction="vertical" size="large" style="display: flex; width: 100%;">
-            <!-- Premium Header Section -->
-            <a-card :bordered="false">
-                <a-row type="flex" justify="space-between" align="middle" :gutter="[16, 16]">
-                    <a-col :xs="24" :md="16">
-                        <a-typography-title :level="2">{{ t('custom_ui_intelligence') }}</a-typography-title>
-                        <a-typography-paragraph type="secondary">{{ t('theme_control_desc') }}</a-typography-paragraph>
-                    </a-col>
-                    
-                    <a-col :xs="24" :md="8" style="text-align: right;">
-                        <a-button type="primary" danger @click="resetCustomTheme" ghost size="large">
+        <PageHeader :title="t('advanced_theme_customization')" >
+            <template #extra>
+
+
+                <a-button type="primary" danger @click="resetCustomTheme" ghost>
                             <template #icon><ReloadOutlined /></template>
                             {{ t('reset_to_default') || 'Reset to Default' }}
                         </a-button>
-                    </a-col>
-                </a-row>
-            </a-card>
+            </template>
+
+        </PageHeader>
+        <a-space direction="vertical" size="large" style="display: flex; width: 100%;">
+            <!-- Premium Header Section -->
+    
 
             <!-- Settings Section -->
             <a-card :bordered="false">

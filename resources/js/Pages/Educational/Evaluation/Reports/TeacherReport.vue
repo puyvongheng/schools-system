@@ -18,7 +18,7 @@
               </a-menu-item>
             </a-menu>
           </template>
-          <a-button type="primary" class="!rounded-2xl shadow-md">
+          <a-button >
             <template #icon><DownloadOutlined /></template>
             នាំចេញ (Export)
           </a-button>
@@ -26,6 +26,7 @@
       </a-space>
     </template>
   </PageHeader>
+
 
   <!-- FILTERS -->
     <a-form layout="vertical">
@@ -88,140 +89,102 @@
     </a-form>
 
     <br>
-  <!-- CHARTS SECTION -->
-  <a-row :gutter="[24, 24]" class="mb-8">
-    <a-col :xs="24" :lg="10">
-       <a-card class="!rounded-3xl shadow-sm border-0 h-full" title="ការចែកចាយនិទ្ទេស (Grade Distribution)">
+  <a-row :gutter="[24, 24]">
+    <!-- LEFT COLUMN: TEACHER LIST TABLE -->
+    <a-col :xs="24" :lg="16">
+      <a-card class="!rounded-3xl shadow-sm border-0 h-full" title="បញ្ជីគ្រូបង្រៀន (Teacher List)">
+        <a-table 
+          :columns="columns" 
+          :data-source="teachers" 
+          row-key="id"
+          :scroll="{ x: 'max-content' }"
+          :pagination="{ pageSize: 15, showSizeChanger: true, showTotal: (total) => `Total ${total} Teachers` }"
+        >
+          <template #bodyCell="{ column, record }">
+            <!-- Teacher Profile -->
+            <template v-if="column.key === 'teacher'">
+              <div class="flex items-center gap-4 py-2">
+                <AvatarTable 
+                  :avatar="record.avatar" 
+                  :first-name="record.name" 
+                  :size="48"
+                  class="border-2 border-primary/10 shadow-sm"
+                />
+                <div class="flex flex-col">
+                  <a-typography-text class="!font-black !text-slate-800 dark:!text-white">{{ record.name }}</a-typography-text>
+                  <a-typography-text type="secondary" class="!text-[10px] uppercase font-bold">{{ record.code }}</a-typography-text>
+                </div>
+              </div>
+            </template>
+
+            <!-- Stats -->
+            <template v-if="column.key === 'response_count'">
+               <a-tag color="blue" class="!rounded-full !px-3 font-bold">{{ record.response_count }}</a-tag>
+            </template>
+
+            <template v-if="column.key === 'total_score'">
+               <a-typography-text strong class="!text-slate-600 dark:!text-slate-400">{{ record.total_score }}</a-typography-text>
+            </template>
+
+            <!-- Average Score & Progress Bar -->
+            <template v-if="column.key === 'avg_score'">
+              <div class="flex flex-col gap-2 min-w-[120px]">
+                <div class="flex items-center justify-between">
+                   <a-typography-text strong :style="{ color: getScoreColor(record.avg_score) }">
+                     {{ record.avg_score.toFixed(2) }}
+                   </a-typography-text>
+                   <span class="text-[10px] text-slate-400">/ 5.00</span>
+                </div>
+                <a-progress 
+                  :percent="record.avg_score * 20" 
+                  size="small" 
+                  :stroke-color="getScoreColor(record.avg_score)"
+                />
+              </div>
+            </template>
+
+            <!-- Grade/Result -->
+            <template v-if="column.key === 'grade'">
+               <a-tag :color="record.grade_color" >
+                  {{ record.grade }}
+               </a-tag>
+            </template>
+
+            <!-- Action -->
+            <template v-if="column.key === 'action'">
+      
+               <BtnView   @click="router.get(route('evaluation.reports.teacher', record.id))"/>
+            </template>
+          </template>
+        </a-table>
+      </a-card>
+    </a-col>
+
+    <!-- RIGHT COLUMN: CHARTS -->
+    <a-col :xs="24" :lg="8">
+      <a-space direction="vertical" size="large" class="w-full">
+        <!-- Grade Distribution Chart -->
+        <a-card class="!rounded-3xl shadow-sm border-0 w-full" title="ការចែកចាយនិទ្ទេស (Grade Distribution)">
           <apexchart 
              type="donut" 
              height="320" 
              :options="pieOptions" 
              :series="pieSeries"
           ></apexchart>
-       </a-card>
-    </a-col>
-    <a-col :xs="24" :lg="14">
-       <a-card class="!rounded-3xl shadow-sm border-0 h-full" title="គ្រូឆ្នើមទាំង ៥ (Top 5 Performers)">
+        </a-card>
+
+        <!-- Top 5 Performers Chart -->
+        <a-card class="!rounded-3xl shadow-sm border-0 w-full" title="គ្រូឆ្នើមទាំង ៥ (Top 5 Performers)">
           <apexchart 
              type="bar" 
              height="320" 
              :options="barOptions" 
              :series="barSeries"
           ></apexchart>
-       </a-card>
+        </a-card>
+      </a-space>
     </a-col>
   </a-row>
-
-  <!-- STATISTICS SUMMARY -->
-  <a-row :gutter="[24, 24]" class="mb-8">
-     <a-col :xs="24" :sm="12" :md="6">
-        <a-card class="!rounded-3xl shadow-sm hover:shadow-md transition-all border-0 bg-gradient-to-br from-blue-500 to-blue-600 !p-1 overflow-hidden">
-           <div class="p-6 text-white relative">
-              <div class="text-[10px] font-black uppercase tracking-widest opacity-70">Total Teachers</div>
-              <div class="text-3xl font-black mt-2">{{ teachers.length }}</div>
-              <UserOutlined class="absolute right-6 top-1/2 -translate-y-1/2 text-5xl opacity-10" />
-           </div>
-        </a-card>
-     </a-col>
-     <a-col :xs="24" :sm="12" :md="6">
-        <a-card class="!rounded-3xl shadow-sm hover:shadow-md transition-all border-0 bg-gradient-to-br from-purple-500 to-purple-600 !p-1 overflow-hidden">
-           <div class="p-6 text-white relative">
-              <div class="text-[10px] font-black uppercase tracking-widest opacity-70">Total Responses</div>
-              <div class="text-3xl font-black mt-2">{{ totalResponses }}</div>
-              <FormOutlined class="absolute right-6 top-1/2 -translate-y-1/2 text-5xl opacity-10" />
-           </div>
-        </a-card>
-     </a-col>
-     <a-col :xs="24" :sm="12" :md="6">
-        <a-card class="!rounded-3xl shadow-sm hover:shadow-md transition-all border-0 bg-gradient-to-br from-green-500 to-green-600 !p-1 overflow-hidden">
-           <div class="p-6 text-white relative">
-              <div class="text-[10px] font-black uppercase tracking-widest opacity-70">Average Rating</div>
-              <div class="text-3xl font-black mt-2">{{ globalAvg }} <span class="text-sm font-normal">/ 5</span></div>
-              <StarOutlined class="absolute right-6 top-1/2 -translate-y-1/2 text-5xl opacity-10" />
-           </div>
-        </a-card>
-     </a-col>
-     <a-col :xs="24" :sm="12" :md="6">
-        <a-card class="!rounded-3xl shadow-sm hover:shadow-md transition-all border-0 bg-gradient-to-br from-orange-500 to-orange-600 !p-1 overflow-hidden">
-           <div class="p-6 text-white relative">
-              <div class="text-[10px] font-black uppercase tracking-widest opacity-70">Top Performance</div>
-              <div class="text-lg font-black mt-2 truncate">{{ topTeacherName }}</div>
-              <TrophyOutlined class="absolute right-6 top-1/2 -translate-y-1/2 text-5xl opacity-10" />
-           </div>
-        </a-card>
-     </a-col>
-  </a-row>
-
-  <!-- TEACHER LIST TABLE -->
-    <a-table 
-      :columns="columns" 
-      :data-source="teachers" 
-      row-key="id"
-                  :scroll="{ x: 'max-content' }"
-
-      :pagination="{ pageSize: 15, showSizeChanger: true, showTotal: (total) => `Total ${total} Teachers` }"
-    >
-      <template #bodyCell="{ column, record }">
-        <!-- Teacher Profile -->
-        <template v-if="column.key === 'teacher'">
-          <div class="flex items-center gap-4 py-2">
-            <AvatarTable 
-              :avatar="record.avatar" 
-              :first-name="record.name" 
-              :size="48"
-              class="border-2 border-primary/10 shadow-sm"
-            />
-            <div class="flex flex-col">
-              <a-typography-text class="!font-black !text-slate-800 dark:!text-white">{{ record.name }}</a-typography-text>
-              <a-typography-text type="secondary" class="!text-[10px] uppercase font-bold">{{ record.code }}</a-typography-text>
-            </div>
-          </div>
-        </template>
-
-        <!-- Stats -->
-        <template v-if="column.key === 'response_count'">
-           <a-tag color="blue" class="!rounded-full !px-3 font-bold">{{ record.response_count }}</a-tag>
-        </template>
-
-        <template v-if="column.key === 'total_score'">
-           <a-typography-text strong class="!text-slate-600 dark:!text-slate-400">{{ record.total_score }}</a-typography-text>
-        </template>
-
-        <!-- Average Score & Progress Bar -->
-        <template v-if="column.key === 'avg_score'">
-          <div class="flex flex-col gap-2 min-w-[120px]">
-            <div class="flex items-center justify-between">
-               <a-typography-text strong :style="{ color: getScoreColor(record.avg_score) }">
-                 {{ record.avg_score.toFixed(2) }}
-               </a-typography-text>
-               <span class="text-[10px] text-slate-400">/ 5.00</span>
-            </div>
-            <a-progress 
-              :percent="record.avg_score * 20" 
-              size="small" 
-              :stroke-color="getScoreColor(record.avg_score)"
-              :show-info="false"
-              class="!m-0"
-            />
-          </div>
-        </template>
-
-        <!-- Grade/Result -->
-        <template v-if="column.key === 'grade'">
-           <a-tag :color="record.grade_color" class="!rounded-xl !px-3 !py-1 font-black !border-0 uppercase tracking-widest text-[10px]">
-              {{ record.grade }}
-           </a-tag>
-        </template>
-
-        <!-- Action -->
-        <template v-if="column.key === 'action'">
-           <a-button type="link" @click="router.get(route('evaluation.reports.teacher', record.id))">
-              <template #icon><EyeOutlined /></template>
-              View Analysis
-           </a-button>
-        </template>
-      </template>
-    </a-table>
 </template>
 
 <script setup>

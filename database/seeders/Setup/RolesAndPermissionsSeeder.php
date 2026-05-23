@@ -205,14 +205,7 @@ class RolesAndPermissionsSeeder extends Seeder
                 'route' => '/dashboard',
             ],
 
-            'Guest' => [
-                'display_name' => 'ភ្ញៀវ (Guest)',
-                'color' => '#8c8c8c',
-                'level' => 0,
-                'permissions' => [],
-                'route' => '/',
-            ],
-
+       
             // School roles
             'Teacher' => [
                 'display_name' => 'គ្រូបង្រៀន (Teacher)',
@@ -230,13 +223,7 @@ class RolesAndPermissionsSeeder extends Seeder
                 'route' => '/dashboard/students',
             ],
 
-            'Parent' => [
-                'display_name' => 'អាណាព្យាបាល (Parent)',
-                'color' => '#722ed1',
-                'level' => 10,
-                'permissions' => ['academic.students.view', 'system.dashboard.view'],
-                'route' => '/dashboard/parents',
-            ],
+      
 
             'Accountant' => [
                 'display_name' => 'គណនេយ្យករ (Accountant)',
@@ -245,6 +232,7 @@ class RolesAndPermissionsSeeder extends Seeder
                 'permissions' => ['academic.students.view', 'system.users.view', 'cms.posts.view', 'system.dashboard.view'],
                 'route' => '/dashboard/accountants',
             ],
+            
             'Evaluation' => [
                 'display_name' => 'វាយតម្លៃគ្រូ (Evaluator)',
                 'color' => '#fa8c16',

@@ -5,19 +5,15 @@
     <Master>
         <div class="min-h-screen bg-slate-50 dark:bg-antdark transition-colors duration-300 pb-24">
             <!-- Hero -->
-            <section class="bg-gradient-to-br from-slate-900 to-slate-950 pt-32 pb-44 text-center px-6 overflow-hidden relative">
-                <div class="absolute inset-0 opacity-10 pointer-events-none" 
-                    style="background-image: radial-gradient(#2d9bd9 1px, transparent 1px); background-size: 40px 40px;"></div>
-                
-                <div class="max-w-4xl mx-auto relative z-10">
+            <section class=" pt-32 pb-44 text-center px-6 overflow-hidden relative">
+             
       
-                    <a-typography-title :level="1" class="!text-4xl md:!text-6xl !text-white !mb-8">
+                    <a-typography-title :level="1" class="!text-4xl md:!text-6xl  !mb-8">
                         សេវាកម្ម និងការគាំទ្រនិស្សិត
                     </a-typography-title>
                     <a-typography-paragraph class="text-lg md:text-xl text-slate-400 max-w-2xl mx-auto leading-relaxed">
                         យើងផ្តល់ជូននូវសេវាកម្មចម្រុះ ដើម្បីជួយសម្រួលដល់ការសិក្សា និងការរស់នៅរបស់និស្សិតក្នុងសាកលវិទ្យាល័យ។
                     </a-typography-paragraph>
-                </div>
             </section>
 
             <div class="max-w-7xl mx-auto px-6 -mt-24 relative z-20">

@@ -18,9 +18,7 @@ export default {
 
     theme: {
         extend: {
-            // fontFamily: {
-            //     sans: ['Figtree', ...defaultTheme.fontFamily.sans],
-            // },
+
             colors: {
                 antdark: '#141414',
 

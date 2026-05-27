@@ -17,17 +17,12 @@
             </a-form-item>
 
             <a-row :gutter="12">
-                <a-col :span="12">
-                    <a-form-item label="Degree Level (កម្រិតសញ្ញាបត្រ)">
-                        <a-select v-model:value="form.degree_level_id" placeholder="Select level" allow-clear @change="fetchCurriculums">
-                            <a-select-option v-for="dl in dropdowns.degree_levels" :key="dl.id" :value="dl.id">{{ dl.name }}</a-select-option>
-                        </a-select>
-                    </a-form-item>
-                </a-col>
-                <a-col :span="12">
-                    <a-form-item label="Major (ជំនាញ)">
-                        <a-select v-model:value="form.major_id" placeholder="Select major" allow-clear @change="fetchCurriculums">
-                            <a-select-option v-for="m in dropdowns.majors" :key="m.id" :value="m.id">{{ m.name }}</a-select-option>
+                <a-col :span="24">
+                    <a-form-item label="Major / Degree Level (ជំនាញ / កម្រិតសញ្ញាបត្រ)">
+                        <a-select v-model:value="form.major_degree_level_id" placeholder="Select major/degree level" allow-clear @change="fetchCurriculums" show-search option-filter-prop="label">
+                            <a-select-option v-for="mdl in dropdowns.major_degree_levels" :key="mdl.id" :value="mdl.id" :label="`${mdl.major?.name} (${mdl.degree_level?.name})`">
+                                {{ mdl.major?.name }} ({{ mdl.degree_level?.name }})
+                            </a-select-option>
                         </a-select>
                     </a-form-item>
                 </a-col>
@@ -63,7 +58,7 @@ import { message } from 'ant-design-vue';
 const props = defineProps({
     open: Boolean,
     studentIds: { type: Array, default: () => [] },
-    dropdowns: { type: Object, default: () => ({ academic_years: [], majors: [], degree_levels: [] }) }
+    dropdowns: { type: Object, default: () => ({ academic_years: [], major_degree_levels: [] }) }
 });
 
 const emit = defineEmits(['update:open', 'success']);
@@ -75,8 +70,7 @@ const curriculums = ref([]);
 const form = reactive({
     curriculum_id: null,
     academic_year_id: null,
-    major_id: null,
-    degree_level_id: null
+    major_degree_level_id: null
 });
 
 const fetchCurriculums = async () => {
@@ -85,8 +79,7 @@ const fetchCurriculums = async () => {
         const res = await axios.get('/educational/curriculums/json', {
             params: {
                 academic_year_id: form.academic_year_id,
-                major_id: form.major_id,
-                degree_level_id: form.degree_level_id
+                major_degree_level_id: form.major_degree_level_id
             }
         });
         curriculums.value = res.data.curriculums;

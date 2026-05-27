@@ -168,11 +168,17 @@
                 <a-space>
                   <FileDoneOutlined />
                   <span>{{ t('responses') }}</span>
-                  <a-badge :count="evaluations.total" :overflow-count="999" :number-style="{ backgroundColor: '#6366f1' }" />
+                  <a-badge :count="evaluations?.total || 0" :overflow-count="999" :number-style="{ backgroundColor: '#6366f1' }" />
                 </a-space>
               </template>
               
-              <div class="mt-4">
+              <Deferred data="evaluations">
+                <template #fallback>
+                  <div class="p-8 space-y-4">
+                    <a-skeleton active :paragraph="{ rows: 8 }" />
+                  </div>
+                </template>
+                <div class="mt-4">
                  <a-alert
                    v-if="isParticipationLow"
                    type="info"
@@ -357,6 +363,7 @@
                   </a-table-column>
                 </a-table>
               </div>
+              </Deferred>
             </a-tab-pane>
 
 
@@ -368,13 +375,19 @@
                   <TeamOutlined />
                   <span>{{ t('participation') }}</span>
                   <a-badge 
-                    :count="evaluatedCount + '/' + totalStudentsCount" 
+                    :count="(evaluatedCount || 0) + '/' + (totalStudentsCount || 0)" 
                     :number-style="{ backgroundColor: isParticipationLow ? '#ef4444' : '#10b981' }" 
                   />
                 </a-space>
               </template>
               
-              <div v-if="isParticipationLow" class="mt-4">
+              <Deferred data="enrolledStudents">
+                <template #fallback>
+                  <div class="p-8 space-y-4">
+                    <a-skeleton active :paragraph="{ rows: 8 }" />
+                  </div>
+                </template>
+                <div v-if="isParticipationLow" class="mt-4">
                  <a-alert
                    type="warning"
                    show-icon
@@ -421,6 +434,7 @@
                   <a-empty :description="t('no_students_found_in_class')" />
                 </div>
               </div>
+              </Deferred>
             </a-tab-pane>
           </a-tabs>
         </div>
@@ -492,7 +506,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 const { t } = useI18n();
-import { router } from '@inertiajs/vue3';
+import { router, Deferred } from '@inertiajs/vue3';
 import { message } from 'ant-design-vue';
 import { 
   EyeOutlined, 
@@ -568,9 +582,9 @@ const getScoreHexColor = (score) => {
 };
 
 const pagination = computed(() => ({
-  total: props.evaluations.total,
-  current: props.evaluations.current_page,
-  pageSize: props.evaluations.per_page,
+  total: props.evaluations?.total || 0,
+  current: props.evaluations?.current_page || 1,
+  pageSize: props.evaluations?.per_page || 10,
 }));
 
 const handleFilter = () => {
@@ -642,10 +656,10 @@ const copyUrl = () => {
    message.success(t('copied_to_clipboard'));
 };
 
-const evaluatedCount = computed(() => props.enrolledStudents.filter(s => s.has_evaluated).length);
-const totalStudentsCount = computed(() => props.enrolledStudents.length);
+const evaluatedCount = computed(() => props.enrolledStudents?.filter(s => s.has_evaluated).length || 0);
+const totalStudentsCount = computed(() => props.enrolledStudents?.length || 0);
 const participationRate = computed(() => totalStudentsCount.value > 0 ? (evaluatedCount.value / totalStudentsCount.value) * 100 : 0);
-const isParticipationLow = computed(() => props.form.requires_login && participationRate.value < 50);
+const isParticipationLow = computed(() => props.form?.requires_login && participationRate.value < 50);
 
 // Real-time updates
 onMounted(() => {

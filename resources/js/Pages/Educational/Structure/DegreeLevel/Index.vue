@@ -140,7 +140,12 @@
             placement="right"
             :width="750"
         >
-            <ActivityTimeline :activities="activities" />
+            <Deferred data="activities">
+                <template #fallback>
+                    <a-skeleton active :paragraph="{ rows: 4 }" />
+                </template>
+                <ActivityTimeline :activities="activities" />
+            </Deferred>
         </a-drawer>
 
         <!-- ── MODAL: Display Settings ── -->
@@ -185,6 +190,7 @@
     import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue'
     import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue'
     import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue'
+    import { Deferred } from '@inertiajs/vue3'
     import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue'
 
     const props = defineProps({

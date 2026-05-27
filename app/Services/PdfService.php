@@ -9,7 +9,7 @@ class PdfService
     /**
      * Get the standardized mPDF configuration for Khmer fonts and educational reports.
      *
-     * @param array $customConfig
+     * @param  array  $customConfig
      * @return array
      */
     public static function getMpdfConfig($customConfig = [])
@@ -27,7 +27,6 @@ class PdfService
             // 'fontDir' => array_merge((new \Mpdf\Config\ConfigVariables())->getDefaults()['fontDir'], [
             //     public_path('fonts')
             // ]),
-
 
             // 'fontdata' => array_merge((new \Mpdf\Config\FontVariables())->getDefaults()['fontdata'], [
             //     'battambang' => [
@@ -50,7 +49,6 @@ class PdfService
             //         'R' => 'TACTENG.TTF',
             //     ],
             // ]),
-
 
             'mode' => 'utf-8',
             'format' => 'A4-L',  // Landscape A4
@@ -88,32 +86,22 @@ class PdfService
                     'R' => 'TACTENG.TTF',
                 ],
 
-
-
-
                 'muol' => [
-                    'R' => 'KHMMOOL.ttf',
+                    'R' => 'KHMMOOL.TTF',
                     'useOTL' => 0xFF,
                 ],
 
                 'Moul' => [
-                    'R' => 'KHMMOOL.ttf',
+                    'R' => 'KHMMOOL.TTF',
                     'useOTL' => 0xFF,
                 ],
-
 
                 'MoulRegular' => [
                     'R' => 'MoulRegular.ttf',
                     'useOTL' => 0xFF,
                 ],
 
-
-
-
             ],
-
-
-
 
         ];
 
@@ -123,7 +111,7 @@ class PdfService
     /**
      * Create and return a new mPDF instance with standardized configuration.
      *
-     * @param array $customConfig
+     * @param  array  $customConfig
      * @return Mpdf
      */
     public static function createMpdf($customConfig = [])

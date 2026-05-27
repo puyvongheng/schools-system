@@ -272,10 +272,28 @@ class TeacherController extends Controller implements HasMiddleware
             'timeSlots',
         ])->findOrFail($id);
 
+        $activities = \Spatie\Activitylog\Models\Activity::where('subject_type', Teacher::class)
+            ->where('subject_id', $id)
+            ->when(!auth()->user()->can('system.activitylogs.view'), function ($query) {
+                return $query->where('id', 0); // Hide if no permission
+            })
+            ->with('causer')
+            ->latest()
+            ->get()
+            ->map(fn($a) => [
+                'id' => $a->id,
+                'description' => $a->description,
+                'event' => $a->event,
+                'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
+                'properties' => $a->properties,
+                'created_at' => $a->created_at?->format('d/m/Y H:i'),
+            ]);
+
         return Inertia::render('Educational/Teacher/Show', [
             'teacher' => $teacher,
             'timeSlots' => TimeSlot::with('shift')->get(),
             'faculties' => \App\Models\Educational\Structure\Faculty::select('id', 'name')->get(),
+            'activities' => $activities,
         ]);
     }
 

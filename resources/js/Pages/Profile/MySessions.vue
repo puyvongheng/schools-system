@@ -1,5 +1,6 @@
 <script setup>
 import { Head } from '@inertiajs/vue3';
+import { Deferred } from '@inertiajs/vue3';
 import PageHeader from '@/Pages/components/PageHeader.vue';
 import { 
     DesktopOutlined, 
@@ -13,22 +14,28 @@ import {
     CompassOutlined,
     LaptopOutlined
 } from '@ant-design/icons-vue';
-import { ref, onMounted } from 'vue';
+import { ref, watch } from 'vue';
 import { message, Modal } from 'ant-design-vue';
 import axios from 'axios';
 import Btn from '@/Pages/components/buttons/Btn.vue';
 
 const props = defineProps({
-    sessions: Array
+    sessions: [Array, Object]
 });
 
-const sessions = ref(props.sessions || []);
+const sessions = ref(props.sessions || { data: [] });
 const loading = ref(false);
 
-const fetchSessions = async () => {
+watch(() => props.sessions, (newVal) => {
+    if (newVal) {
+        sessions.value = newVal;
+    }
+}, { immediate: true });
+
+const fetchSessions = async (page = 1) => {
     loading.value = true;
     try {
-        const response = await axios.get(route('my-sessions'));
+        const response = await axios.get(route('my-sessions', { page }));
         sessions.value = response.data;
     } catch (error) {
         console.error('Error fetching sessions:', error);
@@ -66,12 +73,6 @@ const logoutOtherSessions = () => {
         }
     });
 };
-
-onMounted(() => {
-    if (!sessions.value.length) {
-        fetchSessions();
-    }
-});
 </script>
 
 <template>
@@ -91,10 +92,27 @@ onMounted(() => {
         </PageHeader>
 
         <div style="padding: 24px">
+            <Deferred data="sessions">
+                <template #fallback>
+                    <a-row :gutter="[24, 24]">
+                        <a-col v-for="i in 3" :key="i" :xs="24" :sm="24" :md="12" :lg="8" :xl="8">
+                            <a-card>
+                                <a-skeleton avatar active :paragraph="{ rows: 4 }" />
+                            </a-card>
+                        </a-col>
+                    </a-row>
+                </template>
+                <div>
             <a-list
                 :grid="{ gutter: 24, xs: 1, sm: 1, md: 2, lg: 3, xl: 3, xxl: 4 }"
-                :data-source="sessions"
+                :data-source="sessions.data || sessions"
                 :loading="loading"
+                :pagination="sessions.total ? {
+                    current: sessions.current_page,
+                    pageSize: sessions.per_page,
+                    total: sessions.total,
+                    onChange: (page) => fetchSessions(page)
+                } : false"
             >
                 <template #renderItem="{ item }">
                     <a-list-item>
@@ -257,7 +275,9 @@ onMounted(() => {
                 </template>
             </a-list>
             
-            <a-empty v-if="!sessions.length && !loading" />
+            <a-empty v-if="(!sessions.data || sessions.data.length === 0) && !loading" />
+            </div>
+            </Deferred>
         </div>
     </a-config-provider>
 </template>

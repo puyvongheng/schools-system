@@ -24,18 +24,21 @@ class EvaluationReportController extends Controller implements HasMiddleware
     }
     public function index(Request $request)
     {
-        $query = EvaluationReport::with(['user.userInformation']);
+        $getReports = function() use ($request) {
+            $query = EvaluationReport::with(['user.userInformation']);
 
-        if ($request->status) {
-            $query->where('status', $request->status);
-        }
-        if ($request->category) {
-            $query->where('category', $request->category);
-        }
+            if ($request->status) {
+                $query->where('status', $request->status);
+            }
+            if ($request->category) {
+                $query->where('category', $request->category);
+            }
 
-        $reports = $query->latest()->paginate(15);
+            return $query->latest()->paginate(15);
+        };
+
         return Inertia::render('Educational/Evaluation/Reports/Index', [
-            'reports' => $reports,
+            'reports' => Inertia::defer($getReports),
             'filters' => $request->only(['status', 'category']),
         ]);
     }

@@ -1,16 +1,25 @@
 @php
     use Illuminate\Support\Str;
-
     $brand = 'សាកលវិទ្យាល័យជាតិមានជ័យ (NMU)';
-    $title = isset($meta_title) ? "$meta_title - $brand" : "$brand - National Meanchey University | Banteay Meanchey";
-    $description = Str::limit(strip_tags($meta_description ?? 'សាកលវិទ្យាល័យជាតិមានជ័យ (National Meanchey University - NMU) គឺជាគ្រឹះស្ថានឧត្តមសិក្សាសាធារណៈឈានមុខគេនៅខេត្តបន្ទាយមានជ័យ ផ្ដល់ជូនការបណ្ដុះបណ្ដាលកម្រិតបរិញ្ញាបត្ររង បរិញ្ញាបត្រ និងបរិញ្ញាបត្រជាន់ខ្ពស់។'), 160);
-    $keywords = $meta_keywords ?? 'NMU, សាកលវិទ្យាល័យជាតិមានជ័យ, National Meanchey University, Meanchey University, Banteay Meanchey University, សាកលវិទ្យាល័យនៅកម្ពុជា, ការអប់រំនៅកម្ពុជា, Higher Education Cambodia, University in Banteay Meanchey, ជាតិមានជ័យ, និស្សិត NMU, ចុះឈ្មោះចូលរៀន NMU';
+    $title = isset($meta_title)
+        ? Str::limit("$meta_title - $brand", 60)
+        : "$brand | គ្រឹះស្ថានឧត្តមសិក្សាសាធារណៈឈានមុខគេនៅខេត្តបន្ទាយមានជ័យ";
+
+    // ៣. រៀបចំ Description (ប្រវែងល្អបំផុតក្រោម ១៦០ តួអក្សរសម្រាប់ Google)
+    $default_description =
+        'សាកលវិទ្យាល័យជាតិមានជ័យ (National Meanchey University - NMU) គឺជាគ្រឹះស្ថានឧត្តមសិក្សាសាធារណៈឈានមុខគេនៅខេត្តបន្ទាយមានជ័យ ផ្ដល់ជូនការបណ្ដុះបណ្ដាលកម្រិតបរិញ្ញាបត្ររង បរិញ្ញាបត្រ និងបរិញ្ញាបត្រជាន់ខ្ពស់ ប្រកបដោយគុណភាព និងសមត្ថភាពខ្ពស់។';
+    $description = Str::limit(strip_tags($meta_description ?? $default_description), 160);
+
+    $default_keywords =
+        'NMU, សាកលវិទ្យាល័យជាតិមានជ័យ, National Meanchey University, Meanchey University, Banteay Meanchey University, សាកលវិទ្យាល័យនៅកម្ពុជា, ការអប់រំនៅកម្ពុជា, Higher Education Cambodia, University in Banteay Meanchey, ជាតិមានជ័យ, និស្សិត NMU, ចុះឈ្មោះចូលរៀន NMU, រៀនថ្នាក់បរិញ្ញាបត្រ, អាហារូបករណ៍, សាកលវិទ្យាល័យរដ្ឋ, សាលារៀននៅបន្ទាយមានជ័យ, ព័ត៌មាននិស្សិត, ចុះឈ្មោះរៀនអនឡាញ, សកលវិទ្យាល័យជាតិមានជ័យ, សាលា NMU';
+    $keywords = $meta_keywords ?? $default_keywords;
 
     $url = url()->current();
     $baseUrl = url('/');
     $logoUrl = asset('/img/logo/logo.png');
     $faviconUrl = asset('/img/logo/Favicon.png');
     $image = $meta_image ?? $logoUrl;
+    $type = $meta_type ?? 'website';
 
     $schema = [
         '@context' => 'https://schema.org',
@@ -29,23 +38,23 @@
                     'url' => $logoUrl,
                     'width' => '512',
                     'height' => '512',
-                    'caption' => 'NMU Logo'
+                    'caption' => 'NMU Logo',
                 ],
                 'image' => [
                     '@type' => 'ImageObject',
                     'url' => $image,
                     'width' => '1200',
-                    'height' => '630'
+                    'height' => '630',
                 ],
                 'parentOrganization' => [
                     '@type' => 'GovernmentOrganization',
                     'name' => 'Ministry of Education, Youth and Sport',
-                    'url' => 'https://www.moeys.gov.kh'
+                    'url' => 'https://www.moeys.gov.kh',
                 ],
                 'foundingDate' => '2008',
                 'funder' => [
                     '@type' => 'Organization',
-                    'name' => 'Royal Government of Cambodia'
+                    'name' => 'Royal Government of Cambodia',
                 ],
                 'address' => [
                     '@type' => 'PostalAddress',
@@ -53,12 +62,12 @@
                     'addressLocality' => 'Serei Saophoan',
                     'addressRegion' => 'Banteay Meanchey',
                     'postalCode' => '01202',
-                    'addressCountry' => 'KH'
+                    'addressCountry' => 'KH',
                 ],
                 'geo' => [
                     '@type' => 'GeoCoordinates',
                     'latitude' => '13.5859',
-                    'longitude' => '102.9734'
+                    'longitude' => '102.9734',
                 ],
                 'contactPoint' => [
                     [
@@ -67,7 +76,7 @@
                         'contactType' => 'admissions',
                         'email' => 'admissions@nmu.edu.kh',
                         'areaServed' => 'KH',
-                        'availableLanguage' => ['Khmer', 'English']
+                        'availableLanguage' => ['Khmer', 'English'],
                     ],
                     [
                         '@type' => 'ContactPoint',
@@ -75,8 +84,8 @@
                         'contactType' => 'technical support',
                         'email' => 'it@nmu.edu.kh',
                         'areaServed' => 'KH',
-                        'availableLanguage' => ['Khmer', 'English']
-                    ]
+                        'availableLanguage' => ['Khmer', 'English'],
+                    ],
                 ],
                 'knowsAbout' => [
                     'Higher Education',
@@ -84,12 +93,12 @@
                     'Information Technology',
                     'Business Administration',
                     'Social Sciences',
-                    'Pedagogy'
+                    'Pedagogy',
                 ],
                 'sameAs' => [
                     'https://www.facebook.com/nmu.edu.kh',
                     'https://www.youtube.com/@nmu_edu',
-                    'https://www.linkedin.com/school/national-meanchey-university/'
+                    'https://www.linkedin.com/school/national-meanchey-university/',
                 ],
                 'hasOfferCatalog' => [
                     '@type' => 'OfferCatalog',
@@ -99,29 +108,34 @@
                         ['@type' => 'OfferCatalog', 'name' => 'Faculty of Agriculture and Food Processing'],
                         ['@type' => 'OfferCatalog', 'name' => 'Faculty of Management and Business Administration'],
                         ['@type' => 'OfferCatalog', 'name' => 'Faculty of Social Science and Humanities'],
-                        ['@type' => 'OfferCatalog', 'name' => 'Faculty of Education']
-                    ]
+                        ['@type' => 'OfferCatalog', 'name' => 'Faculty of Education'],
+                    ],
                 ],
                 'educationalLevel' => 'Higher Education',
                 'areaServed' => [
                     '@type' => 'AdministrativeArea',
-                    'name' => 'Cambodia'
+                    'name' => 'Cambodia',
                 ],
                 'mainEntityOfPage' => [
                     '@type' => 'WebPage',
-                    '@id' => $url
+                    '@id' => $url,
                 ],
                 'potentialAction' => [
                     '@type' => 'RegisterAction',
                     'target' => url('/register'),
-                    'name' => 'Enroll Now'
+                    'name' => 'Enroll Now',
                 ],
                 'award' => 'Leading Public University in Banteay Meanchey',
                 'copyrightHolder' => ['@id' => $baseUrl . '#university'],
                 'copyrightYear' => date('Y'),
                 'accessibilityAPI' => 'ARIA',
                 'accessibilityControl' => ['fullKeyboardControl', 'fullMouseControl'],
-                'accessibilityFeature' => ['alternativeText', 'displayTransformability', 'readingOrder', 'tableOfContents']
+                'accessibilityFeature' => [
+                    'alternativeText',
+                    'displayTransformability',
+                    'readingOrder',
+                    'tableOfContents',
+                ],
             ],
             [
                 '@type' => 'FAQPage',
@@ -131,26 +145,29 @@
                         'name' => 'តើសាកលវិទ្យាល័យជាតិមានជ័យស្ថិតនៅទីណា?',
                         'acceptedAnswer' => [
                             '@type' => 'Answer',
-                            'text' => 'សាកលវិទ្យាល័យជាតិមានជ័យ ស្ថិតនៅតាមបណ្ដោយផ្លូវជាតិលេខ ៥ ក្រុងសិរីសោភ័ណ ខេត្តបន្ទាយមានជ័យ។'
-                        ]
+                            'text' =>
+                                'សាកលវិទ្យាល័យជាតិមានជ័យ ស្ថិតនៅតាមបណ្ដោយផ្លូវជាតិលេខ ៥ ក្រុងសិរីសោភ័ណ ខេត្តបន្ទាយមានជ័យ។',
+                        ],
                     ],
                     [
                         '@type' => 'Question',
                         'name' => 'How to apply for admission at NMU?',
                         'acceptedAnswer' => [
                             '@type' => 'Answer',
-                            'text' => 'Students can apply for admission directly at the university campus or through the online portal during the enrollment period.'
-                        ]
+                            'text' =>
+                                'Students can apply for admission directly at the university campus or through the online portal during the enrollment period.',
+                        ],
                     ],
                     [
                         '@type' => 'Question',
                         'name' => 'តើ NMU មានមហាវិទ្យាល័យអ្វីខ្លះ?',
                         'acceptedAnswer' => [
                             '@type' => 'Answer',
-                            'text' => 'NMU មានមហាវិទ្យាល័យចំនួន ៥ រួមមាន វិទ្យាសាស្ត្រ និងបច្ចេកវិទ្យា, កសិកម្ម និងកែច្នៃអាហារ, គ្រប់គ្រងធុរកិច្ច, វិទ្យាសាស្ត្រសង្គម និងមនុស្សសាស្ត្រ និងអប់រំ។'
-                        ]
-                    ]
-                ]
+                            'text' =>
+                                'NMU មានមហាវិទ្យាល័យចំនួន ៥ រួមមាន វិទ្យាសាស្ត្រ និងបច្ចេកវិទ្យា, កសិកម្ម និងកែច្នៃអាហារ, គ្រប់គ្រងធុរកិច្ច, វិទ្យាសាស្ត្រសង្គម និងមនុស្សសាស្ត្រ និងអប់រំ។',
+                        ],
+                    ],
+                ],
             ],
             [
                 '@type' => 'WebSite',
@@ -162,8 +179,8 @@
                 'potentialAction' => [
                     '@type' => 'SearchAction',
                     'target' => $baseUrl . '/search?q={search_term_string}',
-                    'query-input' => 'required name=search_term_string'
-                ]
+                    'query-input' => 'required name=search_term_string',
+                ],
             ],
             [
                 '@type' => 'BreadcrumbList',
@@ -172,30 +189,45 @@
                         '@type' => 'ListItem',
                         'position' => 1,
                         'name' => 'Home',
-                        'item' => $baseUrl
-                    ]
-                ]
+                        'item' => $baseUrl,
+                    ],
+                ],
             ],
             [
                 '@type' => 'ItemList',
                 'name' => 'Main Navigation',
                 'itemListElement' => [
                     ['@type' => 'SiteNavigationElement', 'position' => 1, 'name' => 'About Us', 'url' => url('/about')],
-                    ['@type' => 'SiteNavigationElement', 'position' => 2, 'name' => 'Academics', 'url' => url('/academics')],
-                    ['@type' => 'SiteNavigationElement', 'position' => 3, 'name' => 'Admissions', 'url' => url('/admissions')],
-                    ['@type' => 'SiteNavigationElement', 'position' => 4, 'name' => 'Contact', 'url' => url('/contact')]
-                ]
+                    [
+                        '@type' => 'SiteNavigationElement',
+                        'position' => 2,
+                        'name' => 'Academics',
+                        'url' => url('/academics'),
+                    ],
+                    [
+                        '@type' => 'SiteNavigationElement',
+                        'position' => 3,
+                        'name' => 'Admissions',
+                        'url' => url('/admissions'),
+                    ],
+                    [
+                        '@type' => 'SiteNavigationElement',
+                        'position' => 4,
+                        'name' => 'Contact',
+                        'url' => url('/contact'),
+                    ],
+                ],
             ],
             [
                 '@type' => 'Speakable',
-                'xpath' => [
-                    '/html/head/title',
-                    '/html/head/meta[@name="description"]/@content'
-                ]
-            ]
-        ]
+                'xpath' => ['/html/head/title', '/html/head/meta[@name="description"]/@content'],
+            ],
+        ],
     ];
 @endphp
+
+
+
 
 <!-- Basic Meta Tags -->
 <meta charset="utf-8">

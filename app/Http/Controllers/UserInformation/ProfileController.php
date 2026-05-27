@@ -1,7 +1,6 @@
 <?php
 namespace App\Http\Controllers\UserInformation;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\ProfileUpdateRequest;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, Redirect, Validator, DB, Log};
@@ -15,23 +14,26 @@ class ProfileController extends Controller
     {
         $user = Auth::user();
 
-        // Load necessary information for the profile page
-        $user->load([
-            'userInformation.birthAddress',
-            'userInformation.currentAddress',
-            'userInformation.telegramChat',
-            'userInformation.mom',
-            'userInformation.dad',
-            'student.academicYear',
-            'student.generation',
-            'teacher.subjects',
-            'roles:id,name,display_name,color'
-        ]);
+        $getRecord = function() use ($user) {
+            // Load necessary information for the profile page
+            $user->load([
+                'userInformation.birthAddress',
+                'userInformation.currentAddress',
+                'userInformation.telegramChat',
+                'userInformation.mom',
+                'userInformation.dad',
+                'student.academicYear',
+                'student.generation',
+                'teacher.subjects',
+                'roles:id,name,display_name,color'
+            ]);
+            return $user;
+        };
 
         return Inertia::render('Profile/Profile', [
             'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
             'status' => session('status'),
-            'record' => $user, // Send the full user object as record
+            'record' => Inertia::defer($getRecord), // Send the full user object as record
         ]);
     }
 
@@ -320,9 +322,21 @@ class ProfileController extends Controller
 
 
 
-    public function update(ProfileUpdateRequest $request): RedirectResponse
+    public function update(Request $request): RedirectResponse
     {
-        $request->user()->fill($request->validated());
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => [
+                'required',
+                'string',
+                'lowercase',
+                'email',
+                'max:255',
+                \Illuminate\Validation\Rule::unique(\App\Models\User::class)->ignore($request->user()->id),
+            ],
+        ]);
+
+        $request->user()->fill($validated);
 
         if ($request->user()->isDirty('email')) {
             $request->user()->email_verified_at = null;

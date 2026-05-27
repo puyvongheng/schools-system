@@ -11,8 +11,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Activitylog\LogOptions;
-
 use Illuminate\Support\Facades\Cache;
+use App\Models\Scopes\DepartmentScope;
 
 class Faculty extends Model
 {
@@ -22,13 +22,20 @@ class Faculty extends Model
 
     protected static function booted()
     {
+        static::addGlobalScope(new DepartmentScope);
         static::saved(fn() => Cache::forget('faculties_list'));
         static::deleted(fn() => Cache::forget('faculties_list'));
     }
 
     public static function getCachedList()
     {
-        return Cache::remember('faculties_list', 86400, function () {
+        $user = auth()->user();
+        $cacheKey = 'faculties_list';
+        if ($user && !$user->can('system.users.bypass_faculty_filter') && $user->department_id) {
+            $cacheKey .= '_dept_' . $user->department_id;
+        }
+
+        return Cache::remember($cacheKey, 86400, function () {
             return self::select('id', 'name')->get();
         });
     }

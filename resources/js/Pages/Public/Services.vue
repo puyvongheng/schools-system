@@ -1,7 +1,22 @@
 <template>
-    <Head title="សេវាកម្មនិស្សិត | Student Services - National Meanchey University" />
+
+    <Head>
+        <title>សេវាកម្មនិស្សិត | Student Services - National Meanchey University</title>
+
+        <meta name="description" content="ស្វែងយល់ពីសេវាកម្មគាំទ្រនិស្សិតនៅសាកលវិទ្យាល័យជាតិមានជ័យ (NMU) រួមមាន៖ អាហារូបករណ៍ កន្លែងស្នាក់នៅ ការប្រឹក្សាយោបល់ការងារ បណ្ណាល័យ និងសកម្មភាពនិស្សិត។" />
+
+        <meta name="keywords" content="NMU Student Services, សេវាកម្មនិស្សិត NMU, អាហារូបករណ៍ជាតិមានជ័យ, អន្តេវាសិកដ្ឋាន NMU, គាំទ្រនិស្សិត, ឱកាសការងារនិស្សិត, សាកលវិទ្យាល័យជាតិមានជ័យ សេវាកម្ម, National Meanchey University Services, Scholarships NMU" />
+
+        <meta property="og:type" content="website" />
+        <meta property="og:title" content="សេវាកម្មនិស្សិត | Student Services - National Meanchey University" />
+        <meta property="og:description" content="ស្វែងយល់ពីសេវាកម្មគាំទ្រនិស្សិត អាហារូបករណ៍ កន្លែងស្នាក់នៅ និងឱកាសការងារនៅសាកលវិទ្យាល័យជាតិមានជ័យ។" />
+        <meta property="og:url" content="https://nmu.edu.kh/services" /> <meta property="og:image" content="https://nmu.edu.kh/images/services-preview.jpg" /> </Head>
+
+
 
     
+    
+
     <Master>
         <div class="min-h-screen bg-slate-50 dark:bg-antdark transition-colors duration-300 pb-24">
             <!-- Hero -->

@@ -238,71 +238,75 @@ class CurriculumController extends Controller implements HasMiddleware
 
     public function show(Curriculum $curriculum)
     {
-        $curriculum->load([
-            'subjects',
-            'majorDegreeLevel.major',
-            'majorDegreeLevel.degreeLevel',
-            'academicYear',
-            'studyShift',
-            'semester',
-            'generation',
-            'telegramChat',
-            'leaders.student.userInformation',
-        ]);
+        $getCurriculum = function() use ($curriculum) {
+            $curriculum->load([
+                'subjects',
+                'majorDegreeLevel.major',
+                'majorDegreeLevel.degreeLevel',
+                'academicYear',
+                'studyShift',
+                'semester',
+                'generation',
+                'telegramChat',
+                'leaders.student.userInformation',
+            ]);
 
-        // Load teachers assigned to this curriculum's subjects
-        $pivots = $curriculum->subjects->map->pivot;
-        if ($pivots->isNotEmpty()) {
-            $pivots->first()->newCollection($pivots->all())->load('teacher.userInformation');
-        }
+            // Load teachers assigned to this curriculum's subjects
+            $pivots = $curriculum->subjects->map->pivot;
+            if ($pivots->isNotEmpty()) {
+                $pivots->first()->newCollection($pivots->all())->load('teacher.userInformation');
+            }
 
-        // Load students enrolled in this curriculum
-        $students = \App\Models\Educational\Student\Student::whereHas('enrollments', function ($q) use ($curriculum) {
-            $q->where('curriculum_id', $curriculum->id);
-        })->with('userInformation')->get();
-
-        // Load all teachers for assignment
-        $teachers = \App\Models\Educational\Teacher\Teacher::with(['userInformation', 'subjects'])->get();
-
-        // Load ALL subjects from cache so the frontend AddSubjectsModal can search the entire pool
-        $allSubjects = \App\Models\Educational\Structure\Subject::getCachedList();
-
-        // Timetable entries for this curriculum
-        $timetableEntries = \App\Models\Educational\Timetable\Timetable::where([
-            'academic_year_id' => $curriculum->academic_year_id,
-            'semester_id' => $curriculum->semester_id,
-            'shift_id' => $curriculum->shift_id,
-            'major_degree_level_id' => $curriculum->major_degree_level_id,
-            'year_level' => $curriculum->year_level,
-        ])->get(['id', 'subject_id', 'teacher_id']);
-
-        // Attach statistics to subjects
-        $curriculum->subjects->each(function ($subject) use ($curriculum, $timetableEntries) {
-            // Count completed sessions from TeacherAttendance
-            $attendanceCount = \App\Models\Educational\Teacher\TeacherAttendance::where([
+            // Timetable entries for this curriculum
+            $timetableEntries = \App\Models\Educational\Timetable\Timetable::where([
                 'academic_year_id' => $curriculum->academic_year_id,
                 'semester_id' => $curriculum->semester_id,
                 'shift_id' => $curriculum->shift_id,
                 'major_degree_level_id' => $curriculum->major_degree_level_id,
                 'year_level' => $curriculum->year_level,
-                'subject_id' => $subject->id,
-            ])->count();
+            ])->get(['id', 'subject_id', 'teacher_id']);
 
-            $subject->attendance_count = $attendanceCount;
+            // Attach statistics to subjects
+            $curriculum->subjects->each(function ($subject) use ($curriculum, $timetableEntries) {
+                $subject->attendance_count = 0;
 
-            // Count students who have scores for this subject in this curriculum
-            $scoreCount = \App\Models\Educational\Score\Score::where('subject_id', $subject->id)
-                ->whereHas('studentEnrollment', function ($q) use ($curriculum) {
-                    $q->where('curriculum_id', $curriculum->id);
-                })
-                ->distinct('student_enrollment_id')
-                ->count('student_enrollment_id');
+                $scoreCount = \App\Models\Educational\Score\Score::where('subject_id', $subject->id)
+                    ->whereHas('studentEnrollment', function ($q) use ($curriculum) {
+                        $q->where('curriculum_id', $curriculum->id);
+                    })
+                    ->distinct('student_enrollment_id')
+                    ->count('student_enrollment_id');
 
-            $subject->score_count = $scoreCount;
+                $subject->score_count = $scoreCount;
+                $subject->has_timetable = $timetableEntries->contains('subject_id', $subject->id);
+            });
 
-            // Check if scheduled in timetable
-            $subject->has_timetable = $timetableEntries->contains('subject_id', $subject->id);
-        });
+            return $curriculum;
+        };
+
+        $getStudents = function() use ($curriculum) {
+            return \App\Models\Educational\Student\Student::whereHas('enrollments', function ($q) use ($curriculum) {
+                $q->where('curriculum_id', $curriculum->id);
+            })->with('userInformation')->get();
+        };
+
+        $getTeachers = function() {
+            return \App\Models\Educational\Teacher\Teacher::with(['userInformation', 'subjects'])->get();
+        };
+
+        $getAllSubjects = function() {
+            return \App\Models\Educational\Structure\Subject::getCachedList();
+        };
+
+        $getTimetableEntries = function() use ($curriculum) {
+            return \App\Models\Educational\Timetable\Timetable::where([
+                'academic_year_id' => $curriculum->academic_year_id,
+                'semester_id' => $curriculum->semester_id,
+                'shift_id' => $curriculum->shift_id,
+                'major_degree_level_id' => $curriculum->major_degree_level_id,
+                'year_level' => $curriculum->year_level,
+            ])->get(['id', 'subject_id', 'teacher_id']);
+        };
 
         // Common filter string for links (aligned with TimetableController expectations)
         $commonFilters = "academic_years_id={$curriculum->academic_year_id}&generation_id={$curriculum->generation_id}&semester_id={$curriculum->semester_id}&shift_id={$curriculum->shift_id}&major_degree_level_id={$curriculum->major_degree_level_id}&year_level={$curriculum->year_level}&show_all_time_slots=false&show_details=false&show_shared=false";
@@ -310,12 +314,12 @@ class CurriculumController extends Controller implements HasMiddleware
 
         try {
             return Inertia::render('Educational/Curriculum/Show', [
-                'curriculum' => $curriculum,
-                'students' => $students,
-                'teachers' => $teachers,
-                'allSubjects' => $allSubjects,
+                'curriculum' => Inertia::defer($getCurriculum),
+                'students' => Inertia::defer($getStudents),
+                'teachers' => Inertia::defer($getTeachers),
+                'allSubjects' => Inertia::defer($getAllSubjects),
                 'faculties' => \App\Models\Educational\Structure\Faculty::getCachedList(),
-                'timetableEntries' => $timetableEntries,
+                'timetableEntries' => Inertia::defer($getTimetableEntries),
                 'commonFilters' => $commonFilters,
             ]);
         } catch (\Exception $e) {

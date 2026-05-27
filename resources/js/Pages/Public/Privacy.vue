@@ -1,5 +1,12 @@
 <template>
-    <Head title="គោលការណ៍ឯកជនភាព | Privacy Policy - National Meanchey University" />
+ <Head>
+        <title>គោលការណ៍ឯកជនភាព | Privacy Policy - National Meanchey University</title>
+        
+        <meta name="description" content="គោលការណ៍ឯកជនភាព និងការការពារទិន្នន័យផ្ទាល់ខ្លួនរបស់អ្នកប្រើប្រាស់នៅលើប្រព័ន្ធបច្ចេកវិទ្យារបស់សាកលវិទ្យាល័យជាតិមានជ័យ (NMU)។" />
+        
+        <meta name="robots" content="noindex, follow" />
+    </Head>
+    
 
     <Master>
         <div class="min-h-screen bg-slate-50 dark:bg-antdark transition-colors duration-300">

@@ -26,7 +26,21 @@
         </template>
       </PageHeader>
 
-      <DashboardStats :stats="kpiStats" :lg="6" :xl="6" />
+      <Deferred data="stats">
+        <template #fallback>
+          <div class="mt-8">
+            <a-row :gutter="[16, 16]">
+              <a-col v-for="i in 4" :key="i" :xs="24" :sm="12" :xl="6">
+                  <a-skeleton active :paragraph="{ rows: 2 }" />
+              </a-col>
+            </a-row>
+            <div class="mt-8">
+              <a-skeleton active :paragraph="{ rows: 10 }" />
+            </div>
+          </div>
+        </template>
+        <div>
+      <DashboardStats v-if="kpiStats.length > 0" :stats="kpiStats" :lg="6" :xl="6" />
       <br>
 
 
@@ -150,6 +164,8 @@
           </a-flex>
         </a-col>
       </a-row>
+      </div>
+      </Deferred>
 
   </AuthenticatedLayout>
 </template>
@@ -175,6 +191,7 @@ import { isDarkMode } from '@/theme/store/theme'
 import { router, Link } from '@inertiajs/vue3';
 import { theme } from 'ant-design-vue';
 import { useI18n } from 'vue-i18n';
+import { Deferred } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import PageHeader from '@/Pages/components/PageHeader.vue';
 import DashboardStats from '@/Pages/components/dashboard/DashboardStats.vue'
@@ -196,7 +213,9 @@ const props = defineProps({
   filters: Object,
 });
 
-const kpiStats = computed(() => [
+const kpiStats = computed(() => {
+    if (!props.stats) return [];
+    return [
     {
         title: 'សរុបការវាយតម្លៃ',
         value: props.stats.totalEvaluations,
@@ -207,7 +226,7 @@ const kpiStats = computed(() => [
     },
     {
         title: 'វេនសិក្សា',
-        value: props.stats.shiftStats.length,
+        value: props.stats.shiftStats?.length || 0,
         icon: CalendarOutlined,
         color: '#52c41a',
         trend: 'Shifts',
@@ -215,7 +234,7 @@ const kpiStats = computed(() => [
     },
     {
         title: 'គ្រូបង្រៀន',
-        value: props.stats.teacherStats.length,
+        value: props.stats.teacherStats?.length || 0,
         icon: UserOutlined,
         color: '#faad14',
         trend: 'Teachers',
@@ -229,7 +248,7 @@ const kpiStats = computed(() => [
         trend: 'Active',
         bg: isDarkMode.value ? 'linear-gradient(135deg, #164e63 0%, #111827 100%)' : 'linear-gradient(135deg, #cffafe 0%, #ffffff 100%)'
     }
-]);
+]});
 
 const quickActions = [
   { title: 'គ្រប់គ្រងការវាយតម្លៃ', subtitle: 'Management', icon: ProjectOutlined, href: route('evaluation.index'), color: '#4f46e5', permission: 'evaluations.evaluations.view' },
@@ -238,12 +257,17 @@ const quickActions = [
   { title: 'របាយការណ៍សរុប', subtitle: 'Reports', icon: FileTextOutlined, href: route('evaluation.reports.index'), color: '#f59e0b', permission: 'evaluations.evaluationreports.view' },
 ];
 
-const chartSeries = computed(() => [{
-    name: 'Total Evaluations',
-    data: props.stats.monthlyTrend.map(item => item.total)
-}]);
+const chartSeries = computed(() => {
+    if (!props.stats) return [];
+    return [{
+        name: 'Total Evaluations',
+        data: props.stats.monthlyTrend?.map(item => item.total) || []
+    }];
+});
 
-const chartOptions = computed(() => ({
+const chartOptions = computed(() => {
+    if (!props.stats) return {};
+    return {
     chart: {
         type: 'area',
         toolbar: { show: false },
@@ -269,7 +293,7 @@ const chartOptions = computed(() => ({
         strokeDashArray: 4,
     },
     xaxis: {
-        categories: props.stats.monthlyTrend.map(item => dayjs(item.month).format('MMM YYYY')),
+        categories: props.stats.monthlyTrend?.map(item => dayjs(item.month).format('MMM YYYY')) || [],
         axisBorder: { show: false },
         axisTicks: { show: false },
     },
@@ -283,15 +307,17 @@ const chartOptions = computed(() => ({
         strokeColors: isDarkMode.value ? '#1e293b' : '#fff',
         strokeWidth: 2,
     }
-}));
+}});
 
-const donutSeries = computed(() => props.stats.shiftStats.map(item => item.total));
-const donutOptions = computed(() => ({
+const donutSeries = computed(() => props.stats?.shiftStats?.map(item => item.total) || []);
+const donutOptions = computed(() => {
+    if (!props.stats) return {};
+    return {
     chart: {
         type: 'donut',
         fontFamily: 'Inter',
     },
-    labels: props.stats.shiftStats.map(item => item.study_shift?.name || 'Unknown'),
+    labels: props.stats.shiftStats?.map(item => item.study_shift?.name || 'Unknown') || [],
     colors: ['#1890ff', '#52c41a', '#faad14', '#722ed1', '#13c2c2'],
     stroke: { show: false },
     dataLabels: { enabled: false },
@@ -322,7 +348,7 @@ const donutOptions = computed(() => ({
             }
         }
     }
-}));
+}});
 
 const filterData = reactive({
     academic_year_id: props.filters?.academic_year_id || null,

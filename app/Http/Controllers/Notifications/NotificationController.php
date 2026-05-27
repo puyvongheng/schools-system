@@ -36,6 +36,7 @@ class NotificationController extends Controller
 
             $items = Cache::remember($cacheKey, self::CACHE_TTL, function () use ($userId) {
                 return UserNotification::with('notification')
+                    ->has('notification')
                     ->where('user_id', $userId)
                     ->latest()
                     ->take(10)
@@ -159,6 +160,7 @@ class NotificationController extends Controller
     {
         try {
             $item = UserNotification::with('notification')
+                ->has('notification')
                 ->where('id', $id)
                 ->where('user_id', Auth::id())
                 ->firstOrFail();
@@ -202,38 +204,39 @@ class NotificationController extends Controller
         $user = Auth::user();
         $userId = $user->id;
 
-        $query = UserNotification::with('notification')
-            ->where('user_id', $userId);
+        $getItems = function() use ($request, $userId) {
+            $query = UserNotification::with('notification')
+                ->has('notification')
+                ->where('user_id', $userId);
 
-        // 🔍 Full-text search
-        if ($request->filled('search')) {
-            $s = $request->search;
-            $query->whereHas('notification', function ($q) use ($s) {
-                $q->where('title', 'LIKE', "%$s%")
-                    ->orWhere('message', 'LIKE', "%$s%");
-            });
-        }
+            // 🔍 Full-text search
+            if ($request->filled('search')) {
+                $s = $request->search;
+                $query->whereHas('notification', function ($q) use ($s) {
+                    $q->where('title', 'LIKE', "%$s%")
+                        ->orWhere('message', 'LIKE', "%$s%");
+                });
+            }
 
-        // Category, Tags, and Priority filters have been removed to align with Notification schema.
+            // 🔍 Expiry date filter
+            if ($request->filled('expires_before')) {
+                $query->whereHas(
+                    'notification',
+                    fn ($q) => $q->where('expires_at', '<=', $request->expires_before)
+                );
+            }
 
-        // 🔍 Expiry date filter
-        if ($request->filled('expires_before')) {
-            $query->whereHas(
-                'notification',
-                fn ($q) => $q->where('expires_at', '<=', $request->expires_before)
-            );
-        }
+            // 🔍 Read / Unread filter
+            if ($request->filled('status')) {
+                $query->when($request->status === 'unread', fn ($x) => $x->where('is_read', false));
+                $query->when($request->status === 'read',   fn ($x) => $x->where('is_read', true));
+            }
 
-        // 🔍 Read / Unread filter
-        if ($request->filled('status')) {
-            $query->when($request->status === 'unread', fn ($x) => $x->where('is_read', false));
-            $query->when($request->status === 'read',   fn ($x) => $x->where('is_read', true));
-        }
-
-        $items = $query->orderByDesc('created_at')->paginate(15);
+            return $query->orderByDesc('created_at')->paginate(15);
+        };
 
         return inertia('Notification/Index', [
-            'items'   => $items,
+            'items'   => Inertia::defer($getItems),
             'filters' => $request->only(['search', 'status', 'expires_before']),
             'settings' => [
                 'notify_telegram' => $user->notify_telegram,

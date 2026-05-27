@@ -8,10 +8,18 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\Educational\Structure\Subject;
 use App\Models\Educational\Teacher\TeacherLeaveRequest;
-use App\Models\Educational\Teacher\TeacherAttendance;
+
 use App\Models\User;
 use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Activitylog\LogOptions;
+
+enum TeacherPosition: string {
+    case Teacher = 'teacher';
+    case Principal = 'principal';
+    case HeadOfDepartment = 'head_of_department';
+    case VicePrincipal = 'vice_principal';
+}
+
 class Teacher extends Model
 {
     use HasFactory, LogsActivity;
@@ -42,7 +50,7 @@ class Teacher extends Model
         'code' => 'string',
         'user_information_id' => 'integer',
         'faculty_id' => 'integer',
-        'position' => 'string',
+        'position' => TeacherPosition::class,
         'hire_date' => 'date',
     ];
 
@@ -97,11 +105,6 @@ class Teacher extends Model
         return $this->hasMany(TeacherLeaveRequest::class);
     }
 
-    public function attendances()
-    {
-        return $this->hasMany(TeacherAttendance::class);
-    }
-
     // New: Relationship to Subjects
     public function subjects()
     {
@@ -111,7 +114,7 @@ class Teacher extends Model
     // ✅ New: Relationship to TimeSlots (Many-to-Many via the custom pivot/table)
     public function timeSlots()
     {
-        return $this->belongsToMany(TimeSlot::class, 'teacher_teaching_time', 'teacher_id', 'time_slot_id')
+        return $this->belongsToMany(TimeSlot::class, 'timetables_teacher_teaching_time', 'teacher_id', 'time_slot_id')
             ->withPivot('note')
             ->withTimestamps();
     }

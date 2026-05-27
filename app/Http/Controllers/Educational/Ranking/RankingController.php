@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Educational\Ranking;
 
 use App\Http\Controllers\Controller;
-use App\Models\Educational\Student\{Student, StudentAttendance, StudentEnrollment};
-use App\Models\Educational\Teacher\{Teacher, TeacherAttendance};
+use App\Models\Educational\Student\{Student, StudentEnrollment};
+use App\Models\Educational\Teacher\Teacher;
 use App\Models\Educational\Evaluation\{Evaluation, EvaluationScore};
 use App\Models\Educational\Score\Score;
 use Illuminate\Http\Request;
@@ -27,23 +27,8 @@ class RankingController extends Controller implements HasMiddleware
     {
         $filters = $request->only(['academic_year_id', 'semester_id']);
         
-        // Top Attendance (Percentage of 'present' sessions)
-        $topAttendance = Student::with(['userInformation'])
-            ->join('student_enrollments', 'students.id', '=', 'student_enrollments.student_id')
-            ->join('student_attendances', 'student_enrollments.id', '=', 'student_attendances.student_enrollment_id')
-            ->select('students.id', 'students.code', 'students.user_information_id')
-            ->selectRaw('COUNT(student_attendances.id) as total_sessions')
-            ->selectRaw("SUM(CASE WHEN student_attendances.status = 'present' THEN 1 ELSE 0 END) as present_count")
-            ->selectRaw("(SUM(CASE WHEN student_attendances.status = 'present' THEN 1 ELSE 0 END) * 100.0 / NULLIF(COUNT(student_attendances.id), 0)) as attendance_rate")
-            ->whereNull('students.deleted_at')
-            ->when($filters['academic_year_id'] ?? null, fn($q, $id) => $q->where('student_enrollments.academic_year_id', $id))
-            ->when($filters['semester_id'] ?? null, fn($q, $id) => $q->where('student_enrollments.semester_id', $id))
-            ->groupBy('students.id', 'students.code', 'students.user_information_id')
-            ->having('total_sessions', '>', 5)
-            ->orderByDesc('attendance_rate')
-            ->orderByDesc('total_sessions')
-            ->take(10)
-            ->get();
+        // Top Attendance removed
+        $topAttendance = collect();
 
         // Top Scores (Average score across all subjects)
         $topScores = Student::with(['userInformation'])
@@ -113,20 +98,7 @@ class RankingController extends Controller implements HasMiddleware
         $filename = 'student_rankings_' . date('Ymd_His');
 
         // Reuse same queries, take more rows for export
-        $topAttendance = Student::with(['userInformation'])
-            ->join('student_enrollments', 'students.id', '=', 'student_enrollments.student_id')
-            ->join('student_attendances', 'student_enrollments.id', '=', 'student_attendances.student_enrollment_id')
-            ->select('students.id', 'students.code', 'students.user_information_id')
-            ->selectRaw('COUNT(student_attendances.id) as total_sessions')
-            ->selectRaw("SUM(CASE WHEN student_attendances.status = 'present' THEN 1 ELSE 0 END) as present_count")
-            ->selectRaw("(SUM(CASE WHEN student_attendances.status = 'present' THEN 1 ELSE 0 END) * 100.0 / NULLIF(COUNT(student_attendances.id), 0)) as attendance_rate")
-            ->whereNull('students.deleted_at')
-            ->when($filters['academic_year_id'] ?? null, fn($q, $id) => $q->where('student_enrollments.academic_year_id', $id))
-            ->when($filters['semester_id'] ?? null,      fn($q, $id) => $q->where('student_enrollments.semester_id', $id))
-            ->groupBy('students.id', 'students.code', 'students.user_information_id')
-            ->having('total_sessions', '>', 5)
-            ->orderByDesc('attendance_rate')
-            ->take(50)->get();
+        $topAttendance = collect();
 
         $topScores = Student::with(['userInformation'])
             ->join('student_enrollments', 'students.id', '=', 'student_enrollments.student_id')
@@ -169,18 +141,8 @@ class RankingController extends Controller implements HasMiddleware
     {
         $filters = $request->only(['academic_year_id', 'semester_id']);
 
-        // Top Teaching Load (Total sessions taught)
-        $topTeaching = Teacher::with(['userInformation'])
-            ->join('teacher_attendances', 'teachers.id', '=', 'teacher_attendances.teacher_id')
-            ->select('teachers.id', 'teachers.code', 'teachers.user_information_id')
-            ->selectRaw('COUNT(teacher_attendances.id) as total_sessions')
-            ->selectRaw('SUM(teacher_attendances.duration_minutes) as total_minutes')
-            ->when($filters['academic_year_id'] ?? null, fn($q, $id) => $q->where('teacher_attendances.academic_year_id', $id))
-            ->when($filters['semester_id'] ?? null, fn($q, $id) => $q->where('teacher_attendances.semester_id', $id))
-            ->groupBy('teachers.id', 'teachers.code', 'teachers.user_information_id')
-            ->orderByDesc('total_sessions')
-            ->take(10)
-            ->get();
+        // Top Teaching Load removed
+        $topTeaching = collect();
 
         // Top Evaluations (Average score from students)
         $topEvaluations = Teacher::with(['userInformation'])

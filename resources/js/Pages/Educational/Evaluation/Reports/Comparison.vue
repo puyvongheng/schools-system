@@ -1,14 +1,15 @@
 <script setup>
 import { reactive, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-const { t } = useI18n()
-import { router } from '@inertiajs/vue3'
+import { router, Deferred } from '@inertiajs/vue3'
 import { theme } from 'ant-design-vue'
 import apexchart from 'vue3-apexcharts'
 
 import PageHeader from '@/Pages/components/PageHeader.vue'
 import CollaborationOverlay from '@/Pages/components/real_time/CollaborationOverlay.vue'
 import Btn from '@/Pages/components/buttons/Btn.vue'
+import PdfExporter from '@/Pages/components/PdfExporter.vue'
+
 
 import {
   TrophyOutlined,
@@ -30,6 +31,8 @@ import {
 } from '@ant-design/icons-vue'
 import PrintReportLayout from './components/PrintReportLayout.vue'
 
+const { t } = useI18n()
+
 const { useToken } = theme
 const { token } = useToken()
 
@@ -47,18 +50,18 @@ const filterData = reactive({
 })
 
 // CHART DATA
-const radarSeries = [{
+const radarSeries = computed(() => [{
   name: 'Average Score',
-  data: props.comparisonData.map(item => parseFloat(item.avg_score).toFixed(2))
-}]
+  data: (props.comparisonData || []).map(item => parseFloat(item.avg_score).toFixed(2))
+}])
 
-const radarOptions = {
+const radarOptions = computed(() => ({
   chart: {
     toolbar: { show: false },
     dropShadow: { enabled: true, blur: 1, left: 1, top: 1 }
   },
   xaxis: {
-    categories: props.comparisonData.map(item => item.name),
+    categories: (props.comparisonData || []).map(item => item.name),
     labels: {
       style: { colors: '#94a3b8', fontSize: '10px' }
     }
@@ -75,14 +78,14 @@ const radarOptions = {
       }
     }
   }
-}
+}))
 
-const trendSeries = [{
+const trendSeries = computed(() => [{
   name: 'Global Avg',
-  data: props.trends.map(t => parseFloat(t.avg_score).toFixed(2))
-}]
+  data: (props.trends || []).map(t => parseFloat(t.avg_score).toFixed(2))
+}])
 
-const trendOptions = {
+const trendOptions = computed(() => ({
   chart: {
     toolbar: { show: false },
     zoom: { enabled: false },
@@ -91,7 +94,7 @@ const trendOptions = {
   stroke: { curve: 'smooth', width: 4 },
   colors: ['#10b981'],
   xaxis: {
-    categories: props.trends.map(t => t.year_name),
+    categories: (props.trends || []).map(t => t.year_name),
     labels: { style: { colors: '#94a3b8' } }
   },
   yaxis: {
@@ -104,17 +107,18 @@ const trendOptions = {
     borderColor: '#f1f5f9',
     row: { opacity: 0.5 }
   }
-}
+}))
 
 // COMPUTED
 const globalTotalResponses = computed(() => {
-  return props.comparisonData.reduce((sum, item) => sum + item.response_count, 0)
+  return (props.comparisonData || []).reduce((sum, item) => sum + item.response_count, 0)
 })
 
 const globalAvgScore = computed(() => {
-  if (props.comparisonData.length === 0) return '0.00'
-  const sum = props.comparisonData.reduce((acc, item) => acc + parseFloat(item.avg_score), 0)
-  return (sum / props.comparisonData.length).toFixed(2)
+  const data = props.comparisonData || [];
+  if (data.length === 0) return '0.00'
+  const sum = data.reduce((acc, item) => acc + parseFloat(item.avg_score), 0)
+  return (sum / data.length).toFixed(2)
 })
 
 // HANDLERS
@@ -185,25 +189,21 @@ const handlePrint = () => {
       <PageHeader
         :title="t('faculty_comparison_title')" >
         <template #extra>
-            <a-dropdown>
-              <a-button type="primary">
-                <template #icon><DownloadOutlined /></template>
-                {{ t('export') }}
-              </a-button>
-              <template #overlay>
-                <a-menu>
-                  <a-menu-item @click="handleExport('xlsx')">
-                    <FileExcelOutlined /> Excel (.xlsx)
-                  </a-menu-item>
-                  <a-menu-item @click="handleExport('csv')">
-                    <FileTextOutlined /> CSV (.csv)
-                  </a-menu-item>
-                  <a-menu-item @click="handleExport('pdf')">
-                    <FilePdfOutlined /> PDF (.pdf)
-                  </a-menu-item>
-                </a-menu>
-              </template>
-            </a-dropdown>
+            <a-space>
+              <PdfExporter 
+                :pdf-url="route('evaluation.reports.exportComparison', { ...filterData, format: 'xlsx' })" 
+                :show-drawer="false"
+              >
+                <template #button-label>Export Excel</template>
+              </PdfExporter>
+
+              <PdfExporter 
+                :pdf-url="route('evaluation.reports.exportComparison', { ...filterData, format: 'pdf' })" 
+                :show-drawer="true"
+              >
+                <template #button-label>Export PDF</template>
+              </PdfExporter>
+            </a-space>
 
       
 
@@ -211,6 +211,13 @@ const handlePrint = () => {
         </template>
       </PageHeader>
 
+      <Deferred :data="['comparisonData', 'trends']">
+        <template #fallback>
+          <div class="p-8 space-y-4">
+            <a-skeleton active :paragraph="{ rows: 8 }" />
+          </div>
+        </template>
+        <div>
     <!-- Filters -->
       <a-row :gutter="[24, 24]" align="bottom">
         <a-col :xs="24" :sm="12" :md="10">
@@ -293,7 +300,7 @@ const handlePrint = () => {
         <a-card :bordered="false" :title="t('faculty_comparison_title')">
           <div class="space-y-8">
             <div
-              v-for="(item, index) in comparisonData"
+              v-for="(item, index) in (comparisonData || [])"
               :key="item.id"
               class="faculty-item group"
             >
@@ -344,7 +351,7 @@ const handlePrint = () => {
               </div>
             </div>
 
-            <a-empty v-if="comparisonData.length === 0" :description="t('no_ranking_data')" />
+            <a-empty v-if="comparisonData?.length === 0" :description="t('no_ranking_data')" />
           </div>
         </a-card>
       </a-col>
@@ -357,7 +364,7 @@ const handlePrint = () => {
             <div class="card-content">
               <a-typography-text class="label">{{ t('best_faculty') }}</a-typography-text>
               <a-typography-title :level="2" class="faculty-name">
-                {{ comparisonData[0]?.name || 'N/A' }}
+                {{ comparisonData?.[0]?.name || 'N/A' }}
               </a-typography-title>
               
               <div class="stat-row">
@@ -365,7 +372,7 @@ const handlePrint = () => {
                   <TrophyOutlined class="stat-icon" />
                   <div>
                     <div class="stat-label">{{ t('average_label') }}</div>
-                    <div class="stat-value">{{ comparisonData[0] ? parseFloat(comparisonData[0].avg_score).toFixed(2) : '0.00' }}</div>
+                    <div class="stat-value">{{ comparisonData?.[0] ? parseFloat(comparisonData[0].avg_score).toFixed(2) : '0.00' }}</div>
                   </div>
                 </div>
               </div>
@@ -402,10 +409,16 @@ const handlePrint = () => {
         </a-space>
       </a-col>
     </a-row>
+        </div>
+      </Deferred>
 
   </div>
 
   <!-- DEDICATED PRINT LAYOUT (only shows when printing) -->
+  <Deferred :data="['comparisonData', 'trends']">
+    <template #fallback>
+      <div class="hidden"></div>
+    </template>
   <PrintReportLayout
     :title="t('comparison_print_title')"
     :sub-title="[
@@ -434,7 +447,7 @@ const handlePrint = () => {
               {{ globalTotalResponses }}
             </td>
             <td class="text-center font-bold" style="font-size: 13px; color: #3b82f6;">
-              {{ comparisonData[0]?.name || 'N/A' }} ({{ comparisonData[0] ? parseFloat(comparisonData[0].avg_score).toFixed(2) : '0.00' }} / 5.00)
+              {{ comparisonData?.[0]?.name || 'N/A' }} ({{ comparisonData?.[0] ? parseFloat(comparisonData[0].avg_score).toFixed(2) : '0.00' }} / 5.00)
             </td>
           </tr>
         </tbody>
@@ -456,7 +469,7 @@ const handlePrint = () => {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(item, index) in comparisonData" :key="item.id">
+          <tr v-for="(item, index) in (comparisonData || [])" :key="item.id">
             <td class="text-center font-bold">
               {{ index === 0 ? '🏆 ' + t('rank_num_prefix', { num: 1 }) : index === 1 ? '🥈 ' + t('rank_num_prefix', { num: 2 }) : index === 2 ? '🥉 ' + t('rank_num_prefix', { num: 3 }) : t('rank_num_prefix', { num: index + 1 }) }}
             </td>
@@ -470,13 +483,14 @@ const handlePrint = () => {
               </span>
             </td>
           </tr>
-          <tr v-if="comparisonData.length === 0">
+          <tr v-if="comparisonData?.length === 0">
             <td colspan="6" class="text-center py-4 text-slate-400">{{ t('no_data') }}</td>
           </tr>
         </tbody>
       </table>
     </div>
   </PrintReportLayout>
+  </Deferred>
 
 </template>
 

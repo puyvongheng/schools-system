@@ -18,7 +18,6 @@ return new class extends Migration {
             $table->string('name', 100);
             $table->decimal('max_score', 5, 2)->default(100);
             $table->decimal('min_score', 8, 2)->default(0);
-            $table->decimal('weight', 5, 2)->default(0)->comment('Percentage %');
             $table->timestamps();
         });
 

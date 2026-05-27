@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Educational\Teacher;
 
 use App\Http\Controllers\Controller;
-use App\Models\Educational\Teacher\TeacherTeachingTime;
+use App\Models\Educational\Timetable\TeacherTeachingTime;
 
 use Illuminate\Http\Request;
 

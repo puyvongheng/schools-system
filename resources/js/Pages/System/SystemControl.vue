@@ -1,5 +1,6 @@
 <script setup>
 import { router, Link } from '@inertiajs/vue3';
+import { Deferred } from '@inertiajs/vue3';
 import PageHeader from '@/Pages/components/PageHeader.vue';
 import { 
     DashboardOutlined, 
@@ -132,7 +133,26 @@ const getLevelColor = (level) => {
             </template>
         </PageHeader>
 
-        <div style="padding: 24px">
+        <Deferred :data="['stats', 'logs', 'charts', 'recent_users', 'activity_logs', 'queue_stats']">
+            <template #fallback>
+                <div style="padding: 24px">
+                    <a-row :gutter="[24, 24]" style="margin-bottom: 24px">
+                        <a-col v-for="i in 4" :key="i" :xs="24" :md="6">
+                            <a-skeleton active :paragraph="{ rows: 2 }" />
+                        </a-col>
+                    </a-row>
+                    <a-row :gutter="[24, 24]">
+                        <a-col :xs="24" :lg="16">
+                            <a-skeleton active :paragraph="{ rows: 15 }" />
+                        </a-col>
+                        <a-col :xs="24" :lg="8">
+                            <a-skeleton active :paragraph="{ rows: 15 }" />
+                        </a-col>
+                    </a-row>
+                </div>
+            </template>
+
+            <div style="padding: 24px">
             <!-- Row 1: System Stats & Queue -->
             <a-row :gutter="[24, 24]" style="margin-bottom: 24px">
                 <a-col :xs="24" :md="6">
@@ -309,6 +329,7 @@ const getLevelColor = (level) => {
                 </a-col>
             </a-row>
         </div>
+        </Deferred>
     </a-config-provider>
 </template>
 

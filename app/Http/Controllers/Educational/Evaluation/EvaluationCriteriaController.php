@@ -34,31 +34,36 @@ class EvaluationCriteriaController extends Controller implements HasMiddleware
             $query->where('is_active', $request->is_active);
         }
 
-        $criteria = $query->orderBy('sort_order')->orderBy('code')->get();
+        $getCriteria = function() use ($query) {
+            return $query->orderBy('sort_order')->orderBy('code')->get();
+        };
+
+        $getActivities = function() {
+            if (\Illuminate\Support\Facades\Auth::user()?->can('system.activitylogs.view')) {
+                return \Spatie\Activitylog\Models\Activity::where('log_name', 'evaluation_criteria')
+                    ->with('causer')
+                    ->latest()
+                    ->take(10)
+                    ->get()
+                    ->map(fn($a) => [
+                        'id' => $a->id,
+                        'description' => $a->description,
+                        'event' => $a->event,
+                        'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
+                        'properties' => $a->properties,
+                        'created_at' => $a->created_at->format('Y-m-d H:i:s'),
+                    ]);
+            }
+            return [];
+        };
+
         $categories = \App\Models\Educational\Evaluation\EvaluationCategory::getCachedList();
-        
-        $activities = [];
-        if (\Illuminate\Support\Facades\Auth::user()?->can('system.activitylogs.view')) {
-            $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'evaluation_criteria')
-                ->with('causer')
-                ->latest()
-                ->take(10)
-                ->get()
-                ->map(fn($a) => [
-                    'id' => $a->id,
-                    'description' => $a->description,
-                    'event' => $a->event,
-                    'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
-                    'properties' => $a->properties,
-                    'created_at' => $a->created_at->format('Y-m-d H:i:s'),
-                ]);
-        }
 
         return Inertia::render('Educational/Evaluation/Criteria/Index', [
-            'criteria' => $criteria,
+            'criteria' => Inertia::defer($getCriteria),
             'categories' => $categories,
             'filters' => $request->only(['category_id', 'is_active']),
-            'activities' => $activities,
+            'activities' => Inertia::defer($getActivities),
         ]);
     }
 

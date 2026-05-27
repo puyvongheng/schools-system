@@ -112,7 +112,7 @@
                                             <a-select v-model:value="form.gender" style="width:100%">
                                                 <a-select-option value="male">{{ t('male') }}</a-select-option>
                                                 <a-select-option value="female">{{ t('female') }}</a-select-option>
-                                                <a-select-option value="other">{{ t('other') }}</a-select-option>
+
                                             </a-select>
                                         </a-form-item>
                                     </a-col>

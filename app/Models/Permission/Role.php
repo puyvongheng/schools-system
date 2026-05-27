@@ -2,9 +2,9 @@
 
 namespace App\Models\Permission;
 
-use Spatie\Permission\Models\Role as SpatieRole;
-use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
+use Spatie\Permission\Models\Role as SpatieRole;
 
 class Role extends SpatieRole
 {
@@ -19,11 +19,11 @@ class Role extends SpatieRole
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
             ->useLogName('role')
-            ->setDescriptionForEvent(fn(string $eventName) => match ($eventName) {
-                'created'  => "Role \"{$this->name}\" was created.",
-                'updated'  => "Role \"{$this->name}\" was updated.",
-                'deleted'  => "Role \"{$this->name}\" was deleted.",
-                default    => "Role \"{$this->name}\" triggered {$eventName}.",
+            ->setDescriptionForEvent(fn (string $eventName) => match ($eventName) {
+                'created' => "Role \"{$this->name}\" was created.",
+                'updated' => "Role \"{$this->name}\" was updated.",
+                'deleted' => "Role \"{$this->name}\" was deleted.",
+                default => "Role \"{$this->name}\" triggered {$eventName}.",
             });
     }
 }

@@ -18,6 +18,7 @@ Route::middleware(['auth', 'verified', 'role:Admin'])->group(function () {
     Route::post('telegram-chats/send-bulk', [\App\Http\Controllers\Permissions\TelegramChatController::class, 'sendBulkMessage'])->name('telegram-chats.send-bulk');
     Route::post('telegram-chats/send-single', [\App\Http\Controllers\Permissions\TelegramChatController::class, 'sendSingleMessage'])->name('telegram-chats.send-single');
     Route::get('telegram-chats/send-bulk/progress/{batchId}', [\App\Http\Controllers\Permissions\TelegramChatController::class, 'getBulkProgress'])->name('telegram-chats.send-bulk-progress');
+    Route::post('telegram-chats/send-bulk/cancel/{batchId}', [\App\Http\Controllers\Permissions\TelegramChatController::class, 'cancelBulkMessage'])->name('telegram-chats.send-bulk-cancel');
 });
 
 

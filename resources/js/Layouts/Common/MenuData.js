@@ -195,7 +195,7 @@ export const getMenuData = (t, { isStudent, isTeacher, isAdmin, isLeader }) => [
     can: ['evaluations.evaluations.view'],
     children: [
       { key: '/evaluation/dashboard', href: '/evaluation/dashboard', label: t('menu_dashboard') || 'ផ្ទាំងគ្រប់គ្រង', icon: 'DashboardOutlined', gradient: 'bg-gradient-to-br from-sky-400 to-sky-600', can: ['evaluations.evaluations.view'] },
-      { key: '/evaluation', href: '/evaluation', label: t('menu.evaluation_list') || 'បញ្ជីការវាយតម្លៃ', icon: 'UnorderedListOutlined', gradient: 'bg-gradient-to-br from-blue-400 to-blue-600', can: ['evaluations.evaluations.view'] },
+      // { key: '/evaluation', href: '/evaluation', label: t('menu.evaluation_list') || 'បញ្ជីការវាយតម្លៃ', icon: 'UnorderedListOutlined', gradient: 'bg-gradient-to-br from-blue-400 to-blue-600', can: ['evaluations.evaluations.view'] },
       { key: '/evaluation/criteria', href: '/evaluation/criteria', label: t('menu.criteria_management') || 'គ្រប់គ្រងលក្ខខណ្ឌ', icon: 'SettingOutlined', gradient: 'bg-gradient-to-br from-indigo-400 to-indigo-600', can: ['evaluations.evaluationcriteria.view'] },
       { key: '/evaluation/forms', href: '/evaluation/forms', label: t('menu.form_builder') || 'បង្កើតទម្រង់', icon: 'FormOutlined', gradient: 'bg-gradient-to-br from-cyan-400 to-cyan-600', can: ['evaluations.evaluationforms.view'] },
       { key: '/evaluation/reports', href: '/evaluation/reports', label: t('menu.evaluation_reports') || 'របាយការណ៍លទ្ធផល', icon: 'PieChartOutlined', gradient: 'bg-gradient-to-br from-purple-400 to-purple-600', can: ['evaluations.evaluationreports.view'] },
@@ -265,6 +265,18 @@ export const getMenuData = (t, { isStudent, isTeacher, isAdmin, isLeader }) => [
   },
 
   { key: '/payment-methods', href: '/payment-methods', label: t('payment_methods'), icon: 'CreditCardOutlined', gradient: 'bg-gradient-to-br from-emerald-500 to-teal-600', can: ['finance.payments.view'] },
+
+  {
+    key: 'demographics',
+    label: t('menu.demographics') || 'User Demographics',
+    icon: 'PieChartOutlined',
+    gradient: 'bg-gradient-to-br from-blue-500 to-indigo-600',
+    roles: ['Admin', 'Super-Admin'],
+    children: [
+      { key: '/system/demographics', href: '/system/demographics', label: 'Data Table', icon: 'TableOutlined', gradient: 'bg-gradient-to-br from-blue-400 to-indigo-600' },
+      { key: '/system/demographics/map', href: '/system/demographics/map', label: 'Geographic Map', icon: 'EnvironmentOutlined', gradient: 'bg-gradient-to-br from-cyan-400 to-blue-500' },
+    ],
+  },
 
   {
     key: 'sub1',

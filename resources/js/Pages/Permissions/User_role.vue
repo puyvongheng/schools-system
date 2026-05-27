@@ -208,6 +208,24 @@
                     </a-typography-text>
                 </template>
 
+                <!-- Khmer Name -->
+                <template v-if="column.key === 'khmer_name'">
+                    {{ record.last_name || record.first_name ? `${record.last_name || ''} ${record.first_name || ''}`.trim() : '-' }}
+                </template>
+
+                <!-- Latin Name -->
+                <template v-if="column.key === 'latin_name'">
+                    {{ record.latin_last_name || record.latin_first_name ? `${record.latin_last_name || ''} ${record.latin_first_name || ''}`.trim() : '-' }}
+                </template>
+
+                <!-- Gender -->
+                <template v-if="column.key === 'gender'">
+                    <a-tag v-if="record.gender" :color="record.gender === 'female' ? 'pink' : 'blue'" class="rounded-pill m-0">
+                        {{ record.gender.toUpperCase() }}
+                    </a-tag>
+                    <span v-else>-</span>
+                </template>
+
                 <!-- Email Verification Column -->
                 <template v-if="column.key === 'email_verified_at'">
                     <a-tooltip v-if="record.email_verified_at" :title="dayjs(record.email_verified_at).format('YYYY-MM-DD HH:mm:ss')">
@@ -219,7 +237,25 @@
                     <a-tag v-else color="error" class="rounded-pill">
                         <template #icon><close-circle-outlined /></template>
                         Unverified
+
+                  
+
                     </a-tag>
+
+                                <a-popconfirm
+                            v-if="!record.email_verified_at"
+                            :title="t('msg_verify_email_confirm') || 'Are you sure you want to verify this email?'"
+                            @confirm="verifyEmail(record.id)"
+                            :ok-text="t('verify') || 'Verify'"
+                            :cancel-text="t('cancel') || 'Cancel'"
+                        >
+                            <a-tooltip :title="t('verify_email') || 'Verify Email'">
+                                <a-button type="text" shape="circle" size="small" class="text-success">
+                                    <template #icon><SafetyCertificateOutlined /></template>
+                                </a-button>
+                            </a-tooltip>
+                        </a-popconfirm>
+
                 </template>
 
                 <!-- Roles column -->
@@ -238,6 +274,39 @@
                         </a-typography-text>
                     </div>
                 </template>
+                                <template v-if="column.key === 'department'">
+
+
+                      <a-tooltip :title="t('edit_account') || 'Edit Account'">
+                            <a-button type="text" shape="circle" size="small" @click="openEditModal(record)">
+                                                            {{ record.department_name?? '' }}
+    <template #icon><EditOutlined /></template>
+                            </a-button>
+                        </a-tooltip>
+                    
+                      
+
+                     
+
+                                        </template>
+
+
+                <!-- Connection Column -->
+                <template v-if="column.key === 'connection'">
+                    <Link v-if="record.teacher_id" :href="`/teachers/${record.teacher_id}`">
+                        <a-tag color="purple" class="rounded-pill m-0 cursor-pointer hover:opacity-80 transition-opacity">
+                            Teacher
+                        </a-tag>
+                    </Link>
+                    <Link v-else-if="record.student_id" :href="`/students/${record.student_id}`">
+                        <a-tag color="blue" class="rounded-pill m-0 cursor-pointer hover:opacity-80 transition-opacity">
+                            Student
+                        </a-tag>
+                    </Link>
+                    <a-typography-text v-else type="secondary" class="!text-xs">
+                        Other
+                    </a-typography-text>
+                </template>
 
                 <!-- Created date -->
                 <template v-if="column.key === 'created_at'">
@@ -247,25 +316,10 @@
                 <!-- Actions -->
                 <template v-if="column.key === 'action'">
                     <a-space v-if="hasPermission('system.monitor.edit')">
-                        <a-tooltip :title="t('view_user_details')">
-                            <a-button type="text" shape="circle" size="small" @click="viewUser(record.id)">
-                                <template #icon><EyeOutlined /></template>
-                            </a-button>
-                        </a-tooltip>
+                  
                         
-                        <a-popconfirm
-                            v-if="!record.email_verified_at"
-                            :title="t('msg_verify_email_confirm') || 'Are you sure you want to verify this email?'"
-                            @confirm="verifyEmail(record.id)"
-                            :ok-text="t('verify') || 'Verify'"
-                            :cancel-text="t('cancel') || 'Cancel'"
-                        >
-                            <a-tooltip :title="t('verify_email') || 'Verify Email'">
-                                <a-button type="text" shape="circle" size="small" class="text-success">
-                                    <template #icon><SafetyCertificateOutlined /></template>
-                                </a-button>
-                            </a-tooltip>
-                        </a-popconfirm>
+                  
+
                         <a-tooltip :title="record.user_information_id ? t('edit_profile') : t('add_profile')">
                             <a-button type="text" shape="circle" size="small" 
                                 @click="record.user_information_id 
@@ -277,14 +331,15 @@
                                 </template>
                             </a-button>
                         </a-tooltip>
-                        <a-tooltip :title="t('edit_account') || 'Edit Account'">
-                            <a-button type="text" shape="circle" size="small" @click="openEditModal(record)">
-                                <template #icon><EditOutlined /></template>
-                            </a-button>
-                        </a-tooltip>
+
+                 
+
+                       
+                        <BtnView   @click="viewUser(record.id)"/>
                         <a-tooltip :title="t('edit_role')">
                             <BtnEdit @click="openRoleModal(record)" />
                         </a-tooltip>
+
                         <a-popconfirm
                             :title="t('msg_delete_user_confirm')"
                             @confirm="deleteUser(record.id)"
@@ -346,7 +401,15 @@
                             <a-date-picker v-model:value="createForm.dob" class="w-100" size="large" value-format="YYYY-MM-DD" :placeholder="t('ph_select_date') || 'Select date'" />
                         </a-form-item>
                     </a-col>
-                    <a-col :span="24">
+                    <a-col :span="12">
+                        <a-form-item :label="t('department') || 'Department'">
+                            <a-select v-model:value="createForm.department_id" :placeholder="t('select_department') || 'Select Department'" allow-clear size="large">
+                                <a-select-option v-for="dept in departments" :key="dept.id" :value="dept.id">{{ dept.name }}</a-select-option>
+                            </a-select>
+                            <small class="text-danger" v-if="createForm.errors.department_id">{{ createForm.errors.department_id }}</small>
+                        </a-form-item>
+                    </a-col>
+                    <a-col :span="12">
                         <a-form-item :label="t('password')" required>
                             <a-input-password v-model:value="createForm.password" :placeholder="t('ph_password_min')" size="large" />
                             <small class="text-danger" v-if="createForm.errors.password">{{ createForm.errors.password }}</small>
@@ -424,7 +487,15 @@
                             <small class="text-danger" v-if="editForm.errors.email">{{ editForm.errors.email }}</small>
                         </a-form-item>
                     </a-col>
-                    <a-col :span="24">
+                    <a-col :span="12">
+                        <a-form-item :label="t('department') || 'Department'">
+                            <a-select v-model:value="editForm.department_id" :placeholder="t('select_department') || 'Select Department'" allow-clear size="large">
+                                <a-select-option v-for="dept in departments" :key="dept.id" :value="dept.id">{{ dept.name }}</a-select-option>
+                            </a-select>
+                            <small class="text-danger" v-if="editForm.errors.department_id">{{ editForm.errors.department_id }}</small>
+                        </a-form-item>
+                    </a-col>
+                    <a-col :span="12">
                         <a-form-item :label="t('password')">
                             <a-input-password v-model:value="editForm.password" :placeholder="t('ph_password_optional') || 'Leave blank to keep current password'" size="large" />
                             <small class="text-danger" v-if="editForm.errors.password">{{ editForm.errors.password }}</small>
@@ -539,7 +610,7 @@
 
 <script setup>
     import { ref, computed, onMounted, onUnmounted } from 'vue';
-    import { router, useForm } from '@inertiajs/vue3';
+    import { router, useForm, Link } from '@inertiajs/vue3';
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
     import PageHeader from '@/Pages/components/PageHeader.vue';
     import { message } from 'ant-design-vue';
@@ -585,6 +656,7 @@
     const props = defineProps({
         users: Object,
         allRoles: Array,
+        departments: Array,
         filters: Object,
         activities: Array
     });
@@ -636,11 +708,11 @@
     });
 
     const createForm = useForm({
-        name: '', email: '', password: '', dob: '', sex: 'male', roles: []
+        name: '', email: '', password: '', dob: '', sex: 'male', roles: [], department_id: null
     });
 
     const editForm = useForm({
-        name: '', email: '', password: ''
+        name: '', email: '', password: '', department_id: null
     });
 
     const roleForm = useForm({
@@ -688,6 +760,19 @@
             width: '130px',
         },
         {
+            title: t('khmer_name') || 'ឈ្មោះ',
+            key: 'khmer_name',
+        },
+        {
+            title: t('latin_name') || 'ឈ្មោះឡាទីន',
+            key: 'latin_name',
+        },
+        {
+            title: t('gender') || 'ភេទ',
+            key: 'gender',
+            align: 'center',
+        },
+        {
             title: t('role'),
             key: 'roles',
             filters: props.allRoles.map(r => ({ text: r.display_name || r.name, value: r.id })),
@@ -695,6 +780,17 @@
                 ? (Array.isArray(props.filters.role_filter) ? props.filters.role_filter : [props.filters.role_filter])
                 : null,
             filterMultiple: true,
+        },
+        {
+            title: t('department') || 'Department',
+            key: 'department',
+            dataIndex: 'department_name',
+        },
+        {
+            title: t('connection') || 'Connection',
+            key: 'connection',
+            align: 'center',
+            width: '100px',
         },
         {
             title: t('created_date'),
@@ -792,6 +888,7 @@
         editForm.name = user.name;
         editForm.email = user.email;
         editForm.password = '';
+        editForm.department_id = user.department_id || null;
         editForm.clearErrors();
         editModalVisible.value = true;
     };

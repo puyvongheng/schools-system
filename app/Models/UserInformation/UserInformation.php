@@ -10,6 +10,12 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Http\UploadedFile;
 use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Activitylog\LogOptions;
+
+enum Gender: string {
+    case Male = 'male';
+    case Female = 'female';
+}
+
 class UserInformation extends Model
 {
     use HasFactory, LogsActivity;
@@ -100,7 +106,7 @@ class UserInformation extends Model
         'latin_first_name' => 'string',
         'latin_last_name' => 'string',
         'profession' => 'string',
-        'gender' => 'string',
+        'gender' => Gender::class,
         'dob' => 'date:Y-m-d',
         'avatar' => 'string',
         'birth_address_id' => 'integer',

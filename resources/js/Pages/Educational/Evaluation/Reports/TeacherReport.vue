@@ -4,25 +4,21 @@
   <PageHeader title="របាយការណ៍វាយតម្លៃគ្រូបង្រៀន (Teacher Evaluation Reports)">
     <template #extra>
       <a-space>
-        <a-dropdown>
-          <template #overlay>
-            <a-menu>
-              <a-menu-item key="xlsx" @click="handleExport('xlsx')">
-                <FileExcelOutlined /> ទាញយកជា Excel (.xlsx)
-              </a-menu-item>
-              <a-menu-item key="csv" @click="handleExport('csv')">
-                <FileTextOutlined /> ទាញយកជា CSV (.csv)
-              </a-menu-item>
-              <a-menu-item key="pdf" @click="handleExport('pdf')">
-                <FilePdfOutlined /> ទាញយកជា PDF (.pdf)
-              </a-menu-item>
-            </a-menu>
-          </template>
-          <a-button >
-            <template #icon><DownloadOutlined /></template>
-            នាំចេញ (Export)
-          </a-button>
-        </a-dropdown>
+        <a-space>
+          <PdfExporter 
+            :pdf-url="route('evaluation.reports.export', { ...filterData, format: 'xlsx' })" 
+            :show-drawer="false"
+          >
+            <template #button-label>Export Excel</template>
+          </PdfExporter>
+
+          <PdfExporter 
+            :pdf-url="route('evaluation.reports.export', { ...filterData, format: 'pdf' })" 
+            :show-drawer="true"
+          >
+            <template #button-label>Export PDF</template>
+          </PdfExporter>
+        </a-space>
       </a-space>
     </template>
   </PageHeader>
@@ -135,6 +131,9 @@
                    </a-typography-text>
                    <span class="text-[10px] text-slate-400">/ 5.00</span>
                 </div>
+                <div class="text-[11px] text-slate-500 mt-1 mb-1">
+                   និស្សិត ({{ record.student_response_count }} នាក់ / {{ record.student_limit }} នាក់): <b>{{ record.student_avg }}</b> &middot; ថ្នាក់ដឹកនាំ ({{ record.management_response_count }} នាក់ / {{ record.management_limit }} នាក់): <b>{{ record.management_avg }}</b>
+                </div>
                 <a-progress 
                   :percent="record.avg_score * 20" 
                   size="small" 
@@ -195,6 +194,7 @@ import apexchart from "vue3-apexcharts";
 import PageHeader from '@/Pages/components/PageHeader.vue';
 import AvatarTable from '@/Pages/components/AvatarTable.vue';
 import CollaborationOverlay from '@/Pages/components/real_time/CollaborationOverlay.vue';
+import PdfExporter from '@/Pages/components/PdfExporter.vue';
 import { 
   DownloadOutlined, 
   UserOutlined, 

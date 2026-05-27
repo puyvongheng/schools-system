@@ -36,55 +36,59 @@ class EvaluationDashboardController extends Controller implements HasMiddleware
             $query->where('evaluation_forms.semester_id', $semesterId);
         }
 
-        $totalEvaluations = $query->count();
+        $getStats = function () use ($query) {
+            $totalEvaluations = $query->count();
 
-        $recentEvaluations = (clone $query)
-            ->select('evaluations.*')
-            ->with(['teacher.userInformation', 'studyShift', 'majorDegreeLevel.major'])
-            ->latest('evaluations.created_at')
-            ->take(6)
-            ->get();
+            $recentEvaluations = (clone $query)
+                ->select('evaluations.*')
+                ->with(['teacher.userInformation', 'studyShift', 'majorDegreeLevel.major'])
+                ->latest('evaluations.created_at')
+                ->take(6)
+                ->get();
 
-        $shiftStats = (clone $query)
-            ->select('evaluation_forms.study_shift_id', DB::raw('count(*) as total'))
-            ->with('studyShift')
-            ->groupBy('evaluation_forms.study_shift_id')
-            ->get();
+            $shiftStats = (clone $query)
+                ->select('evaluation_forms.study_shift_id', DB::raw('count(*) as total'))
+                ->with('studyShift')
+                ->groupBy('evaluation_forms.study_shift_id')
+                ->get();
 
-        $teacherStats = (clone $query)
-            ->join('evaluation_scores', 'evaluations.id', '=', 'evaluation_scores.evaluation_id')
-            ->select(
-                'evaluations.teacher_id',
-                DB::raw('count(DISTINCT evaluations.id) as total_evaluations'),
-                DB::raw('AVG(evaluation_scores.score) as avg_score')
-            )
-            ->with('teacher.userInformation')
-            ->groupBy('evaluations.teacher_id')
-            ->orderBy('avg_score', 'desc')
-            ->take(5)
-            ->get();
+            $teacherStats = (clone $query)
+                ->join('evaluation_scores', 'evaluations.id', '=', 'evaluation_scores.evaluation_id')
+                ->select(
+                    'evaluations.teacher_id',
+                    DB::raw('count(DISTINCT evaluations.id) as total_evaluations'),
+                    DB::raw('AVG(evaluation_scores.score) as avg_score')
+                )
+                ->with('teacher.userInformation')
+                ->groupBy('evaluations.teacher_id')
+                ->orderBy('avg_score', 'desc')
+                ->take(5)
+                ->get();
 
-        $monthlyTrend = (clone $query)
-            ->select(
-                DB::raw('DATE_FORMAT(evaluations.created_at, "%Y-%m") as month'),
-                DB::raw('count(*) as total')
-            )
-            ->groupBy('month')
-            ->orderBy('month', 'asc')
-            ->take(6)
-            ->get();
+            $monthlyTrend = (clone $query)
+                ->select(
+                    DB::raw('DATE_FORMAT(evaluations.created_at, "%Y-%m") as month'),
+                    DB::raw('count(*) as total')
+                )
+                ->groupBy('month')
+                ->orderBy('month', 'asc')
+                ->take(6)
+                ->get();
 
-        $academicYears = AcademicYear::getCachedList();
-        $semesters = $academicYearId ? Semester::getCachedList($academicYearId) : [];
-
-        return Inertia::render('Educational/Evaluation/Dashboard', [
-            'stats' => [
+            return [
                 'totalEvaluations' => $totalEvaluations,
                 'recentEvaluations' => $recentEvaluations,
                 'shiftStats' => $shiftStats,
                 'teacherStats' => $teacherStats,
                 'monthlyTrend' => $monthlyTrend,
-            ],
+            ];
+        };
+
+        $academicYears = AcademicYear::getCachedList();
+        $semesters = $academicYearId ? Semester::getCachedList($academicYearId) : [];
+
+        return Inertia::render('Educational/Evaluation/Dashboard', [
+            'stats' => Inertia::defer($getStats),
             'filters' => [
                 'academic_year_id' => $academicYearId ? (int) $academicYearId : null,
                 'semester_id' => $semesterId ? (int) $semesterId : null

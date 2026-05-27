@@ -55,9 +55,11 @@
         <div v-if="!isMobile" class="flex items-center gap-4">
           <div class="nav-action-icon"><Locale /></div>
           <div class="nav-action-icon"><Theme /></div>
-        <div class="nav-action-icon"><NotificationBell /></div>
 
         </div>
+                <div class="nav-action-icon"><NotificationBell /></div>
+
+                
 
         <!-- USER -->
           <slot name="extra-actions" />

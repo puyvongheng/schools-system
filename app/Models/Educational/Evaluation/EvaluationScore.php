@@ -15,6 +15,24 @@ class EvaluationScore extends Model
         'score',
     ];
 
+    protected $appends = ['scoreteacher'];
+
+    public function getScoreteacherAttribute()
+    {
+        return self::getScoreteacher($this->score);
+    }
+
+    public static function getScoreteacher($score)
+    {
+        $rounded = round($score);
+        if ($rounded >= 5) return 'A';
+        if ($rounded >= 4) return 'B';
+        if ($rounded >= 3) return 'C';
+        if ($rounded >= 2) return 'D';
+        if ($rounded >= 1) return 'E';
+        return 'F';
+    }
+
     public function evaluation()
     {
         return $this->belongsTo(Evaluation::class);

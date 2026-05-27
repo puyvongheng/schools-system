@@ -6,23 +6,21 @@
       <template #extra>
         
         
-          <a-dropdown>
+          <a-space>
+            <PdfExporter 
+              :pdf-url="route('evaluation.forms.export', { ...filterData, format: 'xlsx' })" 
+              :show-drawer="false"
+            >
+              <template #button-label>Export Excel</template>
+            </PdfExporter>
 
-            <template #overlay>
-              <a-menu>
-                <a-menu-item key="xlsx" @click="handleExport('xlsx')">
-                  <FileExcelOutlined /> {{ t('download_excel') }}
-                </a-menu-item>
-                <a-menu-item key="csv" @click="handleExport('csv')">
-                  <FileTextOutlined /> {{ t('download_csv') }}
-                </a-menu-item>
-                <a-menu-item key="pdf" @click="handleExport('pdf')">
-                  <FilePdfOutlined /> {{ t('download_pdf') }}
-                </a-menu-item>
-              </a-menu>
-            </template>
-            <Btn  :icon-name="DownloadOutlined" :text="t('export_data')" />
-          </a-dropdown>
+            <PdfExporter 
+              :pdf-url="route('evaluation.forms.export', { ...filterData, format: 'pdf' })" 
+              :show-drawer="true"
+            >
+              <template #button-label>Export PDF</template>
+            </PdfExporter>
+          </a-space>
 
           <!-- ── Delete All Forms by Academic Year ── -->
           <a-popconfirm
@@ -117,6 +115,14 @@
               </a-select>
             </a-form-item>
           </a-col>
+          <a-col :xs="24" :sm="12" :md="6" :lg="3">
+            <a-form-item label="ប្រភេទអ្នកវាយតម្លៃ" class="mb-0">
+              <a-select v-model:value="filterData.evaluator_type" class="w-full" placeholder="ជ្រើសរើសប្រភេទ" allowClear @change="handleFilter">
+                <a-select-option value="student">និស្សិត (Student)</a-select-option>
+                <a-select-option value="management">ថ្នាក់ដឹកនាំ (Management)</a-select-option>
+              </a-select>
+            </a-form-item>
+          </a-col>
           <a-col>
             <BtnReset @click="resetFilters" :text="t('reset_filter')" />
           </a-col>
@@ -155,6 +161,12 @@
               <a-tag v-if="record.academic_year.generations" color="cyan" class="!m-0 text-[10px]">ជំនាន់ទី {{ record.academic_year.generations }}</a-tag>
             </div>
             <a-typography-text type="secondary" v-else>-</a-typography-text>
+          </template>
+
+          <template v-if="column.key === 'evaluator_type'">
+            <a-tag :color="record.evaluator_type === 'management' ? 'purple' : 'blue'">
+              {{ record.evaluator_type === 'management' ? 'ថ្នាក់ដឹកនាំ (Management)' : 'និស្សិត (Student)' }}
+            </a-tag>
           </template>
 
           <template v-if="column.key === 'generations'">
@@ -279,13 +291,23 @@
               <BtnView @click="router.get(route('evaluation.forms.results', record.id))" :tooltip="t('view_results')" />
               
               <Btn 
+                v-if="record.evaluator_type !== 'management'"
                 :icon-name="LinkOutlined" 
                 @click="copyLink(record)"
                 gradient="primary"
                 :tooltip="t('copy_link')"
               />
 
+              <Btn 
+                v-if="record.evaluator_type === 'management'"
+                :icon-name="LinkOutlined" 
+                @click="copyManagementLink(record)"
+                gradient="purple"
+                :tooltip="'Copy Management Link'"
+              />
+
               <a-popconfirm
+                v-if="record.evaluator_type !== 'management'"
                 :title="t('confirm_notify_students') || 'Are you sure you want to notify students?'"
                 @confirm="notifyStudents(record)"
               >
@@ -376,6 +398,11 @@
               </a-select>
             </a-col>
           </a-row>
+          <div class="mt-2">
+            <a-checkbox v-model:checked="autoCreateData.ignore_student_count">
+              <span class="text-[11px] font-bold text-slate-500 uppercase">{{ t('create_with_no_student_count') || 'បង្កើតទោះបីគ្មានសិស្សចុះឈ្មោះ' }}</span>
+            </a-checkbox>
+          </div>
         </div>
 
         <div v-if="selectedTemplateId" class="mt-4 p-4 rounded-2xl bg-blue-50 dark:bg-blue-900/10 border border-blue-100 dark:border-blue-800/30">
@@ -490,6 +517,7 @@ const { t } = useI18n();
 import PageHeader from '@/Pages/components/PageHeader.vue';
 import AvatarTable from '@/Pages/components/AvatarTable.vue';
 import Btn from '@/Pages/components/buttons/Btn.vue';
+import PdfExporter from '@/Pages/components/PdfExporter.vue';
 import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue';
 import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
 import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
@@ -517,6 +545,7 @@ const autoCreateData = reactive({
     academic_year_id: null,
     generations_id: null,
     semester_id: null,
+    ignore_student_count: false,
 });
 
 const modalFilteredSemesters = computed(() => {
@@ -545,6 +574,7 @@ const handleAutoCreate = () => {
         category_id: selectedTemplateId.value,
         academic_year_id: autoCreateData.academic_year_id,
         semester_id: autoCreateData.semester_id,
+        ignore_student_count: autoCreateData.ignore_student_count,
     }, {
         onSuccess: (page) => {
             autoCreating.value = false;
@@ -637,6 +667,7 @@ const resetFilters = () => {
 const columns = computed(() => [
   { title: t('id'), dataIndex: 'id', key: 'id', width: 60, sorter: true },
   { title: t('evaluationforms'), dataIndex: 'title', key: 'title', sorter: true },
+  { title: 'ប្រភេទអ្នកវាយតម្លៃ (Type)', key: 'evaluator_type', align: 'center' },
   { title: t('teachers'), key: 'teachers' },
   { title: t('academic_year'), key: 'academic_year' },
   { title: t('generation_gen'), key: 'generations', align: 'center' },
@@ -664,6 +695,14 @@ const copyLink = (record) => {
   
   navigator.clipboard.writeText(url);
   message.success(t('copied_link_success'));
+};
+
+const copyManagementLink = (record) => {
+  const encodedId = btoa(record.id.toString());
+  const url = window.location.origin + '/evaluation/f/' + encodedId;
+  
+  navigator.clipboard.writeText(url);
+  message.success('បានចម្លងតំណភ្ជាប់វាយតម្លៃសម្រាប់ថ្នាក់ដឹកនាំ');
 };
 
 const deleteForm = (id) => {

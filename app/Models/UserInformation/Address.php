@@ -2,6 +2,10 @@
 namespace App\Models\UserInformation;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use App\Models\UserInformation\cambodia_geography\Province;
+use App\Models\UserInformation\cambodia_geography\District;
+use App\Models\UserInformation\cambodia_geography\Commune;
+use App\Models\UserInformation\cambodia_geography\Village;
 class Address extends Model
 {
     use HasFactory;
@@ -24,4 +28,24 @@ class Address extends Model
         'province' => 'string',
         'city' => 'string',
     ];
+
+    public function provinceModel()
+    {
+        return $this->belongsTo(Province::class, 'province', 'code');
+    }
+
+    public function districtModel()
+    {
+        return $this->belongsTo(District::class, 'district', 'code');
+    }
+
+    public function communeModel()
+    {
+        return $this->belongsTo(Commune::class, 'commune', 'code');
+    }
+
+    public function villageModel()
+    {
+        return $this->belongsTo(Village::class, 'village', 'code');
+    }
 }

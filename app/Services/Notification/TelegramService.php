@@ -9,7 +9,7 @@ class TelegramService
 
     protected static function apiUrl()
     {
-        return "https://api.telegram.org/bot" . env('TELEGRAM_BOT_TOKEN');
+        return "https://api.telegram.org/bot" . config('services.telegram.bot_token');
     }
 
     public static function sendMessage(

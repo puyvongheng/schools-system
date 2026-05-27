@@ -19,6 +19,7 @@ import DashboardCharts from '@/Pages/components/dashboard/DashboardCharts.vue'
 import PageHeader from '@/Pages/components/PageHeader.vue'
 
 import { theme, message } from 'ant-design-vue'
+import { Deferred } from '@inertiajs/vue3'
 import { isDarkMode } from '@/theme/store/theme'
 import { useI18n } from 'vue-i18n'
 import axios from 'axios'
@@ -51,7 +52,10 @@ const handleYearChange = (year) => {
 }
 
 // KPI Stats
-const stats = computed(() => [
+const stats = computed(() => {
+    if (!props.total || Object.keys(props.total).length === 0) return []
+    
+    return [
     {
         title: t('dashboard.total_students'),
         value: props.total.totalStudents,
@@ -88,7 +92,8 @@ const stats = computed(() => [
         trend: 'Active',
         bg: isDarkMode.value ? 'linear-gradient(135deg, #451a03 0%, #111827 100%)' : 'linear-gradient(135deg, #fef3c7 0%, #ffffff 100%)'
     }
-])
+    ]
+})
 
 const exportToPdf = async () => {
     isExporting.value = true
@@ -179,13 +184,37 @@ const exportToPdf = async () => {
         </PageHeader>
 
             <!-- STATS GRID -->
-            <DashboardStats :stats="stats" />
+            <Deferred data="total">
+                <template #fallback>
+                    <a-row :gutter="[16, 16]">
+                        <a-col v-for="i in 4" :key="i" :xs="24" :sm="12" :xl="6">
+                            <a-skeleton active :paragraph="{ rows: 2 }" />
+                        </a-col>
+                    </a-row>
+                </template>
+                <DashboardStats v-if="stats.length > 0" :stats="stats" />
+            </Deferred>
 
             <!-- CHARTS SECTION -->
-            <DashboardCharts 
-                ref="dashboardChartsRef" 
-                :charts="charts" 
-            />
+            <Deferred data="charts">
+                <template #fallback>
+                    <div class="mt-8">
+                        <a-row :gutter="[16, 16]">
+                            <a-col :xs="24" :lg="16">
+                                <a-skeleton active :paragraph="{ rows: 8 }" />
+                            </a-col>
+                            <a-col :xs="24" :lg="8">
+                                <a-skeleton active :paragraph="{ rows: 8 }" />
+                            </a-col>
+                        </a-row>
+                    </div>
+                </template>
+                <DashboardCharts 
+                    v-if="charts && Object.keys(charts).length > 0"
+                    ref="dashboardChartsRef" 
+                    :charts="charts" 
+                />
+            </Deferred>
 
 
     </AuthenticatedLayout>

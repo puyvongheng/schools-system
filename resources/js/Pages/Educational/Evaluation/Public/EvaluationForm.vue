@@ -16,6 +16,7 @@
     <meta name="twitter:description" :content="`ឆ្នាំសិក្សា៖ ${d.academic_year?.name} | ឆមាស៖ ${d.semester?.name}`" />
   </Head>
 
+  
       
 <div class="min-h-screen items-center justify-center p-2 md:p-8 bg-slate-50 dark:bg-[#141414]">
 
@@ -30,6 +31,7 @@
           :categoryName="d.category?.name"
           :description="d.description"
           :expiresAt="d.expires_at"
+          :evaluatorType="d.evaluator_type"
           @finish="onFinish"
         />
 
@@ -161,13 +163,16 @@
           
             <Btn v-if="currentStep > 0" 
               size="large" 
+              class="!h-16 !text-lg !px-8"
               @click="prevStep" 
               text="Back"
             />
 
             <Btn 
               v-if="currentStep < (d.teachers?.length || 0) + 1"
+              size="large"
               gradient="primary"
+              class="!h-20 !text-2xl !px-16 !font-bold flex-1"
               @click="nextStep"
               :disabled="cooldown > 0"
               :style="{ borderRadius: token.borderRadiusLG + 'px' }"
@@ -178,10 +183,11 @@
             <Btn 
               v-else
               size="large" 
+              class="!h-20 !text-2xl !px-16 !font-bold flex-1"
               @click="submit"
               :loading="isSubmitting"
               color="#519B06"
-              text="Submit"
+              text="បញ្ជូន (Submit)"
               block
               :iconName="SendOutlined"
             />

@@ -7,6 +7,11 @@ use Illuminate\Database\Eloquent\Model;
 use App\Models\Educational\Student\Student;
 
 
+enum LeaderRole: string {
+    case Monitor = 'monitor';
+    case ViceMonitor = 'vice_monitor';
+}
+
 class CurriculumLeader extends Model
 {
     use HasFactory;
@@ -22,7 +27,7 @@ class CurriculumLeader extends Model
 
     protected $casts = [
         'is_active' => 'boolean',
-
+        'role' => LeaderRole::class,
     ];
 
     public function curriculum()

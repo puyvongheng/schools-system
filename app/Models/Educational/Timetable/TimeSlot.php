@@ -9,6 +9,22 @@ use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Activitylog\LogOptions;
 use Illuminate\Support\Facades\Cache;
 
+enum SessionDay: string {
+    case Monday = 'Mon';
+    case Tuesday = 'Tue';
+    case Wednesday = 'Wed';
+    case Thursday = 'Thu';
+    case Friday = 'Fri';
+    case Saturday = 'Sat';
+    case Sunday = 'Sun';
+}
+
+enum SlotType: string {
+    case Official = 'official';
+    case ShortCourse = 'short_course';
+    case Mixed = 'mixed';
+}
+
 class TimeSlot extends Model
 {
     use HasFactory, LogsActivity;
@@ -64,10 +80,10 @@ class TimeSlot extends Model
 
     protected $casts = [
         'shift_id' => 'integer',
-        'slot_type' => 'string',
+        'slot_type' => SlotType::class,
         'session_time_start' => 'string',
         'session_time_end' => 'string',
-        'session_day' => 'string',
+        'session_day' => SessionDay::class,
         'is_active' => 'boolean',
     ];
 

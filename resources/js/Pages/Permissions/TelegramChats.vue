@@ -41,6 +41,15 @@
                                 </a-avatar>
                             </template>
 
+                            <template v-else-if="column.dataIndex === 'connection'">
+                                <a-tag v-if="record.user_information_exists" color="cyan">User</a-tag>
+                                <a v-else-if="record.curriculums_exists && record.curriculums && record.curriculums.length > 0" :href="`/educational/curriculums/${record.curriculums[0].id}`" target="_blank">
+                                    <a-tag color="purple" style="cursor: pointer;">Class</a-tag>
+                                </a>
+                                <a-tag v-else-if="record.curriculums_exists" color="purple">Class</a-tag>
+                                <a-tag v-else color="default">Other</a-tag>
+                            </template>
+
                             <template v-else-if="column.dataIndex === 'is_active'">
                                 <a-tag :color="record.is_active ? 'green' : 'red'">
                                     {{ record.is_active ? 'Active' : 'Inactive' }}
@@ -80,7 +89,8 @@
         </div>
 
         <div v-else-if="state.sending || state.finished" class="mb-4 text-center">
-            <p>កំពុងបញ្ជូនសារពី Server ទៅ Telegram... {{ state.progress.sent + state.progress.failed }} / {{ state.progress.total }}</p>
+            <p v-if="state.messageForm.sendMethod === 'background'">កំពុងបញ្ជូនសារពី Server ទៅ Telegram... {{ state.progress.sent + state.progress.failed }} / {{ state.progress.total }}</p>
+            <p v-else>កំពុងបញ្ជូនសារផ្ទាល់ទៅ Telegram... (Sending directly...) {{ state.progress.sent + state.progress.failed }} / {{ state.progress.total }}</p>
             <a-progress :percent="Math.round(((state.progress.sent + state.progress.failed) / state.progress.total) * 100)" :status="state.finished && state.progress.failed > 0 ? 'exception' : 'normal'" />
             <div class="mt-2 text-sm flex justify-center space-x-4">
                 <span class="text-green-600">ជោគជ័យ: {{ state.progress.sent }}</span>
@@ -95,6 +105,10 @@
                         </ul>
                     </template>
                 </a-alert>
+            </div>
+            
+            <div v-if="state.sending && !state.finished" class="mt-4">
+                <a-button danger @click="stopSending">បញ្ឈប់ (Stop)</a-button>
             </div>
         </div>
 
@@ -122,12 +136,25 @@
                     </a-button>
                 </a-upload>
             </a-form-item>
+            <a-form-item label="Send Method">
+                <a-radio-group v-model:value="state.messageForm.sendMethod">
+                    <a-radio value="background">Background Server (Queue)</a-radio>
+                    <a-radio value="direct">Direct Send (Browser)</a-radio>
+                </a-radio-group>
+            </a-form-item>
+
         </a-form>
     </a-modal>
 
     <!-- CRUD Modal -->
     <a-modal v-model:open="crudModalVisible" :title="isEditing ? 'Edit Chat' : 'Add New Chat'" @ok="saveChat" :confirmLoading="crudForm.processing">
         <a-form layout="vertical">
+            <a-form-item label="Photo" :validateStatus="crudForm.errors.photo ? 'error' : ''" :help="crudForm.errors.photo">
+                <ImageUploader
+                    v-model="crudForm.photo"
+                    :preview="crudForm.photo_url"
+                />
+            </a-form-item>
             <a-form-item label="Chat ID" :validateStatus="crudForm.errors.chat_id ? 'error' : ''" :help="crudForm.errors.chat_id">
                 <a-input v-model:value="crudForm.chat_id" placeholder="Enter Chat ID" />
             </a-form-item>
@@ -156,7 +183,8 @@ import { router, useForm } from '@inertiajs/vue3';
 import { UserOutlined, SendOutlined, UploadOutlined, PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons-vue';
 import { message } from 'ant-design-vue';
 import axios from 'axios';
-    import PageHeader from '@/Pages/components/PageHeader.vue'
+import PageHeader from '@/Pages/components/PageHeader.vue';
+import ImageUploader from '@/Pages/ImageUploader.vue';
 
 const props = defineProps({
     chats: Object,
@@ -178,6 +206,7 @@ const columns = [
     { title: 'Photo', dataIndex: 'photo_url', width: 80, align: 'center' },
     { title: 'Chat ID', dataIndex: 'chat_id', sorter: true },
     { title: 'Title', dataIndex: 'title', sorter: true },
+    { title: 'Connection', dataIndex: 'connection', key: 'connection' },
     { title: 'Type', dataIndex: 'type', key: 'type', sorter: true },
     { title: 'Status', dataIndex: 'is_active', key: 'is_active', sorter: true },
     { title: 'Created At', dataIndex: 'created_at', sorter: true, customRender: ({ text }) => new Date(text).toLocaleString() },
@@ -236,6 +265,8 @@ const state = reactive({
     uploadProgress: 0,
     uploadLoaded: 0,
     uploadTotal: 0,
+    isCancelled: false,
+    pollInterval: null,
     progress: {
         total: 0,
         sent: 0,
@@ -244,7 +275,8 @@ const state = reactive({
     },
     messageForm: {
         message: '',
-        fileList: []
+        fileList: [],
+        sendMethod: 'background'
     }
 });
 
@@ -257,6 +289,8 @@ const crudForm = useForm({
     title: '',
     type: 'person',
     is_active: true,
+    photo: null,
+    photo_url: null,
 });
 
 const openCrudModal = (record = null) => {
@@ -267,18 +301,25 @@ const openCrudModal = (record = null) => {
         crudForm.title = record.title;
         crudForm.type = record.type;
         crudForm.is_active = !!record.is_active;
+        crudForm.photo_url = record.photo_url;
+        crudForm.photo = null;
     } else {
         isEditing.value = false;
         editingId.value = null;
         crudForm.reset();
         crudForm.is_active = true;
+        crudForm.photo = null;
+        crudForm.photo_url = null;
     }
     crudModalVisible.value = true;
 };
 
 const saveChat = () => {
     if (isEditing.value) {
-        crudForm.put(route('telegram-chats.update', editingId.value), {
+        crudForm.transform((data) => ({
+            ...data,
+            _method: 'put',
+        })).post(route('telegram-chats.update', editingId.value), {
             onSuccess: () => {
                 crudModalVisible.value = false;
                 message.success('Chat updated successfully');
@@ -369,6 +410,7 @@ const sendMessage = async () => {
     state.uploadLoaded = 0;
     state.uploadTotal = 0;
     state.finished = false;
+    state.isCancelled = false;
     state.progress.total = state.selectedChatIds.length;
     state.progress.sent = 0;
     state.progress.failed = 0;
@@ -387,6 +429,54 @@ const sendMessage = async () => {
         e.returnValue = '';
     };
     window.addEventListener('beforeunload', handleBeforeUnload);
+
+    if (state.messageForm.sendMethod === 'direct') {
+        state.uploading = false;
+        state.sending = true;
+
+        for (const chatId of state.selectedChatIds) {
+            if (state.isCancelled) {
+                break;
+            }
+            const singleFormData = new FormData();
+            singleFormData.append('chat_id', chatId);
+            if (msgText) singleFormData.append('message', msgText);
+            if (file) singleFormData.append('file', file);
+
+            try {
+                const res = await axios.post(route('telegram-chats.send-single'), singleFormData, {
+                    headers: { 'Content-Type': 'multipart/form-data' }
+                });
+                if (res.data.success) {
+                    state.progress.sent++;
+                } else {
+                    state.progress.failed++;
+                    state.progress.failedList.push(chatId);
+                }
+            } catch (error) {
+                state.progress.failed++;
+                state.progress.failedList.push(chatId);
+            }
+        }
+
+        window.removeEventListener('beforeunload', handleBeforeUnload);
+        state.sending = false;
+        state.finished = true;
+
+        if (state.progress.failed === 0) {
+            message.success(`Message sent successfully to ${state.progress.sent} chats!`);
+            setTimeout(() => {
+                state.messageModalVisible = false;
+                state.selectedRowKeys = [];
+                state.selectedChatIds = [];
+                state.finished = false;
+            }, 1500);
+        } else {
+            message.warning(`Sent to ${state.progress.sent} chats. Failed for ${state.progress.failed} chats.`);
+        }
+
+        return;
+    }
 
     try {
         const response = await axios.post(route('telegram-chats.send-bulk'), formData, {
@@ -419,19 +509,19 @@ const sendMessage = async () => {
 };
 
 const pollProgress = (batchId) => {
-    const interval = setInterval(async () => {
+    state.pollInterval = setInterval(async () => {
         try {
             // Need to pass batchId as route param
             const res = await axios.get(route('telegram-chats.send-bulk-progress', { batchId }));
-            const { total, sent, failed, failed_list } = res.data;
+            const { total, sent, failed, failed_list, is_cancelled } = res.data;
             
             state.progress.total = total;
             state.progress.sent = sent;
             state.progress.failed = failed;
             state.progress.failedList = failed_list || [];
 
-            if (sent + failed >= total && total > 0) {
-                clearInterval(interval);
+            if (is_cancelled || (sent + failed >= total && total > 0)) {
+                clearInterval(state.pollInterval);
                 localStorage.removeItem('telegram_bulk_batch_id');
                 state.sending = false;
                 state.finished = true;
@@ -452,6 +542,28 @@ const pollProgress = (batchId) => {
             console.error('Error polling progress', e);
         }
     }, 1000); // Check every 1 second
+};
+
+const stopSending = async () => {
+    state.isCancelled = true;
+    if (state.messageForm.sendMethod === 'background') {
+        const batchId = localStorage.getItem('telegram_bulk_batch_id');
+        if (batchId) {
+            try {
+                await axios.post(route('telegram-chats.send-bulk-cancel', { batchId }));
+            } catch (e) {
+                console.error('Error cancelling background job', e);
+            }
+            if (state.pollInterval) {
+                clearInterval(state.pollInterval);
+            }
+            localStorage.removeItem('telegram_bulk_batch_id');
+        }
+    }
+    
+    state.sending = false;
+    state.finished = true;
+    message.warning('Sending has been cancelled.');
 };
 
 onMounted(() => {

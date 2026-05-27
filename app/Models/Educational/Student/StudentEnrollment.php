@@ -9,6 +9,16 @@ use App\Models\Educational\Curriculum\Curriculum;
 use App\Models\Educational\TuitionFee\TuitionFee;
 use App\Models\Educational\Calendar\{AcademicYear, Semester};
 
+enum EnrollmentStatus: string {
+    case Pending = 'pending';
+    case Registered = 'registered';
+    case Active = 'active';
+    case Graduated = 'graduated';
+    case Dropped = 'dropped';
+    case Transferred = 'transferred';
+    case Suspended = 'suspended';
+}
+
 class StudentEnrollment extends Model
 {
     use HasFactory;
@@ -29,7 +39,7 @@ class StudentEnrollment extends Model
         'curriculum_id' => 'integer',
         'semester_id' => 'integer',
         'academic_year_id' => 'integer',
-        'status' => 'string',
+        'status' => EnrollmentStatus::class,
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
     ];
@@ -182,7 +192,6 @@ class StudentEnrollment extends Model
         return \Illuminate\Support\Facades\DB::transaction(function () use ($enrollmentId) {
             $enrollment = self::findOrFail($enrollmentId);
             $enrollment->payments()->delete();
-            $enrollment->attendances()->delete();
             $enrollment->scores()->delete();
             return $enrollment->delete();
         });
@@ -193,10 +202,7 @@ class StudentEnrollment extends Model
         return $this->hasMany(StudentPayment::class, 'student_enrollment_id');
     }
 
-    public function attendances()
-    {
-        return $this->hasMany(StudentAttendance::class, 'student_enrollment_id');
-    }
+
 
     public function scores()
     {

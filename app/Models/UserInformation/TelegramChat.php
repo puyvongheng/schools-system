@@ -37,4 +37,9 @@ class TelegramChat extends Model
     {
         return $this->hasMany(UserInformation::class, 'telegram_chat_id');
     }
+
+    public function curriculums()
+    {
+        return $this->hasMany(\App\Models\Educational\Curriculum\Curriculum::class, 'telegram_chat_id');
+    }
 }

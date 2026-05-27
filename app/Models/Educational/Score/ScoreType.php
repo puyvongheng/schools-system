@@ -16,13 +16,12 @@ class ScoreType extends Model
         'name',
         'max_score',
         'min_score',
-        'weight',
     ];
 
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['name', 'max_score', 'min_score', 'weight'])
+            ->logOnly(['name', 'max_score', 'min_score'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
             ->useLogName('score_type')

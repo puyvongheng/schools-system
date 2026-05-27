@@ -106,22 +106,36 @@
         </a-row>
 
         <!-- Related Posts -->
-        <div v-if="relatedPosts?.length" class="related-section">
-          <a-divider orientation="left">
-            <a-typography-title :level="2">{{ t('news.related_title') }}</a-typography-title>
-          </a-divider>
-          <a-row :gutter="[24, 24]">
-            <a-col v-for="rel in relatedPosts" :key="rel.id" :xs="24" :md="12" :lg="8">
-              <a-card hoverable @click="router.get(postUrl(rel))" class="related-card">
-                <template #cover>
-                  <img v-if="rel.featured_image" :src="'/storage/' + rel.featured_image" class="cover-img" @error="(e) => e.target.src = '/img/Load_failed.webp'" />
-                  <div v-else class="img-placeholder"><ReadOutlined /></div>
-                </template>
-                <a-card-meta :title="rel.title" :description="formatDateShort(rel.created_at)" />
-              </a-card>
-            </a-col>
-          </a-row>
-        </div>
+        <Deferred data="relatedPosts">
+          <template #fallback>
+            <div class="related-section">
+              <a-divider orientation="left">
+                <a-skeleton active :title="false" :paragraph="{ rows: 1, width: 200 }" />
+              </a-divider>
+              <a-row :gutter="[24, 24]">
+                <a-col :xs="24" :md="12" :lg="8" v-for="i in 3" :key="i">
+                  <a-card class="related-card"><a-skeleton active /></a-card>
+                </a-col>
+              </a-row>
+            </div>
+          </template>
+          <div v-if="relatedPosts?.length" class="related-section">
+            <a-divider orientation="left">
+              <a-typography-title :level="2">{{ t('news.related_title') }}</a-typography-title>
+            </a-divider>
+            <a-row :gutter="[24, 24]">
+              <a-col v-for="rel in relatedPosts" :key="rel.id" :xs="24" :md="12" :lg="8">
+                <a-card hoverable @click="router.get(postUrl(rel))" class="related-card">
+                  <template #cover>
+                    <img v-if="rel.featured_image" :src="'/storage/' + rel.featured_image" class="cover-img" @error="(e) => e.target.src = '/img/Load_failed.webp'" />
+                    <div v-else class="img-placeholder"><ReadOutlined /></div>
+                  </template>
+                  <a-card-meta :title="rel.title" :description="formatDateShort(rel.created_at)" />
+                </a-card>
+              </a-col>
+            </a-row>
+          </div>
+        </Deferred>
       </div>
       
       <a-back-top />
@@ -132,7 +146,7 @@
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
-import { Head, router, usePage, Link } from '@inertiajs/vue3'
+import { Head, router, usePage, Link, Deferred } from '@inertiajs/vue3'
 import Master from '@/Layouts/Public/Master.vue'
 import Footer from '@/Layouts/Partials/Footer.vue'
 import {

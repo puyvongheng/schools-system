@@ -13,7 +13,7 @@ return new class extends Migration {
             $table->string('last_name', 200)->nullable()->comment('នាម ខ្មែរ');
             $table->string('latin_first_name', 200)->nullable()->comment('ឈ្មោះ ដើមឡាតាំង');
             $table->string('latin_last_name', 200)->nullable()->comment('នាម ឡាតាំង');
-            $table->enum('gender', ['male', 'female', 'other'])->nullable()->comment('ភេទ');
+            $table->enum('gender', ['male', 'female'])->nullable()->comment('ភេទ');
             $table->date('dob')->nullable()->comment('ថ្ងៃ ខែ ឆ្នាំកំណើត');
             $table->string('profession', 100)->nullable()->comment('មុខរបរ');
             $table->string('phone', 12)->nullable()->comment('ទូរស័ព្ទ');

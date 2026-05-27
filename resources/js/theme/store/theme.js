@@ -30,7 +30,13 @@ export const ant_them = computed(() => {
       ...baseTheme.token,
       ...customTheme
     },
-    algorithm: isDarkMode.value ? [antdTheme.darkAlgorithm, antdTheme.compactAlgorithm] : [antdTheme.defaultAlgorithm, antdTheme.compactAlgorithm]
+    algorithm: isDarkMode.value ?
+      [antdTheme.darkAlgorithm,
+      antdTheme.compactAlgorithm
+      ] :
+      [antdTheme.defaultAlgorithm,
+      antdTheme.compactAlgorithm
+      ]
   };
 
 });

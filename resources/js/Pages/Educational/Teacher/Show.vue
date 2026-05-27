@@ -1,8 +1,9 @@
 <template>
     <AuthenticatedLayout :header-title="t('teacher_profile') + '៖ ' + teacher.user_information?.full_name">
         <PageHeader :title="t('teacher_info')">
-            <template #extra v-if="hasPermission('academic.teachers.edit')">
-                <BtnEdit size="lang" @click="isModalOpen = true" />
+            <template #extra>
+                <BtnEdit size="lang" @click="isModalOpen = true" v-if="hasPermission('academic.teachers.edit')" />
+                <BtnActivity @click="activityDrawer = true" v-if="hasPermission('system.activitylogs.view')" />
             </template>
         </PageHeader>
 
@@ -23,69 +24,74 @@
                 <a-col :xs="24" :md="18">
                     <a-tabs default-active-key="info">
                         <a-tab-pane key="info" :tab="t('general_info')">
-                            <a-typography>
-                                <a-typography-paragraph>
-                                    <strong>{{ t('teacher_code') }}:</strong> {{ teacher.code || '................' }}
-                                </a-typography-paragraph>
+                            <a-descriptions bordered :column="1" >
+                                <a-descriptions-item>
+                                    <template #label><span class="text-xs font-semibold">{{ t('teacher_code') }}</span></template>
+                                    {{ teacher.code || '................' }}
+                                </a-descriptions-item>
 
-                                <a-typography-paragraph>
-                                    <strong>{{ t('position') }}:</strong>
+                                <a-descriptions-item>
+                                    <template #label><span class="text-xs font-semibold">{{ t('position') }}</span></template>
                                     <a-tag color="blue">
                                         {{ t(teacher.position) }}
                                     </a-tag>
-                                </a-typography-paragraph>
+                                </a-descriptions-item>
 
-                                <a-typography-paragraph>
-                                    <strong>{{ t('full_name_kh') }}:</strong>
+                                <a-descriptions-item>
+                                    <template #label><span class="text-xs font-semibold">{{ t('full_name_kh') }}</span></template>
                                     {{ teacher.user_information?.full_name || '................' }}
-                                </a-typography-paragraph>
+                                </a-descriptions-item>
 
-                                <a-typography-paragraph>
-                                    <strong>{{ t('full_name_en') }}:</strong>
+                                <a-descriptions-item>
+                                    <template #label><span class="text-xs font-semibold">{{ t('full_name_en') }}</span></template>
                                     {{ teacher.user_information?.full_latin_name || '................' }}
-                                </a-typography-paragraph>
+                                </a-descriptions-item>
 
-                                <a-typography-paragraph>
-                                    <strong>{{ t('gender') }}:</strong>
-                                    {{ t(teacher.user_information?.gender) }}
-                                </a-typography-paragraph>
+                                <a-descriptions-item>
+                                    <template #label><span class="text-xs font-semibold">{{ t('gender') }}</span></template>
+                                    {{ teacher.user_information?.gender ? t(teacher.user_information.gender) : '................' }}
+                                </a-descriptions-item>
 
-                                <a-typography-paragraph>
-                                    <strong>{{ t('dob') }}:</strong>
+                                <a-descriptions-item>
+                                    <template #label><span class="text-xs font-semibold">{{ t('dob') }}</span></template>
                                     {{ teacher.user_information?.dob || '................'}}
-                                </a-typography-paragraph>
+                                </a-descriptions-item>
 
-                                <a-typography-paragraph>
-                                    <strong>{{ t('job') }}:</strong>
+                                <a-descriptions-item>
+                                    <template #label><span class="text-xs font-semibold">{{ t('job') }}</span></template>
                                     {{ teacher.user_information?.profession || '................'}}
-                                </a-typography-paragraph>
+                                </a-descriptions-item>
 
-                                <p>
-                                    <b>Email :</b> 
-                                    <a-typography-text :copyable="{ tooltip: true }">
-                                        {{ teacher.user_information?.user?.email || '................' }}
-                                    </a-typography-text>
-                                </p>
+                                <a-descriptions-item>
+                                    <template #label><span class="text-xs font-semibold">Email</span></template>
+                                    <span v-if="teacher.user_information?.user?.email">
+                                        <Link v-if="teacher.user_information?.user_id" :href="`/users/${teacher.user_information.user_id}`" class="text-primary hover:underline fw-bold me-2">
+                                            <ArrowRightOutlined class="me-1 text-[10px]" /> Profile
+                                        </Link>
+                                        <a-typography-text :copyable="{ tooltip: true }">
+                                            {{ teacher.user_information.user.email }}
+                                        </a-typography-text>
+                                    </span>
+                                    <span v-else>................</span>
+                                </a-descriptions-item>
 
-                                <p>
-                                    <b>{{ t('phone') }} :</b> 
+                                <a-descriptions-item>
+                                    <template #label><span class="text-xs font-semibold">{{ t('phone') }}</span></template>
                                     <a-typography-text :copyable="{ tooltip: true }">
                                         {{ teacher.user_information?.phone || '................' }}
                                     </a-typography-text>
-                                </p>
+                                </a-descriptions-item>
 
-                                <a-typography-paragraph>
-                                    <strong>{{ t('current_address') }}:</strong>
+                                <a-descriptions-item>
+                                    <template #label><span class="text-xs font-semibold">{{ t('current_address') }}</span></template>
                                     {{ teacher.user_information?.current_address?.address_line1 || '................' }}
-                                    <!-- <BtnEdit v-if="hasPermission('academic.teachers.edit')" class="ml-2" @click="openAddressForm(teacher.user_information?.current_address?.id)" /> -->
-                                </a-typography-paragraph>
+                                </a-descriptions-item>
 
-                                <a-typography-paragraph>
-                                    <strong>{{ t('birth_address') }}:</strong>
+                                <a-descriptions-item>
+                                    <template #label><span class="text-xs font-semibold">{{ t('birth_address') }}</span></template>
                                     {{ teacher.user_information?.birth_address?.address_line1 || '................' }}
-                                    <!-- <BtnEdit v-if="hasPermission('academic.teachers.edit')" class="ml-2" @click="openAddressForm(teacher.user_information?.birth_address?.id)" /> -->
-                                </a-typography-paragraph>
-                            </a-typography>
+                                </a-descriptions-item>
+                            </a-descriptions>
                         </a-tab-pane>
 
                         <a-tab-pane key="subjects" :tab="t('taught_subjects')">
@@ -133,12 +139,24 @@
             :teacher-id="teacher.id"
             @success="() => $inertia.reload()" 
         />
+
+        <!-- ACTIVITY LOG DRAWER -->
+        <a-drawer
+            :title="t('activity_log')"
+            placement="right"
+            width="min(100vw, 600px)"
+            v-model:open="activityDrawer"
+        >
+            <ActivityTimeline :activities="activities" :empty-text="t('no_activity')" />
+        </a-drawer>
     </AuthenticatedLayout>
 </template>
 
 <script setup>
 import { ref } from 'vue'
 import axios from 'axios'
+import { Link } from '@inertiajs/vue3'
+import { ArrowRightOutlined } from '@ant-design/icons-vue'
 import { message } from 'ant-design-vue'
 import { useI18n } from 'vue-i18n'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
@@ -151,6 +169,8 @@ import SubjectModal from '@/Pages/Educational/Teacher/Partials/SubjectModal.vue'
 import TeacherClasses from '@/Pages/Educational/Teacher/Partials/TeacherClasses.vue'
 import TeacherFormModal from '@/Pages/Educational/Teacher/Partials/TeacherForm.vue'
 import { usePermission } from '@/Pages/Permissions/usePermission'
+import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue';
+import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue';
 
 const { hasPermission } = usePermission()
 
@@ -159,9 +179,11 @@ const props = defineProps({
     faculties: {
         type: Array,
         default: () => []
-    }
+    },
+    activities: { type: Array, default: () => [] }
 })
 
+const activityDrawer = ref(false)
 const isModalOpen = ref(false)
 const { t } = useI18n()
 

@@ -32,6 +32,10 @@ class SendSingleTelegramJob implements ShouldQueue
 
     public function handle(): void
     {
+        if (Cache::get("telegram_bulk_{$this->batchId}_cancelled", false)) {
+            return;
+        }
+
         try {
             $response = null;
             if ($this->filePath && file_exists($this->filePath)) {

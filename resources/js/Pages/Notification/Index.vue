@@ -75,6 +75,13 @@
       </a-card>
 
       <!-- LIST -->
+      <Deferred data="items">
+        <template #fallback>
+          <div class="p-20 flex justify-center bg-white dark:bg-slate-900 rounded-2xl shadow border dark:border-slate-800">
+            <a-spin size="large" />
+          </div>
+        </template>
+        <div>
       <div v-if="loading" class="p-20 flex justify-center bg-white dark:bg-slate-900 rounded-2xl shadow border dark:border-slate-800">
         <a-spin size="large" />
       </div>
@@ -102,6 +109,8 @@
           />
         </div>
       </div>
+        </div>
+      </Deferred>
     </div>
 
     <!-- DETAIL MODAL -->
@@ -151,6 +160,7 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import PageHeader from '@/Pages/components/PageHeader.vue'
 import { router } from "@inertiajs/vue3";
+import { Deferred } from '@inertiajs/vue3';
 import { reactive, ref, computed } from "vue";
 import axios from "axios";
 import { message, theme } from "ant-design-vue";
@@ -188,7 +198,7 @@ const loading = ref(false);
 const detailModal = ref(false);
 const selectedItem = ref(null);
 
-const unreadCount = computed(() => props.items.data.filter(i => !i.is_read).length);
+const unreadCount = computed(() => props.items?.data ? props.items.data.filter(i => !i.is_read).length : 0);
 
 const filter = () => {
   loading.value = true;

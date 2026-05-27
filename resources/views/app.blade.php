@@ -5,8 +5,6 @@
 <head>
     @include('partials.head.all')
 
-
-
     {{-- Telegram WebApp SDK - ចាប់យក Telegram User Info --}}
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script>
@@ -22,7 +20,7 @@
             var user = tg.initDataUnsafe?.user;
             if (user) {
                 window.telegramUser = {
-                    id: user.id,                   // Telegram ID (e.g. 7797068349)
+                    id: user.id, // Telegram ID (e.g. 7797068349)
                     first_name: user.first_name,
                     last_name: user.last_name ?? '',
                     username: user.username ?? '',
@@ -32,8 +30,8 @@
                 window.telegramWebApp = {
                     platform: tg.platform,
                     version: tg.version,
-                    colorScheme: tg.colorScheme,  // 'light' or 'dark'
-                    initData: tg.initData,      // raw string (for server verification)
+                    colorScheme: tg.colorScheme, // 'light' or 'dark'
+                    initData: tg.initData, // raw string (for server verification)
                 };
                 console.log('[Telegram] User detected:', window.telegramUser);
             } else {

@@ -1,7 +1,7 @@
 <script setup>
 import { ref, reactive, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Link, router, usePage } from '@inertiajs/vue3'
+import { Link, router, usePage, Deferred } from '@inertiajs/vue3'
 import { message, Modal, theme } from 'ant-design-vue'
 import axios from 'axios'
 import { usePermission } from '@/Pages/Permissions/usePermission'
@@ -129,6 +129,21 @@ const isTeacherInTimetableForSub = (subjectId, teacherId) => {
 
 <template>
     <AuthenticatedLayout>
+        <Deferred :data="['curriculum', 'students', 'teachers', 'allSubjects', 'timetableEntries']">
+            <template #fallback>
+                <div class="p-8 space-y-8">
+                    <a-skeleton active :paragraph="{ rows: 4 }" />
+                    <a-row :gutter="24">
+                        <a-col :span="8">
+                            <a-skeleton active :paragraph="{ rows: 8 }" />
+                        </a-col>
+                        <a-col :span="16">
+                            <a-skeleton active :paragraph="{ rows: 12 }" />
+                        </a-col>
+                    </a-row>
+                </div>
+            </template>
+            <div>
         <!-- PAGE HEADER -->
         <PageHeader 
             :title="curriculum.name" 
@@ -149,7 +164,6 @@ const isTeacherInTimetableForSub = (subjectId, teacherId) => {
 
                     
 
-                    <BtnBack />
               
                 
             </template>
@@ -286,7 +300,8 @@ const isTeacherInTimetableForSub = (subjectId, teacherId) => {
 
         <!-- ADD SUBJECTS MODAL -->
         <AddSubjectsModal :subjects="allSubjects" :teachers="teachers" :timetable-entries="timetableEntries" :faculties="faculties" />
-
+            </div>
+        </Deferred>
     </AuthenticatedLayout>
 </template>
 

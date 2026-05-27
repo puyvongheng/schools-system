@@ -296,7 +296,12 @@
             :width="480"
             v-model:open="activityDrawer"
         >
-            <ActivityTimeline :activities="activities" :empty-text="t('no_activity')" />
+            <Deferred data="activities">
+                <template #fallback>
+                    <a-skeleton active :paragraph="{ rows: 4 }" />
+                </template>
+                <ActivityTimeline :activities="activities" :empty-text="t('no_activity')" />
+            </Deferred>
         </a-drawer>
 
         <!-- ── MODAL: Display Settings ── -->
@@ -343,6 +348,7 @@
     import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue'
     import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue'
     import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue'
+    import { Deferred } from '@inertiajs/vue3'
     import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue'
     import { usePermission } from '@/Pages/Permissions/usePermission'
 

@@ -64,6 +64,9 @@ class EvaluationFormController extends Controller implements HasMiddleware
         if ($request->study_shift_id) {
             $query->where('study_shift_id', $request->study_shift_id);
         }
+        if ($request->evaluator_type) {
+            $query->where('evaluator_type', $request->evaluator_type);
+        }
 
         // Sorting
         $sortField = $request->sort_field ?? 'created_at';
@@ -178,26 +181,28 @@ class EvaluationFormController extends Controller implements HasMiddleware
         $request->validate([
             'title' => 'required|string|max:255',
             'category_id' => 'required|exists:evaluation_categories,id',
+            'evaluator_type' => 'nullable|string|in:student,management',
             'subject_ids' => 'nullable|array',
             'subject_ids.*' => 'exists:subjects,id',
             'academic_year_id' => 'required|exists:academic_years,id',
             'semester_id' => 'required|exists:academic_semesters,id',
-            'major_degree_level_id' => 'required|exists:major_degree_levels,id',
-            'study_shift_id' => 'required|exists:academic_study_shifts,id',
-            'year_level' => 'required|integer|between:1,5',
+            'major_degree_level_id' => 'exclude_if:evaluator_type,management|required|exists:major_degree_levels,id',
+            'study_shift_id' => 'exclude_if:evaluator_type,management|required|exists:academic_study_shifts,id',
+            'year_level' => 'exclude_if:evaluator_type,management|required|integer|between:1,5',
             'teacher_ids' => 'nullable|array',
             'teacher_ids.*' => 'exists:teachers,id',
             'teacher_subject_pairs' => 'nullable|array',
             'expires_at' => 'nullable|date',
             'requires_login' => 'boolean',
             'response_limit' => 'nullable|integer|min:1',
-            'generations_id' => 'required|exists:academic_years,id',
+            'generations_id' => 'exclude_if:evaluator_type,management|required|exists:academic_years,id',
         ]);
 
         DB::transaction(function () use ($request) {
             $form = EvaluationForm::create([
                 'title' => $request->title,
                 'category_id' => $request->category_id,
+                'evaluator_type' => $request->evaluator_type ?? 'student',
                 'subject_id' => $request->subject_ids ? $request->subject_ids[0] : null,
                 'academic_year_id' => $request->academic_year_id,
                 'semester_id' => $request->semester_id,
@@ -239,6 +244,7 @@ class EvaluationFormController extends Controller implements HasMiddleware
             'category_id' => 'required|exists:evaluation_categories,id',
             'academic_year_id' => 'nullable|exists:academic_years,id',
             'semester_id' => 'nullable|exists:academic_semesters,id',
+            'ignore_student_count' => 'nullable|boolean',
         ]);
 
         $category = EvaluationCategory::with('criteria')->findOrFail($request->category_id);
@@ -271,7 +277,9 @@ class EvaluationFormController extends Controller implements HasMiddleware
         $skippedCount = 0;
         $noStudentsCount = 0;
 
-        DB::transaction(function () use ($groupedCurriculums, $criteriaIds, $category, &$createdCount, &$skippedCount, &$noStudentsCount) {
+        $ignoreStudentCount = $request->boolean('ignore_student_count', false);
+
+        DB::transaction(function () use ($groupedCurriculums, $criteriaIds, $category, $ignoreStudentCount, &$createdCount, &$skippedCount, &$noStudentsCount) {
             foreach ($groupedCurriculums as $key => $items) {
                 $firstCurriculum = $items->first();
                 $curriculumIds = $items->pluck('id')->toArray();
@@ -282,7 +290,7 @@ class EvaluationFormController extends Controller implements HasMiddleware
                         $q->whereIn('curriculum_id', $curriculumIds);
                     })->count();
 
-                if ($studentCount === 0) {
+                if ($studentCount === 0 && !$ignoreStudentCount) {
                     $noStudentsCount++;
                     continue;
                 }
@@ -326,9 +334,9 @@ class EvaluationFormController extends Controller implements HasMiddleware
                     'major_degree_level_id' => $firstCurriculum->major_degree_level_id,
                     'study_shift_id' => $firstCurriculum->shift_id,
                     'year_level' => $firstCurriculum->year_level,
-                    'response_limit' => $studentCount, // Set limit based on enrolled students
+                    'response_limit' => $studentCount > 0 ? $studentCount : null, // Set limit based on enrolled students
                     'is_active' => true,
-                    'requires_login' => true,
+                    'requires_login' => !$ignoreStudentCount,
                 ]);
 
                 // Sync criteria
@@ -402,26 +410,28 @@ class EvaluationFormController extends Controller implements HasMiddleware
         $request->validate([
             'title' => 'required|string|max:255',
             'category_id' => 'required|exists:evaluation_categories,id',
+            'evaluator_type' => 'nullable|string|in:student,management',
             'subject_ids' => 'nullable|array',
             'subject_ids.*' => 'exists:subjects,id',
             'academic_year_id' => 'required|exists:academic_years,id',
             'semester_id' => 'required|exists:academic_semesters,id',
-            'major_degree_level_id' => 'required|exists:major_degree_levels,id',
-            'study_shift_id' => 'required|exists:academic_study_shifts,id',
-            'year_level' => 'required|integer|between:1,5',
+            'major_degree_level_id' => 'exclude_if:evaluator_type,management|required|exists:major_degree_levels,id',
+            'study_shift_id' => 'exclude_if:evaluator_type,management|required|exists:academic_study_shifts,id',
+            'year_level' => 'exclude_if:evaluator_type,management|required|integer|between:1,5',
             'teacher_ids' => 'nullable|array',
             'teacher_ids.*' => 'exists:teachers,id',
             'teacher_subject_pairs' => 'nullable|array',
             'expires_at' => 'nullable|date',
             'requires_login' => 'boolean',
             'response_limit' => 'nullable|integer|min:1',
-            'generations_id' => 'required|exists:academic_years,id',
+            'generations_id' => 'exclude_if:evaluator_type,management|required|exists:academic_years,id',
         ]);
 
         DB::transaction(function () use ($request, $form) {
             $form->update([
                 'title' => $request->title,
                 'category_id' => $request->category_id,
+                'evaluator_type' => $request->evaluator_type ?? 'student',
                 'subject_id' => $request->subject_ids ? $request->subject_ids[0] : null,
                 'academic_year_id' => $request->academic_year_id,
                 'semester_id' => $request->semester_id,
@@ -487,7 +497,7 @@ class EvaluationFormController extends Controller implements HasMiddleware
             $query->orderBy('created_at', 'desc');
         }
 
-        $evaluations = $query->paginate(10)->withQueryString();
+        $evaluations = Inertia::defer(fn() => $query->paginate(10)->withQueryString());
 
         // ── Get Enrolled Students & Participation ────────────────
         $curriculum = \App\Models\Educational\Curriculum\Curriculum::where([
@@ -506,7 +516,7 @@ class EvaluationFormController extends Controller implements HasMiddleware
                 ->pluck('hashed_student_token')
                 ->toArray();
 
-            $enrolledStudents = $curriculum->enrollments()
+            $enrolledStudents = Inertia::defer(fn() => $curriculum->enrollments()
                 ->with(['student.userInformation'])
                 ->get()
                 ->map(function ($enrollment) use ($form, $allHashes) {
@@ -541,7 +551,7 @@ class EvaluationFormController extends Controller implements HasMiddleware
                         'has_evaluated' => $hasEvaluated,
                         'enrollment_status' => $enrollment->status,
                     ];
-                });
+                }));
         }
 
         return Inertia::render('Educational/Evaluation/Forms/Results', [

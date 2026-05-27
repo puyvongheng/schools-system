@@ -3,27 +3,22 @@
 namespace App\Http\Controllers\Educational\Student;
 
 use App\Http\Controllers\Controller;
-use App\Models\Educational\Structure\{DegreeLevel, Major};
-use App\Models\Educational\Calendar\{AcademicYear, Semester};
-use App\Models\Educational\Student\{
-    Student,
-
-    StudentEnrollment,
-};
+use App\Models\Educational\Calendar\AcademicYear;
+use App\Models\Educational\Calendar\Semester;
 use App\Models\Educational\Scholarship\Scholarship;
 use App\Models\Educational\Scholarship\StudentScholarship;
+use App\Models\Educational\Structure\DegreeLevel;
+use App\Models\Educational\Structure\Major;
+use App\Models\Educational\Student\Student;
 use App\Models\Educational\Timetable\StudyShift;
-use Illuminate\Http\Request;
-use App\Services\PdfService;
 use App\Models\UserInformation\UserInformation;
-use Inertia\Inertia;
-use Illuminate\Support\Facades\{Log, DB, Auth, Storage};
-
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\ValidationException;
-use Mpdf\Mpdf;
+use App\Services\PdfService;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Inertia\Inertia;
 
 class StudentController extends Controller implements HasMiddleware
 {
@@ -36,6 +31,7 @@ class StudentController extends Controller implements HasMiddleware
             new Middleware('permission:academic.students.delete', only: ['destroy']),
         ];
     }
+
     public function create()
     {
         return Inertia::render('Educational/Student/Page/Create', [
@@ -62,24 +58,21 @@ class StudentController extends Controller implements HasMiddleware
         ]);
     }
 
-
-
     private function filterStudents(Request $request)
     {
         return Student::filter($request->all());
     }
 
-
     private function getSummaryStats()
     {
         return \Illuminate\Support\Facades\Cache::remember('student_summary_stats', 60, function () {
             return Student::toBase()
-                ->selectRaw("count(*) as total")
+                ->selectRaw('count(*) as total')
                 ->selectRaw("count(case when verification_status = 'verified' then 1 end) as verified")
                 ->selectRaw("count(case when verification_status = 'pending' then 1 end) as pending")
                 ->selectRaw("count(case when verification_status = 'rejected' then 1 end) as rejected")
                 ->selectRaw("count(case when verification_status = 'unverified' then 1 end) as unverified")
-                ->selectRaw("count(case when created_at >= ? then 1 end) as new_this_week", [now()->subDays(7)])
+                ->selectRaw('count(case when created_at >= ? then 1 end) as new_this_week', [now()->subDays(7)])
                 ->first();
         });
     }
@@ -90,7 +83,7 @@ class StudentController extends Controller implements HasMiddleware
 
         $studentsQuery = $this->filterStudents($request)
             ->with([
-                'userInformation:id,first_name,last_name,avatar,phone,dob,gender,user_id'
+                'userInformation:id,first_name,last_name,avatar,phone,dob,gender,user_id',
             ])
             ->when($request->boolean('address_show_details'), function ($query) {
                 $query->with([
@@ -105,7 +98,6 @@ class StudentController extends Controller implements HasMiddleware
                 $query->with(['userInformation.dad:id,first_name,last_name,phone']);
             })
 
-
             ->when($request->filled('academic_year_id') || $request->filled('generation_id') || $request->boolean('major_show_details'), function ($query) {
 
                 $query->with(['academicYear:id,name,generations']);
@@ -117,13 +109,13 @@ class StudentController extends Controller implements HasMiddleware
                             'student_enrollments.curriculum_id',
                             'student_enrollments.status',
                         ])->with([
-                                    'curriculum:id,academic_year_id,generation_id,shift_id,year_level,major_degree_level_id',
-                                    'curriculum.academicYear:id,name',
-                                    'curriculum.generation:id,generations',
-                                    'curriculum.studyShift:id,name',
-                                    'curriculum.majorDegreeLevel.major:id,name'
-                                ]);
-                    }
+                            'curriculum:id,academic_year_id,generation_id,shift_id,year_level,major_degree_level_id',
+                            'curriculum.academicYear:id,name',
+                            'curriculum.generation:id,generations',
+                            'curriculum.studyShift:id,name',
+                            'curriculum.majorDegreeLevel.major:id,name',
+                        ]);
+                    },
                 ]);
             });
 
@@ -133,35 +125,35 @@ class StudentController extends Controller implements HasMiddleware
 
         $user = \Illuminate\Support\Facades\Auth::user();
         if ($user && $user->hasRole(['admin', 'Admin', 'Super-Admin'])) {
-            $majorsList = Major::getCachedList();
+            $majorDegreeLevels = \App\Models\Educational\Structure\MajorDegreeLevel::with(['major', 'degreeLevel'])->get();
         } else {
             $teacherId = $user->teacher->id ?? null;
-            $majorsList = $teacherId
-                ? Major::getMyMajor($teacherId)
-                : collect();
+            if ($teacherId) {
+                $majorIds = Major::getMyMajor($teacherId)->pluck('id');
+                $majorDegreeLevels = \App\Models\Educational\Structure\MajorDegreeLevel::whereIn('major_id', $majorIds)->with(['major', 'degreeLevel'])->get();
+            } else {
+                $majorDegreeLevels = collect();
+            }
         }
 
         $dropdowns = [
-            'genders' => ['male', 'female', 'other'],
+            'genders' => ['male', 'female'],
             'verification_statuses' => ['unverified', 'pending', 'verified', 'rejected'],
-            'degree_levels' => DegreeLevel::getCachedList(),
-            'majors' => $majorsList,
+            'major_degree_levels' => $majorDegreeLevels,
             'generations' => AcademicYear::getCachedList()->whereNotNull('generations')->values(),
             'academic_years' => AcademicYear::getCachedList(),
             'shifts' => StudyShift::getCachedList(),
         ];
 
-        $dropdowns['semesters'] = Semester::getCachedList($request->academic_year_id);
+        $dropdowns['semesters'] = $request->academic_year_id ? Semester::getCachedList($request->academic_year_id) : [];
 
-            $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'student')
-            ->when(!auth()->user()->can('system.activitylogs.view'), function ($query) {
+        $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'student')
+            ->when(! auth()->user()->can('system.activitylogs.view'), function ($query) {
                 return $query->where('id', 0); // Hide if no permission
             })
             ->with('causer')
-            ->latest()
-            ->take(10)
-            ->get()
-            ->map(fn($a) => [
+            ->latest()->take(10)->get()
+            ->map(fn ($a) => [
                 'id' => $a->id,
                 'description' => $a->description,
                 'event' => $a->event,
@@ -173,8 +165,9 @@ class StudentController extends Controller implements HasMiddleware
         return Inertia::render('Educational/Student/Index', [
             'students' => collect($paginatedStudents->items())->map(function ($student) {
                 $userId = $student->userInformation?->user_id;
+
                 return array_merge($student->toArray(), [
-                    'last_seen_at' => $userId ? \Illuminate\Support\Facades\Cache::get('user-last-seen-' . $userId) : null,
+                    'last_seen_at' => $userId ? \Illuminate\Support\Facades\Cache::get('user-last-seen-'.$userId) : null,
                 ]);
             }),
             'pagination' => [
@@ -189,16 +182,13 @@ class StudentController extends Controller implements HasMiddleware
         ]);
     }
 
-
-
-
     public function xls(Request $request)
     {
         // 🔥 Use same filter + sorting as index page
         $students = $this->filterStudents($request)
             ->with([
                 'userInformation',
-                'userInformation.user'
+                'userInformation.user',
             ])
             ->get();
         // Render Blade HTML
@@ -211,28 +201,28 @@ class StudentController extends Controller implements HasMiddleware
 
         ])->render();
 
-        $filename = 'students_' . now()->format('Ymd_His') . '.xls';
+        $filename = 'students_'.now()->format('Ymd_His').'.xls';
         $bom = "\xEF\xBB\xBF";
-        return response($bom . $html)
+
+        return response($bom.$html)
             ->header('Content-Type', 'application/vnd.ms-excel; charset=UTF-8')
             ->header('Content-Disposition', "attachment; filename=\"$filename\"")
             ->header('Cache-Control', 'max-age=0');
     }
-
 
     public function pdf(Request $request)
     {
         $students = $this->filterStudents($request)
             ->with([
                 'userInformation',
-                'userInformation.user'
+                'userInformation.user',
             ])->get();
 
         $html = view('Educational.pdf.student.students', [
             'students' => $students,
             'exportedBy' => auth()->user()->email,
             'date' => now()->format('d/m/Y'),
-            'typefile' => 'pdf'
+            'typefile' => 'pdf',
         ])->render();
 
         $mpdf = PdfService::createMpdf([
@@ -242,13 +232,11 @@ class StudentController extends Controller implements HasMiddleware
         $mpdf->SetFontSize(12);
         $mpdf->SetProtection(['print'], '', 'admin123');
 
-
         $mpdf->SetTitle('របាយការណ៍បញ្ជីសិស្ស');
         $mpdf->SetAuthor(auth()->user()->email ?? 'Unknown');
         $mpdf->SetSubject('របាយការណ៍បញ្ជីសិស្ស Export');
         $mpdf->SetKeywords('សិស្ស, សាលារៀន, របាយការណ៍, ការអប់រំ');
         $mpdf->SetCreator('Student Management System v1.0');
-
 
         $mpdf->SetWatermarkText('CONFIDENTIAL', 0.05);
         $mpdf->showWatermarkText = true;
@@ -271,7 +259,7 @@ class StudentController extends Controller implements HasMiddleware
                     <div style="font-size:22px; margin-top:20px;  font-family:muol;">របាយការណ៍សិស្ស</div>
                     <div style="font-size:16px; margin-top:10px;  font-family:muol;">សាកលវិទ្យាល័យជាតិមានជ័យ</div>
                     <div style="margin-top:50px; font-size:14px;">
-                        បង្កើតនៅថ្ងៃទី ' . now()->format('d/m/Y') . '
+                        បង្កើតនៅថ្ងៃទី '.now()->format('d/m/Y').'
                     </div>
                 </div>
                 ';
@@ -279,12 +267,11 @@ class StudentController extends Controller implements HasMiddleware
         $mpdf->WriteHTML($welcome);
         $mpdf->AddPage();
 
-
         $header = '
                 <table width="100%" style="border-collapse: collapse; margin-top:5px;">
                     <tr>
                         <td style="width:50%; text-align:left; border:0;">
-                            <img src="' . public_path('logo.jpg') . '" width="30">
+                            <img src="'.public_path('logo.jpg').'" width="30">
                         </td>
                         <td style="width:50%; text-align:right; border:0; font-family:Moul;">
                             សាកលវិទ្យាល័យជាតិមានជ័យ
@@ -314,10 +301,9 @@ class StudentController extends Controller implements HasMiddleware
 
         $mpdf->SetHTMLFooter($footer);
         $mpdf->WriteHTML($html);
+
         return $mpdf->Output('students.pdf', 'I');
     }
-
-
 
     public function updateVerificationStatus(Request $request, $id)
     {
@@ -328,10 +314,11 @@ class StudentController extends Controller implements HasMiddleware
             $student = Student::findOrFail($id);
             $student->verification_status = $request->verification_status;
             $student->save();
+
             return response()->json([
                 'success' => true,
                 'message' => 'បានធ្វើបច្ចុប្បន្នភាពស្ថានភាពផ្ទៀងផ្ទាត់ជោគជ័យ ✅',
-                'data' => $student
+                'data' => $student,
             ]);
         } catch (\Exception $e) {
             return response()->json([
@@ -340,7 +327,6 @@ class StudentController extends Controller implements HasMiddleware
             ], 500);
         }
     }
-
 
     public function show(Student $student)
     {
@@ -357,9 +343,7 @@ class StudentController extends Controller implements HasMiddleware
 
             $userInfo = $student->userInformation;
 
-
-
-            if (!$userInfo) {
+            if (! $userInfo) {
                 // Create empty UserInformation if missing
                 $userInfo = UserInformation::create([
                     'first_name' => null,
@@ -372,7 +356,7 @@ class StudentController extends Controller implements HasMiddleware
             }
 
             // Auto-create mom if missing
-            if (!$userInfo->mom) {
+            if (! $userInfo->mom) {
                 $mom = UserInformation::create([
                     'first_name' => null,
                     'last_name' => null,
@@ -385,7 +369,7 @@ class StudentController extends Controller implements HasMiddleware
             }
 
             // Auto-create dad if missing
-            if (!$userInfo->dad) {
+            if (! $userInfo->dad) {
                 $dad = UserInformation::create([
                     'first_name' => null,
                     'last_name' => null,
@@ -396,11 +380,6 @@ class StudentController extends Controller implements HasMiddleware
                 $userInfo->save();
                 $userInfo->setRelation('dad', $dad);
             }
-
-
-
-
-
 
             return Inertia::render('Educational/Student/Show', [
                 'student' => [
@@ -416,7 +395,6 @@ class StudentController extends Controller implements HasMiddleware
                     'education' => $student->education,
                     'document' => $student->document,
 
-
                 ],
 
                 'profile' => $student->userInformation,
@@ -425,14 +403,31 @@ class StudentController extends Controller implements HasMiddleware
                 'mom' => $userInfo?->mom,
                 'dad' => $userInfo?->dad,
 
-                'scholarships' => StudentScholarship::where('student_id', $student->id)->with(['scholarship', 'verifier', 'majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel'])->get(),
-                'allScholarships' => Scholarship::where('is_active', true)->get(),
-                'majorDegreeLevels' => \App\Models\Educational\Structure\MajorDegreeLevel::with('major', 'degreeLevel')->get(),
+                'scholarships' => Inertia::defer(fn() => StudentScholarship::where('student_id', $student->id)->with(['scholarship', 'verifier', 'majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel'])->get()),
+                'allScholarships' => Inertia::defer(fn() => Scholarship::where('is_active', true)->get()),
+                'majorDegreeLevels' => Inertia::defer(fn() => \App\Models\Educational\Structure\MajorDegreeLevel::with('major', 'degreeLevel')->get()),
                 'academic_years' => AcademicYear::getCachedList(),
 
                 'can_edit_parents' => auth()->user()->role === 'admin', // ✅ Only admin
 
                 // 'parents' => $parents,
+                
+                'activities' => \Spatie\Activitylog\Models\Activity::where('subject_type', Student::class)
+                    ->where('subject_id', $student->id)
+                    ->when(!auth()->user()->can('system.activitylogs.view'), function ($query) {
+                        return $query->where('id', 0); // Hide if no permission
+                    })
+                    ->with('causer')
+                    ->latest()
+                    ->get()
+                    ->map(fn($a) => [
+                        'id' => $a->id,
+                        'description' => $a->description,
+                        'event' => $a->event,
+                        'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
+                        'properties' => $a->properties,
+                        'created_at' => $a->created_at?->format('d/m/Y H:i'),
+                    ]),
 
             ]);
         } catch (\Exception $e) {
@@ -445,25 +440,24 @@ class StudentController extends Controller implements HasMiddleware
             abort(500, 'បរាជ័យក្នុងការទាញយកព័ត៌មានសិស្ស ❌');
         }
     }
-    
+
     public function registrationScholarship(Student $student)
     {
         $student->load(['userInformation']);
-        
+
         return Inertia::render('Educational/Student/RegistrationAndScholarship', [
             'student' => [
                 'id' => $student->id,
                 'code' => $student->code,
-                'name' => $student->userInformation ? ($student->userInformation->first_name . ' ' . $student->userInformation->last_name) : 'Unknown',
+                'name' => $student->userInformation ? ($student->userInformation->first_name.' '.$student->userInformation->last_name) : 'Unknown',
             ],
-            'scholarships' => \App\Models\Educational\Scholarship\StudentScholarship::where('student_id', $student->id)
+            'scholarships' => Inertia::defer(fn() => \App\Models\Educational\Scholarship\StudentScholarship::where('student_id', $student->id)
                 ->with(['scholarship', 'verifier', 'majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel'])
-                ->get(),
-            'allScholarships' => \App\Models\Educational\Scholarship\Scholarship::where('is_active', true)->get(),
-            'majorDegreeLevels' => \App\Models\Educational\Structure\MajorDegreeLevel::with('major', 'degreeLevel')->get(),
+                ->get()),
+            'allScholarships' => Inertia::defer(fn() => \App\Models\Educational\Scholarship\Scholarship::where('is_active', true)->get()),
+            'majorDegreeLevels' => Inertia::defer(fn() => \App\Models\Educational\Structure\MajorDegreeLevel::with('major', 'degreeLevel')->get()),
         ]);
     }
-
 
     public function store(Request $request)
     {
@@ -482,8 +476,8 @@ class StudentController extends Controller implements HasMiddleware
         // 🎯 Flexible validation for authorized users
         if ($request->user()->can('academic.students.bypass_validation')) {
             $rules['gender'] = 'nullable|in:male,female,other';
-            $rules['dob']    = 'nullable|date';
-            $rules['phone']  = 'nullable|string|max:30';
+            $rules['dob'] = 'nullable|date';
+            $rules['phone'] = 'nullable|string|max:30';
         }
 
         $validated = $request->validate(array_merge($rules, [
@@ -516,7 +510,7 @@ class StudentController extends Controller implements HasMiddleware
             $latestAcademicYearId = AcademicYear::latest('id')->value('id');
 
             $student = Student::create([
-                'code' => $validated['code'] ?? ('STU-' . strtoupper(substr(uniqid(), -6))),
+                'code' => $validated['code'] ?? ('STU-'.strtoupper(substr(uniqid(), -6))),
                 'user_information_id' => $userInfo->id,
                 'academic_year_id' => $validated['academic_year_id'],
                 'verification_status' => 'pending',
@@ -532,48 +526,50 @@ class StudentController extends Controller implements HasMiddleware
             $updateUserInfo = [];
 
             // Mom
-            if (!empty($parentsInput['mom']['first_name'])) {
+            if (! empty($parentsInput['mom']['first_name'])) {
                 $momData = $parentsInput['mom'];
                 $query = UserInformation::where('gender', 'female');
-                if (!empty($momData['phone'])) {
+                if (! empty($momData['phone'])) {
                     $query->where('phone', $momData['phone']);
                 } else {
                     $query->where('first_name', $momData['first_name'])
                         ->where('last_name', $momData['last_name']);
                 }
                 $mom = $query->first();
-                if (!$mom) {
+                if (! $mom) {
                     $mom = UserInformation::create(array_merge($momData, ['gender' => 'female']));
                 }
                 $updateUserInfo['mom_user_information_id'] = $mom->id;
             }
 
             // Dad
-            if (!empty($parentsInput['dad']['first_name'])) {
+            if (! empty($parentsInput['dad']['first_name'])) {
                 $dadData = $parentsInput['dad'];
                 $query = UserInformation::where('gender', 'male');
-                if (!empty($dadData['phone'])) {
+                if (! empty($dadData['phone'])) {
                     $query->where('phone', $dadData['phone']);
                 } else {
                     $query->where('first_name', $dadData['first_name'])
                         ->where('last_name', $dadData['last_name']);
                 }
                 $dad = $query->first();
-                if (!$dad) {
+                if (! $dad) {
                     $dad = UserInformation::create(array_merge($dadData, ['gender' => 'male']));
                 }
                 $updateUserInfo['dad_user_information_id'] = $dad->id;
             }
 
-            if (!empty($updateUserInfo)) {
+            if (! empty($updateUserInfo)) {
                 $userInfo->update($updateUserInfo);
             }
 
             DB::commit();
+
             return response()->json(['success' => true, 'message' => 'Student created successfully.'], 201);
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error('❌ Student creation failed', ['error' => $e->getMessage()]);
+
             return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
         }
     }
@@ -598,8 +594,9 @@ class StudentController extends Controller implements HasMiddleware
     public function searchByCode(Request $request)
     {
         $q = $request->query('q');
-        if (!$q)
+        if (! $q) {
             return response()->json(['success' => false, 'message' => 'No query provided']);
+        }
 
         $student = Student::where('code', $q)
             ->orWhereHas('userInformation', function ($query) use ($q) {
@@ -618,7 +615,7 @@ class StudentController extends Controller implements HasMiddleware
     public function update(Request $request, Student $student)
     {
         $rules = [
-            'code' => 'required|string|max:255|unique:students,code,' . $student->id,
+            'code' => 'required|string|max:255|unique:students,code,'.$student->id,
             'academic_year_id' => 'required|exists:academic_years,id',
             'first_name' => ['required', 'string', 'max:255', 'regex:/^[\x{1780}-\x{17FF}\s]+$/u'],
             'last_name' => ['required', 'string', 'max:255', 'regex:/^[\x{1780}-\x{17FF}\s]+$/u'],
@@ -631,8 +628,8 @@ class StudentController extends Controller implements HasMiddleware
 
         if ($request->user()->can('academic.students.bypass_validation')) {
             $rules['gender'] = 'nullable|in:male,female,other';
-            $rules['dob']    = 'nullable|date';
-            $rules['phone']  = 'nullable|string|max:30';
+            $rules['dob'] = 'nullable|date';
+            $rules['phone'] = 'nullable|string|max:30';
         }
 
         $validated = $request->validate(array_merge($rules, [
@@ -666,21 +663,21 @@ class StudentController extends Controller implements HasMiddleware
             $parentsInput = $request->input('parents', []);
 
             // Mom
-            if (!empty($parentsInput['mom']['first_name'])) {
+            if (! empty($parentsInput['mom']['first_name'])) {
                 $momData = $parentsInput['mom'];
 
                 if ($info->mom) {
                     $info->mom->update($momData);
                 } else {
                     $query = UserInformation::where('gender', 'female');
-                    if (!empty($momData['phone'])) {
+                    if (! empty($momData['phone'])) {
                         $query->where('phone', $momData['phone']);
                     } else {
                         $query->where('first_name', $momData['first_name'])
                             ->where('last_name', $momData['last_name']);
                     }
                     $mom = $query->first();
-                    if (!$mom) {
+                    if (! $mom) {
                         $mom = UserInformation::create(array_merge($momData, ['gender' => 'female']));
                     }
                     $info->update(['mom_user_information_id' => $mom->id]);
@@ -688,21 +685,21 @@ class StudentController extends Controller implements HasMiddleware
             }
 
             // Dad
-            if (!empty($parentsInput['dad']['first_name'])) {
+            if (! empty($parentsInput['dad']['first_name'])) {
                 $dadData = $parentsInput['dad'];
 
                 if ($info->dad) {
                     $info->dad->update($dadData);
                 } else {
                     $query = UserInformation::where('gender', 'male');
-                    if (!empty($dadData['phone'])) {
+                    if (! empty($dadData['phone'])) {
                         $query->where('phone', $dadData['phone']);
                     } else {
                         $query->where('first_name', $dadData['first_name'])
                             ->where('last_name', $dadData['last_name']);
                     }
                     $dad = $query->first();
-                    if (!$dad) {
+                    if (! $dad) {
                         $dad = UserInformation::create(array_merge($dadData, ['gender' => 'male']));
                     }
                     $info->update(['dad_user_information_id' => $dad->id]);
@@ -710,26 +707,20 @@ class StudentController extends Controller implements HasMiddleware
             }
 
             DB::commit();
+
             return response()->json(['success' => true, 'message' => 'Student updated successfully.']);
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error('❌ Student update failed', ['error' => $e->getMessage()]);
+
             return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
         }
     }
 
-
-
-
-
-
-
-
-
-
     public function destroy(Student $student)
     {
         $student->deleteWithUserInformation();
+
         return redirect()->route('students.index')->with('success', 'Student deleted successfully.');
     }
 
@@ -740,19 +731,18 @@ class StudentController extends Controller implements HasMiddleware
             ->with([
                 'userInformation:id,first_name,last_name,avatar,phone,dob,gender,user_id',
             ])->when(
-                fn($query) =>
-                $query->with([
+                fn ($query) => $query->with([
                     'latestEnrollment' => function ($q) {
                         $q->select([
                             'student_enrollments.id',
                             'student_enrollments.student_id',
                             'student_enrollments.curriculum_id',
                         ])->with([
-                                    'curriculum.majorDegreeLevel.major:id,name',
-                                    'curriculum.generation:id,name',
-                                    'curriculum.studyShift:id,name'
-                                ]);
-                    }
+                            'curriculum.majorDegreeLevel.major:id,name',
+                            'curriculum.generation:id,name',
+                            'curriculum.studyShift:id,name',
+                        ]);
+                    },
                 ])
             );
 
@@ -785,10 +775,7 @@ class StudentController extends Controller implements HasMiddleware
         $mpdf->showWatermarkText = true;
 
         $mpdf->WriteHTML($html);
+
         return $mpdf->Output('id-card.pdf', 'I');
     }
-
-
-
-
 }

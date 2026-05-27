@@ -85,7 +85,7 @@ class DashboardTeacherController extends Controller implements HasMiddleware
             });
 
         // Get active announcements
-        $announcements = \App\Models\Educational\Announcement\Announcement::where('is_active', true)
+        $announcements = \App\Models\Content\Announcement::where('is_active', true)
             ->select('id', 'title', 'content', 'type', 'publish_date', 'image')
             ->orderByDesc('publish_date')
             ->take(5)
@@ -93,9 +93,9 @@ class DashboardTeacherController extends Controller implements HasMiddleware
 
         // Teaching Statistics (Current Month)
         $teachingStats = [
-            'sessions' => $teacher->attendances()->whereYear('attendance_date', now()->year)->whereMonth('attendance_date', now()->month)->count(),
-            'hours' => round($teacher->attendances()->whereYear('attendance_date', now()->year)->whereMonth('attendance_date', now()->month)->sum('duration_minutes') / 60, 1),
-            'absences' => $teacher->attendances()->whereYear('attendance_date', now()->year)->whereMonth('attendance_date', now()->month)->where('status', 'absent')->count(),
+            'sessions' => 0,
+            'hours' => 0,
+            'absences' => 0,
         ];
 
         // Evaluation Statistics (Performance Analytics)

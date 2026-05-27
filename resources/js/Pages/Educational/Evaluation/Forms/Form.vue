@@ -43,6 +43,15 @@
                       />
                     </a-form-item>
                   </a-col>
+
+                  <a-col :xs="24" :md="12" :lg="6">
+                    <a-form-item label="ប្រភេទអ្នកវាយតម្លៃ (Evaluator Type)" required :validate-status="formData.errors.evaluator_type ? 'error' : ''" :help="formData.errors.evaluator_type">
+                      <a-select v-model:value="formData.evaluator_type" size="large" class="premium-select">
+                        <a-select-option value="student">និស្សិតវាយតម្លៃ (Student)</a-select-option>
+                        <a-select-option value="management">ថ្នាក់ដឹកនាំវាយតម្លៃ (Management)</a-select-option>
+                      </a-select>
+                    </a-form-item>
+                  </a-col>
                   
                   <a-col :xs="24" :md="12" :lg="6">
                     <a-form-item label="ឆ្នាំសិក្សា (Academic Year)" required :validate-status="formData.errors.academic_year_id ? 'error' : ''" :help="formData.errors.academic_year_id">
@@ -53,7 +62,7 @@
                       </a-select>
                     </a-form-item>
                   </a-col>
-                  <a-col :xs="24" :md="12" :lg="6">
+                  <a-col :xs="24" :md="12" :lg="6" v-if="formData.evaluator_type === 'student'">
                     <a-form-item label="ជំានន់ (Generation)" required :validate-status="formData.errors.generations_id ? 'error' : ''" :help="formData.errors.generations_id">
                       <a-select v-model:value="formData.generations_id" allowClear size="large" class="premium-select" placeholder="ជ្រើសរើសជំានន់">
                         <template v-for="y in academicYears" :key="y.id">
@@ -76,7 +85,7 @@
                       </a-select>
                     </a-form-item>
                   </a-col>
-                  <a-col :xs="24" :md="12" :lg="6">
+                  <a-col :xs="24" :md="12" :lg="6" v-if="formData.evaluator_type === 'student'">
                     <a-form-item label="ឆ្នាំទី (Year Level)" required :validate-status="formData.errors.year_level ? 'error' : ''" :help="formData.errors.year_level">
                       <a-select v-model:value="formData.year_level" allowClear placeholder="ជ្រើសរើសឆ្នាំទី" size="large" class="premium-select">
                         <a-select-option v-for="n in 4" :key="n" :value="n">ឆ្នាំទី {{ n }}</a-select-option>
@@ -84,14 +93,14 @@
                     </a-form-item>
                   </a-col>
 
-                  <a-col :xs="24" :md="12">
+                  <a-col :xs="24" :md="12" v-if="formData.evaluator_type === 'student'">
                     <a-form-item label="ជំនាញ/កម្រិត (Major/Degree)" required :validate-status="formData.errors.major_degree_level_id ? 'error' : ''" :help="formData.errors.major_degree_level_id">
                       <a-select v-model:value="formData.major_degree_level_id" allowClear size="large" class="premium-select">
                         <a-select-option v-for="m in majorDegreeLevels" :key="m.id" :value="m.id">{{ m.name }}</a-select-option>
                       </a-select>
                     </a-form-item>
                   </a-col>
-                  <a-col :xs="24" :md="12">
+                  <a-col :xs="24" :md="12" v-if="formData.evaluator_type === 'student'">
                     <a-form-item label="វេនសិក្សា (Study Shift)" required :validate-status="formData.errors.study_shift_id ? 'error' : ''" :help="formData.errors.study_shift_id">
                       <a-select v-model:value="formData.study_shift_id" allowClear size="large" class="premium-select">
                         <a-select-option v-for="sh in shifts" :key="sh.id" :value="sh.id">{{ sh.name }}</a-select-option>
@@ -119,7 +128,7 @@
                   </div>
                   
                     <a-radio-group v-model:value="selectionMode" size="small" >
-                      <a-radio-button value="curriculum" >តាមកម្មវិធីសិក្សា</a-radio-button>
+                      <a-radio-button value="curriculum" v-if="formData.evaluator_type === 'student'">តាមកម្មវិធីសិក្សា</a-radio-button>
                       <a-radio-button value="custom" >កំណត់ដោយខ្លួនឯង</a-radio-button>
                     </a-radio-group>
                 </div>
@@ -1069,8 +1078,27 @@ const formData = useForm({
     subject_id: t.pivot?.subject_id
   })) || [],
   category_id: props.form?.category_id || null,
+  evaluator_type: props.form?.evaluator_type || 'student',
   subject_ids: props.form?.subject_id ? [props.form.subject_id] : []
 });
+/* AUTO-SELECT CATEGORY BASED ON EVALUATOR TYPE */
+watch(() => formData.evaluator_type, (newType) => {
+  if (!props.categories) return;
+  
+  if (newType === 'management') {
+     selectionMode.value = 'custom';
+     formData.year_level = null;
+     formData.major_degree_level_id = null;
+     formData.study_shift_id = null;
+     formData.generations_id = null;
+     
+     const mgmtCat = props.categories.find(c => c.name.includes('អង្គភាព') || c.name.includes('Management') || c.name.includes('ថ្នាក់ដឹកនាំ'));
+     if (mgmtCat) formData.category_id = mgmtCat.id;
+  } else if (newType === 'student') {
+     const stdCat = props.categories.find(c => c.name.includes('ស្តង់ដារ') || c.name.includes('Standard') || c.name.includes('និស្សិត'));
+     if (stdCat) formData.category_id = stdCat.id;
+  }
+}, { immediate: true });
 
 /* SEMESTER FILTERING */
 const filteredSemesters = computed(() => {

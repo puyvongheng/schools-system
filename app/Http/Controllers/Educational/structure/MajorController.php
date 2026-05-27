@@ -36,37 +36,31 @@ class MajorController extends Controller implements HasMiddleware
 
         $majors = $query->paginate(10)->withQueryString();
 
-        // Load recent activity logs if user has permission
-        $activities = [];
-        if (Auth::user()?->can('system.activitylogs.view')) {
-                $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'major')
-                ->with('causer')
-                ->latest()
-                ->take(10)
-                ->get()
-                ->map(fn($a) => [
-                    'id' => $a->id,
-                    'description' => $a->description,
-                    'event' => $a->event,
-                    'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
-                    'subject_id' => $a->subject_id,
-                    'properties' => $a->properties,
-                    'created_at' => $a->created_at?->format('d/m/Y H:i'),
-                ]);
-        }
-
         return Inertia::render('Educational/Structure/Major/Index', [
-            'majors' => $majors,
+            'majors'      => $majors,
             'departments' => $departments,
-            'faculties' => $faculties,
-            'filters' => $request->only([
-                'faculty_id',
-                'department_id',
-                'search',
-                'sort_field',
-                'sort_order',
-            ]),
-            'activities' => $activities,
+            'faculties'   => $faculties,
+            'filters'     => $request->only(['faculty_id', 'department_id', 'search', 'sort_field', 'sort_order']),
+            // ✅ Async: activity log loads after the table renders
+            'activities'  => Inertia::defer(function () {
+                if (!Auth::user()?->can('system.activitylogs.view')) {
+                    return [];
+                }
+                return \Spatie\Activitylog\Models\Activity::where('log_name', 'major')
+                    ->with('causer')
+                    ->latest()
+                    ->take(10)
+                    ->get()
+                    ->map(fn($a) => [
+                        'id'          => $a->id,
+                        'description' => $a->description,
+                        'event'       => $a->event,
+                        'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
+                        'subject_id'  => $a->subject_id,
+                        'properties'  => $a->properties,
+                        'created_at'  => $a->created_at?->format('d/m/Y H:i'),
+                    ]);
+            }),
         ]);
     }
 

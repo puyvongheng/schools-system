@@ -26,27 +26,7 @@
                 <template v-if="column.key === 'sessions'">
                     {{ record.pivot?.sessions || 0 }}
                 </template>
-                <template v-if="column.key === 'attendance'">
-                    <div style="display: flex; flex-direction: column; align-items: center; gap: 4px;">
-                         <a-typography-text class="!text-[11px]">
-                            {{ record.attendance_count || 0 }} / {{ record.pivot?.sessions || 0 }} sessions
-                        </a-typography-text>
-                         <a-tag v-if="record.attendance_count >= record.pivot?.sessions" color="success" class="!m-0">
-                            <a-typography-text class="!text-[10px] !text-green-600">គ្រប់ហើយ (Complete)</a-typography-text>
-                        </a-tag>
-                        <a-progress 
-                            v-else
-                            :percent="record.pivot?.sessions > 0 ? Math.min(100, Math.round((record.attendance_count / record.pivot.sessions) * 100)) : 0" 
-                            size="small" 
-                            :show-info="false" 
-                            style="width: 80px; margin: 0;"
-                            :status="record.attendance_count >= record.pivot?.sessions ? 'success' : 'active'"
-                        />
-                        <Link :href="`/educational/attendance?${commonFilters}&subject_id=${record.id}`">
-                             <a-typography-text type="secondary" class="!text-[10px] !hover:text-primary !transition-colors">បង្ហាញវត្តមាន</a-typography-text>
-                        </Link>
-                    </div>
-                </template>
+
                 <template v-if="column.key === 'score'">
                      <div style="display: flex; flex-direction: column; align-items: center; gap: 4px;">
                         <a-tag :color="record.score_count > 0 ? 'processing' : 'default'" class="!m-0">
@@ -123,7 +103,7 @@ const columns = [
     { title: t('credits'), key: 'credit', width: 60, align: 'center' },
     { title: t('hours'), key: 'hours', width: 60, align: 'center' },
     { title: t('sessions'), key: 'sessions', width: 60, align: 'center' },
-    { title: 'វត្តមាន (Attendance)', key: 'attendance', width: 140, align: 'center' },
+
     { title: 'ពិន្ទុ (Score)', key: 'score', width: 100, align: 'center' },
     { title: t('teacher'), key: 'teacher' },
     { title: t('type'), key: 'type', width: 100 },

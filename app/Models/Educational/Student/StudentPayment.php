@@ -10,6 +10,17 @@ use App\Models\User;
 use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Activitylog\LogOptions;
 
+enum PaymentStatus: string {
+    case Unpaid = 'unpaid';
+    case Partial = 'partial';
+    case Paid = 'paid';
+}
+
+enum VerifyStatus: string {
+    case Pending = 'pending';
+    case Verified = 'verified';
+    case Rejected = 'rejected';
+}
 
 class StudentPayment extends Model
 {
@@ -60,13 +71,13 @@ class StudentPayment extends Model
         'amount_due' => 'decimal:2',
         'amount_paid' => 'decimal:2',
         'balance' => 'decimal:2',
-        'payment_status' => 'string',
+        'payment_status' => PaymentStatus::class,
         'transaction_ref' => 'string',
         'payment_date' => 'date',
         'payment_method_id' => 'integer',
         'created_by' => 'integer',
         'receipt_image' => 'string',
-        'verify_status' => 'string',
+        'verify_status' => VerifyStatus::class,
         'verified_by' => 'integer',
         'verified_at' => 'datetime',
         'remarks' => 'string',

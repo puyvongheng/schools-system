@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Educational\Student\Portal;
 
 use App\Http\Controllers\Controller;
-use App\Models\Educational\Student\{Student, StudentPayment, StudentRegistration, StudentAttendance};
+use App\Models\Educational\Student\{Student, StudentPayment, StudentRegistration};
 use App\Models\Educational\Structure\Subject;
 use App\Models\UserInformation\Wallet;
 use Illuminate\Http\Request;
@@ -110,109 +110,7 @@ class StudentPortalController extends Controller
         ]);
     }
 
-    public function myAttendance(Request $request)
-    {
-        $user = auth()->user();
-        if (!$user->student) {
-            return redirect()->back()->with('error', 'Only students can access their attendance.');
-        }
 
-        $student = $user->student;
-        
-        // Get all enrollments for Academic Year / Semester dropdown
-        $enrollments = $student->enrollments()
-            ->with(['curriculum.academicYear', 'curriculum.semester'])
-            ->get();
-
-        $filters = $request->only(['month', 'subject_id', 'curriculum_id']);
-
-        // Default curriculum to the most recent one if not provided
-        if (empty($filters['curriculum_id'])) {
-            $filters['curriculum_id'] = $enrollments->last()?->curriculum_id;
-        }
-
-        if (empty($filters['month'])) {
-            $filters['month'] = now()->format('Y-m');
-        }
-
-        $year = substr($filters['month'], 0, 4);
-        $monthNum = substr($filters['month'], 5, 2);
-
-        // Fetch attendance records filtered by enrollment/curriculum
-        $attendances = StudentAttendance::where('student_id', $student->id)
-            ->when($filters['curriculum_id'], function($q) use ($filters) {
-                $q->whereHas('enrollment', function($sq) use ($filters) {
-                    $sq->where('curriculum_id', $filters['curriculum_id']);
-                });
-            })
-            ->with(['subject'])
-            ->whereYear('attendance_date', $year)
-            ->whereMonth('attendance_date', $monthNum)
-            ->when($filters['subject_id'] ?? null, fn($q) => $q->where('subject_id', $filters['subject_id']))
-            ->orderBy('attendance_date', 'desc')
-            ->get();
-
-        // Get subjects for filtering
-        $subjectIds = StudentAttendance::where('student_id', $student->id)->pluck('subject_id')->unique();
-        $subjects = Subject::whereIn('id', $subjectIds)->select('id', 'name')->get();
-
-        // Summary Statistics
-        $stats = [
-            'present' => $attendances->where('status', 'present')->count(),
-            'absent' => $attendances->where('status', 'absent')->count(),
-            'permission' => $attendances->filter(fn($a) => in_array($a->status, ['permission', 'excused']))->count(),
-            'late' => $attendances->where('status', 'late')->count(),
-        ];
-
-        return Inertia::render('students/MyAttendance', [
-            'attendances' => $attendances,
-            'subjects' => $subjects,
-            'enrollments' => $enrollments,
-            'filters' => $filters,
-            'stats' => $stats,
-            'student' => [
-                'name' => ($student->userInformation->latin_last_name ?? '') . ' ' . ($student->userInformation->latin_first_name ?? ''),
-                'code' => $student->code
-            ]
-        ]);
-    }
-
-    public function apiMyAttendance(Request $request)
-    {
-        $user = auth()->user();
-        $student = $user->student;
-        if (!$student) {
-            return response()->json(['error' => 'Student record not found'], 403);
-        }
-
-        $filters = $request->only(['month', 'subject_id']);
-        if (empty($filters['month'])) {
-            $filters['month'] = now()->format('Y-m');
-        }
-
-        $year = substr($filters['month'], 0, 4);
-        $monthNum = substr($filters['month'], 5, 2);
-
-        $attendances = $student->attendances()->with(['subject'])
-            ->whereYear('attendance_date', $year)
-            ->whereMonth('attendance_date', $monthNum)
-            ->when($filters['subject_id'] ?? null, fn($q) => $q->where('subject_id', $filters['subject_id']))
-            ->orderBy('attendance_date', 'desc')
-            ->get();
-
-        $stats = [
-            'present' => $attendances->where('status', 'present')->count(),
-            'absent' => $attendances->where('status', 'absent')->count(),
-            'permission' => $attendances->filter(fn($a) => in_array($a->status, ['permission', 'excused']))->count(),
-            'late' => $attendances->where('status', 'late')->count(),
-        ];
-
-        return response()->json([
-            'attendances' => $attendances,
-            'stats' => $stats,
-            'filters' => $filters
-        ]);
-    }
 
     public function myTranscript(Request $request)
     {

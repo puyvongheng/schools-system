@@ -1,14 +1,17 @@
 <script setup>
 import { ref, reactive, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-const { t } = useI18n()
 import { router, useForm } from '@inertiajs/vue3'
+import { Deferred } from '@inertiajs/vue3'
 import { theme, message } from 'ant-design-vue'
 import dayjs from 'dayjs'
 
 import PageHeader from '@/Pages/components/PageHeader.vue'
 import AvatarTable from '@/Pages/components/AvatarTable.vue'
 import Btn from '@/Pages/components/buttons/Btn.vue'
+import PdfExporter from '@/Pages/components/PdfExporter.vue'
+
+
 
 import {
   UserOutlined,
@@ -30,6 +33,8 @@ import {
 } from '@ant-design/icons-vue'
 import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue'
 import BtnView from '@/Pages/components/buttons/BtnView.vue'
+
+const { t } = useI18n()
 
 const { useToken } = theme
 const { token } = useToken()
@@ -83,9 +88,9 @@ const columns = computed(() => [
 ])
 
 const pagination = computed(() => ({
-  total: props.reports.total,
-  current: props.reports.current_page,
-  pageSize: props.reports.per_page,
+  total: props.reports?.total || 0,
+  current: props.reports?.current_page || 1,
+  pageSize: props.reports?.per_page || 15,
   showSizeChanger: false
 }))
 
@@ -160,27 +165,25 @@ const getStatusText = status => {
 
 
       <template #extra>
-          <a-dropdown>
-            <a-button>
-              <template #icon><DownloadOutlined /></template>
-              {{ t('export') }}
-            </a-button>
-            <template #overlay>
-              <a-menu>
-                <a-menu-item @click="handleExport('xlsx')">
-                  <FileExcelOutlined /> Excel (.xlsx)
-                </a-menu-item>
-                <a-menu-item @click="handleExport('csv')">
-                  <FileTextOutlined /> CSV (.csv)
-                </a-menu-item>
-                <a-menu-item @click="handleExport('pdf')">
-                  <FilePdfOutlined /> PDF (.pdf)
-                </a-menu-item>
-              </a-menu>
+        <a-space>
+          <PdfExporter 
+            :pdf-url="route('evaluation.issues.export', { ...filterData, format: 'xlsx' })" 
+            :show-drawer="false"
+          >
+            <template #button-label>
+              Export Excel
             </template>
-          </a-dropdown>
+          </PdfExporter>
 
-  
+          <PdfExporter 
+            :pdf-url="route('evaluation.issues.export', { ...filterData, format: 'pdf' })" 
+            :show-drawer="true"
+          >
+            <template #button-label>
+              Export PDF
+            </template>
+          </PdfExporter>
+        </a-space>
       </template>
     </PageHeader>
 
@@ -199,15 +202,22 @@ const getStatusText = status => {
         </a-space>
 
         <a-typography-text type="secondary" class="text-xs">
-          {{ t('total_reports_found', { count: reports.total }) }}
+          {{ t('total_reports_found', { count: reports?.total || 0 }) }}
         </a-typography-text>
  
         <br>
         <br>
     <!-- Reports Table -->
+      <Deferred data="reports">
+        <template #fallback>
+          <div class="p-8 space-y-4">
+            <a-skeleton active :paragraph="{ rows: 8 }" />
+          </div>
+        </template>
+        <div>
       <a-table
         :columns="columns"
-        :data-source="reports.data"
+        :data-source="reports?.data"
         :pagination="pagination"
         row-key="id"
          :scroll="{ x: 'max-content' }"
@@ -286,6 +296,8 @@ const getStatusText = status => {
           </template>
         </template>
       </a-table>
+        </div>
+      </Deferred>
 
     <!-- Status Update Modal -->
     <a-modal

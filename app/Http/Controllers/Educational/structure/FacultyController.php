@@ -31,30 +31,31 @@ class FacultyController extends Controller implements HasMiddleware
             $query->onlyTrashed();
         }
         $faculties = $query->paginate(10)->withQueryString();
-        // Load recent activity logs
-        $activities = [];
-        if (\Illuminate\Support\Facades\Auth::user()?->can('system.activitylogs.view')) {
-            $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'faculty')
-                ->with('causer')
-                ->latest()
-                ->take(20)
-                ->get()
-                ->map(fn($a) => [
-                    'id' => $a->id,
-                    'description' => $a->description,
-                    'event' => $a->event,
-                    'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
-                    'subject_id' => $a->subject_id,
-                    'properties' => $a->properties,
-                    'created_at' => $a->created_at?->format('d/m/Y H:i'),
-                ]);
-        }
 
         try {
             return Inertia::render('Educational/Structure/Faculty/Index', [
-                'faculties' => $faculties,
-                'filters' => $request->only(['search', 'sort_field', 'sort_order']),
-                'activities' => $activities,
+                'faculties'  => $faculties,
+                'filters'    => $request->only(['search', 'sort_field', 'sort_order']),
+                // ✅ Async: activity log loads after the table renders
+                'activities' => Inertia::defer(function () {
+                    if (!\Illuminate\Support\Facades\Auth::user()?->can('system.activitylogs.view')) {
+                        return [];
+                    }
+                    return \Spatie\Activitylog\Models\Activity::where('log_name', 'faculty')
+                        ->with('causer')
+                        ->latest()
+                        ->take(20)
+                        ->get()
+                        ->map(fn($a) => [
+                            'id'          => $a->id,
+                            'description' => $a->description,
+                            'event'       => $a->event,
+                            'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
+                            'subject_id'  => $a->subject_id,
+                            'properties'  => $a->properties,
+                            'created_at'  => $a->created_at?->format('d/m/Y H:i'),
+                        ]);
+                }),
             ]);
         } catch (\Exception $e) {
             Log::error("Error loading faculty index: " . $e->getMessage(), ['trace' => $e->getTraceAsString()]);

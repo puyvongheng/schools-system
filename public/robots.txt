@@ -1,14 +1,32 @@
+# ==========================================
+# Modern SEO Best Practices robots.txt
+# ==========================================
+
+# 1. សម្រាប់ Search Engine ធំៗ (Google, Bing, Yahoo)
 User-agent: *
 Allow: /
-Allow: /news/
-Allow: /about/
-Allow: /contact/
-Allow: /services/
-Allow: /privacy-policy/
-Allow: /majors-explorer/
-Allow: /teachers-explorer/
+
+# បិទទំព័រឯកជន ឬទំព័រដែលមិនចាំបាច់ឱ្យ Google ស្គាល់
 Disallow: /admin/
 Disallow: /login/
 Disallow: /register/
+Disallow: /password/
+Disallow: /dashboard/
+Disallow: /api/
+Disallow: /portal/
 
-Sitemap: https://koykoy.online/sitemap.xml
+# បិទកុំឱ្យ Google Index ពួក Query Parameters ដែលស្ទួនគ្នា (ការពារ Duplicate Content)
+Disallow: /*?*search=
+Disallow: /*?*sort=
+Disallow: /*?*filter=
+
+# 2. បិទ AI Bots និង Scrapers មិនឱ្យអូសទិន្នន័យ (Optional)
+User-agent: GPTBot
+Disallow: /
+User-agent: ChatGPT-User
+Disallow: /
+User-agent: CCBot
+Disallow: /
+
+# 3. ប្រាប់ទីតាំងនៃ Sitemap ទៅកាន់ Search Engines
+Sitemap: https://www.puyvongheng.site/sitemap.xml

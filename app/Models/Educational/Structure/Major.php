@@ -2,27 +2,24 @@
 
 namespace App\Models\Educational\Structure;
 
-use Illuminate\Database\Eloquent\Model;
-
 use App\Models\Educational\TuitionFee\TuitionFee;
-
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Spatie\Activitylog\Traits\LogsActivity;
-use Spatie\Activitylog\LogOptions;
 use Illuminate\Support\Facades\Cache;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 class Major extends Model
 {
     use HasFactory;
-    use SoftDeletes;
     use LogsActivity;
+    use SoftDeletes;
 
     protected $fillable = [
-        'name', 
+        'name',
         'department_id',
-        'duration_years'
+        'duration_years',
     ];
 
     public function getActivitylogOptions(): LogOptions
@@ -32,12 +29,12 @@ class Major extends Model
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
             ->useLogName('major')
-            ->setDescriptionForEvent(fn(string $eventName) => match ($eventName) {
-                'created'  => "major_created|{\"name\":\"{$this->name}\"}",
-                'updated'  => "major_updated|{\"name\":\"{$this->name}\"}",
-                'deleted'  => "major_deleted|{\"name\":\"{$this->name}\"}",
+            ->setDescriptionForEvent(fn (string $eventName) => match ($eventName) {
+                'created' => "major_created|{\"name\":\"{$this->name}\"}",
+                'updated' => "major_updated|{\"name\":\"{$this->name}\"}",
+                'deleted' => "major_deleted|{\"name\":\"{$this->name}\"}",
                 'restored' => "major_restored|{\"name\":\"{$this->name}\"}",
-                default    => "major_triggered|{\"event\":\"{$eventName}\",\"name\":\"{$this->name}\"}",
+                default => "major_triggered|{\"event\":\"{$eventName}\",\"name\":\"{$this->name}\"}",
             });
     }
 
@@ -47,27 +44,23 @@ class Major extends Model
         'duration_years' => 'integer',
     ];
 
-
     // របៀបទី ១៖ ប្រើ Null Safe Operator (ណែនាំឱ្យប្រើ)
-public function faculty()
-{
-    // បើ department ជា null វានឹង return null ភ្លាម មិន Error ទេ
-    return $this->department?->faculty();
-}
+    public function faculty()
+    {
+        // បើ department ជា null វានឹង return null ភ្លាម មិន Error ទេ
+        return $this->department?->faculty();
+    }
 
-// របៀបទី ២៖ បើបងចង់ទាញយកជា Object (Property) តែម្ដង
-public function getFacultyAttribute()
-{
-    return $this->department ? $this->department->faculty : null;
-}
-
-
+    // របៀបទី ២៖ បើបងចង់ទាញយកជា Object (Property) តែម្ដង
+    public function getFacultyAttribute()
+    {
+        return $this->department ? $this->department->faculty : null;
+    }
 
     public function department()
     {
         return $this->belongsTo(Department::class);
     }
-
 
     public function majorDegreeLevels()
     {
@@ -89,6 +82,7 @@ public function getFacultyAttribute()
 
     protected static function booted()
     {
+        static::addGlobalScope(new \App\Models\Scopes\DepartmentScope);
         $clearCache = function () {
             Cache::forget('majors_with_department');
         };
@@ -98,7 +92,13 @@ public function getFacultyAttribute()
 
     public static function getCachedList()
     {
-        return Cache::rememberForever('majors_with_department', function () {
+        $user = auth()->user();
+        $cacheKey = 'majors_with_department';
+        if ($user && ! $user->can('system.users.bypass_faculty_filter') && $user->department_id) {
+            $cacheKey .= '_dept_'.$user->department_id;
+        }
+
+        return Cache::rememberForever($cacheKey, function () {
             return self::with(['department'])->get();
         });
     }
@@ -106,7 +106,7 @@ public function getFacultyAttribute()
     /**
      * Get Majors where a specific teacher is assigned to any curriculum subjects
      *
-     * @param int $teacherId
+     * @param  int  $teacherId
      * @return \Illuminate\Database\Eloquent\Collection
      */
     public static function getMyMajor($teacherId)
@@ -126,6 +126,7 @@ public function getFacultyAttribute()
             return self::getCachedList();
         }
         $teacherId = $user->teacher->id ?? null;
+
         return $teacherId ? self::getMyMajor($teacherId) : collect();
     }
 }

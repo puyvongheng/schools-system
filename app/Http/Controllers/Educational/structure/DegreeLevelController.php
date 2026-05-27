@@ -30,31 +30,30 @@ class DegreeLevelController extends Controller implements HasMiddleware
     {
         try {
             $levels = $this->filterDegreeLevels($request)->get();
-            $activities = [];
-            if (\Illuminate\Support\Facades\Auth::user()?->can('system.activitylogs.view')) {
-                $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'degree_level')
-                    ->with('causer')
-                    ->latest()
-                    ->take(10)
-                    ->get()
-                    ->map(fn($a) => [
-                        'id' => $a->id,
-                        'description' => $a->description,
-                        'event' => $a->event,
-                        'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
-                        'properties' => $a->properties,
-                        'created_at' => $a->created_at?->format('d/m/Y H:i'),
-                    ]);
-            }
 
-            return Inertia::render(
-                'Educational/Structure/DegreeLevel/Index',
-                [
-                    'levels' => $levels,
-                    'filters' => $request->only(['search', 'sort_field', 'sort_order']),
-                    'activities' => $activities,
-                ]
-            );
+            return Inertia::render('Educational/Structure/DegreeLevel/Index', [
+                'levels'     => $levels,
+                'filters'    => $request->only(['search', 'sort_field', 'sort_order']),
+                // ✅ Async: activity log loads after the table renders
+                'activities' => Inertia::defer(function () {
+                    if (!\Illuminate\Support\Facades\Auth::user()?->can('system.activitylogs.view')) {
+                        return [];
+                    }
+                    return \Spatie\Activitylog\Models\Activity::where('log_name', 'degree_level')
+                        ->with('causer')
+                        ->latest()
+                        ->take(10)
+                        ->get()
+                        ->map(fn($a) => [
+                            'id'          => $a->id,
+                            'description' => $a->description,
+                            'event'       => $a->event,
+                            'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
+                            'properties'  => $a->properties,
+                            'created_at'  => $a->created_at?->format('d/m/Y H:i'),
+                        ]);
+                }),
+            ]);
         } catch (\Exception $e) {
             Log::error("Error loading degree levels: " . $e->getMessage());
             return back()->with('error', 'មានបញ្ហាក្នុងការទាញយកទិន្នន័យ ❌');

@@ -4,23 +4,21 @@
     <PageHeader :title="t('evaluation_criteria_title')">
       <template #extra>
         <!-- Export Dropdown -->
-        <a-dropdown>
-          <template #overlay>
-            <a-menu @click="handleExport">
-              <a-menu-item key="xlsx"><FileExcelOutlined /> Excel (.xlsx)</a-menu-item>
-              <a-menu-item key="csv"><FileTextOutlined /> CSV (.csv)</a-menu-item>
-               <a-menu-item key="pdf"><FileTextOutlined /> PDF (.pdf)</a-menu-item>
+        <a-space>
+          <PdfExporter 
+            :pdf-url="route('evaluation.criteria.export', { ...filterData, format: 'xlsx' })" 
+            :show-drawer="false"
+          >
+            <template #button-label>Export Excel</template>
+          </PdfExporter>
 
-
-        
-      
-            </a-menu>
-          </template>
-          <a-button>
-            <template #icon><DownloadOutlined /></template>
-            {{ t('export') }} <DownOutlined />
-          </a-button>
-        </a-dropdown>
+          <PdfExporter 
+            :pdf-url="route('evaluation.criteria.export.pdf', { ...filterData })" 
+            :show-drawer="true"
+          >
+            <template #button-label>Export PDF</template>
+          </PdfExporter>
+        </a-space>
 
       
 
@@ -40,10 +38,10 @@
         <BtnCreate   v-if="hasPermission('evaluations.evaluationcriteria.create')"  @click="openCreateModal"/>
 
 
-           <BtnCreate :text="t('manage_templates')" v-if="hasPermission('evaluations.evaluationcriteria.edit')" " @click="openCategoryModal()"/>
+           <BtnCreate :text="t('manage_templates')" v-if="hasPermission('evaluations.evaluationcriteria.edit')" @click="openCategoryModal()"/>
 
 
-        <BtnActivity @click="activityDrawer = true" v-if="hasPermission('view_activitylog')" />
+        <BtnActivity @click="activityDrawer = true" v-if="hasPermission('system.activitylogs.view')" />
       </template>
     </PageHeader>
 
@@ -96,6 +94,13 @@
     </a-form>
 
     <br/>
+      <Deferred data="criteria">
+        <template #fallback>
+          <div class="p-8 space-y-4">
+            <a-skeleton active :paragraph="{ rows: 8 }" />
+          </div>
+        </template>
+        <div>
       <a-table :columns="columns" :data-source="filteredCriteria" row-key="id">
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'is_active'">
@@ -125,6 +130,8 @@
           </template>
         </template>
       </a-table>
+        </div>
+      </Deferred>
 
     <!-- Form Modal -->
     <a-modal
@@ -257,8 +264,7 @@
 <script setup>
 import { ref, reactive, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-const { t } = useI18n();
-import { useForm, router } from '@inertiajs/vue3';
+import { useForm, router, Deferred } from '@inertiajs/vue3';
 import {
   EditOutlined,
   DownloadOutlined,
@@ -276,11 +282,13 @@ import {
 import { message } from 'ant-design-vue';
 import PageHeader from '@/Pages/components/PageHeader.vue';
 import CollaborationOverlay from '@/Pages/components/real_time/CollaborationOverlay.vue';
+import PdfExporter from '@/Pages/components/PdfExporter.vue';
 import { usePermission } from '@/Pages/Permissions/usePermission';
 import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue';
 import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue';
 import PrintReportLayout from '../Reports/components/PrintReportLayout.vue';
 
+const { t } = useI18n();
 const { hasPermission } = usePermission();
 
 const props = defineProps({
@@ -309,7 +317,7 @@ const filterData = reactive({
   is_active: props.filters.is_active !== undefined ? (props.filters.is_active === '1' || props.filters.is_active === 1 ? 1 : 0) : null,
 });
 
-const filteredCriteria = computed(() => props.criteria);
+const filteredCriteria = computed(() => props.criteria || []);
 
 const handleFilter = () => {
   router.get(route('evaluation.criteria.index'), filterData, {

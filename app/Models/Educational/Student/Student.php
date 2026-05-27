@@ -18,6 +18,14 @@ use App\Models\Educational\Calendar\AcademicYear;
 use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Activitylog\LogOptions;
 
+enum StudentStatus: string {
+    case Active = 'active';
+    case Graduated = 'graduated';
+    case Dropped = 'dropped';
+    case Transferred = 'transferred';
+    case Suspended = 'suspended';
+}
+
 class Student extends Model
 {
     use HasFactory, SoftDeletes, LogsActivity;
@@ -98,7 +106,7 @@ class Student extends Model
         'user_information_id' => 'integer',
         'academic_year_id' => 'integer',
         'generation_id' => 'integer',
-        'status' => 'string',
+        'status' => StudentStatus::class,
     ];
 
 
@@ -240,19 +248,6 @@ class Student extends Model
         return $this;
     }
 
-    public function attendances()
-    {
-        // student_attendances has student_enrollment_id (not student_id)
-        // chain: students.id → student_enrollments.student_id → student_attendances.student_enrollment_id
-        return $this->hasManyThrough(
-            StudentAttendance::class,
-            StudentEnrollment::class,
-            'student_id',           // FK on student_enrollments pointing to students
-            'student_enrollment_id', // FK on student_attendances pointing to student_enrollments
-            'id',                   // local key on students
-            'id'                    // local key on student_enrollments
-        );
-    }
 
 
     public function deleteWithUserInformation(): void

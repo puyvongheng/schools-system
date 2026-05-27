@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Educational\Announcements;
 
 use App\Http\Controllers\Controller;
-use App\Models\Educational\Announcement\Announcement;
+use App\Models\Content\Announcement;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Storage;

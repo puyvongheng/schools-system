@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 import { router, Link } from '@inertiajs/vue3'
+import { Deferred } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import PageHeader from '@/Pages/components/PageHeader.vue'
 import StudentWelcomeCard from './components/StudentWelcomeCard.vue'
@@ -200,6 +201,13 @@ const translateDay = (dayEn) => {
                 </template>
             </PageHeader>
 
+            <Deferred data="data">
+                <template #fallback>
+                    <div class="mt-4">
+                        <a-skeleton active :paragraph="{ rows: 15 }" />
+                    </div>
+                </template>
+                <div>
             <!-- Payment Alert -->
    <transition name="fade-slide">
 
@@ -454,6 +462,8 @@ const translateDay = (dayEn) => {
                     </div>
                 </div>
             </div>
+            </div>
+            </Deferred>
 
             <!-- Announcement Modal -->
             <a-modal v-model:open="detailVisible" :footer="null" centered width="600px" class="premium-modal">

@@ -31,15 +31,12 @@
                 rowKey="id" 
                 :pagination="paginationConfig" 
                 @change="handleTableChange" 
-                size="middle"
-                :scroll="{ x: 'max-content' }"
-            >
+                size="middle":scroll="{ x: 'max-content' }" >
                 <template #headerCell="{ column }">
                     <span v-if="column.key === 'name' && filters.search" style="color: #1890ff">
                         {{ column.title }}
                     </span>
                 </template>
-
                 <template #customFilterDropdown="{ setSelectedKeys, selectedKeys, confirm, clearFilters, column }">
                     <div style="padding: 8px">
                         <a-input

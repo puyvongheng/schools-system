@@ -45,7 +45,7 @@ const props = defineProps({
 const failedImages = ref(new Set());
 
 const filteredSlideshows = computed(() => {
-    return props.slideshows.filter(item => {
+    return (props.slideshows || []).filter(item => {
         // Hide if no image URL
         if (!item.image) return false;
         

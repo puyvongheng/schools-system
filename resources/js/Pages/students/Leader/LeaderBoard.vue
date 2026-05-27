@@ -155,25 +155,7 @@ watch(() => filters.curriculum_id, handleFilter)
                     <div style="margin-top: 32px;">
                         <a-typography-title :level="3" class="section-title mb-4" style="margin-bottom: 24px;">{{ t('leader_responsibilities') || 'ភារកិច្ច និងការងារ' }}</a-typography-title>
                         <a-row :gutter="[16, 16]">
-                            <a-col :xs="24" :md="12">
-                                <ActionCard 
-                                    :title="t('attendance_monitoring') || 'តាមដានវត្តមានសិស្ស'"
-                                    :description="t('attendance_monitoring_desc') || 'មើល និងជួយតាមដានវត្តមានសិស្សក្នុងថ្នាក់។'"
-                                    icon="TeamOutlined"
-                                    bg-class="bg-success"
-                                    href="/student/leader/student/attendance"
-                                />
-                            </a-col>
 
-                            <a-col :xs="24" :md="12">
-                                <ActionCard 
-                                    :title="t('teacher_attendance') || 'វត្តមានគ្រូបង្រៀន'"
-                                    :description="t('teacher_attendance_desc') || 'តាមដានវត្តមានគ្រូបង្រៀនប្រចាំថ្ងៃ។'"
-                                    icon="ScheduleOutlined"
-                                    bg-class="bg-warning"
-                                    href="/student/leader/teacher/attendance"
-                                />
-                            </a-col>
 
                             <a-col :xs="24" :md="12">
                                 <ActionCard 

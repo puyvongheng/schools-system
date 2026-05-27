@@ -2,7 +2,6 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Educational\Score\TranscriptController;
-use App\Http\Controllers\Educational\Attendance\StudentAttendanceController;
 use App\Http\Controllers\Educational\Student\Portal\StudentTimetableController;
 use App\Http\Controllers\Educational\Student\Portal\StudentPortalController;
 

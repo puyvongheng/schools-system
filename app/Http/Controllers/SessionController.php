@@ -11,29 +11,32 @@ class SessionController extends Controller
 {
     public function index()
     {
-        // ✅ ទាញយក session ទាំងអស់
-        $sessions = Session::with('user')
-            ->orderByDesc('last_activity')
-            ->get();
+        $getSessions = function () {
+            // ✅ ទាញយក session ទាំងអស់
+            $sessions = Session::with('user')
+                ->orderByDesc('last_activity')
+                ->paginate(10);
 
-        // ✅ Decode payload និងយក previous URL
-        foreach ($sessions as $session) {
-            try {
-                $decoded = $this->decodePayload($session->payload);
-                $session->decoded_payload = $decoded['data'];
-           
-                $session->location = $this->getLocationFromIp($session->ip_address);
-                $session->agent_info = $this->parseUserAgent($session->user_agent);
-                $session->last_active_human = \Carbon\Carbon::createFromTimestamp($session->last_activity)->diffForHumans();
-                $session->is_current_device = $session->id === request()->session()->getId();
-            } catch (\Exception $e) {
-                $session->decoded_payload = null;
-                $session->previous_url = null;
+            // ✅ Decode payload និងយក previous URL
+            foreach ($sessions as $session) {
+                try {
+                    $decoded = $this->decodePayload($session->payload);
+                    $session->decoded_payload = $decoded['data'];
+               
+                    $session->location = $this->getLocationFromIp($session->ip_address);
+                    $session->agent_info = $this->parseUserAgent($session->user_agent);
+                    $session->last_active_human = \Carbon\Carbon::createFromTimestamp($session->last_activity)->diffForHumans();
+                    $session->is_current_device = $session->id === request()->session()->getId();
+                } catch (\Exception $e) {
+                    $session->decoded_payload = null;
+                    $session->previous_url = null;
+                }
             }
-        }
+            return $sessions;
+        };
 
         return Inertia::render('Profile/MySessions', [
-            'sessions' => $sessions
+            'sessions' => Inertia::defer($getSessions)
         ]);
     }
 
@@ -327,7 +330,7 @@ class SessionController extends Controller
 
         $sessions = Session::where('user_id', $user->id)
             ->orderByDesc('last_activity')
-            ->get();
+            ->paginate(10);
 
         foreach ($sessions as $session) {
             try {

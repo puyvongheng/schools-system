@@ -39,14 +39,22 @@
                         {{ t('news.hero_sub') }}
                     </a-typography-paragraph>
 
+                    <!-- Async: Posts & Categories load after shell renders -->
+                    <Deferred :data="['posts', 'categories']">
+                        <template #fallback>
+                            <div class="p-8 space-y-4 w-full">
+                                <a-skeleton active :paragraph="{ rows: 2 }" />
+                            </div>
+                        </template>
+                        <div class="w-full">
                     <!-- Stats row -->
                     <div class="flex justify-center flex-wrap gap-4 mb-12">
                         <div class="flex items-center gap-3 px-6 py-2.5 bg-white/50 dark:bg-white/5 backdrop-blur-md border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-700 dark:text-slate-300" :style="{ borderRadius: token.borderRadiusLG + 'px' }">
-                            <span class="text-lg" :style="{ color: token.colorPrimary }">{{ posts.total }}</span>
+                            <span class="text-lg" :style="{ color: token.colorPrimary }">{{ posts?.total || 0 }}</span>
                             <a-typography-text>{{ t('news.stat_articles') }}</a-typography-text>
                         </div>
                         <div class="flex items-center gap-3 px-6 py-2.5 bg-white/50 dark:bg-white/5 backdrop-blur-md border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-700 dark:text-slate-300" :style="{ borderRadius: token.borderRadiusLG + 'px' }">
-                            <span class="text-lg" :style="{ color: token.colorPrimary }">{{ categories.length }}</span>
+                            <span class="text-lg" :style="{ color: token.colorPrimary }">{{ categories?.length || 0 }}</span>
                             <a-typography-text>{{ t('news.stat_categories') }}</a-typography-text>
                         </div>
                     </div>
@@ -76,7 +84,7 @@
                                     :bordered="false" allow-clear
                                     @change="handleSearch"
                                     class="w-full !font-bold text-sm">
-                                    <a-select-option v-for="cat in categories" :key="cat.slug" :value="cat.slug">
+                                    <a-select-option v-for="cat in (categories || [])" :key="cat.slug" :value="cat.slug">
                                         {{ cat.name }}
                                     </a-select-option>
                                 </a-select>
@@ -94,14 +102,14 @@
 
 
                     <!-- Active category chips -->
-                    <div v-if="categories.length" class="flex flex-wrap justify-center gap-2.5 mt-10">
+                    <div v-if="categories?.length" class="flex flex-wrap justify-center gap-2.5 mt-10">
                         <button class="px-5 py-2 text-xs font-black transition-all hover:scale-105 active:scale-95"
                             :class="!filters.category ? 'text-white shadow-lg shadow-primary/20' : 'bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-slate-400'"
                             :style="!filters.category ? { background: token.colorPrimary, borderRadius: token.borderRadiusLG + 'px' } : { borderRadius: token.borderRadiusLG + 'px' }"
                             @click="clearCategory">
                             {{ t('news.chip_all') }}
                         </button>
-                        <button v-for="cat in categories" :key="cat.slug"
+                        <button v-for="cat in (categories || [])" :key="cat.slug"
                             class="px-5 py-2 text-xs font-black transition-all hover:scale-105 active:scale-95"
                             :class="filters.category === cat.slug ? 'text-white shadow-lg shadow-primary/20' : 'bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-slate-400'"
                             :style="filters.category === cat.slug ? { background: token.colorPrimary, borderRadius: token.borderRadiusLG + 'px' } : { borderRadius: token.borderRadiusLG + 'px' }"
@@ -109,18 +117,27 @@
                             {{ cat.name }}
                         </button>
                     </div>
+                    </div>
+                    </Deferred>
                 </div>
             </section>
 
             <!-- POSTS GRID -->
             <div class="max-w-7xl mx-auto px-6 relative z-20">
+                <Deferred :data="['posts', 'categories']">
+                    <template #fallback>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 py-12">
+                            <a-card v-for="i in 6" :key="i" class="w-full h-64"><a-skeleton active /></a-card>
+                        </div>
+                    </template>
+                    <div class="w-full">
                 
                 <!-- Results info -->
-                <div v-if="posts.data.length" class="flex items-center justify-between mb-10 pb-6 border-b dark:border-slate-800">
+                <div v-if="posts?.data?.length" class="flex items-center justify-between mb-10 pb-6 border-b dark:border-slate-800">
                     <div class="text-sm font-bold text-slate-500 dark:text-slate-400">
                         {{ t('news.results_show') }}
-                        <span class="text-slate-900 dark:text-white mx-1">{{ posts.data.length }}</span> / 
-                        <span class="font-black" :style="{ color: token.colorPrimary }">{{ posts.total }}</span>
+                        <span class="text-slate-900 dark:text-white mx-1">{{ posts?.data?.length }}</span> / 
+                        <span class="font-black" :style="{ color: token.colorPrimary }">{{ posts?.total }}</span>
                         {{ t('news.results_articles') }}
                     </div>
                     <button v-if="filters.search || filters.category"
@@ -131,13 +148,13 @@
                 </div>
 
                 <!-- Featured Post -->
-                <div v-if="posts.data.length" 
+                <div v-if="posts?.data?.length" 
                     class="group relative grid grid-cols-1 lg:grid-cols-2 bg-white dark:bg-antdark overflow-hidden shadow-2xl border dark:border-slate-800 cursor-pointer mb-12 transition-all duration-500 hover:-translate-y-2"
                     :style="{ borderRadius: token.borderRadiusLG * 4 + 'px' }"
                     @click="router.get(postUrl(posts.data[0]))">
                     
                     <div class="relative h-[300px] lg:h-auto overflow-hidden">
-                        <img v-if="posts.data[0].featured_image"
+                        <img v-if="posts?.data?.[0]?.featured_image"
                             :src="'/storage/' + posts.data[0].featured_image"
                             :alt="posts.data[0].title"
                             class="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110"
@@ -149,14 +166,14 @@
                         
                         <!-- Date badge -->
                         <div class="absolute top-6 left-6 p-4 bg-white/90 dark:bg-antdark/90 backdrop-blur-md shadow-xl text-center min-w-[70px]" :style="{ borderRadius: token.borderRadiusLG + 'px' }">
-                            <div class="text-2xl text-slate-900 dark:text-white leading-none">{{ fmtDay(posts.data[0].created_at) }}</div>
+                            <div class="text-2xl text-slate-900 dark:text-white leading-none">{{ fmtDay(posts?.data?.[0]?.created_at) }}</div>
                             <a-typography-text class="text-[10px] mt-1" :style="{ color: token.colorPrimary }">
-                                {{ fmtMonth(posts.data[0].created_at) }}
+                                {{ fmtMonth(posts?.data?.[0]?.created_at) }}
                             </a-typography-text>
                         </div>
 
                         <!-- Featured badge -->
-                        <div v-if="posts.data[0].is_featured" class="absolute top-6 right-6 px-4 py-1.5 text-white shadow-lg flex items-center gap-2"
+                        <div v-if="posts?.data?.[0]?.is_featured" class="absolute top-6 right-6 px-4 py-1.5 text-white shadow-lg flex items-center gap-2"
                             :style="{ background: 'linear-gradient(45deg, #FFD700, #FFA500)', borderRadius: token.borderRadiusLG * 2 + 'px', fontSize: '10px' }">
                             <StarFilled />
                             <a-typography-text class="!text-white !font-bold">{{ t('news.featured_badge') }}</a-typography-text>
@@ -165,8 +182,8 @@
 
                     <div class="p-8 lg:p-12 flex flex-col justify-center gap-6">
                         <div class="flex flex-wrap gap-2">
-                            <a-tag v-if="posts.data[0].category" color="cyan">{{ posts.data[0].category.name }}</a-tag>
-                            <span v-for="cat in (posts.data[0].categories ?? [])" :key="cat.id"
+                            <a-tag v-if="posts?.data?.[0]?.category" color="cyan">{{ posts.data[0].category.name }}</a-tag>
+                            <span v-for="cat in (posts?.data?.[0]?.categories ?? [])" :key="cat.id"
                                 class="px-3 py-1 bg-[#2d9bd9]/10 text-[#2d9bd9] text-[10px]" :style="{ borderRadius: token.borderRadiusLG + 'px' }">
                                 <a-typography-text class="!text-[#2d9bd9] !text-[10px]">{{ cat.name }}</a-typography-text>
                             </span>
@@ -174,11 +191,11 @@
 
                         <a-typography-title :level="2" class=" !text-slate-900 dark:!text-white !leading-tight "
                             :style="{ '--tw-text-opacity': '1' }">
-                            {{ posts.data[0].title }}
+                            {{ posts?.data?.[0]?.title }}
                         </a-typography-title>
 
                         <a-typography-paragraph class="text-slate-500 dark:text-slate-400 text-base leading-relaxed line-clamp-3">
-                            {{ plainText(posts.data[0].content, 350) }}
+                            {{ plainText(posts?.data?.[0]?.content, 350) }}
                         </a-typography-paragraph>
 
                         <div class="pt-6 border-t dark:border-slate-800 flex items-center justify-between">
@@ -192,8 +209,8 @@
 
 
                 <!-- Remaining Posts Grid -->
-                <div v-if="posts.data.length > 1" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                    <div v-for="(post, i) in posts.data.slice(1)" :key="post.id"
+                <div v-if="posts?.data?.length > 1" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    <div v-for="(post, i) in (posts?.data || []).slice(1)" :key="post.id"
                         class="group bg-white dark:bg-antdark overflow-hidden border dark:border-red-800 shadow-lg  cursor-pointer flex flex-col"
                         :style="{ borderRadius: token.borderRadiusLG * 3 + 'px' }"
                         @click="router.get(postUrl(post))">
@@ -245,7 +262,7 @@
                 </div>
 
                 <!-- Empty State -->
-                <div v-if="!posts.data.length" 
+                <div v-if="!posts?.data?.length" 
                     class="py-24 text-center bg-white/50 dark:bg-white/5 backdrop-blur-xl border-2 border-dashed dark:border-slate-800" :style="{ borderRadius: token.borderRadiusLG * 4 + 'px' }">
                     <div class="text-6xl mb-6">🔍</div>
                     <a-typography-title :level="3" class="!text-3xl !text-slate-900 dark:!text-white !mb-3">
@@ -262,13 +279,15 @@
                 </div>
 
                 <!-- Pagination -->
-                <div v-if="posts.total > posts.per_page" class="mt-20 flex justify-center">
+                <div v-if="posts?.total > posts?.per_page" class="mt-20 flex justify-center">
                     <a-pagination v-model:current="posts.current_page"
                         :total="posts.total"
                         :page-size="posts.per_page"
                         @change="handlePageChange"
                         show-less-items />
                 </div>
+                    </div>
+                </Deferred>
             </div>
             
             <a-back-top />
@@ -279,7 +298,7 @@
 
 <script setup>
 import { reactive } from 'vue'
-import { Head, router } from '@inertiajs/vue3'
+import { Head, router, Deferred } from '@inertiajs/vue3'
 import Master from '@/Layouts/Public/Master.vue'
 import Footer from '@/Layouts/Partials/Footer.vue'
 import {

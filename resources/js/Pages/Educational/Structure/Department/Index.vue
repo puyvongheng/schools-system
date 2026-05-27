@@ -214,7 +214,12 @@
             placement="right"
  width="min(100vw, 900px)"            v-model:open="activityDrawer"
         >
-            <ActivityTimeline :activities="activities" :empty-text="t('no_activity')" />
+            <Deferred data="activities">
+                <template #fallback>
+                    <a-skeleton active :paragraph="{ rows: 4 }" />
+                </template>
+                <ActivityTimeline :activities="activities" :empty-text="t('no_activity')" />
+            </Deferred>
         </a-drawer>
 
     </AuthenticatedLayout>
@@ -241,6 +246,7 @@
     import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue'
     import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue'
     import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue'
+    import { Deferred } from '@inertiajs/vue3'
     import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue'
     import { usePermission } from '@/Pages/Permissions/usePermission'
 

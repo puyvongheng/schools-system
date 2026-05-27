@@ -13,6 +13,7 @@ class EvaluationForm extends Model
     protected $fillable = [
         'title',
         'category_id',
+        'evaluator_type',
         'academic_year_id',
         'generations_id',
         'semester_id',

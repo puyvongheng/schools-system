@@ -28,8 +28,7 @@ class DashboardController extends Controller implements HasMiddleware
         $year = $request->input('year', now()->year);
         $cacheKey = "dashboard_index_{$year}";
 
-        // Cache for 60 seconds (1 minute) for near real-time updates while maintaining performance
-        $data = Cache::remember($cacheKey, 60, function () use ($year) {
+        $getDashboardData = fn() => Cache::remember($cacheKey, 60, function () use ($year) {
             $startOfYear = Carbon::create($year)->startOfYear();
             $endOfYear = Carbon::create($year)->endOfYear();
 
@@ -122,11 +121,13 @@ class DashboardController extends Controller implements HasMiddleware
             ];
         });
 
-        return Inertia::render('Dashboard/Index', array_merge($data, [
+        return Inertia::render('Dashboard/Index', [
             'filters' => [
                 'year' => (int) $year
-            ]
-        ]));
+            ],
+            'total'  => Inertia::defer(fn() => $getDashboardData()['total']),
+            'charts' => Inertia::defer(fn() => $getDashboardData()['charts']),
+        ]);
     }
 
     public function pdf(Request $request)

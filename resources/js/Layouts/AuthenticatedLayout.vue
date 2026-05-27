@@ -55,6 +55,8 @@
   const showDrawer = ref(false)
   const isMobile = ref(window.innerWidth < 768)
   const isOnline = ref(typeof window !== 'undefined' ? navigator.onLine : true)
+  const serverError = ref(false)
+  const serverErrorCode = ref(null)
 
   async function openDrawer() {
     await yieldTask()
@@ -119,6 +121,23 @@
   import { router } from '@inertiajs/vue3'
   router.on('navigate', () => {
     showDrawer.value = false
+    serverError.value = false
+    serverErrorCode.value = null
+  })
+
+  // Detect server errors (500, 503, etc.) from Inertia responses
+  router.on('invalid', (event) => {
+    const status = event.detail?.response?.status
+    // Removed event.preventDefault() so Laravel error modal shows up
+    if (status >= 500) {
+      serverError.value = true
+      serverErrorCode.value = status
+    }
+  })
+
+  router.on('error', () => {
+    if (!navigator.onLine) return // already handled by isOnline
+    serverError.value = true
   })
 
   // Reliable watch for URL changes to close drawer
@@ -315,6 +334,8 @@ border-radius: v-bind('token.borderRadius + "px"') !important;
     <slot />
   </template>
 
+
+  
   <div v-else class="app-layout-container">
 
     
@@ -325,12 +346,20 @@ border-radius: v-bind('token.borderRadius + "px"') !important;
        </div>
     </div>
 
-    <!-- Offline Alert Banner -->
-    <transition name="page-fade">
-      <div v-if="!isOnline" class="offline-banner">
-        <a-space>
-          <DisconnectOutlined />
-          <span>{{ t('msg_no_internet_short') !== 'msg_no_internet_short' ? t('msg_no_internet_short') : 'គ្មានអុីនធឺណិត (Offline Mode)' }}</span>
+    <!-- Offline / Server Error Alert Banner -->
+    <transition name="banner-slide">
+      <div
+        v-if="!isOnline"
+        class="status-banner banner-offline"
+      >
+        <a-space :size="6" align="center">
+          <!-- Animated pulse dot -->
+          <span class="pulse-dot"></span>
+
+          <DisconnectOutlined v-if="!isOnline" class="banner-icon" />
+          <span v-if="!isOnline" class="banner-text">
+            ⚠️ សូមពិនិត្យមើល Internet · <em>No connection</em>
+          </span>
         </a-space>
       </div>
     </transition>
@@ -572,22 +601,89 @@ border-radius: v-bind('token.borderRadius + "px"') !important;
     transform: translateY(-10px);
 }
 
-.offline-banner {
+/* ── Status Banner (offline / server error) ── */
+.status-banner {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
-  height: 32px;
-  background: #ff4d4f;
-  color: white;
+  height: 36px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
-  font-weight: bold;
+  font-size: 12.5px;
+  font-weight: 600;
   z-index: 10001;
-  box-shadow: 0 2px 8px rgba(255, 77, 79, 0.3);
-  backdrop-filter: blur(8px);
+  gap: 8px;
+  letter-spacing: 0.01em;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.banner-offline {
+  background: linear-gradient(90deg, #b84a4a 0%, #c0392b 50%, #922b21 100%);
+  color: #fff;
+  box-shadow: 0 3px 12px rgba(192, 57, 43, 0.45);
+}
+
+.banner-server-error {
+  background: linear-gradient(90deg, #7d4a00 0%, #d4830a 50%, #b8700a 100%);
+  color: #fff;
+  box-shadow: 0 3px 12px rgba(212, 131, 10, 0.45);
+}
+
+.banner-text {
+  font-family: 'Hanuman', 'Noto Sans Khmer', sans-serif;
+  font-size: 12.5px;
+  line-height: 1;
+}
+
+.banner-icon {
+  font-size: 13px;
+}
+
+.banner-retry-btn {
+  height: 22px;
+  font-size: 11px;
+  padding: 0 10px;
+  background: rgba(255,255,255,0.2);
+  border: 1px solid rgba(255,255,255,0.5);
+  color: #fff;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.banner-retry-btn:hover {
+  background: rgba(255,255,255,0.35);
+}
+
+/* Animated pulsing dot */
+.pulse-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fff;
+  animation: pulse-ring 1.4s ease-in-out infinite;
+}
+
+@keyframes pulse-ring {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%       { opacity: 0.4; transform: scale(0.7); }
+}
+
+/* Banner slide-down animation */
+.banner-slide-enter-active,
+.banner-slide-leave-active {
+  transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+              opacity 0.35s ease;
+}
+
+.banner-slide-enter-from,
+.banner-slide-leave-to {
+  transform: translateY(-100%);
+  opacity: 0;
 }
 
 .install-btn {

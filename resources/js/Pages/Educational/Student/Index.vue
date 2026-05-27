@@ -55,8 +55,7 @@
         end_date: props.filters.end_date || '',
         sort_field: props.filters.sort_field || '',
         sort_order: props.filters.sort_order || '',
-        degree_level_id: props.filters.degree_level_id ? Number(props.filters.degree_level_id) : null,
-        major_id: props.filters.major_id ? Number(props.filters.major_id) : null,
+        major_degree_level_id: props.filters.major_degree_level_id ? Number(props.filters.major_degree_level_id) : null,
         academic_year_id: props.filters.academic_year_id ? Number(props.filters.academic_year_id) : null,
         semesters_id: props.filters.semesters_id ? Number(props.filters.semesters_id) : null,
         generation_id: props.filters.generation_id ? Number(props.filters.generation_id) : null,
@@ -349,10 +348,14 @@ const selectedNames = computed(() => ({
     shift: findNameById(props.dropdowns?.shifts, filters.shifts_id, 'name'), 
     semester: findNameById(props.dropdowns?.semesters, filters.semesters_id, 'name'),
     academicYear: findNameById(props.dropdowns?.academic_years, filters.academic_year_id, 'name'),
-    major: findNameById(props.dropdowns?.majors, filters.major_id, 'name'),
     generation: findNameById(props.dropdowns?.generations, filters.generation_id, 'generations'),
-    degreeLevel: findNameById(props.dropdowns?.degree_levels, filters.degree_level_id, 'name'),
 }))
+
+const selectedMajorDegreeLevel = computed(() => {
+    if (!filters.major_degree_level_id || !props.dropdowns?.major_degree_levels) return null;
+    const item = props.dropdowns.major_degree_levels.find(i => i.id === Number(filters.major_degree_level_id));
+    return item ? `${item.major?.name} (${item.degree_level?.name})` : null;
+})
 
 const searchInput = ref(null)
 
@@ -416,20 +419,11 @@ const selectedGenerationName = computed(() => {
   return item ? item.generations : '';
 });
 
-const selectedMajorName = computed(() => {
-  const item = props.dropdowns.majors?.find(m => Number(m.id) === Number(filters.major_id));
-  return item ? item.name : '';
-});
-
 const selectedShiftName = computed(() => {
   const item = props.dropdowns.shifts?.find(sh => Number(sh.id) === Number(filters.shifts_id));
   return item ? item.name : '';
 });
 
-const selectedDegreeName = computed(() => {
-  const item = props.dropdowns.degree_levels?.find(d => Number(d.id) === Number(filters.degree_level_id));
-  return item ? item.name : '';
-});
 
 const selectedSemesterName = computed(() => {
   const item = props.dropdowns.semesters?.find(s => Number(s.id) === Number(filters.semesters_id));
@@ -642,25 +636,13 @@ const handlePrint = () => {
                     </a-col>
 
 
-                   <a-col :xs="24" :sm="12" :md="8" :lg="4">
-                        <a-form-item :label="t('degree_level')">
-                            <a-select v-model:value="filters.degree_level_id" :placeholder="t('ph_select_degree_level')"
-                                allow-clear show-search option-filter-prop="label">
-                                <a-select-option v-for="degree in dropdowns.degree_levels" :key="degree.id" 
-                                    :value="degree.id" :label="degree.name">
-                                    {{ degree.name }}
-                                </a-select-option>
-                            </a-select>
-                        </a-form-item>
-                    </a-col>
-
-                    <a-col :xs="24" :sm="12" :md="8":lg="3">
-                        <a-form-item :label="t('major')">
-                            <a-select v-model:value="filters.major_id" :placeholder="t('ph_select')" allow-clear
-                               :disabled="!filters.degree_level_id" show-search option-filter-prop="label"
-                                style="width: 100%" @change="val => filters.major_id = val">
-                                <a-select-option v-for="major in dropdowns.majors" :key="major.id" :value="major.id" :label="major.name">
-                                    {{ major.name }}
+                    <a-col :xs="24" :sm="12" :md="8":lg="5">
+                        <a-form-item :label="t('major') + '/' + t('degree_level')">
+                            <a-select v-model:value="filters.major_degree_level_id" :placeholder="t('ph_select')" allow-clear
+                                show-search option-filter-prop="label"
+                                style="width: 100%" @change="val => filters.major_degree_level_id = val">
+                                <a-select-option v-for="mdl in dropdowns.major_degree_levels" :key="mdl.id" :value="mdl.id" :label="`${mdl.major?.name} (${mdl.degree_level?.name})`">
+                                    {{ mdl.major?.name }} ({{ mdl.degree_level?.name }})
                                 </a-select-option>
                             </a-select>
                         </a-form-item>
@@ -808,7 +790,7 @@ const handlePrint = () => {
 
 
                             <a type="button"  target="_blank" 
-                            :href="`/timetables/pdf?major_id=${filters?.major_id}&academic_years_id=${filters.academic_year_id}&generation_id=${filters.generation_id}&shift_id=${filters.shifts_id}&semester_id=${filters.semesters_id}&year_level=${filters.year_level}
+                            :href="`/timetables/pdf?major_degree_level_id=${filters?.major_degree_level_id}&academic_years_id=${filters.academic_year_id}&generation_id=${filters.generation_id}&shift_id=${filters.shifts_id}&semester_id=${filters.semesters_id}&year_level=${filters.year_level}
                               
                           ` ">
                                <a-button type="primary">
@@ -883,10 +865,8 @@ const handlePrint = () => {
             
 
                 <a-flex-item>   
-                    <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">{{ t('major') }}:</span>
-            {{ selectedNames.major || '............' }} ({{ selectedNames.degreeLevel || '............' }})
-
-
+                    <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">{{ t('major') }}/{{ t('degree_level') }}:</span>
+            {{ selectedMajorDegreeLevel || '............' }}
                 </a-flex-item>
 
                 
@@ -1095,8 +1075,7 @@ const handlePrint = () => {
             <a-table-column :title="t('gender')"
     :filters="[
                 { text: t('male'), value: 'male' },
-                { text: t('female'), value: 'female' },
-                { text: t('other'), value: 'other' }
+                { text: t('female'), value: 'female' }
             ]" :filter-multiple="false" :filtered-value="filters.gender ? [filters.gender] : null"
 
             >

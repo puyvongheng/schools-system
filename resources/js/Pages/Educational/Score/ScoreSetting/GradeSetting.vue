@@ -119,7 +119,7 @@ const gradeCols = computed(() => [
                     <PdfExporter :pdfUrl="exportPdfUrl">
                         <template #button-label><span>{{ t('pdf') }}</span></template>
                     </PdfExporter>
-                    <BtnActivity @click="activityDrawer = true" v-if="hasPermission('view_activitylog')" />
+                    <BtnActivity @click="activityDrawer = true" v-if="hasPermission('system.activitylogs.view')" />
             </template>
         </PageHeader>
 

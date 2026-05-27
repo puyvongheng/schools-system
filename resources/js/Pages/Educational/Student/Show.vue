@@ -9,7 +9,7 @@
         Divider,
         Drawer
     } from 'ant-design-vue'
-    import { BankOutlined, HistoryOutlined } from '@ant-design/icons-vue'
+    import { BankOutlined, HistoryOutlined, ArrowRightOutlined } from '@ant-design/icons-vue'
     import { useI18n } from 'vue-i18n'
     import { usePermission } from '@/Pages/Permissions/usePermission'
 
@@ -21,6 +21,8 @@
   
     import StudentRegistrationForm from './components/Registration/StudentRegistrationForm.vue'
     import StudentForm from './components/Profile/StudentForm.vue'
+    import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue';
+    import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue';
 
 
 
@@ -61,7 +63,10 @@
         dad: Object,
         can_edit_parents: Boolean,
         academic_years: Array,
+        activities: { type: Array, default: () => [] },
     })
+
+    const activityDrawer = ref(false)
 
     // --------------------
     const activeKey = ref('1')
@@ -275,6 +280,7 @@
                     <a-button type="primary"  @click="printProfile" v-if="hasPermission('academic.students.view')">
                        PDF
                     </a-button>
+                    <BtnActivity @click="activityDrawer = true" v-if="hasPermission('system.activitylogs.view')" />
                 </a-space>
             </template>
         </PageHeader>
@@ -308,118 +314,84 @@
                                             {{ t('personal_info') }}
                                         </a-typography-title>
 
-                                        <a-row :gutter="[16, 12]">
-                                            <a-col :xs="24" :sm="12">
-                                                <a-typography-text strong>{{ t('code') }}៖ </a-typography-text>
+                                        <a-descriptions bordered :column="1">
+                                            <a-descriptions-item>
+                                                <template #label><span class="text-xs font-semibold">{{ t('code') }}</span></template>
                                                 <a-typography-text :copyable="{ tooltip: true }">{{ student.code || '................' }}</a-typography-text>
-                                            </a-col>
+                                            </a-descriptions-item>
+                                            
+                                            <a-descriptions-item>
+                                                <template #label><span class="text-xs font-semibold">{{ t('email') }}</span></template>
 
-
-                                            <a-col :xs="24" :sm="12">
-                                                <a-typography-text strong>{{ t('email') }} </a-typography-text>
-                                                <span v-if="student?.user_information?.email">
-                                                    <a-typography-text :copyable="{ tooltip: true }">{{ student.user_information.email }}</a-typography-text>
+                                                <span v-if="student?.user_information?.email || student?.user_information?.user?.email">
+                                                    <Link v-if="student?.user_information?.user_id" :href="`/users/${student.user_information.user_id}`" class="text-primary hover:underline fw-bold me-2">
+                                                        <ArrowRightOutlined class="me-1 text-[10px]" /> Profile
+                                                    </Link>
+                                                    <a-typography-text :copyable="{ tooltip: true }">{{ student.user_information.email || student.user_information.user?.email }}</a-typography-text>
                                                 </span>
-                                                <a-button v-if="!student?.user_information?.email && hasPermission('academic.students.edit')" size="small" type="primary" @click="openCreateUserModal(student.user_information_id, 'student')">
+                                                <a-button v-if="!student?.user_information?.email && !student?.user_information?.user?.email && hasPermission('academic.students.edit')" size="small" type="primary" @click="openCreateUserModal(student.user_information_id, 'student')" class="ms-2">
                                                     {{ t('create_login') }}
                                                 </a-button>
-                                            </a-col>
+                                                
+                                            </a-descriptions-item>
 
-                                            <a-col :xs="24" :sm="12">
-                                                <a-typography-text strong>Telegram: </a-typography-text>
+                                            <a-descriptions-item>
+                                                <template #label><span class="text-xs font-semibold">Telegram</span></template>
                                                 <a-button size="small" type="dashed" @click="openTelegramUserForm(student.user_information_id)">
                                                     Telegram ID
                                                 </a-button>
-                                            </a-col>
+                                            </a-descriptions-item>
 
-
-
-                                            <a-col :xs="24" :sm="12">
-                                                <a-typography-text strong>{{ t('phone') }} </a-typography-text>
+                                            <a-descriptions-item>
+                                                <template #label><span class="text-xs font-semibold">{{ t('phone') }}</span></template>
                                                 <a-typography-text :copyable="{ tooltip: true }">{{ profile.phone || '................' }}</a-typography-text>
-                                            </a-col>
+                                            </a-descriptions-item>
 
-                                            
-                                            <a-col :xs="24" :sm="12">
-                                                <a-typography-text strong>{{ t('enrolled_year') }}៖ </a-typography-text>
-                                                <a-typography-text>
-                                                    {{ student?.academic_year?.name || '................' }}
-                                                </a-typography-text>
-                                            </a-col>
+                                            <a-descriptions-item>
+                                                <template #label><span class="text-xs font-semibold">{{ t('enrolled_year') }}</span></template>
+                                                {{ student?.academic_year?.name || '................' }}
+                                            </a-descriptions-item>
 
-                                            
+                                            <a-descriptions-item>
+                                                <template #label><span class="text-xs font-semibold">{{ t('generation') }}</span></template>
+                                                {{ student?.academic_year?.generations || '................' }}
+                                            </a-descriptions-item>
 
+                                            <a-descriptions-item>
+                                                <template #label><span class="text-xs font-semibold">{{ t('gender') }}</span></template>
+                                                {{ profile?.gender === 'male' ? t('male') : (profile?.gender === 'female' ? t('female') : '') }}
+                                            </a-descriptions-item>
 
-                                            <a-col :xs="24" :sm="12">
-                                                <a-typography-text strong>{{ t('generation') }}៖ </a-typography-text>
-                                                <a-typography-text>
-                                                    {{ student?.academic_year?.generations || '................' }}
-                                                </a-typography-text>
-                                            </a-col>
+                                            <a-descriptions-item>
+                                                <template #label><span class="text-xs font-semibold">{{ t('name') }}</span></template>
+                                                {{ profile?.full_name || '................' }}
+                                            </a-descriptions-item>
 
-                                            <a-col :xs="24" :sm="12">
-                                                <a-typography-text strong>{{ t('gender') }}៖ </a-typography-text>
-                                                <a-typography-text>
-                                                    {{
-                                                        profile?.gender === 'male'
-                                                            ? t('male')
-                                                    : profile?.gender === 'female'
-                                                    ? t('female')
-                                                    : t('other')
-                                                    }}
-                                                </a-typography-text>
-                                            </a-col>
+                                            <a-descriptions-item>
+                                                <template #label><span class="text-xs font-semibold">{{ t('latin_name') }}</span></template>
+                                                {{ profile?.full_latin_name || '................' }}
+                                            </a-descriptions-item>
 
-                                            <a-col :xs="24" :sm="12">
-                                                <a-typography-text strong>{{ t('name') }} </a-typography-text>
-                                                <a-typography-text>
-                                                    {{ profile?.full_name || '................' }}
-                                                </a-typography-text>
-                                            </a-col>
+                                            <a-descriptions-item>
+                                                <template #label><span class="text-xs font-semibold">{{ t('dob') }}</span></template>
+                                                {{ profile?.dob || '................' }}
+                                            </a-descriptions-item>
 
-                                            <a-col :xs="24" :sm="12">
-                                                <a-typography-text strong>{{ t('latin_name') }}៖ </a-typography-text>
-                                                <a-typography-text>
-                                                    {{ profile?.full_latin_name || '................' }}
-                                                </a-typography-text>
-                                            </a-col>
+                                            <a-descriptions-item>
+                                                <template #label><span class="text-xs font-semibold">{{ t('profession') }}</span></template>
+                                                {{ profile?.profession || '................' }}
+                                            </a-descriptions-item>
 
-                                            <a-col :xs="24" :sm="12">
-                                                <a-typography-text strong>{{ t('dob') }}៖ </a-typography-text>
-                                                <a-typography-text>
-                                                    {{ profile?.dob || '................' }}
-                                                </a-typography-text>
-                                            </a-col>
+                                            <a-descriptions-item>
+                                                <template #label><span class="text-xs font-semibold">{{ t('birth_address') }}</span></template>
+                                                {{ birth_address?.address_line1 || '................' }}
+                                            </a-descriptions-item>
 
-                                            <a-col :xs="24" :sm="12">
-                                                <a-typography-text strong>{{ t('profession') }}៖ </a-typography-text>
-                                                <a-typography-text>
-                                                    {{ profile?.profession || '................' }}
-                                                </a-typography-text>
-                                            </a-col>
-
-                                            <a-col :xs="24">
-                                                <a-typography-text strong>{{ t('birth_address') }}៖ </a-typography-text>
-                                                <a-typography-text>
-                                                    {{ birth_address?.address_line1 || '................' }}
-
-                                                    <!-- <BtnEdit  @click="openAddressForm(birth_address?.id)" v-if="hasPermission('academic.students.edit')" /> -->
-
-                                                </a-typography-text>
-                                            </a-col>
-
-                                            <a-col :xs="24">
-                                                <a-typography-text strong>{{ t('current_address') }}៖ </a-typography-text>
-                                                <a-typography-text>
-                                                    {{ current_address?.address_line1 || '................' }}
-                                                    <!-- <BtnEdit  @click="openAddressForm(current_address?.id)" v-if="hasPermission('academic.students.edit')" /> -->
-                                                </a-typography-text>
-                                            </a-col>
-
-                                      
-
-                               
-                                        </a-row>
+                                            <a-descriptions-item>
+                                                <template #label><span class="text-xs font-semibold">{{ t('current_address') }}</span></template>
+                                                {{ current_address?.address_line1 || '................' }}
+                                            </a-descriptions-item>
+                                        </a-descriptions>
                                     </a-typography>
                                 </a-card>
 
@@ -439,31 +411,48 @@
                                 </template>
 
 
-                                <p><b>{{ t('name') }}:</b> {{ props.mom?.full_name || '................' }} </p>
-                                    <p><b>{{ t('latin_name') }} :</b> {{ props.mom?.full_latin_name || '................' }} </p>
-                                    
-                                    <p><b>{{ t('gender') }} :</b> {{ props.mom?.gender ? t(props.mom.gender) : '................' }}</p>
-                                    <p><b>{{ t('profession') }} :</b> {{ props.mom?.profession || '................' }}</p>
-                                    <p><b>{{ t('dob') }}:</b> {{ props.mom?.date_of_birth || '................' }}</p>
-
-                                <p><b>{{ t('phone') }} :</b> <a-typography-text :copyable="{ tooltip: true }">{{ props.mom?.phone || '................' }}</a-typography-text></p>
-
-                                <p>
-                                    <b>{{ t('account') }} :</b> 
-                                    <span v-if="props.mom?.user?.email">
-                                        <a-typography-text :copyable="{ tooltip: true }">{{ props.mom.user.email }}</a-typography-text>
-                                    </span>
-                                    <a-button v-else-if="props.mom?.id && hasPermission('academic.students.edit')" size="small" type="primary" @click="openCreateUserModal(props.mom.id)">
-                                        {{ t('create_login') }}
-                                    </a-button>
-                                    <span v-else>................</span>
-                                </p>
-                                <p>
-                                    <b>Telegram :</b> 
-                                    <a-button v-if="props.mom?.id" size="small" type="dashed" @click="openTelegramUserForm(props.mom.id)">
-                                        Telegram ID
-                                    </a-button>
-                                </p>
+                                <a-descriptions bordered :column="1" >
+                                    <a-descriptions-item>
+                                        <template #label><span class="text-xs font-semibold">{{ t('name') }}</span></template>
+                                        {{ props.mom?.full_name || '................' }}
+                                    </a-descriptions-item>
+                                    <a-descriptions-item>
+                                        <template #label><span class="text-xs font-semibold">{{ t('latin_name') }}</span></template>
+                                        {{ props.mom?.full_latin_name || '................' }}
+                                    </a-descriptions-item>
+                                    <a-descriptions-item>
+                                        <template #label><span class="text-xs font-semibold">{{ t('gender') }}</span></template>
+                                        {{ props.mom?.gender ? t(props.mom.gender) : '................' }}
+                                    </a-descriptions-item>
+                                    <a-descriptions-item>
+                                        <template #label><span class="text-xs font-semibold">{{ t('profession') }}</span></template>
+                                        {{ props.mom?.profession || '................' }}
+                                    </a-descriptions-item>
+                                    <a-descriptions-item>
+                                        <template #label><span class="text-xs font-semibold">{{ t('dob') }}</span></template>
+                                        {{ props.mom?.date_of_birth || '................' }}
+                                    </a-descriptions-item>
+                                    <a-descriptions-item>
+                                        <template #label><span class="text-xs font-semibold">{{ t('phone') }}</span></template>
+                                        <a-typography-text :copyable="{ tooltip: true }">{{ props.mom?.phone || '................' }}</a-typography-text>
+                                    </a-descriptions-item>
+                                    <a-descriptions-item>
+                                        <template #label><span class="text-xs font-semibold">{{ t('account') }}</span></template>
+                                        <span v-if="props.mom?.user?.email">
+                                            <a-typography-text :copyable="{ tooltip: true }">{{ props.mom.user.email }}</a-typography-text>
+                                        </span>
+                                        <a-button v-else-if="props.mom?.id && hasPermission('academic.students.edit')" size="small" type="primary" @click="openCreateUserModal(props.mom.id)">
+                                            {{ t('create_login') }}
+                                        </a-button>
+                                        <span v-else>................</span>
+                                    </a-descriptions-item>
+                                    <a-descriptions-item>
+                                        <template #label><span class="text-xs font-semibold">Telegram</span></template>
+                                        <a-button v-if="props.mom?.id" size="small" type="dashed" @click="openTelegramUserForm(props.mom.id)">
+                                            Telegram ID
+                                        </a-button>
+                                    </a-descriptions-item>
+                                </a-descriptions>
 
                             </a-card>
                             </a-col>
@@ -476,29 +465,48 @@
                                     </a-space>
                                 </template>
 
-                                <p><b>{{ t('name') }}:</b> {{ props.dad?.full_name || '................' }} </p>
-                                <p><b>{{ t('latin_name') }} :</b> {{ props.dad?.full_latin_name || '................' }} </p>
-                                <p><b>{{ t('gender') }} :</b> {{ props.dad?.gender ? t(props.dad.gender) : '................' }}</p>
-                                <p><b>{{ t('profession') }} :</b> {{ props.dad?.profession || '................' }}</p>
-                                <p><b>{{ t('dob') }}:</b> {{ props.dad?.date_of_birth || '................' }}</p>
-                                <p><b>{{ t('phone') }} :</b> <a-typography-text :copyable="{ tooltip: true }">{{ props.dad?.phone || '................' }}</a-typography-text></p>
-
-                                <p>
-                                    <b>{{ t('account') }} :</b> 
-                                    <span v-if="props.dad?.user?.email">
-                                        <a-typography-text :copyable="{ tooltip: true }">{{ props.dad.user.email }}</a-typography-text>
-                                    </span>
-                                    <a-button v-else-if="props.dad?.id && hasPermission('academic.students.edit')" size="small" type="primary" @click="openCreateUserModal(props.dad.id)">
-                                        {{ t('create_login') }}
-                                    </a-button>
-                                    <span v-else>................</span>
-                                </p>
-                                <p>
-                                    <b>Telegram :</b> 
-                                    <a-button v-if="props.dad?.id" size="small" type="dashed" @click="openTelegramUserForm(props.dad.id)">
-                                        Telegram ID
-                                    </a-button>
-                                </p>
+                                <a-descriptions bordered :column="1" >
+                                    <a-descriptions-item>
+                                        <template #label><span class="text-xs font-semibold">{{ t('name') }}</span></template>
+                                        {{ props.dad?.full_name || '................' }}
+                                    </a-descriptions-item>
+                                    <a-descriptions-item>
+                                        <template #label><span class="text-xs font-semibold">{{ t('latin_name') }}</span></template>
+                                        {{ props.dad?.full_latin_name || '................' }}
+                                    </a-descriptions-item>
+                                    <a-descriptions-item>
+                                        <template #label><span class="text-xs font-semibold">{{ t('gender') }}</span></template>
+                                        {{ props.dad?.gender ? t(props.dad.gender) : '................' }}
+                                    </a-descriptions-item>
+                                    <a-descriptions-item>
+                                        <template #label><span class="text-xs font-semibold">{{ t('profession') }}</span></template>
+                                        {{ props.dad?.profession || '................' }}
+                                    </a-descriptions-item>
+                                    <a-descriptions-item>
+                                        <template #label><span class="text-xs font-semibold">{{ t('dob') }}</span></template>
+                                        {{ props.dad?.date_of_birth || '................' }}
+                                    </a-descriptions-item>
+                                    <a-descriptions-item>
+                                        <template #label><span class="text-xs font-semibold">{{ t('phone') }}</span></template>
+                                        <a-typography-text :copyable="{ tooltip: true }">{{ props.dad?.phone || '................' }}</a-typography-text>
+                                    </a-descriptions-item>
+                                    <a-descriptions-item>
+                                        <template #label><span class="text-xs font-semibold">{{ t('account') }}</span></template>
+                                        <span v-if="props.dad?.user?.email">
+                                            <a-typography-text :copyable="{ tooltip: true }">{{ props.dad.user.email }}</a-typography-text>
+                                        </span>
+                                        <a-button v-else-if="props.dad?.id && hasPermission('academic.students.edit')" size="small" type="primary" @click="openCreateUserModal(props.dad.id)">
+                                            {{ t('create_login') }}
+                                        </a-button>
+                                        <span v-else>................</span>
+                                    </a-descriptions-item>
+                                    <a-descriptions-item>
+                                        <template #label><span class="text-xs font-semibold">Telegram</span></template>
+                                        <a-button v-if="props.dad?.id" size="small" type="dashed" @click="openTelegramUserForm(props.dad.id)">
+                                            Telegram ID
+                                        </a-button>
+                                    </a-descriptions-item>
+                                </a-descriptions>
                             
 
                             </a-card>
@@ -527,30 +535,20 @@
                                             {{ t('education_info') }}
                                         </a-typography-title>
 
-                                        <div class="grid grid-cols-2 gap-4">
-
-                                          <a-typography-paragraph>
-                                                <a-typography-text strong>{{ t('high_school') }}៖ </a-typography-text>
-                                                <a-typography-text>
-                                                    {{ student?.education?.high_school_name || '................' }}
-                                               </a-typography-text>
-                                            </a-typography-paragraph>
-
-                                          <a-typography-paragraph>
-                                                <a-typography-text strong>{{ t('graduation_year') }}៖ </a-typography-text>
-                                                <a-typography-text>
-                                                    {{ student?.education?.high_school_year || '................' }}
-                                               </a-typography-text>
-                                            </a-typography-paragraph>
-
-                                          <a-typography-paragraph>
-                                                <a-typography-text strong>{{ t('grade') }}៖ </a-typography-text>
-                                                <a-typography-text>
-                                                    {{ student?.education?.diploma_grade || '................' }}
-                                               </a-typography-text>
-                                            </a-typography-paragraph>
-
-                                        </div>
+                                        <a-descriptions bordered :column="1">
+                                            <a-descriptions-item>
+                                                <template #label><span class="text-xs font-semibold">{{ t('high_school') }}</span></template>
+                                                {{ student?.education?.high_school_name || '................' }}
+                                            </a-descriptions-item>
+                                            <a-descriptions-item>
+                                                <template #label><span class="text-xs font-semibold">{{ t('graduation_year') }}</span></template>
+                                                {{ student?.education?.high_school_year || '................' }}
+                                            </a-descriptions-item>
+                                            <a-descriptions-item>
+                                                <template #label><span class="text-xs font-semibold">{{ t('grade') }}</span></template>
+                                                {{ student?.education?.diploma_grade || '................' }}
+                                            </a-descriptions-item>
+                                        </a-descriptions>
                                </a-card>
 
 <a-card :title="t('documents')" :bordered="false">
@@ -560,41 +558,30 @@
 
 
 
-  <a-row :gutter="[24, 24]">
-    
-    <a-col :xs="24" :sm="24" :md="12">
-      <div>
-        <a-typography-text strong>{{ t('diploma') }}</a-typography-text>
-        <div class="mt-2">
-          <a-image 
+  <a-descriptions bordered :column="1">
+    <a-descriptions-item>
+        <template #label><span class="text-xs font-semibold">{{ t('diploma') }}</span></template>
+        <a-image 
             v-if="student?.document?.high_school_diploma_image"
             :src="`/storage/${student.document.high_school_diploma_image}`"
             style="width: 200px;" 
-          />
-          <a-typography-text v-else type="secondary">
+        />
+        <span v-else class="text-gray-400">
             {{ t('not_uploaded') }}
-          </a-typography-text>
-        </div>
-      </div>
-    </a-col>
-
-    <a-col :xs="24" :sm="24" :md="12">
-      <div>
-        <a-typography-text strong>{{ t('id_card') }}</a-typography-text>
-        <div class="mt-2">
-          <a-image 
+        </span>
+    </a-descriptions-item>
+    <a-descriptions-item>
+        <template #label><span class="text-xs font-semibold">{{ t('id_card') }}</span></template>
+        <a-image 
             v-if="student?.document?.identity_card_photo"
             :src="`/storage/${student.document.identity_card_photo}`"
             style="width: 200px;"  
-          />
-          <a-typography-text v-else type="secondary">
+        />
+        <span v-else class="text-gray-400">
             {{ t('not_uploaded') }}
-          </a-typography-text>
-        </div>
-      </div>
-    </a-col>
-
-  </a-row>
+        </span>
+    </a-descriptions-item>
+  </a-descriptions>
 </a-card>
 
                           </a-tab-pane>
@@ -618,7 +605,15 @@
            </div>
         </div>
 
-
+        <!-- ACTIVITY LOG DRAWER -->
+        <a-drawer
+            :title="t('activity_log')"
+            placement="right"
+            width="min(100vw, 600px)"
+            v-model:open="activityDrawer"
+        >
+            <ActivityTimeline :activities="activities" :empty-text="t('no_activity')" />
+        </a-drawer>
     </AuthenticatedLayout>
 </template>
 

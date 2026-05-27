@@ -1,25 +1,30 @@
 <?php
+
 namespace App\Models;
+
 use App\Models\Educational\Student\Student;
 use App\Models\Educational\Teacher\Teacher;
-use App\Models\UserInformation\{UserInformation, TelegramUser};
-
+use App\Models\UserInformation\UserInformation;
+use App\Notifications\ResetPasswordNotification;
+use App\Notifications\VerifyEmailNotification;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Spatie\Permission\Traits\HasRoles;
-use Spatie\Activitylog\Traits\LogsActivity;
-use Spatie\Activitylog\LogOptions;
 use Laravel\Sanctum\HasApiTokens;
-use Illuminate\Contracts\Auth\MustVerifyEmail;
-use App\Notifications\ResetPasswordNotification;
-use App\Notifications\VerifyEmailNotification;
 use NotificationChannels\WebPush\HasPushSubscriptions;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
+use Spatie\Permission\Traits\HasRoles;
 
 class User extends Authenticatable implements MustVerifyEmail
 {
+    use HasApiTokens, HasFactory, HasPushSubscriptions, HasRoles, LogsActivity, Notifiable;
 
-    use HasApiTokens, HasRoles, HasFactory, Notifiable, LogsActivity, HasPushSubscriptions;
+    protected static function booted()
+    {
+        static::addGlobalScope(new \App\Models\Scopes\DepartmentScope);
+    }
 
     public function getActivitylogOptions(): LogOptions
     {
@@ -28,11 +33,11 @@ class User extends Authenticatable implements MustVerifyEmail
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
             ->useLogName('user_management')
-            ->setDescriptionForEvent(fn(string $eventName) => match ($eventName) {
-                'created'  => "user_created|{\"name\":\"{$this->name}\"}",
-                'updated'  => "user_updated|{\"name\":\"{$this->name}\"}",
-                'deleted'  => "user_deleted|{\"name\":\"{$this->name}\"}",
-                default    => "user_triggered|{\"event\":\"{$eventName}\",\"name\":\"{$this->name}\"}",
+            ->setDescriptionForEvent(fn (string $eventName) => match ($eventName) {
+                'created' => "user_created|{\"name\":\"{$this->name}\"}",
+                'updated' => "user_updated|{\"name\":\"{$this->name}\"}",
+                'deleted' => "user_deleted|{\"name\":\"{$this->name}\"}",
+                default => "user_triggered|{\"event\":\"{$eventName}\",\"name\":\"{$this->name}\"}",
             });
     }
 
@@ -45,11 +50,13 @@ class User extends Authenticatable implements MustVerifyEmail
         'name',
         'email',
         'password',
+        'department_id',
     ];
 
     /**
      * The attributes that should be hidden for serialization.
      *Column ដែលមិនចង់ឲ្យបង្ហាញពេល JSON response
+     *
      * @var list<string>
      */
     protected $hidden = [
@@ -70,16 +77,16 @@ class User extends Authenticatable implements MustVerifyEmail
         ];
     }
 
-
-
     // Relationships  user 1 have user_information 1
     public function userInformation()
     {
         return $this->hasOne(UserInformation::class, 'user_id', 'id');
     }
 
-
-
+    public function department()
+    {
+        return $this->belongsTo(\App\Models\Educational\Structure\Department::class, 'department_id');
+    }
 
     // 👨‍🏫 User → Teacher (តាមរយៈតារាង UserInformation)
     public function teacher()
@@ -94,7 +101,6 @@ class User extends Authenticatable implements MustVerifyEmail
         );
     }
 
-
     public function teachers()
     {
         return $this->hasManyThrough(
@@ -106,7 +112,6 @@ class User extends Authenticatable implements MustVerifyEmail
             'id'                     // local key នៅលើ user_information
         );
     }
-
 
     // 👨‍🎓 User → Student (via UserInformation)
     public function student()
@@ -120,12 +125,6 @@ class User extends Authenticatable implements MustVerifyEmail
             'id'
         );
     }
-
-
-
-
-
-
 
     /**
      * Send the password reset notification.
@@ -148,8 +147,68 @@ class User extends Authenticatable implements MustVerifyEmail
         $this->notify(new VerifyEmailNotification);
     }
 
+    // public function getAllowedDataScopeIds(string $scopableType): array
+    // {
+    //     $roleIds = collect($this->roles)->pluck('id')->toArray();
+    //     if (empty($roleIds)) {
+    //         return [];
+    //     }
 
+    //     $allScopes = \App\Models\RoleDataScope::whereIn('role_id', $roleIds)->get();
+    //     if ($allScopes->isEmpty()) {
+    //         return [];
+    //     }
+
+    //     $explicitIds = $allScopes->where('scopable_type', $scopableType)->pluck('scopable_id')->toArray();
+
+    //     // Infer parent/child relationships based on the requested type
+    //     if ($scopableType === \App\Models\Educational\Structure\Faculty::class) {
+    //         // Faculties from explicitly allowed Departments
+    //         $deptIds = $allScopes->where('scopable_type', \App\Models\Educational\Structure\Department::class)->pluck('scopable_id')->toArray();
+    //         $facIdsFromDepts = \App\Models\Educational\Structure\Department::whereIn('id', $deptIds)->pluck('faculty_id')->toArray();
+
+    //         // Faculties from explicitly allowed Majors
+    //         $majorIds = $allScopes->where('scopable_type', \App\Models\Educational\Structure\Major::class)->pluck('scopable_id')->toArray();
+    //         $facIdsFromMajors = \App\Models\Educational\Structure\Major::whereIn('id', $majorIds)->with('department')->get()->pluck('department.faculty_id')->toArray();
+
+    //         $explicitIds = array_merge($explicitIds, $facIdsFromDepts, $facIdsFromMajors);
+    //     }
+    //     else if ($scopableType === \App\Models\Educational\Structure\Department::class) {
+    //         // Departments from explicitly allowed Majors
+    //         $majorIds = $allScopes->where('scopable_type', \App\Models\Educational\Structure\Major::class)->pluck('scopable_id')->toArray();
+    //         $deptIdsFromMajors = \App\Models\Educational\Structure\Major::whereIn('id', $majorIds)->pluck('department_id')->toArray();
+
+    //         // Departments from explicitly allowed Faculties (All departments in allowed faculties)
+    //         $facIds = $allScopes->where('scopable_type', \App\Models\Educational\Structure\Faculty::class)->pluck('scopable_id')->toArray();
+    //         $deptIdsFromFaculties = \App\Models\Educational\Structure\Department::whereIn('faculty_id', $facIds)->pluck('id')->toArray();
+
+    //         $explicitIds = array_merge($explicitIds, $deptIdsFromMajors, $deptIdsFromFaculties);
+    //     }
+    //     else if ($scopableType === \App\Models\Educational\Structure\Major::class) {
+    //         // Majors from explicitly allowed Departments
+    //         $deptIds = $allScopes->where('scopable_type', \App\Models\Educational\Structure\Department::class)->pluck('scopable_id')->toArray();
+    //         $majorIdsFromDepts = \App\Models\Educational\Structure\Major::whereIn('department_id', $deptIds)->pluck('id')->toArray();
+
+    //         $explicitIds = array_merge($explicitIds, $majorIdsFromDepts);
+    //         // Optionally could also infer from Faculty, but typically granting a Faculty grants all its Departments and Majors.
+    //         $facIds = $allScopes->where('scopable_type', \App\Models\Educational\Structure\Faculty::class)->pluck('scopable_id')->toArray();
+    //         if (!empty($facIds)) {
+    //             $majorIdsFromFacs = \App\Models\Educational\Structure\Major::whereHas('department', function($q) use ($facIds) {
+    //                 $q->whereIn('faculty_id', $facIds);
+    //             })->pluck('id')->toArray();
+    //             $explicitIds = array_merge($explicitIds, $majorIdsFromFacs);
+    //         }
+    //     }
+    //     else if ($scopableType === \App\Models\Educational\Structure\MajorDegreeLevel::class) {
+    //         // If Major is granted, all its Degree Levels are implicitly granted
+    //         $majorIds = $this->getAllowedDataScopeIds(\App\Models\Educational\Structure\Major::class);
+    //         if (!empty($majorIds)) {
+    //             $mdlIds = \App\Models\Educational\Structure\MajorDegreeLevel::whereIn('major_id', $majorIds)->pluck('id')->toArray();
+    //             $explicitIds = array_merge($explicitIds, $mdlIds);
+    //         }
+    //     }
+
+    //     return array_values(array_unique(array_filter($explicitIds)));
+    // }
 
 }
-
-

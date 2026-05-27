@@ -17,7 +17,7 @@ class RolesAndPermissionsSeeder extends Seeder
         // --- Define permission groups ---
         $permissionGroups = [
             'system' => [
-                'users' => ['view', 'create', 'edit', 'delete'],
+                'users' => ['view', 'create', 'edit', 'delete', 'bypass_faculty_filter'],
                 'roles' => ['view', 'create', 'edit', 'delete'],
                 'permissions' => ['view', 'create', 'edit', 'delete'],
                 'monitor' => ['view', 'edit'],
@@ -59,7 +59,7 @@ class RolesAndPermissionsSeeder extends Seeder
                 'registrations' => ['view', 'create', 'edit', 'delete'],
             ],
             'evaluations' => [
-                'evaluations' => ['view', 'create', 'edit', 'delete', 'bypass_faculty_filter'],
+                'evaluations' => ['view', 'create', 'edit', 'delete'],
                 'evaluationcriteria' => ['view', 'create', 'edit', 'delete'],
                 'evaluationforms' => ['view', 'create', 'edit', 'delete'],
                 'evaluationreports' => ['view', 'create', 'edit', 'delete'],
@@ -192,16 +192,33 @@ class RolesAndPermissionsSeeder extends Seeder
             }
         }
 
+
+
         // --- Define roles and assign permissions ---
         $roles = [
 
             // System roles
-            // System roles
             'Admin' => [
-                'display_name' => 'Administrator',
+                'display_name' => 'អ្នកគ្រប់គ្រងសាកលវិទ្យាល័យ (University Admin)',
                 'color' => '#f5222d',
                 'level' => 100,
                 'permissions' => $allPermissions,
+                'route' => '/dashboard',
+            ],
+            
+            'Department Admin' => [
+                'display_name' => 'អ្នកគ្រប់គ្រងដេប៉ាតឺម៉ង់ (Department Admin)',
+                'color' => '#fa541c',
+                'level' => 90,
+                'permissions' => array_values(array_filter($allPermissions, function ($p) {
+                    if ($p === 'system.dashboard.view') return true;
+                    if ($p === 'system.users.view') return true;
+                    // No structural modifications (departments/faculties), no system-wide settings like academic years, etc.
+                    return !str_starts_with($p, 'system.')
+                        && !str_starts_with($p, 'academic.structures')
+                        && !str_starts_with($p, 'academic.academic_years')
+                        && !str_starts_with($p, 'academic.tuitionfees');
+                })),
                 'route' => '/dashboard',
             ],
 

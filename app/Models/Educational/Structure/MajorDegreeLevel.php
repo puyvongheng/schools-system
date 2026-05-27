@@ -17,6 +17,7 @@ class MajorDegreeLevel extends Model
 
     protected static function booted()
     {
+        static::addGlobalScope(new \App\Models\Scopes\DepartmentScope);
         static::saved(fn() => \Illuminate\Support\Facades\Cache::forget('major_degree_levels_list'));
         static::deleted(fn() => \Illuminate\Support\Facades\Cache::forget('major_degree_levels_list'));
     }
@@ -67,7 +68,13 @@ class MajorDegreeLevel extends Model
 
     public static function getCachedList()
     {
-        return \Illuminate\Support\Facades\Cache::remember('major_degree_levels_list', 86400, function () {
+        $user = auth()->user();
+        $cacheKey = 'major_degree_levels_list';
+        if ($user && !$user->can('system.users.bypass_faculty_filter') && $user->department_id) {
+            $cacheKey .= '_dept_' . $user->department_id;
+        }
+
+        return \Illuminate\Support\Facades\Cache::remember($cacheKey, 86400, function () {
             return self::with(['major.department', 'degreeLevel'])->get();
         });
     }

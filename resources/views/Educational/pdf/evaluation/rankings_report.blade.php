@@ -66,31 +66,50 @@
     @component('Educational.pdf.components.table')
         @slot('thead')
             <tr>
-                <th width="8%">ចំណាត់ថ្នាក់</th>
-                <th width="12%">អត្តលេខ</th>
-                <th width="30%">គោត្តនាម និង នាម</th>
-                <th width="15%">មតិវាយតម្លៃ</th>
-                <th width="15%">មធ្យមភាគ</th>
-                <th width="20%">និទ្ទេស</th>
+                <th rowspan="2" width="5%">ល.រ</th>
+                <th rowspan="2" width="15%">ឈ្មោះគ្រូបង្រៀន</th>
+                <th rowspan="2" width="15%">មុខវិជ្ជា</th>
+                <th rowspan="2" width="6%">ជំនាន់ទី</th>
+                <th rowspan="2" width="6%">ឆ្នាំទី</th>
+                <th rowspan="2" width="8%">ពេលសិក្សា</th>
+                <th rowspan="2" width="8%">និស្សិត<br>វាយតម្លៃ</th>
+                <th rowspan="2" width="8%">និស្សិត<br>សរុប</th>
+                <th colspan="3" width="15%">ពិន្ទុទទួលបាន</th>
+                <th rowspan="2" width="8%">និទ្ទេស</th>
+                <th rowspan="2" width="6%">ចំណាត់<br>ថ្នាក់</th>
+            </tr>
+            <tr>
+                <th>និស្សិត</th>
+                <th>ថ្នាក់ដឹកនាំ</th>
+                <th>មធ្យមរួម</th>
             </tr>
         @endslot
 
         @forelse($teachers as $index => $teacher)
             <tr>
-                <td class="text-center times text-bold">
-                    <span class="rank-badge">{{ $index + 1 }}</span>
-                </td>
-                <td class="text-center times text-bold">{{ $teacher['code'] }}</td>
+                <td class="text-center times text-bold">{{ $index + 1 }}</td>
                 <td class="text-bold">{{ $teacher['name'] }}</td>
-                <td class="text-center times">{{ $teacher['response_count'] }}</td>
-                <td class="text-center times text-bold" style="font-size: 12px;">{{ number_format($teacher['avg_score'], 2) }}</td>
+                <td class="text-bold" style="font-size: 9px;">{{ $teacher['subject'] }}</td>
+                <td class="text-center times">{{ $teacher['generation'] }}</td>
+                <td class="text-center times">{{ $teacher['year_level'] }}</td>
+                <td class="text-center">{{ $teacher['study_shift'] }}</td>
+                <td class="text-center times">{{ $teacher['student_response_count'] }}</td>
+                <td class="text-center times">{{ $teacher['student_limit'] }}</td>
+                
+                <td class="text-center times">{{ number_format($teacher['student_avg'], 2) }}</td>
+                <td class="text-center times">{{ number_format($teacher['management_avg'], 2) }}</td>
+                <td class="text-center times text-bold text-blue">{{ number_format($teacher['avg_score'], 2) }}</td>
+                
                 <td class="text-center text-bold" style="color: {{ $teacher['avg_score'] >= 4 ? '#008000' : ($teacher['avg_score'] >= 3 ? '#0000FF' : '#FF0000') }}">
                     {{ $teacher['grade'] }}
+                </td>
+                <td class="text-center times text-bold">
+                    <span class="rank-badge">{{ $teacher['rank'] }}</span>
                 </td>
             </tr>
         @empty
             <tr>
-                <td colspan="6" class="text-center" style="padding: 20px;">
+                <td colspan="13" class="text-center" style="padding: 20px;">
                     គ្មានទិន្នន័យ
                 </td>
             </tr>

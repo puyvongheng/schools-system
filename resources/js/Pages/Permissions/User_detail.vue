@@ -5,10 +5,7 @@
             :sub-title="user.email"
         >
             <template #extra>
-                <a-button @click="goBack">
-                    <template #icon><RollbackOutlined /></template>
-                    {{ t('back') }}
-                </a-button>
+            
             </template>
         </PageHeader>
 
@@ -89,19 +86,41 @@
                     <!-- 1. General Info -->
                     <a-tab-pane key="details" :tab="t('personal_information')">
                         <a-card :bordered="false" class="shadow-sm">
-                            <a-descriptions bordered :column="{ xxl: 2, xl: 2, lg: 1, md: 1, sm: 1, xs: 1 }">
-                                <a-descriptions-item :label="t('first_name')">{{ user.information?.first_name || '-' }}</a-descriptions-item>
-                                <a-descriptions-item :label="t('last_name')">{{ user.information?.last_name || '-' }}</a-descriptions-item>
-                                <a-descriptions-item :label="t('gender')">
+                            <a-descriptions bordered :column="1">
+                                <a-descriptions-item>
+                                    <template #label><span class="text-xs font-semibold">{{ t('first_name') }}</span></template>
+                                    {{ user.information?.first_name || '-' }}
+                                </a-descriptions-item>
+                                <a-descriptions-item>
+                                    <template #label><span class="text-xs font-semibold">{{ t('last_name') }}</span></template>
+                                    {{ user.information?.last_name || '-' }}
+                                </a-descriptions-item>
+                                <a-descriptions-item>
+                                    <template #label><span class="text-xs font-semibold">{{ t('gender') }}</span></template>
                                     <a-tag :color="user.information?.gender === 'female' ? 'pink' : 'blue'" class="rounded-pill">
                                         {{ user.information?.gender?.toUpperCase() || '-' }}
                                     </a-tag>
                                 </a-descriptions-item>
-                                <a-descriptions-item :label="t('date_of_birth')">{{ user.information?.dob ? dayjs(user.information.dob).format('DD MMM YYYY') : '-' }}</a-descriptions-item>
-                                <a-descriptions-item :label="t('phone_number')">{{ user.information?.phone || '-' }}</a-descriptions-item>
-                                <a-descriptions-item :label="t('profession')">{{ user.information?.profession || '-' }}</a-descriptions-item>
-                                <a-descriptions-item :label="t('birth_place')" :span="2">{{ user.information?.birth_address || '-' }}</a-descriptions-item>
-                                <a-descriptions-item :label="t('current_address')" :span="2">{{ user.information?.current_address || '-' }}</a-descriptions-item>
+                                <a-descriptions-item>
+                                    <template #label><span class="text-xs font-semibold">{{ t('date_of_birth') }}</span></template>
+                                    {{ user.information?.dob ? dayjs(user.information.dob).format('DD MMM YYYY') : '-' }}
+                                </a-descriptions-item>
+                                <a-descriptions-item>
+                                    <template #label><span class="text-xs font-semibold">{{ t('phone_number') }}</span></template>
+                                    {{ user.information?.phone || '-' }}
+                                </a-descriptions-item>
+                                <a-descriptions-item>
+                                    <template #label><span class="text-xs font-semibold">{{ t('profession') }}</span></template>
+                                    {{ user.information?.profession || '-' }}
+                                </a-descriptions-item>
+                                <a-descriptions-item>
+                                    <template #label><span class="text-xs font-semibold">{{ t('birth_place') }}</span></template>
+                                    {{ user.information?.birth_address || '-' }}
+                                </a-descriptions-item>
+                                <a-descriptions-item>
+                                    <template #label><span class="text-xs font-semibold">{{ t('current_address') }}</span></template>
+                                    {{ user.information?.current_address || '-' }}
+                                </a-descriptions-item>
                             </a-descriptions>
                         </a-card>
                     </a-tab-pane>
@@ -115,12 +134,22 @@
                                     <a-tag color="blue">STUDENT</a-tag>
                                 </a-space>
                             </template>
-                            <a-descriptions bordered column="1">
-                                <a-descriptions-item :label="t('student_id')">{{ user.student.code }}</a-descriptions-item>
-                                <a-descriptions-item :label="t('status')">
+                            <a-descriptions bordered :column="1">
+                                <a-descriptions-item>
+                                    <template #label><span class="text-xs font-semibold">{{ t('student_id') }}</span></template>
+                                    <Link :href="`/students/${user.student.id}`" class="text-primary hover:underline fw-bold">
+                                        {{ user.student.code }}
+                                        <ArrowRightOutlined class="ms-1 text-[10px]" />
+                                    </Link>
+                                </a-descriptions-item>
+                                <a-descriptions-item>
+                                    <template #label><span class="text-xs font-semibold">{{ t('status') }}</span></template>
                                     <a-badge :status="user.student.status === 'active' ? 'processing' : 'default'" :text="user.student.status?.toUpperCase()" />
                                 </a-descriptions-item>
-                                <a-descriptions-item :label="t('joined_date')">{{ dayjs(user.student.created_at).format('DD MMM YYYY') }}</a-descriptions-item>
+                                <a-descriptions-item>
+                                    <template #label><span class="text-xs font-semibold">{{ t('joined_date') }}</span></template>
+                                    {{ dayjs(user.student.created_at).format('DD MMM YYYY') }}
+                                </a-descriptions-item>
                             </a-descriptions>
                         </a-card>
                     </a-tab-pane>
@@ -134,80 +163,112 @@
                                     <a-tag color="purple">TEACHER</a-tag>
                                 </a-space>
                             </template>
-                            <a-descriptions bordered column="1">
-                                <a-descriptions-item :label="t('teacher_id')">{{ user.teacher.code }}</a-descriptions-item>
-                                <a-descriptions-item :label="t('position')">{{ user.teacher.position || '-' }}</a-descriptions-item>
-                                <a-descriptions-item :label="t('hire_date')">{{ user.teacher.hire_date ? dayjs(user.teacher.hire_date).format('DD MMM YYYY') : '-' }}</a-descriptions-item>
+                            <a-descriptions bordered :column="1">
+                                <a-descriptions-item>
+                                    <template #label><span class="text-xs font-semibold">{{ t('teacher_id') }}</span></template>
+                                    <Link :href="`/teachers/${user.teacher.id}`" class="text-primary hover:underline fw-bold">
+                                        {{ user.teacher.code }}
+                                        <ArrowRightOutlined class="ms-1 text-[10px]" />
+                                    </Link>
+                                </a-descriptions-item>
+                                <a-descriptions-item>
+                                    <template #label><span class="text-xs font-semibold">{{ t('position') }}</span></template>
+                                    {{ user.teacher.position || '-' }}
+                                </a-descriptions-item>
+                                <a-descriptions-item>
+                                    <template #label><span class="text-xs font-semibold">{{ t('hire_date') }}</span></template>
+                                    {{ user.teacher.hire_date ? dayjs(user.teacher.hire_date).format('DD MMM YYYY') : '-' }}
+                                </a-descriptions-item>
                             </a-descriptions>
                         </a-card>
                     </a-tab-pane>
 
                     <!-- 4. Account Activity -->
                     <a-tab-pane key="activity" :tab="t('account_activity')">
-                        <a-card :bordered="false" class="shadow-sm">
-                            <template #extra>
-                                <a-button type="link" size="small" @click="viewFullHistory">
-                                    <template #icon><ArrowRightOutlined /></template>
-                                    {{ t('view_all_history') }}
-                                </a-button>
+                        <Deferred :data="['activity_history']">
+                            <template #fallback>
+                                <div class="p-8 text-center">
+                                    <div class="animate-pulse space-y-4">
+                                        <div class="h-4 bg-gray-200 dark:bg-gray-700 rounded w-1/4"></div>
+                                        <div class="h-32 bg-gray-200 dark:bg-gray-700 rounded"></div>
+                                    </div>
+                                </div>
                             </template>
-                            <ActivityTimeline :activities="activity_history" :empty-text="t('no_activity_for_this_user')" />
-                        </a-card>
+                            <a-card :bordered="false" class="shadow-sm">
+                                <template #extra>
+                                    <a-button type="link" size="small" @click="viewFullHistory">
+                                        <template #icon><ArrowRightOutlined /></template>
+                                        {{ t('view_all_history') }}
+                                    </a-button>
+                                </template>
+                                <ActivityTimeline :activities="activity_history" :empty-text="t('no_activity_for_this_user')" />
+                            </a-card>
+                        </Deferred>
                     </a-tab-pane>
 
                     <!-- 5. Login History -->
                     <a-tab-pane key="login" :tab="t('login_history')">
-                        <a-card :bordered="false" class="shadow-sm">
-                            <template #extra>
-                                <a-popconfirm
-                                    v-if="login_history.length"
-                                    :title="t('msg_clear_all_login_history_confirm')"
-                                    @confirm="clearAllLoginHistory"
-                                    :ok-text="t('yes')"
-                                    :cancel-text="t('no')"
-                                    ok-type="danger"
-                                >
-                                    <a-button type="link" danger size="small">
-                                        <template #icon><DeleteOutlined /></template>
-                                        {{ t('clear_all') }}
-                                    </a-button>
-                                </a-popconfirm>
+                        <Deferred :data="['login_history']">
+                            <template #fallback>
+                                <div class="p-8 text-center">
+                                    <div class="animate-pulse space-y-4">
+                                        <div class="h-4 bg-gray-200 dark:bg-gray-700 rounded w-1/4"></div>
+                                        <div class="h-32 bg-gray-200 dark:bg-gray-700 rounded"></div>
+                                    </div>
+                                </div>
                             </template>
-                            <a-table 
-                                :data-source="login_history" 
-                                :columns="loginColumns" 
-                                size="small" 
-                                :pagination="{ pageSize: 10 }"
-                            >
-                                <template #bodyCell="{ column, text, record }">
-                                    <template v-if="column.key === 'event'">
-                                        <a-tag :color="text === 'login' ? 'blue' : 'orange'">
-                                            {{ text?.toUpperCase() }}
-                                        </a-tag>
-                                    </template>
-                                    <template v-if="column.key === 'user_agent'">
-                                        <a-tooltip :title="text">
-                                            <span class="text-truncate d-inline-block" style="max-width: 250px">
-                                                {{ text }}
-                                            </span>
-                                        </a-tooltip>
-                                    </template>
-                                    <template v-if="column.key === 'action'">
-                                        <a-popconfirm
-                                            :title="t('msg_delete_activity_confirm')"
-                                            @confirm="deleteActivity(record.id)"
-                                            :ok-text="t('delete')"
-                                            :cancel-text="t('cancel')"
-                                            ok-type="danger"
-                                        >
-                                            <a-button type="text" danger shape="circle" size="small">
-                                                <template #icon><DeleteOutlined /></template>
-                                            </a-button>
-                                        </a-popconfirm>
-                                    </template>
+                            <a-card :bordered="false" class="shadow-sm">
+                                <template #extra>
+                                    <a-popconfirm
+                                        v-if="login_history?.length"
+                                        :title="t('msg_clear_all_login_history_confirm')"
+                                        @confirm="clearAllLoginHistory"
+                                        :ok-text="t('yes')"
+                                        :cancel-text="t('no')"
+                                        ok-type="danger"
+                                    >
+                                        <a-button type="link" danger size="small">
+                                            <template #icon><DeleteOutlined /></template>
+                                            {{ t('clear_all') }}
+                                        </a-button>
+                                    </a-popconfirm>
                                 </template>
-                            </a-table>
-                        </a-card>
+                                <a-table 
+                                    :data-source="login_history" 
+                                    :columns="loginColumns" 
+                                    size="small" 
+                                    :pagination="{ pageSize: 10 }"
+                                >
+                                    <template #bodyCell="{ column, text, record }">
+                                        <template v-if="column.key === 'event'">
+                                            <a-tag :color="text === 'login' ? 'blue' : 'orange'">
+                                                {{ text?.toUpperCase() }}
+                                            </a-tag>
+                                        </template>
+                                        <template v-if="column.key === 'user_agent'">
+                                            <a-tooltip :title="text">
+                                                <span class="text-truncate d-inline-block" style="max-width: 250px">
+                                                    {{ text }}
+                                                </span>
+                                            </a-tooltip>
+                                        </template>
+                                        <template v-if="column.key === 'action'">
+                                            <a-popconfirm
+                                                :title="t('msg_delete_activity_confirm')"
+                                                @confirm="deleteActivity(record.id)"
+                                                :ok-text="t('delete')"
+                                                :cancel-text="t('cancel')"
+                                                ok-type="danger"
+                                            >
+                                                <a-button type="text" danger shape="circle" size="small">
+                                                    <template #icon><DeleteOutlined /></template>
+                                                </a-button>
+                                            </a-popconfirm>
+                                        </template>
+                                    </template>
+                                </a-table>
+                            </a-card>
+                        </Deferred>
                     </a-tab-pane>
                 </a-tabs>
             </a-col>
@@ -217,7 +278,7 @@
 
 <script setup>
     import { useI18n } from 'vue-i18n';
-    import { router } from '@inertiajs/vue3';
+    import { router, Link, Deferred } from '@inertiajs/vue3';
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
     import PageHeader from '@/Pages/components/PageHeader.vue';
     import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue';

@@ -1,9 +1,33 @@
 <template>
     <Head>
-        <title>{{ t('about.page_title') }}</title>
+        <title>{{ t('about.page_title') }} | National Meanchey University</title>
         <meta name="description" :content="t('about.hero_desc')" />
-        <meta name="keywords" content="NMU About, NMU,National Meanchey University History, University Vision, University Mission, NMU Faculties" />
+        
+        <meta name="keywords" content="NMU About, NMU, National Meanchey University History, University Vision, University Mission, NMU Faculties, អំពីសាកលវិទ្យាល័យជាតិមានជ័យ, ប្រវត្តិសាលាជាតិមានជ័យ, ទស្សនវិស័យជាតិមានជ័យ, មហាវិទ្យាល័យ NMU, សាកលវិទ្យាល័យខេត្តបន្ទាយមានជ័យ, គ្រឹះស្ថានឧត្តមសិក្សា عام, សាលាជាតិមានជ័យ" />
+
+        <meta property="og:type" content="website" />
+        <meta property="og:title" :content="t('about.page_title') + ' | National Meanchey University'" />
+        <meta property="og:description" :content="t('about.hero_desc')" />
+        <meta property="og:url" content="https://nmu.edu.kh/about" /> <meta property="og:image" content="https://nmu.edu.kh/images/about-preview.jpg" /> <component is="script" type="application/ld+json">
+        {
+          "@context": "https://schema.org",
+          "@type": "EducationalOrganization",
+          "name": "សាកលវិទ្យាល័យជាតិមានជ័យ",
+          "alternateName": "National Meanchey University",
+          "url": "https://nmu.edu.kh",
+          "logo": "https://nmu.edu.kh/images/logo.png",
+          "description": "គ្រឹះស្ថានឧត្តមសិក្សាសាធារណៈឈានមុខគេនៅខេត្តបន្ទាយមានជ័យ ដែលផ្តោតលើការបណ្តុះបណ្តាលប្រកបដោយគុណភាព និងគុណធម៌។",
+          "foundingDate": "2007", 
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "ក្រុងសិរីសោភ័ណ",
+            "addressRegion": "ខេត្តបន្ទាយមានជ័យ",
+            "addressCountry": "KH"
+          }
+        }
+        </component>
     </Head>
+    
     <Master>
         <div class="relative min-h-screen overflow-hidden bg-white dark:bg-antdark transition-colors duration-300">
             

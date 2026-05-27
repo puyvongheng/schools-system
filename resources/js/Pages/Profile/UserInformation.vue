@@ -118,7 +118,7 @@
         const g = userInfo.value?.gender
         if (g === 'male') return 'ប្រុស'
         if (g === 'female') return 'ស្រី'
-        if (g === 'other') return 'ផ្សេងៗ'
+
         return 'មិនមាន'
     })
 

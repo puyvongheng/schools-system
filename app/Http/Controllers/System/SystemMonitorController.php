@@ -27,16 +27,16 @@ class SystemMonitorController extends Controller implements HasMiddleware
     public function index()
     {
         return Inertia::render('System/SystemControl', [
-            'stats' => $this->getSystemStats(),
-            'logs' => $this->getRecentLogs(),
-            'charts' => [
+            'stats' => Inertia::defer(fn() => $this->getSystemStats()),
+            'logs' => Inertia::defer(fn() => $this->getRecentLogs()),
+            'charts' => Inertia::defer(fn() => [
                 'activity' => $this->getActivityChartData(),
                 'errors' => $this->getErrorDistribution(),
                 'db_stats' => $this->getDbStats(),
-            ],
-            'recent_users' => \App\Models\User::latest()->take(5)->get(['id', 'name', 'email', 'created_at']),
-            'activity_logs' => $this->getActivityHistory(5),
-            'queue_stats' => $this->getQueueStats(),
+            ]),
+            'recent_users' => Inertia::defer(fn() => \App\Models\User::latest()->take(5)->get(['id', 'name', 'email', 'created_at'])),
+            'activity_logs' => Inertia::defer(fn() => $this->getActivityHistory(5)),
+            'queue_stats' => Inertia::defer(fn() => $this->getQueueStats()),
         ]);
     }
 

@@ -1,9 +1,38 @@
 <template>
-    <Head>
-        <title>{{ t('contact.page_title') }}</title>
-        <meta name="description" :content="t('contact.hero_sub_1') + ' ' + t('contact.hero_sub_2')" />
-        <meta name="keywords" content="NMU,Contact NMU, National Meanchey University Contact, NMU Admission, NMU Support, NMU Location" />
+<Head>
+        <title>ទំនាក់ទំនងយើង | សាកលវិទ្យាល័យជាតិមានជ័យ (NMU)</title>
+        <meta name="description" content="ព័ត៌មានទំនាក់ទំនងផ្លូវការរបស់សាកលវិទ្យាល័យជាតិមានជ័យ (NMU)។ ស្វែងរកអាសយដ្ឋាន លេខទូរស័ព្ទ អ៊ីមែល ម៉ោងធ្វើការ និងទីតាំងនៅលើផែនទី Google Maps នៅទីនេះ។" />
+        <meta name="keywords" content="NMU Contact, ទំនាក់ទំនងជាតិមានជ័យ, អាសយដ្ឋាន NMU, លេខទូរស័ព្ទ NMU, សាកលវិទ្យាល័យជាតិមានជ័យ ទីតាំង, សាកលវិទ្យាល័យខេត្តបន្ទាយមានជ័យ, ទាក់ទង NMU, National Meanchey University Contact, NMU Map, សាលាជាតិមានជ័យ" />
+
+        <meta property="og:type" content="website" />
+        <meta property="og:title" content="ទំនាក់ទំនងយើង | សាកលវិទ្យាល័យជាតិមានជ័យ (NMU)" />
+        <meta property="og:description" content="ព័ត៌មានទំនាក់ទំនងផ្លូវការរបស់សាកលវិទ្យាល័យជាតិមានជ័យ (NMU)។ ស្វែងរកអាសយដ្ឋាន លេខទូរស័ព្ទ អ៊ីមែល និងម៉ោងធ្វើការ។" />
+        <meta property="og:url" content="https://nmu.edu.kh/contact" /> <meta property="og:image" content="https://nmu.edu.kh/images/contact-preview.jpg" /> <component is="script" type="application/ld+json">
+        {
+          "@context": "https://schema.org",
+          "@type": "EducationalOrganization",
+          "name": "សាកលវិទ្យាល័យជាតិមានជ័យ",
+          "alternateName": "National Meanchey University",
+          "url": "https://nmu.edu.kh",
+          "logo": "https://nmu.edu.kh/images/logo.png",
+          "contactPoint": {
+            "@type": "ContactPoint",
+            "telephone": "+855-XXXX-XXXX", 
+            "contactType": "customer service",
+            "email": "info@nmu.edu.kh",
+            "availableLanguage": ["Khmer", "English"]
+          },
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "ក្រុងសិរីសោភ័ណ",
+            "addressRegion": "ខេត្តបន្ទាយមានជ័យ",
+            "addressCountry": "KH"
+          }
+        }
+        </component>
     </Head>
+
+
     <Master>
         <div class="relative min-h-screen overflow-hidden bg-white dark:bg-antdark transition-colors duration-300">
             

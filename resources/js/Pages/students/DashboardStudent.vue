@@ -222,6 +222,7 @@ const translateDay = (dayEn) => {
 
   
   >
+
     <template #message>
       <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
             <div class="flex items-center gap-2 mb-1">
@@ -250,6 +251,8 @@ const translateDay = (dayEn) => {
 
   </a-alert>
 </transition>
+
+
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
                 <!-- Left Column -->
@@ -370,7 +373,8 @@ const translateDay = (dayEn) => {
                 <!-- Right Column -->
                 <div class="lg:col-span-4 space-y-8">
                     <!-- Academic Results -->
-                    <div class="bg-white dark:bg-antdark rounded-[2.8rem] p-8 shadow-2xl border-0 dark:border dark:border-slate-800">
+                    <div class="dark:bg-antdark rounded-[2.8rem] p-8 shadow-2xl border-0 dark:border dark:border-slate-800">
+                        
                         <div class="flex items-center justify-between mb-8">
                             <div class="flex items-center gap-3">
                                 <div class="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-600 flex items-center justify-center">
@@ -415,6 +419,7 @@ const translateDay = (dayEn) => {
                                         }" 
                                         :series="[sub.score || 0]" 
                                     />
+                                    
                                 </div>
                                 <div class="flex-1 min-w-0">
                                     <a-typography-text strong class="!text-[11px] !text-slate-800 dark:!text-slate-200 !line-clamp-1 !leading-tight">{{ sub.name }}</a-typography-text>

@@ -11,12 +11,19 @@ use Spatie\Activitylog\LogOptions;
 class DegreeLevel extends Model
 {
     use HasFactory, LogsActivity;
-
+    protected $table = 'degree_levels';
     protected $fillable = [
         'code',
         'name',
         'duration_years'
     ];
+    protected $casts = [
+        'code' => 'string',
+        'name' => 'string',
+        'duration_years' => 'integer',
+    ];
+
+
     
     public function getActivitylogOptions(): LogOptions
     {
@@ -33,11 +40,6 @@ class DegreeLevel extends Model
             });
     }
 
-    protected $casts = [
-        'code' => 'string',
-        'name' => 'string',
-        'duration_years' => 'integer',
-    ];
 
     public function majors()
     {

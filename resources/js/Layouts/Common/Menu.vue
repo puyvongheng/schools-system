@@ -56,33 +56,44 @@ const filterMenu = (items) =>
 const menuData = computed(() => filterMenu(rawMenuData.value))
 
 /* FLATTEN */
-const flatMenu = computed(() => {
-  const out = []
-  const walk = (items) => {
-    items.forEach(i => {
-      if (i.href) out.push(i)
-      if (i.children) walk(i.children)
-    })
-  }
-  walk(menuData.value)
-  return out
-})
+  /* FLATTEN */
+  /* FLATTEN */
+  const flatMenu = computed(() => {
+    const out = []
+    const walk = (items) => {
+      items.forEach(i => {
+        // យកតែ item ណាដែលមាន href ពិតប្រាកដ និងជាអក្សរ (String) ប៉ុណ្ណោះ
+        if (i.href && typeof i.href === 'string') {
+          out.push(i)
+        }
+        if (i.children) walk(i.children)
+      })
+    }
+    walk(menuData.value)
+    return out
+  })
 
 
 /* ICON */
 const getIcon = (name) => Icons[name] || null
 
 /* NAV */
-const handleMenuClick = ({ key }) => {
-  const item = flatMenu.value.find(i => i.key === key)
-  if (!item?.href) return
+  /* NAV */
+  /* NAV */
+  const handleMenuClick = ({ key }) => {
+    const item = flatMenu.value.find(i => i.key === key)
 
-  router.visit(item.href, {
-    preserveScroll: true,
-    preserveState: true
-  })
-}
+    // ការពារដាច់ខាត៖ បើរក Item មិនឃើញ ឬ Item នោះគ្មាន href ទេ ឱ្យឈប់ដំណើរការភ្លាម (return ចោល)
+    if (!item || !item.href) {
+      console.warn(`Menu item with key "${key}" does not have a valid href. Navigation skipped.`);
+      return
+    }
 
+    router.visit(item.href, {
+      preserveScroll: true,
+      preserveState: true
+    })
+  }
 /* OPEN */
 const handleOpenChange = (keys) => {
   openKeys.value = keys

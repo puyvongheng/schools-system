@@ -24,10 +24,15 @@ class Teacher extends Model
 {
     use HasFactory, LogsActivity;
 
+    protected static function booted()
+    {
+        // static::addGlobalScope(new \App\Models\Scopes\FacultyScope);
+    }
+
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['code', 'position', 'user_information_id', 'faculty_id'])
+            ->logOnly(['code', 'position', 'user_information_id', 'departments_id'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
             ->useLogName('teacher')
@@ -39,26 +44,27 @@ class Teacher extends Model
             });
     }
 
+    protected $table = 'teachers';
     protected $fillable = [
         'code',
         'user_information_id',
-        'faculty_id',
+        'departments_id',
         'position',
     ];
 
     protected $casts = [
         'code' => 'string',
         'user_information_id' => 'integer',
-        'faculty_id' => 'integer',
+        'departments_id' => 'integer',
         'position' => TeacherPosition::class,
         'hire_date' => 'date',
     ];
 
 
     // Relationships
-    public function faculty()
+    public function department()
     {
-        return $this->belongsTo(\App\Models\Educational\Structure\Faculty::class);
+        return $this->belongsTo(\App\Models\Educational\Structure\Department::class, 'departments_id');
     }
 
     public function userInformation()
@@ -151,8 +157,8 @@ class Teacher extends Model
                 });
             }
 
-            if (!empty($filters['faculty_id'])) {
-                $q->where('faculty_id', $filters['faculty_id']);
+            if (!empty($filters['departments_id'])) {
+                $q->where('departments_id', $filters['departments_id']);
             }
 
             if (!empty($filters['gender'])) {

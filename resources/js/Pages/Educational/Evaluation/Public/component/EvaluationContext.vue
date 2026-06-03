@@ -1,18 +1,11 @@
 <template>
-    <a-typography-text 
-        class="!inline-block !bg-slate-100 dark:!bg-white/5 !text-slate-600 dark:!text-slate-400 !text-[10px] !mb-4 !px-4 !py-1"
-        :style="{ borderRadius: token.borderRadiusLG + 'px' }"
-    >
-        ព័ត៌មានទូទៅ (General Information)
-    </a-typography-text>
-    <a-card :bordered="false" :style="{ borderRadius: token.borderRadiusLG * 3 + 'px' }">
+  
 
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         <div class="info-item" v-for="item in displayItems" :key="item.label">
           <a-typography-text class="!text-[10px] !text-slate-400 !mb-1 !block">{{ item.label }}         </a-typography-text>
           <a-typography-text 
             class="!px-4 !py-3 !bg-slate-100 dark:!bg-white/5 !text-xs !text-slate-700 dark:!text-slate-300 !border !border-slate-200 dark:!border-white/5 !shadow-inner !block"
-            :style="{ borderRadius: token.borderRadiusLG + 'px' }"
           >
             {{ item.value || '-' }}
           </a-typography-text>
@@ -48,7 +41,6 @@
           </div>
         </div>
       </div>
-    </a-card>
 </template>
 
 <script setup>
@@ -63,13 +55,22 @@ const props = defineProps({
   data: Object
 });
 
-const displayItems = computed(() => [
-  { label: 'ឆ្នាំសិក្សា (Academic Year)', value: props.data.academic_year?.name },
-  { label: 'ឆមាស (Semester)', value: props.data.semester?.name ? `ឆមាសទី ${props.data.semester.name}` : null },
-  { label: 'ជំនាញ និងកម្រិតសិក្សា (Major & Level)', value: props.data.major_degree_level ? `${props.data.major_degree_level.major?.name} (${props.data.major_degree_level.degree_level?.name})` : null },
-  { label: 'វេនសិក្សា (Study Shift)', value: props.data.study_shift?.name },
-  { label: 'ឆ្នាំទី (Year Level)', value: props.data.year_level ? `ឆ្នាំទី ${props.data.year_level}` : null },
-]);
+const displayItems = computed(() => {
+  const items = [
+    { label: 'ឆ្នាំសិក្សា (Academic Year)', value: props.data.academic_year?.name },
+    { label: 'ឆមាស (Semester)', value: props.data.semester?.name ? `ឆមាសទី ${props.data.semester.name}` : null },
+  ];
+
+  if (props.data.evaluator_type !== 'management') {
+    items.push(
+      { label: 'ជំនាញ និងកម្រិតសិក្សា (Major & Level)', value: props.data.major_degree_level ? `${props.data.major_degree_level.major?.name} (${props.data.major_degree_level.degree_level?.name})` : null },
+      { label: 'វេនសិក្សា (Study Shift)', value: props.data.study_shift?.name },
+      { label: 'ឆ្នាំទី (Year Level)', value: props.data.year_level ? `ឆ្នាំទី ${props.data.year_level}` : null }
+    );
+  }
+
+  return items;
+});
 </script>
 
 

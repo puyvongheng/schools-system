@@ -1,14 +1,9 @@
 <?php
-
 namespace App\Models\Educational\Student;
-
 use Illuminate\Database\Eloquent\Model;
-
-
 class StudentEducation extends Model
 {
     protected $table = 'student_educations';
-
     protected $fillable = [
         'student_id',
         'high_school_name',
@@ -25,9 +20,6 @@ class StudentEducation extends Model
         'diploma_grade' => 'string',
     ];
 
-    /**
-     * One-to-One (belongs to Student)
-     */
     public function student()
     {
         return $this->belongsTo(Student::class);

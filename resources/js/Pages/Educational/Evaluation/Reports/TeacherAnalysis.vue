@@ -8,6 +8,8 @@ import PageHeader from '@/Pages/components/PageHeader.vue'
 import AvatarTable from '@/Pages/components/AvatarTable.vue'
 import CollaborationOverlay from '@/Pages/components/real_time/CollaborationOverlay.vue'
 import Btn from '@/Pages/components/buttons/Btn.vue'
+import AiSummary from '@/Pages/Educational/Evaluation/Ai/AiSummary.vue'
+import PdfExporter from '@/Pages/components/PdfExporter.vue'
 
 import {
   SmileTwoTone,
@@ -24,7 +26,10 @@ import {
   LikeOutlined,
   DislikeOutlined,
   IdcardOutlined,
-  SafetyCertificateOutlined
+  SafetyCertificateOutlined,
+  TeamOutlined,
+  FilePdfOutlined,
+  FileExcelOutlined
 } from '@ant-design/icons-vue'
 
 const { useToken } = theme
@@ -59,6 +64,9 @@ const getScoreColor = score => {
   if (score >= 3.0) return '#f59e0b'
   return '#ef4444'
 }
+
+const studentCriteria = computed(() => Object.values(props.criteriaBreakdown || []).filter(item => item.evaluator_type === 'student'))
+const managementCriteria = computed(() => Object.values(props.criteriaBreakdown || []).filter(item => item.evaluator_type === 'management'))
 
 const hasGoodPoints = computed(() => props.evaluations.some(e => e.good_points))
 const hasImprovements = computed(() => props.evaluations.some(e => e.improvements))
@@ -221,20 +229,43 @@ const onYearChange = () => {
   filterData.semester_id = null
   handleFilter()
 }
+
+const getExportUrl = (format) => {
+  let url = route('evaluation.reports.teacher.export', props.teacher.id) + '?format=' + format;
+  if (filterData.academic_year_id) url += '&academic_year_id=' + filterData.academic_year_id;
+  if (filterData.semester_id) url += '&semester_id=' + filterData.semester_id;
+  return url;
+}
 </script>
 
 <template>
   <CollaborationOverlay page-key="evaluation-teacher-analysis" />
+    <PageHeader :title="`ការវិភាគលម្អិត៖ ${teacher.name}`" >
+         <template #extra>
+        
+
+              <PdfExporter 
+                :pdf-url="getExportUrl('pdf')" 
+                :show-drawer="true" 
+              />
+              
+              <PdfExporter 
+                :pdf-url="getExportUrl('xlsx')" 
+                :show-drawer="false" 
+              />
+
+              <a-button type="primary" @click="router.get(route('evaluation.reports.teacherChart', teacher.id), filterData)">
+                <template #icon><BarChartOutlined /></template>
+                មើលតារាងក្រាហ្វិក (View Chart)
+              </a-button>
 
 
 
-    <!-- Header -->
-    <PageHeader
-      :title="`ការវិភាគលម្អិត៖ ${teacher.name}`"
-    >
-    
-            <template #extra>
-              </template>
+
+            </template>
+
+
+
 
 
     </PageHeader>
@@ -289,98 +320,304 @@ const onYearChange = () => {
       <!-- Left Profile Column -->
       <a-col :xs="24" :lg="8">
         <div class="sticky top-8">
-          <a-card :bordered="false" class="overflow-hidden !rounded-3xl shadow-sm" :body-style="{ padding: 0 }">
+          <a-card  :body-style="{ padding: 0 }">
             <div class="h-[100px]" :style="{ background: `linear-gradient(135deg, ${token.colorPrimary}, ${token.colorPrimary}CC)` }"></div>
             <div class="px-8 pb-8 -mt-[50px] relative z-10">
-              <div class="flex justify-center">
                 <AvatarTable
                   :avatar="teacher.avatar"
                   :first-name="teacher.name"
                   :size="100"
-                  class="border-4 border-white dark:border-slate-800 shadow-xl bg-white rounded-full"
                 />
-              </div>
               
-              <div class="text-center mt-4 mb-8">
-                <a-typography-title :level="4" class="m-0">{{ teacher.name }}</a-typography-title>
-                <a-typography-text type="secondary" class="text-xs uppercase tracking-widest font-bold">
+              <div class="text-center mt-4 mb-8 cursor-pointer hover:opacity-80 transition-opacity" @click="router.get(`/teachers/${teacher.id}`)">
+                <a-typography-title :level="4" class="m-0 hover:text-blue-600 transition-colors">{{ teacher.name }}</a-typography-title>
+                <a-typography-text type="secondary" class="text-xs uppercase tracking-widest font-bold hover:text-blue-500 transition-colors">
                   <IdcardOutlined class="mr-1" /> {{ teacher.code }}
                 </a-typography-text>
               </div>
 
-              <a-row :gutter="16">
+                    <a-row :gutter="16">
                 <a-col :span="12">
-                  <div class="text-center p-6 bg-black/5 dark:bg-white/5 rounded-[20px] border border-black/5 dark:border-white/5">
-                    <a-typography-text class="block text-[9px] uppercase font-black text-slate-400 tracking-widest mb-2">Responses</a-typography-text>
-                    <div class="text-3xl font-black" :style="{ color: token.colorPrimary }">{{ evaluations.length }}</div>
-                  </div>
+                    <a-card size="small">
+                        <a-statistic
+                            title="Responses"
+                            :value="evaluations.length"
+                            :value-style="{
+                                color: token.colorPrimary
+                            }"
+                        />
+                    </a-card>
                 </a-col>
+
                 <a-col :span="12">
-                  <div class="text-center p-6 bg-black/5 dark:bg-white/5 rounded-[20px] border border-black/5 dark:border-white/5">
-                    <a-typography-text class="block text-[9px] uppercase font-black text-slate-400 tracking-widest mb-2">Combined Avg</a-typography-text>
-                    <div class="text-3xl font-black" :style="{ color: getScoreColor(scoreSummary?.combined_avg || 0) }">{{ totalAvg }}</div>
-                  </div>
+                    <a-card size="small">
+                        <a-statistic
+                            title="Combined Avg"
+                            :value="scoreSummary?.combined_avg || 0"
+                            :precision="2"
+                            :value-style="{
+                                color: getScoreColor(scoreSummary?.combined_avg || 0)
+                            }"
+                        />
+                    </a-card>
                 </a-col>
-              </a-row>
+            </a-row>
+
+
+              <!-- Participation Section -->
+          
+
+                <div v-if="scoreSummary">
+
+    <!-- Title -->
+
+
+    <!-- TABLE -->
+    <div class="overflow-x-auto">
+        <table class="w-full  text-center border-collapse">
+
+            <thead>
+                <tr class="border-b border-slate-200 dark:border-slate-600">
+                    <th class="p-2">ប្រភេទ</th>
+                    <th class="p-2 ">អ្នកចូលរួម</th>
+                    <th class="p-2 ">សរុប</th>
+                    <th class="p-2 ">%</th>
+                    <th class="p-2 ">វឌ្ឍនភាព</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                <!-- Student -->
+                <tr class="border-b border-slate-100 dark:border-slate-800 hover:bg-black/5 dark:hover:bg-white/5 transition">
+                    <td class="p-2 text-left">
+                        <span class="inline-flex items-center gap-2">
+                            <TeamOutlined style="color:#10b981" />
+                            និស្សិត
+                        </span>
+                    </td>
+
+                    <td class="p-2">
+                        <span class="px-2 py-1 rounded bg-blue-500/10 text-blue-500 font-bold">
+                            {{ scoreSummary.student_response_count }}
+                        </span>
+                    </td>
+
+                    <td class="p-2">
+                        <span class="px-2 py-1 rounded bg-gray-500/10">
+                            {{ scoreSummary.student_limit || 0 }}
+                        </span>
+                    </td>
+
+                    <td class="p-2 font-bold">
+                        {{
+                            scoreSummary.student_limit
+                            ? Math.round(
+                                scoreSummary.student_response_count /
+                                scoreSummary.student_limit * 100
+                            )
+                            : 0
+                        }}%
+                    </td>
+
+                    <td class="p-2">
+                        <div class="w-full bg-gray-200 dark:bg-gray-700 h-2 overflow-hidden">
+                            <div
+                                class="h-2 bg-emerald-500 transition-all"
+                                :style="{
+                                    width: (scoreSummary.student_limit
+                                        ? (scoreSummary.student_response_count /
+                                           scoreSummary.student_limit) * 100
+                                        : 0) + '%'
+                                }"
+                            ></div>
+                        </div>
+                    </td>
+                </tr>
+
+                <!-- Management -->
+                <tr class="hover:bg-black/5 dark:hover:bg-white/5 transition">
+                    <td class="p-2 text-left">
+                        <span class="inline-flex items-center gap-2">
+                            <TeamOutlined style="color:#f59e0b" />
+                            ថ្នាក់ដឹកនាំ
+                        </span>
+                    </td>
+
+                    <td class="p-2">
+                        <span class="px-2 py-1 rounded bg-blue-500/10 text-blue-500 font-bold">
+                            {{ scoreSummary.management_response_count }}
+                        </span>
+                    </td>
+
+                    <td class="p-2">
+                        <span class="px-2 py-1 rounded bg-gray-500/10">
+                            {{ scoreSummary.management_limit || 0 }}
+                        </span>
+                    </td>
+
+                    <td class="p-2 font-bold">
+                        {{
+                            scoreSummary.management_limit
+                            ? Math.round(
+                                scoreSummary.management_response_count /
+                                scoreSummary.management_limit * 100
+                            )
+                            : 0
+                        }}%
+                    </td>
+
+                    <td class="p-2">
+                        <div class="w-full bg-gray-200 dark:bg-gray-700  h-2 overflow-hidden">
+                            <div
+                                class="h-2 bg-amber-500 transition-all"
+                                :style="{
+                                    width: (scoreSummary.management_limit
+                                        ? (scoreSummary.management_response_count /
+                                           scoreSummary.management_limit) * 100
+                                        : 0) + '%'
+                                }"
+                            ></div>
+                        </div>
+                    </td>
+                </tr>
+
+            </tbody>
+        </table>
+    </div>
+
+    <!-- TOTAL -->
+    <div class="mt-4 grid grid-cols-2 gap-4 text-center">
+
+        <div class="p-3 bg-black/5 dark:bg-white/5">
+            <div class="text-[10px]  text-slate-400 font-bold">
+                អ្នកចូលរួមសរុប
+            </div>
+            <div class="text-xl font-black text-blue-500">
+                {{
+                    (scoreSummary.student_response_count || 0) +
+                    (scoreSummary.management_response_count || 0)
+                }}
+            </div>
+        </div>
+
+        <div class="p-3  bg-black/5 dark:bg-white/5">
+            <div class="text-[10px] uppercase text-slate-400 font-bold">
+                ចំនួនសរុប
+            </div>
+            <div class="text-xl font-black text-slate-700 dark:text-white">
+                {{
+                    (scoreSummary.student_limit || 0) +
+                    (scoreSummary.management_limit || 0)
+                }}
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+
 
               <!-- Score Breakdown -->
-              <div v-if="scoreSummary" class="mt-4 p-4 rounded-[20px] bg-black/5 dark:bg-white/5 border border-black/5 dark:border-white/5">
-                <a-typography-text class="block text-[9px] uppercase font-black text-slate-400 tracking-widest mb-3 text-center">ពិន្ទុទទួលបាន (Score Breakdown)</a-typography-text>
-                <table class="w-full text-xs text-center border-collapse">
-                  <thead>
-                    <tr>
-                      <th class="p-1 text-slate-500 font-bold border-b border-slate-200 dark:border-slate-600">និស្សិត</th>
-                      <th class="p-1 text-slate-500 font-bold border-b border-slate-200 dark:border-slate-600">ថ្នាក់ដឹកនាំ</th>
-                      <th class="p-1 text-slate-500 font-bold border-b border-slate-200 dark:border-slate-600">មធ្យមរួម</th>
-                      <th class="p-1 text-slate-500 font-bold border-b border-slate-200 dark:border-slate-600">និទ្ទេស</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td class="p-2">
-                        <a-tooltip :title="scoreSummary.student_avg > 0 ? `និស្សិត ×3 = ${(scoreSummary.student_avg*3).toFixed(2)}` : 'មិនមានទិន្នន័យ'">
-                          <div class="font-bold" :style="{ color: scoreSummary.student_avg > 0 ? getScoreColor(scoreSummary.student_avg) : '' }">
-                            {{ scoreSummary.student_avg > 0 ? scoreSummary.student_avg.toFixed(2) : '—' }}
-                          </div>
-                          <div v-if="scoreSummary.student_avg > 0" class="text-[9px] text-blue-400 font-bold">×3={{ (scoreSummary.student_avg*3).toFixed(2) }}</div>
-                        </a-tooltip>
-                      </td>
-                      <td class="p-2">
-                        <a-tooltip :title="scoreSummary.management_avg > 0 ? `ថ្នាក់ដឹកនាំ ×5 = ${(scoreSummary.management_avg*5).toFixed(2)}` : 'មិនមានទិន្នន័យ'">
-                          <div class="font-bold" :style="{ color: scoreSummary.management_avg > 0 ? getScoreColor(scoreSummary.management_avg) : '' }">
-                            {{ scoreSummary.management_avg > 0 ? scoreSummary.management_avg.toFixed(2) : '—' }}
-                          </div>
-                          <div v-if="scoreSummary.management_avg > 0" class="text-[9px] text-purple-400 font-bold">×5={{ (scoreSummary.management_avg*5).toFixed(2) }}</div>
-                        </a-tooltip>
-                      </td>
-                      <td class="p-2">
-                        <a-tooltip v-if="scoreSummary.student_avg > 0 && scoreSummary.management_avg > 0"
-                          :title="`(${scoreSummary.student_avg.toFixed(2)}×3 + ${scoreSummary.management_avg.toFixed(2)}×5) ÷ 8 = ${scoreSummary.combined_avg.toFixed(2)}`">
-                          <div class="font-black text-base" :style="{ color: getScoreColor(scoreSummary.combined_avg) }">
-                            {{ scoreSummary.combined_avg.toFixed(2) }}
-                          </div>
-                          <div class="text-[9px] text-slate-400">(×3+×5)÷8</div>
-                        </a-tooltip>
-                        <div v-else class="font-black text-base" :style="{ color: getScoreColor(scoreSummary.combined_avg) }">
-                          {{ scoreSummary.combined_avg.toFixed(2) }}
-                        </div>
-                      </td>
-                      <td class="p-2">
-                        <a-tag :color="getScoreColor(scoreSummary.combined_avg) === '#10b981' ? 'success' : (getScoreColor(scoreSummary.combined_avg) === '#3b82f6' ? 'processing' : 'warning')" class="font-bold">
-                          {{ scoreSummary.grade }}
-                        </a-tag>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
+           <a-card
+    v-if="scoreSummary"
+    size="small"
+    class="mt-4"
+>
+    <template #title>
+        <span>ពិន្ទុទទួលបាន (Score Breakdown)</span>
+    </template>
 
-              <a-divider />
+    <a-row :gutter="12">
+        <!-- Student -->
+        <a-col :span="8">
+            <div class="text-center">
+                <a-typography-text type="secondary">
+                    និស្សិត
+                </a-typography-text>
 
-              <div class="flex items-center justify-center gap-2 text-xs opacity-50">
-                <SafetyCertificateOutlined />
-                Verified Teaching Analytics
-              </div>
+                <a-tooltip
+                    :title="
+                        scoreSummary.student_avg > 0
+                            ? `និស្សិត ×3 = ${(scoreSummary.student_avg * 3).toFixed(2)}`
+                            : 'មិនមានទិន្នន័យ'
+                    "
+                >
+                    <a-statistic
+                        :value="scoreSummary.student_avg || 0"
+                        :precision="2"
+                        :value-style="{
+                            color: getScoreColor(scoreSummary.student_avg),
+                            fontSize: '20px'
+                        }"
+                    />
+                </a-tooltip>
+
+            
+            </div>
+        </a-col>
+
+        <!-- Management -->
+        <a-col :span="8">
+            <div class="text-center">
+                <a-typography-text type="secondary">
+                    ថ្នាក់ដឹកនាំ
+                </a-typography-text>
+
+                <a-tooltip
+                    :title="
+                        scoreSummary.management_avg > 0
+                            ? `ថ្នាក់ដឹកនាំ ×5 = ${(scoreSummary.management_avg * 5).toFixed(2)}`
+                            : 'មិនមានទិន្នន័យ'
+                    "
+                >
+                    <a-statistic
+                        :value="scoreSummary.management_avg || 0"
+                        :precision="2"
+                        :value-style="{
+                            color: getScoreColor(scoreSummary.management_avg),
+                            fontSize: '20px'
+                        }"
+                    />
+                </a-tooltip>
+
+            </div>
+        </a-col>
+
+        <!-- Combined -->
+        <a-col :span="8">
+            <div class="text-center">
+                <a-typography-text type="secondary">
+                    មធ្យមរួម
+                </a-typography-text>
+
+                <a-tooltip
+                    v-if="
+                        scoreSummary.student_avg > 0 &&
+                        scoreSummary.management_avg > 0
+                    "
+                    :title="`(${scoreSummary.student_avg.toFixed(2)}×3 + ${scoreSummary.management_avg.toFixed(2)}×5) ÷ 8 = ${scoreSummary.combined_avg.toFixed(2)}`"
+                >
+                    <a-statistic
+                        :value="scoreSummary.combined_avg"
+                        :precision="2"
+                        :value-style="{
+                            color: getScoreColor(scoreSummary.combined_avg),
+                            fontSize: '24px',
+                            fontWeight: 700
+                        }"
+                    />
+                </a-tooltip>
+
+            </div>
+        </a-col>
+
+ 
+    </a-row>
+</a-card>
+
+      
             </div>
           </a-card>
         </div>
@@ -393,106 +630,291 @@ const onYearChange = () => {
           <!-- Criteria Breakdown -->
           <a-card :bordered="false" title="ការវិភាគតាមលក្ខខណ្ឌនីមួយៗ (Criteria Breakdown)" class="!rounded-3xl shadow-sm">
             <template #extra><PieChartOutlined class="opacity-30" /></template>
-            <div class="space-y-8">
-              <div v-for="item in criteriaBreakdown" :key="item.id" class="relative">
-                <div class="flex items-start justify-between mb-3">
-                  <div class="flex gap-4">
-                    <div class="w-8 h-8 rounded-lg flex items-center justify-center font-black text-[10px] shrink-0" :style="{ background: token.colorPrimary + '15', color: token.colorPrimary }">{{ item.code }}</div>
-                    <a-typography-text strong class="text-sm leading-relaxed max-w-[450px]">
-                      {{ item.question }}
-                    </a-typography-text>
-                  </div>
-                  <div class="text-right">
-                    <div class="text-lg font-black" :style="{ color: getScoreColor(item.avg_score) }">
-                      {{ parseFloat(item.avg_score).toFixed(2) }}
+            
+            <a-row :gutter="[24, 24]">
+              <!-- Student Questions -->
+              <a-col :xs="24" :md="12">
+                <a-typography-title :level="5" class="!mb-6 text-emerald-600 dark:text-emerald-500">លក្ខខណ្ឌនិស្សិត (Student Questions)</a-typography-title>
+                <div class="space-y-6">
+                  <div v-for="item in studentCriteria" :key="item.id" class="relative">
+                    <div class="flex items-start justify-between mb-2">
+                      <div class="flex gap-3">
+                              
+  
+<!-- 
+                        <div class="w-7 h-7 rounded-lg flex items-center justify-center font-black text-[9px] shrink-0" :style="{ background: '#10b98115', color: '#10b981' }">
+                          
+                          {{ item.code }}</div> -->
+                        <a-typography-text  >
+                           <a-avatar
+            shape="square"
+            size="small"
+          >
+            {{ item.code }}
+          </a-avatar>
+          
+          {{ item.question }}
+                        </a-typography-text>
+                      </div>
+                      <div class="text-right shrink-0 ml-2">
+                        <div class="text-base font-black" :style="{ color: getScoreColor(item.avg_score) }">
+                          {{ parseFloat(item.avg_score).toFixed(2) }}
+                        </div>
+                        <a-typography-text type="secondary" class="text-[9px] uppercase font-bold">{{ item.response_count }} Resp.</a-typography-text>
+                      </div>
                     </div>
-                    <a-typography-text type="secondary" class="text-[10px] uppercase font-bold">{{ item.response_count }} Feedbacks</a-typography-text>
+                    <a-progress
+                      :percent="item.avg_score * 20"
+                      size="small"
+                      :stroke-color="getScoreColor(item.avg_score)"
+                      :show-info="false"
+                      stroke-width="6"
+                    />
                   </div>
+                  <a-empty v-if="!studentCriteria.length" description="គ្មានទិន្នន័យ (No Data)" />
                 </div>
-                <a-progress
-                  :percent="item.avg_score * 20"
-                  size="small"
-                  :stroke-color="getScoreColor(item.avg_score)"
-                  :show-info="false"
-                  stroke-width="10"
-                />
-              </div>
-            </div>
+              </a-col>
+
+              <!-- Management Questions -->
+              <a-col :xs="24" :md="12">
+                <a-typography-title :level="5" class="!mb-6 text-amber-600 dark:text-amber-500">លក្ខខណ្ឌថ្នាក់ដឹកនាំ (Management Questions)</a-typography-title>
+                <div class="space-y-6">
+                  <div v-for="item in managementCriteria" :key="item.id" class="relative">
+                    <div class="flex items-start justify-between mb-2">
+                      <div class="flex gap-3">
+                        <!-- <div class="w-7 h-7 rounded-lg flex items-center justify-center font-black text-[9px] shrink-0" :style="{ background: '#f59e0b15', color: '#f59e0b' }">{{ item.code }}</div>
+                        -->
+                        <a-typography-text >
+                                      <a-avatar
+            shape="square"
+            size="small"
+          >
+            {{ item.code }}
+          </a-avatar>
+               {{ item.question }}
+                        </a-typography-text>
+                      </div>
+                      <div class="text-right shrink-0 ml-2">
+                        <div class="text-base font-black" :style="{ color: getScoreColor(item.avg_score) }">
+                          {{ parseFloat(item.avg_score).toFixed(2) }}
+                        </div>
+                        <a-typography-text type="secondary" class="text-[9px] uppercase font-bold">{{ item.response_count }} Resp.</a-typography-text>
+                      </div>
+                    </div>
+                    <a-progress
+                      :percent="item.avg_score * 20"
+                      size="small"
+                      :stroke-color="getScoreColor(item.avg_score)"
+                      :show-info="false"
+                      stroke-width="6"
+                    />
+                  </div>
+                  <a-empty v-if="!managementCriteria.length" description="គ្មានទិន្នន័យ (No Data)" />
+                </div>
+              </a-col>
+            </a-row>
           </a-card>
 
           <!-- Subject Performance Grid -->
-          <a-card :bordered="false" title="លទ្ធផលតាមមុខវិជ្ជា (Performance by Subject)" class="!rounded-3xl shadow-sm">
-            <template #extra><BarChartOutlined class="opacity-30" /></template>
-            <a-row :gutter="[20, 20]">
-              <a-col v-for="sub in subjectBreakdown" :key="sub.subject_id" :xs="24" :md="12">
-                <div class="p-6 bg-black/5 dark:bg-white/5 rounded-[20px] border border-transparent transition-all duration-300 hover:bg-white dark:hover:bg-slate-800 hover:border-slate-200 dark:hover:border-slate-700 hover:shadow-lg">
-                  <div class="flex justify-between items-start mb-4">
-                    <div>
-                      <a-typography-text strong class="block text-sm">{{ sub.subject_name }}</a-typography-text>
-                      <a-typography-text type="secondary" class="text-[10px] uppercase font-bold tracking-wider">Code: {{ sub.subject_code }}</a-typography-text>
-                    </div>
-                    <div class="text-right">
-                      <div class="text-xl font-black" :style="{ color: getScoreColor(sub.avg_score) }">{{ parseFloat(sub.avg_score).toFixed(2) }}</div>
-                      <div class="text-[9px] opacity-40 uppercase font-black">{{ sub.response_count }} Resp.</div>
-                    </div>
-                  </div>
-                  <a-progress
-                    :percent="sub.avg_score * 20"
-                    size="small"
-                    :stroke-color="getScoreColor(sub.avg_score)"
-                    :show-info="false"
-                    stroke-width="6"
-                  />
-                </div>
-              </a-col>
-            </a-row>
-            <a-empty v-if="subjectBreakdown?.length === 0" />
+          <a-card title="លទ្ធផលតាមមុខវិជ្ជា (Performance by Subject)">
+              <template #extra>
+                  <BarChartOutlined class="opacity-30" />
+              </template>
+
+              <a-empty
+                  v-if="!subjectBreakdown?.length"
+                  description="មិនមានទិន្នន័យ"
+              />
+
+              <a-row v-else :gutter="[20, 20]">
+                  <a-col
+                      v-for="sub in subjectBreakdown"
+                      :key="sub.subject_id"
+                      :xs="24"
+                      :md="12"
+                  >
+                      <a-card
+                          size="small"
+                      >
+                          <div class="flex justify-between items-start mb-4">
+                              <div>
+                                  <a-typography-title
+                                      :level="5"
+                                      class="!mb-0"
+                                  >
+                                      {{ sub.subject_name }}
+                                  </a-typography-title>
+
+                                  <a-tag color="cyan">
+                                      {{ sub.subject_code }}
+                                  </a-tag>
+                              </div>
+
+                              <a-space
+                                  direction="vertical"
+                                  size="small"
+                                  align="end"
+                              >
+                                  <a-statistic
+                                      :value="parseFloat(sub.avg_score).toFixed(2)"
+                                      :value-style="{
+                                          color: getScoreColor(sub.avg_score),
+                                          fontSize: '22px',
+                                          fontWeight: 800
+                                      }"
+                                  />
+
+                                  <a-tag color="blue">
+                                      {{ sub.response_count }} /
+                                      {{ sub.limit || 0 }} នាក់
+                                  </a-tag>
+                              </a-space>
+                          </div>
+
+                          <a-progress
+                              :percent="sub.avg_score * 20"
+                              :stroke-color="getScoreColor(sub.avg_score)"
+                              :show-info="false"
+                              stroke-width="8"
+                          />
+
+                          <div class="mt-3 flex justify-between">
+                              <a-typography-text type="secondary">
+                                  ពិន្ទុមធ្យម
+                              </a-typography-text>
+
+                              <a-tag
+                                  :color="
+                                      sub.avg_score >= 4.5
+                                          ? 'success'
+                                          : sub.avg_score >= 3.5
+                                          ? 'processing'
+                                          : sub.avg_score >= 2.5
+                                          ? 'warning'
+                                          : 'error'
+                                  "
+                              >
+                                  {{
+                                      sub.avg_score >= 4.5
+                                          ? 'ល្អណាស់'
+                                          : sub.avg_score >= 3.5
+                                          ? 'ល្អ'
+                                          : sub.avg_score >= 2.5
+                                          ? 'មធ្យម'
+                                          : 'ខ្សោយ'
+                                  }}
+                              </a-tag>
+                          </div>
+                      </a-card>
+                  </a-col>
+              </a-row>
           </a-card>
 
           <!-- Class Performance Grid -->
-          <a-card :bordered="false" title="លទ្ធផលតាមថ្នាក់នីមួយៗ (Performance by Class)" class="!rounded-3xl shadow-sm">
-            <template #extra><RocketOutlined class="opacity-30" /></template>
-            <a-row :gutter="[20, 20]">
-              <a-col v-for="cls in classBreakdown" :key="cls.form_id" :xs="24" :md="12">
-                <div class="p-6 bg-black/5 dark:bg-white/5 rounded-[20px] border border-transparent transition-all duration-300 hover:bg-white dark:hover:bg-slate-800 hover:border-slate-200 dark:hover:border-slate-700 hover:shadow-lg">
-                  <div class="flex justify-between items-start mb-4">
-                    <div>
-                      <a-typography-text strong class="block text-sm">{{ cls.major_name }}</a-typography-text>
-                      <a-typography-text type="secondary" class="text-[10px] uppercase font-bold tracking-wider">Year {{ cls.year_level }} • Semester {{ cls.semester_name }}</a-typography-text>
-                    </div>
-                    <div class="text-right">
-                      <div class="text-xl font-black" :style="{ color: getScoreColor(cls.avg_score) }">{{ parseFloat(cls.avg_score).toFixed(2) }}</div>
-                      <div class="text-[9px] opacity-40 uppercase font-black">{{ cls.response_count }} Resp.</div>
-                    </div>
-                  </div>
-                  <a-progress
-                    :percent="cls.avg_score * 20"
-                    size="small"
-                    :stroke-color="getScoreColor(cls.avg_score)"
-                    :show-info="false"
-                    stroke-width="6"
-                  />
-                </div>
-              </a-col>
-            </a-row>
-            <a-empty v-if="classBreakdown.length === 0" />
-          </a-card>
+            <a-card title="លទ្ធផលតាមថ្នាក់នីមួយៗ (Performance by Class)">
+                <template #extra>
+                    <RocketOutlined class="opacity-30" />
+                </template>
+
+                <a-empty
+                    v-if="!classBreakdown?.length"
+                    description="មិនមានទិន្នន័យ"
+                />
+
+                <a-row v-else :gutter="[20, 20]">
+                    <a-col
+                        v-for="cls in classBreakdown"
+                        :key="cls.form_id"
+                        :xs="24"
+                        :md="12"
+                    >
+                        <a-card
+                            size="small"
+                        >
+                            <div class="flex justify-between items-start mb-4">
+                                <div>
+                                    <a-typography-title
+                                        :level="5"
+                                        class="!mb-0"
+                                    >
+                                        {{ cls.major_name }}
+                                    </a-typography-title>
+
+                                    <a-typography-text type="secondary">
+                                        Year {{ cls.year_level }}
+                                        • Semester {{ cls.semester_name }}
+                                    </a-typography-text>
+                                </div>
+
+                                <a-space direction="vertical" size="small" align="end">
+                                    <a-statistic
+                                        :value="parseFloat(cls.avg_score).toFixed(2)"
+                                        :value-style="{
+                                            color: getScoreColor(cls.avg_score),
+                                            fontSize: '22px',
+                                            fontWeight: 800
+                                        }"
+                                    />
+
+                                    <a-tag color="blue">
+                                        {{ cls.response_count }} / {{ cls.limit || 0 }}
+                                        នាក់
+                                    </a-tag>
+                                </a-space>
+                            </div>
+
+                            <a-progress
+                                :percent="cls.avg_score * 20"
+                                :stroke-color="getScoreColor(cls.avg_score)"
+                                :show-info="false"
+                                stroke-width="8"
+                            />
+                        </a-card>
+                    </a-col>
+                </a-row>
+            </a-card>
+
 
           
           
+
           <!-- Detailed Data Matrices -->
           <a-card :bordered="false" title="តារាងពិន្ទុលម្អិត (Detailed Evaluation Matrices)" class="!rounded-3xl shadow-sm mt-6">
             <a-tabs default-active-key="student">
               <a-tab-pane key="student" tab="ការវាយតម្លៃពីនិស្សិត (Student Evaluations)">
                 <div v-for="grp in studentMatrixGroups" :key="grp.title" class="mb-8">
+                  
                   <a-typography-title :level="5" class="mb-4 text-center">{{ grp.title }}</a-typography-title>
                   <div class="overflow-x-auto">
+                    
                     <table class="w-full text-sm border-collapse border border-slate-200 dark:border-slate-700">
                       <thead>
                         <tr class="bg-slate-50 dark:bg-slate-800">
                           <th class="border border-slate-200 dark:border-slate-700 p-2 text-center w-12">ល.រ</th>
                           <th v-for="q in grp.questions" :key="q.id" class="border border-slate-200 dark:border-slate-700 p-2 text-center w-10">
-                            {{ q.indexStr }}
+
+                             <a-tooltip  >
+                                  <template #title>
+        <div>
+                                      <!-- {{ q.indexStr }} -->
+
+                                  
+
+           code:  {{ q.code }}
+             <br>
+           order:{{  q.sort_order }}
+
+            <br>
+         question:  {{ q.question }}
+        </div>
+
+    </template>
+
+
+                  {{ q.code }}
+
+      </a-tooltip>
+
                           </th>
                           <th class="border border-slate-200 dark:border-slate-700 p-2 text-center w-16 font-bold bg-green-50 dark:bg-green-900/20">ពិន្ទុ</th>
                         </tr>
@@ -565,7 +987,26 @@ const onYearChange = () => {
                         <tr class="bg-slate-50 dark:bg-slate-800">
                           <th class="border border-slate-200 dark:border-slate-700 p-2 text-center w-12">ល.រ</th>
                           <th v-for="q in grp.questions" :key="q.id" class="border border-slate-200 dark:border-slate-700 p-2 text-center w-10">
-                            {{ q.indexStr }}
+
+                                                      <a-tooltip  >
+                                  <template #title>
+                                      <div>
+                                                                    {{ q.indexStr }}
+
+                                                                    
+                                          <strong>{{ q.code }}</strong>
+                                          <br>
+                                          <span>{{ q.question }}</span>
+                                      </div>
+                                  </template>
+
+
+                                                {{ q.code }}
+
+                                    </a-tooltip>
+
+
+
                           </th>
                           <th class="border border-slate-200 dark:border-slate-700 p-2 text-center w-16 font-bold bg-green-50 dark:bg-green-900/20">ពិន្ទុ</th>
                         </tr>
@@ -599,8 +1040,16 @@ const onYearChange = () => {
             </a-tabs>
           </a-card>
 
+          <!-- AI Summary Component -->
+          <AiSummary 
+            :teacher-name="teacher.name || teacher.code"
+            :evaluations="evaluations"
+            :score-summary="scoreSummary"
+            :criteria-breakdown="criteriaBreakdown"
+          />
+
           <!-- Qualitative Feedback Tabs -->
-          <a-card :bordered="false" class="!rounded-3xl shadow-sm">
+          <a-card  >
             <a-tabs default-active-key="1" type="card">
               <a-tab-pane key="1">
                 <template #tab>
@@ -611,7 +1060,7 @@ const onYearChange = () => {
                 </template>
                 <div class="space-y-4 py-4">
                   <template v-for="evalItem in evaluations" :key="evalItem.id">
-                    <div v-if="evalItem.good_points" class="p-6 rounded-3xl relative bg-green-50 dark:bg-emerald-900/20 border border-green-100 dark:border-emerald-800">
+                    <div v-if="evalItem.good_points" class="p-6 relative bg-green-50 dark:bg-emerald-900/20 border border-green-100 dark:border-emerald-800">
                       <div class="flex justify-between items-center mb-3">
                         <a-tag color="success" class="rounded-full text-[9px] font-black uppercase">
                           {{ evalItem.form?.academic_year?.name }} • S{{ evalItem.form?.semester?.name }}
@@ -634,7 +1083,7 @@ const onYearChange = () => {
                 </template>
                 <div class="space-y-4 py-4">
                   <template v-for="evalItem in evaluations" :key="evalItem.id">
-                    <div v-if="evalItem.improvements" class="p-6 rounded-3xl relative bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-800">
+                    <div v-if="evalItem.improvements" class="p-6 relative bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-800">
                       <div class="flex justify-between items-center mb-3">
                         <a-tag color="warning" class="rounded-full text-[9px] font-black uppercase">
                           {{ evalItem.form?.academic_year?.name }} • S{{ evalItem.form?.semester?.name }}

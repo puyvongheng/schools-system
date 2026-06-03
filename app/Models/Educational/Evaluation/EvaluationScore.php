@@ -8,12 +8,26 @@ use Illuminate\Database\Eloquent\Model;
 class EvaluationScore extends Model
 {
     use HasFactory;
-
+    protected $table = 'evaluation_scores';
     protected $fillable = [
         'evaluation_id',
         'criteria_id',
         'score',
     ];
+    protected $casts = [
+        'evaluation_id' => 'integer',
+        'criteria_id' => 'integer',
+        'score' => 'float',
+    ];
+
+     protected static function booted()
+    {
+        // Delete associated scores when the evaluation is deleted
+        static::deleting(function ($score) {
+            $score->evaluation()->delete();
+        });
+    }
+    
 
     protected $appends = ['scoreteacher'];
 
@@ -22,15 +36,25 @@ class EvaluationScore extends Model
         return self::getScoreteacher($this->score);
     }
 
-    public static function getScoreteacher($score)
+    public static function getScoreTeacher($score)
     {
-        $rounded = round($score);
-        if ($rounded >= 5) return 'A';
-        if ($rounded >= 4) return 'B';
-        if ($rounded >= 3) return 'C';
-        if ($rounded >= 2) return 'D';
-        if ($rounded >= 1) return 'E';
-        return 'F';
+        if ($score < 3) {
+            return 'ខ្សោយ';
+        }
+
+        if ($score < 3.6) {
+            return 'មធ្យម';
+        }
+
+        if ($score < 4.2) {
+            return 'ល្អបង្គួរ';
+        }
+
+        if ($score < 4.9) {
+            return 'ល្អ';
+        }
+
+        return 'ល្អណាស់';
     }
 
     public function evaluation()

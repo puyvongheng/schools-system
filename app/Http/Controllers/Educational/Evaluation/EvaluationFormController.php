@@ -1,29 +1,33 @@
 <?php
+
 namespace App\Http\Controllers\Educational\Evaluation;
 
 use App\Http\Controllers\Controller;
 use App\Models\Educational\Calendar\AcademicYear;
 use App\Models\Educational\Calendar\Semester;
-use App\Models\Educational\Structure\{MajorDegreeLevel, Subject};
-use App\Models\Educational\Structure\Faculty;
-use App\Models\Educational\Teacher\Teacher;
-use App\Models\Educational\Timetable\StudyShift;
-use App\Models\Educational\Evaluation\Evaluation;
+use App\Models\Educational\Curriculum\Curriculum;
 use App\Models\Educational\Evaluation\EvaluationCategory;
 use App\Models\Educational\Evaluation\EvaluationCriteria;
 use App\Models\Educational\Evaluation\EvaluationForm;
+use App\Models\Educational\Structure\Department;
+use App\Models\Educational\Structure\Faculty;
+use App\Models\Educational\Structure\MajorDegreeLevel;
+use App\Models\Educational\Structure\Subject;
+use App\Models\Educational\Teacher\Teacher;
+use App\Models\Educational\Timetable\StudyShift;
+use App\Services\PdfService;
+use App\Traits\HasAcademicPeriodFilters;
+use App\Traits\HasFacultyFilters;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
-
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
-use App\Services\PdfService;
-use App\Services\Notification\NotificationService;
+use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
 
 class EvaluationFormController extends Controller implements HasMiddleware
 {
+    use HasAcademicPeriodFilters ,HasFacultyFilters;
+
     public static function middleware(): array
     {
         return [
@@ -33,9 +37,12 @@ class EvaluationFormController extends Controller implements HasMiddleware
             new Middleware('permission:evaluations.evaluationforms.delete', only: ['destroy', 'deleteByAcademicYear']),
         ];
     }
+
     public function index(Request $request)
     {
-        $query = EvaluationForm::with(['academicYear', 'generation', 'semester', 'teachers.userInformation', 'majorDegreeLevel.major.department.faculty', 'majorDegreeLevel.degreeLevel', 'studyShift'])
+        $request = $this->setDefaultAcademicPeriodFilters($request);
+
+        $query = EvaluationForm::with(['academicYear', 'generation', 'semester', 'teachers.userInformation', 'teachers.department.faculty', 'majorDegreeLevel.major.department.faculty', 'majorDegreeLevel.degreeLevel', 'studyShift'])
             ->withCount(['criteria', 'evaluations', 'teachers'])
             ->withAvg('allScores', 'score');
 
@@ -54,8 +61,12 @@ class EvaluationFormController extends Controller implements HasMiddleware
             $query->where('year_level', $request->year_level);
         }
         if ($request->faculty_id) {
-            $query->whereHas('majorDegreeLevel.major.department', function ($q) use ($request) {
-                $q->where('faculty_id', $request->faculty_id);
+            $query->where(function ($q) use ($request) {
+                $q->whereHas('majorDegreeLevel.major.department', function ($sq) use ($request) {
+                    $sq->where('faculty_id', $request->faculty_id);
+                })->orWhereHas('teachers.department', function ($sq) use ($request) {
+                    $sq->where('faculty_id', $request->faculty_id);
+                });
             });
         }
         if ($request->major_degree_level_id) {
@@ -84,7 +95,7 @@ class EvaluationFormController extends Controller implements HasMiddleware
             $form->unique_evaluations_count = (int) ceil($raw_evaluations / $teachers);
 
             // Get total enrolled students for this form's specific curriculum (matching Results logic)
-            $curriculum = \App\Models\Educational\Curriculum\Curriculum::where([
+            $curriculum = Curriculum::where([
                 'academic_year_id' => $form->academic_year_id,
                 'semester_id' => $form->semester_id,
                 'major_degree_level_id' => $form->major_degree_level_id,
@@ -100,33 +111,37 @@ class EvaluationFormController extends Controller implements HasMiddleware
         $academicYears = AcademicYear::getCachedList();
         $semesters = $request->academic_year_id ? Semester::getCachedList($request->academic_year_id) : [];
         $categories = EvaluationCategory::withCount('criteria')
-            ->where('is_active', true)
-            ->orderBy('sort_order')
             ->get()
-            ->filter(fn($cat) => $cat->criteria_count > 0)
-            ->map(fn($cat) => [
+            ->filter(fn ($cat) => $cat->criteria_count > 0)
+            ->map(fn ($cat) => [
                 'id' => $cat->id,
                 'name' => $cat->name,
-                'description' => $cat->description,
                 'criteria_count' => $cat->criteria_count,
             ])->values();
 
-        $faculties = Faculty::getCachedList();
+        $user = auth()->user();
+        // ១. ឆែកលក្ខខណ្ឌថាគាត់ជា User ធម្មតាដែលត្រូវលាក់/Filter Faculty មែនទេ
+        if ($user && ! $user->can('system.users.bypass_faculty_filter') && $user->faculty_id) {
+            // ចាប់យកតែ Faculty ណាដែលជារបស់គាត់ផ្ទាល់
+            $faculties = Faculty::where('id', $user->faculty_id)->select('id', 'name')->get();
+        } else {
+            // ២. បើគាត់ជា Admin ឬមានសិទ្ធិ Bypass គឺឲ្យឃើញទាំងអស់ (អាចទាញពី Cache រួមបាន)
+            $faculties
+              = Faculty::getCachedList();
+
+        }
 
         $generations = AcademicYear::whereNotNull('generations')->distinct()->orderBy('generations', 'desc')->pluck('generations');
-
         $majorDegreeLevels = MajorDegreeLevel::getCachedList()
             ->when($request->faculty_id, function ($q) use ($request) {
                 $q->filter(function ($mdl) use ($request) {
                     return ($mdl->major->department->faculty_id ?? null) == $request->faculty_id;
                 });
-            })
-            ->map(fn($mdl) => [
+            })->map(fn ($mdl) => [
                 'id' => $mdl->id,
                 'faculty_id' => $mdl->major->department->faculty_id ?? null,
-                'name' => ($mdl->major->name ?? '') . ' (' . ($mdl->degreeLevel->name ?? '') . ')',
+                'name' => ($mdl->major->name ?? '').' ('.($mdl->degreeLevel->name ?? '').')',
             ]);
-
         $shifts = StudyShift::all();
 
         return Inertia::render('Educational/Evaluation/Forms/Index', [
@@ -146,21 +161,26 @@ class EvaluationFormController extends Controller implements HasMiddleware
     {
 
         $criteria = EvaluationCriteria::getCachedList();
-        $teachers = Teacher::with('userInformation')->get()->map(fn($t) => [
+
+        $teachers = Teacher::with(['userInformation', 'department.faculty'])->get()->map(fn ($t) => [
             'id' => $t->id,
             'name' => $t->userInformation->full_name ?? $t->code,
             'avatar' => $t->userInformation->avatar,
+            'departments_id' => $t->departments_id,
+            'faculty_id' => $t->department->faculty_id ?? null,
         ]);
+
         $shifts = StudyShift::all();
-        $majorDegreeLevels = MajorDegreeLevel::getCachedList()->map(fn($mdl) => [
+        $majorDegreeLevels = MajorDegreeLevel::getCachedList()->map(fn ($mdl) => [
             'id' => $mdl->id,
-            'name' => ($mdl->major->name ?? '') . ' (' . ($mdl->degreeLevel->name ?? '') . ')',
+            'name' => ($mdl->major->name ?? '').' ('.($mdl->degreeLevel->name ?? '').')',
         ]);
         $academicYears = AcademicYear::getCachedList();
         $generations = $academicYears->whereNotNull('generations')->unique('generations')->pluck('generations');
         $semesters = $request->academic_year_id ? Semester::getCachedList($request->academic_year_id) : [];
         $categories = EvaluationCategory::getCachedList();
-
+        $faculties = Faculty::getCachedList();
+        $departments = Department::getCachedList();
         $allSubjects = Subject::getCachedList();
 
         return Inertia::render('Educational/Evaluation/Forms/Form', [
@@ -173,6 +193,8 @@ class EvaluationFormController extends Controller implements HasMiddleware
             'generations' => $generations,
             'semesters' => $semesters,
             'subjects' => $allSubjects,
+            'faculties' => $faculties,
+            'departments' => $departments,
         ]);
     }
 
@@ -213,7 +235,6 @@ class EvaluationFormController extends Controller implements HasMiddleware
                 'expires_at' => $request->expires_at,
                 'requires_login' => $request->requires_login ?? false,
                 'response_limit' => $request->response_limit,
-                'is_active' => true,
             ]);
 
             // Auto-sync criteria from category
@@ -225,11 +246,10 @@ class EvaluationFormController extends Controller implements HasMiddleware
             $form->criteria()->sync($criteriaData);
 
             if ($request->teacher_subject_pairs) {
-                $syncData = [];
+                $form->teachers()->detach();
                 foreach ($request->teacher_subject_pairs as $pair) {
-                    $syncData[$pair['teacher_id']] = ['subject_id' => $pair['subject_id']];
+                    $form->teachers()->attach($pair['teacher_id'], ['subject_id' => $pair['subject_id']]);
                 }
-                $form->teachers()->sync($syncData);
             } elseif ($request->teacher_ids) {
                 $form->teachers()->sync($request->teacher_ids);
             }
@@ -251,9 +271,7 @@ class EvaluationFormController extends Controller implements HasMiddleware
         $criteriaIds = $category->criteria->pluck('id')->toArray();
 
         // Get active curriculums with their relationships, applying filters if provided
-        $query = \App\Models\Educational\Curriculum\Curriculum::with(['majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel'])->where('is_active', true);
-
-
+        $query = Curriculum::with(['majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel'])->where('is_active', true);
 
         if ($request->academic_year_id) {
             $query->where('academic_year_id', $request->academic_year_id);
@@ -266,7 +284,7 @@ class EvaluationFormController extends Controller implements HasMiddleware
 
         // Group curriculums by the keys that define a unique Evaluation Form (Major, Year, Semester, Shift, Generation)
         $groupedCurriculums = $curriculums->groupBy(function ($item) {
-            return $item->academic_year_id . '-' . $item->semester_id . '-' . $item->major_degree_level_id . '-' . $item->shift_id . '-' . $item->year_level . '-' . $item->generation_id;
+            return $item->academic_year_id.'-'.$item->semester_id.'-'.$item->major_degree_level_id.'-'.$item->shift_id.'-'.$item->year_level.'-'.$item->generation_id;
         });
 
         if (empty($criteriaIds)) {
@@ -285,13 +303,14 @@ class EvaluationFormController extends Controller implements HasMiddleware
                 $curriculumIds = $items->pluck('id')->toArray();
 
                 // 1. Check student count for this group
-                $studentCount = \App\Models\Educational\Student\Student::query()
+                $studentCount = Student::query()
                     ->whereHas('enrollments', function ($q) use ($curriculumIds) {
                         $q->whereIn('curriculum_id', $curriculumIds);
                     })->count();
 
-                if ($studentCount === 0 && !$ignoreStudentCount) {
+                if ($studentCount === 0 && ! $ignoreStudentCount) {
                     $noStudentsCount++;
+
                     continue;
                 }
 
@@ -307,15 +326,17 @@ class EvaluationFormController extends Controller implements HasMiddleware
 
                 if ($exists) {
                     $skippedCount++;
+
                     continue;
                 }
 
                 // 3. Collect teacher-subject pairs
-                $subjectTeachers = \App\Models\Educational\Curriculum\CurriculumSubject::whereIn('curriculum_id', $curriculumIds)
+                $subjectTeachers = CurriculumSubject::whereIn('curriculum_id', $curriculumIds)
                     ->whereNotNull('teacher_id')
                     ->get();
                 if ($subjectTeachers->isEmpty()) {
                     $skippedCount++;
+
                     continue;
                 }
                 $majorName = $firstCurriculum->majorDegreeLevel->major->name ?? 'Major';
@@ -336,7 +357,7 @@ class EvaluationFormController extends Controller implements HasMiddleware
                     'year_level' => $firstCurriculum->year_level,
                     'response_limit' => $studentCount > 0 ? $studentCount : null, // Set limit based on enrolled students
                     'is_active' => true,
-                    'requires_login' => !$ignoreStudentCount,
+                    'requires_login' => ! $ignoreStudentCount,
                 ]);
 
                 // Sync criteria
@@ -357,12 +378,13 @@ class EvaluationFormController extends Controller implements HasMiddleware
             }
         });
 
-
         $message = "បង្កើតបានជោគជ័យ៖ {$createdCount} ទម្រង់។ ";
-        if ($skippedCount > 0)
+        if ($skippedCount > 0) {
             $message .= "រំលង៖ {$skippedCount} (មានរួចហើយ ឬមិនមានគ្រូ)។ ";
-        if ($noStudentsCount > 0)
+        }
+        if ($noStudentsCount > 0) {
             $message .= "រំលង៖ {$noStudentsCount} (មិនមានសិស្សចុះឈ្មោះ)។ ";
+        }
 
         return back()->with('success', $message);
     }
@@ -371,25 +393,30 @@ class EvaluationFormController extends Controller implements HasMiddleware
     {
         $form->load(['criteria', 'teachers']);
         $criteria = EvaluationCriteria::getCachedList();
-        $teachers = Teacher::with('userInformation')->get()->map(fn($t) => [
+        $teachers = Teacher::with(['userInformation', 'department.faculty'])->get()->map(fn ($t) => [
             'id' => $t->id,
             'name' => $t->userInformation->full_name ?? $t->code,
             'avatar' => $t->userInformation->avatar,
+            'departments_id' => $t->departments_id,
+            'faculty_id' => $t->department->faculty_id ?? null,
         ]);
         $shifts = StudyShift::all();
-        $majorDegreeLevels = MajorDegreeLevel::getCachedList()->map(fn($mdl) => [
+        $majorDegreeLevels = MajorDegreeLevel::getCachedList()->map(fn ($mdl) => [
             'id' => $mdl->id,
-            'name' => ($mdl->major->name ?? '') . ' (' . ($mdl->degreeLevel->name ?? '') . ')',
+            'name' => ($mdl->major->name ?? '').' ('.($mdl->degreeLevel->name ?? '').')',
         ]);
         $academicYears = AcademicYear::getCachedList();
         $generations = $academicYears->whereNotNull('generations')->unique('generations')->pluck('generations');
-        
+
         $selectedAcademicYearId = $request->academic_year_id ?? $form->academic_year_id;
         $semesters = $selectedAcademicYearId ? Semester::getCachedList($selectedAcademicYearId) : [];
-        
-        $categories = \App\Models\Educational\Evaluation\EvaluationCategory::getCachedList();
 
-        $allSubjects = \App\Models\Educational\Structure\Subject::getCachedList();
+        $categories = EvaluationCategory::getCachedList();
+
+        $faculties = Faculty::getCachedList();
+        $departments = Department::getCachedList();
+
+        $allSubjects = Subject::getCachedList();
 
         return Inertia::render('Educational/Evaluation/Forms/Form', [
             'form' => $form,
@@ -402,6 +429,8 @@ class EvaluationFormController extends Controller implements HasMiddleware
             'generations' => $generations,
             'semesters' => $semesters,
             'subjects' => $allSubjects,
+            'faculties' => $faculties,
+            'departments' => $departments,
         ]);
     }
 
@@ -453,11 +482,10 @@ class EvaluationFormController extends Controller implements HasMiddleware
             $form->criteria()->sync($criteriaData);
 
             if ($request->teacher_subject_pairs) {
-                $syncData = [];
+                $form->teachers()->detach();
                 foreach ($request->teacher_subject_pairs as $pair) {
-                    $syncData[$pair['teacher_id']] = ['subject_id' => $pair['subject_id']];
+                    $form->teachers()->attach($pair['teacher_id'], ['subject_id' => $pair['subject_id']]);
                 }
-                $form->teachers()->sync($syncData);
             } else {
                 $form->teachers()->sync($request->teacher_ids ?? []);
             }
@@ -469,6 +497,7 @@ class EvaluationFormController extends Controller implements HasMiddleware
     public function destroy(EvaluationForm $form)
     {
         $form->delete();
+
         return back()->with('success', 'Form deleted successfully!');
     }
 
@@ -497,17 +526,16 @@ class EvaluationFormController extends Controller implements HasMiddleware
             $query->orderBy('created_at', 'desc');
         }
 
-        $evaluations = Inertia::defer(fn() => $query->paginate(10)->withQueryString());
+        $evaluations = Inertia::defer(fn () => $query->paginate(10)->withQueryString());
 
         // ── Get Enrolled Students & Participation ────────────────
-        $curriculum = \App\Models\Educational\Curriculum\Curriculum::where([
+        $curriculum = Curriculum::where([
             'academic_year_id' => $form->academic_year_id,
             'semester_id' => $form->semester_id,
             'major_degree_level_id' => $form->major_degree_level_id,
             'shift_id' => $form->study_shift_id,
             'year_level' => $form->year_level,
         ])->first();
-
 
         $enrolledStudents = collect();
         if ($curriculum) {
@@ -516,7 +544,7 @@ class EvaluationFormController extends Controller implements HasMiddleware
                 ->pluck('hashed_student_token')
                 ->toArray();
 
-            $enrolledStudents = Inertia::defer(fn() => $curriculum->enrollments()
+            $enrolledStudents = Inertia::defer(fn () => $curriculum->enrollments()
                 ->with(['student.userInformation'])
                 ->get()
                 ->map(function ($enrollment) use ($form, $allHashes) {
@@ -547,7 +575,7 @@ class EvaluationFormController extends Controller implements HasMiddleware
                     return [
                         'id' => $enrollment->student_id,
                         'name' => $student?->userInformation?->full_name ?? $student?->code,
-                        'avatar' => $student?->userInformation?->avatar ? asset('storage/' . $student->userInformation->avatar) : null,
+                        'avatar' => $student?->userInformation?->avatar ? asset('storage/'.$student->userInformation->avatar) : null,
                         'has_evaluated' => $hasEvaluated,
                         'enrollment_status' => $enrollment->status,
                     ];
@@ -565,7 +593,7 @@ class EvaluationFormController extends Controller implements HasMiddleware
     public function export(Request $request)
     {
         $format = $request->format ?? 'xlsx';
-        $filename = 'evaluation_forms_' . date('Y-m-d_His');
+        $filename = 'evaluation_forms_'.date('Y-m-d_His');
 
         $query = EvaluationForm::with(['academicYear', 'semester', 'majorDegreeLevel.major.department.faculty', 'majorDegreeLevel.degreeLevel', 'studyShift'])
             ->withCount(['criteria', 'evaluations', 'teachers'])
@@ -597,6 +625,7 @@ class EvaluationFormController extends Controller implements HasMiddleware
             if ($form->teachers_count > 0) {
                 $form->evaluations_count = ceil($form->evaluations_count / $form->teachers_count);
             }
+
             return $form;
         });
 
@@ -613,28 +642,25 @@ class EvaluationFormController extends Controller implements HasMiddleware
 
             $mpdf->SetTitle('របាយការណ៍បញ្ជីទម្រង់វាយតម្លៃ');
             $mpdf->WriteHTML($html);
-            return $mpdf->Output($filename . '.pdf', 'I');
+
+            return $mpdf->Output($filename.'.pdf', 'I');
         }
 
         $writerType = $format === 'csv' ? \Maatwebsite\Excel\Excel::CSV : \Maatwebsite\Excel\Excel::XLSX;
-        return \Maatwebsite\Excel\Facades\Excel::download(new \App\Exports\EvaluationFormExport($forms), $filename . '.' . $format, $writerType);
-    }
 
-    public function toggleStatus(EvaluationForm $form)
-    {
-        $form->update(['is_active' => !$form->is_active]);
-        return back()->with('success', 'Status updated successfully.');
+        return \Maatwebsite\Excel\Facades\Excel::download(new \App\Exports\EvaluationFormExport($forms), $filename.'.'.$format, $writerType);
     }
 
     public function exportResults(EvaluationForm $form, Request $request)
     {
         $format = $request->format ?? 'xlsx';
-        $filename = 'results_' . str_replace(' ', '_', $form->title) . '_' . date('Y-m-d') . '.' . $format;
+        $filename = 'results_'.str_replace(' ', '_', $form->title).'_'.date('Y-m-d').'.'.$format;
 
         $writerType = $format === 'csv' ? \Maatwebsite\Excel\Excel::CSV : \Maatwebsite\Excel\Excel::XLSX;
 
         return \Maatwebsite\Excel\Facades\Excel::download(new \App\Exports\EvaluationResultExport($form->id), $filename, $writerType);
     }
+
     public function getCurriculumData(Request $request)
     {
         $request->validate([
@@ -644,17 +670,17 @@ class EvaluationFormController extends Controller implements HasMiddleware
             'year_level' => 'required',
         ]);
 
-        $curriculums = \App\Models\Educational\Curriculum\Curriculum::where([
+        $curriculums = Curriculum::where([
             'academic_year_id' => $request->academic_year_id,
             'semester_id' => $request->semester_id,
             'major_degree_level_id' => $request->major_degree_level_id,
             'year_level' => $request->year_level,
         ])->pluck('id');
 
-        $subjects = \App\Models\Educational\Curriculum\CurriculumSubject::whereIn('curriculum_id', $curriculums)
+        $subjects = CurriculumSubject::whereIn('curriculum_id', $curriculums)
             ->with(['subject', 'teacher.userInformation'])
             ->get()
-            ->map(fn($cs) => [
+            ->map(fn ($cs) => [
                 'id' => $cs->subject_id,
                 'name' => $cs->subject->name ?? 'Unknown Subject',
                 'teacher_id' => $cs->teacher_id,
@@ -662,7 +688,7 @@ class EvaluationFormController extends Controller implements HasMiddleware
             ]);
 
         // Count students in this curriculum branch
-        $studentCount = \App\Models\Educational\Student\Student::query()
+        $studentCount = Student::query()
             ->whereHas('enrollments.curriculum', function ($q) use ($request) {
                 $q->where('academic_year_id', $request->academic_year_id)
                     ->where('semester_id', $request->semester_id)
@@ -672,7 +698,7 @@ class EvaluationFormController extends Controller implements HasMiddleware
 
         return response()->json([
             'subjects' => $subjects,
-            'student_count' => $studentCount
+            'student_count' => $studentCount,
         ]);
     }
 
@@ -714,13 +740,13 @@ class EvaluationFormController extends Controller implements HasMiddleware
     public function notifyStudents(Request $request, EvaluationForm $form)
     {
         // Require specific permission or just create permission
-        if (!auth()->user()->can('evaluations.evaluationforms.create')) {
+        if (! auth()->user()->can('evaluations.evaluationforms.create')) {
             abort(403, 'Unauthorized action.');
         }
 
         // Anti-spam: check if notification for this form was already sent within the last 30 minutes
-        $encodedId = base64_encode((string)$form->id);
-        $formUrl = '/evaluation/f/' . $encodedId;
+        $encodedId = base64_encode((string) $form->id);
+        $formUrl = '/evaluation/f/'.$encodedId;
 
         // $recentNotification = \App\Models\Notification\Notification::where('url', $formUrl)
         //     ->where('created_at', '>=', now()->subMinutes(30))
@@ -732,7 +758,7 @@ class EvaluationFormController extends Controller implements HasMiddleware
         // }
 
         // Get the curriculum matching the form's criteria
-        $curriculum = \App\Models\Educational\Curriculum\Curriculum::where([
+        $curriculum = Curriculum::where([
             'academic_year_id' => $form->academic_year_id,
             'semester_id' => $form->semester_id,
             'major_degree_level_id' => $form->major_degree_level_id,
@@ -741,7 +767,7 @@ class EvaluationFormController extends Controller implements HasMiddleware
             'generation_id' => $form->generations_id,
         ])->first();
 
-        if (!$curriculum) {
+        if (! $curriculum) {
             return back()->with('error', 'រកមិនឃើញកម្មវិធីសិក្សាសម្រាប់ទម្រង់នេះទេ។ (Curriculum not found)');
         }
 
@@ -758,10 +784,14 @@ class EvaluationFormController extends Controller implements HasMiddleware
 
         foreach ($enrolledStudents as $enrollment) {
             $student = $enrollment->student;
-            if (!$student) continue;
+            if (! $student) {
+                continue;
+            }
 
             $userId = $student->userInformation?->user_id ?? $student->id;
-            if (!$userId) continue;
+            if (! $userId) {
+                continue;
+            }
 
             $hasEvaluated = false;
             foreach ($form->teachers as $teacher) {
@@ -779,7 +809,7 @@ class EvaluationFormController extends Controller implements HasMiddleware
             }
 
             // If the student hasn't evaluated yet, add them to list
-            if (!$hasEvaluated) {
+            if (! $hasEvaluated) {
                 $user = \App\Models\User::find($userId);
                 if ($user) {
                     $usersToNotify[] = $user;
@@ -794,12 +824,12 @@ class EvaluationFormController extends Controller implements HasMiddleware
 
         if ($telegramChat && $telegramChat->chat_id) {
             // Send Telegram message to the Curriculum's Telegram Group
-            $fullUrl = config('app.url') . $formUrl;
-            
+            $fullUrl = config('app.url').$formUrl;
+
             try {
                 $telegramMessage = "📋 <b>សូមចូលរួមវាយតម្លៃ</b>\n\n"
-                    . "📝 {$form->title}\n\n"
-                    . "🔗 <a href=\"{$fullUrl}\">ចុចទីនេះដើម្បីវាយតម្លៃ (Click here to evaluate)</a>";
+                    ."📝 {$form->title}\n\n"
+                    ."🔗 <a href=\"{$fullUrl}\">ចុចទីនេះដើម្បីវាយតម្លៃ (Click here to evaluate)</a>";
 
                 \App\Services\Notification\TelegramService::sendMessage(
                     $telegramMessage,
@@ -807,15 +837,16 @@ class EvaluationFormController extends Controller implements HasMiddleware
                     [
                         'reply_markup' => json_encode([
                             'inline_keyboard' => [[
-                                ['text' => '📝 វាយតម្លៃឥឡូវ (Evaluate Now)', 'url' => $fullUrl]
-                            ]]
-                        ])
+                                ['text' => '📝 វាយតម្លៃឥឡូវ (Evaluate Now)', 'url' => $fullUrl],
+                            ]],
+                        ]),
                     ]
                 );
                 $telegramCount = 1;
             } catch (\Exception $e) {
-                \Illuminate\Support\Facades\Log::warning("Telegram send failed for curriculum group: " . $e->getMessage());
-                return back()->with('warning', "រកឃើញសិស្ស {$notifiedCount} នាក់! ប៉ុន្តែមានបញ្ហាក្នុងការផ្ញើសារទៅកាន់ Telegram Group: " . $e->getMessage());
+                \Illuminate\Support\Facades\Log::warning('Telegram send failed for curriculum group: '.$e->getMessage());
+
+                return back()->with('warning', "រកឃើញសិស្ស {$notifiedCount} នាក់! ប៉ុន្តែមានបញ្ហាក្នុងការផ្ញើសារទៅកាន់ Telegram Group: ".$e->getMessage());
             }
         } else {
             if ($notifiedCount > 0) {
@@ -823,7 +854,7 @@ class EvaluationFormController extends Controller implements HasMiddleware
             }
         }
 
-        $telegramMsg = ($telegramCount > 0) ? " | បានផ្ញើសារចូល Group Telegram រួចរាល់"  : '';
+        $telegramMsg = ($telegramCount > 0) ? ' | បានផ្ញើសារចូល Group Telegram រួចរាល់' : '';
 
         return back()->with('success', "រកឃើញសិស្ស {$notifiedCount} នាក់ដែលត្រូវវាយតម្លៃ!{$telegramMsg}");
     }

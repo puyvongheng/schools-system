@@ -14,32 +14,25 @@ class CurriculumSubject extends Pivot
     use HasFactory;
     protected $table = 'curriculum_subjects';
     protected $fillable = [
-
         'curriculum_id',
         'subject_id',
         'teacher_id',
-        'is_required',
         'credit',
         'hours',
         'sessions',
-        'order',
     ];
     protected $casts = [
         'curriculum_id' => 'integer',
         'subject_id' => 'integer',
         'teacher_id' => 'integer',
-        'is_required' => 'boolean',
         'credit' => 'integer',
         'hours' => 'integer',
         'sessions' => 'integer',
-        'order' => 'integer',
     ];
-
     public function curriculum()
     {
         return $this->belongsTo(Curriculum::class);
     }
-
     public function subject()
     {
         return $this->belongsTo(Subject::class);

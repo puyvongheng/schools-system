@@ -301,11 +301,14 @@
             key: 'index',
         },
         {
-            title: t('faculty'),
-            key: 'faculty_id',
+            title: t('code'),
+            dataIndex: 'code',
+            key: 'code',
+            sorter: true,
+            sortOrder: props.filters?.sort_field === 'code' ? props.filters.sort_order : null,
             customFilterDropdown: true,
-            filteredValue: props.filters?.faculty_id ? [parseInt(props.filters.faculty_id)] : [],
         },
+  
         {
             title: t('name'),
             dataIndex: 'name',
@@ -314,14 +317,15 @@
             sortOrder: props.filters?.sort_field === 'name' ? props.filters.sort_order : null,
             customFilterDropdown: true,
         },
+ 
+
         {
-            title: t('code'),
-            dataIndex: 'code',
-            key: 'code',
-            sorter: true,
-            sortOrder: props.filters?.sort_field === 'code' ? props.filters.sort_order : null,
+            title: t('faculty'),
+            key: 'faculty_id',
             customFilterDropdown: true,
+            filteredValue: props.filters?.faculty_id ? [parseInt(props.filters.faculty_id)] : [],
         },
+
 ...(hasPermission(['academic.structures.edit', 'academic.structures.delete']) ? [{
             title: t('actions'),
             key: 'actions',

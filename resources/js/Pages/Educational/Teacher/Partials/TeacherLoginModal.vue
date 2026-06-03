@@ -4,9 +4,7 @@
         <a-alert message="Creates system access for this teacher." type="info" show-icon class="mb-4" />
 
         <a-form layout="vertical">
-            <a-form-item label="Username" required v-bind="validate('name')">
-                <a-input v-model:value="form.name" />
-            </a-form-item>
+       
 
             <a-form-item label="Email" required v-bind="validate('email')">
                 <a-input v-model:value="form.email" />
@@ -32,7 +30,6 @@
     const emit = defineEmits(['close', 'success'])
 
     const form = useForm({
-        name: '',
         email: '',
         password: '',
         role_id:'7'

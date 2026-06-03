@@ -15,24 +15,34 @@ class Evaluation extends Model
 {
     use HasFactory;
 
+
+    protected $table = 'evaluations';
+    protected $fillable = [
+        'form_id',
+        'teacher_id',
+        'good_points',
+        'improvements',
+         'hashed_student_token',
+    ];
+    protected $casts = [
+        'form_id' => 'integer',
+        'teacher_id' => 'integer',
+        'good_points' => 'string',
+        'improvements' => 'string',
+        'hashed_student_token' => 'string',
+    ];
+
+
     protected static function booted()
     {
         // Delete associated scores when the evaluation is deleted
         static::deleting(function ($evaluation) {
             $evaluation->scores()->delete();
         });
+
+        static::addGlobalScope(new \App\Models\Scopes\FacultyScope);
     }
-    protected $fillable = [
-        'form_id',
-        'teacher_id',
-        'good_points',
-        'improvements',
-        'is_anonymous',
-        'hashed_student_token',
-    ];
-    protected $casts = [
-        'is_anonymous' => 'boolean',
-    ];
+
 
     public function form()
     {

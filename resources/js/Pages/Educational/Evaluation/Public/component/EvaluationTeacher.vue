@@ -2,20 +2,17 @@
   <a-card 
   >
      <div class="flex items-center">
-        <a-avatar :src="teacher.avatar" :size="72" class="teacher-avatar !bg-[#2d9bd9]  mr-6 !text-2xl">{{ teacher.name.charAt(0) }}</a-avatar>
+        <AvatarTable :avatar="teacher.avatar" :name="teacher.name" :size="72" shape="circle" class="mr-6" />
         <div>
            <div class="flex items-center gap-3 mb-1">
-             <a-typography-title :level="2" class="m-0 !text-2xl !text-slate-900 dark:!text-white">{{ teacher.name }}</a-typography-title>
-             <a-typography-text v-if="teacher.gender" class="!text-[9px] !bg-antdark/5 dark:!bg-white/5 !px-2 !py-0.5 !rounded-lg !border !border-slate-900/10 dark:!border-white/10 !text-slate-500 dark:!text-slate-400">
+             <a-typography-title :level="2" >{{ teacher.name }}</a-typography-title>
+             <a-typography-text v-if="teacher.gender" >
                {{ teacher.gender }}
              </a-typography-text>
            </div>
-          <div v-if="teacher.subject_name" class="mb-2">
-            <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-black bg-indigo-500 text-white uppercase tracking-wider">
-               {{ teacher.subject_name }}
-            </span>
-          </div>
-          <a-typography-paragraph class="m-0 !text-slate-500 dark:!text-slate-400 !text-xs">សូមបោះឆ្នោត និងផ្តល់មតិកែលម្អសម្រាប់គ្រូនេះ</a-typography-paragraph>
+               <a-typography-title v-if="teacher.subject_name" :level="5" > {{ teacher.subject_name }}
+
+               </a-typography-title>
         </div>
      </div>
   </a-card>
@@ -23,6 +20,7 @@
 
 <script setup>
 import { theme } from 'ant-design-vue';
+import AvatarTable from '@/Pages/components/AvatarTable.vue';
 
 const { useToken } = theme;
 const { token } = useToken();

@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 class EvaluationReport extends Model
 {
     use HasFactory;
-
+    protected $table = 'evaluation_reports';
     protected $fillable = [
         'user_id',
         'title',
@@ -17,13 +17,18 @@ class EvaluationReport extends Model
         'category',
         'priority',
         'status',
-        'is_encrypted',
         'hashed_user_token',
         'resolution_note',
     ];
-
     protected $casts = [
-        'is_encrypted' => 'boolean',
+        'user_id' => 'integer',
+        'title' => 'string',
+        'description' => 'string',
+        'category' => 'string',
+        'priority' => 'string',
+        'status' => 'string',
+        'hashed_user_token' => 'string',
+        'resolution_note' => 'string'
     ];
 
     public function user()
@@ -31,9 +36,6 @@ class EvaluationReport extends Model
         return $this->belongsTo(\App\Models\User::class);
     }
 
-    /**
-     * បង្កើតរបាយការណ៍ថ្មីដោយមានការត្រួតពិនិត្យ Spam
-     */
     public static function createWithSpamCheck(array $attributes = [])
     {
         $userId = auth()->id();
@@ -59,9 +61,6 @@ class EvaluationReport extends Model
         return static::query()->create($attributes);
     }
 
-    /**
-     * បង្កើត Hash Token សម្រាប់ User
-     */
     public static function generateHashedToken($userId)
     {
         if (!$userId)

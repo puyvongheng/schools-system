@@ -3,13 +3,13 @@
 namespace App\Http\Controllers\Educational\Calendar;
 
 use App\Http\Controllers\Controller;
+use App\Models\Educational\Calendar\AcademicYear;
+use App\Models\Educational\Calendar\Semester;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
-use App\Models\Educational\Calendar\{Semester,AcademicYear};
-use Illuminate\Support\Facades\{Auth, DB, Log};
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\Log;
+use Inertia\Inertia;
 
 class SemesterController extends Controller implements HasMiddleware
 {
@@ -32,7 +32,7 @@ class SemesterController extends Controller implements HasMiddleware
             // 2. Default to latest Academic Year if none selected and not searching
             $selectedYearId = $request->input('academic_year_id');
 
-            if (!$request->has('academic_year_id') && !$request->filled('search')) {
+            if (! $request->has('academic_year_id') && ! $request->filled('search')) {
                 $selectedYearId = $academicYears->first()?->id;
                 if ($selectedYearId) {
                     $request->merge(['academic_year_id' => $selectedYearId]);
@@ -56,14 +56,19 @@ class SemesterController extends Controller implements HasMiddleware
                     ->latest()
                     ->take(10)
                     ->get()
-                    ->map(fn($a) => [
-                        'id'          => $a->id,
+                    ->map(fn ($a) => [
+                        'id' => $a->id,
                         'description' => $a->description,
-                        'event'       => $a->event,
-                        'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
-                        'subject_id'  => $a->subject_id,
-                        'properties'  => $a->properties,
-                        'created_at'  => $a->created_at?->format('d/m/Y H:i'),
+                        'event' => $a->event,
+                        // 👇 user info (causer)
+                        'causer_id' => $a->causer_id,
+                        'causer_type' => class_basename($a->causer_type),
+                        'causer_name' => $a->causer ? ($a->causer->userInformation?->full_name ?? $a->causer->name) : 'System',
+                        'causer_avatar' => $a->causer?->userInformation?->avatar,
+
+                        'subject_id' => $a->subject_id,
+                        'properties' => $a->properties,
+                        'created_at' => $a->created_at?->format('d/m/Y H:i'),
                     ]);
             }
 
@@ -74,7 +79,8 @@ class SemesterController extends Controller implements HasMiddleware
                 'activities' => $activities,
             ]);
         } catch (\Exception $e) {
-            Log::error("Error loading semester index: " . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
+            Log::error('Error loading semester index: '.$e->getMessage(), ['trace' => $e->getTraceAsString()]);
+
             return back()->with('error', 'មានបញ្ហាក្នុងការទាញយកទិន្នន័យ ❌');
         }
     }
@@ -85,19 +91,21 @@ class SemesterController extends Controller implements HasMiddleware
             $semesters = Semester::filter($request->all())->with(['academicYear'])->get();
 
             $html = view('Educational.pdf.semesters', [
-                'semesters'  => $semesters,
+                'semesters' => $semesters,
                 'exportedBy' => auth()->user()->name ?? auth()->user()->email,
-                'date'       => now()->format('d/m/Y'),
-                'typefile'   => 'pdf'
+                'date' => now()->format('d/m/Y'),
+                'typefile' => 'pdf',
             ])->render();
 
             $mpdf = \App\Services\PdfService::createMpdf([
                 'format' => 'A4-P',
             ]);
             $mpdf->WriteHTML($html);
+
             return $mpdf->Output('semesters.pdf', 'I');
         } catch (\Exception $e) {
-            Log::error("Failed to generate semester PDF: " . $e->getMessage());
+            Log::error('Failed to generate semester PDF: '.$e->getMessage());
+
             return back()->with('error', 'បរាជ័យក្នុងការទាញយក PDF ❌');
         }
     }
@@ -108,21 +116,22 @@ class SemesterController extends Controller implements HasMiddleware
             $semesters = Semester::filter($request->all())->with(['academicYear'])->get();
 
             $html = view('Educational.pdf.semesters', [
-                'semesters'  => $semesters,
+                'semesters' => $semesters,
                 'exportedBy' => auth()->user()->name ?? auth()->user()->email,
-                'date'       => now()->format('d/m/Y'),
-                'typefile'   => 'xls'
+                'date' => now()->format('d/m/Y'),
+                'typefile' => 'xls',
             ])->render();
 
-            $filename = 'semesters_' . now()->format('Ymd_His') . '.xls';
+            $filename = 'semesters_'.now()->format('Ymd_His').'.xls';
             $bom = "\xEF\xBB\xBF";
-            
-            return response($bom . $html)
+
+            return response($bom.$html)
                 ->header('Content-Type', 'application/vnd.ms-excel; charset=UTF-8')
                 ->header('Content-Disposition', "attachment; filename=\"$filename\"")
                 ->header('Cache-Control', 'max-age=0');
         } catch (\Exception $e) {
-            Log::error("Failed to generate semester Excel: " . $e->getMessage());
+            Log::error('Failed to generate semester Excel: '.$e->getMessage());
+
             return back()->with('error', 'បរាជ័យក្នុងការទាញយក Excel ❌');
         }
     }
@@ -131,8 +140,8 @@ class SemesterController extends Controller implements HasMiddleware
     {
         try {
             $semesters = Semester::filter($request->all())->with(['academicYear'])->get();
-            $filename = 'semesters_' . now()->format('Ymd_His') . '.csv';
-            
+            $filename = 'semesters_'.now()->format('Ymd_His').'.csv';
+
             $headers = [
                 'Content-Type' => 'text/csv; charset=UTF-8',
                 'Content-Disposition' => "attachment; filename=\"$filename\"",
@@ -141,7 +150,7 @@ class SemesterController extends Controller implements HasMiddleware
 
             return response()->stream(function () use ($semesters) {
                 $handle = fopen('php://output', 'w');
-                fputs($handle, "\xEF\xBB\xBF");
+                fwrite($handle, "\xEF\xBB\xBF");
                 fputcsv($handle, ['Semester Name', 'Academic Year', 'Start Date', 'End Date', 'Status']);
 
                 foreach ($semesters as $s) {
@@ -150,13 +159,14 @@ class SemesterController extends Controller implements HasMiddleware
                         $s->academicYear->name ?? '',
                         $s->start_date ? $s->start_date->format('Y-m-d') : '',
                         $s->end_date ? $s->end_date->format('Y-m-d') : '',
-                        $s->status ? 'Active' : 'Inactive'
+                        $s->status ? 'Active' : 'Inactive',
                     ]);
                 }
                 fclose($handle);
             }, 200, $headers);
         } catch (\Exception $e) {
-            Log::error("Failed to generate semester CSV: " . $e->getMessage());
+            Log::error('Failed to generate semester CSV: '.$e->getMessage());
+
             return back()->with('error', 'បរាជ័យក្នុងការទាញយក CSV ❌');
         }
     }
@@ -168,40 +178,48 @@ class SemesterController extends Controller implements HasMiddleware
             $file = $request->file('file');
             $handle = fopen($file->getRealPath(), 'r');
             $bom = fread($handle, 3);
-            if ($bom != "\xEF\xBB\xBF") rewind($handle);
+            if ($bom != "\xEF\xBB\xBF") {
+                rewind($handle);
+            }
 
             $headers = fgetcsv($handle);
-            if (!$headers) return redirect()->back()->withErrors(['file' => 'ឯកសារទទេ ❌']);
-            $headers = array_map(fn($h) => strtolower(trim($h)), $headers);
+            if (! $headers) {
+                return redirect()->back()->withErrors(['file' => 'ឯកសារទទេ ❌']);
+            }
+            $headers = array_map(fn ($h) => strtolower(trim($h)), $headers);
 
             $count = 0;
-            while (($data = fgetcsv($handle)) !== FALSE) {
-                if (count($headers) !== count($data)) continue;
+            while (($data = fgetcsv($handle)) !== false) {
+                if (count($headers) !== count($data)) {
+                    continue;
+                }
                 $row = array_combine($headers, $data);
-                
+
                 $yearName = $row['academic year'] ?? $row['ឆ្នាំសិក្សា'] ?? null;
                 $year = AcademicYear::where('name', $yearName)->first();
-                
+
                 if ($year) {
                     Semester::updateOrCreate(
                         [
                             'name' => $row['semester name'] ?? $row['ឆមាស'] ?? $row['name'],
-                            'academic_year_id' => $year->id
+                            'academic_year_id' => $year->id,
                         ],
                         [
                             'start_date' => isset($row['start_date']) ? \Carbon\Carbon::parse($row['start_date']) : null,
                             'end_date' => isset($row['end_date']) ? \Carbon\Carbon::parse($row['end_date']) : null,
-                            'status' => true
+                            'status' => true,
                         ]
                     );
                     $count++;
                 }
             }
             fclose($handle);
+
             return redirect()->back()->with('success', "បាននាំចូលឆមាសចំនួន {$count} ដោយជោគជ័យ ✅");
         } catch (\Exception $e) {
-            Log::error("Semester import failed: " . $e->getMessage());
-            return redirect()->back()->withErrors(['file' => 'ការនាំចូលបរាជ័យ៖ ' . $e->getMessage()]);
+            Log::error('Semester import failed: '.$e->getMessage());
+
+            return redirect()->back()->withErrors(['file' => 'ការនាំចូលបរាជ័យ៖ '.$e->getMessage()]);
         }
     }
 
@@ -214,20 +232,22 @@ class SemesterController extends Controller implements HasMiddleware
                 'start_date' => 'nullable|date',
                 'end_date' => 'nullable|date|after_or_equal:start_date',
             ]);
-        
+
             // Check if a semester with the same name and academic_year_id already exists
             $existingSemester = Semester::where('name', $validated['name'])
-                                        ->where('academic_year_id', $validated['academic_year_id'])
-                                        ->first();
+                ->where('academic_year_id', $validated['academic_year_id'])
+                ->first();
 
             if ($existingSemester) {
                 return redirect()->back()->withInput()->withErrors(['name' => 'ឆមាសដែលមានឈ្មោះនេះមានរួចហើយសម្រាប់ឆ្នាំសិក្សានេះ ⚠️']);
             }
 
             Semester::create($validated);
+
             return redirect()->back()->with('success', 'ឆមាសត្រូវបានបង្កើតដោយជោគជ័យ ✅');
         } catch (\Exception $e) {
-            Log::error("Failed to store semester: " . $e->getMessage(), ['request' => $request->all()]);
+            Log::error('Failed to store semester: '.$e->getMessage(), ['request' => $request->all()]);
+
             return redirect()->back()->withInput()->withErrors(['error' => 'បរាជ័យក្នុងការបង្កើតឆមាស ❌']);
         }
     }
@@ -242,9 +262,11 @@ class SemesterController extends Controller implements HasMiddleware
                 'end_date' => 'nullable|date|after_or_equal:start_date',
             ]);
             $semester->update($validated);
+
             return redirect()->back()->with('success', 'ឆមាសត្រូវបានធ្វើបច្ចុប្បន្នភាពដោយជោគជ័យ ✅');
         } catch (\Exception $e) {
-            Log::error("Failed to update semester: " . $e->getMessage(), ['id' => $semester->id, 'request' => $request->all()]);
+            Log::error('Failed to update semester: '.$e->getMessage(), ['id' => $semester->id, 'request' => $request->all()]);
+
             return redirect()->back()->with('error', 'បរាជ័យក្នុងការធ្វើបច្ចុប្បន្នភាព ❌');
         }
     }
@@ -256,13 +278,16 @@ class SemesterController extends Controller implements HasMiddleware
 
             if ($semester->trashed()) {
                 $semester->forceDelete();
+
                 return redirect()->back()->with('success', 'ឆមាសត្រូវបានលុបជាអចិន្ត្រៃយ៍ជោគជ័យ ✅');
             }
 
             $semester->delete();
+
             return redirect()->back()->with('success', 'ឆមាសត្រូវបានលុបដោយជោគជ័យ ✅');
         } catch (\Exception $e) {
-            Log::error("Failed to delete semester: " . $e->getMessage(), ['id' => $id]);
+            Log::error('Failed to delete semester: '.$e->getMessage(), ['id' => $id]);
+
             return redirect()->back()->with('error', 'បរាជ័យក្នុងការលុប ❌');
         }
     }
@@ -276,9 +301,11 @@ class SemesterController extends Controller implements HasMiddleware
 
         try {
             Semester::whereIn('id', $validated['ids'])->delete();
+
             return back()->with('success', 'បានលុបឆមាសដែលបានជ្រើសរើសដោយជោគជ័យ ✅');
         } catch (\Exception $e) {
-            Log::error("Failed to batch delete semesters: " . $e->getMessage());
+            Log::error('Failed to batch delete semesters: '.$e->getMessage());
+
             return back()->with('error', 'បរាជ័យក្នុងការលុបឆមាស ❌');
         }
     }
@@ -288,9 +315,11 @@ class SemesterController extends Controller implements HasMiddleware
         try {
             $semester = Semester::onlyTrashed()->findOrFail($id);
             $semester->restore();
+
             return redirect()->back()->with('success', 'ឆមាសត្រូវបានសង្គ្រោះឡើងវិញជោគជ័យ ✅');
         } catch (\Exception $e) {
-            Log::error("Failed to restore semester: " . $e->getMessage(), ['id' => $id]);
+            Log::error('Failed to restore semester: '.$e->getMessage(), ['id' => $id]);
+
             return redirect()->back()->with('error', 'បរាជ័យក្នុងការសង្គ្រោះ ❌');
         }
     }
@@ -308,7 +337,8 @@ class SemesterController extends Controller implements HasMiddleware
 
             return redirect()->back()->with('success', 'ស្ថានភាពឆមាសត្រូវបានធ្វើបច្ចុប្បន្នភាពជោគជ័យ ✅');
         } catch (\Exception $e) {
-            Log::error("Failed to update semester status: " . $e->getMessage(), ['id' => $id]);
+            Log::error('Failed to update semester status: '.$e->getMessage(), ['id' => $id]);
+
             return redirect()->back()->with('error', 'បរាជ័យក្នុងការធ្វើបច្ចុប្បន្នភាពស្ថានភាព ❌');
         }
     }

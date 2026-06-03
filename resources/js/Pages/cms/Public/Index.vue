@@ -4,20 +4,7 @@
         <meta name="description" :content="t('news.hero_sub')" />
         <meta name="keywords" content="NMU News, National Meanchey University Updates, University Events, NMU Announcements" />
     </Head>
-
     <Master>
-        <div class="relative min-h-screen font-['Kantumruy_Pro'] bg-white dark:bg-antdark transition-colors duration-300 pb-24 overflow-hidden">
-
-            <!-- Ambient Background -->
-            <div class="absolute inset-0 pointer-events-none">
-                <div class="absolute top-[-100px] -right-32 w-[700px] h-[700px] rounded-full bg-[#2d9bd9]/10 blur-[120px] dark:bg-[#2d9bd9]/5"></div>
-                <div class="absolute bottom-[15%] -left-24 w-[500px] h-[500px] rounded-full bg-[#253982]/5 blur-[120px] dark:bg-[#253982]/3"></div>
-                <div class="absolute inset-0 opacity-[0.03] dark:opacity-[0.55]" 
-                    style="background-image: linear-gradient(#2d9bd9 1px, transparent 1px), linear-gradient(90deg, #2d9bd9 1px, transparent 1px); background-size: 52px 52px;">
-                </div>
-            </div>
-
-
 
 
             <!-- HERO SECTION -->
@@ -292,7 +279,6 @@
             
             <a-back-top />
             <Footer class="mt-24" />
-        </div>
     </Master>
 </template>
 

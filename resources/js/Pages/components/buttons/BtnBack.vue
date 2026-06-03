@@ -24,9 +24,10 @@ const shouldGoBack = computed(() => {
 </script>
 
 <template>
+    <!--         :text="text || t('back') || 'ត្រលប់ក្រោយ'"
+ -->
     <Btn 
         v-bind="$attrs"
-        :text="text || t('back') || 'ត្រលប់ក្រោយ'"
         :icon-name="ArrowLeftOutlined"
         :route-name="routeName"
         :route-params="routeParams"

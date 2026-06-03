@@ -1,17 +1,18 @@
 <?php
+
 namespace App\Http\Controllers\Educational\Evaluation;
 
-use App\Http\Controllers\Controller;
-use App\Models\Educational\Evaluation\EvaluationCriteria;
-use Illuminate\Http\Request;
-use Inertia\Inertia;
 use App\Exports\EvaluationCriteriaExport;
+use App\Http\Controllers\Controller;
 use App\Imports\EvaluationCriteriaImport;
-use Maatwebsite\Excel\Facades\Excel;
+use App\Models\Educational\Evaluation\EvaluationCriteria;
 use App\Services\PdfService;
-
+use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Maatwebsite\Excel\Facades\Excel;
 
 class EvaluationCriteriaController extends Controller implements HasMiddleware
 {
@@ -23,37 +24,41 @@ class EvaluationCriteriaController extends Controller implements HasMiddleware
             new Middleware('permission:evaluations.evaluationcriteria.delete', only: ['destroy', 'destroyCategory']),
         ];
     }
+
     public function index(Request $request)
     {
         $query = EvaluationCriteria::with('category');
-
         if ($request->category_id) {
             $query->where('category_id', $request->category_id);
         }
-        if ($request->has('is_active') && $request->is_active !== null) {
-            $query->where('is_active', $request->is_active);
-        }
-
-        $getCriteria = function() use ($query) {
+    
+        $getCriteria = function () use ($query) {
             return $query->orderBy('sort_order')->orderBy('code')->get();
         };
 
-        $getActivities = function() {
+        $getActivities = function () {
             if (\Illuminate\Support\Facades\Auth::user()?->can('system.activitylogs.view')) {
+
                 return \Spatie\Activitylog\Models\Activity::where('log_name', 'evaluation_criteria')
                     ->with('causer')
                     ->latest()
                     ->take(10)
                     ->get()
-                    ->map(fn($a) => [
+                    ->map(fn ($a) => [
                         'id' => $a->id,
                         'description' => $a->description,
                         'event' => $a->event,
-                        'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
+                        // 👇 user info (causer)
+                        'causer_id' => $a->causer_id,
+                        'causer_type' => class_basename($a->causer_type),
+                        'causer_name' => $a->causer ? ($a->causer->userInformation?->full_name ?? $a->causer->name) : 'System',
+                        'causer_avatar' => $a->causer?->userInformation?->avatar,
+
                         'properties' => $a->properties,
                         'created_at' => $a->created_at->format('Y-m-d H:i:s'),
                     ]);
             }
+
             return [];
         };
 
@@ -62,7 +67,7 @@ class EvaluationCriteriaController extends Controller implements HasMiddleware
         return Inertia::render('Educational/Evaluation/Criteria/Index', [
             'criteria' => Inertia::defer($getCriteria),
             'categories' => $categories,
-            'filters' => $request->only(['category_id', 'is_active']),
+            'filters' => $request->only(['category_id']),
             'activities' => Inertia::defer($getActivities),
         ]);
     }
@@ -72,10 +77,27 @@ class EvaluationCriteriaController extends Controller implements HasMiddleware
         $request->validate([
             'category_id' => 'nullable|exists:evaluation_categories,id',
             'code' => 'required|unique:evaluation_criteria,code',
-            'question' => 'required|string',
+            'question' => [
+                'required',
+                Rule::unique('evaluation_criteria')->where(function ($q) use ($request) {
+                    return $q->where('category_id', $request->category_id);
+                }),
+            ],
+
             'sort_order' => 'integer',
             'is_active' => 'boolean',
         ]);
+
+        // 🔥 CHECK LIMIT 30
+        if ($request->category_id) {
+            $count = EvaluationCriteria::where('category_id', $request->category_id)->count();
+
+            if ($count >= 30) {
+                return back()->withErrors([
+                    'category_id' => 'ក្នុងមួយ Category មិនអាចមាន Criteria លើស 30 ទេ។',
+                ]);
+            }
+        }
 
         EvaluationCriteria::create($request->all());
 
@@ -86,11 +108,30 @@ class EvaluationCriteriaController extends Controller implements HasMiddleware
     {
         $request->validate([
             'category_id' => 'nullable|exists:evaluation_categories,id',
-            'code' => 'required|unique:evaluation_criteria,code,' . $criteria->id,
-            'question' => 'required|string',
+            'code' => 'required|unique:evaluation_criteria,code,'.$criteria->id,
+            'question' => [
+                'required',
+                Rule::unique('evaluation_criteria')
+                    ->where(fn ($q) => $q->where('category_id', $request->category_id))
+                    ->ignore($criteria->id),
+            ],
+
             'sort_order' => 'integer',
             'is_active' => 'boolean',
         ]);
+
+        if ($request->category_id) {
+
+            $count = EvaluationCriteria::where('category_id', $request->category_id)
+                ->where('id', '!=', $criteria->id)
+                ->count();
+
+            if ($count >= 30) {
+                return back()->withErrors([
+                    'category_id' => 'ក្នុងមួយ Category មិនអាចមាន Criteria លើស 30 ទេ។',
+                ]);
+            }
+        }
 
         $criteria->update($request->all());
 
@@ -100,6 +141,7 @@ class EvaluationCriteriaController extends Controller implements HasMiddleware
     public function destroy(EvaluationCriteria $criteria)
     {
         $criteria->delete();
+
         return back()->with('success', 'Criteria deleted successfully!');
     }
 
@@ -137,15 +179,16 @@ class EvaluationCriteriaController extends Controller implements HasMiddleware
         }
 
         $category->delete();
+
         return back()->with('success', 'Template deleted successfully!');
     }
 
     public function export(Request $request)
     {
         $format = $request->get('format', 'xlsx');
-        $fileName = 'evaluation_criteria_' . now()->format('Ymd_His') . '.' . $format;
-        
-        $writerType = match($format) {
+        $fileName = 'evaluation_criteria_'.now()->format('Ymd_His').'.'.$format;
+
+        $writerType = match ($format) {
             'csv' => \Maatwebsite\Excel\Excel::CSV,
             default => \Maatwebsite\Excel\Excel::XLSX,
         };
@@ -176,17 +219,18 @@ class EvaluationCriteriaController extends Controller implements HasMiddleware
         }
 
         $criteria = $query->orderBy('sort_order')->orderBy('code')->get();
-        
+
         $html = view('Educational.pdf.evaluation.criteria_report', [
             'criteria' => $criteria,
             'categoryName' => $request->category_id ? \App\Models\Educational\Evaluation\EvaluationCategory::find($request->category_id)->name : 'All Templates',
             'exportedBy' => auth()->user()->email ?? 'System',
-            'date' => now()->format('d/m/Y')
+            'date' => now()->format('d/m/Y'),
         ])->render();
 
         $mpdf = PdfService::createMpdf(['format' => 'A4-P']);
         $mpdf->SetTitle('បញ្ជីលក្ខណវិនិច្ឆ័យវាយតម្លៃ');
         $mpdf->WriteHTML($html);
-        return $mpdf->Output('evaluation_criteria_' . date('Ymd_His') . '.pdf', 'I');
+
+        return $mpdf->Output('evaluation_criteria_'.date('Ymd_His').'.pdf', 'I');
     }
 }

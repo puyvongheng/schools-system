@@ -14,7 +14,7 @@ export default {
     studentpaymentsverifystatus: { en: 'Payment Verification', km: 'ការផ្ទៀងផ្ទាត់ការបង់ប្រាក់' },
     stay_updated_desc: { en: 'Stay updated with latest activities', km: 'ទទួលបានព័ត៌មានថ្មីៗអំពីសកម្មភាពចុងក្រោយ' },
     search_keywords: { en: 'Search keywords...', km: 'ស្វែងរកពាក្យគន្លឹះ...' },
-    status: { en: 'Status', km: 'ស្ថានភាព (Status)' },
+    status: { en: 'Status', km: 'ស្ថានភាព' },
     scholarship: { en: 'Scholarship', km: 'អាហារូបករណ៍' },
     sign_out: { en: 'Sign Out', km: 'ចាកចេញ' },
     structure: { en: 'Structure', km: 'រចនាសម្ព័ន្ធ' },

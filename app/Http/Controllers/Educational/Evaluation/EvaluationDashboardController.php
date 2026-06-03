@@ -6,34 +6,35 @@ use App\Http\Controllers\Controller;
 use App\Models\Educational\Calendar\AcademicYear;
 use App\Models\Educational\Calendar\Semester;
 use App\Models\Educational\Evaluation\Evaluation;
+use App\Traits\HasAcademicPeriodFilters;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
-use Illuminate\Support\Facades\DB;
-
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
 
 class EvaluationDashboardController extends Controller implements HasMiddleware
 {
+    use HasAcademicPeriodFilters;
+
     public static function middleware(): array
     {
         return [
             new Middleware('permission:evaluations.evaluations.view', only: ['dashboard', 'analytics']),
         ];
     }
+
     public function dashboard(Request $request)
     {
-        $academicYearId = $request->academic_year_id;
-        $semesterId = $request->semester_id;
+        $request = $this->setDefaultAcademicPeriodFilters($request);
 
-        $query = Evaluation::query()
-            ->join('evaluation_forms', 'evaluations.form_id', '=', 'evaluation_forms.id');
+        $query = Evaluation::query()->join('evaluation_forms', 'evaluations.form_id', '=', 'evaluation_forms.id');
 
-        if ($academicYearId) {
-            $query->where('evaluation_forms.academic_year_id', $academicYearId);
+        if ($request->academic_year_id) {
+            $query->where('academic_year_id', $request->academic_year_id);
         }
-        if ($semesterId) {
-            $query->where('evaluation_forms.semester_id', $semesterId);
+        if ($request->semester_id) {
+            $query->where('semester_id', $request->semester_id);
         }
 
         $getStats = function () use ($query) {
@@ -75,26 +76,37 @@ class EvaluationDashboardController extends Controller implements HasMiddleware
                 ->take(6)
                 ->get();
 
+            $departmentStats = (clone $query)
+                ->join('teachers', 'evaluations.teacher_id', '=', 'teachers.id')
+                ->join('departments', 'teachers.departments_id', '=', 'departments.id')
+                ->select(
+                    'departments.name as department_name',
+                    DB::raw('count(DISTINCT teachers.id) as total_teachers')
+                )
+                ->groupBy('departments.id', 'departments.name')
+                ->get();
+
             return [
                 'totalEvaluations' => $totalEvaluations,
                 'recentEvaluations' => $recentEvaluations,
                 'shiftStats' => $shiftStats,
                 'teacherStats' => $teacherStats,
                 'monthlyTrend' => $monthlyTrend,
+                'departmentStats' => $departmentStats,
             ];
         };
 
         $academicYears = AcademicYear::getCachedList();
-        $semesters = $academicYearId ? Semester::getCachedList($academicYearId) : [];
+        $semesters = $request->academic_year_id ? Semester::getCachedList($request->academic_year_id) : [];
 
         return Inertia::render('Educational/Evaluation/Dashboard', [
             'stats' => Inertia::defer($getStats),
             'filters' => [
-                'academic_year_id' => $academicYearId ? (int) $academicYearId : null,
-                'semester_id' => $semesterId ? (int) $semesterId : null
+                'academic_year_id' => $request->academic_year_id ? (int) $request->academic_year_id : null,
+                'semester_id' => $request->semester_id ? (int) $request->semester_id : null,
             ],
             'academicYears' => $academicYears,
-            'semesters' => $semesters
+            'semesters' => $semesters,
         ]);
     }
 

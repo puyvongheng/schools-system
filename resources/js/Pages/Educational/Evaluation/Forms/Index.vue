@@ -71,18 +71,18 @@
               </a-select>
             </a-form-item>
           </a-col>
-          <a-col :xs="24" :sm="12" :md="6" :lg="3">
+          <a-col :xs="24" :sm="12" :md="6" :lg="2">
             <a-form-item :label="t('semester')" class="mb-0">
               <a-select v-model:value="filterData.semester_id" class="w-full" :placeholder="t('semester')" allowClear @change="handleFilter">
-                <a-select-option v-for="s in filteredSemesters" :key="s.id" :value="s.id">ឆមាសទី {{ s.name }}</a-select-option>
+                <a-select-option v-for="s in filteredSemesters" :key="s.id" :value="s.id"> {{ s.name }}</a-select-option>
               </a-select>
             </a-form-item>
           </a-col>
 
-          <a-col :xs="24" :sm="12" :md="6" :lg="3">
+          <a-col :xs="24" :sm="12" :md="6" :lg="2">
             <a-form-item :label="t('generation_gen')" class="mb-0">
               <a-select v-model:value="filterData.generations_id" class="w-full" :placeholder="t('generation_gen')" allowClear @change="handleFilter">
-                <a-select-option v-for="g in generations" :key="g" :value="g">ជំនាន់ទី {{ g }}</a-select-option>
+                <a-select-option v-for="g in generations" :key="g" :value="g"> {{ g }}</a-select-option>
               </a-select>
             </a-form-item>
           </a-col>
@@ -90,15 +90,18 @@
           <a-col :xs="24" :sm="12" :md="6" :lg="2">
             <a-form-item :label="t('year_level')" class="mb-0">
               <a-select v-model:value="filterData.year_level" class="w-full" :placeholder="t('year_level')" allowClear @change="handleFilter">
-                <a-select-option v-for="n in 4" :key="n" :value="n">ឆ្នាំទី {{ n }}</a-select-option>
+                <a-select-option v-for="n in 4" :key="n" :value="n"> {{ n }}</a-select-option>
               </a-select>
             </a-form-item>
           </a-col>
           <a-col :xs="24" :sm="12" :md="12" :lg="5">
             <a-form-item :label="t('faculty')" class="mb-0">
-              <a-select v-model:value="filterData.faculty_id" class="w-full" :placeholder="t('select_faculty')" allowClear show-search option-filter-prop="label" @change="handleFacultyChange">
+           
+
+              <a-select v-model:value="filterData.faculty_id" class="w-full" :placeholder="t('select_faculty')" allowClear show-search option-filter-prop="label" @change="handleFacultyChange" :disabled="faculties.length === 1">
                 <a-select-option v-for="f in faculties" :key="f.id" :value="f.id" :label="f.name">{{ f.name }}</a-select-option>
               </a-select>
+         
             </a-form-item>
           </a-col>
           <a-col :xs="24" :sm="12" :md="12" :lg="5">
@@ -115,14 +118,15 @@
               </a-select>
             </a-form-item>
           </a-col>
-          <a-col :xs="24" :sm="12" :md="6" :lg="3">
+          <a-col :xs="24" :sm="12" :md="6" :lg="2">
             <a-form-item label="ប្រភេទអ្នកវាយតម្លៃ" class="mb-0">
               <a-select v-model:value="filterData.evaluator_type" class="w-full" placeholder="ជ្រើសរើសប្រភេទ" allowClear @change="handleFilter">
-                <a-select-option value="student">និស្សិត (Student)</a-select-option>
-                <a-select-option value="management">ថ្នាក់ដឹកនាំ (Management)</a-select-option>
+                <a-select-option value="student">និស្សិត</a-select-option>
+                <a-select-option value="management">ថ្នាក់ដឹកនាំ </a-select-option>
               </a-select>
             </a-form-item>
           </a-col>
+          
           <a-col>
             <BtnReset @click="resetFilters" :text="t('reset_filter')" />
           </a-col>
@@ -154,27 +158,26 @@
             </a-flex>
             <a-typography-text type="secondary" italic v-else>{{ t('general_no_teacher') }}</a-typography-text>
           </template>
-
           <template v-if="column.key === 'academic_year'">
             <div v-if="record.academic_year">
               <a-typography-text class="!block">{{ record.academic_year.name }}</a-typography-text>
-              <a-tag v-if="record.academic_year.generations" color="cyan" class="!m-0 text-[10px]">ជំនាន់ទី {{ record.academic_year.generations }}</a-tag>
             </div>
             <a-typography-text type="secondary" v-else>-</a-typography-text>
           </template>
 
           <template v-if="column.key === 'evaluator_type'">
             <a-tag :color="record.evaluator_type === 'management' ? 'purple' : 'blue'">
-              {{ record.evaluator_type === 'management' ? 'ថ្នាក់ដឹកនាំ (Management)' : 'និស្សិត (Student)' }}
+              {{ record.evaluator_type === 'management' ? 'ថ្នាក់ដឹកនាំ' : 'និស្សិត' }}
             </a-tag>
           </template>
 
+
           <template v-if="column.key === 'generations'">
             <div v-if="record.generation">
-              <a-tag color="cyan" class="!m-0 font-bold">ជំនាន់ទី {{ record.generation.generations }}</a-tag>
+            {{ record.generation.generations }}
             </div>
             <div v-else-if="record.generations">
-              <a-tag color="cyan" class="!m-0 font-bold">ជំនាន់ទី {{ record.generations.generations || record.generations }}</a-tag>
+              <a-tag color="cyan" class="!m-0 font-bold"> {{ record.generations.generations || record.generations }}</a-tag>
             </div>
             <a-typography-text type="secondary" v-else>-</a-typography-text>
           </template>
@@ -183,13 +186,12 @@
 
 
           <template v-if="column.key === 'semester'">
-            <a-tag color="blue" v-if="record.semester" class="!m-0">ឆមាសទី {{ record.semester.name }}</a-tag>
-            <a-typography-text type="secondary" v-else>-</a-typography-text>
+      {{ record.semester.name ?? '-' }}
           </template>
 
           <template v-if="column.key === 'year_level'">
-            <a-tag color="purple" v-if="record.year_level" class="!m-0">ឆ្នាំទី {{ record.year_level }}</a-tag>
-            <a-typography-text type="secondary" v-else>-</a-typography-text>
+            {{ record.year_level?? '-' }}
+          
           </template>
 
           <template v-if="column.key === 'major'">
@@ -197,6 +199,9 @@
               <div class="font-bold text-[12px] text-blue-600">{{ record.major_degree_level.major?.department?.faculty?.name }}</div>
               <div class="font-bold text-[11px]">{{ record.major_degree_level.major?.name }}</div>
               <div class="text-[10px] text-slate-400 italic">{{ record.major_degree_level.degree_level?.name }}</div>
+            </div>
+            <div v-else-if="record.evaluator_type === 'management' && record.teachers && record.teachers.length > 0">
+              <div class="font-bold text-[12px] text-purple-600">{{ record.teachers[0]?.department?.faculty?.name || record.teachers[0]?.department?.faculty?.name || '-' }}</div>
             </div>
             <a-typography-text type="secondary" v-else>-</a-typography-text>
           </template>
@@ -239,41 +244,61 @@
 
           <template v-if="column.key === 'evaluations_count'">
              <a-flex vertical align="center" :gap="2" class="w-full">
-                <div class="text-sm font-bold">
+           
+                   <div>
+    <a-progress
+      type="circle"
+      trail-color="#e6f4ff"
+                   :percent="record.students_enrolled_count > 0 ? Number(Math.min((record.unique_evaluations_count / record.students_enrolled_count) * 100, 100).toFixed(1)) : 0" 
+      :stroke-width="20"
+      :size="12"
+      :format="number => `进行中，已完成${number}%`"
+    />
+    <span :style="{ marginLeft: 8 }">
+
+       <div class="text-sm font-bold">
                    {{ record.unique_evaluations_count }}
                    <span class="text-slate-300 mx-0.5">/</span>
                    <span class="text-slate-500">{{ record.students_enrolled_count || 0 }}</span>
                 </div>
-                <a-progress 
-                   :percent="record.students_enrolled_count > 0 ? Number(Math.min((record.unique_evaluations_count / record.students_enrolled_count) * 100, 100).toFixed(1)) : 0" 
-                   size="small" 
-                   :status="record.students_enrolled_count > 0 && record.unique_evaluations_count < record.students_enrolled_count ? 'active' : 'success'"
-                   style="width: 100px"
-                   class="!m-0"
-                 />
+    </span>
+  </div>
+
+
              </a-flex>
           </template>
 
            <template v-if="column.key === 'limit_info'">
               <a-flex vertical align="center" :gap="2" class="w-full">
-                 <div class="text-[11px] font-black">
+               
+
+
+                   <div>
+    <a-progress
+      type="circle"
+      trail-color="#e6f4ff"
+                    :percent="Number(Math.min((record.unique_evaluations_count / record.response_limit) * 100, 100).toFixed(1))" 
+      :stroke-width="20"
+      :size="12"
+      :format="number => `进行中，已完成${number}%`"
+    />
+    <span :style="{ marginLeft: 8 }">                    {{ t('missing_responses', { n: record.response_limit - record.unique_evaluations_count }) }}
+
+   
+   (
+   
                     <span :class="record.response_limit && record.unique_evaluations_count < record.response_limit ? 'text-orange-500' : 'text-green-600'">
                        {{ record.unique_evaluations_count }}
                     </span>
                     <span class="text-slate-300 mx-1">/</span>
                     <span class="text-slate-500">{{ record.response_limit || '∞' }}</span>
-                 </div>
-                 <a-progress 
-                    v-if="record.response_limit"
-                    :percent="Number(Math.min((record.unique_evaluations_count / record.response_limit) * 100, 100).toFixed(1))" 
-                    size="small" 
-                    :status="record.unique_evaluations_count < record.response_limit ? 'active' : 'success'"
-                    style="width: 100px"
-                    class="!m-0"
-                 />
-                 <div v-if="record.response_limit && record.unique_evaluations_count < record.response_limit" class="text-[9px] font-bold text-orange-500 uppercase tracking-tighter mt-1">
-                    {{ t('missing_responses', { n: record.response_limit - record.unique_evaluations_count }) }}
-                 </div>
+              
+)
+    </span>
+  </div>
+
+
+               
               </a-flex>
            </template>
 
@@ -291,21 +316,13 @@
               <BtnView @click="router.get(route('evaluation.forms.results', record.id))" :tooltip="t('view_results')" />
               
               <Btn 
-                v-if="record.evaluator_type !== 'management'"
                 :icon-name="LinkOutlined" 
                 @click="copyLink(record)"
                 gradient="primary"
                 :tooltip="t('copy_link')"
               />
 
-              <Btn 
-                v-if="record.evaluator_type === 'management'"
-                :icon-name="LinkOutlined" 
-                @click="copyManagementLink(record)"
-                gradient="purple"
-                :tooltip="'Copy Management Link'"
-              />
-
+            
               <a-popconfirm
                 v-if="record.evaluator_type !== 'management'"
                 :title="t('confirm_notify_students') || 'Are you sure you want to notify students?'"
@@ -393,7 +410,7 @@
                 allowClear
               >
                 <a-select-option v-for="s in modalFilteredSemesters" :key="s.id" :value="s.id">
-                  ឆមាសទី {{ s.name }}
+               {{ s.name }}
                 </a-select-option>
               </a-select>
             </a-col>
@@ -485,7 +502,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, watch } from 'vue';
+import { ref, reactive, computed, watch, onMounted } from 'vue';
 import { router } from '@inertiajs/vue3';
 import { 
   EditOutlined, 
@@ -536,6 +553,13 @@ const props = defineProps({
   faculties: Array,
   majorDegreeLevels: Array,
   shifts: Array
+});
+
+onMounted(() => {
+  if (props.faculties && props.faculties.length === 1 && !filterData.faculty_id) {
+    filterData.faculty_id = props.faculties[0].id;
+    handleFilter();
+  }
 });
 
 const autoCreating = ref(false);
@@ -613,6 +637,7 @@ const filterData = reactive({
   faculty_id: props.filters.faculty_id ? parseInt(props.filters.faculty_id) : null,
   major_degree_level_id: props.filters.major_degree_level_id ? parseInt(props.filters.major_degree_level_id) : null,
   study_shift_id: props.filters.study_shift_id ? parseInt(props.filters.study_shift_id) : null,
+  evaluator_type: props.filters.evaluator_type || null,
 });
 
 const sortData = reactive({
@@ -661,28 +686,46 @@ const resetFilters = () => {
   filterData.faculty_id = null;
   filterData.major_degree_level_id = null;
   filterData.study_shift_id = null;
+  filterData.evaluator_type = null;
   handleFilter();
 };
 
-const columns = computed(() => [
-  { title: t('id'), dataIndex: 'id', key: 'id', width: 60, sorter: true },
-  { title: t('evaluationforms'), dataIndex: 'title', key: 'title', sorter: true },
-  { title: 'ប្រភេទអ្នកវាយតម្លៃ (Type)', key: 'evaluator_type', align: 'center' },
-  { title: t('teachers'), key: 'teachers' },
-  { title: t('academic_year'), key: 'academic_year' },
-  { title: t('generation_gen'), key: 'generations', align: 'center' },
-  { title: t('semester'), key: 'semester' },
-  { title: t('year_level'), key: 'year_level' },
-  { title: t('major_degree'), key: 'major' },
-  { title: t('study_shift'), key: 'study_shift' },
-  { title: t('settings_info'), key: 'settings_info' },
-  { title: t('expiry_info'), key: 'expiry_info' },
-  { title: t('question_count'), dataIndex: 'criteria_count', key: 'criteria_count', align: 'center' },
-  { title: t('evaluated_students_count'), key: 'evaluations_count', align: 'center', sorter: true },
-  { title: t('limit_responses'), key: 'limit_info', dataIndex: 'response_limit', align: 'center', sorter: true },
-  { title: t('status'), key: 'is_active', dataIndex: 'is_active', align: 'center' },
-  { title: t('action'), key: 'action', align: 'center' },
-]);
+const columns = computed(() => {
+    // 1. បង្កើត Array នៃ Columns ទាំងអស់សិន
+    const allColumns = [
+      { title: t('id'), dataIndex: 'id', key: 'id', width: 60, sorter: true },
+      { title: t('evaluationforms'), width: 100, dataIndex: 'title', key: 'title', sorter: true },
+      { title: 'Type', key: 'evaluator_type', align: 'center' },
+      { title: t('teachers'), key: 'teachers' },
+      { title: t('academic_year'), key: 'academic_year' },
+      { title: t('generation_gen'), key: 'generations', align: 'center' },
+      { title: t('semester'), key: 'semester' },
+      { title: t('year_level'), key: 'year_level' }, // ថ្នាក់ឆ្នាំ
+      { title: t('major_degree'), key: 'major' },      // ជំនាញ
+      { title: t('study_shift'), key: 'study_shift' },  // វេនសិក្សា
+      { title: t('settings_info'), key: 'settings_info' },
+      { title: t('expiry_info'), key: 'expiry_info' },
+      { title: t('question_count'), dataIndex: 'criteria_count', key: 'criteria_count', align: 'center' },
+      { title: t('limit_responses'), key: 'limit_info', dataIndex: 'response_limit', align: 'center', sorter: true },
+      { title: t('status'), key: 'is_active', dataIndex: 'is_active', align: 'center' },
+      { title: t('action'), key: 'action', align: 'center' },
+    ];
+
+
+              
+
+   
+    if (filterData.evaluator_type === 'management') {
+      // ធ្វើការ Filter ដក key ណាដែលមិនចង់បង្ហាញពេលជាថ្នាក់ដឹកនាំ
+      return allColumns.filter(col =>
+        !['generations', 'semester', 'year_level', 'study_shift'].includes(col.key)
+      );
+  }
+    
+
+    return allColumns;
+  });
+
 
 const handleExport = (format) => {
   window.open(route('evaluation.forms.export', { ...filterData, format }), '_blank');
@@ -695,12 +738,12 @@ const copyLink = (record) => {
   
   navigator.clipboard.writeText(url);
   message.success(t('copied_link_success'));
-};
+  };
+
 
 const copyManagementLink = (record) => {
   const encodedId = btoa(record.id.toString());
   const url = window.location.origin + '/evaluation/f/' + encodedId;
-  
   navigator.clipboard.writeText(url);
   message.success('បានចម្លងតំណភ្ជាប់វាយតម្លៃសម្រាប់ថ្នាក់ដឹកនាំ');
 };

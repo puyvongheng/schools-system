@@ -43,125 +43,97 @@
       <DashboardStats v-if="kpiStats.length > 0" :stats="kpiStats" :lg="6" :xl="6" />
       <br>
 
-
       <a-row :gutter="[32, 32]">
-
-
-        <!-- Left Column: Recent Evaluations -->
-        <a-col :xs="24" :lg="16">
-          <a-card :bordered="false" class="!rounded-[2.5rem] shadow-sm overflow-hidden" :body-style="{ padding: 0 }">
-            <a-flex align="center" justify="space-between" class="p-8 border-b dark:border-slate-800 bg-slate-50/50 dark:bg-white/5">
-              <a-typography-text class="!text-base !block">ការវាយតម្លៃថ្មីៗ (Recent Evaluations)</a-typography-text>
-              <Link :href="route('evaluation.index')">
-                <a-button type="link" size="small" class="!text-xs">
-                  មើលទាំងអស់ <ArrowRightOutlined />
-                </a-button>
-              </Link>
+        <!-- Shift Distribution -->
+        <a-col :xs="24" :md="8">
+          <a-card :bordered="false" class="!rounded-[2.5rem] shadow-sm h-full">
+            <a-flex vertical :gap="24">
+              <a-flex align="center" :gap="8">
+                <ProjectOutlined :style="{ color: token.colorPrimary }" />
+                <a-typography-text type="secondary" class="!text-[10px] !block">
+                  ការបែងចែកតាមវេនសិក្សា (Shift Distribution)
+                </a-typography-text>
+              </a-flex>
+              <div class="h-[260px]">
+                <apexchart type="donut" height="260" :options="donutOptions" :series="donutSeries" />
+              </div>
             </a-flex>
-            
-            <a-table 
-              :columns="recentColumns" 
-              :data-source="stats.recentEvaluations" 
-              :pagination="false"
-              row-key="id"
-              class="premium-table"
-            >
-              <template #bodyCell="{ column, record }">
-                <template v-if="column.key === 'teacher'">
-                  <a-space :size="12">
-                    <AvatarTable 
-                      :avatar="record.teacher?.user_information?.avatar" 
-                      :first-name="record.teacher?.user_information?.full_name" 
-                      :size="36"
-                    />
-                    <a-typography-text class="!text-xs !leading-tight !block">
-                      {{ record.teacher?.user_information?.full_name }}
-                    </a-typography-text>
-                  </a-space>
-                </template>
-                <template v-if="column.key === 'major'">
-                  <a-typography-text type="secondary" class="!text-xs !block">
-                    {{ record.major_degree_level?.major?.name || '—' }}
-                  </a-typography-text>
-                </template>
-                <template v-if="column.key === 'shift'">
-                  <a-tag color="processing" class="!border-none !text-[10px] !rounded-full">
-                    {{ record.study_shift?.name }}
-                  </a-tag>
-                </template>
-                <template v-if="column.key === 'created_at'">
-                  <a-typography-text type="secondary" class="!text-[10px] !block">
-                    {{ formatDate(record.created_at) }}
-                  </a-typography-text>
-                </template>
-              </template>
-            </a-table>
           </a-card>
         </a-col>
 
-        <!-- Right Column: Distribution & Top Teachers -->
-        <a-col :xs="24" :lg="8">
-          <a-flex vertical :gap="32">
-            <!-- Shift Distribution Chart -->
-            <a-card :bordered="false" class="!rounded-[2.5rem] shadow-sm">
-              <a-flex vertical :gap="24">
-                <a-flex align="center" :gap="8">
-                  <ProjectOutlined class="text-primary" :style="{ color: token.colorPrimary }" />
-                  <a-typography-text type="secondary" class="!text-[10px] !block">
-                    ការបែងចែកតាមវេនសិក្សា (Shift Distribution)
-                  </a-typography-text>
-                </a-flex>
-                <div class="h-[240px]">
-                  <apexchart type="donut" height="240" :options="donutOptions" :series="donutSeries" />
-                </div>
+        <!-- Top Evaluated Teachers -->
+        <a-col :xs="24" :md="16">
+          <a-card :bordered="false" class="!rounded-[2.5rem] shadow-sm h-full">
+            <a-flex vertical :gap="20">
+              <a-flex align="center" :gap="8">
+                <UserOutlined :style="{ color: token.colorPrimary }" />
+                <a-typography-text class="!text-sm !block">គ្រូបង្រៀនឆ្នើម (Top Evaluated)</a-typography-text>
               </a-flex>
-            </a-card>
-
-            <!-- Top Evaluated -->
-            <a-card :bordered="false" class="!rounded-[2.5rem] shadow-sm">
-              <a-flex vertical :gap="24">
-                <a-flex align="center" :gap="8">
-                  <UserOutlined class="text-primary" :style="{ color: token.colorPrimary }" />
-                  <a-typography-text type="secondary" class="!text-[10px] !block">
-                    គ្រូបង្រៀនឆ្នើម (Top Evaluated)
-                  </a-typography-text>
-                </a-flex>
-                
-                <a-flex vertical :gap="24">
-                  <a-flex v-for="item in stats.teacherStats" :key="item.teacher?.id" align="center" :gap="16" class="group">
-                    <AvatarTable 
-                      :avatar="item.teacher?.user_information?.avatar" 
-                      :first-name="item.teacher?.user_information?.full_name" 
-                      :size="48"
-                      class="shadow-sm group-hover:scale-105 transition-transform"
+              <a-row :gutter="[16, 16]">
+                <a-col v-for="item in stats.teacherStats" :key="item.teacher?.id" :xs="24" :sm="12" :lg="8">
+                  <div class="flex items-center gap-3 p-3 rounded-2xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 transition-all group">
+                    <AvatarTable
+                      :avatar="item.teacher?.user_information?.avatar"
+                      :first-name="item.teacher?.user_information?.full_name"
+                      :size="40"
+                      class="shadow-sm group-hover:scale-105 transition-transform flex-shrink-0"
                     />
-                    <a-flex vertical :gap="4" style="flex: 1; min-width: 0">
-                      <a-typography-text class="!text-xs !truncate !block">{{ item.teacher?.user_information?.full_name }}</a-typography-text>
-                      <a-flex align="center" :gap="8">
-                        <a-typography-text type="secondary" class="!text-[9px] !block">
-                          វាយតម្លៃ៖ {{ item.total_evaluations }}
+                    <div style="flex: 1; min-width: 0">
+                      <a-typography-text class="!text-xs !truncate !block !font-semibold">{{ item.teacher?.user_information?.full_name }}</a-typography-text>
+                      <a-flex align="center" :gap="6" class="mt-1">
+                        <a-progress
+                          :percent="(parseFloat(item.avg_score || 0) / 5) * 100"
+                          :steps="5"
+                          size="small"
+                          :stroke-color="getScoreHexColor(item.avg_score)"
+                          :show-info="false"
+                          class="!m-0 !w-10"
+                        />
+                        <a-typography-text class="!text-xs !font-bold" :style="{ color: getScoreHexColor(item.avg_score) }">
+                          {{ parseFloat(item.avg_score).toFixed(1) }}
                         </a-typography-text>
-                        <a-divider type="vertical" />
-                        <a-flex align="center" :gap="6">
-                          <a-progress 
-                            :percent="(parseFloat(item.avg_score || 0) / 5) * 100" 
-                            :steps="5" 
-                            size="small" 
-                            :stroke-color="getScoreHexColor(item.avg_score)"
-                            :show-info="false"
-                            class="!m-0 !w-12"
-                          />
-                          <a-typography-text class="!text-xs !block" :style="{ color: getScoreHexColor(item.avg_score) }">
-                            {{ parseFloat(item.avg_score).toFixed(1) }}
-                          </a-typography-text>
-                        </a-flex>
                       </a-flex>
-                    </a-flex>
-                  </a-flex>
-                </a-flex>
+                    </div>
+                  </div>
+                </a-col>
+              </a-row>
+            </a-flex>
+          </a-card>
+        </a-col>
+      </a-row>
+
+      <!-- Monthly Trend Line Chart -->
+      <a-row :gutter="[32, 32]" class="mt-8">
+        <a-col :xs="24" :lg="14">
+          <a-card :bordered="false" class="!rounded-[2.5rem] shadow-sm overflow-hidden" :body-style="{ padding: 0 }">
+            <a-flex align="center" justify="space-between" class="p-6 border-b dark:border-slate-800 bg-slate-50/50 dark:bg-white/5">
+              <a-flex align="center" :gap="8">
+                <LineChartOutlined :style="{ color: token.colorPrimary }" />
+                <a-typography-text class="!text-sm !block">និន្នាការការវាយតម្លៃ (Monthly Trend)</a-typography-text>
               </a-flex>
-            </a-card>
-          </a-flex>
+            </a-flex>
+            <div class="p-4 h-[280px]">
+              <apexchart type="area" height="100%" :options="chartOptions" :series="chartSeries" />
+            </div>
+          </a-card>
+        </a-col>
+
+        <!-- Department Teacher Count Chart -->
+        <a-col :xs="24" :lg="10">
+          <a-card :bordered="false" class="!rounded-[2.5rem] shadow-sm overflow-hidden" :body-style="{ padding: 0 }">
+            <a-flex align="center" justify="space-between" class="p-6 border-b dark:border-slate-800 bg-slate-50/50 dark:bg-white/5">
+              <a-flex align="center" :gap="8">
+                <UserOutlined :style="{ color: '#8b5cf6' }" />
+                <a-typography-text class="!text-sm !block">ចំនួនគ្រូតាមដេប៉ាតេម៉ង់ (Teachers per Dept)</a-typography-text>
+              </a-flex>
+            </a-flex>
+            <div class="p-4 h-[280px]">
+              <apexchart v-if="deptBarSeries[0]?.data?.length" type="bar" height="100%" :options="deptBarOptions" :series="deptBarSeries" />
+              <div v-else class="h-full flex items-center justify-center">
+                <a-empty description="គ្មានទិន្នន័យ (No Data)" />
+              </div>
+            </div>
+          </a-card>
         </a-col>
       </a-row>
       </div>
@@ -309,6 +281,46 @@ const chartOptions = computed(() => {
     }
 }});
 
+const deptBarSeries = computed(() => [{
+  name: 'ចំនួនគ្រូ (Teachers)',
+  data: props.stats?.departmentStats?.map(d => d.total_teachers) || []
+}]);
+
+const deptBarOptions = computed(() => ({
+  chart: {
+    type: 'bar',
+    toolbar: { show: false },
+    fontFamily: 'Inter',
+    foreColor: isDarkMode.value ? '#94a3b8' : '#64748b',
+  },
+  colors: ['#8b5cf6'],
+  plotOptions: {
+    bar: {
+      borderRadius: 6,
+      horizontal: true,
+      barHeight: '55%',
+      dataLabels: { position: 'top' }
+    }
+  },
+  dataLabels: {
+    enabled: true,
+    formatter: val => val + ' នាក់',
+    offsetX: 30,
+    style: { fontSize: '11px', colors: [isDarkMode.value ? '#94a3b8' : '#64748b'] }
+  },
+  xaxis: {
+    categories: props.stats?.departmentStats?.map(d => d.department_name) || [],
+    axisBorder: { show: false },
+    axisTicks: { show: false },
+    labels: { style: { fontSize: '11px' } }
+  },
+  grid: {
+    borderColor: isDarkMode.value ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)',
+    strokeDashArray: 4,
+  },
+  tooltip: { theme: isDarkMode.value ? 'dark' : 'light' },
+}));
+
 const donutSeries = computed(() => props.stats?.shiftStats?.map(item => item.total) || []);
 const donutOptions = computed(() => {
     if (!props.stats) return {};
@@ -350,27 +362,40 @@ const donutOptions = computed(() => {
     }
 }});
 
-const filterData = reactive({
-    academic_year_id: props.filters?.academic_year_id || null,
-    semester_id: props.filters?.semester_id || null
-});
+  const filterData = reactive({
+    academic_year_id: props.filters?.academic_year_id ? Number(props.filters.academic_year_id) : null,
+    semester_id: props.filters?.semester_id ? Number(props.filters.semester_id) : null
+  });
+  // ចម្រោះយក Semester មកបង្ហាញឱ្យត្រូវតាមឆ្នាំសិក្សា
+  const filteredSemesters = computed(() => {
+    if (!filterData.academic_year_id) return props.semesters || [];
+    return (props.semesters || []).filter(s => Number(s.academic_year_id) === Number(filterData.academic_year_id));
+  });
 
-const filteredSemesters = computed(() => {
-    if (!filterData.academic_year_id) return props.semesters;
-    return props.semesters.filter(s => Number(s.academic_year_id) === Number(filterData.academic_year_id));
-});
 
 const handleYearChange = () => {
     filterData.semester_id = null;
     handleFilter();
 };
 
-const handleFilter = () => {
-    router.get(route('evaluation.dashboard'), filterData, {
-        preserveState: true,
-        replace: true
+  const handleFilter = () => {
+    // បង្កើត Object ថ្មីមួយសម្រាប់ផ្ញើទៅកាន់ Backend ដោយមិនយកតម្លៃណាដែលទទេ ឬ null ឡើយ
+    const queryParams = {};
+
+    if (filterData.academic_year_id) {
+      queryParams.academic_year_id = filterData.academic_year_id;
+    }
+    if (filterData.semester_id) {
+      queryParams.semester_id = filterData.semester_id;
+    }
+
+    // ហៅទៅកាន់ Inertia ដោយសុវត្ថិភាព
+    router.get(route('evaluation.dashboard'), queryParams, {
+      preserveState: true,
+      replace: true
     });
-};
+  };
+  
 
 const recentColumns = [
   { title: 'គ្រូបង្រៀន', key: 'teacher' },

@@ -28,28 +28,53 @@ enum SlotType: string {
 class TimeSlot extends Model
 {
     use HasFactory, LogsActivity;
+    protected $table = 'timetables_time_slots';
+
+    protected $fillable = [
+        'shift_id',
+        'slot_type',
+        'session_day',
+        'label',
+        'session_time_start',
+        'session_time_end',
+    ];
+    protected $casts = [
+        'shift_id' => 'integer',
+        'slot_type' => SlotType::class,
+        'session_day' => SessionDay::class,
+        'session_time_start' => 'string',
+        'session_time_end' => 'string',
+    ];
+
 
     public function getActivitylogOptions(): LogOptions
-    {
-        return LogOptions::defaults()
-            ->logOnly(['shift_id', 'session_day', 'session_time_start', 'session_time_end', 'is_active'])
-            ->logOnlyDirty()
-            ->dontSubmitEmptyLogs()
-            ->useLogName('time_slot')
-            ->setDescriptionForEvent(fn(string $eventName) => match ($eventName) {
-                'created'  => "time_slot_created|{\"name\":\"{$this->session_time_start}-{$this->session_time_end}\"}",
-                'updated'  => "time_slot_updated|{\"name\":\"{$this->session_time_start}-{$this->session_time_end}\"}",
-                'deleted'  => "time_slot_deleted|{\"name\":\"{$this->session_time_start}-{$this->session_time_end}\"}",
-                default    => "time_slot_triggered|{\"event\":\"{$eventName}\",\"name\":\"{$this->session_time_start}-{$this->session_time_end}\"}",
-            });
-    }
+{
+    return LogOptions::defaults()
+        ->logOnly([
+            'shift_id',
+            'session_day',
+            'session_time_start',
+            'session_time_end',
+        ])
+        ->logOnlyDirty()
+        ->dontSubmitEmptyLogs()
+        ->useLogName('time_slot')
+        ->setDescriptionForEvent(fn(string $eventName) =>
+            "time_slot_{$eventName}|{\"name\":\"{$this->session_time_start}-{$this->session_time_end}\"}"
+        );
+}
 
+
+ // -------------------------
+    // Cache
+    // -------------------------
     protected static function booted()
     {
         $clearCache = function ($timeSlot) {
             Cache::forget('time_slots_list_all');
             Cache::forget('time_slots_list_' . $timeSlot->shift_id);
         };
+
         static::saved($clearCache);
         static::deleted($clearCache);
     }
@@ -59,34 +84,15 @@ class TimeSlot extends Model
         $cacheKey = 'time_slots_list_' . ($shiftId ?? 'all');
 
         return Cache::rememberForever($cacheKey, function () use ($shiftId) {
-            if ($shiftId) {
-                return self::where('shift_id', $shiftId)->orderBy('session_time_start')->get();
-            }
-            return self::orderBy('session_time_start')->get();
+            return self::when($shiftId, fn($q) => $q->where('shift_id', $shiftId))
+                ->orderBy('session_time_start')
+                ->get();
         });
     }
 
-    protected $table = 'timetables_time_slots';
-
-    protected $fillable = [
-        'shift_id',
-        'slot_type',
-        'label',
-        'session_time_start',
-        'session_time_end',
-        'session_day',
-        'is_active',
-    ];
-
-    protected $casts = [
-        'shift_id' => 'integer',
-        'slot_type' => SlotType::class,
-        'session_time_start' => 'string',
-        'session_time_end' => 'string',
-        'session_day' => SessionDay::class,
-        'is_active' => 'boolean',
-    ];
-
+    // -------------------------
+    // Accessors (time format)
+    // -------------------------
     protected function sessionTimeStart(): Attribute
     {
         return Attribute::make(
@@ -101,16 +107,21 @@ class TimeSlot extends Model
         );
     }
 
-
+    // -------------------------
+    // Relations
+    // -------------------------
     public function shift()
     {
         return $this->belongsTo(StudyShift::class, 'shift_id');
     }
 
-
-
     public function teachers()
     {
-        return $this->belongsToMany(Teacher::class, 'teacher_teaching_time', 'time_slot_id', 'teacher_id');
+        return $this->belongsToMany(
+            Teacher::class,
+            'teacher_teaching_time',
+            'time_slot_id',
+            'teacher_id'
+        );
     }
 }

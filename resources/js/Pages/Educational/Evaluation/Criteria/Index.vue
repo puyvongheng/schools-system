@@ -19,10 +19,6 @@
             <template #button-label>Export PDF</template>
           </PdfExporter>
         </a-space>
-
-      
-
-        <!-- Import -->
         <a-upload
           name="file"
           :show-upload-list="false"
@@ -63,20 +59,7 @@
             </a-select>
           </a-form-item>
         </a-col>
-        <a-col :xs="24" :sm="12" :md="6">
-          <a-form-item :label="t('status')" class="!mb-0">
-            <a-select 
-              v-model:value="filterData.is_active" 
-              :placeholder="t('all_placeholder')" 
-              allow-clear
-              style="width: 100%"
-              @change="handleFilter"
-            >
-              <a-select-option :value="1">{{ t('active_status') }}</a-select-option>
-              <a-select-option :value="0">{{ t('inactive_status') }}</a-select-option>
-            </a-select>
-          </a-form-item>
-        </a-col>
+    
         <a-col>
           <a-form-item class="!mb-0">
             <a-space>
@@ -84,7 +67,7 @@
                  <template #icon><ReloadOutlined /></template>
                  {{ t('clear_filter') }}
                </a-button>
-               <a-button v-if="filterData.category_id" class="!rounded-2xl shadow-sm" @click="openCategoryModal(currentCategory)">
+               <a-button v-if="filterData.category_id" @click="openCategoryModal(currentCategory)">
                  <template #icon><EditOutlined /></template> {{ t('edit_template') }}
                </a-button>
             </a-space>
@@ -103,14 +86,8 @@
         <div>
       <a-table :columns="columns" :data-source="filteredCriteria" row-key="id">
         <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'is_active'">
-            <a-switch 
-              :disabled="!hasPermission('evaluations.evaluationcriteria.edit')"
-              :checked="record.is_active === 1" 
-              @change="checked => toggleStatus(record, checked)"
-           
-            />
-          </template>
+      
+
           <template v-if="column.key === 'action'">
             <a-space>
            
@@ -301,10 +278,9 @@ const props = defineProps({
 const columns = computed(() => [
   { title: t('id'), dataIndex: 'id', key: 'id' },
   { title: t('template_label'), dataIndex: ['category', 'name'], key: 'category' },
+  { title: t('sort_order'), dataIndex: 'sort_order', key: 'sort_order' },
   { title: t('code_label'), dataIndex: 'code', key: 'code' },
   { title: t('question_label'), dataIndex: 'question', key: 'question' },
-  { title: t('sort_order'), dataIndex: 'sort_order', key: 'sort_order' },
-  { title: t('status'), key: 'is_active' },
   { title: t('actions'), key: 'action' },
 ]);
 

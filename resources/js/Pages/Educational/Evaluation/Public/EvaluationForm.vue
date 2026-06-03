@@ -24,7 +24,6 @@
         <!-- Already Submitted View -->
         <EvaluationSubmitted v-if="d.hasAlreadySubmitted" />
 
-        <!-- Main Header Card -->
         <EvaluationHeader 
           v-if="!d.hasAlreadySubmitted && currentStep === 0"
           :title="d.title"
@@ -35,6 +34,14 @@
           @finish="onFinish"
         />
 
+        <div class="mb-8 " v-if="!d.hasAlreadySubmitted">
+          <a-steps
+            :current="currentStep"
+            type="navigation"
+            :items="stepItems"
+            @change="handleStepChange"
+          />
+        </div>
 
         <a-form @submit.prevent="submit" layout="vertical" v-if="!d.hasAlreadySubmitted">
           
@@ -46,27 +53,17 @@
 
           <!-- EVALUATION STEPS (Teachers) -->
           <div v-if="isEvaluating" class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            
+
             <!-- LEFT SIDEBAR: Info & Progress -->
             <div class="lg:col-span-4 lg:sticky lg:top-4 space-y-6">
               
               <!-- Teacher Card -->
               <EvaluationTeacher :teacher="currentTeacher" />
 
-              <!-- Progress Card -->
-              <a-card 
-              >
-                <div class="progress-info flex justify-between items-center mb-4">
-                  <div class="flex items-center gap-3">
-                    <div class="w-2.5 h-2.5 rounded-full bg-[#030367] animate-pulse"></div>
-                    <a-typography-text class="!text-slate-800 dark:!text-white !text-sm !italic">គ្រូបង្រៀន៖ {{ currentTeacher?.name }}</a-typography-text>
-                  </div>
-                </div>
-                
-                <div class="flex items-center justify-between mb-2">
-                   <a-typography-text class="!text-[11px] !text-slate-400">Progress</a-typography-text>
+
+                <!-- <div class="flex items-center justify-between mb-2">
                    <a-typography-text 
-                     class="!text-[11px] !text-[#030367] !bg-[#030367]/10 !px-3 !py-1"
+                     class="!text-[11px]  !px-3 !py-1"
                      :style="{ borderRadius: token.borderRadiusLG + 'px' }"
                    >
                      {{ currentTeacherAnsweredCount }}/{{ d.criteria?.length || 0 }} Answered
@@ -74,20 +71,17 @@
                 </div>
 
                 <div class="relative h-2.5 w-full bg-slate-100 dark:bg-white/5 rounded-full overflow-hidden">
-                    <div class="absolute top-0 left-0 h-full bg-[#030367] transition-all duration-500 rounded-full shadow-[0_0_10px_rgba(3,3,103,0.3)]" 
+                    <div class="absolute top-0 left-0 h-full  transition-all duration-500 rounded-full shadow-[0_0_10px_rgba(3,3,103,0.3)]" 
                          :style="{ width: `${(currentTeacherAnsweredCount / (d.criteria?.length || 1)) * 100}%` }"></div>
-                </div>
-              </a-card>
+                </div> -->
 
+
+              <!-- Progress Card -->
+          
               <!-- Academic Context Card -->
               <a-card 
               >
-                <a-typography-text 
-                    class="!inline-block !bg-slate-100 dark:!bg-white/5 !text-slate-600 dark:!text-slate-400 !text-[9px] !px-3 !py-1 !mb-4"
-                    :style="{ borderRadius: token.borderRadiusLG + 'px' }"
-                >
-                    ការវាយតម្លៃ៖ {{ d.title }}
-                </a-typography-text>
+              
                 
                 <div class="space-y-4">
                   <div v-for="item in [
@@ -110,7 +104,6 @@
                 <div class="flex items-start gap-3">
                   <div 
                     class="w-10 h-10 shrink-0 bg-[#519B06]/10 flex items-center justify-center text-2xl shadow-inner"
-                    :style="{ borderRadius: token.borderRadiusLG + 'px' }"
                   >
                     <SafetyCertificateTwoTone two-tone-color="#519B06" />
                   </div>
@@ -126,6 +119,7 @@
 
               
             </div>
+
 
             <!-- RIGHT COLUMN: Questions -->
             <div class="lg:col-span-8">
@@ -163,7 +157,6 @@
           
             <Btn v-if="currentStep > 0" 
               size="large" 
-              class="!h-16 !text-lg !px-8"
               @click="prevStep" 
               text="Back"
             />
@@ -171,19 +164,16 @@
             <Btn 
               v-if="currentStep < (d.teachers?.length || 0) + 1"
               size="large"
-              gradient="primary"
-              class="!h-20 !text-2xl !px-16 !font-bold flex-1"
+              block
+              type="primary"
               @click="nextStep"
-              :disabled="cooldown > 0"
-              :style="{ borderRadius: token.borderRadiusLG + 'px' }"
-              :text="cooldown > 0 ? `សូមរង់ចាំ... (${cooldown}s)` : (currentStep === 0 ? 'ចាប់ផ្តើមវាយតម្លៃ' : 'បន្តទៅមុខទៀត')"
-              :iconName="cooldown > 0 ? null : ArrowRightOutlined"
+              :text="currentStep === 0 ? 'ចាប់ផ្តើមវាយតម្លៃ' : 'បន្តទៅមុខទៀត'"
+              :iconName="ArrowRightOutlined"
             />
 
             <Btn 
               v-else
               size="large" 
-              class="!h-20 !text-2xl !px-16 !font-bold flex-1"
               @click="submit"
               :loading="isSubmitting"
               color="#519B06"
@@ -241,11 +231,49 @@ const currentStep = ref(0);
 const showSuccess = ref(false);
 const isSubmitting = ref(false);
 const showValidationErrors = ref(false);
-const cooldown = ref(0);
-let cooldownInterval = null;
 
 const isEvaluating = computed(() => currentStep.value > 0 && currentStep.value <= (d.value.teachers?.length || 0));
 const currentTeacher = computed(() => d.value.teachers?.[currentStep.value - 1] || null);
+
+const stepItems = computed(() => {
+  const items = [];
+  
+  // Overview Step
+  items.push({
+    title: 'ព័ត៌មានទូទៅ',
+    subTitle: 'Overview',
+    status: currentStep.value === 0 ? 'process' : (currentStep.value > 0 ? 'finish' : 'wait')
+  });
+
+  // Teacher Steps
+  if (d.value.teachers) {
+    d.value.teachers.forEach((t, idx) => {
+      const stepIdx = idx + 1;
+      let stepStatus = 'wait';
+      if (currentStep.value === stepIdx) {
+        stepStatus = 'process';
+      } else if (currentStep.value > stepIdx) {
+        stepStatus = isTeacherComplete(t.id) ? 'finish' : 'error';
+      }
+      
+      items.push({
+        title: t.name || 'គ្រូបង្រៀន',
+        subTitle: `Teacher ${stepIdx}`,
+        status: stepStatus,
+      });
+    });
+  }
+
+  // Submit Step
+  const finalStepIdx = (d.value.teachers?.length || 0) + 1;
+  items.push({
+    title: 'បញ្ជូន',
+    subTitle: 'Submit',
+    status: currentStep.value === finalStepIdx ? 'process' : (currentStep.value > finalStepIdx ? 'finish' : 'wait')
+  });
+
+  return items;
+});
 
 const teacherEvaluations = reactive({});
 
@@ -259,19 +287,7 @@ onMounted(() => {
       };
     });
   }
-  startCooldown(3); // Initial cooldown for welcome page
 });
-
-const startCooldown = (seconds) => {
-  cooldown.value = seconds;
-  if (cooldownInterval) clearInterval(cooldownInterval);
-  cooldownInterval = setInterval(() => {
-    cooldown.value--;
-    if (cooldown.value <= 0) {
-      clearInterval(cooldownInterval);
-    }
-  }, 1000);
-};
 
 const currentTeacherAnsweredCount = computed(() => {
   if (!currentTeacher.value) return 0;
@@ -304,36 +320,33 @@ const getPersonalAvg = (teacherId) => {
 };
 
 const nextStep = () => {
-  if (isEvaluating.value) {
-    if (!isTeacherComplete(currentTeacher.value.id)) {
-      showValidationErrors.value = true;
-      message.warning('សូមបំពេញការវាយតម្លៃឱ្យបានគ្រប់សំណួរសម្រាប់គ្រូនេះ។');
-      
-      // Auto-scroll to the first unanswered criteria
-      const firstUnanswered = d.value.criteria.find(c => !getScore(currentTeacher.value.id, c.id));
-      if (firstUnanswered) {
-        const el = document.getElementById(`criteria-${firstUnanswered.id}`);
-        if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }
-      }
-      return;
-    }
-    showValidationErrors.value = false;
-  }
-  currentStep.value++;
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-  
-  // Start cooldown for new step
-  if (currentStep.value <= (d.value.teachers?.length || 0)) {
-     startCooldown(5); // 5 seconds for evaluation steps
-  } else {
-     startCooldown(2); // 2 seconds for summary step
-  }
+  handleStepChange(currentStep.value + 1);
 };
 
 const prevStep = () => {
-  if (currentStep.value > 0) currentStep.value--;
+  handleStepChange(currentStep.value - 1);
+};
+
+const handleStepChange = (newStep) => {
+  // If moving forward
+  if (newStep > currentStep.value) {
+    // Validate if current step is evaluating a teacher
+    if (isEvaluating.value && !isTeacherComplete(currentTeacher.value.id)) {
+      showValidationErrors.value = true;
+      message.warning('សូមបំពេញការវាយតម្លៃឱ្យបានគ្រប់សំណួរសម្រាប់គ្រូនេះ។');
+      
+      const firstUnanswered = d.value.criteria.find(c => !getScore(currentTeacher.value.id, c.id));
+      if (firstUnanswered) {
+        const el = document.getElementById(`criteria-${firstUnanswered.id}`);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      return;
+    }
+  }
+
+  showValidationErrors.value = false;
+  currentStep.value = newStep;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 };
 
 const submit = async () => {

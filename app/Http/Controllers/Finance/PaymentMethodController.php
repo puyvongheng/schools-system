@@ -1,15 +1,16 @@
 <?php
 
 namespace App\Http\Controllers\Finance;
+
 use App\Http\Controllers\Controller;
 use App\Models\Payment\PaymentMethod;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
-use Inertia\Inertia;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
 
 class PaymentMethodController extends Controller implements HasMiddleware
 {
@@ -22,6 +23,7 @@ class PaymentMethodController extends Controller implements HasMiddleware
             new Middleware('permission:finance.payments.delete', only: ['destroy']),
         ];
     }
+
     public function index(Request $request)
     {
 
@@ -34,7 +36,7 @@ class PaymentMethodController extends Controller implements HasMiddleware
                     'icon' => $method->icon
                         ? (str_starts_with($method->icon, 'http')
                             ? $method->icon
-                            : asset('storage/' . $method->icon))
+                            : asset('storage/'.$method->icon))
                         : null,
                 ];
             });
@@ -47,18 +49,21 @@ class PaymentMethodController extends Controller implements HasMiddleware
                 ->latest()
                 ->take(10)
                 ->get()
-                ->map(fn($a) => [
+                ->map(fn ($a) => [
                     'id' => $a->id,
                     'description' => $a->description,
                     'event' => $a->event,
-                    'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
+                    // 👇 user info (causer)
+                    'causer_id' => $a->causer_id,
+                    'causer_type' => class_basename($a->causer_type),
+                    'causer_name' => $a->causer ? ($a->causer->userInformation?->full_name ?? $a->causer->name) : 'System',
+                    'causer_avatar' => $a->causer?->userInformation?->avatar,
+
                     'subject_id' => $a->subject_id,
                     'properties' => $a->properties,
                     'created_at' => $a->created_at?->format('d/m/Y H:i'),
                 ]);
         }
-
-
 
         // ៣. បង្កើត Array ទិន្នន័យរួម
         $data = [
@@ -83,7 +88,7 @@ class PaymentMethodController extends Controller implements HasMiddleware
             // 'icon' => 'nullable|string', // Validated icon as string/url
             'icon_url' => 'nullable|string',
             'icon_file' => 'nullable|image|mimes:jpeg,png,jpg,svg|max:2048',
-            'description' => 'nullable|string'
+            'description' => 'nullable|string',
         ]);
         $data = $request->only(['name', 'slug', 'status', 'description']);
 
@@ -96,8 +101,10 @@ class PaymentMethodController extends Controller implements HasMiddleware
         }
 
         PaymentMethod::create($data);
+
         return redirect()->back()->with('success', 'Payment Method Created');
     }
+
     public function updateStatus(Request $request, PaymentMethod $paymentMethod)
     {
         $request->validate([
@@ -111,7 +118,6 @@ class PaymentMethodController extends Controller implements HasMiddleware
         return redirect()->back()->with('success', 'Payment Method status updated');
     }
 
-
     public function update(Request $request, PaymentMethod $paymentMethod)
     {
         $request->validate([
@@ -122,7 +128,7 @@ class PaymentMethodController extends Controller implements HasMiddleware
             'icon_url' => 'nullable|string',
             'icon_file' => 'nullable|image|mimes:jpeg,png,jpg,svg|max:2048',
 
-            'description' => 'nullable|string'
+            'description' => 'nullable|string',
         ]);
 
         $data = $request->only(['name', 'slug', 'status', 'description']);
@@ -130,7 +136,7 @@ class PaymentMethodController extends Controller implements HasMiddleware
         if ($request->hasFile('icon_file')) {
             if (
                 $paymentMethod->icon &&
-                !Str::startsWith($paymentMethod->icon, ['http://', 'https://']) &&
+                ! Str::startsWith($paymentMethod->icon, ['http://', 'https://']) &&
                 Storage::disk('public')->exists($paymentMethod->icon)
             ) {
                 Storage::disk('public')->delete($paymentMethod->icon);
@@ -143,7 +149,7 @@ class PaymentMethodController extends Controller implements HasMiddleware
             if ($request->icon_url !== $paymentMethod->icon) {
                 if (
                     $paymentMethod->icon &&
-                    !Str::startsWith($paymentMethod->icon, ['http://', 'https://']) &&
+                    ! Str::startsWith($paymentMethod->icon, ['http://', 'https://']) &&
                     Storage::disk('public')->exists($paymentMethod->icon)
                 ) {
                     Storage::disk('public')->delete($paymentMethod->icon);
@@ -152,14 +158,15 @@ class PaymentMethodController extends Controller implements HasMiddleware
             $data['icon'] = $request->icon_url;
         }
 
-
         $paymentMethod->update($data);
+
         return redirect()->back()->with('success', 'Payment Method Updated');
     }
 
     public function destroy(PaymentMethod $paymentMethod)
     {
         $paymentMethod->delete();
+
         return redirect()->back()->with('success', 'Payment Method Removed');
     }
 }

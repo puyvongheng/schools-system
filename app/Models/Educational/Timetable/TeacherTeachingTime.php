@@ -10,12 +10,10 @@ class TeacherTeachingTime extends Model
     protected $fillable = [
         'teacher_id',
         'time_slot_id',
-        'note',
     ];
     protected $casts = [
         'teacher_id' => 'integer',
         'time_slot_id' => 'integer',
-        'note' => 'string',
     ];
     public function teacher()
     {

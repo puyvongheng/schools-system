@@ -30,6 +30,25 @@ class Student extends Model
 {
     use HasFactory, SoftDeletes, LogsActivity;
 
+    protected $table = 'students';
+    protected $fillable = [
+        'code',
+        'user_information_id',
+        'academic_year_id',
+        'generation_id',
+        'status',
+    ];
+
+
+    protected $casts = [
+        'code' => 'string',
+        'user_information_id' => 'integer',
+        'academic_year_id' => 'integer',
+        'generation_id' => 'integer',
+        'status' => StudentStatus::class,
+    ];
+
+
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
@@ -84,16 +103,7 @@ class Student extends Model
         });
     }
 
-    protected $table = 'students';
-
-    protected $fillable = [
-        'code',
-        'user_information_id',
-        'academic_year_id',
-        'generation_id',
-        'status',
-    ];
-
+  
     protected $appends = ['is_new'];
 
     public function getIsNewAttribute()
@@ -101,13 +111,7 @@ class Student extends Model
         return $this->created_at ? $this->created_at->gt(now()->subDays(7)) : false;
     }
 
-    protected $casts = [
-        'code' => 'string',
-        'user_information_id' => 'integer',
-        'academic_year_id' => 'integer',
-        'generation_id' => 'integer',
-        'status' => StudentStatus::class,
-    ];
+
 
 
     // 1–1 Education
@@ -414,7 +418,7 @@ class Student extends Model
             }
 
             // Enrollment Specific Filters
-            $enrollmentFilters = ['major_degree_level_id', 'generation_id', 'year_level', 'shifts', 'semesters_id'];
+            $enrollmentFilters = ['major_degree_level_id', 'generation_id', 'year_level', 'shifts', 'semesters_id', 'faculty_id', 'department_id'];
 
             $hasEnrollmentFilter = collect($enrollmentFilters)->some(fn($key) => !empty($filters[$key]));
 
@@ -425,6 +429,16 @@ class Student extends Model
                     $e->when(!empty($filters['semesters_id']), fn($eq) => $eq->where('semester_id', $filters['semesters_id']));
                     $e->when(!empty($filters['generation_id']), fn($eq) => $eq->where('generation_id', $filters['generation_id']));
                     $e->when(!empty($filters['major_degree_level_id']), fn($eq) => $eq->where('major_degree_level_id', $filters['major_degree_level_id']));
+                    
+                    // Filter by faculty through major relationship
+                    $e->when(!empty($filters['faculty_id']), function ($eq) use ($filters) {
+                        $eq->whereHas('majorDegreeLevel.major.department', fn($dq) => $dq->where('faculty_id', $filters['faculty_id']));
+                    });
+                    
+                    // Filter by department through major relationship
+                    $e->when(!empty($filters['department_id']), function ($eq) use ($filters) {
+                        $eq->whereHas('majorDegreeLevel.major', fn($mq) => $mq->where('department_id', $filters['department_id']));
+                    });
                 });
             }
         });

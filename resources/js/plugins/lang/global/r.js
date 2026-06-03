@@ -40,7 +40,7 @@ export default {
     record_expense: { en: 'Record Expense', km: 'កត់ត្រាការចំណាយ' },
     record_new_expense: { en: 'Record New Expense', km: 'កត់ត្រាការចំណាយថ្មី' },
     reset_filter: { en: 'Reset Filters', km: 'លុបការចម្រាញ់' },
-    requires_login_tag: { en: 'Requires Login', km: 'តម្រូវឱ្យចូលប្រើ' },
+    requires_login_tag: { en: 'Auth', km: 'តម្រូវឱ្យចូលប្រើ' },
     responses: { en: 'Responses', km: 'ការឆ្លើយតប (Responses)' },
     results_locked: { en: 'Results Locked', km: 'លទ្ធផលត្រូវបានចាក់សោ (Results Locked)' },
     results_locked_desc: { en: 'To ensure anonymity and response validity, results will only be visible once class participation is above 50%.', km: 'ដើម្បីធានាបាននូវភាពអនាមិក និងភាពត្រឹមត្រូវនៃលទ្ធផល លទ្ធផលនឹងត្រូវបង្ហាញលុះត្រាតែមានការចូលរួមលើសពី 50%។' },

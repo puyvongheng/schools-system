@@ -12,9 +12,11 @@ use Inertia\Inertia;
 
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use App\Traits\HasAcademicPeriodFilters;
 
 class DashboardTeacherController extends Controller implements HasMiddleware
 {
+    use HasAcademicPeriodFilters;
     public static function middleware(): array
     {
         return [
@@ -24,6 +26,7 @@ class DashboardTeacherController extends Controller implements HasMiddleware
     }
     public function index(\Illuminate\Http\Request $request)
     {
+        $request = $this->setDefaultAcademicPeriodFilters($request);
         /** @var \App\Models\User $user */
         $user = Auth::user();
 

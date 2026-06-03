@@ -86,42 +86,31 @@ const hoveredIndex = ref(null)
 
 <template>
     <AuthenticatedLayout :header-title="$t('teacher_portal')">
-        <div class="space-y-8 pb-12">
-            <PageHeader :title="$t('dashboard')" :sub-title="$t('teacher_dashboard_desc')">
+            <PageHeader :title="$t('dashboard')" >
                 <template #extra>
-                    <div class="flex flex-wrap items-center gap-4">
-                        <div class="flex items-center gap-2 bg-white dark:bg-white/5 p-1.5 px-4 rounded-2xl border dark:border-slate-800 shadow-sm transition-all focus-within:ring-2"
-                            :style="{ '--tw-ring-color': token.colorPrimary + '20' }">
-                            <CalendarOutlined class="text-slate-400" />
+                      
                             <a-select 
                                  v-model:value="selectedYear" 
                                 placeholder="Academic Year"
-                                class="min-w-[160px] text-xs"
+                                class="min-w-[160px] "
                                 @change="() => { selectedSemester = null; handleFilterChange(); }"
-                                :bordered="false"
                             >
                                 <a-select-option v-for="y in options.academicYears" :key="y.id" :value="y.id">
                                     {{ y.name }}
                                 </a-select-option>
                             </a-select>
-                        </div>
+                       
 
-                        <div class="flex items-center gap-2 bg-white dark:bg-white/5 p-1.5 px-4 rounded-2xl border dark:border-slate-800 shadow-sm transition-all focus-within:ring-2"
-                            :style="{ '--tw-ring-color': token.colorPrimary + '20' }">
-                            <FileTextOutlined class="text-slate-400" />
-                            <a-select 
+                      <a-select 
                                  v-model:value="selectedSemester" 
                                 placeholder="Semester"
-                                class="min-w-[130px] text-xs"
+                                class="min-w-[130px]"
                                 @change="handleFilterChange"
-                                :bordered="false"
                             >
                                 <a-select-option v-for="s in options.semesters" :key="s.id" :value="s.id">
                                     {{ s.name }}
                                 </a-select-option>
                             </a-select>
-                        </div>
-                    </div>
                 </template>
             </PageHeader>
 
@@ -131,62 +120,88 @@ const hoveredIndex = ref(null)
                     <WelcomeSection :teacher="teacher" />
                     
                     <!-- Performance Evaluation Analytics -->
-                    <div class="bg-white dark:bg-antdark rounded-[2.8rem] shadow-2xl border-0 dark:border dark:border-slate-800 overflow-hidden">
-                        <div class="p-8 md:p-10 border-b dark:border-slate-800 flex flex-wrap items-center justify-between gap-6 bg-slate-50/30 dark:bg-white/2">
-                            <div class="flex items-center gap-4">
-                                <div class="w-12 h-12 rounded-2xl flex items-center justify-center bg-indigo-500/10 text-indigo-600 shadow-inner">
-                                    <FileTextOutlined class="text-xl" />
-                                </div>
-                                <div>
-                                    <h3 class="!text-xl font-black !text-slate-900 dark:!text-white !m-0 tracking-tight">
-                                        {{ $t('performance_evaluation') }}
-                                    </h3>
-                                    <p class="m-0 text-slate-400 text-xs font-medium">Your instructional quality scores from student feedback</p>
-                                </div>
-                            </div>
-                            <div class="flex items-center gap-2">
-                               <div class="text-right">
-                                  <div class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Selected Period Avg</div>
-                                  <div class="text-2xl font-black text-indigo-600">{{ props.data.evaluationStats?.current_avg || 0 }} / 5</div>
-                               </div>
-                            </div>
-                        </div>
+                   <a-card :bordered="false">
+                        <template #title>
+                            <a-space direction="vertical" size="small">
+                                <a-typography-title :level="4" style="margin:0">
+                                    {{ $t('performance_evaluation') }}
+                                </a-typography-title>
 
-                        <div class="p-8 md:p-10">
-                            <div v-if="!props.data.evaluationStats?.history?.length" class="py-12 text-center opacity-30">
-                                <a-empty description="No evaluation history available yet." />
+                                <a-typography-text type="secondary">
+                                    Your instructional quality scores from student feedback
+                                </a-typography-text>
+                            </a-space>
+                        </template>
+
+                        <template #extra>
+                            <div style="text-align:right">
+                                <div class="text-uppercase text-secondary">
+                                    Selected Period Avg
+                                </div>
+
+                                <a-typography-title :level="3" style="margin:0;color:#1677ff">
+                                    {{ props.data.evaluationStats?.current_avg || 0 }}/5
+                                </a-typography-title>
                             </div>
-                            <div v-else class="space-y-6">
-                               <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                                  <div v-for="(hist, hidx) in props.data.evaluationStats.history" :key="hidx" 
-                                    class="p-6 rounded-[2rem] bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-white/10 hover:shadow-lg transition-all group">
-                                     <div class="flex justify-between items-start mb-4">
+                        </template>
+
+                        <a-empty v-if="!props.data.evaluationStats?.history?.length"
+                            description="No evaluation history available yet." />
+
+                        <a-row v-else :gutter="[16, 16]">
+                            <a-col v-for="(hist, index) in props.data.evaluationStats.history" :key="index" :xs="24"
+                                :md="8">
+                                <a-card hoverable size="small">
+                                    <div class="flex justify-between">
                                         <div>
-                                           <div class="text-[9px] font-black text-slate-400 uppercase tracking-widest">{{ hist.academic_year }}</div>
-                                           <div class="text-xs font-bold text-slate-700 dark:text-slate-200">Semester {{ hist.semester }}</div>
+                                            <a-typography-text type="secondary">
+                                                {{ hist.academic_year }}
+                                            </a-typography-text>
+
+                                            <br>
+
+                                            <a-typography-text strong>
+                                                Semester {{ hist.semester }}
+                                            </a-typography-text>
                                         </div>
-                                        <div class="text-lg font-black text-indigo-500 group-hover:scale-110 transition-transform">{{ hist.avg_score }}</div>
-                                     </div>
-                                     <div class="flex items-center gap-2">
-                                        <div class="h-1.5 flex-1 bg-slate-200 dark:bg-white/10 rounded-full overflow-hidden">
-                                           <div class="h-full bg-indigo-500 rounded-full shadow-[0_0_8px_rgba(99,102,241,0.5)]" :style="{ width: `${(hist.avg_score / 5) * 100}%` }"></div>
-                                        </div>
-                                        <span class="text-[9px] font-bold text-slate-400">{{ hist.responses }} Responses</span>
-                                     </div>
-                                     <div class="mt-4 pt-4 border-t border-slate-100 dark:border-white/5 opacity-0 group-hover:opacity-100 transition-all">
-                                        <Link :href="route('dashboard.teachers.evaluation', { academic_year_id: hist.academic_year_id, semester_id: hist.semester_id })" 
-                                              class="flex items-center justify-center gap-2 text-[10px] font-black text-indigo-500 uppercase tracking-widest hover:gap-3 transition-all">
-                                           {{ $t('view_details') || 'មើលលម្អិត' }} <ArrowRightOutlined />
+
+                                        <a-statistic :value="hist.avg_score" :precision="2" />
+                                    </div>
+
+                                    <a-progress :percent="(hist.avg_score / 5) * 100" :show-info="false"
+                                        status="active" />
+
+                                    <div style="
+                        display:flex;
+                        justify-content:space-between;
+                        align-items:center;
+                    ">
+                                        <a-typography-text type="secondary">
+                                            {{ hist.responses }} Responses
+                                        </a-typography-text>
+
+                                        <Link :href="route(
+                                            'dashboard.teachers.evaluation',
+                                            {
+                                                academic_year_id:
+                                                    hist.academic_year_id,
+                                                semester_id:
+                                                    hist.semester_id
+                                            }
+                                        )">
+                                            <a-button type="link">
+                                                {{ $t('view_details') }}
+                                            </a-button>
                                         </Link>
-                                     </div>
-                                  </div>
-                               </div>
-                            </div>
-                        </div>
-                    </div>
+                                    </div>
+                                </a-card>
+                            </a-col>
+                        </a-row>
+                    </a-card>
+
 
                     <!-- Teaching Schedule -->
-                    <div class="bg-white dark:bg-antdark rounded-[2.8rem] shadow-2xl border-0 dark:border dark:border-slate-800 overflow-hidden transition-all duration-500 hover:shadow-primary/5">
+                    <div class="bg-white hidden dark:bg-antdark rounded-[2.8rem] shadow-2xl border-0 dark:border dark:border-slate-800 overflow-hidden transition-all duration-500 hover:shadow-primary/5">
                         <div class="p-8 md:p-10 border-b dark:border-slate-800 flex flex-wrap items-center justify-between gap-6 bg-slate-50/30 dark:bg-white/2">
                             <div class="flex items-center gap-4">
                                 <div class="w-12 h-12 rounded-2xl flex items-center justify-center bg-primary/10 text-primary shadow-inner"
@@ -300,6 +315,8 @@ const hoveredIndex = ref(null)
                             </div>
                         </div>
                     </div>
+
+
                 </div>
 
                 <!-- Sidebar Column -->
@@ -311,17 +328,13 @@ const hoveredIndex = ref(null)
                             :title="$t('input_scores_action') || 'បញ្ចូលពិន្ទុ'"
                             :description="$t('student_grading_subtitle') || 'Grading & Scores'"
                             icon="FileTextOutlined"
-                            bg-class="bg-emerald-600 shadow-emerald-600/20"
                             href="/teacher-portal/students/score"
-                            class="!rounded-[2.5rem] shadow-2xl transition-all hover:scale-[1.02]"
                         />
                         <ActionCard 
                             :title="$t('my_students') || 'សិស្សរបស់ខ្ញុំ'"
                             :description="$t('view_your_student_list') || 'Student Directory'"
                             icon="UserOutlined"
-                            bg-class="bg-amber-600 shadow-amber-600/20"
                             href="/teacher-portal/students"
-                            class="!rounded-[2.5rem] shadow-2xl transition-all hover:scale-[1.02]"
                         />
                     </div>
 
@@ -380,19 +393,8 @@ const hoveredIndex = ref(null)
                     </div>
                 </div>
             </a-modal>
-        </div>
     </AuthenticatedLayout>
 </template>
 
-<style scoped>
-
-:deep(.ant-select-selector) {
-    @apply !rounded-2xl !bg-slate-100/50 dark:!bg-white/5 !border-none !px-6 !py-2 dark:!text-white transition-all hover:!bg-slate-100;
-}
-
-:deep(.ant-modal-content) {
-    @apply !rounded-[3.5rem] !p-0 !overflow-hidden dark:!bg-antdark shadow-2xl;
-}
-</style>
 
 

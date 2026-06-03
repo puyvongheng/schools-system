@@ -372,18 +372,7 @@
             title: '#',
             key: 'index',
         },
-        {
-            title: t('faculty'),
-            key: 'faculty_name',
-            customFilterDropdown: true,
-            filteredValue: props.filters?.faculty_id ? [parseInt(props.filters.faculty_id)] : [],
-        },
-        {
-            title: t('department'),
-            key: 'department_name',
-            customFilterDropdown: true,
-            filteredValue: props.filters?.department_id ? [parseInt(props.filters.department_id)] : [],
-        },
+
         {
             title: t('major'),
             dataIndex: 'name',
@@ -401,6 +390,19 @@
             customFilterDropdown: true,
             filteredValue: props.filters?.degree_level_id ? [parseInt(props.filters.degree_level_id)] : [],
         },
+        {
+            title: t('faculty'),
+            key: 'faculty_name',
+            customFilterDropdown: true,
+            filteredValue: props.filters?.faculty_id ? [parseInt(props.filters.faculty_id)] : [],
+        },
+        {
+            title: t('department'),
+            key: 'department_name',
+            customFilterDropdown: true,
+            filteredValue: props.filters?.department_id ? [parseInt(props.filters.department_id)] : [],
+        },
+        
         ...(hasPermission(['academic.structures.edit', 'academic.structures.delete']) ? [{
             title: t('actions'),
             key: 'actions',

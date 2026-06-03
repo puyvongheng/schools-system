@@ -27,32 +27,16 @@ class TuitionFee extends Model
             ]));
     }
 
-    /**
-     * The table associated with the model.
-     * 
-     * @var string
-     */
-    protected $table = 'tuition_fees';
 
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var array
-     */
+    protected $table = 'tuition_fees';
     protected $fillable = [
         'major_degree_level_id',
         'academic_year_id',
         'year_level',
         'fee_amount',
-        'description',
         'is_active',
     ];
 
-    /**
-     * The attributes that should be cast.
-     *
-     * @var array
-     */
     protected $casts = [
         'major_degree_level_id' => 'integer',
         'academic_year_id' => 'integer',

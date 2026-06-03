@@ -50,7 +50,7 @@ Route::get('/students_show', [StudentController::class, 'show'])->middleware('pe
 Route::get('/students/{student}/education', [StudentEducationController::class, 'show'])->middleware('permission:academic.students.view');
 Route::put('/students/{student}/education', [StudentEducationController::class, 'update'])->middleware('permission:academic.students.edit');
 Route::get('/students/{student}/documents', [StudentDocumentController::class, 'show'])->middleware('permission:academic.students.view');
-Route::put('/students/{student}/documents', [StudentDocumentController::class, 'update'])->middleware('permission:academic.students.edit');
+Route::match(['put', 'post'], '/students/{student}/documents', [StudentDocumentController::class, 'update'])->middleware('permission:academic.students.edit');
 
 // Student Scholarships
 Route::post('/students/{student}/scholarships', [\App\Http\Controllers\Educational\Student\Scholarships\StudentScholarshipController::class, 'store'])->name('educational.student-scholarships.store')->middleware('permission:academic.students.edit');

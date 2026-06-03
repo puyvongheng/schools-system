@@ -10,10 +10,31 @@ class PaymentMethod extends Model
 {
     use HasFactory, LogsActivity;
 
+        protected $table = 'payment_methods';
+
+ protected $fillable = [
+        'name',
+        'icon',
+        'slug',
+        'status',
+    ];
+    protected $casts = [
+        'name' => 'string',
+        'icon' => 'string',
+        'slug' => 'string',
+        'status' => 'boolean'
+   
+    ];
+
+
+
     public function getActivitylogOptions(): LogOptions
     {
+
+
+
         return LogOptions::defaults()
-            ->logOnly(['name', 'icon', 'slug', 'description', 'status'])
+            ->logOnly(['name', 'icon', 'slug', 'status'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
             ->useLogName('payment_method')
@@ -24,21 +45,6 @@ class PaymentMethod extends Model
                 default    => "payment_method_triggered|{\"event\":\"{$eventName}\",\"name\":\"{$this->name}\"}",
             });
     }
-    protected $fillable = [
-        'name',
-        'icon',
-        'slug',
-        'description',
-        'status',
-    ];
-    protected $casts = [
-        'name' => 'string',
-        'icon' => 'string',
-        'slug' => 'string',
-        'description' => 'string',
-        'status' => 'boolean'
-   
-    ];
 
 
     public function transactions()

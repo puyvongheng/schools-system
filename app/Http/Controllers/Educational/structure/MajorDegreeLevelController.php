@@ -3,15 +3,17 @@
 namespace App\Http\Controllers\Educational\structure;
 
 use App\Http\Controllers\Controller;
+use App\Models\Educational\Structure\DegreeLevel;
+use App\Models\Educational\Structure\Department;
+use App\Models\Educational\Structure\Faculty;
+use App\Models\Educational\Structure\Major;
 use App\Models\Educational\Structure\MajorDegreeLevel;
-use App\Models\Educational\Structure\{DegreeLevel, Major, Department, Faculty};
-use Illuminate\Http\Request;
-use Inertia\Inertia;
-use Illuminate\Support\Facades\Log;
 use App\Services\PdfService;
-
+use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\Log;
+use Inertia\Inertia;
 
 class MajorDegreeLevelController extends Controller implements HasMiddleware
 {
@@ -31,35 +33,42 @@ class MajorDegreeLevelController extends Controller implements HasMiddleware
 
         try {
             return Inertia::render('Educational/Structure/MajorDegreeLevel/Index', [
-                'data'         => $data,
-                'majors'       => Major::getCachedList(),
-                'departments'  => Department::getCachedList(),
-                'faculties'    => Faculty::getCachedList(),
+                'data' => $data,
+                'majors' => Major::getCachedList(),
+                'departments' => Department::getCachedList(),
+                'faculties' => Faculty::getCachedList(),
                 'degreeLevels' => DegreeLevel::getCachedList(),
-                'filters'      => $request->only(['search', 'faculty_id', 'department_id', 'major_id', 'degree_level_id', 'sort_field', 'sort_order']),
+                'filters' => $request->only(['search', 'faculty_id', 'department_id', 'major_id', 'degree_level_id', 'sort_field', 'sort_order']),
                 // ✅ Async: activity log loads after the table renders
-                'activities'   => Inertia::defer(function () {
-                    if (!\Illuminate\Support\Facades\Auth::user()?->can('system.activitylogs.view')) {
+                'activities' => Inertia::defer(function () {
+                    if (! \Illuminate\Support\Facades\Auth::user()?->can('system.activitylogs.view')) {
                         return [];
                     }
+
                     return \Spatie\Activitylog\Models\Activity::where('log_name', 'majordegreelevel')
                         ->with('causer')
                         ->latest()
                         ->take(10)
                         ->get()
-                        ->map(fn($a) => [
-                            'id'          => $a->id,
+                        ->map(fn ($a) => [
+                            'id' => $a->id,
                             'description' => $a->description,
-                            'event'       => $a->event,
-                            'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
-                            'subject_id'  => $a->subject_id,
-                            'properties'  => $a->properties,
-                            'created_at'  => $a->created_at?->format('d/m/Y H:i'),
+                            'event' => $a->event,
+                            // 👇 user info (causer)
+                            'causer_id' => $a->causer_id,
+                            'causer_type' => class_basename($a->causer_type),
+                            'causer_name' => $a->causer ? ($a->causer->userInformation?->full_name ?? $a->causer->name) : 'System',
+                            'causer_avatar' => $a->causer?->userInformation?->avatar,
+
+                            'subject_id' => $a->subject_id,
+                            'properties' => $a->properties,
+                            'created_at' => $a->created_at?->format('d/m/Y H:i'),
                         ]);
                 }),
             ]);
         } catch (\Exception $e) {
-            Log::error("Error loading major degree level index: " . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
+            Log::error('Error loading major degree level index: '.$e->getMessage(), ['trace' => $e->getTraceAsString()]);
+
             return back()->with('error', 'មានបញ្ហាក្នុងការទាញយកទិន្នន័យ ❌');
         }
     }
@@ -70,8 +79,8 @@ class MajorDegreeLevelController extends Controller implements HasMiddleware
 
         if ($request->filled('search')) {
             $query->whereHas('major', function ($q) use ($request) {
-                $q->where('name', 'like', '%' . $request->search . '%')
-                    ->orWhere('code', 'like', '%' . $request->search . '%');
+                $q->where('name', 'like', '%'.$request->search.'%')
+                    ->orWhere('code', 'like', '%'.$request->search.'%');
             });
         }
 
@@ -124,6 +133,7 @@ class MajorDegreeLevelController extends Controller implements HasMiddleware
 
         $mpdf->SetTitle('របាយការណ៍បញ្ជីជំនាញតាមកម្រិតសិក្សា');
         $mpdf->WriteHTML($html);
+
         return $mpdf->Output('major_degree_levels_report.pdf', 'I');
     }
 
@@ -148,7 +158,8 @@ class MajorDegreeLevelController extends Controller implements HasMiddleware
 
             return redirect()->back()->with('success', 'បានបង្កើតជោគជ័យ ✅');
         } catch (\Exception $e) {
-            Log::error("Failed to store major degree level: " . $e->getMessage(), ['request' => $request->all()]);
+            Log::error('Failed to store major degree level: '.$e->getMessage(), ['request' => $request->all()]);
+
             return redirect()->back()->with('error', 'បរាជ័យក្នុងការបង្កើត ❌');
         }
     }
@@ -176,7 +187,8 @@ class MajorDegreeLevelController extends Controller implements HasMiddleware
 
             return redirect()->back()->with('success', 'បានធ្វើបច្ចុប្បន្នភាពជោគជ័យ ✅');
         } catch (\Exception $e) {
-            Log::error("Failed to update major degree level: " . $e->getMessage(), ['id' => $id, 'request' => $request->all()]);
+            Log::error('Failed to update major degree level: '.$e->getMessage(), ['id' => $id, 'request' => $request->all()]);
+
             return redirect()->back()->with('error', 'បរាជ័យក្នុងការធ្វើបច្ចុប្បន្នភាព ❌');
         }
     }
@@ -192,7 +204,8 @@ class MajorDegreeLevelController extends Controller implements HasMiddleware
 
             return redirect()->back()->with('success', 'បានលុបដោយជោគជ័យ ✅');
         } catch (\Exception $e) {
-            Log::error("Failed to delete major degree level: " . $e->getMessage(), ['id' => $id]);
+            Log::error('Failed to delete major degree level: '.$e->getMessage(), ['id' => $id]);
+
             return redirect()->back()->with('error', 'បរាជ័យក្នុងការលុប ❌');
         }
     }
@@ -206,11 +219,12 @@ class MajorDegreeLevelController extends Controller implements HasMiddleware
 
         try {
             MajorDegreeLevel::whereIn('id', $validated['ids'])->delete();
+
             return redirect()->back()->with('success', 'បានលុបជម្រើសដោយជោគជ័យ ✅');
         } catch (\Exception $e) {
-            Log::error("Failed to batch delete major degree levels: " . $e->getMessage());
+            Log::error('Failed to batch delete major degree levels: '.$e->getMessage());
+
             return redirect()->back()->with('error', 'បរាជ័យក្នុងការលុបជម្រើស ❌');
         }
     }
-
 }

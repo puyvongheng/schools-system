@@ -113,18 +113,7 @@
                 </div>
             </template>
 
-            <!-- ── Custom Filter Icon ── -->
-            <template #customFilterIcon="{ filtered, column }">
-                <search-outlined
-                    v-if="column.key === 'name'"
-                    :style="{ color: filtered ? '#108ee9' : undefined }"
-                />
-                <filter-outlined
-                    v-else-if="column.key === 'roles'"
-                    :style="{ color: filtered ? '#108ee9' : undefined }"
-                />
-            </template>
-
+      
             <!-- ── Body Cell Renderer ── -->
             <template #bodyCell="{ text, record, column, index }">
 
@@ -144,49 +133,7 @@
                     />
                 </template>
 
-                <!-- User Name Column -->
-                <template v-if="column.key === 'name'">
-                    <div>
-                        <!-- Highlighted name -->
-                        <div class="fw-bold d-flex align-items-center gap-2">
-                            <template v-if="filters.search">
-                                <template
-                                    v-for="(fragment, i) in record.name
-                                        .toString()
-                                        .split(new RegExp(`(?<=${filters.search})|(?=${filters.search})`, 'i'))"
-                                    :key="i"
-                                >
-                                    <mark
-                                        v-if="fragment.toLowerCase() === filters.search.toLowerCase()"
-                                        style="background-color: #ffc069; padding: 0"
-                                    >{{ fragment }}</mark>
-                                    <template v-else>{{ fragment }}</template>
-                                </template>
-                            </template>
-                            <template v-else>{{ record.name }}</template>
-
-                            <a-tooltip v-if="activeUserIds.has(record.id)" :title="t('user_is_online') || 'User is online'">
-                                <a-tag color="success" class="!border-none !bg-emerald-500/10 !text-emerald-600 !px-2 !rounded-full !text-[9px] font-black uppercase tracking-tighter">
-                                    <template #icon>
-                                        <span class="inline-block w-1 h-1 rounded-full bg-emerald-500 animate-pulse mr-1 mb-0.5"></span>
-                                    </template>
-                                    Online
-                                </a-tag>
-                            </a-tooltip>
-                        </div>
-                        
-                        <!-- Last Active Ant Design Tag -->
-                        <template v-if="!activeUserIds.has(record.id) && record.last_seen_at">
-                            <a-tag :bordered="false" class="!bg-slate-100 dark:!bg-white/5 !text-slate-500 !px-2 !rounded-full !text-[9px] font-medium mt-1">
-                          
-                                {{ t('active') || 'Active' }} {{ dayjs(record.last_seen_at).fromNow() }}
-                                <!-- Reactive key to force update -->
-                                <span v-show="false">{{ currentTime }}</span>
-                            </a-tag>
-                        </template>
-                    </div>
-                </template>
-
+        
                 <!-- Email Column -->
                 <template v-if="column.key === 'email'">
                     <a-typography-text type="secondary" class="text-[12px]">
@@ -402,11 +349,11 @@
                         </a-form-item>
                     </a-col>
                     <a-col :span="12">
-                        <a-form-item :label="t('department') || 'Department'">
-                            <a-select v-model:value="createForm.department_id" :placeholder="t('select_department') || 'Select Department'" allow-clear size="large">
-                                <a-select-option v-for="dept in departments" :key="dept.id" :value="dept.id">{{ dept.name }}</a-select-option>
+                        <a-form-item :label="t('faculty') || 'Faculty'">
+                            <a-select v-model:value="createForm.faculty_id" :placeholder="t('select_faculty') || 'Select Faculty'" allow-clear size="large">
+                                <a-select-option v-for="fac in faculties" :key="fac.id" :value="fac.id">{{ fac.name }}</a-select-option>
                             </a-select>
-                            <small class="text-danger" v-if="createForm.errors.department_id">{{ createForm.errors.department_id }}</small>
+                            <small class="text-danger" v-if="createForm.errors.faculty_id">{{ createForm.errors.faculty_id }}</small>
                         </a-form-item>
                     </a-col>
                     <a-col :span="12">
@@ -488,11 +435,11 @@
                         </a-form-item>
                     </a-col>
                     <a-col :span="12">
-                        <a-form-item :label="t('department') || 'Department'">
-                            <a-select v-model:value="editForm.department_id" :placeholder="t('select_department') || 'Select Department'" allow-clear size="large">
-                                <a-select-option v-for="dept in departments" :key="dept.id" :value="dept.id">{{ dept.name }}</a-select-option>
+                        <a-form-item :label="t('faculty') || 'Faculty'">
+                            <a-select v-model:value="editForm.faculty_id" :placeholder="t('select_faculty') || 'Select Faculty'" allow-clear size="large">
+                                <a-select-option v-for="fac in faculties" :key="fac.id" :value="fac.id">{{ fac.name }}</a-select-option>
                             </a-select>
-                            <small class="text-danger" v-if="editForm.errors.department_id">{{ editForm.errors.department_id }}</small>
+                            <small class="text-danger" v-if="editForm.errors.faculty_id">{{ editForm.errors.faculty_id }}</small>
                         </a-form-item>
                     </a-col>
                     <a-col :span="12">
@@ -657,6 +604,7 @@
         users: Object,
         allRoles: Array,
         departments: Array,
+        faculties: Array,
         filters: Object,
         activities: Array
     });
@@ -708,11 +656,11 @@
     });
 
     const createForm = useForm({
-        name: '', email: '', password: '', dob: '', sex: 'male', roles: [], department_id: null
+        name: '', email: '', password: '', dob: '', sex: 'male', roles: [], faculty_id: null
     });
 
     const editForm = useForm({
-        name: '', email: '', password: '', department_id: null
+        name: '', email: '', password: '', faculty_id: null
     });
 
     const roleForm = useForm({
@@ -733,16 +681,7 @@
             width: '70px',
             align: 'center',
         },
-        {
-            title: t('user'),
-            key: 'name',
-            dataIndex: 'name',
-            sorter: true,
-            customFilterDropdown: true,
-            defaultSortOrder: props.filters.sort_field === 'name'
-                ? (props.filters.sort_order === 'asc' ? 'ascend' : 'descend')
-                : null,
-        },
+   
         {
             title: t('email') || 'Email',
             key: 'email',
@@ -782,9 +721,9 @@
             filterMultiple: true,
         },
         {
-            title: t('department') || 'Department',
+            title: t('faculty') || 'Faculty',
             key: 'department',
-            dataIndex: 'department_name',
+            dataIndex: 'faculty_name',
         },
         {
             title: t('connection') || 'Connection',
@@ -888,7 +827,7 @@
         editForm.name = user.name;
         editForm.email = user.email;
         editForm.password = '';
-        editForm.department_id = user.department_id || null;
+        editForm.faculty_id = user.faculty_id || null;
         editForm.clearErrors();
         editModalVisible.value = true;
     };

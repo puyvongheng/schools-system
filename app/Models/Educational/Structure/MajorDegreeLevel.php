@@ -15,20 +15,25 @@ class MajorDegreeLevel extends Model
     use HasFactory;
     use LogsActivity;
 
-    protected static function booted()
-    {
-        static::addGlobalScope(new \App\Models\Scopes\DepartmentScope);
-        static::saved(fn() => \Illuminate\Support\Facades\Cache::forget('major_degree_levels_list'));
-        static::deleted(fn() => \Illuminate\Support\Facades\Cache::forget('major_degree_levels_list'));
-    }
-
+    protected $table = 'major_degree_levels';
     protected $fillable = [
         'major_id',
         'degree_level_id',
-        'tuition_fee',
-        'duration_years',
-        'is_active',
     ];
+    protected $casts = [
+        'major_id' => 'integer',
+        'degree_level_id' => 'integer',
+    ];
+
+
+
+    protected static function booted()
+    {
+        static::addGlobalScope(new \App\Models\Scopes\FacultyScope);
+        static::saved(fn() => \Illuminate\Support\Facades\Cache::forget('major_degree_levels_list'));
+        static::deleted(fn() => \Illuminate\Support\Facades\Cache::forget('major_degree_levels_list'));
+    }
+ 
 
     public function getActivitylogOptions(): LogOptions
     {
@@ -45,13 +50,6 @@ class MajorDegreeLevel extends Model
             });
     }
 
-    protected $casts = [
-        'major_id' => 'integer',
-        'degree_level_id' => 'integer',
-        'tuition_fee' => 'decimal:2',
-        'duration_years' => 'integer',
-        'is_active' => 'boolean',
-    ];
 
     public function major()
     {
@@ -70,8 +68,8 @@ class MajorDegreeLevel extends Model
     {
         $user = auth()->user();
         $cacheKey = 'major_degree_levels_list';
-        if ($user && !$user->can('system.users.bypass_faculty_filter') && $user->department_id) {
-            $cacheKey .= '_dept_' . $user->department_id;
+        if ($user && !$user->can('system.users.bypass_faculty_filter') && $user->faculty_id) {
+            $cacheKey .= '_fac_' . $user->faculty_id;
         }
 
         return \Illuminate\Support\Facades\Cache::remember($cacheKey, 86400, function () {

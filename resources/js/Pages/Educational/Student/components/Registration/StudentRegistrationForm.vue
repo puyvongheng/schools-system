@@ -23,6 +23,7 @@
             @update:file="regForm.receipt_image = $event"
         />
 
+        
 
 
         <!-- STEP 2: Payment Modal -------------->

@@ -99,7 +99,7 @@
                     :style="{ color: filtered ? '#108ee9' : undefined }"
                 />
                 <filter-outlined
-                    v-else-if="['position','gender'].includes(column.key)"
+                    v-else-if="['position', 'gender', 'department'].includes(column.key)"
                     :style="{ color: filtered ? '#108ee9' : undefined }"
                 />
             </template>
@@ -182,10 +182,10 @@
                     {{ t(record.position) }}
                 </template>
                 
-                <!-- Faculty -->
-                <template v-if="column.key === 'faculty'">
-                    <a-tag v-if="record.faculty" color="blue" class="rounded-pill border-0">
-                        {{ record.faculty.name }}
+                <!-- Department -->
+                <template v-if="column.key === 'department'">
+                    <a-tag v-if="record.department" color="blue" class="rounded-pill border-0">
+                        {{ record.department.name }}
                     </a-tag>
                     <span v-else class="text-muted small italic">N/A</span>
                 </template>
@@ -261,10 +261,29 @@
                             
                 </template>
             </template>
+            <template #summary>
+                <a-table-summary fixed>
+                    <a-table-summary-row class="bg-slate-50 dark:bg-slate-800/50">
+                        <a-table-summary-cell :index="0" :col-span="3" class="text-right">
+                            <a-typography-text strong>{{ t('summary') || 'Summary' }}:</a-typography-text>
+                        </a-table-summary-cell>
+                        <a-table-summary-cell :index="1" :col-span="4">
+                            <a-space size="large">
+                                <a-typography-text strong class="text-indigo-600">{{ t('total_teachers') || 'Total Teachers' }}: {{ stats.total }}</a-typography-text>
+                                <a-typography-text class="text-blue-600">({{ t('male') || 'M' }}: {{ stats.male }}</a-typography-text>
+                                <a-typography-text class="text-pink-600">{{ t('female') || 'F' }}: {{ stats.female }})</a-typography-text>
+                            </a-space>
+                        </a-table-summary-cell>
+                        <a-table-summary-cell :index="2" :col-span="5">
+                            <a-typography-text strong class="text-emerald-600">{{ t('total_departments') || 'Total Departments' }}: {{ departments.length }}</a-typography-text>
+                        </a-table-summary-cell>
+                    </a-table-summary-row>
+                </a-table-summary>
+            </template>
         </a-table>
 
         <!-- ── Modals & Drawers ── -->
-        <TeacherFormModal v-model:open="isModalOpen" :teacher-data="editingTeacher" :faculties="faculties" />
+        <TeacherFormModal v-model:open="isModalOpen" :teacher-data="editingTeacher" :departments="departments" />
         <TeacherLoginModal :open="showLoginModal" :teacher="selectedTeacher" @close="showLoginModal = false" @success="refreshData" />
         <SubjectModal :open="showSubjectModal" :teacherId="selectedTeacher?.id" @close="showSubjectModal = false" @success="refreshData" />
         <a-drawer v-model:open="showUserInfoDrawer" width="min(100vw, 900px)" :title="t('edit_user_info')">
@@ -308,7 +327,6 @@
                 </a-row>
 
                 <a-divider />
-
                 <a-switch
                     v-model:checked="trashedFilter"
                     :checked-children="t('trash')"
@@ -325,9 +343,9 @@
             :sub-title="[
                 filters.gender ? `ភេទ៖ ${t(filters.gender)}` : '',
                 filters.position ? `តួនាទី៖ ${t(filters.position)}` : '',
-                filters.faculty_id ? `មហាវិទ្យាល័យ៖ ${selectedFacultyName}` : ''
+                filters.departments_id ? `ដេប៉ាតឺម៉ង់៖ ${selectedDepartmentName}` : ''
             ].filter(Boolean).join(' | ')"
-            :faculty-name="''"
+            :department-name="''"
         >
             <div class="print-section mb-12">
                 <table class="print-table w-full">
@@ -339,7 +357,7 @@
                             <th style="width: 70px;">ភេទ</th>
                             <th style="width: 120px;">ថ្ងៃខែឆ្នាំកំណើត</th>
                             <th style="width: 150px;">តួនាទី/ឋានៈ</th>
-                            <th>មហាវិទ្យាល័យ</th>
+                            <th>ដេប៉ាតឺម៉ង់</th>
                             <th>គណនីអ៊ីមែល</th>
                             <th style="width: 120px;">លេខទូរស័ព្ទ</th>
                         </tr>
@@ -354,7 +372,7 @@
                                 {{ teacher.user_information?.dob ? dayjs(teacher.user_information.dob).format('DD/MM/YYYY') : '—' }}
                             </td>
                             <td class="text-center font-medium">{{ t(teacher.position) }}</td>
-                            <td class="text-center">{{ teacher.faculty ? teacher.faculty.name : '—' }}</td>
+                            <td class="text-center">{{ teacher.department ? teacher.department.name : '—' }}</td>
                             <td>{{ teacher.user_information?.user?.email || '—' }}</td>
                             <td class="text-center">{{ teacher.user_information?.phone || '—' }}</td>
                         </tr>
@@ -414,7 +432,7 @@ const props = defineProps({
         type: Array,
         default: () => [],
     },
-    faculties: {
+    departments: {
         type: Array,
         default: () => [],
     },
@@ -479,11 +497,11 @@ const columns = computed(() => [
         filterMultiple: false,
     },
     {
-        title: t('faculty') || 'Faculty',
-        key: 'faculty',
+        title: t('department') || 'Department',
+        key: 'department',
         sorter: true,
-        filters: props.faculties.map(f => ({ text: f.name, value: f.id })),
-        filteredValue: props.filters.faculty_id ? [String(props.filters.faculty_id)] : null,
+        filters: props.departments.map(f => ({ text: f.name, value: String(f.id) })),
+        filteredValue: props.filters.departments_id ? [String(props.filters.departments_id)] : null,
         filterMultiple: false,
     },
     { title: t('account_role'), key: 'role' },
@@ -528,7 +546,7 @@ const getExportParams = () => {
     if (f.position)   params.append('position',   f.position);
     if (f.subject_id) params.append('subject_id', f.subject_id);
     if (f.gender)     params.append('gender',     f.gender);
-    if (f.faculty_id)  params.append('faculty_id', f.faculty_id);
+    if (f.departments_id)  params.append('departments_id', f.departments_id);
     return params.toString();
 };
 const exportPdfUrl = computed(() => `/teachers/export/pdf?${getExportParams()}`);
@@ -539,7 +557,7 @@ const go = (params = {}) => {
     router.get('/teachers', params, {
         preserveState:  true,
         preserveScroll: true,
-        only:           ['teachers', 'stats', 'filters', 'faculties'],
+        only:           ['teachers', 'stats', 'filters', 'departments'],
         onStart:  () => (isLoading.value = true),
         onFinish: () => (isLoading.value = false),
     });
@@ -572,7 +590,7 @@ const handleTableChange = (pagination, tableFilters, sorter) => {
         position:   tableFilters.position?.[0]  ?? null,
         subject_id: tableFilters.subjects?.[0]  ?? null,
         gender:     tableFilters.gender?.[0]    ?? null,
-        faculty_id: tableFilters.faculty?.[0]   ?? null,
+        departments_id: tableFilters.department?.[0]   ?? null,
         sort_field: sorter.field ?? null,
         sort_order: sorter.order === 'ascend' ? 'asc' : sorter.order === 'descend' ? 'desc' : null,
     });
@@ -586,7 +604,7 @@ const refreshData = () => {
         position:   props.filters.position,
         subject_id: props.filters.subject_id,
         gender:     props.filters.gender,
-        faculty_id: props.filters.faculty_id,
+        departments_id: props.filters.departments_id,
         trashed:    trashedFilter.value,
     });
 };
@@ -601,12 +619,8 @@ const handleTrashToggle = (checked) => {
 const openAddModal  = () => { editingTeacher.value = null; isModalOpen.value = true; };
 const openEditModal = (record) => { editingTeacher.value = record; isModalOpen.value = true; };
 const openLoginModal = (record) => { selectedTeacher.value = record; showLoginModal.value = true; };
-const openSubjectModal = (record) => { selectedTeacher.value = record; showSubjectModal.value = true; };
 
-const openEditUserInformation = (id) => {
-    selectedUserInfoId.value = id;
-    showUserInfoDrawer.value = true;
-};
+
 const handleUserInfoSuccess = () => {
     showUserInfoDrawer.value = false;
     refreshData();
@@ -676,8 +690,8 @@ onMounted(() => {
     });
 });
 
-const selectedFacultyName = computed(() => {
-  const item = props.faculties?.find(f => Number(f.id) === Number(props.filters.faculty_id));
+const selectedDepartmentName = computed(() => {
+  const item = props.departments?.find(f => Number(f.id) === Number(props.filters.departments_id));
   return item ? item.name : '';
 });
 

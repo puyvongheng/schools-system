@@ -18,6 +18,27 @@ class Score extends Model
 {
     use HasFactory, LogsActivity;
 
+     protected $table = 'scores';
+
+    protected $fillable = [
+        'student_enrollment_id',
+        'subject_id',
+        'score_type_id',
+        'score',
+        'teacher_id',
+        'created_by_id',
+    ];
+
+    protected $casts = [
+        'student_enrollment_id' => 'integer',
+        'subject_id' => 'integer',
+        'score_typ
+        e_id' => 'integer',
+        'score' => 'decimal:2',
+        'teacher_id' => 'integer',
+        'created_by_id' => 'integer',
+    ];
+
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
@@ -32,22 +53,7 @@ class Score extends Model
             });
     }
 
-    protected $table = 'scores';
-
-    protected $fillable = [
-        'student_enrollment_id',
-        'subject_id',
-        'score_type_id',
-        'score',
-        'teacher_id',
-        'created_by_id',
-    ];
-
-    protected $casts = [
-        'score' => 'decimal:2',
-        'subject_id' => 'integer',
-        'score_type_id' => 'integer',
-    ];
+   
 
     public function studentEnrollment()
     {

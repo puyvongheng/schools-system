@@ -59,9 +59,9 @@
                 <HeroCarousel :slideshows="slideshows" />
             </Deferred>
 
-            <section class="relative z-10">
+            <!-- <section class="relative z-10">
                 <FeaturesSection />
-            </section>
+            </section> -->
 
             <!-- Async: Posts load after shell renders -->
             <section class="relative z-10">

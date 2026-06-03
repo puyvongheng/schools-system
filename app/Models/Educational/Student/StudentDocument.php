@@ -14,7 +14,6 @@ class StudentDocument extends Model
         'identity_card_photo',
         'high_school_diploma_image',
     ];
-
     protected $casts = [
         'student_id' => 'integer',
         'identity_card_no' => 'string',
@@ -22,9 +21,7 @@ class StudentDocument extends Model
         'high_school_diploma_image' => 'string',
     ];
 
-    /**
-     * One-to-One (belongs to Student)
-     */
+   
     public function student()
     {
         return $this->belongsTo(Student::class);

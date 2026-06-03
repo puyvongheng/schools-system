@@ -7,18 +7,17 @@ class UserNotification extends Model
 {
     use HasFactory;
 
+    protected $table = 'user_notifications';
     protected $fillable = [
         'user_id',
         'notification_id',
         'is_read',
-        'send_status',
     ];
 
     protected $casts = [
         'user_id' => 'integer',
         'notification_id' => 'integer',
         'is_read' => 'boolean',
-        'send_status' => 'boolean',
     ];
 
     public function notification()

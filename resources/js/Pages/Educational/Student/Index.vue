@@ -55,6 +55,8 @@
         end_date: props.filters.end_date || '',
         sort_field: props.filters.sort_field || '',
         sort_order: props.filters.sort_order || '',
+        faculty_id: props.filters.faculty_id ? Number(props.filters.faculty_id) : null,
+        department_id: props.filters.department_id ? Number(props.filters.department_id) : null,
         major_degree_level_id: props.filters.major_degree_level_id ? Number(props.filters.major_degree_level_id) : null,
         academic_year_id: props.filters.academic_year_id ? Number(props.filters.academic_year_id) : null,
         semesters_id: props.filters.semesters_id ? Number(props.filters.semesters_id) : null,
@@ -82,6 +84,27 @@
 
     watch(() => filters.academic_year_id, () => {
         filters.semesters_id = null
+        router.get(
+            route('students.index'),
+            { ...filters },
+            { preserveState: true, preserveScroll: true, replace: true }
+        )
+    })
+
+    // Cascade: When faculty changes, reset department and major_degree_level
+    watch(() => filters.faculty_id, () => {
+        filters.department_id = null
+        filters.major_degree_level_id = null
+        router.get(
+            route('students.index'),
+            { ...filters },
+            { preserveState: true, preserveScroll: true, replace: true }
+        )
+    })
+
+    // Cascade: When department changes, reset major_degree_level
+    watch(() => filters.department_id, () => {
+        filters.major_degree_level_id = null
         router.get(
             route('students.index'),
             { ...filters },
@@ -150,6 +173,26 @@ const selectedStudentsObjects = computed(() => {
         formMode.value === 'create' ? t('add_student') : t('edit_student')
     )
 
+    // Computed: Filter departments by selected faculty
+    const filteredDepartments = computed(() => {
+        if (!filters.faculty_id || !props.dropdowns?.departments) return []
+        const departments = Array.isArray(props.dropdowns.departments) 
+            ? props.dropdowns.departments 
+            : Object.values(props.dropdowns.departments || {})
+        return departments.filter(dept => dept && dept.faculty_id === filters.faculty_id)
+    })
+
+    // Computed: Filter major_degree_levels by selected department
+    const filteredMajorDegreeLevels = computed(() => {
+        if (!filters.department_id || !props.dropdowns?.major_degree_levels) return []
+        const majors = Array.isArray(props.dropdowns.major_degree_levels)
+            ? props.dropdowns.major_degree_levels
+            : Object.values(props.dropdowns.major_degree_levels || {})
+        return majors.filter(mdl => {
+            return mdl && mdl.major && mdl.major.department_id === filters.department_id
+        })
+    })
+
     function openCreateModal() {
         formMode.value = 'create'
         selectedStudent.value = null
@@ -196,10 +239,28 @@ const selectedStudentsObjects = computed(() => {
     };
 
     const resetFilters = () => {
-        // កូដសម្រាប់ Clear filter របស់បង
+        // Reset all filters
         filters.search = '';
         filters.verification_status = '';
-        // ... clear ផ្សេងទៀត
+        filters.gender = '';
+        filters.is_new_days = '';
+        filters.start_date = '';
+        filters.end_date = '';
+        filters.sort_field = '';
+        filters.sort_order = '';
+        filters.faculty_id = null;
+        filters.department_id = null;
+        filters.major_degree_level_id = null;
+        filters.academic_year_id = null;
+        filters.semesters_id = null;
+        filters.generation_id = null;
+        filters.shifts_id = null;
+        filters.year_level = null;
+        filters.has_register = false;
+        filters.no_has_register = false;
+        filters.has_enrollment = false;
+        filters.no_enrollment = false;
+        applyFilter();
     };
 
 
@@ -532,38 +593,49 @@ const handlePrint = () => {
                 <a-button type="primary" @click="applyFilter">{{ t('ok') }}</a-button>
             </template>
             <a-form layout="vertical">
-                <a-row :gutter="16">
-                    <a-col :span="24" :lg="5">
-                       <a-form-item :label="t('verification_status')">
+                <!-- Search Box at Top -->
+                <a-row :gutter="[16, 16]">
+                    <a-col :span="24">
+                        <a-form-item :label="t('search')" :label-col="{ span: 24 }">
+                            <a-input-search 
+                                v-model:value="filters.search" 
+                                :placeholder="t('ph_search')" 
+                                allow-clear
+                                @search="applyFilter"
+                            />
+                        </a-form-item>
+                    </a-col>
+                </a-row>
+
+                <!-- Basic Filters Section -->
+                <a-divider style="border-color: #52c41a; margin: 16px 0;" dashed orientation="left">
+                    <span style="font-weight: 600;">📋 {{ t('basic_info') }}</span>
+                </a-divider>
+                <a-row :gutter="[16, 16]">
+                    <a-col :xs="24" :sm="12" :md="12" :lg="8">
+                        <a-form-item :label="t('verification_status')" :label-col="{ span: 24 }">
                             <a-select v-model:value="filters.verification_status" :placeholder="t('ph_select_status')"
-                                allow-clear style="width: 100%" @change="applyFilter">
+                                allow-clear style="width: 100%">
                                 <a-select-option value="">
-                                    <span class="status-dot all"></span> {{ t('all') }}
-                                    {{ stats.total }}
+                                    <span class="status-dot all"></span> {{ t('all') }} ({{ stats.total }})
                                 </a-select-option>
                                 <a-select-option value="unverified">
-                                    <span class="status-dot unverified"></span> {{ t('unverified') }}
-                                    {{ stats.unverified }}
+                                    <span class="status-dot unverified"></span> {{ t('unverified') }} ({{ stats.unverified }})
                                 </a-select-option>
-
                                 <a-select-option value="pending">
-                                    <span class="status-dot pending"></span> {{ t('pending') }}
-                                    {{ stats.pending }}
+                                    <span class="status-dot pending"></span> {{ t('pending') }} ({{ stats.pending }})
                                 </a-select-option>
-
                                 <a-select-option value="verified">
-                                    <span class="status-dot verified"></span> {{ t('verified') }}
-                                    {{ stats.verified }}
+                                    <span class="status-dot verified"></span> {{ t('verified') }} ({{ stats.verified }})
                                 </a-select-option>
                                 <a-select-option value="rejected">
-                                    <span class="status-dot rejected"></span> {{ t('rejected') }}
-                                    {{ stats.rejected }}
+                                    <span class="status-dot rejected"></span> {{ t('rejected') }} ({{ stats.rejected }})
                                 </a-select-option>
                             </a-select>
                         </a-form-item>
                     </a-col>
-                  <a-col :span="12" :lg="3">
-                        <a-form-item :label="t('gender')">
+                    <a-col :xs="24" :sm="12" :md="12" :lg="8">
+                        <a-form-item :label="t('gender')" :label-col="{ span: 24 }">
                             <a-select v-model:value="filters.gender" :placeholder="t('ph_select_gender')" allow-clear
                                 style="width: 100%">
                                 <a-select-option v-for="g in dropdowns.genders" :key="g" :value="g">
@@ -572,10 +644,10 @@ const handlePrint = () => {
                             </a-select>
                         </a-form-item>
                     </a-col>
-                    <a-col :span="12" :lg="3">
-                        <a-form-item :label="t('new_students_days')">
-                            <a-select v-model:value="filters.is_new_days" :placeholder="t('new_students_days')" allowClear>
-                               <a-select-option value="2">2 Days</a-select-option>
+                    <a-col :xs="24" :sm="12" :md="12" :lg="8">
+                        <a-form-item :label="t('new_students_days')" :label-col="{ span: 24 }">
+                            <a-select v-model:value="filters.is_new_days" :placeholder="t('new_students_days')" allow-clear>
+                                <a-select-option value="2">2 Days</a-select-option>
                                 <a-select-option value="3">3 Days</a-select-option>
                                 <a-select-option value="5">5 Days</a-select-option>
                                 <a-select-option value="7">7 Days</a-select-option>
@@ -584,89 +656,110 @@ const handlePrint = () => {
                             </a-select>
                         </a-form-item>
                     </a-col>
-                    <a-col :span="12" :lg="4">
-                        <a-form-item :label="t('start_date_ph')">
+                </a-row>
+
+                <!-- Date Range Section -->
+                <a-row :gutter="[16, 16]">
+                    <a-col :xs="24" :sm="12" :md="12" :lg="12">
+                        <a-form-item :label="t('start_date_ph')" :label-col="{ span: 24 }">
                             <a-date-picker v-model:value="filters.start_date" valueFormat="YYYY-MM-DD"
                                 style="width: 100%" />
                         </a-form-item>
                     </a-col>
-                    <a-col :span="12" :lg="4">
-                        <a-form-item :label="t('end_date_ph')">
+                    <a-col :xs="24" :sm="12" :md="12" :lg="12">
+                        <a-form-item :label="t('end_date_ph')" :label-col="{ span: 24 }">
                             <a-date-picker v-model:value="filters.end_date" valueFormat="YYYY-MM-DD"
                                 style="width: 100%" />
                         </a-form-item>
                     </a-col>
-                    <a-col :xs="24" :sm="12" :md="8" :lg="5">
-                        <a-form-item :label="t('order')">
-                            <a-select v-model:value="filters.sort_order" :placeholder="t('order')" allowClear>
-                                <a-select-option value="ascend">Ascending (A → Z)</a-select-option>
-                                <a-select-option value="descend">Descending (Z → A)</a-select-option>
-                            </a-select>
-                        </a-form-item>
-                    </a-col>
+                </a-row>
 
-
-
-                <a-divider style="border-color: #7cb305" dashed orientation="left"> {{ t('study_info') }}</a-divider>
-
-
-                <a-col :xs="24" :sm="12" :md="8":lg="5"> 
-                <a-form-item :label="t('academic_year')"> 
-                            <a-select
-                                v-model:value="filters.academic_year_id" :placeholder="t('ph_select')" allow-clear
-                                style="width: 100%" @change="val => filters.academic_year_id = val"> 
-                                <a-select-option
-                                    v-for="year in dropdowns.academic_years" :key="year.id" :value="year.id"> 
-                                    {{ year.name }} 
-                                </a-select-option>
-                             </a-select>
-                </a-form-item>              
-            </a-col> 
-                 <a-col :xs="24" :sm="12" :md="8":lg="3">
-                        <a-form-item :label="t('semester')">
-                            <a-select v-model:value="filters.semesters_id" :placeholder="t('ph_select')" allow-clear
-                               :disabled="!filters.academic_year_id"
-                                style="width: 100%" @change="val => filters.semesters_id = val">
-                                <a-select-option v-for="semester in dropdowns.semesters" :key="semester.id"
-                                    :value="semester.id"> {{
-                                        semester.name }}
+                <!-- Academic Structure Section -->
+                <a-divider style="border-color: #1890ff; margin: 16px 0;" dashed orientation="left">
+                    <span style="font-weight: 600;">🏛️ {{ t('academic_structure') }}</span>
+                </a-divider>
+                <a-row :gutter="[16, 16]">
+                    <a-col :xs="24" :sm="12" :md="12" :lg="8">
+                        <a-form-item :label="t('faculty')" :label-col="{ span: 24 }">
+                            <a-select v-model:value="filters.faculty_id" :placeholder="t('ph_select')" allow-clear
+                                style="width: 100%">
+                                <a-select-option v-for="faculty in dropdowns.faculties" :key="faculty.id" :value="faculty.id">
+                                    {{ faculty.name }}
                                 </a-select-option>
                             </a-select>
                         </a-form-item>
                     </a-col>
-
-
-                    <a-col :xs="24" :sm="12" :md="8":lg="5">
-                        <a-form-item :label="t('major') + '/' + t('degree_level')">
+                    <a-col :xs="24" :sm="12" :md="12" :lg="8">
+                        <a-form-item :label="t('department')" :label-col="{ span: 24 }">
+                            <a-select v-model:value="filters.department_id" :placeholder="t('ph_select')" allow-clear
+                                :disabled="!filters.faculty_id"
+                                style="width: 100%">
+                                <a-select-option v-for="department in filteredDepartments" :key="department.id" :value="department.id">
+                                    {{ department.name }}
+                                </a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+                    <a-col :xs="24" :sm="12" :md="12" :lg="8">
+                        <a-form-item :label="t('major') + ' / ' + t('degree_level')" :label-col="{ span: 24 }">
                             <a-select v-model:value="filters.major_degree_level_id" :placeholder="t('ph_select')" allow-clear
                                 show-search option-filter-prop="label"
-                                style="width: 100%" @change="val => filters.major_degree_level_id = val">
-                                <a-select-option v-for="mdl in dropdowns.major_degree_levels" :key="mdl.id" :value="mdl.id" :label="`${mdl.major?.name} (${mdl.degree_level?.name})`">
+                                :disabled="!filters.department_id && !filters.faculty_id"
+                                style="width: 100%">
+                                <a-select-option v-for="mdl in (filters.department_id ? filteredMajorDegreeLevels : dropdowns.major_degree_levels)" :key="mdl.id" :value="mdl.id" :label="`${mdl.major?.name} (${mdl.degree_level?.name})`">
                                     {{ mdl.major?.name }} ({{ mdl.degree_level?.name }})
                                 </a-select-option>
                             </a-select>
                         </a-form-item>
-                   </a-col>
+                    </a-col>
+                </a-row>
 
-                          <a-col :xs="24" :sm="12" :md="8" :lg="3">
-                        <a-form-item :label="t('generation')">
-                            <a-select v-model:value="filters.generation_id" :placeholder="t('ph_select')" allow-clear
-                                style="width: 100%" @change="val => filters.generation_id = val">
-                                <a-select-option v-for="generation in dropdowns.generations" :key="generation.id"
-                                    :value="generation.id">
-                                   {{ generation.generations }}
+                <!-- Study Details Section -->
+                <a-divider style="border-color: #faad14; margin: 16px 0;" dashed orientation="left">
+                    <span style="font-weight: 600;">📚 {{ t('study_info') }}</span>
+                </a-divider>
+                <a-row :gutter="[16, 16]">
+                    <a-col :xs="24" :sm="12" :md="12" :lg="8">
+                        <a-form-item :label="t('academic_year')" :label-col="{ span: 24 }">
+                            <a-select v-model:value="filters.academic_year_id" :placeholder="t('ph_select')" allow-clear
+                                style="width: 100%">
+                                <a-select-option v-for="year in dropdowns.academic_years" :key="year.id" :value="year.id">
+                                    {{ year.name }}
                                 </a-select-option>
                             </a-select>
                         </a-form-item>
                     </a-col>
-        
+                    <a-col :xs="24" :sm="12" :md="12" :lg="8">
+                        <a-form-item :label="t('semester')" :label-col="{ span: 24 }">
+                            <a-select v-model:value="filters.semesters_id" :placeholder="t('ph_select')" allow-clear
+                                :disabled="!filters.academic_year_id"
+                                style="width: 100%">
+                                <a-select-option v-for="semester in dropdowns.semesters" :key="semester.id"
+                                    :value="semester.id">
+                                    {{ semester.name }}
+                                </a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+                    <a-col :xs="24" :sm="12" :md="12" :lg="8">
+                        <a-form-item :label="t('generation')" :label-col="{ span: 24 }">
+                            <a-select v-model:value="filters.generation_id" :placeholder="t('ph_select')" allow-clear
+                                style="width: 100%">
+                                <a-select-option v-for="generation in dropdowns.generations" :key="generation.id"
+                                    :value="generation.id">
+                                    {{ generation.generations }}
+                                </a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+                </a-row>
 
-                  <a-col :xs="24" :sm="12" :md="8" :lg="5">
-                        <a-form-item :label="t('year')">
+                <a-row :gutter="[16, 16]">
+                    <a-col :xs="24" :sm="12" :md="12" :lg="8">
+                        <a-form-item :label="t('year')" :label-col="{ span: 24 }">
                             <a-radio-group v-model:value="filters.year_level"
-                            :disabled="!filters.generation_id"
- 
-                             button-style="solid" class="w-full">
+                                :disabled="!filters.generation_id"
+                                button-style="solid" class="w-full">
                                 <a-radio-button value="">{{ t('all') }}</a-radio-button>
                                 <a-radio-button value="1">1</a-radio-button>
                                 <a-radio-button value="2">2</a-radio-button>
@@ -675,13 +768,11 @@ const handlePrint = () => {
                             </a-radio-group>
                         </a-form-item>
                     </a-col>
-
-                    
-                    <a-col :xs="24" :sm="12" :md="8":lg="3">
-                        <a-form-item :label="t('shift')">
+                    <a-col :xs="24" :sm="12" :md="12" :lg="8">
+                        <a-form-item :label="t('shift')" :label-col="{ span: 24 }">
                             <a-select v-model:value="filters.shifts_id" :placeholder="t('ph_select')" allow-clear
-                               :disabled="!filters.semesters_id"
-                                style="width: 100%" @change="val => filters.shifts_id = val">
+                                :disabled="!filters.semesters_id"
+                                style="width: 100%">
                                 <a-select-option v-for="shift in dropdowns.shifts" :key="shift.id"
                                     :value="shift.id">
                                     {{ shift.name }}
@@ -689,84 +780,100 @@ const handlePrint = () => {
                             </a-select>
                         </a-form-item>
                     </a-col>
-
-                    <!-- semesters -->
-
-             
-                    
-  
-
-              
-          
-
-
-
-
-                    <a-col :xs="24" :sm="24" :md="24" :lg="24">
-
-                            <a-divider style="border-color: #7cb305" dashed  orientation="left"> {{ t('extra_options') }}</a-divider>
-                             <a-space direction="horizontal" wrap>
-                                <a-checkbox :checked="filters.has_register == 1" @change="e => { filters.has_register = e.target.checked ? 1 : 0; applyFilter(); }">
-                                    {{ t('has_registration') }} (Financial)
-                                </a-checkbox>
-                                <a-checkbox :checked="filters.no_has_register == 1" @change="e => { filters.no_has_register = e.target.checked ? 1 : 0; applyFilter(); }">
-                                    {{ t('no_registration') }}
-                                </a-checkbox>
-                                <a-divider type="vertical" />
-                                <a-checkbox :checked="filters.has_enrollment == 1" @change="e => { filters.has_enrollment = e.target.checked ? 1 : 0; applyFilter(); }">
-                                    បញ្ចូលថ្នាក់រួច (Enrolled)
-                                </a-checkbox>
-                                <a-checkbox :checked="filters.no_enrollment == 1" @change="e => { filters.no_enrollment = e.target.checked ? 1 : 0; applyFilter(); }">
-                                    មិនទាន់មានថ្នាក់ (No Class)
-                                </a-checkbox>
-                            </a-space>
-
-                    </a-col>
-                   <a-divider style="border-color: #7cb305" dashed orientation="left">
-                     table</a-divider>
-
-       
-                    <a-col :xs="24" :sm="24" :md="24">
-                        <a-form-item :label="t('show_table_details')">
-                            <a-space direction="horizontal" wrap>
-                                <a-checkbox :checked="filters.address_show_details === 1"
-                                    @change="e => { filters.address_show_details = e.target.checked ? 1 : 0; applyFilter() }">
-                                    {{ t('address_label') }}
-                                </a-checkbox>
-                                <a-checkbox :checked="filters.mom_show_details === 1"
-                                    @change="e => { filters.mom_show_details = e.target.checked ? 1 : 0; applyFilter() }">
-                                    {{ t('mother_label') }}
-                                </a-checkbox>
-                                <a-checkbox :checked="filters.dad_show_details === 1"
-                                    @change="e => { filters.dad_show_details = e.target.checked ? 1 : 0; applyFilter() }">
-                                    {{ t('father_label') }}
-                                </a-checkbox>
-                                <a-checkbox :checked="filters.major_show_details === 1"
-                                    @change="e => { filters.major_show_details = e.target.checked ? 1 : 0; applyFilter() }">
-                                    {{ t('major_label') }}
-                                </a-checkbox>
-                                <a-checkbox :checked="filters.scholarship_show_details === 1"
-                                    @change="e => { filters.scholarship_show_details = e.target.checked ? 1 : 0; applyFilter() }">
-                                    {{ t('scholarship') }}
-                                </a-checkbox>
-                                <a-checkbox :checked="filters.debt_show_details === 1"
-                                    @change="e => { filters.debt_show_details = e.target.checked ? 1 : 0; applyFilter() }">
-                                    {{ t('total_debt') }}
-                                </a-checkbox>
-                            </a-space>
+                    <a-col :xs="24" :sm="12" :md="12" :lg="8">
+                        <a-form-item :label="t('order')" :label-col="{ span: 24 }">
+                            <a-select v-model:value="filters.sort_order" :placeholder="t('order')" allow-clear>
+                                <a-select-option value="ascend">Ascending (A → Z)</a-select-option>
+                                <a-select-option value="descend">Descending (Z → A)</a-select-option>
+                            </a-select>
                         </a-form-item>
                     </a-col>
+                </a-row>
 
-                    
-
-                  <a-divider style="border-color: #7cb305" dashed orientation="left">{{ t('export') }}</a-divider>
-
+                <!-- Status & Registration Section -->
+                <a-divider style="border-color: #f5222d; margin: 16px 0;" dashed orientation="left">
+                    <span style="font-weight: 600;">✓ {{ t('enrollment_status') }}</span>
+                </a-divider>
+                <a-row :gutter="[16, 16]">
                     <a-col :span="24">
-                        
-                       <a-flex wrap="wrap" gap="small">   
-                 
-                            <a-divider type="vertical" />
+                        <a-space direction="vertical" style="width: 100%;">
+                            <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+                                <a-checkbox :checked="filters.has_register == 1" @change="e => { filters.has_register = e.target.checked ? 1 : 0; applyFilter(); }">
+                                    ✓ {{ t('has_registration') }} (Financial)
+                                </a-checkbox>
+                                <a-checkbox :checked="filters.no_has_register == 1" @change="e => { filters.no_has_register = e.target.checked ? 1 : 0; applyFilter(); }">
+                                    ✗ {{ t('no_registration') }}
+                                </a-checkbox>
+                            </div>
+                            <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+                                <a-checkbox :checked="filters.has_enrollment == 1" @change="e => { filters.has_enrollment = e.target.checked ? 1 : 0; applyFilter(); }">
+                                    ✓ បាន enrolled (Class Assigned)
+                                </a-checkbox>
+                                <a-checkbox :checked="filters.no_enrollment == 1" @change="e => { filters.no_enrollment = e.target.checked ? 1 : 0; applyFilter(); }">
+                                    ✗ មិនទាន់ enrolled
+                                </a-checkbox>
+                            </div>
+                        </a-space>
+                    </a-col>
+                </a-row>
 
+                <!-- Display Options Section -->
+                <a-divider style="border-color: #722ed1; margin: 16px 0;" dashed orientation="left">
+                    <span style="font-weight: 600;">👁️ {{ t('show_table_details') }}</span>
+                </a-divider>
+                <a-row :gutter="[16, 16]">
+                    <a-col :span="24">
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px;">
+                            <a-checkbox :checked="filters.address_show_details === 1"
+                                @change="e => { filters.address_show_details = e.target.checked ? 1 : 0; applyFilter() }">
+                                🏠 {{ t('address_label') }}
+                            </a-checkbox>
+                            <a-checkbox :checked="filters.mom_show_details === 1"
+                                @change="e => { filters.mom_show_details = e.target.checked ? 1 : 0; applyFilter() }">
+                                👩 {{ t('mother_label') }}
+                            </a-checkbox>
+                            <a-checkbox :checked="filters.dad_show_details === 1"
+                                @change="e => { filters.dad_show_details = e.target.checked ? 1 : 0; applyFilter() }">
+                                👨 {{ t('father_label') }}
+                            </a-checkbox>
+                            <a-checkbox :checked="filters.major_show_details === 1"
+                                @change="e => { filters.major_show_details = e.target.checked ? 1 : 0; applyFilter() }">
+                                📖 {{ t('major_label') }}
+                            </a-checkbox>
+                            <a-checkbox :checked="filters.scholarship_show_details === 1"
+                                @change="e => { filters.scholarship_show_details = e.target.checked ? 1 : 0; applyFilter() }">
+                                💰 {{ t('scholarship') }}
+                            </a-checkbox>
+                            <a-checkbox :checked="filters.debt_show_details === 1"
+                                @change="e => { filters.debt_show_details = e.target.checked ? 1 : 0; applyFilter() }">
+                                📊 {{ t('total_debt') }}
+                            </a-checkbox>
+                        </div>
+                    </a-col>
+                </a-row>
+
+                <!-- Pagination -->
+                <a-divider style="border-color: #eb2f96; margin: 16px 0;" dashed orientation="left">
+                    <span style="font-weight: 600;">📄 {{ t('pagination') }}</span>
+                </a-divider>
+                <a-row :gutter="[16, 16]">
+                    <a-col :xs="24" :sm="12" :md="12">
+                        <a-form-item :label="t('items_per_page')" :label-col="{ span: 24 }">
+                            <a-select v-model:value="filters.per_page" style="width: 100%">
+                                <a-select-option value="5">5 items</a-select-option>
+                                <a-select-option value="10">10 items</a-select-option>
+                                <a-select-option value="25">25 items</a-select-option>
+                                <a-select-option value="50">50 items</a-select-option>
+                                <a-select-option value="100">100 items</a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+                </a-row>
+            </a-form>
+
+
+                      <a-flex wrap="wrap" gap="small">   
+                 
                             <PdfExporter :pdfUrl="exportPdfUrlcard">
                                 <template #button-label>
                                     <span>{{ $t('card') }}</span>
@@ -774,41 +881,36 @@ const handlePrint = () => {
                             </PdfExporter>
 
                               <PdfExporter :pdfUrl="exportXlsUrl" :show-drawer="false">
-                    <template #button-label><span>{{ $t('xls') }}</span></template>
                 </PdfExporter>
                 
-                <PdfExporter :pdfUrl="exportPdfUrl" class="w-full">
-                    <template #button-label ><span >{{ $t('pdf') }}</span></template>
+                <PdfExporter :pdfUrl="exportPdfUrl" >
                 </PdfExporter>
                 
 
 
 
                             <PdfExporter :pdfUrl="exportXlsUrl" :show-drawer="false">
-                                <template #button-label><span>{{ $t('ដាក់ពិនទុក') }}</span></template>
+                                <template #button-label>{{ $t('ដាក់ពិនទុក') }}
+                                </template>
                             </PdfExporter>
 
 
-                            <a type="button"  target="_blank" 
+                            <!-- <a type="button"  target="_blank" 
                             :href="`/timetables/pdf?major_degree_level_id=${filters?.major_degree_level_id}&academic_years_id=${filters.academic_year_id}&generation_id=${filters.generation_id}&shift_id=${filters.shifts_id}&semester_id=${filters.semesters_id}&year_level=${filters.year_level}
                               
                           ` ">
                                <a-button type="primary">
                                   ទាញយកកាវិភាគ 
                                 </a-button>
-                            </a>
+                            </a> -->
 
 
                           </a-flex>
 
-                    </a-col> 
-               
 
-
-
-                </a-row>
-            </a-form>
         </a-drawer>
+             
+
 
      <div v-if="selectedRowKeys.length > 0" class="mt-2">
             <a-space>
@@ -1126,7 +1228,7 @@ const handlePrint = () => {
   
 
 
-            <a-table-column :title="$t('status')" key="status">
+            <!-- <a-table-column :title="$t('status')" key="status">
                 <template #default="{ record }">
                     <a-select v-model:value="record.verification_status" 
                     :disabled="!hasPermission('academic.students.edit')"
@@ -1145,7 +1247,7 @@ const handlePrint = () => {
                         </a-select-option>
                     </a-select>
                 </template>
-            </a-table-column>
+            </a-table-column> -->
 
 
 

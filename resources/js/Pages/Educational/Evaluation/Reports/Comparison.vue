@@ -50,64 +50,151 @@ const filterData = reactive({
 })
 
 // CHART DATA
-const radarSeries = computed(() => [{
-  name: 'Average Score',
-  data: (props.comparisonData || []).map(item => parseFloat(item.avg_score).toFixed(2))
-}])
+const barSeries = computed(() => [
+  {
+    name: 'ពិន្ទុមធ្យម (Avg Score)',
+    type: 'area',
+    data: (props.comparisonData || []).map(item => parseFloat(item.avg_score).toFixed(2))
+  },
+  {
+    name: 'និស្សិតរំពឹងទុក (Expected Student)',
+    type: 'line',
+    data: (props.comparisonData || []).map(item => item.student_limit || 0)
+  },
+  {
+    name: 'និស្សិតចូលរួម (Participated Student)',
+    type: 'line',
+    data: (props.comparisonData || []).map(item => item.student_response_count || 0)
+  },
+  {
+    name: 'ថ្នាក់ដឹកនាំរំពឹងទុក (Expected Mgt)',
+    type: 'line',
+    data: (props.comparisonData || []).map(item => item.management_limit || 0)
+  },
+  {
+    name: 'ថ្នាក់ដឹកនាំចូលរួម (Participated Mgt)',
+    type: 'line',
+    data: (props.comparisonData || []).map(item => item.management_response_count || 0)
+  }
+])
 
-const radarOptions = computed(() => ({
+const barOptions = computed(() => ({
   chart: {
-    toolbar: { show: false },
-    dropShadow: { enabled: true, blur: 1, left: 1, top: 1 }
+    type: 'line',
+    toolbar: { 
+      show: true,
+      tools: {
+        download: true,
+        selection: false,
+        zoom: false,
+        zoomin: false,
+        zoomout: false,
+        pan: false,
+        reset: false
+      }
+    },
+    dropShadow: {
+      enabled: true,
+      color: '#000',
+      top: 10,
+      left: 0,
+      blur: 8,
+      opacity: 0.05
+    },
+    animations: {
+      enabled: true,
+      easing: 'easeinout',
+      speed: 800,
+    }
+  },
+  colors: ['#4f46e5', '#94a3b8', '#10b981', '#fcd34d', '#f59e0b'],
+  stroke: {
+    width: [4, 2, 3, 2, 3],
+    curve: 'smooth',
+    dashArray: [0, 5, 0, 5, 0]
+  },
+  fill: {
+    type: ['gradient', 'solid', 'solid', 'solid', 'solid'],
+    gradient: {
+      shadeIntensity: 1,
+      opacityFrom: 0.4,
+      opacityTo: 0.0,
+      stops: [0, 90, 100]
+    }
+  },
+  markers: {
+    size: [5, 0, 5, 0, 5],
+    colors: ['#fff', '#fff', '#fff', '#fff', '#fff'],
+    strokeColors: ['#4f46e5', '#94a3b8', '#10b981', '#fcd34d', '#f59e0b'],
+    strokeWidth: 3,
+    hover: { size: 8 }
   },
   xaxis: {
     categories: (props.comparisonData || []).map(item => item.name),
     labels: {
-      style: { colors: '#94a3b8', fontSize: '10px' }
-    }
+      style: { colors: '#64748b', fontSize: '11px', fontWeight: 600 }
+    },
+    axisBorder: { show: false },
+    axisTicks: { show: false },
   },
-  colors: [token.value.colorPrimary],
-  markers: { size: 4, strokeWidth: 2, hover: { size: 7 } },
-  fill: { opacity: 0.15 },
-  stroke: { width: 3 },
-  plotOptions: {
-    radar: {
-      polygons: {
-        strokeColors: '#e2e8f0',
-        connectorColors: '#e2e8f0'
+  yaxis: [
+    {
+      seriesName: 'ពិន្ទុមធ្យម (Avg Score)',
+      min: 0,
+      max: 5,
+      title: {
+        text: 'ពិន្ទុ (Score)',
+        style: { color: '#4f46e5', fontWeight: 700 }
+      },
+      labels: { style: { colors: '#4f46e5', fontWeight: 600 } }
+    },
+    {
+      seriesName: 'និស្សិតរំពឹងទុក (Expected Student)',
+      opposite: true,
+      title: {
+        text: 'ចំនួនអ្នកចូលរួម (Participants)',
+        style: { color: '#64748b', fontWeight: 700 }
+      },
+      labels: { style: { colors: '#64748b', fontWeight: 600 } }
+    },
+    { seriesName: 'និស្សិតរំពឹងទុក (Expected Student)', show: false },
+    { seriesName: 'និស្សិតរំពឹងទុក (Expected Student)', show: false },
+    { seriesName: 'និស្សិតរំពឹងទុក (Expected Student)', show: false }
+  ],
+  grid: {
+    borderColor: '#f1f5f9',
+    strokeDashArray: 4,
+    xaxis: { lines: { show: true } },
+    yaxis: { lines: { show: true } }
+  },
+  legend: {
+    position: 'top',
+    horizontalAlign: 'right',
+    offsetY: -10,
+    itemMargin: { horizontal: 10, vertical: 0 },
+    markers: { radius: 12 }
+  },
+  tooltip: {
+    shared: true,
+    intersect: false,
+    theme: 'light',
+    style: { fontSize: '13px' },
+    y: {
+      formatter: function (y, { seriesIndex }) {
+        if (typeof y !== "undefined") {
+          if (seriesIndex === 0) {
+            return y.toFixed(2) + " ពិន្ទុ/5";
+          } else {
+            return y.toFixed(0) + " នាក់";
+          }
+        }
+        return y;
       }
     }
   }
 }))
 
-const trendSeries = computed(() => [{
-  name: 'Global Avg',
-  data: (props.trends || []).map(t => parseFloat(t.avg_score).toFixed(2))
-}])
 
-const trendOptions = computed(() => ({
-  chart: {
-    toolbar: { show: false },
-    zoom: { enabled: false },
-    dropShadow: { enabled: true, color: '#000', top: 18, left: 7, blur: 10, opacity: 0.2 }
-  },
-  stroke: { curve: 'smooth', width: 4 },
-  colors: ['#10b981'],
-  xaxis: {
-    categories: (props.trends || []).map(t => t.year_name),
-    labels: { style: { colors: '#94a3b8' } }
-  },
-  yaxis: {
-    min: 0,
-    max: 5,
-    labels: { style: { colors: '#94a3b8' } }
-  },
-  markers: { size: 6, strokeWidth: 3, hover: { size: 9 } },
-  grid: {
-    borderColor: '#f1f5f9',
-    row: { opacity: 0.5 }
-  }
-}))
 
 // COMPUTED
 const globalTotalResponses = computed(() => {
@@ -211,7 +298,7 @@ const handlePrint = () => {
         </template>
       </PageHeader>
 
-      <Deferred :data="['comparisonData', 'trends']">
+      <Deferred :data="['comparisonData']">
         <template #fallback>
           <div class="p-8 space-y-4">
             <a-skeleton active :paragraph="{ rows: 8 }" />
@@ -266,29 +353,16 @@ const handlePrint = () => {
 
     <!-- Visual Benchmarks -->
     <a-row :gutter="[24, 24]">
-      <a-col :xs="24" :lg="12">
+      <a-col :xs="24" :lg="24">
         <a-card :bordered="false" class="chart-card" :title="t('faculty_benchmark_title')">
           <template #extra>
-            <PieChartOutlined class="opacity-30" />
-          </template>
-          <apexchart
-            type="radar"
-            height="350"
-            :options="radarOptions"
-            :series="radarSeries"
-          />
-        </a-card>
-      </a-col>
-      <a-col :xs="24" :lg="12">
-        <a-card :bordered="false" class="chart-card" :title="t('faculty_trend_title')">
-          <template #extra>
-            <GlobalOutlined class="opacity-30" />
+            <BarChartOutlined class="opacity-30" />
           </template>
           <apexchart
             type="line"
             height="350"
-            :options="trendOptions"
-            :series="trendSeries"
+            :options="barOptions"
+            :series="barSeries"
           />
         </a-card>
       </a-col>
@@ -336,17 +410,55 @@ const handlePrint = () => {
                     stroke-width="12"
                   />
 
-                  <div class="flex items-center gap-4 mt-3">
-                    <a-space :size="4">
-                      <TeamOutlined class="text-[10px] opacity-40" />
-                      <a-typography-text type="secondary" class="text-[10px] uppercase font-bold">{{ t('evaluations_count') }}: {{ item.response_count }}</a-typography-text>
-                    </a-space>
-                    <a-divider type="vertical" />
-                    <a-space :size="4">
-                      <SafetyCertificateOutlined class="text-[10px] opacity-40" />
-                      <a-typography-text type="secondary" class="text-[10px] uppercase font-bold">{{ t('points_earned') }}: {{ item.total_points }}</a-typography-text>
-                    </a-space>
+                  <div class="flex flex-col gap-3 mt-3">
+                    <!-- Students -->
+                    <div class="flex items-center gap-4">
+                      <a-space :size="4">
+                        <TeamOutlined class="text-[10px] opacity-40" style="color: #10b981;" />
+                        <a-tooltip :title="`ភាគរយចូលរួម: ${item.student_limit > 0 ? ((item.student_response_count / item.student_limit) * 100).toFixed(1) : 0}%`">
+                          <a-typography-text type="secondary" class="text-[10px] uppercase font-bold cursor-help">និស្សិតចូលរួម: {{ item.student_response_count }} / {{ item.student_limit || 0 }}</a-typography-text>
+                        </a-tooltip>
+                      </a-space>
+                      <a-progress v-if="item.student_limit > 0" :percent="Math.round((item.student_response_count / item.student_limit) * 100)" size="small" style="width: 80px; margin-bottom: 0;" :show-info="false" stroke-color="#10b981" />
+                      <a-divider type="vertical" />
+                      <template v-if="item.student_limit > 0">
+                        <a-tag :color="(item.student_response_count / item.student_limit) >= 0.5 ? 'success' : ((item.student_response_count / item.student_limit) >= 0.3 ? 'warning' : 'error')" class="!m-0 text-[10px]">
+                          {{ (item.student_response_count / item.student_limit) >= 0.5 ? 'គួរឲ្យទុកចិត្ត' : ((item.student_response_count / item.student_limit) >= 0.3 ? 'អាចប្រើបាន' : 'មិនគ្រប់គ្រាន់') }}
+                        </a-tag>
+                      </template>
+                      <template v-else>
+                        <a-tag color="default" class="!m-0 text-[10px]">N/A</a-tag>
+                      </template>
+                    </div>
+
+                    <!-- Management -->
+                    <div class="flex items-center gap-4">
+                      <a-space :size="4">
+                        <TeamOutlined class="text-[10px] opacity-40" style="color: #f59e0b;" />
+                        <a-tooltip :title="`ភាគរយចូលរួម: ${item.management_limit > 0 ? ((item.management_response_count / item.management_limit) * 100).toFixed(1) : 0}%`">
+                          <a-typography-text type="secondary" class="text-[10px] uppercase font-bold cursor-help">ថ្នាក់ដឹកនាំចូលរួម: {{ item.management_response_count }} / {{ item.management_limit || 0 }}</a-typography-text>
+                        </a-tooltip>
+                      </a-space>
+                      <a-progress v-if="item.management_limit > 0" :percent="Math.round((item.management_response_count / item.management_limit) * 100)" size="small" style="width: 80px; margin-bottom: 0;" :show-info="false" stroke-color="#f59e0b" />
+                      <a-divider type="vertical" />
+                      <template v-if="item.management_limit > 0">
+                        <a-tag :color="(item.management_response_count / item.management_limit) >= 0.5 ? 'success' : ((item.management_response_count / item.management_limit) >= 0.3 ? 'warning' : 'error')" class="!m-0 text-[10px]">
+                          {{ (item.management_response_count / item.management_limit) >= 0.5 ? 'គួរឲ្យទុកចិត្ត' : ((item.management_response_count / item.management_limit) >= 0.3 ? 'អាចប្រើបាន' : 'មិនគ្រប់គ្រាន់') }}
+                        </a-tag>
+                      </template>
+                      <template v-else>
+                        <a-tag color="default" class="!m-0 text-[10px]">N/A</a-tag>
+                      </template>
+                      
+                      <a-divider type="vertical" />
+                      <a-space :size="4">
+                        <SafetyCertificateOutlined class="text-[10px] opacity-40" />
+                        <a-typography-text type="secondary" class="text-[10px] uppercase font-bold">{{ t('points_earned') }}: {{ item.total_points }}</a-typography-text>
+                      </a-space>
+                    </div>
                   </div>
+
+
                 </div>
               </div>
             </div>
@@ -415,7 +527,7 @@ const handlePrint = () => {
   </div>
 
   <!-- DEDICATED PRINT LAYOUT (only shows when printing) -->
-  <Deferred :data="['comparisonData', 'trends']">
+  <Deferred :data="['comparisonData']">
     <template #fallback>
       <div class="hidden"></div>
     </template>
@@ -462,7 +574,10 @@ const handlePrint = () => {
           <tr>
             <th style="width: 80px;">{{ t('rank_label') }}</th>
             <th>{{ t('faculty') }}</th>
-            <th style="width: 150px;">{{ t('evaluations_count') }}</th>
+            <th style="width: 130px;">និស្សិតចូលរួម</th>
+            <th style="width: 100px;">ស្ថានភាព</th>
+            <th style="width: 130px;">ថ្នាក់ដឹកនាំចូលរួម</th>
+            <th style="width: 100px;">ស្ថានភាព</th>
             <th style="width: 150px;">{{ t('points_earned') }}</th>
             <th style="width: 150px;">{{ t('average_label') }}</th>
             <th style="width: 150px;">{{ t('grade_label') }}</th>
@@ -474,7 +589,20 @@ const handlePrint = () => {
               {{ index === 0 ? '🏆 ' + t('rank_num_prefix', { num: 1 }) : index === 1 ? '🥈 ' + t('rank_num_prefix', { num: 2 }) : index === 2 ? '🥉 ' + t('rank_num_prefix', { num: 3 }) : t('rank_num_prefix', { num: index + 1 }) }}
             </td>
             <td class="font-bold">{{ item.name }}</td>
-            <td class="text-center">{{ item.response_count }}</td>
+            <td class="text-center" style="font-size: 11px;">{{ item.student_response_count }} / {{ item.student_limit || 0 }}</td>
+            <td class="text-center">
+              <span v-if="item.student_limit > 0" :class="['print-badge', (item.student_response_count / item.student_limit) >= 0.5 ? 'gold-badge' : 'red-badge']" style="font-size: 10px;">
+                 {{ (item.student_response_count / item.student_limit) >= 0.5 ? 'គួរឲ្យទុកចិត្ត' : ((item.student_response_count / item.student_limit) >= 0.3 ? 'អាចប្រើបាន' : 'មិនគ្រប់គ្រាន់') }}
+              </span>
+              <span v-else class="print-badge" style="background:#f1f5f9; color:#94a3b8; font-size: 10px;">N/A</span>
+            </td>
+            <td class="text-center" style="font-size: 11px;">{{ item.management_response_count }} / {{ item.management_limit || 0 }}</td>
+            <td class="text-center">
+              <span v-if="item.management_limit > 0" :class="['print-badge', (item.management_response_count / item.management_limit) >= 0.5 ? 'gold-badge' : 'red-badge']" style="font-size: 10px;">
+                 {{ (item.management_response_count / item.management_limit) >= 0.5 ? 'គួរឲ្យទុកចិត្ត' : ((item.management_response_count / item.management_limit) >= 0.3 ? 'អាចប្រើបាន' : 'មិនគ្រប់គ្រាន់') }}
+              </span>
+              <span v-else class="print-badge" style="background:#f1f5f9; color:#94a3b8; font-size: 10px;">N/A</span>
+            </td>
             <td class="text-center">{{ item.total_points }}</td>
             <td class="text-center font-bold" style="color: #2563eb;">{{ parseFloat(item.avg_score).toFixed(2) }} / 5.00</td>
             <td class="text-center">
@@ -485,6 +613,34 @@ const handlePrint = () => {
           </tr>
           <tr v-if="comparisonData?.length === 0">
             <td colspan="6" class="text-center py-4 text-slate-400">{{ t('no_data') }}</td>
+          </tr>
+          <tr v-if="summaryData" style="background-color: #f8fafc; border-top: 2px solid #cbd5e1;">
+            <td colspan="2" class="text-right font-bold" style="padding-right: 16px;">
+              សរុប (មហាវិទ្យាល័យ: {{ summaryData.totalFaculties }})
+            </td>
+            <td class="text-center font-bold" style="font-size: 11px;">
+              {{ summaryData.studentResponse }} / {{ summaryData.studentLimit }}
+            </td>
+            <td class="text-center font-bold" style="color: #10b981; font-size: 11px;">
+              {{ summaryData.studentPercent }}
+            </td>
+            <td class="text-center font-bold" style="font-size: 11px;">
+              {{ summaryData.managementResponse }} / {{ summaryData.managementLimit }}
+            </td>
+            <td class="text-center font-bold" style="color: #10b981; font-size: 11px;">
+              {{ summaryData.managementPercent }}
+            </td>
+            <td class="text-center font-bold">
+              {{ summaryData.totalPoints }}
+            </td>
+            <td class="text-center font-bold" style="color: #2563eb;">
+              {{ summaryData.avgScore }} / 5.00
+            </td>
+            <td class="text-center font-bold">
+              <span :class="['print-badge', parseFloat(summaryData.avgScore) >= 4.0 ? 'gold-badge' : 'red-badge']">
+                {{ summaryData.grade }}
+              </span>
+            </td>
           </tr>
         </tbody>
       </table>

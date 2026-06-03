@@ -1,22 +1,28 @@
 <?php
-namespace App\Http\Controllers\Educational\structure\Curriculum;
-use App\Http\Controllers\Controller;
-use App\Models\Educational\Curriculum\{Curriculum, CurriculumSubject};
-use App\Models\Educational\Structure\{Major, Subject, MajorDegreeLevel};
-use App\Models\Educational\Calendar\AcademicYear;
 
+namespace App\Http\Controllers\Educational\structure\Curriculum;
+
+use App\Http\Controllers\Controller;
+use App\Models\Educational\Calendar\AcademicYear;
 use App\Models\Educational\Calendar\Semester;
+use App\Models\Educational\Curriculum\Curriculum;
+use App\Models\Educational\Structure\Major;
+use App\Models\Educational\Structure\MajorDegreeLevel;
+use App\Models\Educational\Structure\Subject;
 use App\Models\Educational\Timetable\StudyShift;
+use App\Traits\HasAcademicPeriodFilters;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Inertia\Inertia;
 
 class CurriculumController extends Controller implements HasMiddleware
 {
+    use HasAcademicPeriodFilters;
+
     public static function middleware(): array
     {
         return [
@@ -29,7 +35,8 @@ class CurriculumController extends Controller implements HasMiddleware
 
     public function index(Request $request)
     {
-        $majors =Major::getCachedList();
+        $request = $this->setDefaultAcademicPeriodFilters($request);
+        $majors = Major::getCachedList();
         $academicYears = AcademicYear::getCachedList();
         $academicYearIdToUse = $request->academic_year_id ?? ($academicYears->isNotEmpty() ? $academicYears->last()->id : null);
         $semesters = Semester::getCachedList($academicYearIdToUse);
@@ -51,7 +58,7 @@ class CurriculumController extends Controller implements HasMiddleware
             'studyShift',
             'semester',
             'generation',
-            'telegramChat'
+            'telegramChat',
         ];
 
         if ($showSubjectsDetails) {
@@ -71,12 +78,10 @@ class CurriculumController extends Controller implements HasMiddleware
                     $q->whereHas('registration', function ($q) {
                         $q->where('discount_amount', '>', 0);
                     });
-                }
+                },
             ]);
 
         }
-
-
 
         // Only filter by major when one is explicitly chosen
         if ($selectedMajorId) {
@@ -89,8 +94,6 @@ class CurriculumController extends Controller implements HasMiddleware
         if ($request->major_degree_level_id) {
             $query->where('major_degree_level_id', $request->major_degree_level_id);
         }
-
-
 
         // Apply remaining filters (academic year, year level, semester, shift)
         if ($request->academic_year_id) {
@@ -127,8 +130,6 @@ class CurriculumController extends Controller implements HasMiddleware
             }
         }
 
-
-
         // Load ALL subjects so the frontend AddSubjectsModal can search the entire pool
         $subjects = \App\Models\Educational\Structure\Subject::getCachedList();
 
@@ -154,12 +155,9 @@ class CurriculumController extends Controller implements HasMiddleware
         // Keep selected major_id as-is (null = show all)
         $filters['major_id'] = $selectedMajorId;
         // Reflect the academic year that was actually applied
-        if (!isset($filters['academic_year_id']) && $academicYears->isNotEmpty()) {
+        if (! isset($filters['academic_year_id']) && $academicYears->isNotEmpty()) {
             $filters['academic_year_id'] = $academicYears->last()->id;
         }
-
-
-
 
         // Load recent activity logs
         $activities = [];
@@ -169,11 +167,16 @@ class CurriculumController extends Controller implements HasMiddleware
                 ->latest()
                 ->take(10)
                 ->get()
-                ->map(fn($a) => [
+                ->map(fn ($a) => [
                     'id' => $a->id,
                     'description' => $a->description,
                     'event' => $a->event,
-                    'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
+                    // 👇 user info (causer)
+                    'causer_id' => $a->causer_id,
+                    'causer_type' => class_basename($a->causer_type),
+                    'causer_name' => $a->causer ? ($a->causer->userInformation?->full_name ?? $a->causer->name) : 'System',
+                    'causer_avatar' => $a->causer?->userInformation?->avatar,
+
                     'subject_id' => $a->subject_id,
                     'properties' => $a->properties,
                     'created_at' => $a->created_at?->format('d/m/Y H:i'),
@@ -230,7 +233,8 @@ class CurriculumController extends Controller implements HasMiddleware
             ]);
         } catch (\Exception $e) {
 
-            Log::error("Error loading curriculum index: " . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
+            Log::error('Error loading curriculum index: '.$e->getMessage(), ['trace' => $e->getTraceAsString()]);
+
             return back()->with('error', 'មានបញ្ហាក្នុងការទាញយកទិន្នន័យ ❌');
         }
 
@@ -238,7 +242,7 @@ class CurriculumController extends Controller implements HasMiddleware
 
     public function show(Curriculum $curriculum)
     {
-        $getCurriculum = function() use ($curriculum) {
+        $getCurriculum = function () use ($curriculum) {
             $curriculum->load([
                 'subjects',
                 'majorDegreeLevel.major',
@@ -284,21 +288,21 @@ class CurriculumController extends Controller implements HasMiddleware
             return $curriculum;
         };
 
-        $getStudents = function() use ($curriculum) {
+        $getStudents = function () use ($curriculum) {
             return \App\Models\Educational\Student\Student::whereHas('enrollments', function ($q) use ($curriculum) {
                 $q->where('curriculum_id', $curriculum->id);
             })->with('userInformation')->get();
         };
 
-        $getTeachers = function() {
+        $getTeachers = function () {
             return \App\Models\Educational\Teacher\Teacher::with(['userInformation', 'subjects'])->get();
         };
 
-        $getAllSubjects = function() {
+        $getAllSubjects = function () {
             return \App\Models\Educational\Structure\Subject::getCachedList();
         };
 
-        $getTimetableEntries = function() use ($curriculum) {
+        $getTimetableEntries = function () use ($curriculum) {
             return \App\Models\Educational\Timetable\Timetable::where([
                 'academic_year_id' => $curriculum->academic_year_id,
                 'semester_id' => $curriculum->semester_id,
@@ -310,7 +314,6 @@ class CurriculumController extends Controller implements HasMiddleware
 
         // Common filter string for links (aligned with TimetableController expectations)
         $commonFilters = "academic_years_id={$curriculum->academic_year_id}&generation_id={$curriculum->generation_id}&semester_id={$curriculum->semester_id}&shift_id={$curriculum->shift_id}&major_degree_level_id={$curriculum->major_degree_level_id}&year_level={$curriculum->year_level}&show_all_time_slots=false&show_details=false&show_shared=false";
-
 
         try {
             return Inertia::render('Educational/Curriculum/Show', [
@@ -324,12 +327,11 @@ class CurriculumController extends Controller implements HasMiddleware
             ]);
         } catch (\Exception $e) {
 
-            Log::error("Error showing curriculum details: " . $e->getMessage(), ['curriculum_id' => $curriculum->id]);
+            Log::error('Error showing curriculum details: '.$e->getMessage(), ['curriculum_id' => $curriculum->id]);
+
             return back()->with('error', 'មានបញ្ហាក្នុងការបង្ហាញទិន្នន័យ ❌');
         }
     }
-
-
 
     public function store(Request $request)
     {
@@ -350,9 +352,9 @@ class CurriculumController extends Controller implements HasMiddleware
         try {
             $mdl_id = $validated['major_degree_level_id'];
 
-            if (!$mdl_id) {
+            if (! $mdl_id) {
                 $mdl = MajorDegreeLevel::where('major_id', $request->major_id)->first();
-                if (!$mdl) {
+                if (! $mdl) {
                     return back()->with('error', 'មិនរកឃើញការកំណត់សម្រាប់ជំនាញ និងកម្រិតសិក្សានេះទេ ❌');
                 }
                 $mdl_id = $mdl->id;
@@ -379,7 +381,7 @@ class CurriculumController extends Controller implements HasMiddleware
                 'semester_id' => $request->semester_id,
                 'shift_id' => $request->shift_id,
                 'year_level' => $request->year_level,
-                'name' => $request->name ?? "Year {$request->year_level} - " . ($semester?->name ?? 'New Block'),
+                'name' => $request->name ?? "Year {$request->year_level} - ".($semester?->name ?? 'New Block'),
                 'max_students' => $request->max_students,
                 'group' => $request->group,
                 'generation_id' => $request->generation_id,
@@ -400,12 +402,11 @@ class CurriculumController extends Controller implements HasMiddleware
 
             return back()->with('success', 'កម្មវិធីសិក្សាត្រូវបានបង្កើតដោយជោគជ័យ ✅');
         } catch (\Exception $e) {
-            Log::error("Failed to store curriculum: " . $e->getMessage(), ['request' => $request->all()]);
+            Log::error('Failed to store curriculum: '.$e->getMessage(), ['request' => $request->all()]);
+
             return back()->with('error', 'បរាជ័យក្នុងការបង្កើតកម្មវិធីសិក្សា ❌');
         }
     }
-
-
 
     public function update(Request $request, Curriculum $curriculum)
     {
@@ -440,40 +441,39 @@ class CurriculumController extends Controller implements HasMiddleware
 
             return back()->with('success', 'កម្មវិធីសិក្សាត្រូវបានធ្វើបច្ចុប្បន្នភាពដោយជោគជ័យ ✅');
         } catch (\Exception $e) {
-            Log::error('Curriculum update error: ' . $e->getMessage(), [
+            Log::error('Curriculum update error: '.$e->getMessage(), [
                 'curriculum_id' => $curriculum->id,
-                'request_data' => $request->all()
+                'request_data' => $request->all(),
             ]);
 
             return back()->with('error', 'បរាជ័យក្នុងការធ្វើបច្ចុប្បន្នភាព ❌');
         }
     }
 
-
     public function toggleStatus(Curriculum $curriculum)
     {
         try {
             $curriculum->update([
-                'is_active' => !$curriculum->is_active
+                'is_active' => ! $curriculum->is_active,
             ]);
 
             return back()->with('success', 'ស្ថានភាពត្រូវបានផ្លាស់ប្តូរដោយជោគជ័យ ✅');
         } catch (\Exception $e) {
-            Log::error("Failed to toggle curriculum status: " . $e->getMessage(), ['curriculum_id' => $curriculum->id]);
+            Log::error('Failed to toggle curriculum status: '.$e->getMessage(), ['curriculum_id' => $curriculum->id]);
+
             return back()->with('error', 'បរាជ័យក្នុងការផ្លាស់ប្តូរស្ថានភាព ❌');
         }
     }
-
-
-
 
     public function destroy(Curriculum $curriculum)
     {
         try {
             $curriculum->delete();
+
             return back()->with('success', 'កម្មវិធីសិក្សាត្រូវបានលុបដោយជោគជ័យ ✅');
         } catch (\Exception $e) {
-            Log::error("Failed to delete curriculum: " . $e->getMessage(), ['curriculum_id' => $curriculum->id]);
+            Log::error('Failed to delete curriculum: '.$e->getMessage(), ['curriculum_id' => $curriculum->id]);
+
             return back()->with('error', 'បរាជ័យក្នុងការលុបកម្មវិធីសិក្សា ❌');
         }
     }
@@ -487,13 +487,14 @@ class CurriculumController extends Controller implements HasMiddleware
 
         try {
             Curriculum::whereIn('id', $validated['ids'])->delete();
+
             return back()->with('success', 'បានលុបកម្មវិធីសិក្សាដែលបានជ្រើសរើសដោយជោគជ័យ ✅');
         } catch (\Exception $e) {
-            Log::error("Failed to batch delete curriculums: " . $e->getMessage());
+            Log::error('Failed to batch delete curriculums: '.$e->getMessage());
+
             return back()->with('error', 'បរាជ័យក្នុងការលុបកម្មវិធីសិក្សា ❌');
         }
     }
-
 
     /**
      * Clone/Duplicate an existing curriculum (with all its subjects).
@@ -522,7 +523,7 @@ class CurriculumController extends Controller implements HasMiddleware
                 $newCurriculum->semester_id = $request->input('semester_id', $curriculum->semester_id);
                 $newCurriculum->shift_id = $request->input('shift_id', $curriculum->shift_id);
                 $newCurriculum->name = $request->input('name')
-                    ?: ($curriculum->name . ' (Copy)');
+                    ?: ($curriculum->name.' (Copy)');
                 $newCurriculum->max_students = $request->input('max_students', $curriculum->max_students);
                 $newCurriculum->group = $request->input('group', $curriculum->group);
                 $newCurriculum->generation_id = $request->input('generation_id', $curriculum->generation_id);
@@ -542,11 +543,11 @@ class CurriculumController extends Controller implements HasMiddleware
 
             return back()->with('success', 'កម្មវិធីសិក្សាត្រូវបានចម្លងដោយជោគជ័យ ✅');
         } catch (\Exception $e) {
-            Log::error("Failed to clone curriculum: " . $e->getMessage(), ['curriculum_id' => $curriculum->id]);
+            Log::error('Failed to clone curriculum: '.$e->getMessage(), ['curriculum_id' => $curriculum->id]);
+
             return back()->with('error', 'បរាជ័យក្នុងការចម្លងកម្មវិធីសិក្សា ❌');
         }
     }
-
 
     /**
      * Bulk Insert: create multiple curriculum blocks in one request.
@@ -576,8 +577,9 @@ class CurriculumController extends Controller implements HasMiddleware
             DB::transaction(function () use ($request, $defaultMdl, &$created, &$skipped) {
                 foreach ($request->items as $item) {
                     $mdl_id = $item['major_degree_level_id'] ?? $defaultMdl?->id;
-                    if (!$mdl_id) {
+                    if (! $mdl_id) {
                         $skipped++;
+
                         continue;
                     }
                     $exists = Curriculum::where('major_degree_level_id', $mdl_id)
@@ -590,6 +592,7 @@ class CurriculumController extends Controller implements HasMiddleware
 
                     if ($exists) {
                         $skipped++;
+
                         continue;
                     }
 
@@ -600,7 +603,7 @@ class CurriculumController extends Controller implements HasMiddleware
                         'semester_id' => $item['semester_id'] ?? null,
                         'shift_id' => $item['shift_id'] ?? null,
                         'year_level' => $item['year_level'],
-                        'name' => $item['name'] ?? "Year {$item['year_level']} - " . ($semester?->name ?? 'Block'),
+                        'name' => $item['name'] ?? "Year {$item['year_level']} - ".($semester?->name ?? 'Block'),
                         'max_students' => $item['max_students'] ?? null,
                         'group' => $item['group'] ?? null,
                         'generation_id' => $item['generation_id'] ?? null,
@@ -611,11 +614,11 @@ class CurriculumController extends Controller implements HasMiddleware
 
             return back()->with('success', "បានបង្កើតចំនួន {$created} និងរំលងចំនួន {$skipped} ដែលមានរួចហើយ ✅");
         } catch (\Exception $e) {
-            Log::error("Bulk curriculum storage failed: " . $e->getMessage(), ['request' => $request->all()]);
+            Log::error('Bulk curriculum storage failed: '.$e->getMessage(), ['request' => $request->all()]);
+
             return back()->with('error', 'បរាជ័យក្នុងការបង្កើតកម្មវិធីសិក្សាជាសមូហភាព ❌');
         }
     }
-
 
     /**
      * Return curriculums as JSON (used by /educational/curriculums/json route).
@@ -624,9 +627,11 @@ class CurriculumController extends Controller implements HasMiddleware
     {
         try {
             $data = $this->prepareExportData($request);
+
             return $this->generatePdfContent($data, 'curriculum_report.pdf', 'I');
         } catch (\Exception $e) {
-            Log::error("Failed to generate curriculum PDF: " . $e->getMessage());
+            Log::error('Failed to generate curriculum PDF: '.$e->getMessage());
+
             return back()->with('error', 'បរាជ័យក្នុងការទាញយក PDF ❌');
         }
     }
@@ -634,20 +639,20 @@ class CurriculumController extends Controller implements HasMiddleware
     public function zip(Request $request)
     {
         try {
-            if (!class_exists('ZipArchive')) {
+            if (! class_exists('ZipArchive')) {
                 return back()->with('error', 'មុខងារនេះតម្រូវឱ្យបើក PHP Zip Extension។ សូមបើក php.ini រួចដកសញ្ញា (;) ចេញពី extension=zip ហើយ Restart Server បន្ទាប់មកសាកល្បងម្ដងទៀត។ (The ZipArchive class is missing. Please enable the "zip" extension in your php.ini file.)');
             }
 
             $request->merge(['report_type' => 'year']); // Force grouping by year
             $data = $this->prepareExportData($request);
 
-            $groupedData = $data['curriculums']->groupBy(fn($c) => $c->academicYear->name ?? 'Other');
+            $groupedData = $data['curriculums']->groupBy(fn ($c) => $c->academicYear->name ?? 'Other');
 
-            $zip = new \ZipArchive();
-            $zipFileName = 'curriculums_' . now()->format('Ymd_His') . '.zip';
-            $zipPath = storage_path('app/public/' . $zipFileName);
+            $zip = new \ZipArchive;
+            $zipFileName = 'curriculums_'.now()->format('Ymd_His').'.zip';
+            $zipPath = storage_path('app/public/'.$zipFileName);
 
-            if ($zip->open($zipPath, \ZipArchive::CREATE) !== TRUE) {
+            if ($zip->open($zipPath, \ZipArchive::CREATE) !== true) {
                 return back()->with('error', 'Could not create ZIP file.');
             }
 
@@ -666,7 +671,8 @@ class CurriculumController extends Controller implements HasMiddleware
 
             return response()->download($zipPath)->deleteFileAfterSend(true);
         } catch (\Exception $e) {
-            Log::error("Failed to generate curriculum ZIP: " . $e->getMessage());
+            Log::error('Failed to generate curriculum ZIP: '.$e->getMessage());
+
             return back()->with('error', 'បរាជ័យក្នុងការទាញយក ZIP ❌');
         }
     }
@@ -696,6 +702,7 @@ class CurriculumController extends Controller implements HasMiddleware
         ]);
 
         $mpdf->WriteHTML($html);
+
         return $mpdf->Output($filename, $outputMode);
     }
 
@@ -705,13 +712,15 @@ class CurriculumController extends Controller implements HasMiddleware
             $data = $this->prepareExportData($request);
             $html = view('Educational.pdf.curriculums', $data)->render();
 
-            $filename = 'curriculums_' . now()->format('Ymd_His') . '.xls';
-            return response("\xEF\xBB\xBF" . $html)
+            $filename = 'curriculums_'.now()->format('Ymd_His').'.xls';
+
+            return response("\xEF\xBB\xBF".$html)
                 ->header('Content-Type', 'application/vnd.ms-excel; charset=UTF-8')
                 ->header('Content-Disposition', "attachment; filename=\"$filename\"")
                 ->header('Cache-Control', 'max-age=0');
         } catch (\Exception $e) {
-            Log::error("Failed to generate curriculum Excel: " . $e->getMessage());
+            Log::error('Failed to generate curriculum Excel: '.$e->getMessage());
+
             return back()->with('error', 'បរាជ័យក្នុងការទាញយក Excel ❌');
         }
     }
@@ -727,13 +736,13 @@ class CurriculumController extends Controller implements HasMiddleware
             'academicYear',
             'studyShift',
             'semester',
-            'generation'
+            'generation',
         ]);
 
         // If specific report types are requested, we might broaden the query
         if ($reportType === 'current') {
             if ($request->major_id) {
-                $query->whereHas('majorDegreeLevel', fn($q) => $q->where('major_id', $request->major_id));
+                $query->whereHas('majorDegreeLevel', fn ($q) => $q->where('major_id', $request->major_id));
             }
             if ($request->academic_year_id) {
                 $query->where('academic_year_id', $request->academic_year_id);
@@ -741,7 +750,7 @@ class CurriculumController extends Controller implements HasMiddleware
         } elseif ($reportType === 'major') {
             // If report by major, and no major selected, we get all active curricula
             if ($request->major_id) {
-                $query->whereHas('majorDegreeLevel', fn($q) => $q->where('major_id', $request->major_id));
+                $query->whereHas('majorDegreeLevel', fn ($q) => $q->where('major_id', $request->major_id));
             }
         } elseif ($reportType === 'year') {
             if ($request->academic_year_id) {
@@ -775,10 +784,12 @@ class CurriculumController extends Controller implements HasMiddleware
                 $cur->student_count = $enrollments->count();
                 $cur->male_count = $enrollments->filter(function ($e) {
                     $g = $e->student->userInformation->gender ?? '';
+
                     return in_array($g, ['Male', 'ប្រុស']);
                 })->count();
                 $cur->female_count = $enrollments->filter(function ($e) {
                     $g = $e->student->userInformation->gender ?? '';
+
                     return in_array($g, ['Female', 'ស្រី']);
                 })->count();
 
@@ -851,7 +862,7 @@ class CurriculumController extends Controller implements HasMiddleware
                 ->orderBy('academic_year_id', 'asc');
 
             if ($request->major_id) {
-                $query->whereHas('majorDegreeLevel', fn($q) => $q->where('major_id', $request->major_id));
+                $query->whereHas('majorDegreeLevel', fn ($q) => $q->where('major_id', $request->major_id));
             }
 
             if ($request->academic_year_id) {
@@ -863,7 +874,8 @@ class CurriculumController extends Controller implements HasMiddleware
                 'shifts' => StudyShift::all(),
             ]);
         } catch (\Exception $e) {
-            Log::error("Failed to get curriculum JSON: " . $e->getMessage());
+            Log::error('Failed to get curriculum JSON: '.$e->getMessage());
+
             return response()->json(['error' => 'Failed to load data'], 500);
         }
     }

@@ -238,7 +238,11 @@
                 <ActivityTimeline :activities="activities" :empty-text="t('no_activity')" />
             </Deferred>
         </a-drawer>
+
     </AuthenticatedLayout>
+
+
+    
 </template>
 
 <script setup>
@@ -293,14 +297,6 @@
             key: 'index',
         },
         {
-            title: t('name'),
-            dataIndex: 'name',
-            key: 'name',
-            sorter: true,
-            sortOrder: props.filters?.sort_field === 'name' ? props.filters.sort_order : null,
-            customFilterDropdown: true,
-        },
-        {
             title: t('code'),
             dataIndex: 'code',
             key: 'code',
@@ -308,6 +304,15 @@
             sortOrder: props.filters?.sort_field === 'code' ? props.filters.sort_order : null,
             customFilterDropdown: true,
         },
+        {
+            title: t('name'),
+            dataIndex: 'name',
+            key: 'name',
+            sorter: true,
+            sortOrder: props.filters?.sort_field === 'name' ? props.filters.sort_order : null,
+            customFilterDropdown: true,
+        },
+   
         {
             title: t('faculty'),
             key: 'faculty_name',

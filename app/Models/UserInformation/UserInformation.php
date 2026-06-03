@@ -1,17 +1,18 @@
 <?php
+
 namespace App\Models\UserInformation;
-use App\Models\User;
+
 use App\Models\Educational\Student\Student;
 use App\Models\Educational\Teacher\Teacher;
-
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Http\UploadedFile;
-use Spatie\Activitylog\Traits\LogsActivity;
+use Illuminate\Support\Facades\Storage;
 use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
-enum Gender: string {
+enum Gender: string
+{
     case Male = 'male';
     case Female = 'female';
 }
@@ -20,69 +21,9 @@ class UserInformation extends Model
 {
     use HasFactory, LogsActivity;
 
-    public function getActivitylogOptions(): LogOptions
-    {
-        // Determine log name based on relationship
-        $logName = 'user_information';
-        if ($this->teacher()->exists())
-            $logName = 'teacher';
-        elseif ($this->student()->exists())
-            $logName = 'student';
 
-        return LogOptions::defaults()
-            ->logOnly([
-                'first_name',
-                'last_name',
-                'latin_first_name',
-                'latin_last_name',
-                'gender',
-                'dob',
-                'phone',
-                'profession'
-            ])
-            ->logOnlyDirty()
-            ->dontSubmitEmptyLogs()
-            ->useLogName($logName)
-            ->setDescriptionForEvent(fn(string $eventName) => match ($eventName) {
-                'created' => "user_info_created|{\"name\":\"{$this->full_name}\"}",
-                'updated' => "user_info_updated|{\"name\":\"{$this->full_name}\"}",
-                'deleted' => "user_info_deleted|{\"name\":\"{$this->full_name}\"}",
-                default => "user_info_triggered|{\"event\":\"{$eventName}\",\"name\":\"{$this->full_name}\"}",
-            });
-    }
+     protected $table = 'user_information';
 
-    protected static function booted()
-    {
-        static::deleted(function ($userInfo) {
-            if ($userInfo->birthAddress) {
-                $addressId = $userInfo->birth_address_id;
-                $isUsed = self::where('id', '!=', $userInfo->id)
-                    ->where(function($q) use ($addressId) {
-                        $q->where('birth_address_id', $addressId)
-                          ->orWhere('current_address_id', $addressId);
-                    })
-                    ->exists();
-                if (!$isUsed) {
-                    $userInfo->birthAddress->delete();
-                }
-            }
-
-            if ($userInfo->currentAddress) {
-                $addressId = $userInfo->current_address_id;
-                $isUsed = self::where('id', '!=', $userInfo->id)
-                    ->where(function($q) use ($addressId) {
-                        $q->where('birth_address_id', $addressId)
-                          ->orWhere('current_address_id', $addressId);
-                    })
-                    ->exists();
-                if (!$isUsed) {
-                    $userInfo->currentAddress->delete();
-                }
-            }
-        });
-    }
-
-    protected $table = 'user_information';
     protected $fillable = [
         'first_name',
         'last_name',
@@ -100,6 +41,7 @@ class UserInformation extends Model
         'dad_user_information_id',
         'telegram_chat_id',
     ];
+
     protected $casts = [
         'first_name' => 'string',
         'last_name' => 'string',
@@ -118,13 +60,79 @@ class UserInformation extends Model
         'created_at' => 'datetime:Y-m-d-H-i',
         'updated_at' => 'datetime:Y-m-d-H-i',
     ];
+
+    
+    public function getActivitylogOptions(): LogOptions
+    {
+        // Determine log name based on relationship
+        $logName = 'user_information';
+
+        if ($this->teacher()->exists()) {
+            $logName = 'teacher';
+        } elseif ($this->student()->exists()) {
+            $logName = 'student';
+        }
+
+        return LogOptions::defaults()
+            ->logOnly([
+                'first_name',
+                'last_name',
+                'latin_first_name',
+                'latin_last_name',
+                'gender',
+                'dob',
+                'phone',
+                'profession',
+            ])
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs()
+            ->useLogName($logName)
+            ->setDescriptionForEvent(fn (string $eventName) => match ($eventName) {
+                'updated' => "student_updated|{\"name\":\"កែប្រែព័ត៌មានផ្ទាល់ខ្លួន៖ {$this->full_name}\"}",
+                default => "student_{$eventName}|{\"name\":\"{$this->full_name}\"}",
+            });
+
+    }
+
+    protected static function booted()
+    {
+        static::deleted(function ($userInfo) {
+            if ($userInfo->birthAddress) {
+                $addressId = $userInfo->birth_address_id;
+                $isUsed = self::where('id', '!=', $userInfo->id)
+                    ->where(function ($q) use ($addressId) {
+                        $q->where('birth_address_id', $addressId)
+                            ->orWhere('current_address_id', $addressId);
+                    })
+                    ->exists();
+                if (! $isUsed) {
+                    $userInfo->birthAddress->delete();
+                }
+            }
+
+            if ($userInfo->currentAddress) {
+                $addressId = $userInfo->current_address_id;
+                $isUsed = self::where('id', '!=', $userInfo->id)
+                    ->where(function ($q) use ($addressId) {
+                        $q->where('birth_address_id', $addressId)
+                            ->orWhere('current_address_id', $addressId);
+                    })
+                    ->exists();
+                if (! $isUsed) {
+                    $userInfo->currentAddress->delete();
+                }
+            }
+        });
+    }
+
+   
+
     protected $appends = ['full_name', 'full_latin_name', 'full_name_kh'];
 
     public function getFullLatinNameAttribute()
     {
         return strtoupper("{$this->latin_first_name} {$this->latin_last_name}");
     }
-
 
     public function getFullNameAttribute()
     {
@@ -136,8 +144,6 @@ class UserInformation extends Model
         return "{$this->first_name} {$this->last_name}";
     }
 
-
-
     public function mom()
     {
         return $this->belongsTo(UserInformation::class, 'mom_user_information_id');
@@ -148,9 +154,6 @@ class UserInformation extends Model
         return $this->belongsTo(UserInformation::class, 'dad_user_information_id');
     }
 
-
-
-
     public function birthAddress()
     {
         return $this->belongsTo(Address::class, 'birth_address_id');
@@ -160,7 +163,6 @@ class UserInformation extends Model
     {
         return $this->belongsTo(Address::class, 'current_address_id');
     }
-
 
     public function user()
     {
@@ -186,17 +188,17 @@ class UserInformation extends Model
     {
         // Prepare initial data
         $updateData = $data;
-        if (!empty($userId)) {
+        if (! empty($userId)) {
             $updateData['user_id'] = $userId;
         }
 
         // Handle avatar upload/copy if provided
-        if (!empty($data['avatar'])) {
+        if (! empty($data['avatar'])) {
             if ($data['avatar'] instanceof UploadedFile) {
                 $updateData['avatar'] = $data['avatar']->store('avatars', 'public');
             } elseif (is_string($data['avatar'])) {
                 $oldPath = $data['avatar'];
-                $newPath = 'avatars/' . basename($oldPath);
+                $newPath = 'avatars/'.basename($oldPath);
                 if (Storage::disk('public')->exists($oldPath)) {
                     Storage::disk('public')->copy($oldPath, $newPath);
                     $updateData['avatar'] = $newPath;
@@ -204,10 +206,8 @@ class UserInformation extends Model
             }
         }
 
-
-
         // Use updateOrCreate if userId is provided to enforce 1-to-1, otherwise create new
-        if (!empty($userId)) {
+        if (! empty($userId)) {
             $userInfo = self::updateOrCreate(['user_id' => $userId], $updateData);
         } else {
             $userInfo = self::create($updateData);
@@ -215,33 +215,33 @@ class UserInformation extends Model
 
         // Handle address fields
         foreach (['birth', 'current'] as $type) {
-            $field = $type . '_address';
-            if (!array_key_exists($field, $data) || empty(trim($data[$field] ?? '')))
+            $field = $type.'_address';
+            if (! array_key_exists($field, $data) || empty(trim($data[$field] ?? ''))) {
                 continue;
+            }
 
             $value = trim($data[$field]);
             $addressData = [
                 'name' => $value,
                 'address_line1' => $value,
-                'province' => $data[$type . '_province'] ?? null,
-                'district' => $data[$type . '_district'] ?? null,
-                'commune' => $data[$type . '_commune'] ?? null,
-                'village' => $data[$type . '_village'] ?? null,
+                'province' => $data[$type.'_province'] ?? null,
+                'district' => $data[$type.'_district'] ?? null,
+                'commune' => $data[$type.'_commune'] ?? null,
+                'village' => $data[$type.'_village'] ?? null,
             ];
 
-            if ($userInfo->{$field . '_id'}) {
-                $userInfo->{$type . 'Address'}()->update($addressData);
+            if ($userInfo->{$field.'_id'}) {
+                $userInfo->{$type.'Address'}()->update($addressData);
             } else {
                 $address = Address::create($addressData);
-                $userInfo->{$field . '_id'} = $address->id;
+                $userInfo->{$field.'_id'} = $address->id;
             }
         }
 
         $userInfo->save();
+
         return $userInfo;
     }
-
-
 
     public function updateForUser(array $data)
     {
@@ -253,10 +253,10 @@ class UserInformation extends Model
                     Storage::disk('public')->delete($this->avatar);
                 }
                 $data['avatar'] = $data['avatar']->store('avatars', 'public');
-            } elseif (is_string($data['avatar']) && !empty($data['avatar'])) {
+            } elseif (is_string($data['avatar']) && ! empty($data['avatar'])) {
                 // Handle copying from path (e.g. from Applicant)
                 $oldPath = $data['avatar'];
-                $newPath = 'avatars/' . basename($oldPath);
+                $newPath = 'avatars/'.basename($oldPath);
                 if (Storage::disk('public')->exists($oldPath) && $oldPath !== $newPath) {
                     Storage::disk('public')->copy($oldPath, $newPath);
                     $data['avatar'] = $newPath;
@@ -267,45 +267,34 @@ class UserInformation extends Model
             unset($data['avatar']);
         }
 
-
-
-
-
-
-
-
         // ✅ Handle address fields dynamically
         foreach (['birth', 'current'] as $type) {
-            $field = $type . '_address';
-            if (!array_key_exists($field, $data))
+            $field = $type.'_address';
+            if (! array_key_exists($field, $data)) {
                 continue;
+            }
 
             $value = $data[$field];
             $addressData = [
                 'name' => trim($value),
                 'address_line1' => trim($value),
-                'province' => $data[$type . '_province'] ?? null,
-                'district' => $data[$type . '_district'] ?? null,
-                'commune' => $data[$type . '_commune'] ?? null,
-                'village' => $data[$type . '_village'] ?? null,
+                'province' => $data[$type.'_province'] ?? null,
+                'district' => $data[$type.'_district'] ?? null,
+                'commune' => $data[$type.'_commune'] ?? null,
+                'village' => $data[$type.'_village'] ?? null,
             ];
 
-            if ($this->{$field . '_id'}) {
-                $this->{$type . 'Address'}->update($addressData);
-            } elseif (is_string($value) && !empty(trim($value))) {
+            if ($this->{$field.'_id'}) {
+                $this->{$type.'Address'}->update($addressData);
+            } elseif (is_string($value) && ! empty(trim($value))) {
                 $address = Address::create($addressData);
-                $this->{$field . '_id'} = $address->id;
+                $this->{$field.'_id'} = $address->id;
             }
         }
 
-
-
         $this->fill($data);
         $this->save();
+
         return $this;
     }
-
-
-
-
 }

@@ -3,35 +3,39 @@
 namespace App\Models\Educational\Evaluation;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 class EvaluationCategory extends Model
 {
+    use LogsActivity;
+
+    protected $table = 'evaluation_categories';
+
+    protected $fillable = [
+        'name',
+
+    ];
+
+    protected $casts = [
+        'name' => 'string',
+    ];
 
     protected static function booted()
     {
-        static::saved(fn() => \Illuminate\Support\Facades\Cache::forget('evaluation_categories_list'));
-        static::deleted(fn() => \Illuminate\Support\Facades\Cache::forget('evaluation_categories_list'));
+        static::saved(fn () => Cache::forget('evaluation_categories_list'));
+        static::deleted(fn () => Cache::forget('evaluation_categories_list'));
     }
 
     public static function getCachedList()
     {
-        return \Illuminate\Support\Facades\Cache::remember('evaluation_categories_list', 86400, function () {
-            return self::with('criteria')
-                ->where('is_active', true)
-                ->orderBy('sort_order')
-                ->get();
+        return Cache::remember('evaluation_categories_list', 86400, function () {
+            return self::with('criteria')->get();
         });
     }
 
-    protected $fillable = [
-        'name',
-        'description',
-        'sort_order',
-        'is_active',
-    ];
-
     public function criteria()
     {
-        return $this->hasMany(EvaluationCriteria::class, 'category_id')->orderBy('sort_order');
+        return $this->hasMany(EvaluationCriteria::class, 'category_id');
     }
 }

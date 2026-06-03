@@ -26,6 +26,7 @@ class StudentPayment extends Model
 {
     use HasFactory, LogsActivity;
 
+
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
@@ -47,7 +48,6 @@ class StudentPayment extends Model
     }
 
     protected $table = 'student_payments';
-
     protected $fillable = [
         'student_id',
         'student_registration_id',
@@ -118,12 +118,6 @@ class StudentPayment extends Model
     {
         return $this->belongsTo(PaymentMethod::class, 'payment_method_id');
     }
-
-
-
-
-
-
 
     public function createdBy()
     {

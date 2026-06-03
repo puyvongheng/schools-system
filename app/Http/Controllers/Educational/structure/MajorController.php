@@ -3,15 +3,17 @@
 namespace App\Http\Controllers\Educational\structure;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use App\Models\Educational\Structure\{Major, Department, Faculty};
-use Illuminate\Validation\Rule;
-use Illuminate\Support\Facades\{Auth, Log};
-use Inertia\Inertia;
+use App\Models\Educational\Structure\Department;
+use App\Models\Educational\Structure\Faculty;
+use App\Models\Educational\Structure\Major;
 use App\Services\PdfService;
-
+use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
 
 class MajorController extends Controller implements HasMiddleware
 {
@@ -24,6 +26,7 @@ class MajorController extends Controller implements HasMiddleware
             new Middleware('permission:academic.structures.delete', only: ['destroy', 'batchDestroy']),
         ];
     }
+
     public function index(Request $request)
     {
         $departments = Department::get();
@@ -37,28 +40,34 @@ class MajorController extends Controller implements HasMiddleware
         $majors = $query->paginate(10)->withQueryString();
 
         return Inertia::render('Educational/Structure/Major/Index', [
-            'majors'      => $majors,
+            'majors' => $majors,
             'departments' => $departments,
-            'faculties'   => $faculties,
-            'filters'     => $request->only(['faculty_id', 'department_id', 'search', 'sort_field', 'sort_order']),
+            'faculties' => $faculties,
+            'filters' => $request->only(['faculty_id', 'department_id', 'search', 'sort_field', 'sort_order']),
             // ✅ Async: activity log loads after the table renders
-            'activities'  => Inertia::defer(function () {
-                if (!Auth::user()?->can('system.activitylogs.view')) {
+            'activities' => Inertia::defer(function () {
+                if (! Auth::user()?->can('system.activitylogs.view')) {
                     return [];
                 }
+
                 return \Spatie\Activitylog\Models\Activity::where('log_name', 'major')
                     ->with('causer')
                     ->latest()
                     ->take(10)
                     ->get()
-                    ->map(fn($a) => [
-                        'id'          => $a->id,
+                    ->map(fn ($a) => [
+                        'id' => $a->id,
                         'description' => $a->description,
-                        'event'       => $a->event,
-                        'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
-                        'subject_id'  => $a->subject_id,
-                        'properties'  => $a->properties,
-                        'created_at'  => $a->created_at?->format('d/m/Y H:i'),
+                        'event' => $a->event,
+                        // 👇 user info (causer)
+                        'causer_id' => $a->causer_id,
+                        'causer_type' => class_basename($a->causer_type),
+                        'causer_name' => $a->causer ? ($a->causer->userInformation?->full_name ?? $a->causer->name) : 'System',
+                        'causer_avatar' => $a->causer?->userInformation?->avatar,
+
+                        'subject_id' => $a->subject_id,
+                        'properties' => $a->properties,
+                        'created_at' => $a->created_at?->format('d/m/Y H:i'),
                     ]);
             }),
         ]);
@@ -76,8 +85,8 @@ class MajorController extends Controller implements HasMiddleware
 
         if ($request->filled('search')) {
             $query->where(function ($q) use ($request) {
-                $q->where('name', 'like', '%' . $request->search . '%')
-                    ->orWhere('code', 'like', '%' . $request->search . '%');
+                $q->where('name', 'like', '%'.$request->search.'%')
+                    ->orWhere('code', 'like', '%'.$request->search.'%');
             });
         }
 
@@ -115,9 +124,9 @@ class MajorController extends Controller implements HasMiddleware
 
         $mpdf->SetTitle('របាយការណ៍បញ្ជីជំនាញ');
         $mpdf->WriteHTML($html);
+
         return $mpdf->Output('majors_report.pdf', 'I');
     }
-
 
     // Store new major
     public function store(Request $request)
@@ -144,13 +153,14 @@ class MajorController extends Controller implements HasMiddleware
             }
 
             Major::create($request->all());
+
             return redirect()->route('majors.index')->with('success', 'បានបង្កើតជោគជ័យ ✅');
         } catch (\Exception $e) {
-            Log::error("Failed to store major: " . $e->getMessage(), ['request' => $request->all()]);
+            Log::error('Failed to store major: '.$e->getMessage(), ['request' => $request->all()]);
+
             return redirect()->back()->with('error', 'បរាជ័យក្នុងការបង្កើត ❌');
         }
     }
-
 
     // Update major
     public function update(Request $request, Major $major)
@@ -178,9 +188,11 @@ class MajorController extends Controller implements HasMiddleware
             }
 
             $major->update($request->all());
+
             return redirect()->route('majors.index')->with('success', 'បានធ្វើបច្ចុប្បន្នភាពជោគជ័យ ✅');
         } catch (\Exception $e) {
-            Log::error("Failed to update major: " . $e->getMessage(), ['id' => $major->id, 'request' => $request->all()]);
+            Log::error('Failed to update major: '.$e->getMessage(), ['id' => $major->id, 'request' => $request->all()]);
+
             return redirect()->back()->with('error', 'បរាជ័យក្នុងការធ្វើបច្ចុប្បន្នភាព ❌');
         }
     }
@@ -192,12 +204,15 @@ class MajorController extends Controller implements HasMiddleware
             $major = Major::withTrashed()->findOrFail($id);
             if ($major->trashed()) {
                 $major->forceDelete();
+
                 return redirect()->route('majors.index')->with('success', 'បានលុបជាអចិន្ត្រៃយ៍ជោគជ័យ ✅');
             }
             $major->delete();
+
             return redirect()->route('majors.index')->with('success', 'បានលុបដោយជោគជ័យ ✅');
         } catch (\Exception $e) {
-            Log::error("Failed to delete major: " . $e->getMessage(), ['id' => $id]);
+            Log::error('Failed to delete major: '.$e->getMessage(), ['id' => $id]);
+
             return redirect()->back()->with('error', 'បរាជ័យក្នុងការលុប ❌');
         }
     }
@@ -207,9 +222,11 @@ class MajorController extends Controller implements HasMiddleware
         try {
             $major = Major::onlyTrashed()->findOrFail($id);
             $major->restore();
+
             return redirect()->route('majors.index')->with('success', 'បានសង្គ្រោះឡើងវិញជោគជ័យ ✅');
         } catch (\Exception $e) {
-            Log::error("Failed to restore major: " . $e->getMessage(), ['id' => $id]);
+            Log::error('Failed to restore major: '.$e->getMessage(), ['id' => $id]);
+
             return redirect()->back()->with('error', 'បរាជ័យក្នុងការសង្គ្រោះ ❌');
         }
     }
@@ -223,9 +240,11 @@ class MajorController extends Controller implements HasMiddleware
 
         try {
             Major::whereIn('id', $validated['ids'])->delete();
+
             return back()->with('success', 'បានលុបជំនាញដែលបានជ្រើសរើសដោយជោគជ័យ ✅');
         } catch (\Exception $e) {
-            Log::error("Failed to batch delete majors: " . $e->getMessage());
+            Log::error('Failed to batch delete majors: '.$e->getMessage());
+
             return back()->with('error', 'បរាជ័យក្នុងការលុបជំនាញ ❌');
         }
     }

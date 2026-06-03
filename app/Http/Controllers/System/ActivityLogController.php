@@ -4,11 +4,10 @@ namespace App\Http\Controllers\System;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
-use Spatie\Activitylog\Models\Activity;
-
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Inertia\Inertia;
+use Spatie\Activitylog\Models\Activity;
 
 class ActivityLogController extends Controller implements HasMiddleware
 {
@@ -18,6 +17,7 @@ class ActivityLogController extends Controller implements HasMiddleware
             new Middleware('permission:system.monitor.view'),
         ];
     }
+
     public function index(Request $request)
     {
         $query = Activity::with('causer');
@@ -66,14 +66,17 @@ class ActivityLogController extends Controller implements HasMiddleware
         $query->latest();
 
         $activities = $query->paginate(20)->withQueryString()->through(function ($a) {
+
             return [
                 'id' => $a->id,
                 'log_name' => $a->log_name,
                 'description' => $a->description,
                 'subject_type' => class_basename($a->subject_type),
                 'subject_id' => $a->subject_id,
+                'causer_id' => $a->causer_id,
                 'causer_type' => class_basename($a->causer_type),
-                'causer_name' => $a->causer?->name ?? 'System',
+                'causer_name' => $a->causer ? ($a->causer->userInformation?->full_name ?? $a->causer->name) : 'System',
+                'causer_avatar' => $a->causer?->userInformation?->avatar,
                 'causer_email' => $a->causer?->email,
                 'properties' => $a->properties,
                 'event' => $a->event,

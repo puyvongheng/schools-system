@@ -16,9 +16,11 @@ use App\Jobs\{SendEmail, SendTelegramNotification, SendNotification};
 use Inertia\Inertia;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use App\Traits\HasAcademicPeriodFilters;
 
 class ScoreController extends Controller implements HasMiddleware
 {
+    use HasAcademicPeriodFilters;
     public static function middleware(): array
     {
         return [
@@ -28,6 +30,7 @@ class ScoreController extends Controller implements HasMiddleware
     }
     public function index(Request $request)
     {
+        $request = $this->setDefaultAcademicPeriodFilters($request);
         $filters = $request->all();
         $academicYears = AcademicYear::orderBy('name', 'desc')->get(['id', 'name', 'generations']);
         $selectedYearId = $request->academic_year_id ?? $request->academic_years_id ?? $academicYears->first()?->id;

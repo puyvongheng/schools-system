@@ -16,9 +16,11 @@ use App\Models\Educational\Score\ScoreType;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Auth;
+use App\Traits\HasAcademicPeriodFilters;
 
 class TeacherPortalController extends Controller
 {
+    use HasAcademicPeriodFilters;
     private function getTeacher()
     {
         /** @var \App\Models\User $user */
@@ -45,6 +47,7 @@ class TeacherPortalController extends Controller
 
     public function students(Request $request)
     {
+        $request = $this->setDefaultAcademicPeriodFilters($request);
         $teacher = $this->getTeacher();
         
         $availableAcademicYears = AcademicYear::whereHas('curriculums.curriculumSubjects', function($q) use ($teacher) {
@@ -175,6 +178,8 @@ class TeacherPortalController extends Controller
 
     public function scores(Request $request)
     {
+
+            $request = $this->setDefaultAcademicPeriodFilters($request);
 
         $teacher = $this->getTeacher();
         

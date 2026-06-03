@@ -11,8 +11,11 @@ use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use App\Services\PdfService;
 
+
 class EvaluationReportController extends Controller implements HasMiddleware
 {
+
+
     public static function middleware(): array
     {
         return [
@@ -24,6 +27,9 @@ class EvaluationReportController extends Controller implements HasMiddleware
     }
     public function index(Request $request)
     {
+
+
+
         $getReports = function() use ($request) {
             $query = EvaluationReport::with(['user.userInformation']);
 

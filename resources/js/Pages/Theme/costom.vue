@@ -8,6 +8,7 @@
     import { 
         SettingOutlined, 
         ReloadOutlined
+        
     } from '@ant-design/icons-vue'
 
     // Layouts
@@ -32,7 +33,7 @@
                 <a-button type="primary" danger @click="resetCustomTheme" ghost>
                             <template #icon><ReloadOutlined /></template>
                             {{ t('reset_to_default') || 'Reset to Default' }}
-                        </a-button>
+                    </a-button>
             </template>
 
         </PageHeader>

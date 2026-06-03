@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { Link } from '@inertiajs/vue3'
 import {
     PlusCircleOutlined,
     EditOutlined,
@@ -8,6 +9,8 @@ import {
     RollbackOutlined,
     SwapOutlined,
 } from '@ant-design/icons-vue'
+    import AvatarTable from '@/Pages/components/AvatarTable.vue';
+
 
 const props = defineProps({
     activities: {
@@ -64,8 +67,20 @@ const formattedDescription = (description) => {
 </script>
 
 <template>
+
+      <Deferred data="activities">
+        <template #fallback>
+          <div class="p-8 space-y-4">
+            <a-skeleton active :paragraph="{ rows: 8 }" />
+          </div>
+        </template>
+      
+
+
     <div class="activity-timeline-container">
         <a-empty v-if="!activities || activities.length === 0" :description="emptyText || t('no_activity')" />
+
+
 
         <a-timeline v-else>
             <a-timeline-item
@@ -84,12 +99,42 @@ const formattedDescription = (description) => {
                             <a-tag :class="eventTagClass(act.event)" class="event-tag">
                                 {{ t(act.event || 'action') }}
                             </a-tag>
-                            <p class="activity-description">{{ formattedDescription(act.description) }}</p>
                             
-                            <p class="activity-causer">
-                                {{ t('by') }} <strong>{{ act.causer_name }}</strong>
-                            </p>
+                            <div class="activity-causer flex items-center gap-2 mt-1 mb-2">
+                           
 
+                            <AvatarTable  v-if="act.causer_id"
+                                :avatar="act.causer_avatar" 
+                                :name="text" 
+                                :size="30"
+                                :subtitle="act.causer_email" 
+                                class="cursor-pointer hover:bg-gray-50 rounded p-1 transition-colors"
+                            />
+
+                        <!-- <AvatarTable 
+                            v-else
+                            :avatar="act.causer_avatar" 
+                            :name="text" 
+                                :size="30"
+
+                            :subtitle="act.causer_email" 
+                        /> -->
+
+
+                              <Link v-if="act.causer_id" :href="`/users/${act.causer_id}`" class="text-inherit text-decoration-none hover:text-blue-600">
+
+                                                            <strong class="text-sm">{{ act.causer_name }}</strong>
+
+                                        </Link>
+
+
+
+
+                            </div>
+                        
+                                                        <p class="activity-description">{{ formattedDescription(act.description) }}</p>
+
+                          
                             <!-- Changed properties -->
                             <div v-if="act.properties?.attributes || act.properties?.old" class="activity-properties">
 
@@ -116,18 +161,14 @@ const formattedDescription = (description) => {
             </a-timeline-item>
         </a-timeline>
     </div>
+    </Deferred>
+
 </template>
 
 <style scoped>
-.activity-timeline-container {
-    padding: 8px 4px;
-}
 
-.event-tag {
-    border-radius: 4px;
-    margin-bottom: 4px;
-    text-transform: capitalize;
-}
+
+
 
 .activity-tag-created  { background: #f6ffed; color: #52c41a; border-color: #b7eb8f; }
 .activity-tag-updated  { background: #e6f4ff; color: #1677ff; border-color: #91caff; }

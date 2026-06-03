@@ -15,9 +15,21 @@ class Department extends Model
     use SoftDeletes;
     use LogsActivity;
 
+    protected $table = 'departments';
+
+    protected $fillable = [
+        'name', 
+        'faculty_id'
+        ];
+
+    protected $casts = [
+        'name' => 'string',
+        'faculty_id' => 'integer',
+    ];
+
     protected static function booted()
     {
-        static::addGlobalScope(new \App\Models\Scopes\DepartmentScope);
+        // static::addGlobalScope(new \App\Models\Scopes\FacultyScope);
         static::saved(fn() => \Illuminate\Support\Facades\Cache::forget('departments_list'));
         static::deleted(fn() => \Illuminate\Support\Facades\Cache::forget('departments_list'));
     }
@@ -26,8 +38,8 @@ class Department extends Model
     {
         $user = auth()->user();
         $cacheKey = 'departments_list';
-        if ($user && !$user->can('system.users.bypass_faculty_filter') && $user->department_id) {
-            $cacheKey .= '_dept_' . $user->department_id;
+        if ($user && !$user->can('system.users.bypass_faculty_filter') && $user->faculty_id) {
+            $cacheKey .= '_fac_' . $user->faculty_id;
         }
 
         return \Illuminate\Support\Facades\Cache::remember($cacheKey, 86400, function () {
@@ -35,10 +47,6 @@ class Department extends Model
         });
     }
 
-    protected $fillable = [
-        'name', 
-        'faculty_id'
-        ];
 
     public function getActivitylogOptions(): LogOptions
     {
@@ -56,10 +64,7 @@ class Department extends Model
             });
     }
 
-    protected $casts = [
-        'name' => 'string',
-        'faculty_id' => 'integer',
-    ];
+ 
 
     public function faculty()
     {

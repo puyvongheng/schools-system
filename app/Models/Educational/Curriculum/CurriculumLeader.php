@@ -22,11 +22,9 @@ class CurriculumLeader extends Model
         'curriculum_id',
         'student_id',
         'role',
-        'is_active',
     ];
 
     protected $casts = [
-        'is_active' => 'boolean',
         'role' => LeaderRole::class,
     ];
 

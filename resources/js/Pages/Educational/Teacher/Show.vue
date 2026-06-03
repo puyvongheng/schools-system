@@ -2,6 +2,12 @@
     <AuthenticatedLayout :header-title="t('teacher_profile') + '៖ ' + teacher.user_information?.full_name">
         <PageHeader :title="t('teacher_info')">
             <template #extra>
+                <Link :href="route('evaluation.reports.teacher', teacher.id)">
+                    <a-button type="primary" ghost>
+                        <template #icon><BarChartOutlined /></template>
+                        ការវាយតម្លៃ (Evaluation)
+                    </a-button>
+                </Link>
                 <BtnEdit size="lang" @click="isModalOpen = true" v-if="hasPermission('academic.teachers.edit')" />
                 <BtnActivity @click="activityDrawer = true" v-if="hasPermission('system.activitylogs.view')" />
             </template>
@@ -18,6 +24,15 @@
                             {{ teacher.user_information?.first_name?.[0] ?? '?' }}
                         </a-avatar>
                     </template>
+                    
+                    <div class="mt-4 px-4" v-if="profileCompletion < 100">
+                        <a-progress :percent="profileCompletion" size="small" status="active" />
+                        <div class="text-xs text-slate-500 mt-1">{{ t('profile_completion') || 'Profile Completion' }}</div>
+                    </div>
+                    <div class="mt-4 px-4" v-else>
+                        <a-progress :percent="100" size="small" status="success" />
+                        <div class="text-xs text-emerald-600 font-semibold mt-1">{{ t('profile_complete') || 'Profile Complete!' }}</div>
+                    </div>
                 </a-col>
 
                 <!-- CONTENT -->
@@ -35,6 +50,14 @@
                                     <a-tag color="blue">
                                         {{ t(teacher.position) }}
                                     </a-tag>
+                                </a-descriptions-item>
+
+                                <a-descriptions-item>
+                                    <template #label><span class="text-xs font-semibold">{{ t('department') }}</span></template>
+                                    <a-tag color="purple" v-if="teacher.department">
+                                        {{ teacher.department.name }}
+                                    </a-tag>
+                                    <span v-else>................</span>
                                 </a-descriptions-item>
 
                                 <a-descriptions-item>
@@ -124,7 +147,7 @@
         <TeacherTeachingForm v-if="hasPermission('academic.teachers.edit')" :teacher-id="teacher.id" /> -->
 
         <!-- DRAWERS & MODALS -->
-        <TeacherFormModal v-model:open="isModalOpen" :teacher-data="teacher" :faculties="faculties" @success="() => $inertia.reload()" />
+        <TeacherFormModal v-model:open="isModalOpen" :teacher-data="teacher" :departments="departments" @success="() => $inertia.reload()" />
         <a-drawer v-model:open="showUserInfoDrawer" width="min(100vw, 520px)" destroyOnClose>
             <UserInformationForm v-if="selectedUserInfoId" :user-information-id="selectedUserInfoId" mode="update"
                 @cancel="showUserInfoDrawer = false" @updatesuccess="showUserInfoDrawer = false" />
@@ -153,10 +176,10 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import axios from 'axios'
 import { Link } from '@inertiajs/vue3'
-import { ArrowRightOutlined } from '@ant-design/icons-vue'
+import { ArrowRightOutlined, BarChartOutlined } from '@ant-design/icons-vue'
 import { message } from 'ant-design-vue'
 import { useI18n } from 'vue-i18n'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
@@ -176,7 +199,7 @@ const { hasPermission } = usePermission()
 
 const props = defineProps({
     teacher: Object,
-    faculties: {
+    departments: {
         type: Array,
         default: () => []
     },
@@ -186,6 +209,35 @@ const props = defineProps({
 const activityDrawer = ref(false)
 const isModalOpen = ref(false)
 const { t } = useI18n()
+
+const profileCompletion = computed(() => {
+    if (!props.teacher) return 0;
+    
+    // Define the list of fields that count towards a "complete" profile
+    const fields = [
+        props.teacher.code,
+        props.teacher.position,
+        props.teacher.departments_id,
+        props.teacher.user_information?.first_name,
+        props.teacher.user_information?.last_name,
+        props.teacher.user_information?.latin_first_name,
+        props.teacher.user_information?.latin_last_name,
+        props.teacher.user_information?.gender,
+        props.teacher.user_information?.dob,
+        props.teacher.user_information?.profession,
+        props.teacher.user_information?.user?.email,
+        props.teacher.user_information?.phone,
+        props.teacher.user_information?.current_address?.address_line1,
+        props.teacher.user_information?.birth_address?.address_line1,
+        props.teacher.user_information?.avatar,
+    ];
+    
+    // Calculate how many are filled
+    const filled = fields.filter(f => f !== null && f !== undefined && f !== '').length;
+    
+    // Return percentage rounded to nearest whole number
+    return Math.round((filled / fields.length) * 100);
+});
 
 // Address Form
 const showAddressForm = ref(false)

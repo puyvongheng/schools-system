@@ -18,13 +18,11 @@
                 </div>
             </a-form-item>
 
-            <!-- USERNAME -->
-            <a-form-item :label="t('username')" :validate-status="form.errors.username ? 'error' : ''"
+            <!-- <a-form-item :label="t('username')" :validate-status="form.errors.username ? 'error' : ''"
                 :help="form.errors.username">
                 <a-input v-model:value="form.username" :placeholder="t('username')" />
             </a-form-item>
 
-            <!-- FIRST & LAST NAME -->
             <a-row :gutter="16">
                 <a-col :xs="24" :md="12">
                     <a-form-item :label="t('first_name')" :validate-status="form.errors.first_name ? 'error' : ''"
@@ -39,7 +37,7 @@
                         <a-input v-model:value="form.last_name" :placeholder="t('last_name')" />
                     </a-form-item>
                 </a-col>
-            </a-row>
+            </a-row> -->
 
             <!-- ACTIONS -->
             <div class="flex gap-2 justify-end pt-4 border-t">

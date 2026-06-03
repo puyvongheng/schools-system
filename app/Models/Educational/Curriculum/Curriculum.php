@@ -24,16 +24,11 @@ class Curriculum extends Model
         'academic_year_id',
         'semester_id',
         'generation_id',
-
         'shift_id',
         'year_level',
         'max_students',
-        'group',
         'is_active',
-        'discount_type',
-        'discount_value',
-        'effective_date',
-        'expiry_date',
+
         'telegram_chat_id',
     ];
     protected $casts = [
@@ -43,13 +38,8 @@ class Curriculum extends Model
         'shift_id' => 'integer',
         'year_level' => 'integer',
         'max_students' => 'integer',
-        'group' => 'integer',
         'is_active' => 'boolean',
         'generation_id' => 'integer',
-        'discount_type' => 'string',
-        'discount_value' => 'decimal:2',
-        'effective_date' => 'date',
-        'expiry_date' => 'date',
         'telegram_chat_id' => 'integer',
     ];
 
@@ -64,10 +54,6 @@ class Curriculum extends Model
                 'shift_id',
                 'year_level',
                 'is_active',
-                'discount_type',
-                'discount_value',
-                'effective_date',
-                'expiry_date',
                 'telegram_chat_id',
             ])
             ->logOnlyDirty()
@@ -96,20 +82,6 @@ class Curriculum extends Model
     public function scopeActive($query)
     {
         return $query->where('is_active', true);
-    }
-    public function scopeCurrentlyEffective($query)
-    {
-        $today = now()->toDateString();
-        return $query->where('is_active', true)
-            ->where(function ($q) use ($today) {
-                $q->whereNull('effective_date')->orWhere('effective_date', '<=', $today);
-            })
-            ->where(function ($q) use ($today) {
-                $q->whereNull('expiry_date')->orWhere('expiry_date', '>=', $today);
-            })
-            ->where(function ($q) {
-                $q->whereNull('max_students')->orWhere('max_students', '>', 0);
-            });
     }
 
     public function semester()

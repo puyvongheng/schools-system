@@ -22,6 +22,7 @@ const { token } = useToken()
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import PageHeader from '@/Pages/components/PageHeader.vue'
 import AvatarTable from '@/Pages/components/AvatarTable.vue'
+import PdfExporter from '@/Pages/components/PdfExporter.vue'
 import Btn from '@/Pages/components/buttons/Btn.vue'
 
 import {
@@ -123,6 +124,15 @@ const handleExport = format => {
     }),
     '_blank'
   )
+}
+
+const getExportUrl = (format) => {
+  let url = route('teachers.students.export') + '?format=' + format
+  if (filters.curriculum_id) url += '&curriculum_id=' + filters.curriculum_id
+  if (filters.academic_year_id) url += '&academic_year_id=' + filters.academic_year_id
+  if (filters.semester_id) url += '&semester_id=' + filters.semester_id
+  if (filters.search) url += '&search=' + encodeURIComponent(filters.search)
+  return url
 }
 
 /* -------------------------------------------------------------------------- */
@@ -247,49 +257,20 @@ const columns = [
           <a-space wrap>
 
             <!-- Export -->
-            <a-dropdown v-if="activeClass">
-
-              <a-button type="primary">
-                <template #icon>
-                  <DownloadOutlined />
-                </template>
-
-                Export
+            <template v-if="activeClass">
+              <PdfExporter
+                :pdf-url="getExportUrl('pdf')"
+                :show-drawer="true"
+              />
+              <PdfExporter
+                :pdf-url="getExportUrl('xlsx')"
+                :show-drawer="false"
+              />
+              <a-button @click="handleExport('csv')">
+                <template #icon><FileTextOutlined /></template>
+                CSV
               </a-button>
-
-              <template #overlay>
-                <a-menu>
-
-                  <a-menu-item
-                    @click="
-                      handleExport('xlsx')
-                    "
-                  >
-                    <FileExcelOutlined />
-                    Excel (.xlsx)
-                  </a-menu-item>
-
-                  <a-menu-item
-                    @click="
-                      handleExport('csv')
-                    "
-                  >
-                    <FileTextOutlined />
-                    CSV (.csv)
-                  </a-menu-item>
-
-                  <a-menu-item
-                    @click="
-                      handleExport('pdf')
-                    "
-                  >
-                    <FilePdfOutlined />
-                    PDF (.pdf)
-                  </a-menu-item>
-
-                </a-menu>
-              </template>
-            </a-dropdown>
+            </template>
 
             <!-- Search -->
             <a-input

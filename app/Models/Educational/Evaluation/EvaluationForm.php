@@ -10,6 +10,7 @@ class EvaluationForm extends Model
 {
     use HasFactory;
 
+    protected $table = 'evaluation_forms';
     protected $fillable = [
         'title',
         'category_id',
@@ -25,7 +26,23 @@ class EvaluationForm extends Model
         'response_limit',
         'expires_at',
     ];
+    protected $casts = [
+        'title' => 'string',
+        'category_id' => 'integer', 
+        'evaluator_type' => 'string',
+        'academic_year_id' => 'integer',
+        'generations_id' => 'integer',
+        'semester_id' => 'integer',
+        'major_degree_level_id' => 'integer',
+        'study_shift_id' => 'integer',
+        'year_level' => 'integer',
+        'is_active' => 'boolean',
+        'requires_login' => 'boolean',
+        'response_limit' => 'integer',
+        'expires_at' => 'datetime',
+    ];
 
+ 
     public function category()
     {
         return $this->belongsTo(EvaluationCategory::class, 'category_id');
@@ -36,13 +53,7 @@ class EvaluationForm extends Model
         return base64_encode($this->id);
     }
 
-    protected $casts = [
-        'expires_at' => 'datetime',
-        'is_active' => 'boolean',
-        'requires_login' => 'boolean',
-        'response_limit' => 'integer',
-        'generations_id' => 'integer',
-    ];
+
 
     protected static function booted()
     {
@@ -60,6 +71,8 @@ class EvaluationForm extends Model
         static::deleted(function ($form) {
             \Illuminate\Support\Facades\Cache::forget("evaluation_form_id_{$form->id}");
         });
+
+        static::addGlobalScope(new \App\Models\Scopes\FacultyScope);
     }
 
     public function academicYear()

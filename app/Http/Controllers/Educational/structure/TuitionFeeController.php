@@ -3,23 +3,25 @@
 namespace App\Http\Controllers\Educational\structure;
 
 use App\Http\Controllers\Controller;
-use App\Models\Educational\TuitionFee\TuitionFee;
-use App\Models\Educational\Structure\{Major, DegreeLevel};
 use App\Models\Educational\Calendar\AcademicYear;
 use App\Models\Educational\Curriculum\Curriculum;
-use App\Models\Educational\Structure\MajorDegreeLevel;
-use App\Models\Educational\Student\StudentEnrollment;
 use App\Models\Educational\Scholarship\StudentScholarship;
-use Illuminate\Http\Request;
-use Inertia\Inertia;
-use Illuminate\Support\Facades\Log;
+use App\Models\Educational\Structure\DegreeLevel;
+use App\Models\Educational\Structure\Major;
+use App\Models\Educational\Structure\MajorDegreeLevel;
+use App\Models\Educational\TuitionFee\TuitionFee;
 use App\Services\PdfService;
-
+use App\Traits\HasAcademicPeriodFilters;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\Log;
+use Inertia\Inertia;
 
 class TuitionFeeController extends Controller implements HasMiddleware
 {
+    use HasAcademicPeriodFilters;
+
     public static function middleware(): array
     {
         return [
@@ -29,17 +31,20 @@ class TuitionFeeController extends Controller implements HasMiddleware
             new Middleware('permission:academic.tuitionfees.delete', only: ['destroy', 'batchDestroy']),
         ];
     }
+
     /**
      * Display a listing of the resource.
      */
     public function index(Request $request)
     {
+        $request = $this->setDefaultAcademicPeriodFilters($request);
+
         $query = TuitionFee::with(['majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel', 'academicYear'])
             ->addSelect([
                 'students_count' => \App\Models\Educational\Student\StudentRegistration::selectRaw('count(DISTINCT student_id)')
                     ->whereColumn('academic_year_id', 'tuition_fees.academic_year_id')
                     ->whereColumn('major_degree_level_id', 'tuition_fees.major_degree_level_id')
-                    ->whereColumn('year_level', 'tuition_fees.year_level')
+                    ->whereColumn('year_level', 'tuition_fees.year_level'),
             ]);
 
         if ($request->filled('academic_year_id')) {
@@ -106,11 +111,16 @@ class TuitionFeeController extends Controller implements HasMiddleware
                 ->latest()
                 ->take(10)
                 ->get()
-                ->map(fn($a) => [
+                ->map(fn ($a) => [
                     'id' => $a->id,
                     'description' => $a->description,
                     'event' => $a->event,
-                    'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
+                    // 👇 user info (causer)
+                    'causer_id' => $a->causer_id,
+                    'causer_type' => class_basename($a->causer_type),
+                    'causer_name' => $a->causer ? ($a->causer->userInformation?->full_name ?? $a->causer->name) : 'System',
+                    'causer_avatar' => $a->causer?->userInformation?->avatar,
+
                     'subject_id' => $a->subject_id,
                     'properties' => $a->properties,
                     'created_at' => $a->created_at?->format('d/m/Y H:i'),
@@ -128,7 +138,8 @@ class TuitionFeeController extends Controller implements HasMiddleware
                 'activities' => $activities,
             ]);
         } catch (\Exception $e) {
-            Log::error("Error loading tuition fee index: " . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
+            Log::error('Error loading tuition fee index: '.$e->getMessage(), ['trace' => $e->getTraceAsString()]);
+
             return back()->with('error', 'មានបញ្ហាក្នុងការទាញយកទិន្នន័យ ❌');
         }
     }
@@ -154,8 +165,8 @@ class TuitionFeeController extends Controller implements HasMiddleware
 
         $html = view('Educational.pdf.structure.tuition_fees', [
             'tuitionFees' => $tuitionFees,
-            'exportedBy'  => auth()->user()->email ?? 'System',
-            'date'        => now()->format('d/m/Y'),
+            'exportedBy' => auth()->user()->email ?? 'System',
+            'date' => now()->format('d/m/Y'),
         ])->render();
 
         $mpdf = PdfService::createMpdf([
@@ -164,6 +175,7 @@ class TuitionFeeController extends Controller implements HasMiddleware
 
         $mpdf->SetTitle('របាយការណ៍រចនាសម្ព័ន្ធតម្លៃសិក្សា');
         $mpdf->WriteHTML($html);
+
         return $mpdf->Output('tuition_fees.pdf', 'I');
     }
 
@@ -192,9 +204,11 @@ class TuitionFeeController extends Controller implements HasMiddleware
             }
 
             TuitionFee::create($validated);
+
             return redirect()->back()->with('success', 'បានបង្កើតតម្លៃសិក្សាថ្មីដោយជោគជ័យ ✅');
         } catch (\Exception $e) {
-            Log::error("Failed to store tuition fee: " . $e->getMessage(), ['request' => $request->all()]);
+            Log::error('Failed to store tuition fee: '.$e->getMessage(), ['request' => $request->all()]);
+
             return redirect()->back()->with('error', 'បរាជ័យក្នុងការបង្កើតតម្លៃសិក្សា ❌');
         }
     }
@@ -223,13 +237,13 @@ class TuitionFeeController extends Controller implements HasMiddleware
                     ->where('year_level', $fee->year_level)
                     ->exists();
 
-                if (!$exists) {
+                if (! $exists) {
                     TuitionFee::create([
                         'major_degree_level_id' => $fee->major_degree_level_id,
                         'academic_year_id' => $request->to_academic_year_id,
                         'year_level' => $fee->year_level,
                         'fee_amount' => $fee->fee_amount,
-                        'description' => "Cloned from year {$fee->academic_year_id}. " . $fee->description,
+                        'description' => "Cloned from year {$fee->academic_year_id}. ".$fee->description,
                         'is_active' => $fee->is_active,
                     ]);
                     $clonedCount++;
@@ -245,13 +259,14 @@ class TuitionFeeController extends Controller implements HasMiddleware
                 ->withProperties([
                     'from_year' => AcademicYear::find($request->from_academic_year_id)?->name,
                     'to_year' => AcademicYear::find($request->to_academic_year_id)?->name,
-                    'count' => $clonedCount
+                    'count' => $clonedCount,
                 ])
                 ->log("Cloned {$clonedCount} tuition fee structures from one academic year to another.");
 
             return redirect()->back()->with('success', "បានចម្លងតម្លៃសិក្សាចំនួន {$clonedCount} ទៅឆ្នាំថ្មីដោយជោគជ័យ ✅");
         } catch (\Exception $e) {
-            Log::error("Failed to clone tuition fees: " . $e->getMessage());
+            Log::error('Failed to clone tuition fees: '.$e->getMessage());
+
             return redirect()->back()->with('error', 'បរាជ័យក្នុងការចម្លងទិន្នន័យ ❌');
         }
     }
@@ -282,7 +297,7 @@ class TuitionFeeController extends Controller implements HasMiddleware
                         && $to->year_level == $from->year_level;
                 });
 
-                if (!$found) {
+                if (! $found) {
                     $missing[] = [
                         'id' => $from->id,
                         'major_name' => $from->majorDegreeLevel->major->name,
@@ -295,10 +310,11 @@ class TuitionFeeController extends Controller implements HasMiddleware
 
             return response()->json([
                 'missing' => $missing,
-                'total_count' => count($missing)
+                'total_count' => count($missing),
             ]);
         } catch (\Exception $e) {
-            Log::error("Failed to check clone tuition fees: " . $e->getMessage());
+            Log::error('Failed to check clone tuition fees: '.$e->getMessage());
+
             return response()->json(['success' => false, 'message' => 'បរាជ័យក្នុងការត្រួតពិនិត្យទិន្នន័យ ❌'], 500);
         }
     }
@@ -358,7 +374,7 @@ class TuitionFeeController extends Controller implements HasMiddleware
                     'phone' => $userInfo?->phone ?? 'N/A',
                     'dob' => $userInfo?->dob ?? null,
                     'has_scholarship' => $hasScholarship,
-                    'is_enrolled' => !!$enrollment,
+                    'is_enrolled' => (bool) $enrollment,
                     'enrollment_status' => $enrollment->status ?? 'pending',
                     'final_fee' => (float) $reg->final_fee,
                     'paid' => (float) $paid,
@@ -379,11 +395,12 @@ class TuitionFeeController extends Controller implements HasMiddleware
                 'totalFinancials' => [
                     'expected' => $totalExpected,
                     'paid' => $totalPaid,
-                    'balance' => max(0, $totalExpected - $totalPaid)
-                ]
+                    'balance' => max(0, $totalExpected - $totalPaid),
+                ],
             ]);
         } catch (\Exception $e) {
-            Log::error("Error showing tuition fee details: " . $e->getMessage(), ['tuition_fee_id' => $tuitionFee->id]);
+            Log::error('Error showing tuition fee details: '.$e->getMessage(), ['tuition_fee_id' => $tuitionFee->id]);
+
             return back()->with('error', 'មានបញ្ហាក្នុងការបង្ហាញទិន្នន័យ ❌');
         }
     }
@@ -414,9 +431,11 @@ class TuitionFeeController extends Controller implements HasMiddleware
             }
 
             $tuitionFee->update($validated);
+
             return redirect()->back()->with('success', 'បានធ្វើបច្ចុប្បន្នភាពតម្លៃសិក្សា ✅');
         } catch (\Exception $e) {
-            Log::error("Failed to update tuition fee: " . $e->getMessage(), ['tuition_fee_id' => $tuitionFee->id]);
+            Log::error('Failed to update tuition fee: '.$e->getMessage(), ['tuition_fee_id' => $tuitionFee->id]);
+
             return redirect()->back()->with('error', 'បរាជ័យក្នុងការធ្វើបច្ចុប្បន្នភាព ❌');
         }
     }
@@ -428,9 +447,11 @@ class TuitionFeeController extends Controller implements HasMiddleware
     {
         try {
             $tuitionFee->delete();
+
             return redirect()->back()->with('success', 'បានលុបតម្លៃសិក្សាដោយជោគជ័យ ✅');
         } catch (\Exception $e) {
-            Log::error("Failed to delete tuition fee: " . $e->getMessage(), ['tuition_fee_id' => $tuitionFee->id]);
+            Log::error('Failed to delete tuition fee: '.$e->getMessage(), ['tuition_fee_id' => $tuitionFee->id]);
+
             return redirect()->back()->with('error', 'បរាជ័យក្នុងការលុបតម្លៃសិក្សា ❌');
         }
     }
@@ -444,9 +465,11 @@ class TuitionFeeController extends Controller implements HasMiddleware
 
         try {
             TuitionFee::whereIn('id', $validated['ids'])->delete();
+
             return back()->with('success', 'បានលុបតម្លៃសិក្សាដែលបានជ្រើសរើសដោយជោគជ័យ ✅');
         } catch (\Exception $e) {
-            Log::error("Failed to batch delete tuition fees: " . $e->getMessage());
+            Log::error('Failed to batch delete tuition fees: '.$e->getMessage());
+
             return back()->with('error', 'បរាជ័យក្នុងការលុបតម្លៃសិក្សា ❌');
         }
     }

@@ -22,7 +22,6 @@ enum EnrollmentStatus: string {
 class StudentEnrollment extends Model
 {
     use HasFactory;
-
     protected $fillable = [
         'student_id',
         'curriculum_id',
@@ -30,10 +29,8 @@ class StudentEnrollment extends Model
         'semester_id',
         'remarks',
         'status',
-
         'student_registration_id',
     ];
-
     protected $casts = [
         'student_id' => 'integer',
         'curriculum_id' => 'integer',
@@ -43,9 +40,7 @@ class StudentEnrollment extends Model
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
     ];
-
     protected $appends = ['academic_year', 'major', 'shift'];
-
     public function registration()
     {
         return $this->belongsTo(StudentRegistration::class, 'student_registration_id');

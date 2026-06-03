@@ -24,7 +24,7 @@ class UserController extends Controller implements HasMiddleware
 
     public function index(Request $request)
     {
-        $users = User::with(['roles:id,name,display_name,color', 'userInformation:id,user_id,avatar,first_name,last_name,latin_first_name,latin_last_name,gender', 'department:id,name', 'student', 'teacher'])
+        $users = User::with(['roles:id,name,display_name,color', 'userInformation:id,user_id,avatar,first_name,last_name,latin_first_name,latin_last_name,gender', 'faculty:id,name', 'student', 'teacher'])
             ->when($request->search, fn ($q, $s) => $q->where(fn ($q) => $q->where('name', 'like', "%$s%")->orWhere('email', 'like', "%$s%")))
             ->when($request->role_filter, fn ($q, $r) => $q->whereHas('roles', fn ($q) => $q->whereIn('id', (array) $r)))
             ->orderBy(
@@ -46,8 +46,8 @@ class UserController extends Controller implements HasMiddleware
                     'display_name' => $r->display_name,
                     'color' => $r->color,
                 ]),
-                'department_name' => $user->department?->name,
-                'department_id' => $user->department_id,
+                'faculty_name' => $user->faculty?->name,
+                'faculty_id' => $user->faculty_id,
                 'user_information_id' => $user->userInformation?->id,
                 'first_name' => $user->userInformation?->first_name,
                 'last_name' => $user->userInformation?->last_name,
@@ -72,7 +72,7 @@ class UserController extends Controller implements HasMiddleware
         return inertia('Permissions/User_role', [
             'users' => $users,
             'allRoles' => Role::select('id', 'name', 'display_name', 'color')->get(),
-            'departments' => \App\Models\Educational\Structure\Department::select('id', 'name')->get(),
+            'faculties' => \App\Models\Educational\Structure\Faculty::select('id', 'name')->get(),
             'activities' => $activities,
             'filters' => $request->only(['search', 'role_filter', 'sort_field', 'sort_order']),
         ]);
@@ -126,7 +126,7 @@ class UserController extends Controller implements HasMiddleware
             'password' => 'required|string|min:6',
             'dob' => 'nullable|date',
             'sex' => 'nullable|string|in:male,female',
-            'department_id' => 'nullable|exists:departments,id',
+            'faculty_id' => 'nullable|exists:faculties,id',
             'roles' => 'array',
         ]);
 
@@ -134,7 +134,7 @@ class UserController extends Controller implements HasMiddleware
             'name' => $data['name'],
             'email' => $data['email'],
             'password' => Hash::make($data['password']),
-            'department_id' => $data['department_id'] ?? null,
+            'faculty_id' => $data['faculty_id'] ?? null,
         ]);
 
         // Create User Information
@@ -158,14 +158,14 @@ class UserController extends Controller implements HasMiddleware
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email,'.$user->id,
             'password' => 'nullable|string|min:6',
-            'department_id' => 'nullable|exists:departments,id',
+            'faculty_id' => 'nullable|exists:faculties,id',
         ]);
 
-        $oldData = $user->only(['name', 'email', 'department_id']);
+        $oldData = $user->only(['name', 'email', 'faculty_id']);
 
         $user->name = $data['name'];
         $user->email = $data['email'];
-        $user->department_id = $data['department_id'] ?? null;
+        $user->faculty_id = $data['faculty_id'] ?? null;
         if (! empty($data['password'])) {
             $user->password = Hash::make($data['password']);
         }
@@ -174,7 +174,7 @@ class UserController extends Controller implements HasMiddleware
         activity('user_management')
             ->performedOn($user)
             ->event('updated')
-            ->withProperties(['old' => $oldData, 'attributes' => $user->only(['name', 'email', 'department_id'])])
+            ->withProperties(['old' => $oldData, 'attributes' => $user->only(['name', 'email', 'faculty_id'])])
             ->log("user_updated|{\"name\":\"{$user->name}\"}");
 
         return back()->with('success', 'User updated successfully.');

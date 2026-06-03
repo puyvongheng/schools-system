@@ -5,9 +5,9 @@ namespace App\Http\Controllers\Educational\Score\ScoreSetting;
 use App\Http\Controllers\Controller;
 use App\Models\Educational\Calendar\AcademicYear;
 use App\Models\Educational\Score\ScoreGradeSetting;
+use App\Services\PdfService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
-use App\Services\PdfService;
 
 class ScoreSettingController extends Controller
 {
@@ -15,31 +15,33 @@ class ScoreSettingController extends Controller
 
     public function gradeSettingIndex()
     {
-            $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'grade_setting')
+        $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'grade_setting')
             ->with('causer')
             ->latest()
             ->take(10)
             ->get()
-            ->map(fn($a) => [
-                'id'          => $a->id,
+            ->map(fn ($a) => [
+                'id' => $a->id,
                 'description' => $a->description,
-                'event'       => $a->event,
-                'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
-                'subject_id'  => $a->subject_id,
-                'properties'  => $a->properties,
-                'created_at'  => $a->created_at?->format('d/m/Y H:i'),
+                'event' => $a->event,
+                // 👇 user info (causer)
+                'causer_id' => $a->causer_id,
+                'causer_type' => class_basename($a->causer_type),
+                'causer_name' => $a->causer ? ($a->causer->userInformation?->full_name ?? $a->causer->name) : 'System',
+                'causer_avatar' => $a->causer?->userInformation?->avatar,
+                'subject_id' => $a->subject_id,
+
+                'properties' => $a->properties,
+                'created_at' => $a->created_at?->format('d/m/Y H:i'),
             ]);
 
         return Inertia::render('Educational/Score/ScoreSetting/GradeSetting', [
             'gradeSettings' => ScoreGradeSetting::orderByDesc('min_score')
-                                ->get(),
+                ->get(),
             'academicYears' => AcademicYear::orderByDesc('generations')->get(),
             'activities' => $activities,
         ]);
     }
-
-
-
 
     public function gradePdf(Request $request)
     {
@@ -48,8 +50,8 @@ class ScoreSettingController extends Controller
 
         $html = view('Educational.pdf.score.grade_settings', [
             'gradeSettings' => $gradeSettings,
-            'exportedBy'    => auth()->user()->email ?? 'System',
-            'date'          => now()->format('d/m/Y'),
+            'exportedBy' => auth()->user()->email ?? 'System',
+            'date' => now()->format('d/m/Y'),
         ])->render();
 
         $mpdf = PdfService::createMpdf([
@@ -58,45 +60,47 @@ class ScoreSettingController extends Controller
 
         $mpdf->SetTitle('របាយការណ៍ការកំណត់ថ្នាក់ពិន្ទុ');
         $mpdf->WriteHTML($html);
+
         return $mpdf->Output('grade_settings.pdf', 'I');
     }
-
-
 
     // ──────────────────── GRADE SETTINGS ────────────────────────────
     public function storeGrade(Request $request)
     {
         $data = $request->validate([
-            'grade'            => 'required|string|max:5',
-            'min_score'        => 'required|numeric|min:0|max:100',
-            'max_score'        => 'required|numeric|min:0|max:100|gte:min_score',
-            'grade_point'      => 'required|numeric|min:0|max:4',
-            'description'      => 'nullable|string|max:255',
-            'is_passing'       => 'boolean',
+            'grade' => 'required|string|max:5',
+            'min_score' => 'required|numeric|min:0|max:100',
+            'max_score' => 'required|numeric|min:0|max:100|gte:min_score',
+            'grade_point' => 'required|numeric|min:0|max:4',
+            'description' => 'nullable|string|max:255',
+            'is_passing' => 'boolean',
         ]);
 
         ScoreGradeSetting::create($data);
+
         return back()->with('success', 'ការកំណត់ថ្នាក់ពិន្ទុបានបង្កើតដោយជោគជ័យ');
     }
 
     public function updateGrade(Request $request, ScoreGradeSetting $scoreGradeSetting)
     {
         $data = $request->validate([
-            'grade'            => 'required|string|max:5',
-            'min_score'        => 'required|numeric|min:0|max:100',
-            'max_score'        => 'required|numeric|min:0|max:100|gte:min_score',
-            'grade_point'      => 'required|numeric|min:0|max:4',
-            'description'      => 'nullable|string|max:255',
-            'is_passing'       => 'boolean',
+            'grade' => 'required|string|max:5',
+            'min_score' => 'required|numeric|min:0|max:100',
+            'max_score' => 'required|numeric|min:0|max:100|gte:min_score',
+            'grade_point' => 'required|numeric|min:0|max:4',
+            'description' => 'nullable|string|max:255',
+            'is_passing' => 'boolean',
         ]);
 
         $scoreGradeSetting->update($data);
+
         return back()->with('success', 'ការកំណត់ថ្នាក់ពិន្ទុបានកែប្រែដោយជោគជ័យ');
     }
 
     public function destroyGrade(ScoreGradeSetting $scoreGradeSetting)
     {
         $scoreGradeSetting->delete();
+
         return back()->with('success', 'ការកំណត់ថ្នាក់ពិន្ទុត្រូវបានលុប');
     }
 
@@ -119,7 +123,7 @@ class ScoreSettingController extends Controller
         $created = 0;
         foreach ($defaults as $g) {
             $exists = ScoreGradeSetting::where('grade', $g['grade'])->exists();
-            if (!$exists) {
+            if (! $exists) {
                 ScoreGradeSetting::create($g);
                 $created++;
             }
@@ -135,9 +139,6 @@ class ScoreSettingController extends Controller
         return back()->with('success', "បានបង្កើត {$created} ថ្នាក់ (skip ស្ទួន)");
     }
 
-
-
     // ──────────────────── SCORE SUMMARIES ────────────────────────────
-
 
 }

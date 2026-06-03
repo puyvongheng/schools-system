@@ -70,9 +70,9 @@
                         </a-typography-text>
                     </template>
 
-                    <template v-if="column.key === 'faculty'">
-                        <a-tag v-if="record.faculty" color="blue" class="rounded-pill border-0">
-                            {{ record.faculty.name }}
+                    <template v-if="column.key === 'department'">
+                        <a-tag v-if="record.department" color="blue" class="rounded-pill border-0">
+                            {{ record.department.name }}
                         </a-tag>
                     </template>
 
@@ -130,7 +130,7 @@ const { t } = useI18n()
 const props = defineProps({
     teachers: Object,
     timeSlots: Array,
-    faculties: Array,
+    departments: Array,
     filters: Object
 })
 
@@ -150,10 +150,10 @@ const columns = [
         filteredValue: props.filters.search ? [props.filters.search] : null,
     },
     {
-        title: t('faculty') || 'Faculty',
-        key: 'faculty',
-        filters: props.faculties.map(f => ({ text: f.name, value: f.id })),
-        filteredValue: props.filters.faculty_id ? [String(props.filters.faculty_id)] : null,
+        title: t('department') || 'Department',
+        key: 'department',
+        filters: props.departments.map(f => ({ text: f.name, value: f.id })),
+        filteredValue: props.filters.departments_id ? [String(props.filters.departments_id)] : null,
         filterMultiple: false,
     },
     { title: t('teaching_times'), key: 'teaching_times' },
@@ -183,7 +183,7 @@ const handleReset = (clearFilters, confirm) => {
 const handleSearch = () => {
     router.get(route('teachers.teaching-time.index'), { 
         search: searchTerm.value,
-        faculty_id: props.filters.faculty_id
+        departments_id: props.filters.departments_id
     }, {
         preserveState: true,
         preserveScroll: true,
@@ -197,7 +197,7 @@ const handleTableChange = (pagination, tableFilters) => {
         page: pagination.current,
         per_page: pagination.pageSize,
         search: searchTerm.value,
-        faculty_id: tableFilters.faculty?.[0] ?? null
+        departments_id: tableFilters.department?.[0] ?? null
     }, {
         preserveState: true,
         preserveScroll: true,

@@ -12,6 +12,24 @@ class ScoreGradeSetting extends Model
 {
     use LogsActivity;
 
+    protected $table = 'score_grade_settings';
+    protected $fillable = [
+        'grade',
+        'min_score',
+        'max_score',
+        'grade_point',
+        'description',
+        'is_passing',
+    ];
+    protected $casts = [
+        'grade'       => 'string',
+        'min_score'   => 'decimal:2',
+        'max_score'   => 'decimal:2',
+        'grade_point' => 'decimal:2',
+        'is_passing'  => 'boolean',
+    ];
+
+
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
@@ -23,23 +41,6 @@ class ScoreGradeSetting extends Model
     }
     use HasFactory;
 
-    protected $table = 'score_grade_settings';
-
-    protected $fillable = [
-        'grade',
-        'min_score',
-        'max_score',
-        'grade_point',
-        'description',
-        'is_passing',
-    ];
-
-    protected $casts = [
-        'min_score'   => 'decimal:2',
-        'max_score'   => 'decimal:2',
-        'grade_point' => 'decimal:2',
-        'is_passing'  => 'boolean',
-    ];
 
     // ──────────────────────────── Scopes ────────────────────────────
 

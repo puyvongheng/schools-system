@@ -3,32 +3,35 @@
 namespace App\Http\Controllers\Dashboard;
 
 use App\Http\Controllers\Controller;
-use App\Models\Educational\Room\Room;
 use App\Models\Educational\Structure\MajorDegreeLevel;
-use App\Models\Educational\Student\{Student, StudentPayment};
-use Inertia\Inertia;
+use App\Models\Educational\Student\StudentPayment;
+use App\Traits\HasAcademicPeriodFilters;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Http\Request;
-
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
 
 class DashboardController extends Controller implements HasMiddleware
 {
+    use HasAcademicPeriodFilters;
+
     public static function middleware(): array
     {
         return [
             new Middleware('permission:system.dashboard.view'),
         ];
     }
+
     public function index(Request $request)
     {
+        $request = $this->setDefaultAcademicPeriodFilters($request);
         $year = $request->input('year', now()->year);
         $cacheKey = "dashboard_index_{$year}";
 
-        $getDashboardData = fn() => Cache::remember($cacheKey, 60, function () use ($year) {
+        $getDashboardData = fn () => Cache::remember($cacheKey, 60, function () use ($year) {
             $startOfYear = Carbon::create($year)->startOfYear();
             $endOfYear = Carbon::create($year)->endOfYear();
 
@@ -36,7 +39,6 @@ class DashboardController extends Controller implements HasMiddleware
                 ->selectRaw('(SELECT COUNT(*) FROM students) as totalStudents')
                 ->selectRaw('(SELECT COUNT(*) FROM teachers) as totalTeacher')
                 ->selectRaw('(SELECT COUNT(*) FROM major_degree_levels) as totalMajors')
-                ->selectRaw('(SELECT COUNT(*) FROM timetables_rooms) as totalRooms')
                 ->first();
 
             $paymentStats = StudentPayment::query()
@@ -51,7 +53,7 @@ class DashboardController extends Controller implements HasMiddleware
             $totalDebt = 0;
 
             // 2. Monthly Data for Multi-Bar/Area Charts
-            $months = collect(range(1, 12))->map(fn($m) => Carbon::create($year, $m, 1)->format('M'));
+            $months = collect(range(1, 12))->map(fn ($m) => Carbon::create($year, $m, 1)->format('M'));
 
             $monthlyRevenue = StudentPayment::selectRaw('MONTH(payment_date) as month, SUM(amount_paid) as total')
                 ->where('verify_status', 'verified')
@@ -79,16 +81,16 @@ class DashboardController extends Controller implements HasMiddleware
                 ->join('student_enrollments', 'curriculums.id', '=', 'student_enrollments.curriculum_id')
                 ->groupBy('major_degree_levels.major_id')
                 ->get()
-                ->map(fn($m) => [
+                ->map(fn ($m) => [
                     'name' => $m->major->name ?? 'Unknown',
-                    'count' => $m->student_count
+                    'count' => $m->student_count,
                 ]);
 
             // 5. Tuition Fee Registrations
             $tuitionFeeStats = \App\Models\Educational\Student\StudentRegistration::with([
                 'academicYear',
                 'majorDegreeLevel.major',
-                'majorDegreeLevel.degreeLevel'
+                'majorDegreeLevel.degreeLevel',
             ])
                 ->select('academic_year_id', 'major_degree_level_id', 'year_level', DB::raw('count(DISTINCT student_id) as student_count'))
                 ->whereYear('created_at', $year)
@@ -98,9 +100,10 @@ class DashboardController extends Controller implements HasMiddleware
                     $academicYear = $reg->academicYear->name ?? '?';
                     $majorName = $reg->majorDegreeLevel->major->name ?? '?';
                     $degreeName = $reg->majorDegreeLevel->degreeLevel->name ?? '?';
+
                     return [
                         'name' => "{$academicYear} | {$majorName} ($degreeName) - Y{$reg->year_level}",
-                        'count' => $reg->student_count
+                        'count' => $reg->student_count,
                     ];
                 })
                 ->sortByDesc('count')
@@ -111,7 +114,6 @@ class DashboardController extends Controller implements HasMiddleware
                     'totalStudents' => $counts->totalStudents,
                     'totalTeacher' => $counts->totalTeacher,
                     'totalMajors' => $counts->totalMajors,
-                    'totalRooms' => $counts->totalRooms,
                 ],
                 'charts' => [
                     'monthly' => $chartMonthly,
@@ -123,20 +125,20 @@ class DashboardController extends Controller implements HasMiddleware
 
         return Inertia::render('Dashboard/Index', [
             'filters' => [
-                'year' => (int) $year
+                'year' => (int) $year,
             ],
-            'total'  => Inertia::defer(fn() => $getDashboardData()['total']),
-            'charts' => Inertia::defer(fn() => $getDashboardData()['charts']),
+            'total' => Inertia::defer(fn () => $getDashboardData()['total']),
+            'charts' => Inertia::defer(fn () => $getDashboardData()['charts']),
         ]);
     }
 
     public function pdf(Request $request)
     {
         $year = $request->input('year', now()->year);
-        
+
         // Fetch same data as index
         $data = $this->getDashboardData($year);
-        
+
         // Charts might be sent as base64 images from frontend
         $charts = $request->input('chartImages', []);
 
@@ -144,7 +146,7 @@ class DashboardController extends Controller implements HasMiddleware
             'year' => $year,
             'chartImages' => $charts,
             'exportedBy' => auth()->user()->email ?? 'Admin',
-            'date' => now()->format('d/m/Y H:i')
+            'date' => now()->format('d/m/Y H:i'),
         ]))->render();
 
         $mpdf = \App\Services\PdfService::createMpdf([
@@ -154,10 +156,10 @@ class DashboardController extends Controller implements HasMiddleware
             'margin_left' => 10,
             'margin_right' => 10,
         ]);
-        
+
         $mpdf->SetTitle('របាយការណ៍សង្ខេប Dashboard');
         $mpdf->WriteHTML($html);
-        
+
         return $mpdf->Output("Dashboard_Summary_{$year}.pdf", 'I');
     }
 
@@ -185,7 +187,7 @@ class DashboardController extends Controller implements HasMiddleware
         $totalDebt = 0;
 
         // 2. Monthly Data
-        $months = collect(range(1, 12))->map(fn($m) => Carbon::create($year, $m, 1)->format('M'));
+        $months = collect(range(1, 12))->map(fn ($m) => Carbon::create($year, $m, 1)->format('M'));
 
         $monthlyRevenue = StudentPayment::selectRaw('MONTH(payment_date) as month, SUM(amount_paid) as total')
             ->where('verify_status', 'verified')
@@ -206,9 +208,9 @@ class DashboardController extends Controller implements HasMiddleware
             ->join('student_enrollments', 'curriculums.id', '=', 'student_enrollments.curriculum_id')
             ->groupBy('major_degree_levels.major_id')
             ->get()
-            ->map(fn($m) => [
+            ->map(fn ($m) => [
                 'name' => $m->major->name ?? 'Unknown',
-                'count' => $m->student_count
+                'count' => $m->student_count,
             ]);
 
         return [
@@ -224,7 +226,7 @@ class DashboardController extends Controller implements HasMiddleware
             'charts' => [
                 'monthly' => $chartMonthly,
                 'majors' => $majorStats,
-            ]
+            ],
         ];
     }
 
@@ -232,13 +234,13 @@ class DashboardController extends Controller implements HasMiddleware
     {
         $year = $request->input('year', now()->year);
         $hasYearFilter = $request->filled('year');
-        $cacheKey = "dashboard_tuition_fee_distribution_{$year}_" . ($hasYearFilter ? '1' : '0');
+        $cacheKey = "dashboard_tuition_fee_distribution_{$year}_".($hasYearFilter ? '1' : '0');
 
         $tuitionFeeStats = Cache::remember($cacheKey, 60, function () use ($year, $hasYearFilter) {
             return \App\Models\Educational\Student\StudentRegistration::with([
                 'academicYear',
                 'majorDegreeLevel.major',
-                'majorDegreeLevel.degreeLevel'
+                'majorDegreeLevel.degreeLevel',
             ])
                 ->select('academic_year_id', 'major_degree_level_id', 'year_level', DB::raw('count(DISTINCT student_id) as student_count'), DB::raw('sum(final_fee) as total_expected_revenue'))
                 ->when($hasYearFilter, function ($q) use ($year) {
@@ -250,10 +252,11 @@ class DashboardController extends Controller implements HasMiddleware
                     $academicYear = $reg->academicYear->name ?? '?';
                     $majorName = $reg->majorDegreeLevel->major->name ?? '?';
                     $degreeName = $reg->majorDegreeLevel->degreeLevel->name ?? '?';
+
                     return [
                         'name' => "{$academicYear} | {$majorName} ($degreeName) - Y{$reg->year_level}",
                         'count' => $reg->student_count,
-                        'revenue' => (float) $reg->total_expected_revenue
+                        'revenue' => (float) $reg->total_expected_revenue,
                     ];
                 })
                 ->sortByDesc('count')
@@ -263,8 +266,8 @@ class DashboardController extends Controller implements HasMiddleware
         return Inertia::render('Dashboard/TuitionFeeDistribution', [
             'stats' => $tuitionFeeStats,
             'filters' => [
-                'year' => (int) $year
-            ]
+                'year' => (int) $year,
+            ],
         ]);
     }
 
@@ -284,22 +287,24 @@ class DashboardController extends Controller implements HasMiddleware
                 'academicYear',
                 'generation',
                 'studyShift',
-                'semester'
+                'semester',
             ])
                 ->withCount([
-                    'enrollments as student_count' => function ($q) use ($year) {
-                        // If we only want to count enrollments created in that year, 
+                    'enrollments as student_count' => function ($q) {
+                        // If we only want to count enrollments created in that year,
                         // but usually a curriculum belongs to an academic year, so we count all matches.
-                    }
+                    },
                 ])
                 ->where(function ($q) use ($year) {
                     $q->whereYear('created_at', $year)->orWhere('academic_year_id', $year);
                 });
 
-            if ($semesterId)
+            if ($semesterId) {
                 $query->where('semester_id', $semesterId);
-            if ($shiftId)
+            }
+            if ($shiftId) {
                 $query->where('shift_id', $shiftId);
+            }
             if ($majorId) {
                 $query->whereHas('majorDegreeLevel', function ($m) use ($majorId) {
                     $m->where('major_id', $majorId);
@@ -314,7 +319,7 @@ class DashboardController extends Controller implements HasMiddleware
                     $shift = $cur->studyShift->name ?? '?';
                     $semesterName = $cur->semester->name ?? "S{$cur->semester_id}";
                     $generation = $cur->generation->name ?? '?';
-                    $group = $cur->group ? " - ក្រុម {$cur->group}" : "";
+                    $group = $cur->group ? " - ក្រុម {$cur->group}" : '';
 
                     return [
                         'id' => $cur->id,
@@ -323,7 +328,7 @@ class DashboardController extends Controller implements HasMiddleware
                         'count' => (int) $cur->student_count,
                         'semester_id' => $cur->semester_id,
                         'shift_id' => $cur->shift_id,
-                        'max_students' => $cur->max_students
+                        'max_students' => $cur->max_students,
                     ];
                 })
                 ->sortByDesc('count')
@@ -339,7 +344,7 @@ class DashboardController extends Controller implements HasMiddleware
 
             return [
                 'stats' => $curriculumStats,
-                'options' => $filterOptions
+                'options' => $filterOptions,
             ];
         });
 
@@ -351,7 +356,7 @@ class DashboardController extends Controller implements HasMiddleware
                 'shift_id' => $shiftId ? (int) $shiftId : null,
                 'major_id' => $majorId ? (int) $majorId : null,
             ],
-            'options' => $data['options']
+            'options' => $data['options'],
         ]);
     }
 
@@ -370,16 +375,18 @@ class DashboardController extends Controller implements HasMiddleware
                 'academicYear',
                 'generation',
                 'studyShift',
-                'semester'
+                'semester',
             ])
                 ->where(function ($q) use ($year) {
                     $q->whereYear('created_at', $year)->orWhere('academic_year_id', $year);
                 });
 
-            if ($semesterId)
+            if ($semesterId) {
                 $query->where('semester_id', $semesterId);
-            if ($shiftId)
+            }
+            if ($shiftId) {
                 $query->where('shift_id', $shiftId);
+            }
 
             $curriculums = $query->get();
 
@@ -390,7 +397,7 @@ class DashboardController extends Controller implements HasMiddleware
                     'semester_id' => $cur->semester_id,
                     'year_level' => $cur->year_level,
                     'shift_id' => $cur->shift_id,
-                    'batch' => $cur->group
+                    'batch' => $cur->group,
                 ])->exists();
 
                 $academicYear = $cur->academicYear->name ?? '?';
@@ -399,7 +406,7 @@ class DashboardController extends Controller implements HasMiddleware
                 $shift = $cur->studyShift->name ?? '?';
                 $semesterName = $cur->semester->name ?? "S{$cur->semester_id}";
                 $generation = $cur->generation->name ?? '?';
-                $group = $cur->group ? " - ក្រុម {$cur->group}" : "";
+                $group = $cur->group ? " - ក្រុម {$cur->group}" : '';
 
                 return [
                     'id' => $cur->id,
@@ -417,7 +424,7 @@ class DashboardController extends Controller implements HasMiddleware
 
             return [
                 'stats' => $stats,
-                'options' => $filterOptions
+                'options' => $filterOptions,
             ];
         });
 
@@ -428,7 +435,7 @@ class DashboardController extends Controller implements HasMiddleware
                 'semester_id' => $semesterId ? (int) $semesterId : null,
                 'shift_id' => $shiftId ? (int) $shiftId : null,
             ],
-            'options' => $data['options']
+            'options' => $data['options'],
         ]);
     }
 
@@ -438,7 +445,7 @@ class DashboardController extends Controller implements HasMiddleware
         $cacheKey = "dashboard_financial_distribution_{$year}";
 
         $data = Cache::remember($cacheKey, 60, function () use ($year) {
-            $months = collect(range(1, 12))->map(fn($m) => Carbon::create($year, $m, 1)->format('M'));
+            $months = collect(range(1, 12))->map(fn ($m) => Carbon::create($year, $m, 1)->format('M'));
 
             // Monthly Expected Revenue (Fees created)
             $expected = \App\Models\Educational\Student\StudentRegistration::selectRaw('MONTH(created_at) as month, SUM(final_fee) as total')
@@ -470,8 +477,8 @@ class DashboardController extends Controller implements HasMiddleware
                 'totals' => [
                     'expected' => (float) $totalExpected,
                     'collected' => (float) $totalCollected,
-                    'debt' => (float) max(0, $totalExpected - $totalCollected)
-                ]
+                    'debt' => (float) max(0, $totalExpected - $totalCollected),
+                ],
             ];
         });
 
@@ -479,9 +486,8 @@ class DashboardController extends Controller implements HasMiddleware
             'chart' => $data['chart'],
             'totals' => $data['totals'],
             'filters' => [
-                'year' => (int) $year
-            ]
+                'year' => (int) $year,
+            ],
         ]);
     }
 }
-

@@ -66,9 +66,9 @@
                     <Link href="/news" class=" hover:bg-blue-50/80 dark:hover:bg-slate-800/90 px-5 py-2 transition-all duration-300 flex items-center gap-2 no-underline whitespace-nowrap" :class="{ 'active': $page.url.startsWith('/news') }" :style="navLinkStyle('/news')">
                         <a-typography-text :style="navLinkStyle('/news')">{{ $t('menu.news') }}</a-typography-text>
                     </Link>
-                    <Link href="/services" class=" hover:bg-blue-50/80 dark:hover:bg-slate-800/90 px-5 py-2 transition-all duration-300 flex items-center gap-2 no-underline whitespace-nowrap" :class="{ 'active': $page.url === '/services' }" :style="navLinkStyle('/services')">
+                    <!-- <Link href="/services" class=" hover:bg-blue-50/80 dark:hover:bg-slate-800/90 px-5 py-2 transition-all duration-300 flex items-center gap-2 no-underline whitespace-nowrap" :class="{ 'active': $page.url === '/services' }" :style="navLinkStyle('/services')">
                         <a-typography-text :style="navLinkStyle('/services')">{{ $t('menu.services') }}</a-typography-text>
-                    </Link>
+                    </Link> -->
                     <Link href="/about" class="hover:bg-blue-50/80 dark:hover:bg-slate-800/90 px-5 py-2 transition-all duration-300 flex items-center gap-2 no-underline whitespace-nowrap" :class="{ 'active': $page.url === '/about' }" :style="navLinkStyle('/about')">
                         <a-typography-text :style="navLinkStyle('/about')">{{ $t('menu.about_us') }}</a-typography-text>
                     </Link>
@@ -209,14 +209,14 @@
                             subtitle="Latest university updates"
                             @click="showDrawer = false"
                         />
-                        <DrawerMenuItem
+                        <!-- <DrawerMenuItem
                             href="/services"
                             :active="$page.url === '/services'"
                             :icon="AppstoreOutlined"
                             :title="$t('menu.services')"
                             subtitle="Explore university services"
                             @click="showDrawer = false"
-                        />
+                        /> -->
                         <DrawerMenuItem
                             href="/about"
                             :active="$page.url === '/about'"

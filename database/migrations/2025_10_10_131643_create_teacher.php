@@ -13,7 +13,7 @@ return new class extends Migration {
             $table->string('code', 100)->unique()->nullable()->comment('លេខសម្គាល់គ្រូ');
             $table->foreignId('user_information_id')->unique()->constrained('user_information')->onDelete('cascade')->comment('អត្តសញ្ញាណអ្នកប្រើប្រាស់');
             $table->enum('position', ['teacher', 'principal', 'head_of_department', 'vice_principal'])->default('teacher')->comment('តួនាទី');
-            $table->unsignedBigInteger('faculty_id')->nullable()->after('user_information_id');
+            $table->unsignedBigInteger('departments_id')->nullable()->after('user_information_id');
 
             $table->timestamps();
         });

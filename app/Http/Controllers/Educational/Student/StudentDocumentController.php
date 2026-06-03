@@ -30,9 +30,9 @@ class StudentDocumentController extends Controller implements HasMiddleware
     public function update(Request $request, $studentId)
     {
         $data = $request->validate([
-            'identity_card_no'         => 'required|string|max:50',
-            'identity_card_photo'      => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
-            'high_school_diploma_image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
+            'identity_card_no'          => 'nullable|string|max:50',
+            'identity_card_photo'        => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'high_school_diploma_image'  => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
         ]);
 
         $document = StudentDocument::where('student_id', $studentId)->first();

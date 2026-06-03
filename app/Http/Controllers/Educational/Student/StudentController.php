@@ -7,7 +7,8 @@ use App\Models\Educational\Calendar\AcademicYear;
 use App\Models\Educational\Calendar\Semester;
 use App\Models\Educational\Scholarship\Scholarship;
 use App\Models\Educational\Scholarship\StudentScholarship;
-use App\Models\Educational\Structure\DegreeLevel;
+use App\Models\Educational\Structure\Department;
+use App\Models\Educational\Structure\Faculty;
 use App\Models\Educational\Structure\Major;
 use App\Models\Educational\Student\Student;
 use App\Models\Educational\Timetable\StudyShift;
@@ -136,9 +137,27 @@ class StudentController extends Controller implements HasMiddleware
             }
         }
 
+        // Get facilities and departments (filtered by faculty if needed)
+        $faculties = Faculty::getCachedList();
+        $departments = Department::getCachedList();
+
+        // If faculty is selected, filter departments accordingly
+        if ($request->filled('faculty_id')) {
+            $departments = $departments->where('faculty_id', $request->input('faculty_id'));
+        }
+
+        // If department is selected, filter major_degree_levels accordingly
+        if ($request->filled('department_id')) {
+            $majorDegreeLevels = $majorDegreeLevels->filter(function ($mdl) use ($request) {
+                return $mdl->major && $mdl->major->department_id == $request->input('department_id');
+            })->values();
+        }
+
         $dropdowns = [
             'genders' => ['male', 'female'],
             'verification_statuses' => ['unverified', 'pending', 'verified', 'rejected'],
+            'faculties' => $faculties,
+            'departments' => $departments,
             'major_degree_levels' => $majorDegreeLevels,
             'generations' => AcademicYear::getCachedList()->whereNotNull('generations')->values(),
             'academic_years' => AcademicYear::getCachedList(),
@@ -147,20 +166,76 @@ class StudentController extends Controller implements HasMiddleware
 
         $dropdowns['semesters'] = $request->academic_year_id ? Semester::getCachedList($request->academic_year_id) : [];
 
+        // $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'student')
+        //     ->when(! auth()->user()->can('system.activitylogs.view'), function ($query) {
+        //         return $query->where('id', 0); // Hide if no permission
+        //     })
+        //     ->with('causer')
+        //     ->latest()->take(10)->get()
+        //     ->map(fn ($a) => [
+        //         'id' => $a->id,
+        //         'description' => $a->description,
+        //         'event' => $a->event,
+        //         // 👇 user info (causer)
+        //         'causer_id' => $a->causer_id,
+        //         'causer_type' => class_basename($a->causer_type),
+        //         'causer_name' => $a->causer ? ($a->causer->userInformation?->full_name ?? $a->causer->name) : 'System',
+        //         'causer_avatar' => $a->causer?->userInformation?->avatar,
+
+        //         'properties' => $a->properties,
+        //         'created_at' => $a->created_at?->format('d/m/Y H:i'),
+        //     ]);
+
         $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'student')
             ->when(! auth()->user()->can('system.activitylogs.view'), function ($query) {
                 return $query->where('id', 0); // Hide if no permission
             })
             ->with('causer')
-            ->latest()->take(10)->get()
-            ->map(fn ($a) => [
-                'id' => $a->id,
-                'description' => $a->description,
-                'event' => $a->event,
-                'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
-                'properties' => $a->properties,
-                'created_at' => $a->created_at?->format('d/m/Y H:i'),
-            ]);
+            ->latest()
+            ->take(20) // បង្កើនចំនួនបន្តិច ព្រោះពេលយើងកែវាអាចនឹងរួមចូលគ្នាខ្លះ
+            ->get()
+         // ងាកមក Group វាបញ្ចូលគ្នាតាម រយៈពេល (នាទី) និង អ្នកធ្វើ (causer_id)
+            ->groupBy(function ($a) {
+                return $a->created_at?->format('d/m/Y H:i').'-'.$a->causer_id;
+            })
+            ->map(function ($group) {
+                // យក Record ដំបូងគេក្នុង Group ធ្វើជាគោល
+                $first = $group->first();
+
+                // ធ្វើការ Merge រាល់ properties ទាំងអស់នៅក្នុង Group នេះបញ្ចូលគ្នា
+                $mergedProperties = [];
+                $descriptions = [];
+
+                foreach ($group as $item) {
+                    if ($item->properties) {
+                        // ប្រមូលផ្ដុំ properties ចូលគ្នា
+                        $mergedProperties = array_merge_recursive($mergedProperties, $item->properties->toArray());
+                    }
+                    // ប្រមូលផ្ដុំ description បើវាខុសគ្នា
+                    $descriptions[] = $item->description;
+                }
+
+                // សម្អាត description កុំឱ្យជាន់គ្នា (បើសិនជាវាដូចគ្នា)
+                $uniqueDescriptions = array_unique($descriptions);
+                $finalDescription = implode(' & ', $uniqueDescriptions);
+
+                return [
+                    'id' => $first->id,
+                    'description' => $finalDescription, // នឹងបង្ហាញឧទាហរណ៍៖ "student_updated & user_info_updated"
+                    'event' => $first->event,
+
+                    // 👇 user info (causer)
+                    'causer_id' => $first->causer_id,
+                    'causer_type' => class_basename($first->causer_type),
+                    'causer_name' => $first->causer ? ($first->causer->userInformation?->full_name ?? $first->causer->name) : 'System',
+                    'causer_avatar' => $first->causer?->userInformation?->avatar,
+
+                    'properties' => $mergedProperties, // ទិន្នន័យបាន Merge ចូលគ្នារួចរាល់ (មានទាំង address និង ឈ្មោះ)
+                    'created_at' => $first->created_at?->format('d/m/Y H:i'),
+                ];
+            })
+            ->values() // ដក Key របស់ Group ចេញ ឱ្យទៅជា Array ធម្មតាវិញ
+            ->take(10); // ចាប់យកតែ ១០ Records ចុងក្រោយដែលបានរួមបញ្ចូលរួច
 
         return Inertia::render('Educational/Student/Index', [
             'students' => collect($paginatedStudents->items())->map(function ($student) {
@@ -184,30 +259,19 @@ class StudentController extends Controller implements HasMiddleware
 
     public function xls(Request $request)
     {
-        // 🔥 Use same filter + sorting as index page
         $students = $this->filterStudents($request)
             ->with([
                 'userInformation',
                 'userInformation.user',
             ])
             ->get();
-        // Render Blade HTML
-        $html = view('Educational.pdf.student.students', [
-            'students' => $students,
-            'schoolName' => 'សាលារៀនខ្មែរ',
-            'exportedBy' => auth()->user()->email ?? 'Unknown',
-            'date' => now()->format('d/m/Y'),
-            'typefile' => 'xls', // ⬅️ Add this
 
-        ])->render();
+        $filename = 'students_'.now()->format('Ymd_His').'.xlsx';
 
-        $filename = 'students_'.now()->format('Ymd_His').'.xls';
-        $bom = "\xEF\xBB\xBF";
-
-        return response($bom.$html)
-            ->header('Content-Type', 'application/vnd.ms-excel; charset=UTF-8')
-            ->header('Content-Disposition', "attachment; filename=\"$filename\"")
-            ->header('Cache-Control', 'max-age=0');
+        return \Maatwebsite\Excel\Facades\Excel::download(
+            new \App\Exports\StudentsExport($students),
+            $filename
+        );
     }
 
     public function pdf(Request $request)
@@ -403,24 +467,24 @@ class StudentController extends Controller implements HasMiddleware
                 'mom' => $userInfo?->mom,
                 'dad' => $userInfo?->dad,
 
-                'scholarships' => Inertia::defer(fn() => StudentScholarship::where('student_id', $student->id)->with(['scholarship', 'verifier', 'majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel'])->get()),
-                'allScholarships' => Inertia::defer(fn() => Scholarship::where('is_active', true)->get()),
-                'majorDegreeLevels' => Inertia::defer(fn() => \App\Models\Educational\Structure\MajorDegreeLevel::with('major', 'degreeLevel')->get()),
+                'scholarships' => Inertia::defer(fn () => StudentScholarship::where('student_id', $student->id)->with(['scholarship', 'verifier', 'majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel'])->get()),
+                'allScholarships' => Inertia::defer(fn () => Scholarship::where('is_active', true)->get()),
+                'majorDegreeLevels' => Inertia::defer(fn () => \App\Models\Educational\Structure\MajorDegreeLevel::with('major', 'degreeLevel')->get()),
                 'academic_years' => AcademicYear::getCachedList(),
 
                 'can_edit_parents' => auth()->user()->role === 'admin', // ✅ Only admin
 
                 // 'parents' => $parents,
-                
+
                 'activities' => \Spatie\Activitylog\Models\Activity::where('subject_type', Student::class)
                     ->where('subject_id', $student->id)
-                    ->when(!auth()->user()->can('system.activitylogs.view'), function ($query) {
+                    ->when(! auth()->user()->can('system.activitylogs.view'), function ($query) {
                         return $query->where('id', 0); // Hide if no permission
                     })
                     ->with('causer')
                     ->latest()
                     ->get()
-                    ->map(fn($a) => [
+                    ->map(fn ($a) => [
                         'id' => $a->id,
                         'description' => $a->description,
                         'event' => $a->event,
@@ -451,11 +515,11 @@ class StudentController extends Controller implements HasMiddleware
                 'code' => $student->code,
                 'name' => $student->userInformation ? ($student->userInformation->first_name.' '.$student->userInformation->last_name) : 'Unknown',
             ],
-            'scholarships' => Inertia::defer(fn() => \App\Models\Educational\Scholarship\StudentScholarship::where('student_id', $student->id)
+            'scholarships' => Inertia::defer(fn () => \App\Models\Educational\Scholarship\StudentScholarship::where('student_id', $student->id)
                 ->with(['scholarship', 'verifier', 'majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel'])
                 ->get()),
-            'allScholarships' => Inertia::defer(fn() => \App\Models\Educational\Scholarship\Scholarship::where('is_active', true)->get()),
-            'majorDegreeLevels' => Inertia::defer(fn() => \App\Models\Educational\Structure\MajorDegreeLevel::with('major', 'degreeLevel')->get()),
+            'allScholarships' => Inertia::defer(fn () => \App\Models\Educational\Scholarship\Scholarship::where('is_active', true)->get()),
+            'majorDegreeLevels' => Inertia::defer(fn () => \App\Models\Educational\Structure\MajorDegreeLevel::with('major', 'degreeLevel')->get()),
         ]);
     }
 
@@ -655,7 +719,19 @@ class StudentController extends Controller implements HasMiddleware
         try {
             DB::beginTransaction();
 
-            $student->update(['code' => $validated['code']]);
+            $studentUpdateData = [
+                'code' => $validated['code'],
+                'academic_year_id' => $validated['academic_year_id'],
+            ];
+
+            if ($request->has('status')) {
+                $studentUpdateData['status'] = $request->input('status');
+            }
+            if ($request->has('verification_status')) {
+                $studentUpdateData['verification_status'] = $request->input('verification_status');
+            }
+
+            $student->update($studentUpdateData);
             $student->userInformation->updateForUser($request->all());
 
             // Handle Parents

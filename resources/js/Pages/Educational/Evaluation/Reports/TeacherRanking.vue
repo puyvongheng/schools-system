@@ -43,6 +43,7 @@ const props = defineProps({
   academicYears: Array,
   semesters: Array,
   faculties: Array,
+  departments: Array,
   filters: Object
 })
 
@@ -57,7 +58,8 @@ const bottomTeachers = computed(() => {
 const filterData = reactive({
   academic_year_id: props.filters.academic_year_id ? parseInt(props.filters.academic_year_id) : null,
   semester_id: props.filters.semester_id ? parseInt(props.filters.semester_id) : null,
-  faculty_id: props.filters.faculty_id ? parseInt(props.filters.faculty_id) : null
+  faculty_id: props.filters.faculty_id ? parseInt(props.filters.faculty_id) : null,
+  department_id: props.filters.department_id ? parseInt(props.filters.department_id) : null
 })
 
 const handleFilter = () => {
@@ -79,6 +81,7 @@ const resetFilters = () => {
   filterData.academic_year_id = null
   filterData.semester_id = null
   filterData.faculty_id = null
+  filterData.department_id = null
   handleFilter()
 }
 
@@ -114,26 +117,95 @@ const onYearChange = () => {
   handleFilter()
 }
 
+const onFacultyChange = () => {
+  filterData.department_id = null
+  handleFilter()
+}
+
+const filteredDepartments = computed(() => {
+  if (!filterData.faculty_id) return (props.departments || [])
+  return (props.departments || []).filter(d => Number(d.faculty_id) === Number(filterData.faculty_id))
+})
+
 const columns = computed(() => [
-  { title: 'ល.រ', key: 'index', width: 60, align: 'center' },
-  { title: 'ឈ្មោះគ្រូបង្រៀន', key: 'teacher', width: 250 },
-  { title: 'មុខវិជ្ជា', dataIndex: 'subject', key: 'subject', width: 300 },
-  { title: 'ជំនាន់ទី', dataIndex: 'generation', key: 'generation', align: 'center', width: 100 },
-  { title: 'ឆ្នាំទី', dataIndex: 'year_level', key: 'year_level', align: 'center', width: 80 },
-  { title: 'ពេលសិក្សា', dataIndex: 'study_shift', key: 'study_shift', align: 'center', width: 120 },
-  { title: 'ចំនួននិសិ្សតវាយតម្លៃ', dataIndex: 'student_response_count', key: 'student_response_count', align: 'center', width: 150 },
-  { title: 'ចំនួននិសិ្សតសរុប', dataIndex: 'student_limit', key: 'student_limit', align: 'center', width: 150 },
+  { title: 'ល.រ', key: 'index',  align: 'center' },
+  { title: t('avatar'), key: 'avatar', },
+
+  { title: 'ឈ្មោះគ្រូបង្រៀន', key: 'teacher', },
+  { title: 'មុខវិជ្ជា', dataIndex: 'subject', key: 'subject', width: 150 },
+  { title: 'ជំនាន់ទី', dataIndex: 'generation', key: 'generation', align: 'center',},
+  { title: 'ឆ្នាំទី', dataIndex: 'year_level', key: 'year_level', align: 'center',  },
+  { title: 'ពេលសិក្សា', dataIndex: 'study_shift', key: 'study_shift', align: 'center', },
+ 
   { 
-    title: 'ពិន្ទុទទួលបាន', 
+    title: 'ការចូលរួមរបស់និស្សិត', 
     children: [
-      { title: 'និស្សិត', key: 'student_avg', dataIndex: 'student_avg', align: 'center', width: 120 },
-      { title: 'ថ្នាក់ដឹកនាំ', key: 'management_avg', dataIndex: 'management_avg', align: 'center', width: 120 },
-      { title: 'មធ្យមរួម', key: 'avg_score', dataIndex: 'avg_score', align: 'center', width: 120, customCell: () => ({ style: { backgroundColor: '#f1f5f9', fontWeight: 'bold' } }) }
+      { title: 'សរុប', dataIndex: 'student_limit', key: 'student_limit', align: 'center', customHeaderCell: () => ({ style: { fontSize: '11px' , writingMode: 'vertical-rl', transform: 'rotate(180deg)',} }) },
+      { title: 'បានចូលរួម', dataIndex: 'student_response_count', key: 'student_response_count', align: 'center', customHeaderCell: () => ({ style: { fontSize: '11px' , writingMode: 'vertical-rl', transform: 'rotate(180deg)',} }) },
+      { title: ' (%)', key: 'student_percent', align: 'center', customHeaderCell: () => ({ style: { fontSize: '11px', color: '#10b981', writingMode: 'vertical-rl', transform: 'rotate(180deg)', } }) }
     ]
   },
-  { title: 'និទ្ទេស', dataIndex: 'grade', key: 'grade', align: 'center', width: 120 },
-  { title: 'ចំណាត់ថ្នាក់', dataIndex: 'rank', key: 'rank', align: 'center', width: 100, customCell: () => ({ style: { fontWeight: 'bold' } }) }
+  { 
+    title: 'ការចូលរួមរបស់ថ្នាក់ដឹកនាំ', 
+    children: [
+      { title: 'សរុប', dataIndex: 'management_limit', key: 'management_limit', align: 'center',customHeaderCell: () => ({ style: { fontSize: '11px' , writingMode: 'vertical-rl', transform: 'rotate(180deg)',} }) },
+      { title: 'បានចូលរួម', dataIndex: 'management_response_count', key: 'management_response_count', align: 'center', customHeaderCell: () => ({ style: { fontSize: '11px' , writingMode: 'vertical-rl', transform: 'rotate(180deg)',} }) },
+      { title: ' (%)', key: 'management_percent', align: 'center', customHeaderCell: () => ({ style: { fontSize: '11px', color: '#10b981', writingMode: 'vertical-rl', transform: 'rotate(180deg)', } }) }
+    ]
+  },
+  { title: 'ស្ថានភាពទិន្នន័យ', key: 'data_status', align: 'center'
+    }
+    ,
+  { 
+    title: 'ពិន្ទុទទួលបាន', 
+     
+    children: [
+      { title: 'និស្សិត', key: 'student_avg', dataIndex: 'student_avg', align: 'center' },
+      { title: 'ថ្នាក់ដឹកនាំ', key: 'management_avg', dataIndex: 'm,anagement_avg', align: 'center' },
+      { title: 'មធ្យមរួម', key: 'avg_score', dataIndex: 'avg_score', align: 'center', customCell: () => ({ style: { fontWeight: 'bold' } }) }
+    ]
+  },
+  { title: 'និទ្ទេស', dataIndex: 'grade', key: 'grade', align: 'center'},
+  { title: 'ចំណាត់ថ្នាក់', dataIndex: 'rank', key: 'rank', align: 'center',    customHeaderCell: () => ({ style: { writingMode: 'vertical-rl', transform: 'rotate(180deg)', whiteSpace: 'nowrap', padding: '8px 4px', height: '100px', verticalAlign: 'bottom', fontSize: '12px' } })
+ }
 ])
+
+const summaryData = computed(() => {
+  if (!props.rankedTeachers || props.rankedTeachers.length === 0) return null;
+  let totalStudentLimit = 0;
+  let totalStudentResponse = 0;
+  let totalManagementLimit = 0;
+  let totalManagementResponse = 0;
+  let sumAvgScore = 0;
+  
+  props.rankedTeachers.forEach(item => {
+    totalStudentLimit += Number(item.student_limit) || 0;
+    totalStudentResponse += Number(item.student_response_count) || 0;
+    totalManagementLimit += Number(item.management_limit) || 0;
+    totalManagementResponse += Number(item.management_response_count) || 0;
+    sumAvgScore += Number(item.avg_score) || 0;
+  });
+
+  const overallAvg = (sumAvgScore / props.rankedTeachers.length).toFixed(2);
+  let overallGrade = '';
+  if (overallAvg >= 4.5) overallGrade = 'A';
+  else if (overallAvg >= 4.0) overallGrade = 'B';
+  else if (overallAvg >= 3.0) overallGrade = 'C';
+  else if (overallAvg >= 2.0) overallGrade = 'D';
+  else overallGrade = 'E';
+
+  return {
+    totalTeachers: props.rankedTeachers.length,
+    studentLimit: totalStudentLimit,
+    studentResponse: totalStudentResponse,
+    studentPercent: totalStudentLimit > 0 ? ((totalStudentResponse / totalStudentLimit) * 100).toFixed(1) + '%' : 'N/A',
+    managementLimit: totalManagementLimit,
+    managementResponse: totalManagementResponse,
+    managementPercent: totalManagementLimit > 0 ? ((totalManagementResponse / totalManagementLimit) * 100).toFixed(1) + '%' : 'N/A',
+    avgScore: overallAvg,
+    grade: overallGrade
+  }
+})
 </script>
 
 <template>
@@ -181,13 +253,6 @@ const columns = computed(() => [
       </template>
     </PageHeader>
 
-    <Deferred data="rankedTeachers">
-      <template #fallback>
-        <div class="p-8 space-y-4">
-          <a-skeleton active :paragraph="{ rows: 8 }" />
-        </div>
-      </template>
-      <div>
     <!-- Filters -->
       <a-row :gutter="[24, 24]" align="bottom"  class="no-print">
         <a-col :xs="24" :sm="12" :md="7">
@@ -225,29 +290,62 @@ const columns = computed(() => [
           </a-space>
         </a-col>
 
-        <a-col :xs="24" :sm="12" :md="7">
+        <a-col :xs="24" :sm="12" :md="5">
           <a-space direction="vertical" class="w-full" size="small">
             <a-typography-text type="secondary" class="text-xs">{{ t('faculty') }}</a-typography-text>
             <a-select
               v-model:value="filterData.faculty_id"
               class="w-full"
               allow-clear
-              @change="handleFilter"
+              @change="onFacultyChange"
               :placeholder="t('select_faculty_placeholder')"
             >
               <template #prefix><BankOutlined class="opacity-50" /></template>
               <a-select-option v-for="f in faculties" :key="f.id" :value="f.id">{{ f.name }}</a-select-option>
             </a-select>
+
+            
+          </a-space>
+        </a-col>
+
+        <a-col :xs="24" :sm="12" :md="5">
+          <a-space direction="vertical" class="w-full" size="small">
+            <a-typography-text type="secondary" class="text-xs">ដេប៉ាតេម៉ង់ (Department)</a-typography-text>
+            <a-select
+              v-model:value="filterData.department_id"
+              class="w-full"
+              allow-clear
+              @change="handleFilter"
+              placeholder="ជ្រើសរើសដេប៉ាតេម៉ង់"
+              :disabled="!filterData.faculty_id"
+            >
+              <template #prefix><TeamOutlined class="opacity-50" /></template>
+              <a-select-option v-for="d in filteredDepartments" :key="d.id" :value="d.id">{{ d.name }}</a-select-option>
+            </a-select>
           </a-space>
         </a-col>
 
         <a-col :xs="24" :md="4">
-          <a-button block @click="resetFilters">
+          <a-button  @click="resetFilters" >
             <template #icon><ReloadOutlined /></template>
             {{ t('reset') }}
           </a-button>
         </a-col>
       </a-row>
+
+
+
+      
+    <Deferred data="rankedTeachers">
+      <template #fallback>
+        <div class="p-8 space-y-4">
+          <a-skeleton active :paragraph="{ rows: 8 }" />
+        </div>
+      </template>
+
+
+      <div>
+
 
 
     <a-row :gutter="[24, 24]" class="mt-4">
@@ -266,16 +364,23 @@ const columns = computed(() => [
               size="small"
               bordered
               :scroll="{ x: 'max-content' }"
-              class="no-print"
             >
+
+
+
               <template #bodyCell="{ column, record, index }">
                 <template v-if="column.key === 'index'">
                   <a-typography-text type="secondary">{{ index + 1 }}</a-typography-text>
                 </template>
+                  <template v-if="column.key === 'avatar'">
+                    <AvatarTable :avatar="record.avatar" :name="record.name" :size="32" />
+                </template>
+
+
+                
 
                 <template v-if="column.key === 'teacher'">
-                  <div class="flex items-center gap-2 cursor-pointer hover:bg-slate-50 p-1 rounded transition-colors" @click="router.get(route('evaluation.reports.teacher', record.teacher_id))">
-                    <AvatarTable :avatar="record.avatar" :name="record.name" :size="32" />
+                  <div class="flex items-center gap-2 cursor-pointer  p-1 rounded transition-colors" @click="router.get(route('evaluation.reports.teacher', record.teacher_id))">
                     <a-typography-text strong>{{ record.name }}</a-typography-text>
                   </div>
                 </template>
@@ -303,9 +408,7 @@ const columns = computed(() => [
                       <a-typography-text strong :style="{ color: getScoreColor(record.avg_score) }">
                         {{ record.avg_score.toFixed(2) }}
                       </a-typography-text>
-                      <div v-if="record.student_avg > 0 && record.management_avg > 0" class="text-[9px] text-slate-400">
-                        (×3+×5)÷8
-                      </div>
+                    
                     </div>
                   </a-tooltip>
                 </template>
@@ -314,7 +417,6 @@ const columns = computed(() => [
                   <a-tooltip :title="record.student_avg > 0 ? `និស្សិត × 3 = ${(record.student_avg * 3).toFixed(2)}` : 'មិនមានទិន្នន័យ'">
                     <div class="text-center cursor-help">
                       <div class="font-semibold">{{ record.student_avg > 0 ? record.student_avg.toFixed(2) : '—' }}</div>
-                      <div v-if="record.student_avg > 0" class="text-[10px] text-blue-400 font-bold">×3 = {{ (record.student_avg * 3).toFixed(2) }}</div>
                     </div>
                   </a-tooltip>
                 </template>
@@ -323,9 +425,20 @@ const columns = computed(() => [
                   <a-tooltip :title="record.management_avg > 0 ? `ថ្នាក់ដឹកនាំ × 5 = ${(record.management_avg * 5).toFixed(2)}` : 'មិនមានទិន្នន័យ'">
                     <div class="text-center cursor-help">
                       <div class="font-semibold">{{ record.management_avg > 0 ? record.management_avg.toFixed(2) : '—' }}</div>
-                      <div v-if="record.management_avg > 0" class="text-[10px] text-purple-400 font-bold">×5 = {{ (record.management_avg * 5).toFixed(2) }}</div>
                     </div>
                   </a-tooltip>
+                </template>
+
+                <template v-if="column.key === 'student_percent'">
+                  <div class="text-center font-medium" style="color: #10b981;">
+                    {{ record.student_limit > 0 ? ((record.student_response_count / record.student_limit) * 100).toFixed(1) + '%' : 'N/A' }}
+                  </div>
+                </template>
+
+                <template v-if="column.key === 'management_percent'">
+                  <div class="text-center font-medium" style="color: #10b981;">
+                    {{ record.management_limit > 0 ? ((record.management_response_count / record.management_limit) * 100).toFixed(1) + '%' : 'N/A' }}
+                  </div>
                 </template>
 
                 <template v-if="column.key === 'grade'">
@@ -334,13 +447,69 @@ const columns = computed(() => [
                   </a-tag>
                 </template>
 
+                <template v-if="column.key === 'data_status'">
+                  <template v-if="record.student_limit > 0">
+                    <a-tooltip :title="`ភាគរយចូលរួម: ${((record.student_response_count / record.student_limit) * 100).toFixed(1)}%`">
+                      <a-tag :color="(record.student_response_count / record.student_limit) >= 0.5 ? 'success' : ((record.student_response_count / record.student_limit) >= 0.3 ? 'warning' : 'error')" class="!m-0">
+                        {{ (record.student_response_count / record.student_limit) >= 0.5 ? 'គួរឲ្យទុកចិត្ត' : ((record.student_response_count / record.student_limit) >= 0.3 ? 'អាចប្រើបាន' : 'មិនគ្រប់គ្រាន់') }}
+                      </a-tag>
+                    </a-tooltip>
+                  </template>
+                  <template v-else>
+                    <a-tag color="default" class="!m-0">N/A</a-tag>
+                  </template>
+                </template>
+
+              </template>
+
+              <template #summary>
+                <a-table-summary fixed v-if="summaryData">
+                  <a-table-summary-row >
+                    <a-table-summary-cell :index="0" :col-span="6" class="text-right font-bold" style="padding-right: 16px;">
+                      សរុប (គ្រូបង្រៀន: {{ summaryData.totalTeachers }} នាក់)
+                    </a-table-summary-cell>
+                    
+                    <a-table-summary-cell :index="1" class="text-center font-bold">
+                      {{ summaryData.studentLimit }}
+                    </a-table-summary-cell>
+                    <a-table-summary-cell :index="2" class="text-center font-bold">
+                      {{ summaryData.studentResponse }}
+                    </a-table-summary-cell>
+                    <a-table-summary-cell :index="3" class="text-center font-bold" style="color: #10b981;">
+                      {{ summaryData.studentPercent }}
+                    </a-table-summary-cell>
+                    
+                    <a-table-summary-cell :index="4" class="text-center font-bold">
+                      {{ summaryData.managementLimit }}
+                    </a-table-summary-cell>
+                    <a-table-summary-cell :index="5" class="text-center font-bold">
+                      {{ summaryData.managementResponse }}
+                    </a-table-summary-cell>
+                    <a-table-summary-cell :index="6" class="text-center font-bold" style="color: #10b981;">
+                      {{ summaryData.managementPercent }}
+                    </a-table-summary-cell>
+
+                    <a-table-summary-cell :index="7"></a-table-summary-cell>
+                    <a-table-summary-cell :index="8"></a-table-summary-cell>
+                    <a-table-summary-cell :index="9"></a-table-summary-cell>
+                    
+                    <a-table-summary-cell :index="10" class="text-center font-bold" style="color: #2563eb; font-size: 14px;">
+                      {{ summaryData.avgScore }}
+                    </a-table-summary-cell>
+                    <a-table-summary-cell :index="11" class="text-center font-bold">
+                      {{ summaryData.grade }}
+                    </a-table-summary-cell>
+                    <a-table-summary-cell :index="12"></a-table-summary-cell>
+                  </a-table-summary-row>
+                </a-table-summary>
               </template>
             </a-table>
 
       </a-col>
     </a-row>
       </div>
-    </Deferred>
+                </Deferred>
+
 
 
 
@@ -354,144 +523,9 @@ const columns = computed(() => [
     ].filter(Boolean).join(' | ')"
     :faculty-name="selectedFacultyName"
   >
+
+  
               </PrintReportLayout>
 
 
 </template>
-
-<style scoped>
-:deep(.ant-card) {
-  border-radius: 24px;
-}
-
-.champion-card {
-  text-align: center;
-  position: relative;
-  overflow: hidden;
-  border-radius: 32px;
-  border: none;
-  background: rgba(255, 255, 255, 0.8);
-}
-
-.champion-card.gold {
-  padding: 2rem 0;
-  border-top: 4px solid #f59e0b;
-}
-
-.champion-card.silver {
-  border-top: 4px solid #94a3b8;
-}
-
-.champion-card.bronze {
-  border-top: 4px solid #d97706;
-}
-
-.rank-badge {
-  position: absolute;
-  top: 1rem;
-  left: 1rem;
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 900;
-  background: #f1f5f9;
-  color: #64748b;
-  box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
-}
-
-.rank-badge.gold-bg {
-  background: #f59e0b;
-  color: white;
-  width: 3rem;
-  height: 3rem;
-  font-size: 1.2rem;
-  top: 0;
-  left: 0;
-  border-radius: 0 0 24px 0;
-}
-
-.avatar-wrapper {
-  padding: 8px;
-  border-radius: 50%;
-  background: white;
-  box-shadow: 0 10px 20px rgba(0,0,0,0.05);
-  display: inline-block;
-}
-
-.avatar-wrapper.larger {
-  padding: 12px;
-  background: linear-gradient(135deg, #f59e0b, #fbbf24);
-}
-
-.score-text {
-  font-size: 2.5rem;
-  font-weight: 900;
-  line-height: 1;
-  margin-bottom: 0.5rem;
-}
-
-.text-gold { color: #f59e0b; }
-.text-silver { color: #64748b; }
-.text-bronze { color: #d97706; }
-
-.premium-tag {
-  background: #fef3c7 !important;
-  color: #92400e !important;
-  border: none !important;
-  padding: 4px 12px !important;
-  font-weight: 800 !important;
-  text-transform: uppercase;
-}
-
-.bg-error-light {
-  background: #fef2f2;
-}
-
-.text-error {
-  color: #ef4444;
-}
-
-.border-error-border {
-  border-color: #fee2e2;
-}
-
-:deep(.ant-table-thead > tr > th) {
-  background: transparent !important;
-  font-size: 11px;
-  text-transform: uppercase;
-  color: #94a3b8;
-}
-
-.performer-item {
-  transition: transform 0.2s ease;
-}
-
-.performer-item:hover {
-  transform: translateX(4px);
-}
-
-.dark .champion-card {
-  background: rgba(255, 255, 255, 0.05);
-}
-
-.dark .avatar-wrapper {
-  background: #1e293b;
-}
-
-.dark .rank-badge {
-  background: #334155;
-  color: #94a3b8;
-}
-
-.dark .bg-error-light {
-  background: rgba(239, 68, 68, 0.05);
-}
-
-.dark .border-error-border {
-  border-color: rgba(239, 68, 68, 0.1);
-}
-
-</style>

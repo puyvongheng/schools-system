@@ -34,7 +34,7 @@ class SystemMonitorController extends Controller implements HasMiddleware
                 'errors' => $this->getErrorDistribution(),
                 'db_stats' => $this->getDbStats(),
             ]),
-            'recent_users' => Inertia::defer(fn() => \App\Models\User::latest()->take(5)->get(['id', 'name', 'email', 'created_at'])),
+            'recent_users' => Inertia::defer(fn() => \App\Models\User::latest()->take(5)->get(['id', 'email', 'created_at'])),
             'activity_logs' => Inertia::defer(fn() => $this->getActivityHistory(5)),
             'queue_stats' => Inertia::defer(fn() => $this->getQueueStats()),
         ]);

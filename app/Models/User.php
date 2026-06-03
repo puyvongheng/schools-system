@@ -23,7 +23,7 @@ class User extends Authenticatable implements MustVerifyEmail
 
     protected static function booted()
     {
-        static::addGlobalScope(new \App\Models\Scopes\DepartmentScope);
+        static::addGlobalScope(new \App\Models\Scopes\FacultyScope);
     }
 
     public function getActivitylogOptions(): LogOptions
@@ -47,10 +47,10 @@ class User extends Authenticatable implements MustVerifyEmail
      * @var list<string>
      */
     protected $fillable = [
-        'name',
+        // 'name',
         'email',
         'password',
-        'department_id',
+        'faculty_id',
     ];
 
     /**
@@ -83,9 +83,9 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasOne(UserInformation::class, 'user_id', 'id');
     }
 
-    public function department()
+    public function faculty()
     {
-        return $this->belongsTo(\App\Models\Educational\Structure\Department::class, 'department_id');
+        return $this->belongsTo(\App\Models\Educational\Structure\Faculty::class, 'faculty_id');
     }
 
     // 👨‍🏫 User → Teacher (តាមរយៈតារាង UserInformation)

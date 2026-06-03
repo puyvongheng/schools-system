@@ -69,7 +69,7 @@
                     {{ $teacher->userInformation->dob ? \Carbon\Carbon::parse($teacher->userInformation->dob)->format('d/m/Y') : '-' }}
                 </td>
                 <td class="text-center">
-                    {{ ucfirst(str_replace('_', ' ', $teacher->position)) }}
+                    {{ ucfirst(str_replace('_', ' ', $teacher->position instanceof \UnitEnum ? $teacher->position->value : $teacher->position)) }}
                 </td>
                 <td class="text-center times">
                     {{ $teacher->userInformation->phone ?? '-' }}

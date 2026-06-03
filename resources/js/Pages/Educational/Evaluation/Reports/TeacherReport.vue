@@ -3,8 +3,7 @@
 
   <PageHeader title="របាយការណ៍វាយតម្លៃគ្រូបង្រៀន (Teacher Evaluation Reports)">
     <template #extra>
-      <a-space>
-        <a-space>
+    
           <PdfExporter 
             :pdf-url="route('evaluation.reports.export', { ...filterData, format: 'xlsx' })" 
             :show-drawer="false"
@@ -18,8 +17,7 @@
           >
             <template #button-label>Export PDF</template>
           </PdfExporter>
-        </a-space>
-      </a-space>
+  
     </template>
   </PageHeader>
 
@@ -27,7 +25,7 @@
   <!-- FILTERS -->
     <a-form layout="vertical">
       <a-row :gutter="[16, 16]" align="bottom">
-        <a-col :xs="24" :sm="12" :md="8" :lg="6">
+        <a-col :xs="24" :sm="12" :md="8" :lg="5">
           <a-form-item label="ឆ្នាំសិក្សា (Academic Year)" class="mb-0">
             <a-select 
               v-model:value="filterData.academic_year_id" 
@@ -43,7 +41,7 @@
           </a-form-item>
         </a-col>
 
-        <a-col :xs="24" :sm="12" :md="8" :lg="6">
+        <a-col :xs="24" :sm="12" :md="8" :lg="5">
           <a-form-item label="ឆមាស (Semester)" class="mb-0">
             <a-select 
               v-model:value="filterData.semester_id" 
@@ -59,17 +57,34 @@
           </a-form-item>
         </a-col>
 
-        <a-col :xs="24" :sm="12" :md="8" :lg="6">
+        <a-col :xs="24" :sm="12" :md="8" :lg="5">
           <a-form-item label="មហាវិទ្យាល័យ (Faculty)" class="mb-0">
             <a-select 
               v-model:value="filterData.faculty_id" 
               class="w-full" 
               placeholder="គ្រប់មហាវិទ្យាល័យ" 
               allowClear 
-              @change="handleFilter"
+              @change="handleFacultyChange"
             >
               <a-select-option v-for="f in faculties" :key="f.id" :value="f.id">
                 {{ f.name }}
+              </a-select-option>
+            </a-select>
+          </a-form-item>
+        </a-col>
+
+        <a-col :xs="24" :sm="12" :md="8" :lg="5">
+          <a-form-item label="ដេប៉ាតេម៉ង់ (Department)" class="mb-0">
+            <a-select 
+              v-model:value="filterData.department_id" 
+              class="w-full" 
+              placeholder="ជ្រើសរើសដេប៉ាតេម៉ង់" 
+              allowClear 
+              @change="handleFilter"
+              :disabled="!filterData.faculty_id"
+            >
+              <a-select-option v-for="d in filteredDepartments" :key="d.id" :value="d.id">
+                {{ d.name }}
               </a-select-option>
             </a-select>
           </a-form-item>
@@ -131,8 +146,25 @@
                    </a-typography-text>
                    <span class="text-[10px] text-slate-400">/ 5.00</span>
                 </div>
-                <div class="text-[11px] text-slate-500 mt-1 mb-1">
-                   និស្សិត ({{ record.student_response_count }} នាក់ / {{ record.student_limit }} នាក់): <b>{{ record.student_avg }}</b> &middot; ថ្នាក់ដឹកនាំ ({{ record.management_response_count }} នាក់ / {{ record.management_limit }} នាក់): <b>{{ record.management_avg }}</b>
+                <div class="flex flex-col gap-1 mt-2 mb-2">
+                  <div class="flex items-center gap-2">
+                     <span class="text-[10px] text-slate-500 min-w-[70px]">និស្សិត: {{ record.student_response_count }}/{{ record.student_limit }}</span>
+                     <a-progress 
+                       :percent="record.student_limit > 0 ? Math.round((record.student_response_count / record.student_limit) * 100) : 0" 
+                       size="small" 
+                       stroke-color="#10b981"
+                       class="m-0 flex-1"
+                     />
+                  </div>
+                  <div class="flex items-center gap-2">
+                     <span class="text-[10px] text-slate-500 min-w-[70px]">ថ្នាក់ដឹកនាំ: {{ record.management_response_count }}/{{ record.management_limit }}</span>
+                     <a-progress 
+                       :percent="record.management_limit > 0 ? Math.round((record.management_response_count / record.management_limit) * 100) : 0" 
+                       size="small" 
+                       stroke-color="#f59e0b"
+                       class="m-0 flex-1"
+                     />
+                  </div>
                 </div>
                 <a-progress 
                   :percent="record.avg_score * 20" 
@@ -216,6 +248,7 @@ const props = defineProps({
   academicYears: Array,
   semesters: Array,
   faculties: Array,
+  departments: Array,
   filters: Object
 });
 
@@ -223,6 +256,7 @@ const filterData = reactive({
   academic_year_id: props.filters.academic_year_id ? parseInt(props.filters.academic_year_id) : null,
   semester_id: props.filters.semester_id ? parseInt(props.filters.semester_id) : null,
   faculty_id: props.filters.faculty_id ? parseInt(props.filters.faculty_id) : null,
+  department_id: props.filters.department_id ? parseInt(props.filters.department_id) : null,
 });
 
 // COMPUTED STATS
@@ -249,6 +283,16 @@ const handleFilter = () => {
     replace: true
   });
 };
+
+const handleFacultyChange = () => {
+  filterData.department_id = null;
+  handleFilter();
+};
+
+const filteredDepartments = computed(() => {
+  if (!filterData.faculty_id) return (props.departments || []);
+  return (props.departments || []).filter(d => Number(d.faculty_id) === Number(filterData.faculty_id));
+});
 
 // CHART DATA
 const pieSeries = computed(() => Object.values(props.gradeDistribution));
@@ -283,6 +327,7 @@ const resetFilters = () => {
   filterData.academic_year_id = null;
   filterData.semester_id = null;
   filterData.faculty_id = null;
+  filterData.department_id = null;
   handleFilter();
 };
 

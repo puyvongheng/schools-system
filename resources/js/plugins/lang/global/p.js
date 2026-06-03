@@ -111,7 +111,7 @@ export default {
     ph_icon_example: { en: 'e.g. 🪑 or https://...', km: 'ឧទាហរណ៍៖ 🪑 ឬ https://...' },
     pay_tuition: { en: 'Pay Tuition', km: 'បង់ប្រាក់សិក្សា' },
     personal_information: { en: 'Personal Information', km: 'ព័ត៌មានផ្ទាល់ខ្លួន' },
-    public_tag: { en: 'Public', km: 'សាធារណៈ (Public)' },
+    public_tag: { en: 'Public', km: 'សាធារណៈ ' },
     public_link_title: { en: 'Public Link', km: 'តំណភ្ជាប់សាធារណៈ' },
     public_link_sub: { en: 'Public Evaluation Link', km: 'Public Evaluation Link' },
     preliminary_results: { en: 'Preliminary Results', km: 'លទ្ធផលបណ្តោះអាសន្ន (Preliminary Results)' },

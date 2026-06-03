@@ -17,7 +17,13 @@ class ScoreType extends Model
         'max_score',
         'min_score',
     ];
+    protected $casts = [
+        'name' => 'string',
+        'max_score' => 'decimal:2',
+        'min_score' => 'decimal:2',
+    ];
 
+  
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()

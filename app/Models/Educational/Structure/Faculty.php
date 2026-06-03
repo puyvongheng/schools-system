@@ -12,17 +12,26 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Activitylog\LogOptions;
 use Illuminate\Support\Facades\Cache;
-use App\Models\Scopes\DepartmentScope;
+use App\Models\Scopes\FacultyScope;
 
 class Faculty extends Model
 {
     use HasFactory;
     use SoftDeletes;
     use LogsActivity;
+    protected $table = 'faculties';
+    protected $fillable = [
+        'name',
+    ];
+    protected $casts = [
+        'name' => 'string',
+    ];
+
+
 
     protected static function booted()
     {
-        static::addGlobalScope(new DepartmentScope);
+        // static::addGlobalScope(new FacultyScope);
         static::saved(fn() => Cache::forget('faculties_list'));
         static::deleted(fn() => Cache::forget('faculties_list'));
     }
@@ -31,18 +40,15 @@ class Faculty extends Model
     {
         $user = auth()->user();
         $cacheKey = 'faculties_list';
-        if ($user && !$user->can('system.users.bypass_faculty_filter') && $user->department_id) {
-            $cacheKey .= '_dept_' . $user->department_id;
-        }
-
+        // if ($user && !$user->can('system.users.bypass_faculty_filter') && $user->faculty_id) {
+        //     $cacheKey .= '_fac_' . $user->faculty_id;
+        // }
         return Cache::remember($cacheKey, 86400, function () {
             return self::select('id', 'name')->get();
         });
     }
 
-    protected $fillable = [
-        'name',
-    ];
+ 
 
     public function getActivitylogOptions(): LogOptions
     {
@@ -60,10 +66,7 @@ class Faculty extends Model
             });
     }
 
-    protected $casts = [
-        'name' => 'string',
-    ];
-
+  
     public function majors()
 {
     return $this->hasManyThrough(Major::class, Department::class);

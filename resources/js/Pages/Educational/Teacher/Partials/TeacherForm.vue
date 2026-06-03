@@ -45,9 +45,9 @@
                                 </a-col>
 
                                 <a-col :xs="24" :sm="12" :md="8">
-                                    <a-form-item :label="t('faculty')" required v-bind="validate('faculty_id')">
-                                        <a-select v-model:value="form.faculty_id" :placeholder="t('ph_select_faculty')">
-                                            <a-select-option v-for="f in faculties" :key="f.id" :value="f.id">
+                                    <a-form-item :label="t('department')" required v-bind="validate('departments_id')">
+                                        <a-select v-model:value="form.departments_id" :placeholder="t('ph_select_department')">
+                                            <a-select-option v-for="f in departments" :key="f.id" :value="f.id">
                                                 {{ f.name }}
                                             </a-select-option>
                                         </a-select>
@@ -174,7 +174,7 @@ const canSkipValidation = computed(() => hasPermission('academic.teachers.bypass
 const props = defineProps({
     open: Boolean,
     teacherData: Object,
-    faculties: Array
+    departments: Array
 });
 
 const emit = defineEmits(['update:open', 'success']);
@@ -194,7 +194,7 @@ const form = useForm({
     profession: '',
     position: 'teacher',
     code: '',
-    faculty_id: null,
+    departments_id: null,
     
     // Addresses
     birth_address:    '',
@@ -221,7 +221,7 @@ watch(() => props.open, (val) => {
         form.profession = ui.profession || '';
         form.position = props.teacherData.position || 'teacher';
         form.code = props.teacherData.code || '';
-        form.faculty_id = props.teacherData.faculty_id || null;
+        form.departments_id = props.teacherData.departments_id || null;
         form.avatar_url = ui.avatar || null;
 
         // Addresses
@@ -266,7 +266,7 @@ const validateBeforeSubmit = () => {
 
     if (!form.position) errors.position = requiredMsg
     if (!form.code)     errors.code     = requiredMsg
-    if (!form.faculty_id) errors.faculty_id = requiredMsg
+    if (!form.departments_id) errors.departments_id = requiredMsg
     if (!form.first_name)        errors.first_name        = requiredMsg
     if (!form.last_name)         errors.last_name         = requiredMsg
     if (!form.latin_first_name)  errors.latin_first_name  = requiredMsg

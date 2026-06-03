@@ -1,14 +1,16 @@
 <?php
-namespace App\Http\Controllers\Educational\timetable;
-use App\Http\Controllers\Controller;
-use App\Models\Educational\Timetable\{StudyShift, TimeSlot};
-use Illuminate\Http\Request;
-use Inertia\Inertia;
-use Illuminate\Support\Facades\Log;
-use App\Services\PdfService;
 
+namespace App\Http\Controllers\Educational\timetable;
+
+use App\Http\Controllers\Controller;
+use App\Models\Educational\Timetable\StudyShift;
+use App\Models\Educational\Timetable\TimeSlot;
+use App\Services\PdfService;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\Log;
+use Inertia\Inertia;
 
 class TimeSlotController extends Controller implements HasMiddleware
 {
@@ -21,6 +23,7 @@ class TimeSlotController extends Controller implements HasMiddleware
             new Middleware('permission:academic.timetables.delete', only: ['destroy']),
         ];
     }
+
     public function index(Request $request)
     {
         try {
@@ -28,8 +31,9 @@ class TimeSlotController extends Controller implements HasMiddleware
                 ->map(function ($item) {
                     return [
                         'id' => $item->id,
-                        'session_day' => trim($item->session_day),
-                        'session_time_start' => substr($item->session_time_start, 0, 5),
+'session_day' => $item->session_day?->value,
+
+'session_time_start' => substr($item->session_time_start, 0, 5),
                         'session_time_end' => substr($item->session_time_end, 0, 5),
                         'is_active' => $item->is_active,
                         'shift' => $item->shift,
@@ -43,14 +47,19 @@ class TimeSlotController extends Controller implements HasMiddleware
                     ->latest()
                     ->take(10)
                     ->get()
-                    ->map(fn($a) => [
-                        'id'          => $a->id,
+                    ->map(fn ($a) => [
+                        'id' => $a->id,
                         'description' => $a->description,
-                        'event'       => $a->event,
-                        'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
-                        'subject_id'  => $a->subject_id,
-                        'properties'  => $a->properties,
-                        'created_at'  => $a->created_at?->format('d/m/Y H:i'),
+                        'event' => $a->event,
+                        // 👇 user info (causer)
+                        'causer_id' => $a->causer_id,
+                        'causer_type' => class_basename($a->causer_type),
+                        'causer_name' => $a->causer ? ($a->causer->userInformation?->full_name ?? $a->causer->name) : 'System',
+                        'causer_avatar' => $a->causer?->userInformation?->avatar,
+
+                        'subject_id' => $a->subject_id,
+                        'properties' => $a->properties,
+                        'created_at' => $a->created_at?->format('d/m/Y H:i'),
                     ]);
             }
 
@@ -62,7 +71,8 @@ class TimeSlotController extends Controller implements HasMiddleware
                 'activities' => $activities,
             ]);
         } catch (\Exception $e) {
-            Log::error("Error loading time slot index: " . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
+            Log::error('Error loading time slot index: '.$e->getMessage(), ['trace' => $e->getTraceAsString()]);
+
             return back()->with('error', 'មានបញ្ហាក្នុងការទាញយកទិន្នន័យ ❌');
         }
     }
@@ -72,12 +82,12 @@ class TimeSlotController extends Controller implements HasMiddleware
         $query = TimeSlot::with(['shift:id,name']);
 
         if ($request->filled('search')) {
-            $query->where('session_day', 'like', '%' . $request->search . '%')
-                  ->orWhere('session_time_start', 'like', '%' . $request->search . '%')
-                  ->orWhere('session_time_end', 'like', '%' . $request->search . '%')
-                  ->orWhereHas('shift', function($q) use ($request) {
-                      $q->where('name', 'like', '%' . $request->search . '%');
-                  });
+            $query->where('session_day', 'like', '%'.$request->search.'%')
+                ->orWhere('session_time_start', 'like', '%'.$request->search.'%')
+                ->orWhere('session_time_end', 'like', '%'.$request->search.'%')
+                ->orWhereHas('shift', function ($q) use ($request) {
+                    $q->where('name', 'like', '%'.$request->search.'%');
+                });
         }
 
         if ($request->filled('shift_id')) {
@@ -112,13 +122,15 @@ class TimeSlotController extends Controller implements HasMiddleware
 
         $mpdf->SetTitle('របាយការណ៍បញ្ជីចន្លោះពេលសិក្សា');
         $mpdf->WriteHTML($html);
+
         return $mpdf->Output('time_slots_report.pdf', 'I');
     }
 
-
     private function formatTime($value)
     {
-        if (!$value) return null;
+        if (! $value) {
+            return null;
+        }
 
         // If already in HH:MM format
         if (preg_match('/^\d{2}:\d{2}$/', $value)) {
@@ -138,7 +150,6 @@ class TimeSlotController extends Controller implements HasMiddleware
         return null;
     }
 
-
     public function store(Request $request)
     {
         try {
@@ -156,7 +167,7 @@ class TimeSlotController extends Controller implements HasMiddleware
                 'session_day' => 'required|string',
                 'session_time_start' => 'required|date_format:H:i',
                 'session_time_end' => 'required|date_format:H:i',
-                'is_active' => 'boolean'
+                'is_active' => 'boolean',
             ]);
 
             $exists = TimeSlot::where('shift_id', $data['shift_id'])
@@ -170,16 +181,17 @@ class TimeSlotController extends Controller implements HasMiddleware
             }
 
             $slot = TimeSlot::create($data);
+
             return back()->with('success', 'ចន្លោះពេលត្រូវបានបង្កើតដោយជោគជ័យ ✅');
         } catch (\Exception $e) {
-            Log::error('TimeSlot Store Error: ' . $e->getMessage(), [
+            Log::error('TimeSlot Store Error: '.$e->getMessage(), [
                 'trace' => $e->getTraceAsString(),
-                'request' => $request->all()
+                'request' => $request->all(),
             ]);
+
             return back()->with('error', 'បរាជ័យក្នុងការបង្កើតចន្លោះពេល ❌');
         }
     }
-
 
     public function update(Request $request, $id)
     {
@@ -198,7 +210,7 @@ class TimeSlotController extends Controller implements HasMiddleware
                 'session_day' => 'required|string',
                 'session_time_start' => 'required|date_format:H:i',
                 'session_time_end' => 'required|date_format:H:i',
-                'is_active' => 'boolean'
+                'is_active' => 'boolean',
             ]);
 
             $exists = TimeSlot::where('shift_id', $data['shift_id'])
@@ -216,17 +228,15 @@ class TimeSlotController extends Controller implements HasMiddleware
 
             return back()->with('success', 'ចន្លោះពេលត្រូវបានធ្វើបច្ចុប្បន្នភាពដោយជោគជ័យ ✅');
         } catch (\Exception $e) {
-            Log::error('TimeSlot Update Error: ' . $e->getMessage(), [
+            Log::error('TimeSlot Update Error: '.$e->getMessage(), [
                 'trace' => $e->getTraceAsString(),
                 'id' => $id,
-                'request' => $request->all()
+                'request' => $request->all(),
             ]);
 
             return back()->with('error', 'បរាជ័យក្នុងការធ្វើបច្ចុប្បន្នភាព ❌');
         }
     }
-
-
 
     public function destroy($id)
     {
@@ -236,14 +246,12 @@ class TimeSlotController extends Controller implements HasMiddleware
 
             return back()->with('success', 'ចន្លោះពេលត្រូវបានលុបដោយជោគជ័យ ✅');
         } catch (\Exception $e) {
-            Log::error('TimeSlot Delete Error: ' . $e->getMessage(), [
+            Log::error('TimeSlot Delete Error: '.$e->getMessage(), [
                 'trace' => $e->getTraceAsString(),
-                'id' => $id
+                'id' => $id,
             ]);
 
             return back()->with('error', 'បរាជ័យក្នុងការលុប ❌');
         }
     }
-
-
 }

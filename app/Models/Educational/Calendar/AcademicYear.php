@@ -17,6 +17,7 @@ class AcademicYear extends Model
     use HasFactory, SoftDeletes, Prunable, LogsActivity;
 
 
+    protected $table = 'academic_years';
     protected $fillable = [
         'name',
         'generations',

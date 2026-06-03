@@ -1,18 +1,15 @@
 <?php
-
 namespace App\Models\Educational\Student;
-
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Models\Educational\Structure\{Major, DegreeLevel};
 use App\Models\Educational\Calendar\AcademicYear;
 use App\Models\Educational\Structure\MajorDegreeLevel;
-
 class StudentRegistration extends Model
 {
     use HasFactory, SoftDeletes;
-
+    protected $table = 'student_registrations';
     protected $fillable = [
         'student_id',
         'academic_year_id',
@@ -26,7 +23,6 @@ class StudentRegistration extends Model
         'remarks',
         'created_by',
     ];
-
     protected $casts = [
         'major_degree_level_id' => 'integer',
         'total_fee' => 'decimal:2',
@@ -36,10 +32,8 @@ class StudentRegistration extends Model
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
     ];
-
     protected $appends = ['balance'];
-
-    // Relations
+    
     public function student()
     {
         return $this->belongsTo(Student::class);
@@ -65,9 +59,7 @@ class StudentRegistration extends Model
         return $this->hasMany(StudentPayment::class, 'student_registration_id');
     }
 
-    /**
-     * Calculate what's still owed for this annual package.
-     */
+
     public function getBalanceAttribute()
     {
         $paid = $this->payments()->where('verify_status', 'verified')->sum('amount_paid');

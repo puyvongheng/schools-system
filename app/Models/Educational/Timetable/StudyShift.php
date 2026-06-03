@@ -16,6 +16,13 @@ class StudyShift extends Model
 
     protected $table = 'academic_study_shifts';
 
+    protected $fillable = [
+        'name',
+    ];
+    protected $casts = [
+        'name' => 'string',
+    ];
+
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
@@ -43,15 +50,6 @@ class StudyShift extends Model
             return self::select('id', 'name')->get();
         });
     }
-
-
-    protected $fillable = [
-        'name',
-    ];
-
-    protected $casts = [
-        'name' => 'string',
-    ];
 
     public function enrollments()
     {

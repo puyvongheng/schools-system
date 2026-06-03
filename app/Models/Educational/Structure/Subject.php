@@ -15,12 +15,18 @@ class Subject extends Model
     use HasFactory;
     use LogsActivity;
 
+    protected $table = 'subjects';
     protected $fillable = [
         'code',
         'name',
         'faculty_id',
-        'credit',
     ];
+ protected $casts = [
+        'code' => 'string',
+        'name' => 'string',
+        'faculty_id' => 'integer',
+    ];
+
 
     public function getActivitylogOptions(): LogOptions
     {
@@ -37,12 +43,6 @@ class Subject extends Model
                 default    => "subject_triggered|{\"event\":\"{$eventName}\",\"name\":\"{$this->name}\"}",
             });
     }
-    protected $casts = [
-        'code' => 'string',
-        'name' => 'string',
-        'faculty_id' => 'integer',
-        'credit' => 'integer',
-    ];
 
     public function faculty()
     {
@@ -72,7 +72,7 @@ class Subject extends Model
     public static function getCachedList($facultyId = null)
     {
         $cacheKey = 'subjects_list_' . ($facultyId ?? 'all');
-        
+    
         return Cache::remember($cacheKey, 86400, function () use ($facultyId) {
             $query = self::select('id', 'name', 'code', 'faculty_id');
             if ($facultyId) {

@@ -16,10 +16,16 @@ class Major extends Model
     use LogsActivity;
     use SoftDeletes;
 
+    protected $table = 'majors';
     protected $fillable = [
+        'code',
         'name',
         'department_id',
-        'duration_years',
+    ];
+    protected $casts = [
+        'code' => 'string',
+        'name' => 'string',
+        'department_id' => 'integer',
     ];
 
     public function getActivitylogOptions(): LogOptions
@@ -38,11 +44,7 @@ class Major extends Model
             });
     }
 
-    protected $casts = [
-        'name' => 'string',
-        'department_id' => 'integer',
-        'duration_years' => 'integer',
-    ];
+  
 
     // របៀបទី ១៖ ប្រើ Null Safe Operator (ណែនាំឱ្យប្រើ)
     public function faculty()
@@ -82,7 +84,7 @@ class Major extends Model
 
     protected static function booted()
     {
-        static::addGlobalScope(new \App\Models\Scopes\DepartmentScope);
+        static::addGlobalScope(new \App\Models\Scopes\FacultyScope);
         $clearCache = function () {
             Cache::forget('majors_with_department');
         };
@@ -94,8 +96,8 @@ class Major extends Model
     {
         $user = auth()->user();
         $cacheKey = 'majors_with_department';
-        if ($user && ! $user->can('system.users.bypass_faculty_filter') && $user->department_id) {
-            $cacheKey .= '_dept_'.$user->department_id;
+        if ($user && ! $user->can('system.users.bypass_faculty_filter') && $user->faculty_id) {
+            $cacheKey .= '_fac_'.$user->faculty_id;
         }
 
         return Cache::rememberForever($cacheKey, function () {

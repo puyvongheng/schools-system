@@ -346,24 +346,17 @@ border-radius: v-bind('token.borderRadius + "px"') !important;
        </div>
     </div>
 
-    <!-- Offline / Server Error Alert Banner -->
-    <transition name="banner-slide">
-      <div
-        v-if="!isOnline"
-        class="status-banner banner-offline"
-      >
-        <a-space :size="6" align="center">
-          <!-- Animated pulse dot -->
-          <span class="pulse-dot"></span>
 
-          <DisconnectOutlined v-if="!isOnline" class="banner-icon" />
-          <span v-if="!isOnline" class="banner-text">
-            ⚠️ សូមពិនិត្យមើល Internet · <em>No connection</em>
-          </span>
-        </a-space>
-      </div>
-    </transition>
-
+        <a-alert
+         v-if="!isOnline"
+        class="w-full top-0 position-fixed "
+      message="No connection"
+      description=" សូមពិនិត្យមើល Internet"
+      type="error"
+      closable
+      @close="onClose"
+    />
+ 
 
     <a-layout class="bg-transparent" style="height: 100vh;" v-if="$page.props.auth?.user">
 
@@ -601,62 +594,7 @@ border-radius: v-bind('token.borderRadius + "px"') !important;
     transform: translateY(-10px);
 }
 
-/* ── Status Banner (offline / server error) ── */
-.status-banner {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12.5px;
-  font-weight: 600;
-  z-index: 10001;
-  gap: 8px;
-  letter-spacing: 0.01em;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-}
 
-.banner-offline {
-  background: linear-gradient(90deg, #b84a4a 0%, #c0392b 50%, #922b21 100%);
-  color: #fff;
-  box-shadow: 0 3px 12px rgba(192, 57, 43, 0.45);
-}
-
-.banner-server-error {
-  background: linear-gradient(90deg, #7d4a00 0%, #d4830a 50%, #b8700a 100%);
-  color: #fff;
-  box-shadow: 0 3px 12px rgba(212, 131, 10, 0.45);
-}
-
-.banner-text {
-  font-family: 'Hanuman', 'Noto Sans Khmer', sans-serif;
-  font-size: 12.5px;
-  line-height: 1;
-}
-
-.banner-icon {
-  font-size: 13px;
-}
-
-.banner-retry-btn {
-  height: 22px;
-  font-size: 11px;
-  padding: 0 10px;
-  background: rgba(255,255,255,0.2);
-  border: 1px solid rgba(255,255,255,0.5);
-  color: #fff;
-  border-radius: 4px;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-
-.banner-retry-btn:hover {
-  background: rgba(255,255,255,0.35);
-}
 
 /* Animated pulsing dot */
 .pulse-dot {

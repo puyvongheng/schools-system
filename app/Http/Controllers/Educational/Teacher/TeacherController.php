@@ -3,18 +3,18 @@
 namespace App\Http\Controllers\Educational\Teacher;
 
 use App\Http\Controllers\Controller;
-
-use App\Models\{User};
-use Illuminate\Http\Request;
-use App\Services\PdfService;
-use Illuminate\Validation\Rule;
 use App\Models\Educational\Structure\Subject;
-use App\Models\Educational\Timetable\{TimeSlot};
 use App\Models\Educational\Teacher\Teacher;
-use Illuminate\Support\Facades\{DB, Log, Hash};
-use Inertia\Inertia;
+use App\Models\Educational\Timetable\TimeSlot;
+use App\Models\User;
+use App\Services\PdfService;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
 
 class TeacherController extends Controller implements HasMiddleware
 {
@@ -27,6 +27,7 @@ class TeacherController extends Controller implements HasMiddleware
             new Middleware('permission:academic.teachers.delete', only: ['destroy', 'bulkDestroy']),
         ];
     }
+
     public function index(Request $request)
     {
         $query = Teacher::filter($request->all())
@@ -36,34 +37,39 @@ class TeacherController extends Controller implements HasMiddleware
                 'userInformation.user.roles:id,name',
                 'userInformation.birthAddress',
                 'userInformation.currentAddress',
-                'faculty:id,name',
+                'department:id,name',
             ]);
 
         $teachers = $query->paginate($request->input('per_page', 10))->withQueryString();
 
         // Optimize stats: Use database aggregation instead of loading all models
-        $statsQuery = Teacher::filter($request->only(['search', 'position', 'subject_id', 'faculty_id']));
+        $statsQuery = Teacher::filter($request->only(['search', 'position', 'subject_id', 'departments_id']));
 
         $stats = [
             'total' => (clone $statsQuery)->count(),
-            'male' => (clone $statsQuery)->whereHas('userInformation', fn($q) => $q->where('gender', 'male'))->count(),
-            'female' => (clone $statsQuery)->whereHas('userInformation', fn($q) => $q->where('gender', 'female'))->count(),
+            'male' => (clone $statsQuery)->whereHas('userInformation', fn ($q) => $q->where('gender', 'male'))->count(),
+            'female' => (clone $statsQuery)->whereHas('userInformation', fn ($q) => $q->where('gender', 'female'))->count(),
         ];
 
         // Load recent activity logs
-            $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'teacher')
-            ->when(!auth()->user()->can('system.activitylogs.view'), function ($query) {
+        $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'teacher')
+            ->when(! auth()->user()->can('system.activitylogs.view'), function ($query) {
                 return $query->where('id', 0); // Hide if no permission
             })
             ->with('causer')
             ->latest()
             ->take(10)
             ->get()
-            ->map(fn($a) => [
+            ->map(fn ($a) => [
                 'id' => $a->id,
                 'description' => $a->description,
                 'event' => $a->event,
-                'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
+                // 👇 user info (causer)
+                'causer_id' => $a->causer_id,
+                'causer_type' => class_basename($a->causer_type),
+                'causer_name' => $a->causer ? ($a->causer->userInformation?->full_name ?? $a->causer->name) : 'System',
+                'causer_avatar' => $a->causer?->userInformation?->avatar,
+
                 'subject_id' => $a->subject_id,
                 'properties' => $a->properties,
                 'created_at' => $a->created_at?->format('d/m/Y H:i'),
@@ -72,8 +78,9 @@ class TeacherController extends Controller implements HasMiddleware
         $teachers->setCollection(
             collect($teachers->items())->map(function ($teacher) {
                 $userId = $teacher->userInformation?->user_id;
+
                 return array_merge($teacher->toArray(), [
-                    'last_seen_at' => $userId ? \Illuminate\Support\Facades\Cache::get('user-last-seen-' . $userId) : null,
+                    'last_seen_at' => $userId ? \Illuminate\Support\Facades\Cache::get('user-last-seen-'.$userId) : null,
                 ]);
             })
         );
@@ -81,8 +88,8 @@ class TeacherController extends Controller implements HasMiddleware
         return Inertia::render('Educational/Teacher/Index', [
             'teachers' => $teachers,
             'stats' => $stats,
-            'filters' => $request->only(['search', 'position', 'subject_id', 'gender', 'faculty_id', 'sort_field', 'sort_order']),
-            'faculties' => \App\Models\Educational\Structure\Faculty::getCachedList(),
+            'filters' => $request->only(['search', 'position', 'subject_id', 'gender', 'departments_id', 'sort_field', 'sort_order']),
+            'departments' => \App\Models\Educational\Structure\Department::getCachedList(),
             'activities' => $activities,
         ]);
     }
@@ -90,30 +97,30 @@ class TeacherController extends Controller implements HasMiddleware
     public function subjectIndex(Request $request)
     {
         $teachers = Teacher::filter($request->all())
-            ->with(['userInformation', 'subjects', 'faculty:id,name'])
+            ->with(['userInformation', 'subjects', 'department:id,name'])
             ->paginate($request->input('per_page', 15))
             ->withQueryString();
 
         return Inertia::render('Educational/Teacher/Partials/SubjectIndex', [
             'teachers' => $teachers,
             'allSubjects' => Subject::getCachedList(),
-            'faculties' => \App\Models\Educational\Structure\Faculty::getCachedList(),
-            'filters' => $request->only(['search', 'subject_id', 'faculty_id']),
+            'departments' => \App\Models\Educational\Structure\Department::getCachedList(),
+            'filters' => $request->only(['search', 'subject_id', 'departments_id']),
         ]);
     }
 
     public function teachingTimeIndex(Request $request)
     {
         $teachers = Teacher::filter($request->all())
-            ->with(['userInformation', 'timeSlots.shift', 'faculty:id,name'])
+            ->with(['userInformation', 'timeSlots.shift', 'department:id,name'])
             ->paginate($request->input('per_page', 15))
             ->withQueryString();
 
         return Inertia::render('Educational/Teacher/Partials/TeachingTimeIndex', [
             'teachers' => $teachers,
             'timeSlots' => TimeSlot::with('shift')->get(),
-            'faculties' => \App\Models\Educational\Structure\Faculty::select('id', 'name')->get(),
-            'filters' => $request->only(['search', 'faculty_id']),
+            'departments' => \App\Models\Educational\Structure\Department::select('id', 'name')->get(),
+            'filters' => $request->only(['search', 'departments_id']),
         ]);
     }
 
@@ -127,16 +134,15 @@ class TeacherController extends Controller implements HasMiddleware
             'teachers' => $teachers,
             'exportedBy' => auth()->user()->name ?? auth()->user()->email,
             'date' => now()->format('d/m/Y'),
-            'typefile' => 'pdf'
+            'typefile' => 'pdf',
         ])->render();
 
         $mpdf = PdfService::createMpdf([
             'format' => 'A4-L',
         ]);
 
-
-
         $mpdf->WriteHTML($html);
+
         return $mpdf->Output('teachers_list.pdf', 'I');
     }
 
@@ -146,20 +152,12 @@ class TeacherController extends Controller implements HasMiddleware
             ->with(['userInformation', 'subjects'])
             ->get();
 
-        $html = view('Educational.pdf.teacher.teachers', [
-            'teachers' => $teachers,
-            'exportedBy' => auth()->user()->name ?? auth()->user()->email,
-            'date' => now()->format('d/m/Y'),
-            'typefile' => 'xls'
-        ])->render();
+        $filename = 'teachers_'.now()->format('Ymd_His').'.xlsx';
 
-        $filename = 'teachers_' . now()->format('Ymd_His') . '.xls';
-        $bom = "\xEF\xBB\xBF";
-
-        return response($bom . $html)
-            ->header('Content-Type', 'application/vnd.ms-excel; charset=UTF-8')
-            ->header('Content-Disposition', "attachment; filename=\"$filename\"")
-            ->header('Cache-Control', 'max-age=0');
+        return \Maatwebsite\Excel\Facades\Excel::download(
+            new \App\Exports\TeachersExport($teachers),
+            $filename
+        );
     }
 
     public function csv(Request $request)
@@ -168,7 +166,7 @@ class TeacherController extends Controller implements HasMiddleware
             ->with(['userInformation', 'subjects'])
             ->get();
 
-        $filename = 'teachers_' . now()->format('Ymd_His') . '.csv';
+        $filename = 'teachers_'.now()->format('Ymd_His').'.csv';
 
         $headers = [
             'Content-Type' => 'text/csv; charset=UTF-8',
@@ -180,13 +178,13 @@ class TeacherController extends Controller implements HasMiddleware
             $handle = fopen('php://output', 'w');
 
             // Add BOM for UTF-8 Excel support
-            fputs($handle, "\xEF\xBB\xBF");
+            fwrite($handle, "\xEF\xBB\xBF");
 
             // Headers
             fputcsv($handle, ['Teacher Code', 'Full Name', 'Gender', 'Position', 'Phone', 'Subjects']);
 
             foreach ($teachers as $teacher) {
-                $fullName = ($teacher->userInformation->last_name ?? '') . ' ' . ($teacher->userInformation->first_name ?? '');
+                $fullName = ($teacher->userInformation->last_name ?? '').' '.($teacher->userInformation->first_name ?? '');
                 $subjects = $teacher->subjects->pluck('name')->implode(', ');
 
                 fputcsv($handle, [
@@ -195,13 +193,12 @@ class TeacherController extends Controller implements HasMiddleware
                     $teacher->userInformation->gender ?? '-',
                     $teacher->position,
                     $teacher->userInformation->phone ?? '-',
-                    $subjects
+                    $subjects,
                 ]);
             }
             fclose($handle);
         }, 200, $headers);
     }
-
 
     public function store(Request $request)
     {
@@ -236,7 +233,7 @@ class TeacherController extends Controller implements HasMiddleware
             'birth_district' => 'nullable|string',
             'birth_commune' => 'nullable|string',
             'birth_village' => 'nullable|string',
-            'faculty_id' => 'nullable|exists:faculties,id',
+            'departments_id' => 'nullable|exists:departments,id',
         ]));
 
         try {
@@ -244,7 +241,7 @@ class TeacherController extends Controller implements HasMiddleware
                 $teacherData = [
                     'code' => $validated['code'],
                     'position' => $validated['position'],
-                    'faculty_id' => $validated['faculty_id'],
+                    'departments_id' => $validated['departments_id'],
                 ];
 
                 $userInfoData = array_merge($validated, [
@@ -256,7 +253,8 @@ class TeacherController extends Controller implements HasMiddleware
 
             return redirect()->route('teachers.index')->with('success', 'Teacher created successfully.');
         } catch (\Exception $e) {
-            Log::error('Teacher Store Error: ' . $e->getMessage());
+            Log::error('Teacher Store Error: '.$e->getMessage());
+
             return redirect()->back()->withErrors(['error' => 'Failed to create teacher. Please try again.']);
         }
     }
@@ -270,17 +268,18 @@ class TeacherController extends Controller implements HasMiddleware
             'user',
             'subjects',
             'timeSlots',
+            'department',
         ])->findOrFail($id);
 
         $activities = \Spatie\Activitylog\Models\Activity::where('subject_type', Teacher::class)
             ->where('subject_id', $id)
-            ->when(!auth()->user()->can('system.activitylogs.view'), function ($query) {
+            ->when(! auth()->user()->can('system.activitylogs.view'), function ($query) {
                 return $query->where('id', 0); // Hide if no permission
             })
             ->with('causer')
             ->latest()
             ->get()
-            ->map(fn($a) => [
+            ->map(fn ($a) => [
                 'id' => $a->id,
                 'description' => $a->description,
                 'event' => $a->event,
@@ -292,7 +291,7 @@ class TeacherController extends Controller implements HasMiddleware
         return Inertia::render('Educational/Teacher/Show', [
             'teacher' => $teacher,
             'timeSlots' => TimeSlot::with('shift')->get(),
-            'faculties' => \App\Models\Educational\Structure\Faculty::select('id', 'name')->get(),
+            'departments' => \App\Models\Educational\Structure\Department::select('id', 'name')->get(),
             'activities' => $activities,
         ]);
     }
@@ -332,7 +331,7 @@ class TeacherController extends Controller implements HasMiddleware
             'birth_district' => 'nullable|string',
             'birth_commune' => 'nullable|string',
             'birth_village' => 'nullable|string',
-            'faculty_id' => 'nullable|exists:faculties,id',
+            'departments_id' => 'nullable|exists:departments,id',
         ]));
 
         try {
@@ -340,7 +339,7 @@ class TeacherController extends Controller implements HasMiddleware
                 $teacher->update([
                     'code' => $validated['code'],
                     'position' => $validated['position'],
-                    'faculty_id' => $validated['faculty_id'],
+                    'departments_id' => $validated['departments_id'],
                 ]);
 
                 $userInfoData = array_merge($validated, [
@@ -352,6 +351,8 @@ class TeacherController extends Controller implements HasMiddleware
 
             return redirect()->back()->with('success', 'Teacher updated successfully.');
         } catch (\Exception $e) {
+            Log::error('Teacher Update Error: '.$e->getMessage());
+
             return redirect()->back()->withErrors(['error' => 'Update failed.']);
         }
     }
@@ -373,7 +374,6 @@ class TeacherController extends Controller implements HasMiddleware
             return redirect()->back()->withErrors(['error' => 'Delete failed.']);
         }
     }
-
 
     public function assignSchedule(Request $request, $id)
     {
@@ -417,7 +417,8 @@ class TeacherController extends Controller implements HasMiddleware
 
             return redirect()->back()->with('success', 'Selected teachers deleted successfully.');
         } catch (\Exception $e) {
-            Log::error('Bulk Delete Error: ' . $e->getMessage());
+            Log::error('Bulk Delete Error: '.$e->getMessage());
+
             return redirect()->back()->withErrors(['error' => 'Bulk delete failed.']);
         }
     }

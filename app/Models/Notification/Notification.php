@@ -8,15 +8,20 @@ class Notification extends Model
 {
     use HasFactory;
 
+    protected $table = 'notifications';
+
     protected $fillable = [
         'title',
         'message',
         'url',
-        'expires_at',
     ];
 
     protected $casts = [
-        'expires_at' => 'datetime',
+          'title' => 'string',
+          'message' => 'string',
+        'url' => 'string',
+
+    
     ];
 
     // ─── Relationships ────────────────────────────────────────────────────────

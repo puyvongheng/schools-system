@@ -3,17 +3,15 @@
 namespace App\Http\Controllers\Educational\structure;
 
 use App\Http\Controllers\Controller;
-use App\Models\Educational\Structure\{Subject, Major, Faculty, Department, DegreeLevel};
-use App\Models\Educational\Teacher\Teacher;
-use Illuminate\Http\Request;
-use Inertia\Inertia;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Validation\Rule;
-use Illuminate\Support\Facades\Log;
+use App\Models\Educational\Structure\Faculty;
+use App\Models\Educational\Structure\Subject;
 use App\Services\PdfService;
-
+use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
 
 class SubjectController extends Controller implements HasMiddleware
 {
@@ -26,6 +24,7 @@ class SubjectController extends Controller implements HasMiddleware
             new Middleware('permission:academic.structures.delete', only: ['destroy', 'batchDestroy']),
         ];
     }
+
     public function index(Request $request)
     {
         $subjects = $this->filterSubjects($request)->paginate(10)->withQueryString();
@@ -38,11 +37,16 @@ class SubjectController extends Controller implements HasMiddleware
                 ->latest()
                 ->take(10)
                 ->get()
-                ->map(fn($a) => [
+                ->map(fn ($a) => [
                     'id' => $a->id,
                     'description' => $a->description,
                     'event' => $a->event,
-                    'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
+                    // 👇 user info (causer)
+                    'causer_id' => $a->causer_id,
+                    'causer_type' => class_basename($a->causer_type),
+                    'causer_name' => $a->causer ? ($a->causer->userInformation?->full_name ?? $a->causer->name) : 'System',
+                    'causer_avatar' => $a->causer?->userInformation?->avatar,
+
                     'subject_id' => $a->subject_id,
                     'properties' => $a->properties,
                     'created_at' => $a->created_at?->format('d/m/Y H:i'),
@@ -60,7 +64,8 @@ class SubjectController extends Controller implements HasMiddleware
                 'activities' => $activities,
             ]);
         } catch (\Exception $e) {
-            Log::error("Error loading subject index: " . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
+            Log::error('Error loading subject index: '.$e->getMessage(), ['trace' => $e->getTraceAsString()]);
+
             return back()->with('error', 'មានបញ្ហាក្នុងការទាញយកទិន្នន័យ ❌');
         }
     }
@@ -71,8 +76,8 @@ class SubjectController extends Controller implements HasMiddleware
 
         if ($request->filled('search')) {
             $query->where(function ($q) use ($request) {
-                $q->where('name', 'like', '%' . $request->search . '%')
-                    ->orWhere('code', 'like', '%' . $request->search . '%');
+                $q->where('name', 'like', '%'.$request->search.'%')
+                    ->orWhere('code', 'like', '%'.$request->search.'%');
             });
         }
 
@@ -114,6 +119,7 @@ class SubjectController extends Controller implements HasMiddleware
 
         $mpdf->SetTitle('របាយការណ៍បញ្ជីមុខវិជ្ជា');
         $mpdf->WriteHTML($html);
+
         return $mpdf->Output('subjects_report.pdf', 'I');
     }
 
@@ -126,7 +132,7 @@ class SubjectController extends Controller implements HasMiddleware
                 'max:255',
                 Rule::unique('subjects')->where(function ($query) use ($request) {
                     return $query->where('faculty_id', $request->faculty_id);
-                })
+                }),
             ],
             'code' => [
                 'nullable',
@@ -136,8 +142,9 @@ class SubjectController extends Controller implements HasMiddleware
                     if ($request->faculty_id) {
                         return $query->where('faculty_id', $request->faculty_id);
                     }
+
                     return $query->whereNotNull('code');
-                })
+                }),
             ],
             'faculty_id' => 'required|exists:faculties,id',
         ]);
@@ -161,9 +168,11 @@ class SubjectController extends Controller implements HasMiddleware
             }
 
             Subject::create($request->all());
+
             return back()->with('success', 'មុខវិជ្ជាត្រូវបានបង្កើតដោយជោគជ័យ ✅');
         } catch (\Exception $e) {
-            Log::error("Failed to create subject: " . $e->getMessage(), ['request' => $request->all()]);
+            Log::error('Failed to create subject: '.$e->getMessage(), ['request' => $request->all()]);
+
             return back()->with('error', 'បរាជ័យក្នុងការបង្កើតមុខវិជ្ជា ❌');
         }
     }
@@ -177,7 +186,7 @@ class SubjectController extends Controller implements HasMiddleware
                 'max:255',
                 Rule::unique('subjects')->where(function ($query) use ($request) {
                     return $query->where('faculty_id', $request->faculty_id);
-                })->ignore($subject->id)
+                })->ignore($subject->id),
             ],
             'code' => [
                 'nullable',
@@ -187,8 +196,9 @@ class SubjectController extends Controller implements HasMiddleware
                     if ($request->faculty_id) {
                         return $query->where('faculty_id', $request->faculty_id);
                     }
+
                     return $query->whereNotNull('code');
-                })->ignore($subject->id)
+                })->ignore($subject->id),
             ],
             'faculty_id' => 'required|exists:faculties,id',
             'credit' => 'nullable|integer|min:0|max:10',
@@ -216,9 +226,11 @@ class SubjectController extends Controller implements HasMiddleware
             }
 
             $subject->update($validated);
+
             return back()->with('success', 'មុខវិជ្ជាត្រូវបានធ្វើបច្ចុប្បន្នភាពដោយជោគជ័យ ✅');
         } catch (\Exception $e) {
-            Log::error("Failed to update subject: " . $e->getMessage(), ['subject_id' => $subject->id, 'request' => $request->all()]);
+            Log::error('Failed to update subject: '.$e->getMessage(), ['subject_id' => $subject->id, 'request' => $request->all()]);
+
             return back()->with('error', 'បរាជ័យក្នុងការធ្វើបច្ចុប្បន្នភាពមុខវិជ្ជា ❌');
         }
     }
@@ -227,9 +239,11 @@ class SubjectController extends Controller implements HasMiddleware
     {
         try {
             $subject->delete();
+
             return back()->with('success', 'មុខវិជ្ជាត្រូវបានលុបដោយជោគជ័យ ✅');
         } catch (\Exception $e) {
-            Log::error("Failed to delete subject: " . $e->getMessage(), ['subject_id' => $subject->id]);
+            Log::error('Failed to delete subject: '.$e->getMessage(), ['subject_id' => $subject->id]);
+
             return back()->with('error', 'បរាជ័យក្នុងការលុបមុខវិជ្ជា ❌');
         }
     }
@@ -243,9 +257,11 @@ class SubjectController extends Controller implements HasMiddleware
 
         try {
             Subject::whereIn('id', $validated['ids'])->delete();
+
             return back()->with('success', 'បានលុបមុខវិជ្ជាដែលបានជ្រើសរើសដោយជោគជ័យ ✅');
         } catch (\Exception $e) {
-            Log::error("Failed to batch delete subjects: " . $e->getMessage());
+            Log::error('Failed to batch delete subjects: '.$e->getMessage());
+
             return back()->with('error', 'បរាជ័យក្នុងការលុបមុខវិជ្ជា ❌');
         }
     }

@@ -26,10 +26,14 @@ class TelegramChat extends Model
         'title',
         'photo_url',
         'type',
-        'is_active',
     ];
     protected $casts = [
-        'is_active' => 'boolean',
+        'id' => 'integer',
+        'chat_id' => 'string',
+        'title' => 'string',
+        'photo_url' => 'string',
+        
+
         'type' => TelegramChatType::class,
     ];
 

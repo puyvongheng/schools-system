@@ -86,10 +86,23 @@
 
                     <!-- Causer -->
                     <template v-if="column.key === 'causer_name'">
-                        <div class="d-flex flex-column">
-                            <span class="fw-bold">{{ text }}</span>
-                            <span class="extra-small text-muted">{{ record.causer_email }}</span>
-                        </div>
+                        <Link v-if="record.causer_id" :href="`/users/${record.causer_id}`" class="text-inherit text-decoration-none hover:text-blue-600">
+                            <AvatarTable 
+                                :avatar="record.causer_avatar" 
+                                :name="text" 
+                                :subtitle="record.causer_email" 
+                                class="cursor-pointer hover:bg-gray-50 rounded p-1 transition-colors"
+                            />
+                        </Link>
+
+                        <AvatarTable 
+                            v-else
+                            :avatar="record.causer_avatar" 
+                            :name="text" 
+                            :subtitle="record.causer_email" 
+                        />
+
+                      
                     </template>
 
                     <!-- Subject Info -->
@@ -136,9 +149,10 @@
 <script setup>
     import { ref, watch, computed } from 'vue';
     import { useI18n } from 'vue-i18n';
-    import { router } from '@inertiajs/vue3';
+    import { router, Link } from '@inertiajs/vue3';
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
     import PageHeader from '@/Pages/components/PageHeader.vue';
+    import AvatarTable from '@/Pages/components/AvatarTable.vue';
     import { 
         SearchOutlined, 
         ReloadOutlined, 

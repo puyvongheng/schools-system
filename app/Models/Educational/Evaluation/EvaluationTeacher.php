@@ -8,25 +8,20 @@ use Illuminate\Database\Eloquent\Model;
 class EvaluationTeacher extends Model
 {
     use HasFactory;
-
-    /**
-     * The table used is the pivot table between evaluation_forms and teachers.
-     */
     protected $table = 'evaluation_form_teachers';
-
     protected $fillable = [
         'form_id',
         'teacher_id',
         'subject_id',
     ];
+    protected $casts = [
+        'form_id' => 'integer',
+        'teacher_id' => 'integer',
+        'subject_id' => 'integer',
+    ];
 
-    // ===========================
-    // Relationships
-    // ===========================
 
-    /**
-     * The EvaluationForm this record belongs to.
-     */
+
     public function form()
     {
         return $this->belongsTo(EvaluationForm::class, 'form_id');

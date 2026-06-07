@@ -1,9 +1,10 @@
 <script setup>
-import { reactive, computed } from 'vue'
+import { reactive, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { router, Deferred } from '@inertiajs/vue3'
 import { theme } from 'ant-design-vue'
 import apexchart from 'vue3-apexcharts'
+import { isDarkMode } from '@/theme/store/theme'
 
 import PageHeader from '@/Pages/components/PageHeader.vue'
 import CollaborationOverlay from '@/Pages/components/real_time/CollaborationOverlay.vue'
@@ -53,146 +54,192 @@ const filterData = reactive({
 const barSeries = computed(() => [
   {
     name: 'ពិន្ទុមធ្យម (Avg Score)',
-    type: 'area',
     data: (props.comparisonData || []).map(item => parseFloat(item.avg_score).toFixed(2))
   },
   {
-    name: 'និស្សិតរំពឹងទុក (Expected Student)',
-    type: 'line',
-    data: (props.comparisonData || []).map(item => item.student_limit || 0)
+    name: 'និស្សិតចូលរួម % (Student Participation %)',
+    data: (props.comparisonData || []).map(item => item.student_limit > 0 ? Math.round((item.student_response_count / item.student_limit) * 100) : 0)
   },
   {
-    name: 'និស្សិតចូលរួម (Participated Student)',
-    type: 'line',
-    data: (props.comparisonData || []).map(item => item.student_response_count || 0)
-  },
-  {
-    name: 'ថ្នាក់ដឹកនាំរំពឹងទុក (Expected Mgt)',
-    type: 'line',
-    data: (props.comparisonData || []).map(item => item.management_limit || 0)
-  },
-  {
-    name: 'ថ្នាក់ដឹកនាំចូលរួម (Participated Mgt)',
-    type: 'line',
-    data: (props.comparisonData || []).map(item => item.management_response_count || 0)
+    name: 'ថ្នាក់ដឹកនាំចូលរួម % (Mgt Participation %)',
+    data: (props.comparisonData || []).map(item => item.management_limit > 0 ? Math.round((item.management_response_count / item.management_limit) * 100) : 0)
   }
 ])
 
-const barOptions = computed(() => ({
-  chart: {
-    type: 'line',
-    toolbar: { 
-      show: true,
-      tools: {
-        download: true,
-        selection: false,
-        zoom: false,
-        zoomin: false,
-        zoomout: false,
-        pan: false,
-        reset: false
-      }
-    },
-    dropShadow: {
-      enabled: true,
-      color: '#000',
-      top: 10,
-      left: 0,
-      blur: 8,
-      opacity: 0.05
-    },
-    animations: {
-      enabled: true,
-      easing: 'easeinout',
-      speed: 800,
-    }
-  },
-  colors: ['#4f46e5', '#94a3b8', '#10b981', '#fcd34d', '#f59e0b'],
-  stroke: {
-    width: [4, 2, 3, 2, 3],
-    curve: 'smooth',
-    dashArray: [0, 5, 0, 5, 0]
-  },
-  fill: {
-    type: ['gradient', 'solid', 'solid', 'solid', 'solid'],
-    gradient: {
-      shadeIntensity: 1,
-      opacityFrom: 0.4,
-      opacityTo: 0.0,
-      stops: [0, 90, 100]
-    }
-  },
-  markers: {
-    size: [5, 0, 5, 0, 5],
-    colors: ['#fff', '#fff', '#fff', '#fff', '#fff'],
-    strokeColors: ['#4f46e5', '#94a3b8', '#10b981', '#fcd34d', '#f59e0b'],
-    strokeWidth: 3,
-    hover: { size: 8 }
-  },
-  xaxis: {
-    categories: (props.comparisonData || []).map(item => item.name),
-    labels: {
-      style: { colors: '#64748b', fontSize: '11px', fontWeight: 600 }
-    },
-    axisBorder: { show: false },
-    axisTicks: { show: false },
-  },
-  yaxis: [
-    {
-      seriesName: 'ពិន្ទុមធ្យម (Avg Score)',
-      min: 0,
-      max: 5,
-      title: {
-        text: 'ពិន្ទុ (Score)',
-        style: { color: '#4f46e5', fontWeight: 700 }
-      },
-      labels: { style: { colors: '#4f46e5', fontWeight: 600 } }
-    },
-    {
-      seriesName: 'និស្សិតរំពឹងទុក (Expected Student)',
-      opposite: true,
-      title: {
-        text: 'ចំនួនអ្នកចូលរួម (Participants)',
-        style: { color: '#64748b', fontWeight: 700 }
-      },
-      labels: { style: { colors: '#64748b', fontWeight: 600 } }
-    },
-    { seriesName: 'និស្សិតរំពឹងទុក (Expected Student)', show: false },
-    { seriesName: 'និស្សិតរំពឹងទុក (Expected Student)', show: false },
-    { seriesName: 'និស្សិតរំពឹងទុក (Expected Student)', show: false }
-  ],
-  grid: {
-    borderColor: '#f1f5f9',
-    strokeDashArray: 4,
-    xaxis: { lines: { show: true } },
-    yaxis: { lines: { show: true } }
-  },
-  legend: {
-    position: 'top',
-    horizontalAlign: 'right',
-    offsetY: -10,
-    itemMargin: { horizontal: 10, vertical: 0 },
-    markers: { radius: 12 }
-  },
-  tooltip: {
-    shared: true,
-    intersect: false,
-    theme: 'light',
-    style: { fontSize: '13px' },
-    y: {
-      formatter: function (y, { seriesIndex }) {
-        if (typeof y !== "undefined") {
-          if (seriesIndex === 0) {
-            return y.toFixed(2) + " ពិន្ទុ/5";
-          } else {
-            return y.toFixed(0) + " នាក់";
+const barOptions = computed(() => {
+  const isDark = isDarkMode.value
+  const textColor = isDark ? '#e2e8f0' : '#64748b'
+  const gridColor = isDark ? '#334155' : '#f1f5f9'
+  const axisColor = isDark ? '#94a3b8' : '#64748b'
+  const tooltipBg = isDark ? '#1e293b' : '#fff'
+  const tooltipText = isDark ? '#e2e8f0' : '#000'
+  
+  return {
+    chart: {
+      type: 'bar',
+      stacked: false,
+      background: isDark ? '#0f172a' : '#fff',
+
+
+
+
+      toolbar: { 
+        show: true,
+        tools: {
+          download: true,
+          selection: false,
+          zoom: false,
+          zoomin: false,
+          zoomout: false,
+          pan: false,
+          reset: false
+        },
+        export: {
+          csv: {
+            columnDelimiter: ',',
+            headerCategory: 'category',
+            headerValue: 'value',
+            dateFormatter(timestamp) {
+              return new Date(timestamp).toDateString()
+            }
+          },
+          svg: {
+            filename: 'chart.svg',
+          },
+          png: {
+            filename: 'chart.png',
           }
         }
-        return y;
+      },
+      animations: {
+        enabled: true,
+        easing: 'easeinout',
+        speed: 800,
+        animateGradually: {
+          enabled: true,
+          delay: 150
+        }
+      }
+    },
+    colors: ['#4f46e5', '#10b981', '#f59e0b'],
+    plotOptions: {
+      bar: {
+        horizontal: false,
+        columnWidth: '65%',
+
+        borderRadius: 0,
+        dataLabels: {
+          position: 'top'
+        },
+        distributed: false
+      }
+    },
+
+       // ថែម Title នៅត្រង់នេះ
+  title: {
+    text: 'Faculty Quality Benchmark', // ឈ្មោះ Title
+    align: 'left', // អាចដូរជា 'center' ឬ 'right'
+    offsetX: 0,
+    offsetY: 0,
+    floating: false,
+    style: {
+      fontSize: '18px',
+      fontWeight: 'bold',
+      fontFamily: 'Kantumruy Pro, sans-serif', // ប្រើ Font ខ្មែរឱ្យសមរម្យ
+      color: '#263238'
+    },
+  },
+
+    dataLabels: {
+      enabled: true,
+      offsetY: -25,
+      style: {
+        fontSize: '11px',
+        fontWeight: 600,
+        colors: isDark ? ['#93c5fd', '#86efac', '#fcd34d'] : ['#4f46e5', '#10b981', '#f59e0b']
+      },
+      formatter: function(val, { seriesIndex }) {
+        if (seriesIndex === 0) {
+          return val.toFixed(2);
+        } else {
+          return val + '%';
+        }
+      }
+    },
+    stroke: {
+      show: true,
+      width: 1,
+      colors: isDark ? ['#1e293b'] : ['#fff']
+    },
+    xaxis: {
+      categories: (props.comparisonData || []).map(item => item.name),
+      labels: {
+        style: { colors: textColor, fontSize: '12px', fontWeight: 600 }
+      },
+      axisBorder: { color: isDark ? '#334155' : '#e2e8f0' },
+      axisTicks: { color: isDark ? '#334155' : '#e2e8f0' },
+    },
+    yaxis: {
+      min: 0,
+      max: 100,
+      title: {
+        text: 'តម្លៃ (Value)',
+        style: { color: axisColor, fontWeight: 700 }
+      },
+      labels: { style: { colors: textColor, fontWeight: 600 } }
+    },
+    grid: {
+      borderColor: gridColor,
+      strokeDashArray: 4,
+      xaxis: { lines: { show: false } },
+      yaxis: { lines: { show: true } }
+    },
+    legend: {
+      position: 'top',
+      horizontalAlign: 'right',
+      offsetY: -10,
+      itemMargin: { horizontal: 10, vertical: 0 },
+      markers: { radius: 6 },
+      labels: { colors: textColor }
+    },
+    fill: {
+      opacity: 0.85,
+      type: 'solid'
+    },
+    tooltip: {
+      shared: true,
+      intersect: false,
+      theme: isDark ? 'dark' : 'light',
+      style: { fontSize: '12px' },
+      y: {
+        formatter: function (y, { seriesIndex }) {
+          if (typeof y !== "undefined") {
+            if (seriesIndex === 0) {
+              return y.toFixed(2) + " ពិន្ទុ/5";
+            } else {
+              return y.toFixed(0) + "%";
+            }
+          }
+          return y;
+        }
+      }
+    },
+    states: {
+      hover: {
+        filter: {
+          type: 'darken',
+          value: isDark ? 0.15 : 0.15
+        }
+      },
+      active: {
+        filter: {
+          type: 'darken',
+          value: isDark ? 0.25 : 0.25
+        }
       }
     }
   }
-}))
+})
 
 
 
@@ -268,7 +315,6 @@ const handlePrint = () => {
 </script>
 
 <template>
-  <div class="no-print">
     <CollaborationOverlay page-key="evaluation-comparison" />
 
 
@@ -304,7 +350,6 @@ const handlePrint = () => {
             <a-skeleton active :paragraph="{ rows: 8 }" />
           </div>
         </template>
-        <div>
     <!-- Filters -->
       <a-row :gutter="[24, 24]" align="bottom">
         <a-col :xs="24" :sm="12" :md="10">
@@ -319,12 +364,11 @@ const handlePrint = () => {
             >
               <template #prefix><CalendarOutlined class="opacity-50" /></template>
               <a-select-option v-for="y in academicYears" :key="y.id" :value="y.id">
-                {{ y.name }} {{ y.generations ? `(Gen ${y.generations})` : '' }}
+                {{ y.name }} 
               </a-select-option>
             </a-select>
           </a-space>
         </a-col>
-
         <a-col :xs="24" :sm="12" :md="10">
           <a-space direction="vertical" class="w-full" size="small">
             <a-typography-text type="secondary" class="text-xs">{{ t('semester') }}</a-typography-text>
@@ -337,7 +381,7 @@ const handlePrint = () => {
               :disabled="!filterData.academic_year_id"
             >
               <template #prefix><SolutionOutlined class="opacity-50" /></template>
-              <a-select-option v-for="s in filteredSemesters" :key="s.id" :value="s.id">{{ t('semester_num', { num: s.name }) }}</a-select-option>
+              <a-select-option v-for="s in filteredSemesters" :key="s.id" :value="s.id">{{ s.name }}</a-select-option>
             </a-select>
           </a-space>
         </a-col>
@@ -354,23 +398,17 @@ const handlePrint = () => {
     <!-- Visual Benchmarks -->
     <a-row :gutter="[24, 24]">
       <a-col :xs="24" :lg="24">
-        <a-card :bordered="false" class="chart-card" :title="t('faculty_benchmark_title')">
-          <template #extra>
-            <BarChartOutlined class="opacity-30" />
-          </template>
+       
           <apexchart
-            type="line"
-            height="350"
+            type="bar"
+            height="400"
             :options="barOptions"
             :series="barSeries"
           />
-        </a-card>
       </a-col>
     </a-row>
 
-    <a-row :gutter="[24, 24]">
       <!-- Faculty Ranking List -->
-      <a-col :xs="24" :lg="15">
         <a-card :bordered="false" :title="t('faculty_comparison_title')">
           <div class="space-y-8">
             <div
@@ -466,66 +504,8 @@ const handlePrint = () => {
             <a-empty v-if="comparisonData?.length === 0" :description="t('no_ranking_data')" />
           </div>
         </a-card>
-      </a-col>
 
-      <!-- Best Performing Sidebar -->
-      <a-col :xs="24" :lg="9">
-        <a-space direction="vertical" :size="24" class="w-full">
-          <!-- Top Faculty Card -->
-          <a-card :bordered="false" class="best-performer-card">
-            <div class="card-content">
-              <a-typography-text class="label">{{ t('best_faculty') }}</a-typography-text>
-              <a-typography-title :level="2" class="faculty-name">
-                {{ comparisonData?.[0]?.name || 'N/A' }}
-              </a-typography-title>
-              
-              <div class="stat-row">
-                <div class="stat-item">
-                  <TrophyOutlined class="stat-icon" />
-                  <div>
-                    <div class="stat-label">{{ t('average_label') }}</div>
-                    <div class="stat-value">{{ comparisonData?.[0] ? parseFloat(comparisonData[0].avg_score).toFixed(2) : '0.00' }}</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <TrophyOutlined class="floating-icon" />
-          </a-card>
-
-          <!-- Global Statistics -->
-          <a-card :bordered="false" :title="t('global_insights')">
-            <a-space direction="vertical" class="w-full" :size="20">
-              <div class="insight-box blue">
-                <a-space align="start" :size="16">
-                  <div class="icon-circle"><BarChartOutlined /></div>
-                  <div>
-                    <a-typography-text type="secondary" class="text-[10px] uppercase font-black tracking-widest block mb-1">{{ t('global_participation') }}</a-typography-text>
-                    <div class="text-2xl font-black">{{ globalTotalResponses }}</div>
-                    <a-typography-text type="secondary" class="text-xs">{{ t('evaluations_count') }}</a-typography-text>
-                  </div>
-                </a-space>
-              </div>
-
-              <div class="insight-box green">
-                <a-space align="start" :size="16">
-                  <div class="icon-circle"><StarOutlined /></div>
-                  <div>
-                    <a-typography-text type="secondary" class="text-[10px] uppercase font-black tracking-widest block mb-1">{{ t('global_quality_index') }}</a-typography-text>
-                    <div class="text-2xl font-black text-success">{{ globalAvgScore }}</div>
-                    <a-typography-text type="secondary" class="text-xs">{{ t('average_label') }}</a-typography-text>
-                  </div>
-                </a-space>
-              </div>
-            </a-space>
-          </a-card>
-        </a-space>
-      </a-col>
-    </a-row>
-        </div>
       </Deferred>
-
-  </div>
-
   <!-- DEDICATED PRINT LAYOUT (only shows when printing) -->
   <Deferred :data="['comparisonData']">
     <template #fallback>
@@ -647,6 +627,7 @@ const handlePrint = () => {
     </div>
   </PrintReportLayout>
   </Deferred>
+
 
 </template>
 

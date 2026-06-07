@@ -292,23 +292,38 @@ class TeacherPortalController extends Controller
             $students = Student::whereHas('enrollments', fn($q) => $q->where('curriculum_id', $activeCS->curriculum_id))
                 ->with(['userInformation', 'enrollments' => fn($q) => $q->where('curriculum_id', $activeCS->curriculum_id)])
                 ->get()
-                ->map(function ($student) use ($activeCS, $scoreTypes) {
+                ->map(function ($student) use ($activeCS, $scoreTypes, $format) {
                     $enrollment   = $student->enrollments->first();
                     $enrollmentId = $enrollment?->id;
                     $existingScores = \App\Models\Educational\Score\Score::where('student_enrollment_id', $enrollmentId)
                         ->where('subject_id', $activeCS->subject_id)
                         ->get();
 
-                    $scoreData = [];
-                    foreach ($scoreTypes as $type) {
-                        $scoreData[$type->id] = $existingScores->firstWhere('score_type_id', $type->id)?->score;
+                    if ($format === 'pdf') {
+                        $scoreData = [];
+                        foreach ($scoreTypes as $type) {
+                            $scoreData[$type->id] = $existingScores->firstWhere('score_type_id', $type->id)?->score;
+                        }
+                        return [
+                            'id'        => $student->id,
+                            'code'      => $student->code,
+                            'full_name' => $student->userInformation?->full_name,
+                            'scores'    => $scoreData,
+                        ];
                     }
-                    return [
-                        'id'        => $student->id,
+
+                    // For Excel, we use the ScoreExport format
+                    $row = [
                         'code'      => $student->code,
-                        'full_name' => $student->userInformation?->full_name,
-                        'scores'    => $scoreData,
+                        'name'      => $student->userInformation?->full_name,
+                        'gender'    => $student->userInformation?->gender == 'M' ? 'ប្រុស' : 'ស្រី',
+                        'dob'       => $student->userInformation?->dob,
                     ];
+
+                    foreach ($scoreTypes as $type) {
+                        $row['type_' . $type->id] = $existingScores->firstWhere('score_type_id', $type->id)?->score ?? 0;
+                    }
+                    return $row;
                 });
         }
 
@@ -335,10 +350,22 @@ class TeacherPortalController extends Controller
             return $mpdf->Output($filename . '.pdf', 'I');
         }
 
+        $export = new \App\Exports\ScoreExport(
+            $students,
+            $activeCS?->curriculum?->majorDegreeLevel?->major,
+            $activeCS?->subject,
+            $activeCS?->curriculum?->semester,
+            $activeCS?->curriculum?->academicYear,
+            $activeCS?->curriculum?->generation,
+            $activeCS?->curriculum?->studyShift,
+            $activeCS?->curriculum?->year_level,
+            $scoreTypes,
+            now()->format('d/m/Y')
+        );
+
         return \Maatwebsite\Excel\Facades\Excel::download(
-            new \App\Exports\StudentScoreExport($students, $scoreTypes, $subjectName),
-            $filename . '.' . $format,
-            $format === 'csv' ? \Maatwebsite\Excel\Excel::CSV : \Maatwebsite\Excel\Excel::XLSX
+            $export,
+            $filename . '.' . $format
         );
     }
 

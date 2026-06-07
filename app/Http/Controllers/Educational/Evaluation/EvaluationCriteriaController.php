@@ -183,7 +183,7 @@ class EvaluationCriteriaController extends Controller implements HasMiddleware
         return back()->with('success', 'Template deleted successfully!');
     }
 
-    public function export(Request $request)
+ public function export(Request $request)
     {
         $format = $request->get('format', 'xlsx');
         $fileName = 'evaluation_criteria_'.now()->format('Ymd_His').'.'.$format;
@@ -193,9 +193,18 @@ class EvaluationCriteriaController extends Controller implements HasMiddleware
             default => \Maatwebsite\Excel\Excel::XLSX,
         };
 
-        return Excel::download(new EvaluationCriteriaExport, $fileName, $writerType);
+        // 👇 បង្កើត Query ដើម្បីទាញយកទិន្នន័យតាម Category (ដូច index និង pdf ដែរ)
+        $query = EvaluationCriteria::query();
+        if ($request->category_id) {
+            $query->where('category_id', $request->category_id);
+        }
+        $criterias = $query->orderBy('sort_order')->orderBy('code')->get();
+
+        // 👇 បញ្ជូនទិន្នន័យ $criterias ទៅកាន់ Export Class
+        return Excel::download(new EvaluationCriteriaExport($criterias), $fileName, $writerType);
     }
 
+    
     public function import(Request $request)
     {
         $request->validate([

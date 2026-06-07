@@ -15,15 +15,12 @@ import { h, ref, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { message, Modal, theme } from 'ant-design-vue';
 import axios from 'axios';
-
 const { useToken } = theme;
 const { token } = useToken();
 const { t } = useI18n();
-
 const props = defineProps({
     initialSessions: Array
 });
-
 const sessions = ref(props.initialSessions || []);
 const loading = ref(false);
 

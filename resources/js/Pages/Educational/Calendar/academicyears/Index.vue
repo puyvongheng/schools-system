@@ -24,9 +24,9 @@
 
                     <BtnCreate @click="openModal()" v-if="hasPermission('academic.academic_years.create')" />
 
-                    <a-button @click="isDisplayModal = true">
+                    <!-- <a-button @click="isDisplayModal = true">
                         <template #icon><ControlOutlined /></template>
-                    </a-button>
+                    </a-button> -->
 
                     <BtnActivity v-if="hasPermission('system.activitylogs.view')" @click="activityDrawer = true" />
                 </a-space>

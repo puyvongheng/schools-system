@@ -43,27 +43,41 @@
       <DashboardStats v-if="kpiStats.length > 0" :stats="kpiStats" :lg="6" :xl="6" />
       <br>
 
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 p-4">
+
+
+          <div v-for="item in yearSummary" :key="item.year"
+            class="flex items-center gap-4 p-4 bg-white border border-gray-100 rounded-xl shadow-sm hover:shadow-md transition-shadow">
+            <div class="flex-shrink-0">
+              <a-progress type="dashboard"
+                :percent="item.total_student > 0 ? Number(((item.joined_student / item.total_student) * 100).toFixed(2)) : 0"
+                :size="80">
+                <template #format>
+                  <span class="text-xs font-bold text-gray-700">ឆ្នាំទី {{ item.year }}</span>
+                </template>
+              </a-progress>
+            </div>
+
+            <div class="text-left">
+              <div class="text-gray-400 text-xs font-medium uppercase tracking-wider">ការចូលរួមសរុប</div>
+              <div class="text-lg font-bold text-slate-800 mt-1">
+                {{ item.joined_student }} / {{ item.total_student }} នាក់
+              </div>
+              <div class="text-xs text-blue-500 mt-0.5">
+                {{ item.total_student > 0 ? ((item.joined_student / item.total_student) * 100).toFixed(1) : 0 }}%
+                រួចរាល់
+              </div>
+            </div>
+          </div>
+        </div>
+
       <a-row :gutter="[32, 32]">
         <!-- Shift Distribution -->
-        <a-col :xs="24" :md="8">
-          <a-card :bordered="false" class="!rounded-[2.5rem] shadow-sm h-full">
-            <a-flex vertical :gap="24">
-              <a-flex align="center" :gap="8">
-                <ProjectOutlined :style="{ color: token.colorPrimary }" />
-                <a-typography-text type="secondary" class="!text-[10px] !block">
-                  ការបែងចែកតាមវេនសិក្សា (Shift Distribution)
-                </a-typography-text>
-              </a-flex>
-              <div class="h-[260px]">
-                <apexchart type="donut" height="260" :options="donutOptions" :series="donutSeries" />
-              </div>
-            </a-flex>
-          </a-card>
-        </a-col>
+    
 
         <!-- Top Evaluated Teachers -->
         <a-col :xs="24" :md="16">
-          <a-card :bordered="false" class="!rounded-[2.5rem] shadow-sm h-full">
+          <a-card :bordered="false" >
             <a-flex vertical :gap="20">
               <a-flex align="center" :gap="8">
                 <UserOutlined :style="{ color: token.colorPrimary }" />
@@ -71,7 +85,7 @@
               </a-flex>
               <a-row :gutter="[16, 16]">
                 <a-col v-for="item in stats.teacherStats" :key="item.teacher?.id" :xs="24" :sm="12" :lg="8">
-                  <div class="flex items-center gap-3 p-3 rounded-2xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 transition-all group">
+                  <div class="flex items-center gap-3 p-3  bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 transition-all group">
                     <AvatarTable
                       :avatar="item.teacher?.user_information?.avatar"
                       :first-name="item.teacher?.user_information?.full_name"
@@ -85,13 +99,19 @@
                           :percent="(parseFloat(item.avg_score || 0) / 5) * 100"
                           :steps="5"
                           size="small"
-                          :stroke-color="getScoreHexColor(item.avg_score)"
-                          :show-info="false"
+                           :stroke-color="item.grade_color"
+                             :show-info="false"
                           class="!m-0 !w-10"
                         />
                         <a-typography-text class="!text-xs !font-bold" :style="{ color: getScoreHexColor(item.avg_score) }">
                           {{ parseFloat(item.avg_score).toFixed(1) }}
                         </a-typography-text>
+
+                          <a-tag :color="item.grade_color" class="!m-0 !ml-2">
+                            {{ item.grade }}
+                          </a-tag>
+                       
+
                       </a-flex>
                     </div>
                   </div>
@@ -99,28 +119,64 @@
               </a-row>
             </a-flex>
           </a-card>
-        </a-col>
-      </a-row>
 
-      <!-- Monthly Trend Line Chart -->
-      <a-row :gutter="[32, 32]" class="mt-8">
-        <a-col :xs="24" :lg="14">
-          <a-card :bordered="false" class="!rounded-[2.5rem] shadow-sm overflow-hidden" :body-style="{ padding: 0 }">
-            <a-flex align="center" justify="space-between" class="p-6 border-b dark:border-slate-800 bg-slate-50/50 dark:bg-white/5">
+
+          <a-card :bordered="false" >
+            <a-flex vertical :gap="20">
               <a-flex align="center" :gap="8">
-                <LineChartOutlined :style="{ color: token.colorPrimary }" />
-                <a-typography-text class="!text-sm !block">និន្នាការការវាយតម្លៃ (Monthly Trend)</a-typography-text>
+                <UserOutlined :style="{ color: token.colorPrimary }" />
+                <a-typography-text class="!text-sm !block">គ្រូបង្រៀនទាបជាងគេ (Unrated Teachers)</a-typography-text>
               </a-flex>
+              <a-row :gutter="[16, 16]">
+                <a-col v-for="item in stats.teacherStatsUn" :key="item.teacher?.id" :xs="24" :sm="12" :lg="8">
+                  <div class="flex items-center gap-3 p-3  bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 transition-all group">
+                    <AvatarTable
+                      :avatar="item.teacher?.user_information?.avatar"
+                      :first-name="item.teacher?.user_information?.full_name"
+                      :size="40"
+                      class="shadow-sm group-hover:scale-105 transition-transform flex-shrink-0"
+                    />
+                    <div style="flex: 1; min-width: 0">
+                      <a-typography-text class="!text-xs !truncate !block !font-semibold">{{ item.teacher?.user_information?.full_name }}</a-typography-text>
+                      <a-flex align="center" :gap="6" class="mt-1">
+                        <a-progress
+                          :percent="(parseFloat(item.avg_score || 0) / 5) * 100"
+                          :steps="5"
+                          size="small"
+
+                          :stroke-color="item.grade_color"
+                          :show-info="false"
+                          class="!m-0 !w-10"
+                        />
+
+
+                        <a-typography-text class="!text-xs !font-bold" :style="{ color: getScoreHexColor(item.avg_score) }">
+                          {{ parseFloat(item.avg_score).toFixed(1) }}
+                        </a-typography-text>
+
+                          <a-tag :color="item.grade_color" class="!m-0 !ml-2">
+                            {{ item.grade }}
+                          </a-tag>
+                      </a-flex>
+                    </div>
+                  </div>
+                </a-col>
+              </a-row>
             </a-flex>
-            <div class="p-4 h-[280px]">
-              <apexchart type="area" height="100%" :options="chartOptions" :series="chartSeries" />
-            </div>
           </a-card>
+
         </a-col>
 
-        <!-- Department Teacher Count Chart -->
-        <a-col :xs="24" :lg="10">
-          <a-card :bordered="false" class="!rounded-[2.5rem] shadow-sm overflow-hidden" :body-style="{ padding: 0 }">
+
+
+
+         
+
+        
+
+              <!-- Department Teacher Count Chart -->
+        <a-col :xs="24" :lg="7">
+          <a-card :bordered="false"  :body-style="{ padding: 0 }">
             <a-flex align="center" justify="space-between" class="p-6 border-b dark:border-slate-800 bg-slate-50/50 dark:bg-white/5">
               <a-flex align="center" :gap="8">
                 <UserOutlined :style="{ color: '#8b5cf6' }" />
@@ -135,11 +191,26 @@
             </div>
           </a-card>
         </a-col>
+
+
       </a-row>
+
+
       </div>
+
+
       </Deferred>
 
+      {{ managementRatio }}
+        {{ studentRatio }}
+
+
+      
   </AuthenticatedLayout>
+
+  
+
+
 </template>
 
 <script setup>
@@ -183,43 +254,118 @@ const props = defineProps({
   academicYears: Array,
   semesters: Array,
   filters: Object,
+  limit: Number,
+  total_teachers: Number,
+  total_teachers_have_form:Number,
+  total_management_have_form: Number,
+  total_students_have_form: Number,
+  management_limit:Number,
+  student_limit: Number,
+  managementRatio: Number,
+  studentRatio: Number,
+  yearSummary: Array,
 });
+
+const remaining_students = computed(() => {
+  return "Total: " +(props.stats.totalEvaluationsManagement+props.stats.totalEvaluationsStudent)   + "/"+ props.limit  ;
+});
+
+
+const remaining_students_percent = computed(() => {
+    if (!props.limit) return 0; // ការពារ Division by zero
+    const totalEvaluations = (props.stats.totalEvaluationsManagement || 0) + (props.stats.totalEvaluationsStudent || 0);
+    const percent = (totalEvaluations / props.limit) * 100;
+   return Math.round(percent); 
+    
+});
+
+
+
+
+const remaining_teachers = computed(() => {
+  return "Total: " + props.total_teachers_have_form  + "/"+ props.total_teachers  ;
+});
+
+const remaining_teachers_percent = computed(() => {
+    if (!props.total_teachers) return 0; // ការពារកុំឱ្យចែកនឹង 0 (Division by zero)
+    return Math.round((props.total_teachers_have_form / props.total_teachers) * 100);
+});
+
+
+
+const management = computed(() => {
+    return  "Total: " +props.stats.totalEvaluationsManagement + "/"+  props.management_limit ;
+});
+
+const management_percent = computed(() => {
+    if (!props.management_limit) return 0; // ការពារ Division by zero
+    const totalEvaluations =  props.stats.totalEvaluationsManagement  ;
+    const percent = (totalEvaluations / props.management_limit) * 100;
+   return Math.round(percent); 
+    
+});
+
+const student = computed(() => {
+    return  "Total: " +props.stats.totalEvaluationsStudent +"/"+ props.student_limit ;
+});
+
+const student_percent = computed(() => {
+    if (!props.student_limit) return 0; // ការពារ Division by zero
+    const totalEvaluations =  props.stats.totalEvaluationsStudent  ;
+    const percent = (totalEvaluations / props.student_limit) * 100;
+   return Math.round(percent); 
+    
+});
+
+
+
 
 const kpiStats = computed(() => {
     if (!props.stats) return [];
     return [
     {
         title: 'សរុបការវាយតម្លៃ',
-        value: props.stats.totalEvaluations,
+        value:remaining_students,
         icon: FileDoneOutlined,
         color: '#1890ff',
-        trend: 'Live',
+percent: remaining_students_percent.value,        // trend: remaining_students_percent,
         bg: isDarkMode.value ? 'linear-gradient(135deg, #1e1b4b 0%, #111827 100%)' : 'linear-gradient(135deg, #e0e7ff 0%, #ffffff 100%)'
     },
-    {
-        title: 'វេនសិក្សា',
-        value: props.stats.shiftStats?.length || 0,
-        icon: CalendarOutlined,
-        color: '#52c41a',
-        trend: 'Shifts',
-        bg: isDarkMode.value ? 'linear-gradient(135deg, #064e3b 0%, #111827 100%)' : 'linear-gradient(135deg, #d1fae5 0%, #ffffff 100%)'
+
+           {
+        title: 'សិស្សដែលបានវាយតម្លៃ',
+        value:student || 0,
+        icon: FileDoneOutlined,
+        percent: student_percent.value,  
+        color: '#1890ff',
+        bg: isDarkMode.value ? 'linear-gradient(135deg, #1e1b4b 0%, #111827 100%)' : 'linear-gradient(135deg, #e0e7ff 0%, #ffffff 100%)'
     },
+
+
+
+    
+
+       {
+        title: 'អ្នកគ្រប់គ្រងដែលបានវាយតម្លៃ',
+        value:management,
+        icon: FileDoneOutlined,
+        percent: management_percent.value,    
+        color: '#1890ff',
+        // trend: remaining_students_percent,
+        bg: isDarkMode.value ? 'linear-gradient(135deg, #1e1b4b 0%, #111827 100%)' : 'linear-gradient(135deg, #e0e7ff 0%, #ffffff 100%)'
+    },
+
+
     {
         title: 'គ្រូបង្រៀន',
-        value: props.stats.teacherStats?.length || 0,
+        value: remaining_teachers,
         icon: UserOutlined,
         color: '#faad14',
-        trend: 'Teachers',
+        percent: remaining_teachers_percent.value, 
+       
         bg: isDarkMode.value ? 'linear-gradient(135deg, #451a03 0%, #111827 100%)' : 'linear-gradient(135deg, #fef3c7 0%, #ffffff 100%)'
-    },
-    {
-        title: 'សកម្មភាពចុងក្រោយ',
-        value: 'ថ្មីៗ',
-        icon: HistoryOutlined,
-        color: '#13c2c2',
-        trend: 'Active',
-        bg: isDarkMode.value ? 'linear-gradient(135deg, #164e63 0%, #111827 100%)' : 'linear-gradient(135deg, #cffafe 0%, #ffffff 100%)'
     }
+
 ]});
 
 const quickActions = [
@@ -232,140 +378,141 @@ const quickActions = [
 const chartSeries = computed(() => {
     if (!props.stats) return [];
     return [{
-        name: 'Total Evaluations',
+        name: 'ការវាយតម្លៃ (Evaluations)',
         data: props.stats.monthlyTrend?.map(item => item.total) || []
     }];
 });
 
 const chartOptions = computed(() => {
     if (!props.stats) return {};
+    const dark = isDarkMode.value;
+    const text = dark ? '#e2e8f0' : '#64748b';
+    const grid = dark ? '#334155' : '#f1f5f9';
     return {
-    chart: {
-        type: 'area',
-        toolbar: { show: false },
-        zoom: { enabled: false },
-        fontFamily: 'Inter',
-        sparkline: { enabled: false },
-        foreColor: isDarkMode.value ? '#94a3b8' : '#64748b',
-    },
-    colors: [token.value.colorPrimary],
-    dataLabels: { enabled: false },
-    stroke: { curve: 'smooth', width: 3 },
-    fill: {
-        type: 'gradient',
-        gradient: {
-            shadeIntensity: 1,
-            opacityFrom: 0.45,
-            opacityTo: 0.05,
-            stops: [20, 100, 100, 100]
-        }
-    },
-    grid: {
-        borderColor: isDarkMode.value ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)',
-        strokeDashArray: 4,
-    },
-    xaxis: {
-        categories: props.stats.monthlyTrend?.map(item => dayjs(item.month).format('MMM YYYY')) || [],
-        axisBorder: { show: false },
-        axisTicks: { show: false },
-    },
-    tooltip: {
-        theme: isDarkMode.value ? 'dark' : 'light',
-        x: { format: 'MMM yyyy' },
-    },
-    markers: {
-        size: 5,
+        chart: {
+            type: 'bar',
+            background: dark ? '#0f172a' : '#fff',
+            toolbar: { show: true, tools: { download: true, selection: false, zoom: false, zoomin: false, zoomout: false, pan: false, reset: false } },
+            fontFamily: 'inherit',
+            animations: { enabled: true, easing: 'easeinout', speed: 700 }
+        },
         colors: [token.value.colorPrimary],
-        strokeColors: isDarkMode.value ? '#1e293b' : '#fff',
-        strokeWidth: 2,
-    }
-}});
+        plotOptions: {
+            bar: { horizontal: false, columnWidth: '55%', borderRadius: 6, dataLabels: { position: 'top' } }
+        },
+        dataLabels: {
+            enabled: true,
+            offsetY: -20,
+            style: { fontSize: '11px', fontWeight: 700, colors: [dark ? '#e2e8f0' : '#334155'] },
+            formatter: val => val
+        },
+        stroke: { show: true, width: 1, colors: [dark ? '#1e293b' : '#fff'] },
+        grid: { borderColor: grid, strokeDashArray: 4, yaxis: { lines: { show: true } }, xaxis: { lines: { show: false } } },
+        xaxis: {
+            categories: props.stats.monthlyTrend?.map(item => dayjs(item.month).format('MMM YYYY')) || [],
+            labels: { style: { colors: text, fontSize: '11px' } },
+            axisBorder: { color: grid },
+            axisTicks: { color: grid }
+        },
+        yaxis: {
+            title: { text: 'ចំនួនការវាយតម្លៃ', style: { color: text } },
+            labels: { style: { colors: text } }
+        },
+        legend: { labels: { colors: text } },
+        tooltip: { theme: dark ? 'dark' : 'light' }
+    };
+});
 
 const deptBarSeries = computed(() => [{
   name: 'ចំនួនគ្រូ (Teachers)',
   data: props.stats?.departmentStats?.map(d => d.total_teachers) || []
 }]);
 
-const deptBarOptions = computed(() => ({
-  chart: {
-    type: 'bar',
-    toolbar: { show: false },
-    fontFamily: 'Inter',
-    foreColor: isDarkMode.value ? '#94a3b8' : '#64748b',
-  },
-  colors: ['#8b5cf6'],
-  plotOptions: {
-    bar: {
-      borderRadius: 6,
-      horizontal: true,
-      barHeight: '55%',
-      dataLabels: { position: 'top' }
-    }
-  },
-  dataLabels: {
-    enabled: true,
-    formatter: val => val + ' នាក់',
-    offsetX: 30,
-    style: { fontSize: '11px', colors: [isDarkMode.value ? '#94a3b8' : '#64748b'] }
-  },
-  xaxis: {
-    categories: props.stats?.departmentStats?.map(d => d.department_name) || [],
-    axisBorder: { show: false },
-    axisTicks: { show: false },
-    labels: { style: { fontSize: '11px' } }
-  },
-  grid: {
-    borderColor: isDarkMode.value ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)',
-    strokeDashArray: 4,
-  },
-  tooltip: { theme: isDarkMode.value ? 'dark' : 'light' },
-}));
+const deptBarOptions = computed(() => {
+  const dark = isDarkMode.value;
+  const text = dark ? '#e2e8f0' : '#64748b';
+  const grid = dark ? '#334155' : '#f1f5f9';
+  return {
+    chart: {
+      type: 'bar',
+      background: dark ? '#0f172a' : '#fff',
+      toolbar: { show: false },
+      fontFamily: 'inherit',
+      animations: { enabled: true, easing: 'easeinout', speed: 700 }
+    },
+    colors: ['#8b5cf6'],
+    plotOptions: {
+      bar: { borderRadius: 6, horizontal: true, barHeight: '55%', dataLabels: { position: 'top' } }
+    },
+    dataLabels: {
+      enabled: true,
+      formatter: val => val + ' នាក់',
+      offsetX: 30,
+      style: { fontSize: '11px', fontWeight: 700, colors: [dark ? '#e2e8f0' : '#64748b'] }
+    },
+    stroke: { show: true, width: 1, colors: [dark ? '#1e293b' : '#fff'] },
+    xaxis: {
+      categories: props.stats?.departmentStats?.map(d => d.department_name) || [],
+      axisBorder: { color: grid },
+      axisTicks: { color: grid },
+      labels: { style: { fontSize: '11px', colors: text } }
+    },
+    yaxis: { labels: { style: { colors: text } } },
+    grid: { borderColor: grid, strokeDashArray: 4 },
+    tooltip: { theme: dark ? 'dark' : 'light' }
+  };
+});
 
-const donutSeries = computed(() => props.stats?.shiftStats?.map(item => item.total) || []);
+const donutSeries = computed(() => [{
+    name: 'ការវាយតម្លៃ (Evaluations)',
+    data: props.stats?.shiftStats?.map(item => item.total) || []
+}]);
+
 const donutOptions = computed(() => {
     if (!props.stats) return {};
+    const dark = isDarkMode.value;
+    const text = dark ? '#e2e8f0' : '#64748b';
+    const grid = dark ? '#334155' : '#f1f5f9';
     return {
-    chart: {
-        type: 'donut',
-        fontFamily: 'Inter',
-    },
-    labels: props.stats.shiftStats?.map(item => item.study_shift?.name || 'Unknown') || [],
-    colors: ['#1890ff', '#52c41a', '#faad14', '#722ed1', '#13c2c2'],
-    stroke: { show: false },
-    dataLabels: { enabled: false },
-    legend: {
-        position: 'bottom',
-        fontSize: '11px',
-        labels: { colors: isDarkMode.value ? '#94a3b8' : '#64748b' },
-        markers: { radius: 12 }
-    },
-    plotOptions: {
-        pie: {
-            donut: {
-                size: '75%',
-                labels: {
-                    show: true,
-                    total: {
-                        show: true,
-                        label: 'សរុប',
-                        fontSize: '12px',
-                        color: isDarkMode.value ? '#94a3b8' : '#64748b',
-                        formatter: () => props.stats.totalEvaluations
-                    },
-                    value: {
-                        fontSize: '20px',
-                        color: isDarkMode.value ? '#fff' : '#1e293b',
-                    }
-                }
-            }
-        }
-    }
-}});
+        chart: {
+            type: 'bar',
+            background: dark ? '#0f172a' : '#fff',
+            toolbar: { show: false },
+            fontFamily: 'inherit',
+            animations: { enabled: true, easing: 'easeinout', speed: 700 }
+        },
+        colors: ['#1890ff', '#52c41a', '#faad14', '#722ed1', '#13c2c2'],
+        plotOptions: {
+            bar: { horizontal: false, columnWidth: '55%', borderRadius: 6, distributed: true, dataLabels: { position: 'top' } }
+        },
+        dataLabels: {
+            enabled: true,
+            offsetY: -20,
+            style: { fontSize: '11px', fontWeight: 700, colors: [dark ? '#e2e8f0' : '#334155'] },
+            formatter: val => val
+        },
+        stroke: { show: true, width: 1, colors: [dark ? '#1e293b' : '#fff'] },
+        xaxis: {
+            categories: props.stats.shiftStats?.map(item => item.study_shift?.name || 'Unknown') || [],
+            labels: { style: { fontSize: '11px', fontWeight: 600, colors: text } },
+            axisBorder: { color: grid },
+            axisTicks: { color: grid }
+        },
+        yaxis: {
+            title: { text: 'ចំនួនការវាយតម្លៃ', style: { color: text } },
+            labels: { style: { colors: text } }
+        },
+        grid: { borderColor: grid, strokeDashArray: 4, yaxis: { lines: { show: true } } },
+        legend: { show: false },
+        tooltip: { theme: dark ? 'dark' : 'light', y: { formatter: val => val + ' ការវាយតម្លៃ' } }
+    };
+});
 
   const filterData = reactive({
     academic_year_id: props.filters?.academic_year_id ? Number(props.filters.academic_year_id) : null,
     semester_id: props.filters?.semester_id ? Number(props.filters.semester_id) : null
   });
+  
   // ចម្រោះយក Semester មកបង្ហាញឱ្យត្រូវតាមឆ្នាំសិក្សា
   const filteredSemesters = computed(() => {
     if (!filterData.academic_year_id) return props.semesters || [];

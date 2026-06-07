@@ -87,11 +87,19 @@
   
   <!-- Base Fee -->
   <a-col :xs="24" :sm="24" :md="12" :lg="8">
-    <a-form-item label="Base Fee ($)">
+    <a-form-item>
+      <template #label>
+        <div class="flex items-center gap-2">
+            <span>Base Fee ($)</span>
+            <a-switch v-model:checked="modelValue.is_custom_fee" size="small" />
+            <span class="text-xs text-gray-500">{{ modelValue.is_custom_fee ? 'Custom Input' : 'Default' }}</span>
+        </div>
+      </template>
       <a-input-number
         v-model:value="modelValue.base_fee"
-        disabled
+        :disabled="!modelValue.is_custom_fee"
         style="width: 100%"
+        @change="$emit('calculate-fee')"
       />
     </a-form-item>
   </a-col>

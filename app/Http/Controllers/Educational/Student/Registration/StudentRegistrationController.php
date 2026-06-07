@@ -425,6 +425,7 @@ class StudentRegistrationController extends Controller implements HasMiddleware
             'admin_fee' => 'nullable|numeric|min:0',
             'year_level' => 'integer|in:1,2,3,4',
             'remarks' => 'nullable|string',
+            'is_custom_fee' => 'nullable|boolean',
         ]);
 
         try {
@@ -473,25 +474,29 @@ class StudentRegistrationController extends Controller implements HasMiddleware
             }
 
 
-            // Verify with tuition-fees
-            $dbFee = TuitionFee::where('academic_year_id', $validated['academic_year_id'])
-                ->where('major_degree_level_id', $validated['major_degree_level_id'])
-                ->where('year_level', $validated['year_level'] ?? 1)
-                ->where('is_active', true)
-                ->first();
+            // Verify with tuition-fees if not using custom fee
+            $isCustomFee = $request->boolean('is_custom_fee');
 
-            if (!$dbFee) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'មិនអាចរកឃើញតម្លៃសិក្សាសម្រាប់ឆ្នាំសិក្សា និងជំនាញនេះនៅក្នុងប្រព័ន្ធទេ ❌'
-                ], 400);
-            }
+            if (!$isCustomFee) {
+                $dbFee = TuitionFee::where('academic_year_id', $validated['academic_year_id'])
+                    ->where('major_degree_level_id', $validated['major_degree_level_id'])
+                    ->where('year_level', $validated['year_level'] ?? 1)
+                    ->where('is_active', true)
+                    ->first();
 
-            if (abs((float) $validated['base_fee'] - (float) $dbFee->fee_amount) > 0.01) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'តម្លៃសិក្សាគោលដែលបានបញ្ជូនមក ($' . number_format($validated['base_fee'], 2) . ') មិនត្រូវគ្នាជាមួយតម្លៃក្នុងប្រព័ន្ធ ($' . number_format($dbFee->fee_amount, 2) . ') ទេ ❌'
-                ], 400);
+                if (!$dbFee) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'មិនអាចរកឃើញតម្លៃសិក្សាសម្រាប់ឆ្នាំសិក្សា និងជំនាញនេះនៅក្នុងប្រព័ន្ធទេ ❌'
+                    ], 400);
+                }
+
+                if (abs((float) $validated['base_fee'] - (float) $dbFee->fee_amount) > 0.01) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'តម្លៃសិក្សាគោលដែលបានបញ្ជូនមក ($' . number_format($validated['base_fee'], 2) . ') មិនត្រូវគ្នាជាមួយតម្លៃក្នុងប្រព័ន្ធ ($' . number_format($dbFee->fee_amount, 2) . ') ទេ ❌'
+                    ], 400);
+                }
             }
 
 

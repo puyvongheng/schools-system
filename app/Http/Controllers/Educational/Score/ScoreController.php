@@ -24,7 +24,7 @@ class ScoreController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:academic.scores.view', only: ['index', 'pdf', 'certificatePdf']),
+            new Middleware('permission:academic.scores.view', only: ['index', 'pdf', 'excel', 'certificatePdf']),
             new Middleware('permission:academic.scores.create', only: ['upsert']),
         ];
     }
@@ -159,8 +159,13 @@ class ScoreController extends Controller implements HasMiddleware
                 'id' => $a->id,
                 'description' => $a->description,
                 'event' => $a->event,
-                'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
-                'properties' => $a->properties,
+
+                    'causer_id' => $a->causer_id,
+                    'causer_type' => class_basename($a->causer_type),
+                    'causer_name' => $a->causer ? ($a->causer->userInformation?->full_name ?? $a->causer->name) : 'System',
+                    'causer_avatar' => $a->causer?->userInformation?->avatar,
+
+                    'properties' => $a->properties,
                 'created_at' => $a->created_at?->format('d/m/Y H:i'),
             ]);
 
@@ -411,6 +416,86 @@ class ScoreController extends Controller implements HasMiddleware
         return $mpdf->Output('student_scores.pdf', 'I');
     }
 
+    public function excel(Request $request)
+    {
+        $filters = $request->only(['academic_year_id', 'generation_id', 'semester_id', 'major_degree_level_id', 'subject_id', 'year_level', 'shift_id', 'search']);
+        
+        $major = MajorDegreeLevel::find($request->major_degree_level_id)?->major;
+        $subject = Subject::find($request->subject_id);
+        $semester = Semester::find($request->semester_id);
+        $scoreTypes = ScoreType::orderBy('id')->get(['id', 'name', 'min_score', 'max_score']);
+        $academicYear = AcademicYear::find($request->academic_year_id);
+        $generation = AcademicYear::find($request->generation_id);
+        $shift = StudyShift::find($request->shift_id);
+
+        $enrollments = DB::table('student_enrollments as se')
+            ->join('students as s', 's.id', '=', 'se.student_id')
+            ->join('user_information as ui', 'ui.id', '=', 's.user_information_id')
+            ->join('curriculums as c', 'c.id', '=', 'se.curriculum_id')
+            ->join('major_degree_levels as mdl', 'mdl.id', '=', 'c.major_degree_level_id')
+            ->where('c.academic_year_id', $request->academic_year_id)
+            ->where('c.major_degree_level_id', $request->major_degree_level_id)
+            ->when($request->generation_id, fn($q, $id) => $q->where('c.generation_id', $id))
+            ->when($request->semester_id, fn($q, $id) => $q->where('c.semester_id', $id))
+            ->when($request->year_level, fn($q, $lvl) => $q->where('c.year_level', $lvl))
+            ->select(['se.id as enrollment_id', 's.id as student_id', 's.code', 'ui.latin_first_name', 'ui.latin_last_name', 'ui.gender', 'ui.dob'])
+            ->get()
+            ->unique('student_id')
+            ->values();
+
+        $scores = Score::whereIn('student_enrollment_id', $enrollments->pluck('enrollment_id'))
+            ->where('subject_id', $request->subject_id)
+            ->get()
+            ->groupBy('student_enrollment_id');
+
+        $students = $enrollments->map(function ($e) use ($scores, $scoreTypes) {
+            $stScores = $scores->get($e->enrollment_id, collect());
+            $row = [
+                'code' => $e->code,
+                'name' => "{$e->latin_last_name} {$e->latin_first_name}",
+                'gender' => $e->gender == 'M' ? 'ប្រុស' : 'ស្រី',
+                'dob' => $e->dob,
+            ];
+
+            $total = 0;
+            foreach ($scoreTypes as $type) {
+                $val = $stScores->firstWhere('score_type_id', $type->id)?->score ?? 0;
+                $row["type_{$type->id}"] = $val;
+                $total += $val;
+            }
+            $row['total'] = round($total, 2);
+            return $row;
+        })->sortByDesc('total')->values();
+
+        $rank = 0;
+        $last = null;
+        $students = $students->map(function ($row, $i) use (&$rank, &$last, $request) {
+            if ($row['total'] !== $last)
+                $rank = $i + 1;
+            $row['rank'] = $rank;
+            $last = $row['total'];
+
+            $gradeObj = ScoreGradeSetting::resolveGrade($row['total'], (int) $request->academic_year_id);
+            $row['grade'] = $gradeObj->grade ?? '—';
+
+            return $row;
+        });
+
+        $export = new \App\Exports\ScoreExport(
+            $students,
+            $major,
+            $subject,
+            $semester,
+            $academicYear,
+            $generation,
+            $shift,
+            $request->year_level,
+            $scoreTypes,
+            now()->format('d/m/Y')
+        );
+
+        return \Maatwebsite\Excel\Facades\Excel::download($export, 'student_scores_' . now()->format('Y-m-d_H-i-s') . '.xlsx');
+    }
 
     public function certificatePdf(Request $request)
     {

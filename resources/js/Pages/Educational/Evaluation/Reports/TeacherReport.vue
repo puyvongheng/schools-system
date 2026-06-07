@@ -4,7 +4,7 @@
   <PageHeader title="របាយការណ៍វាយតម្លៃគ្រូបង្រៀន (Teacher Evaluation Reports)">
     <template #extra>
     
-          <PdfExporter 
+          <!-- <PdfExporter 
             :pdf-url="route('evaluation.reports.export', { ...filterData, format: 'xlsx' })" 
             :show-drawer="false"
           >
@@ -16,7 +16,7 @@
             :show-drawer="true"
           >
             <template #button-label>Export PDF</template>
-          </PdfExporter>
+          </PdfExporter> -->
   
     </template>
   </PageHeader>
@@ -101,118 +101,38 @@
 
     <br>
   <a-row :gutter="[24, 24]">
-    <!-- LEFT COLUMN: TEACHER LIST TABLE -->
+    <!-- LEFT COLUMN: TEACHER EVALUATION CHART -->
     <a-col :xs="24" :lg="16">
-      <a-card class="!rounded-3xl shadow-sm border-0 h-full" title="បញ្ជីគ្រូបង្រៀន (Teacher List)">
-        <a-table 
-          :columns="columns" 
-          :data-source="teachers" 
-          row-key="id"
-          :scroll="{ x: 'max-content' }"
-          :pagination="{ pageSize: 15, showSizeChanger: true, showTotal: (total) => `Total ${total} Teachers` }"
-        >
-          <template #bodyCell="{ column, record }">
-            <!-- Teacher Profile -->
-            <template v-if="column.key === 'teacher'">
-              <div class="flex items-center gap-4 py-2">
-                <AvatarTable 
-                  :avatar="record.avatar" 
-                  :first-name="record.name" 
-                  :size="48"
-                  class="border-2 border-primary/10 shadow-sm"
-                />
-                <div class="flex flex-col">
-                  <a-typography-text class="!font-black !text-slate-800 dark:!text-white">{{ record.name }}</a-typography-text>
-                  <a-typography-text type="secondary" class="!text-[10px] uppercase font-bold">{{ record.code }}</a-typography-text>
-                </div>
-              </div>
-            </template>
-
-            <!-- Stats -->
-            <template v-if="column.key === 'response_count'">
-               <a-tag color="blue" class="!rounded-full !px-3 font-bold">{{ record.response_count }}</a-tag>
-            </template>
-
-            <template v-if="column.key === 'total_score'">
-               <a-typography-text strong class="!text-slate-600 dark:!text-slate-400">{{ record.total_score }}</a-typography-text>
-            </template>
-
-            <!-- Average Score & Progress Bar -->
-            <template v-if="column.key === 'avg_score'">
-              <div class="flex flex-col gap-2 min-w-[120px]">
-                <div class="flex items-center justify-between">
-                   <a-typography-text strong :style="{ color: getScoreColor(record.avg_score) }">
-                     {{ record.avg_score.toFixed(2) }}
-                   </a-typography-text>
-                   <span class="text-[10px] text-slate-400">/ 5.00</span>
-                </div>
-                <div class="flex flex-col gap-1 mt-2 mb-2">
-                  <div class="flex items-center gap-2">
-                     <span class="text-[10px] text-slate-500 min-w-[70px]">និស្សិត: {{ record.student_response_count }}/{{ record.student_limit }}</span>
-                     <a-progress 
-                       :percent="record.student_limit > 0 ? Math.round((record.student_response_count / record.student_limit) * 100) : 0" 
-                       size="small" 
-                       stroke-color="#10b981"
-                       class="m-0 flex-1"
-                     />
-                  </div>
-                  <div class="flex items-center gap-2">
-                     <span class="text-[10px] text-slate-500 min-w-[70px]">ថ្នាក់ដឹកនាំ: {{ record.management_response_count }}/{{ record.management_limit }}</span>
-                     <a-progress 
-                       :percent="record.management_limit > 0 ? Math.round((record.management_response_count / record.management_limit) * 100) : 0" 
-                       size="small" 
-                       stroke-color="#f59e0b"
-                       class="m-0 flex-1"
-                     />
-                  </div>
-                </div>
-                <a-progress 
-                  :percent="record.avg_score * 20" 
-                  size="small" 
-                  :stroke-color="getScoreColor(record.avg_score)"
-                />
-              </div>
-            </template>
-
-            <!-- Grade/Result -->
-            <template v-if="column.key === 'grade'">
-               <a-tag :color="record.grade_color" >
-                  {{ record.grade }}
-               </a-tag>
-            </template>
-
-            <!-- Action -->
-            <template v-if="column.key === 'action'">
       
-               <BtnView   @click="router.get(route('evaluation.reports.teacher', record.id))"/>
-            </template>
-          </template>
-        </a-table>
-      </a-card>
+        <apexchart 
+          type="bar" 
+          height="500" 
+          :options="teacherChartOptions" 
+          :series="teacherChartSeries"
+        ></apexchart>
+
+
+
     </a-col>
 
     <!-- RIGHT COLUMN: CHARTS -->
     <a-col :xs="24" :lg="8">
       <a-space direction="vertical" size="large" class="w-full">
         <!-- Grade Distribution Chart -->
-        <a-card class="!rounded-3xl shadow-sm border-0 w-full" title="ការចែកចាយនិទ្ទេស (Grade Distribution)">
           <apexchart 
-             type="donut" 
+             type="bar" 
              height="320" 
              :options="pieOptions" 
              :series="pieSeries"
-          ></apexchart>
-        </a-card>
+          />
 
         <!-- Top 5 Performers Chart -->
-        <a-card class="!rounded-3xl shadow-sm border-0 w-full" title="គ្រូឆ្នើមទាំង ៥ (Top 5 Performers)">
           <apexchart 
              type="bar" 
              height="320" 
              :options="barOptions" 
              :series="barSeries"
-          ></apexchart>
-        </a-card>
+          />
       </a-space>
     </a-col>
   </a-row>
@@ -223,6 +143,7 @@ import { reactive, computed } from 'vue';
 import { router } from '@inertiajs/vue3';
 import { message } from 'ant-design-vue';
 import apexchart from "vue3-apexcharts";
+import { isDarkMode } from '@/theme/store/theme';
 import PageHeader from '@/Pages/components/PageHeader.vue';
 import AvatarTable from '@/Pages/components/AvatarTable.vue';
 import CollaborationOverlay from '@/Pages/components/real_time/CollaborationOverlay.vue';
@@ -295,33 +216,238 @@ const filteredDepartments = computed(() => {
 });
 
 // CHART DATA
-const pieSeries = computed(() => Object.values(props.gradeDistribution));
-const pieOptions = {
-  labels: Object.keys(props.gradeDistribution),
-  colors: ['#52c41a', '#1890ff', '#faad14', '#ff4d4f', '#d9d9d9'],
-  chart: { fontFamily: 'inherit' },
-  plotOptions: {
-     pie: { donut: { size: '75%' } }
-  },
-  legend: { position: 'bottom' }
-};
+const gradeLabels = computed(() => Object.keys(props.gradeDistribution));
+const gradeValues = computed(() => Object.values(props.gradeDistribution));
 
-const barSeries = [{
-  name: 'Average Score',
-  data: props.top5Teachers.map(t => t.avg_score)
-}];
-const barOptions = {
-  chart: { type: 'bar', toolbar: { show: false } },
-  colors: ['#6366f1'],
-  plotOptions: {
-    bar: { borderRadius: 8, horizontal: true, barHeight: '40%' }
+const pieSeries = computed(() => [
+  {
+    name: 'ចំនួនគ្រូ (Teachers)',
+    data: gradeValues.value
+  }
+]);
+
+const pieOptions = computed(() => {
+  const dark = isDarkMode.value;
+  const text = dark ? '#e2e8f0' : '#64748b';
+  const grid = dark ? '#334155' : '#f1f5f9';
+
+  return {
+    chart: {
+      type: 'bar',
+      fontFamily: 'inherit',
+      background: dark ? '#0f172a' : '#ffffff',
+      toolbar: { show: false },
+      animations: { enabled: true, easing: 'easeinout', speed: 700 }
+    },
+    colors: ['#52c41a', '#1890ff', '#faad14', '#ff4d4f', '#94a3b8'],
+    plotOptions: {
+      bar: {
+        horizontal: false,
+        borderRadius: 0,
+        columnWidth: '55%',
+        distributed: true,
+        dataLabels: { position: 'top' }
+      }
+    },
+
+        // ថែម Title នៅត្រង់នេះ
+  title: {
+    text: '  ការចែកចាយនិទ្ទេស ', // ឈ្មោះ Title
+    align: 'left', // អាចដូរជា 'center' ឬ 'right'
+    offsetX: 0,
+    offsetY: 0,
+    floating: false,
+    style: {
+      fontSize: '18px',
+      fontWeight: 'bold',
+      fontFamily: 'Kantumruy Pro, sans-serif', // ប្រើ Font ខ្មែរឱ្យសមរម្យ
+      color: '#263238'
+    },
   },
-  xaxis: {
-    categories: props.top5Teachers.map(t => t.name),
-    max: 5
+    dataLabels: {
+      enabled: true,
+      offsetY: -22,
+      style: { fontSize: '13px', fontWeight: 700, colors: [dark ? '#e2e8f0' : '#334155'] },
+      formatter: (val) => val + ' នាក់'
+    },
+    xaxis: {
+      categories: gradeLabels.value,
+      labels: { style: { fontSize: '13px', fontWeight: 700, colors: text } },
+      axisBorder: { show: false },
+      axisTicks: { show: false }
+    },
+    yaxis: {
+      title: { text: 'ចំនួនគ្រូ', style: { color: text } },
+      labels: { style: { colors: text } }
+    },
+    grid: { borderColor: grid, strokeDashArray: 4, yaxis: { lines: { show: true } } },
+    legend: { show: false },
+    tooltip: {
+      theme: dark ? 'dark' : 'light',
+      y: { formatter: (val) => val + ' នាក់' }
+    }
+  };
+});
+
+const teacherChartSeries = computed(() => [
+  {
+    name: 'ពិន្ទុមធ្យម (Avg Score)',
+    data: props.teachers.map(t => parseFloat(t.avg_score).toFixed(2))
   },
-  grid: { borderColor: '#f1f5f9' }
-};
+  {
+    name: 'និស្សិតចូលរួម % (Student Participation)',
+    data: props.teachers.map(t => t.student_limit > 0 ? Math.round((t.student_response_count / t.student_limit) * 100) : 0)
+  },
+  {
+    name: 'ថ្នាក់ដឹកនាំចូលរួម % (Management Participation)',
+    data: props.teachers.map(t => t.management_limit > 0 ? Math.round((t.management_response_count / t.management_limit) * 100) : 0)
+  }
+]);
+
+
+const teacherChartOptions = computed(() => {
+  const dark = isDarkMode.value;
+  const text = dark ? '#e2e8f0' : '#64748b';
+  const grid = dark ? '#334155' : '#f1f5f9';
+  return {
+    chart: {
+      id: 'teacher-chart',
+      type: 'bar',
+      stacked: false,
+      background: dark ? '#0f172a' : '#fff',
+      toolbar: {
+        show: true,
+        tools: {
+          download: true,
+          selection: true,
+          zoom: true,
+          zoomin: true,
+          zoomout: true,
+          pan: true,
+          reset: true
+        }
+      },
+      animations: {
+        enabled: true,
+        easing: 'easeinout',
+        speed: 800,
+        animateGradually: { enabled: true, delay: 150 }
+      }
+    },
+
+    // ថែម Title នៅត្រង់នេះ
+  title: {
+    text: 'របាយការណ៍វាយតម្លៃគ្រូបង្រៀន (Teacher Evaluation Reports)', // ឈ្មោះ Title
+    align: 'left', // អាចដូរជា 'center' ឬ 'right'
+    offsetX: 0,
+    offsetY: 0,
+    floating: false,
+    style: {
+      fontSize: '18px',
+      fontWeight: 'bold',
+      fontFamily: 'Kantumruy Pro, sans-serif', // ប្រើ Font ខ្មែរឱ្យសមរម្យ
+      color: '#263238'
+    },
+  },
+
+
+    colors: ['#4f46e5', '#10b981', '#f59e0b'],
+    plotOptions: {
+      bar: {
+        horizontal: false,
+        columnWidth: '75%',// 
+        borderRadius: 0,
+        dataLabels: {
+          orientation: 'vertical',
+           position: 'top'
+
+           },
+        distributed: false
+      }
+    },
+
+      dataLabels: {
+          orientation: 'vertical',
+
+offsetY: 10,
+          style: {
+          fontSize: '9px',
+          verticalAlign: 'top',
+          horizontalAlign: 'center',
+          fontWeight: 600,
+          colors: dark ? ['#93c5fd', '#86efac', '#fcd34d'] : ['#4f46e5', '#10b981', '#f59e0b']
+        },
+
+      formatter: function(val, { seriesIndex }) {
+        if (val > 100) return "";
+        if (seriesIndex === 0) return val.toFixed(2);
+        return val + '%';
+      }
+    },
+
+
+    stroke: {
+      show: true,
+      width: 1,
+      colors: [dark ? '#1e293b' : '#fff']
+    },
+    xaxis: {
+      categories: props.teachers.map(t => t.name),
+      labels: {
+
+        show: true,
+    // --- ថែម ឬកែសម្រួលត្រង់ចំណុចទាំងនេះ ---
+    rotate: -90,          // បង្ខំឱ្យបង្វិល -90 ដឺក្រេ ដើម្បីឱ្យអក្សរឈរត្រង់ស្អាត
+    rotateAlways: true,   // បើកទោះបីជាបង្គោលតិច ឬច្រើន ក៏ត្រូវតែឈរដែរ
+    minHeight: 120,       // ផ្ដល់កម្ពស់ផ្នែកខាងក្រោមឱ្យវែងបន្តិច កុំឱ្យដាច់ឈ្មោះគ្រូដែលវែងៗ
+    maxHeight: 180,       // កម្រិតកម្ពស់អតិបរមាសម្រាប់ឈ្មោះ
+
+
+         style: { colors: text, fontSize: '12px', fontWeight: 600 } },
+      axisBorder: { color: dark ? '#334155' : '#e2e8f0' },
+      axisTicks: { color: dark ? '#334155' : '#e2e8f0' }
+
+    },
+
+    yaxis: {
+      min: 0,
+      max: 100,
+      title: { text: 'តម្លៃ (Value)', style: { color: text, fontWeight: 700 } },
+      labels: { style: { colors: text, fontWeight: 600 } }
+    },
+
+    grid: {
+      borderColor: grid,
+      strokeDashArray: 4,
+      xaxis: { lines: { show: false } },
+      yaxis: { lines: { show: true } }
+    },
+    legend: {
+      position: 'top',
+      horizontalAlign: 'right',
+      offsetY: -10,
+      itemMargin: { horizontal: 10, vertical: 0 },
+      markers: { radius: 6 },
+      labels: { colors: text }
+    },
+    fill: { opacity: 0.85, type: 'solid' },
+    tooltip: {
+      shared: true,
+      intersect: false,
+      theme: dark ? 'dark' : 'light',
+      style: { fontSize: '12px' },
+      y: {
+        formatter: function (y, { seriesIndex }) {
+          if (typeof y !== 'undefined') {
+            if (seriesIndex === 0) return y.toFixed(2) + ' ពិន្ទុ/5';
+            return y.toFixed(0) + '%';
+          }
+          return y;
+        }
+      }
+    }
+  };
+});
 
 const resetFilters = () => {
   filterData.academic_year_id = null;

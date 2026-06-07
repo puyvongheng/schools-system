@@ -2,15 +2,17 @@
 
 namespace App\Models\Educational\Evaluation;
 
+use App\Enums\EvaluatorType;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Cache;
 
 class EvaluationForm extends Model
 {
     use HasFactory;
 
     protected $table = 'evaluation_forms';
+
     protected $fillable = [
         'title',
         'category_id',
@@ -26,10 +28,11 @@ class EvaluationForm extends Model
         'response_limit',
         'expires_at',
     ];
+
     protected $casts = [
         'title' => 'string',
-        'category_id' => 'integer', 
-        'evaluator_type' => 'string',
+        'category_id' => 'integer',
+        'evaluator_type' => EvaluatorType::class,
         'academic_year_id' => 'integer',
         'generations_id' => 'integer',
         'semester_id' => 'integer',
@@ -42,7 +45,6 @@ class EvaluationForm extends Model
         'expires_at' => 'datetime',
     ];
 
- 
     public function category()
     {
         return $this->belongsTo(EvaluationCategory::class, 'category_id');
@@ -53,12 +55,10 @@ class EvaluationForm extends Model
         return base64_encode($this->id);
     }
 
-
-
     protected static function booted()
     {
         static::saved(function ($form) {
-            \Illuminate\Support\Facades\Cache::forget("evaluation_form_id_{$form->id}");
+            Cache::forget("evaluation_form_id_{$form->id}");
         });
 
         // Delete associated evaluations when the form is deleted
@@ -69,7 +69,7 @@ class EvaluationForm extends Model
         });
 
         static::deleted(function ($form) {
-            \Illuminate\Support\Facades\Cache::forget("evaluation_form_id_{$form->id}");
+            Cache::forget("evaluation_form_id_{$form->id}");
         });
 
         static::addGlobalScope(new \App\Models\Scopes\FacultyScope);
@@ -123,25 +123,25 @@ class EvaluationForm extends Model
     public static function getActiveForm($academicYearId, $semesterId, $enrollment)
     {
         $curriculum = $enrollment->curriculum;
-        
+
         return self::where('is_active', true)
             ->where('academic_year_id', $academicYearId)
             ->where('semester_id', $semesterId)
             ->where(function ($q) use ($curriculum) {
                 $q->whereNull('major_degree_level_id')
-                  ->orWhere('major_degree_level_id', $curriculum->major_degree_level_id);
+                    ->orWhere('major_degree_level_id', $curriculum->major_degree_level_id);
             })
             ->where(function ($q) use ($curriculum) {
                 $q->whereNull('year_level')
-                  ->orWhere('year_level', $curriculum->year_level);
+                    ->orWhere('year_level', $curriculum->year_level);
             })
             ->where(function ($q) use ($curriculum) {
                 $q->whereNull('study_shift_id')
-                  ->orWhere('study_shift_id', $curriculum->shift_id);
+                    ->orWhere('study_shift_id', $curriculum->shift_id);
             })
             ->where(function ($q) use ($curriculum) {
                 $q->whereNull('generations_id')
-                  ->orWhere('generations_id', $curriculum->generation_id);
+                    ->orWhere('generations_id', $curriculum->generation_id);
             })
             ->orderByRaw('major_degree_level_id IS NOT NULL DESC') // Prioritize specific forms
             ->orderByRaw('year_level IS NOT NULL DESC')
@@ -150,10 +150,12 @@ class EvaluationForm extends Model
 
     public function isCompletedByStudent($userId, array $teacherIds)
     {
-        if (empty($teacherIds)) return true;
+        if (empty($teacherIds)) {
+            return true;
+        }
 
         $identifier = $userId ?: session()->getId();
-        
+
         // Count how many of these teachers the student has already evaluated for THIS form
         $submittedCount = 0;
         foreach ($teacherIds as $teacherId) {

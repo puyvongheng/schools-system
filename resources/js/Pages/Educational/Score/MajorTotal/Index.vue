@@ -4,10 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { router, Link } from '@inertiajs/vue3'
 import { theme } from 'ant-design-vue'
 import {
-    ReloadOutlined,
-    SearchOutlined,
-    TrophyOutlined,
-    TableOutlined,
+   
     TeamOutlined,
     SafetyCertificateOutlined,
     FileZipOutlined,
@@ -78,7 +75,7 @@ const highlightSearch = (text) => {
 // ── Columns ───────────────────────────────────────
 const columns = computed(() => {
     const cols = [
-        { title: '#', key: 'rowNo', fixed: 'left' },
+        { title: '#', key: 'rowNo', },
         { title: t('avatar'), key: 'avatar', },
         {
             title: t('code'),
@@ -123,7 +120,6 @@ const columns = computed(() => {
     cols.push(
         { title: t('total'), key: 'total', dataIndex: 'total', sorter: true, },
         { title: t('average'), key: 'avg', dataIndex: 'avg', sorter: true, },
-        { title: 'GPA', key: 'gpa', dataIndex: 'gpa', sorter: true, },
         { title: t('grade'), key: 'grade', dataIndex: 'grade', sorter: true,  },
         { title: t('rank'), key: 'rank', dataIndex: 'rank', sorter: true, },
     )
@@ -136,6 +132,7 @@ const handleTableChange = (pagination, tableFilters, sorter) => {
     sortState.order = sorter.order
     applyLocalSort()
 }
+
 
 const applyLocalSort = () => {
     if (!sortState.columnKey || !sortState.order) return
@@ -179,71 +176,63 @@ const downloadZip = () => {
     window.open(`/educational/scores/major-total/zip?${params.toString()}`, '_blank')
 }
 
-const isSaving = ref(false)
-const saveToSummary = () => {
-    isSaving.value = true
-    router.post(route('educational.scores.major-total.save-summary'), filters, {
-        preserveScroll: true,
-        onFinish: () => (isSaving.value = false),
-    })
-}
+
+
+
+ import PageHeader from '@/Pages/components/PageHeader.vue'
+
 </script>
 
 <template>
-    <AuthenticatedLayout :header-title="t('major_total_score')">
-        <a-page-header
-            :title="t('major_total_score')"
-            class="responsive-header"
-            style="padding: 0 0 16px 0"
-        >
+    <AuthenticatedLayout >
+        <PageHeader :title="t('score')">
+            <template #subTitle>
+           
+            </template>
             <template #extra>
-                <a-space wrap>
-                    <Link :href="route('educational.scores.major-total.by-class', filters)">
-                        <a-button><TeamOutlined /> {{ t('class_summary') || 'Class Summary' }}</a-button>
+
+                    <!-- <Link :href="route('educational.scores.major-total.by-class', filters)">
+                        <a-button>
+                            <TeamOutlined /> {{ t('class_summary') || 'Class Summary' }}
+                        </a-button>
                     </Link>
-                 
-            
-                    
+
+
+
                     <Link :href="route('educational.scores.major-total.yearly', filters)">
-                        <a-button >{{ t('annual_summary') }}</a-button>
+                        <a-button>{{ t('annual_summary') }}</a-button>
                     </Link>
 
                     <Link :href="route('educational.scores.major-total.all-years', filters)">
-                        <a-button ><SafetyCertificateOutlined /> {{ t('all_years_summary') || 'All Years' }}</a-button>
-                    </Link>
-
+                        <a-button>
+                            <SafetyCertificateOutlined /> {{ t('all_years_summary') || 'All Years' }}
+                        </a-button>
+                    </Link> -->
+<!-- 
                     <PdfExporter :pdfUrl="exportPdfUrl" :disabled="!isFilterComplete">
                         <template #button-label><span>{{ t('export_pdf') }}</span></template>
                     </PdfExporter>
 
-                    <a-button 
-                        v-if="filters.academic_year_id && filters.semester_id"
-                        type="primary" 
-                        class="bg-green-600"
-                        @click="downloadZip"
-                    >
-                        <template #icon><FileZipOutlined /></template>
+                    <a-button v-if="filters.academic_year_id && filters.semester_id" type="primary" class="bg-green-600"
+                        @click="downloadZip">
+                        <template #icon>
+                            <FileZipOutlined />
+                        </template>
                         Download ZIP
-                    </a-button>
+                    </a-button> -->
 
-                    <a-button 
-                        v-if="isFilterComplete"
-                        type="primary" 
-                        danger
-                        :loading="isSaving"
-                        @click="saveToSummary"
-                    >
-                        <template #icon><SaveOutlined /></template>
-                        {{ t('save_to_summary') || 'Save to Summary' }}
-                    </a-button>
-                </a-space>
-            </template>
-        </a-page-header>
+
+                </template>
+
+
+
+     </PageHeader>
+ 
 
         <!-- ── Filter Bar ── -->
             <a-form layout="vertical">
                 <a-row :gutter="[12, 0]">
-                    <a-col :xs="24" :sm="12" :md="4">
+                    <a-col :xs="24" :sm="12" :md="3">
                         <a-form-item :label="t('academic_year')">
                             <a-select v-model:value="filters.academic_year_id" class="w-full" @change="filters.semester_id = null; reload()">
                                 <a-select-option v-for="y in dropdowns.academicYears" :key="y.id" :value="y.id">{{ y.name }}</a-select-option>
@@ -251,7 +240,7 @@ const saveToSummary = () => {
                         </a-form-item>
                     </a-col>
                     
-                    <a-col :xs="24" :sm="12" :md="3">
+                    <a-col :xs="24" :sm="12" :md="2">
                         <a-form-item :label="t('semester')">
                             <a-select v-model:value="filters.semester_id" allow-clear class="w-full" @change="reload">
                                 <a-select-option v-for="s in dropdowns.semesters" :key="s.id" :value="s.id">{{ s.name }}</a-select-option>
@@ -297,6 +286,8 @@ const saveToSummary = () => {
             <div v-if="!isFilterComplete" class="p-20 text-center">
                 <a-empty :description="t('msg_please_select_all_filters')" />
             </div>
+
+            
             <a-table
                 v-else
                 :columns="columns"
@@ -304,10 +295,11 @@ const saveToSummary = () => {
                 :loading="isLoading"
                 :pagination="false"
                 row-key="student_id"
-                bordered
+                bordere
                 :scroll="{ x: 'max-content' }"
                 @change="handleTableChange"
             >
+
                 <template #customFilterDropdown="{ setSelectedKeys, selectedKeys, confirm, clearFilters }">
                     <div class="p-2 flex flex-col gap-2 shadow-lg bg-white rounded-md border border-gray-100">
                         <a-input
@@ -325,36 +317,32 @@ const saveToSummary = () => {
 
                 <template #bodyCell="{ column, record, index }">
                     <template v-if="column.key === 'rowNo'">
-                        <span class="text-xs text-gray-400">{{ index + 1 }}</span>
+                     {{ index + 1 }}
                     </template>
                     <template v-if="column.key === 'avatar'">
-                        <AvatarTable 
-                            :avatar="record.avatar" 
-                            :first-name="record.khmer_name"
-                            fallback-char="S"
-                            :size="32"
-                        />
+
+                        <AvatarTable :avatar="record.avatar" :first-name="record.khmer_name" fallback-char="S" :size="32" />
                     </template>
                     <template v-if="column.key === 'code'">
-                        <a-typography-text code class="text-xs">{{ record.code }}</a-typography-text>
+                       {{ record.code }}
                     </template>
+
                      <template v-if="column.key === 'name'">
+
                         <div class="flex flex-col leading-tight">
-                            <a-typography-text type="secondary" class="!text-[10px]">{{ record.latin_name }}</a-typography-text>
                             <a-typography-text class="!text-sm">{{ highlightSearch(record.khmer_name) }}</a-typography-text>
+                       <a-typography-text type="secondary" class="!text-[10px]">{{ record.latin_name
+                            }}</a-typography-text>
                         </div>
+
                     </template>
                     
                      <template v-if="column.key === 'gender'">
-                        <a-tag :color="record.gender === 'ស្រី' || record.gender === 'Female' ? 'pink' : 'blue'" class="!m-0 !border-none">
                             {{ record.gender }}
-                        </a-tag>
                     </template>
 
                      <template v-if="column.key === 'dob'">
-                        <a-typography-text type="secondary" class="!text-xs">
                              {{ record.dob ? new Date(record.dob).toLocaleDateString('en-GB') : '—' }}
-                        </a-typography-text>
                     </template>
                     
                      <template v-if="column.key === 'grade'">
@@ -376,24 +364,7 @@ const saveToSummary = () => {
                         <a-typography-text strong class="!text-blue-600">{{ record.total }}</a-typography-text>
                     </template>
 
-                    <template v-else>
-                        <Link 
-                            :href="route('educational.scores.index', { ...filters, subject_id: column.key.split('_')[1] })"
-                            class="flex flex-col items-center hover:opacity-80 transition-opacity"
-                        >
-                            <a-typography-text :type="record[column.key] < 50 ? 'danger' : ''" class="!text-sm">
-                                {{ record[column.key] }}
-                            </a-typography-text>
-                             <a-tag 
-                                v-if="grade_settings?.length"
-                                :color="resolveGradeInfo(record[column.key]).is_passing ? 'success' : 'error'" 
-                                size="small" 
-                                class="!text-[9px] !px-1 !h-3 !leading-3 !mt-1 !border-none"
-                            >
-                                {{ resolveGradeInfo(record[column.key]).grade }}
-                            </a-tag>
-                        </Link>
-                    </template>
+            
                 </template>
 
                 <template #footer v-if="grade_settings?.length">
@@ -427,25 +398,10 @@ const saveToSummary = () => {
                         </a-row>
                     </div>
                 </template>
+
             </a-table>
     </AuthenticatedLayout>
 </template>
-
-<style scoped>
-@media (max-width: 576px) {
-  .responsive-header :deep(.ant-page-header-heading) {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .responsive-header :deep(.ant-page-header-heading-extra) {
-    margin-top: 16px;
-    width: 100%;
-  }
-  .responsive-header :deep(.ant-page-header-heading-extra .ant-space) {
-    width: 100%;
-  }
-}
-</style>
 
 
 

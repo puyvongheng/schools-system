@@ -1,20 +1,24 @@
 <?php
+
 namespace App\Http\Controllers\Educational\timetable;
+
+use App\Http\Controllers\Controller;
+use App\Models\Educational\Calendar\AcademicYear;
+use App\Models\Educational\Calendar\Semester;
 use App\Models\Educational\Structure\MajorDegreeLevel;
 use App\Models\Educational\Structure\Subject;
-use App\Models\Educational\Calendar\{AcademicYear, Semester};
 use App\Models\Educational\Teacher\Teacher;
+use App\Models\Educational\Timetable\Room;
+use App\Models\Educational\Timetable\StudyShift;
 use App\Models\Educational\Timetable\TeacherTeachingTime;
-use App\Models\Educational\Timetable\{StudyShift, Timetable, TimeSlot};
-use Illuminate\Http\Request;
-use App\Http\Controllers\Controller;
-use App\Models\Educational\Room\Room;
+use App\Models\Educational\Timetable\TimeSlot;
+use App\Models\Educational\Timetable\Timetable;
 use App\Services\PdfService;
-use Inertia\Inertia;
-use Illuminate\Support\Facades\DB;
-
+use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
 
 class TimetableController extends Controller implements HasMiddleware
 {
@@ -27,6 +31,7 @@ class TimetableController extends Controller implements HasMiddleware
             new Middleware('permission:academic.timetables.delete', only: ['destroy', 'bulkDelete']),
         ];
     }
+
     public function indexjson()
     {
         return Timetable::with([
@@ -35,7 +40,7 @@ class TimetableController extends Controller implements HasMiddleware
             'timeSlot',
             'teacher',
             'room',
-            'semester'
+            'semester',
         ])->get();
     }
 
@@ -66,27 +71,21 @@ class TimetableController extends Controller implements HasMiddleware
         $teachers = [];
         $cheack = [];
 
-
-
-
-
-        # ឆែក គ្រូមិនមាន មុខវិជ្ជានេះ
+        // ឆែក គ្រូមិនមាន មុខវិជ្ជានេះ
 
         $teacherCanTeach = \DB::table('teacher_subjects')
             ->where('teacher_id', $request->teacher_id)
             ->where('subject_id', $request->subject_id)
             ->exists();
 
-        if (!$teacherCanTeach) {
+        if (! $teacherCanTeach) {
             $cheack = [
-                'subject_id' => 'គ្រូនេះមិនត្រូវបានកំណត់ឲ្យបង្រៀនមុខវិជ្ជានេះទេ'
+                'subject_id' => 'គ្រូនេះមិនត្រូវបានកំណត់ឲ្យបង្រៀនមុខវិជ្ជានេះទេ',
             ];
 
         }
 
-
-
-        # ឆែក បន្ទប់មាន គេរៀន
+        // ឆែក បន្ទប់មាន គេរៀន
         $roomBusy = Timetable::where('time_slots_id', $request->time_slots_id)
             ->where('academic_year_id', $request->academic_year_id)
             ->where('semester_id', $request->semester_id)
@@ -103,7 +102,7 @@ class TimetableController extends Controller implements HasMiddleware
             $cheack = ['room_id' => 'បន្ទប់នេះមានគេរៀនហើយ!'];
         }
 
-        # ឆែក គ្រូមិនមាន ម៉ោងបង្រៀន
+        // ឆែក គ្រូមិនមាន ម៉ោងបង្រៀន
         $teacherBusy = Timetable::where('time_slots_id', $request->time_slots_id)
             ->where('teacher_id', $request->teacher_id)
             ->where('academic_year_id', $request->academic_year_id)
@@ -120,10 +119,7 @@ class TimetableController extends Controller implements HasMiddleware
             $cheack = ['teacher_id' => 'លោកគ្រូ/អ្នកគ្រូនេះ ជាប់ម៉ោងបង្រៀនហើយ!'];
         }
 
-
-
-
-        # ឆែក ក្រុមសិស្សមិនមាន ម៉ោងបង្រៀន
+        // ឆែក ក្រុមសិស្សមិនមាន ម៉ោងបង្រៀន
         $classBusy = Timetable::where('time_slots_id', $request->time_slots_id)
             ->where('academic_year_id', $request->academic_year_id)
             ->where('semester_id', $request->semester_id)
@@ -136,18 +132,11 @@ class TimetableController extends Controller implements HasMiddleware
 
         if ($classBusy) {
             $cheack = [
-                'major_degree_level_id' => 'សិស្សក្រុមនេះ (ឆ្នាំទី/ជំនាន់/ឆមាស) មានម៉ោងរៀនរួចហើយ!'
+                'major_degree_level_id' => 'សិស្សក្រុមនេះ (ឆ្នាំទី/ជំនាន់/ឆមាស) មានម៉ោងរៀនរួចហើយ!',
             ];
         }
 
         // and add chaeck with CurriculumSubject
-
-
-
-
-
-
-
 
         // 1. Base Query For Teachers Options
         $subjectId = $request->input('subject_id', 'all');
@@ -162,9 +151,10 @@ class TimetableController extends Controller implements HasMiddleware
                         ->pluck('teacher_id');
                     $teachersQuery->whereIn('id', $teacherIds);
                 }
-                return $teachersQuery->get()->map(fn($t) => [
+
+                return $teachersQuery->get()->map(fn ($t) => [
                     'id' => $t->id,
-                    'name' => $t->userInformation->first_name . ' ' . $t->userInformation->last_name,
+                    'name' => $t->userInformation->first_name.' '.$t->userInformation->last_name,
                 ]);
             }
         );
@@ -181,15 +171,10 @@ class TimetableController extends Controller implements HasMiddleware
         }
 
         if ($request->filled('subject_search')) {
-            $subjectsQuery->where('name', 'like', '%' . $request->subject_search . '%');
+            $subjectsQuery->where('name', 'like', '%'.$request->subject_search.'%');
         }
 
         $subjects = $subjectsQuery->limit(50)->get();
-
-
-
-
-
 
         $curriculumSubjects = [];
         if ($request->filled(['major_degree_level_id', 'academic_years_id', 'semester_id', 'shift_id', 'year_level', 'generation_id'])) {
@@ -205,7 +190,7 @@ class TimetableController extends Controller implements HasMiddleware
             if ($curriculum) {
                 $curriculumSubjects = \App\Models\Educational\Curriculum\CurriculumSubject::where('curriculum_id', $curriculum->id)
                     ->get()
-                    ->map(fn($cs) => [
+                    ->map(fn ($cs) => [
                         'subject_id' => $cs->subject_id,
                         'teacher_id' => $cs->teacher_id,
                     ]);
@@ -220,7 +205,7 @@ class TimetableController extends Controller implements HasMiddleware
 
             'rooms' => Room::select('id', 'name')
                 ->when($request->room_search, function ($q) use ($request) {
-                    $q->where('name', 'like', '%' . $request->room_search . '%');
+                    $q->where('name', 'like', '%'.$request->room_search.'%');
                 })
                 ->limit(10)
                 ->get(),
@@ -230,7 +215,7 @@ class TimetableController extends Controller implements HasMiddleware
 
         $selectedAcademicYearId = $request->input('academic_years_id') ?? $request->input('academic_year_id');
 
-        if (!$selectedAcademicYearId) {
+        if (! $selectedAcademicYearId) {
             $selectedAcademicYearId = AcademicYear::latest('id')->value('id');
         }
 
@@ -238,9 +223,10 @@ class TimetableController extends Controller implements HasMiddleware
 
         $grouped = [];
         $timeSlots = TimeSlot::getCachedList($request->shift_id)
-            ->map(fn($ts) => [
+            ->map(fn ($ts) => [
                 'id' => $ts->id,
-                'session_day' => trim($ts->session_day),
+                // ✨ កែត្រង់នេះ៖ ថែម ->value ដើម្បីយកតម្លៃ String ចេញពី Enum Object
+                'session_day' => trim($ts->session_day->value),
                 'session_time_start' => substr($ts->session_time_start, 0, 5),
                 'session_time_end' => substr($ts->session_time_end, 0, 5),
                 'label' => trim($ts->label),
@@ -284,14 +270,14 @@ class TimetableController extends Controller implements HasMiddleware
             }
 
             foreach ($timeSlots as $ts) {
-                $timeKey = $ts['session_time_start'] . ' - ' . $ts['session_time_end'];
-                if (!isset($grouped[$timeKey])) {
+                $timeKey = $ts['session_time_start'].' - '.$ts['session_time_end'];
+                if (! isset($grouped[$timeKey])) {
                     $grouped[$timeKey] = ['time' => $timeKey, 'days' => []];
                 }
 
-                $matches = $timetables->filter(fn($t) => $t->time_slots_id == $ts['id'])->values();
+                $matches = $timetables->filter(fn ($t) => $t->time_slots_id == $ts['id'])->values();
 
-                $grouped[$timeKey]['days'][$ts['session_day']] = $matches->isNotEmpty() ? $matches->map(fn($m) => [
+                $grouped[$timeKey]['days'][$ts['session_day']] = $matches->isNotEmpty() ? $matches->map(fn ($m) => [
                     'id' => $m->id,
                     'subject' => $m->subject->name ?? '-',
                     'teacher' => $m->teacher->userInformation->last_name ?? '-',
@@ -328,13 +314,6 @@ class TimetableController extends Controller implements HasMiddleware
         ]);
     }
 
-
-
-
-
-
-
-
     public function pdf(Request $request)
     {
         $data = $this->prepareExportData($request);
@@ -349,7 +328,8 @@ class TimetableController extends Controller implements HasMiddleware
 
         $html = view('educational.pdf.timetable.timetable_pdf', $data)->render();
         $mpdf->WriteHTML($html);
-        return $mpdf->Output('timetable-' . now()->format('Ymd_His') . '.pdf', 'I');
+
+        return $mpdf->Output('timetable-'.now()->format('Ymd_His').'.pdf', 'I');
     }
 
     public function excle(Request $request)
@@ -357,8 +337,9 @@ class TimetableController extends Controller implements HasMiddleware
         $data = $this->prepareExportData($request);
         $html = view('educational.pdf.timetable.timetable_pdf', $data)->render();
 
-        $filename = 'timetable_' . now()->format('Ymd_His') . '.xls';
-        return response("\xEF\xBB\xBF" . $html)
+        $filename = 'timetable_'.now()->format('Ymd_His').'.xls';
+
+        return response("\xEF\xBB\xBF".$html)
             ->header('Content-Type', 'application/vnd.ms-excel; charset=UTF-8')
             ->header('Content-Disposition', "attachment; filename=\"$filename\"")
             ->header('Cache-Control', 'max-age=0');
@@ -370,20 +351,20 @@ class TimetableController extends Controller implements HasMiddleware
             ->with(['teacher.userInformation', 'room', 'subject', 'timeSlot'])
             ->get();
 
-        $filename = 'timetable_' . now()->format('Ymd_His') . '.csv';
+        $filename = 'timetable_'.now()->format('Ymd_His').'.csv';
 
         return response()->stream(function () use ($timetables) {
             $handle = fopen('php://output', 'w');
-            fputs($handle, "\xEF\xBB\xBF");
+            fwrite($handle, "\xEF\xBB\xBF");
             fputcsv($handle, ['Day', 'Time', 'Subject', 'Teacher', 'Room']);
 
             foreach ($timetables as $t) {
                 fputcsv($handle, [
                     $t->timeSlot->session_day ?? '-',
-                    ($t->timeSlot->session_time_start ?? '-') . ' - ' . ($t->timeSlot->session_time_end ?? '-'),
+                    ($t->timeSlot->session_time_start ?? '-').' - '.($t->timeSlot->session_time_end ?? '-'),
                     $t->subject->name ?? '-',
                     $t->teacher->userInformation->last_name ?? '-',
-                    $t->room->name ?? '-'
+                    $t->room->name ?? '-',
                 ]);
             }
             fclose($handle);
@@ -397,9 +378,9 @@ class TimetableController extends Controller implements HasMiddleware
     {
         $grouped = [];
         $timeSlots = TimeSlot::orderBy('session_time_start')
-            ->when($request->shift_id && !$request->boolean('show_all_time_slots'), fn($q, $v) => $q->where('shift_id', $v))
+            ->when($request->shift_id && ! $request->boolean('show_all_time_slots'), fn ($q, $v) => $q->where('shift_id', $v))
             ->get()
-            ->map(fn($ts) => [
+            ->map(fn ($ts) => [
                 'id' => $ts->id,
                 'session_day' => trim($ts->session_day),
                 'session_time_start' => substr($ts->session_time_start, 0, 5),
@@ -435,17 +416,15 @@ class TimetableController extends Controller implements HasMiddleware
                 ->get();
         }
 
-
-
         foreach ($timeSlots as $ts) {
-            $timeKey = $ts['session_time_start'] . ' - ' . $ts['session_time_end'];
-            if (!isset($grouped[$timeKey])) {
+            $timeKey = $ts['session_time_start'].' - '.$ts['session_time_end'];
+            if (! isset($grouped[$timeKey])) {
                 $grouped[$timeKey] = ['time' => $timeKey, 'days' => []];
             }
 
-            $matches = $timetables->filter(fn($t) => $t->time_slots_id == $ts['id'])->values();
+            $matches = $timetables->filter(fn ($t) => $t->time_slots_id == $ts['id'])->values();
 
-            $grouped[$timeKey]['days'][$ts['session_day']] = $matches->isNotEmpty() ? $matches->map(fn($m) => [
+            $grouped[$timeKey]['days'][$ts['session_day']] = $matches->isNotEmpty() ? $matches->map(fn ($m) => [
                 'id' => $m->id,
                 'subject' => $m->subject->name ?? '-',
                 'teacher' => $m->teacher->userInformation->last_name ?? '-',
@@ -463,7 +442,6 @@ class TimetableController extends Controller implements HasMiddleware
             : null;
         $faculty_name = $majorDegree?->major?->department?->faculty?->name ?? '-';
 
-
         return [
             'grouped' => $grouped,
             'filters' => [
@@ -476,20 +454,13 @@ class TimetableController extends Controller implements HasMiddleware
                 'major_degree_level_name' => $request->major_degree_level_id ? MajorDegreeLevel::find($request->major_degree_level_id)?->degreeLevel->name : '-',
                 'faculty_name' => $faculty_name,
                 'show_details' => $request->boolean('show_details'),
-                'teacher_name' => $request->filled('teacher_id') ? (Teacher::with('userInformation')->find($request->teacher_id)?->userInformation->first_name . ' ' . Teacher::with('userInformation')->find($request->teacher_id)?->userInformation->last_name) : null,
+                'teacher_name' => $request->filled('teacher_id') ? (Teacher::with('userInformation')->find($request->teacher_id)?->userInformation->first_name.' '.Teacher::with('userInformation')->find($request->teacher_id)?->userInformation->last_name) : null,
                 'room_name' => $request->filled('room_id') ? Room::find($request->room_id)?->name : null,
             ],
             'exportedBy' => auth()->user()->name ?? auth()->user()->email,
             'date' => now()->format('d/m/Y'),
         ];
     }
-
-
-
-
-
-
-
 
     public function store(Request $request)
     {
@@ -513,16 +484,15 @@ class TimetableController extends Controller implements HasMiddleware
             return back()->withErrors(['major_degree_level_id' => 'ទិន្នន័យនេះមានរួចហើយ!']);
         }
 
-
         // ១.១ ឆែក ម៉ោងសិក្សា ត្រូវតែស្ថិតក្នុងវេនសិក្សាដែលបានជ្រើសរើស
         $timeSlot = TimeSlot::find($data['time_slots_id']);
         if ($timeSlot && $timeSlot->shift_id != $data['shift_id']) {
             return back()->withErrors([
-                'shift_id' => 'ម៉ោងសិក្សានេះមិនស្ថិតក្នុងវេនសិក្សាដែលបានជ្រើសរើសទេ!'
+                'shift_id' => 'ម៉ោងសិក្សានេះមិនស្ថិតក្នុងវេនសិក្សាដែលបានជ្រើសរើសទេ!',
             ]);
         }
 
-        # ឆែក គ្រូមិនមាន ម៉ោងបង្រៀន
+        // ឆែក គ្រូមិនមាន ម៉ោងបង្រៀន
         $hasTeachingTime = TeacherTeachingTime::where(
             'teacher_id',
             $data['teacher_id']
@@ -530,28 +500,25 @@ class TimetableController extends Controller implements HasMiddleware
             ->where('time_slot_id', $data['time_slots_id'])
             ->exists();
 
-        if (!$hasTeachingTime) {
+        if (! $hasTeachingTime) {
             return back()->withErrors([
-                'teacher_id' => 'គ្រូមិនមាន teaching time'
+                'teacher_id' => 'គ្រូមិនមាន teaching time',
             ]);
         }
 
-
-        # ឆែក គ្រូមិនមាន មុខវិជ្ជានេះ
+        // ឆែក គ្រូមិនមាន មុខវិជ្ជានេះ
 
         $teacherCanTeach = \DB::table('teacher_subjects')
             ->where('teacher_id', $data['teacher_id'])
             ->where('subject_id', $data['subject_id'])
             ->exists();
-        if (!$teacherCanTeach) {
+        if (! $teacherCanTeach) {
             return back()->withErrors([
-                'subject_id' => 'គ្រូនេះមិនត្រូវបានកំណត់ឲ្យបង្រៀនមុខវិជ្ជានេះទេ'
+                'subject_id' => 'គ្រូនេះមិនត្រូវបានកំណត់ឲ្យបង្រៀនមុខវិជ្ជានេះទេ',
             ]);
         }
 
-
-
-        # ឆែក បន្ទប់មាន គេរៀន
+        // ឆែក បន្ទប់មាន គេរៀន
         $roomBusy = Timetable::where('time_slots_id', $data['time_slots_id'])
             ->where('academic_year_id', $data['academic_year_id'])
             ->where('semester_id', $data['semester_id'])
@@ -567,8 +534,7 @@ class TimetableController extends Controller implements HasMiddleware
             return back()->withErrors(['room_id' => 'បន្ទប់នេះមានគេរៀនហើយ!']);
         }
 
-
-        # ឆែក គ្រូមិនមាន ម៉ោងបង្រៀន
+        // ឆែក គ្រូមិនមាន ម៉ោងបង្រៀន
         $teacherBusy = Timetable::where('time_slots_id', $data['time_slots_id'])
             ->where('teacher_id', $data['teacher_id'])
             ->where('academic_year_id', $data['academic_year_id'])
@@ -582,11 +548,11 @@ class TimetableController extends Controller implements HasMiddleware
             ->exists();
         if ($teacherBusy) {
             return back()->withErrors([
-                'teacher_id' => 'លោកគ្រូ/អ្នកគ្រូនេះ ជាប់ម៉ោងបង្រៀនហើយ!'
+                'teacher_id' => 'លោកគ្រូ/អ្នកគ្រូនេះ ជាប់ម៉ោងបង្រៀនហើយ!',
             ]);
         }
 
-        # ឆែក ក្រុមសិស្សមិនមាន ម៉ោងបង្រៀន
+        // ឆែក ក្រុមសិស្សមិនមាន ម៉ោងបង្រៀន
         $classBusy = Timetable::where('time_slots_id', $data['time_slots_id'])
             ->where('academic_year_id', $data['academic_year_id'])
             ->where('semester_id', $data['semester_id'])
@@ -599,10 +565,9 @@ class TimetableController extends Controller implements HasMiddleware
             return back()->withErrors(['major_degree_level_id' => 'សិស្សក្រុមនេះ (ឆ្នាំទី/ជំនាន់/ឆមាស) មានម៉ោងរៀនរួចហើយ!']);
         }
         Timetable::create($data);
+
         return back()->with('success', 'បញ្ចូលកាលវិភាគជោគជ័យ!');
     }
-
-
 
     public function update(Request $request, $id)
     {
@@ -632,7 +597,7 @@ class TimetableController extends Controller implements HasMiddleware
             ->where('teacher_id', $data['teacher_id'])
             ->where('subject_id', $data['subject_id'])
             ->exists();
-        if (!$teacherCanTeach) {
+        if (! $teacherCanTeach) {
             return response()->json(['message' => 'គ្រូនេះមិនត្រូវបានកំណត់ឲ្យបង្រៀនមុខវិជ្ជានេះទេ'], 422);
         }
 
@@ -685,21 +650,16 @@ class TimetableController extends Controller implements HasMiddleware
         }
 
         $timetable->update($data);
+
         return back()->with('success', 'ធ្វើបច្ចុប្បន្នភាពរួចរាល់!');
     }
 
     public function destroy($id)
     {
         Timetable::findOrFail($id)->delete();
+
         return back()->with('success', 'deleted');
     }
-
-
-
-
-
-
-
 
     public function bulkUpdate(Request $request)
     {
@@ -707,7 +667,7 @@ class TimetableController extends Controller implements HasMiddleware
             'ids' => 'required|array',
             'ids.*' => 'exists:timetables,id',
             'field' => 'required|in:subject_id,teacher_id,room_id,time_slots_id',
-            'value' => 'required|integer'
+            'value' => 'required|integer',
         ]);
 
         $ids = $data['ids'];
@@ -746,6 +706,7 @@ class TimetableController extends Controller implements HasMiddleware
 
             if ($roomBusy) {
                 $errors[] = "បន្ទប់កាលវិភាគ ID #{$t->id} មានបញ្ហាជាន់គ្នាជាមួយបន្ទប់។";
+
                 continue;
             }
 
@@ -765,6 +726,7 @@ class TimetableController extends Controller implements HasMiddleware
 
             if ($teacherBusy) {
                 $errors[] = "កាលវិភាគ ID #{$t->id} មានបញ្ហាជាន់ម៉ោងលោកគ្រូ/អ្នកគ្រូ។";
+
                 continue;
             }
 
@@ -775,6 +737,7 @@ class TimetableController extends Controller implements HasMiddleware
             if ($request->wantsJson()) {
                 return response()->json(['message' => implode(' ', $errors)], 422);
             }
+
             return back()->with('error', implode(' ', $errors));
         }
 
@@ -790,10 +753,10 @@ class TimetableController extends Controller implements HasMiddleware
         $query = Timetable::query();
 
         // 1. Mandatory Safeguards: Must have at least Academic Year and Semester
-        if (!$request->filled('academic_years_id') && !$request->filled('academic_year_id')) {
+        if (! $request->filled('academic_years_id') && ! $request->filled('academic_year_id')) {
             return back()->with('error', 'សូមជ្រើសរើសឆ្នាំសិក្សាជាមុនសិន!');
         }
-        if (!$request->filled('semester_id')) {
+        if (! $request->filled('semester_id')) {
             return back()->with('error', 'សូមជ្រើសរើសឆមាសជាមុនសិន!');
         }
         // 2. Apply Filters
@@ -837,7 +800,7 @@ class TimetableController extends Controller implements HasMiddleware
     public function publicIndex(Request $request)
     {
         $selectedAcademicYearId = $request->input('academic_years_id') ?? $request->input('academic_year_id');
-        if (!$selectedAcademicYearId) {
+        if (! $selectedAcademicYearId) {
             $selectedAcademicYearId = AcademicYear::latest('id')->value('id');
         }
         $options = [
@@ -845,18 +808,18 @@ class TimetableController extends Controller implements HasMiddleware
             'academic_years' => AcademicYear::latest('id')->get(['id', 'name', 'generations']),
             'shifts' => StudyShift::select('id', 'name')->get(),
             'rooms' => Room::select('id', 'name')->get(),
-            'teachers' => Teacher::with('userInformation:id,first_name,last_name')->get()->map(fn($t) => [
+            'teachers' => Teacher::with('userInformation:id,first_name,last_name')->get()->map(fn ($t) => [
                 'id' => $t->id,
-                'name' => $t->userInformation->first_name . ' ' . $t->userInformation->last_name,
+                'name' => $t->userInformation->first_name.' '.$t->userInformation->last_name,
             ]),
             'semesters' => Semester::where('academic_year_id', $selectedAcademicYearId)->select('id', 'name')->get(),
         ];
 
         $grouped = [];
         $timeSlots = TimeSlot::orderBy('session_time_start')
-            ->when($request->shift_id, fn($q, $v) => $q->where('shift_id', $v))
+            ->when($request->shift_id, fn ($q, $v) => $q->where('shift_id', $v))
             ->get()
-            ->map(fn($ts) => [
+            ->map(fn ($ts) => [
                 'id' => $ts->id,
                 'session_day' => trim($ts->session_day),
                 'session_time_start' => substr($ts->session_time_start, 0, 5),
@@ -870,14 +833,14 @@ class TimetableController extends Controller implements HasMiddleware
                 ->get();
 
             foreach ($timeSlots as $ts) {
-                $timeKey = $ts['session_time_start'] . ' - ' . $ts['session_time_end'];
-                if (!isset($grouped[$timeKey])) {
+                $timeKey = $ts['session_time_start'].' - '.$ts['session_time_end'];
+                if (! isset($grouped[$timeKey])) {
                     $grouped[$timeKey] = ['time' => $timeKey, 'days' => []];
                 }
 
-                $matches = $timetables->filter(fn($t) => $t->time_slots_id == $ts['id'])->values();
+                $matches = $timetables->filter(fn ($t) => $t->time_slots_id == $ts['id'])->values();
 
-                $grouped[$timeKey]['days'][$ts['session_day']] = $matches->isNotEmpty() ? $matches->map(fn($m) => [
+                $grouped[$timeKey]['days'][$ts['session_day']] = $matches->isNotEmpty() ? $matches->map(fn ($m) => [
                     'id' => $m->id,
                     'subject' => $m->subject->name ?? '-',
                     'teacher' => $m->teacher->userInformation->last_name ?? '-',
@@ -905,7 +868,7 @@ class TimetableController extends Controller implements HasMiddleware
         $selectedAcademicYearId = $request->input('academic_years_id') ?? $request->input('academic_year_id');
         $semesterId = $request->input('semester_id');
 
-        if (!$selectedAcademicYearId || !$semesterId) {
+        if (! $selectedAcademicYearId || ! $semesterId) {
             return back()->with('error', 'សូមជ្រើសរើសឆ្នាំសិក្សា និងឆមាសសិន!');
         }
 
@@ -921,11 +884,11 @@ class TimetableController extends Controller implements HasMiddleware
         }
 
         // 1. Create a truly temporary file
-        $zipFileName = 'timetables_' . now()->format('Ymd_His') . '.zip';
+        $zipFileName = 'timetables_'.now()->format('Ymd_His').'.zip';
         $zipPath = tempnam(sys_get_temp_dir(), 'zip');
 
-        $zip = new \ZipArchive();
-        if ($zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== TRUE) {
+        $zip = new \ZipArchive;
+        if ($zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
             return back()->with('error', 'Could not create ZIP file.');
         }
 
@@ -955,10 +918,10 @@ class TimetableController extends Controller implements HasMiddleware
                 $mpdf->WriteHTML($html);
                 $pdfContent = $mpdf->Output('', 'S');
 
-                $yearDir = "Year " . $group->year_level;
-                $genDir = $group->generation->generations ?? "Gen " . $group->generation_id;
-                $majorDir = ($group->majorDegreeLevel->major->name ?? 'Unknown') . " - " . ($group->majorDegreeLevel->degreeLevel->name ?? '');
-                $shiftFile = ($group->shift->name ?? 'Shift') . ".pdf";
+                $yearDir = 'Year '.$group->year_level;
+                $genDir = $group->generation->generations ?? 'Gen '.$group->generation_id;
+                $majorDir = ($group->majorDegreeLevel->major->name ?? 'Unknown').' - '.($group->majorDegreeLevel->degreeLevel->name ?? '');
+                $shiftFile = ($group->shift->name ?? 'Shift').'.pdf';
 
                 $zip->addFromString("$yearDir/$genDir/$majorDir/$shiftFile", $pdfContent);
 
@@ -976,13 +939,13 @@ class TimetableController extends Controller implements HasMiddleware
             ob_end_clean();
         }
 
-        if (!file_exists($zipPath) || filesize($zipPath) === 0) {
+        if (! file_exists($zipPath) || filesize($zipPath) === 0) {
             return back()->with('error', 'Failed to generate ZIP.');
         }
 
         return response()->download($zipPath, $zipFileName, [
             'Content-Type' => 'application/octet-stream',
-            'Content-Disposition' => 'attachment; filename="' . $zipFileName . '"',
+            'Content-Disposition' => 'attachment; filename="'.$zipFileName.'"',
         ])->deleteFileAfterSend(true);
     }
 }

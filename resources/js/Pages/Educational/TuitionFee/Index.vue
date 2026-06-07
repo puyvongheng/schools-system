@@ -20,9 +20,9 @@
                     </a-popconfirm>
 
                     <BtnCreate @click="openCreate" v-if="hasPermission('academic.tuitionfees.create')"/>
-                    <a-button @click="isDisplayModal = true">
+                    <!-- <a-button @click="isDisplayModal = true">
                         <template #icon><ControlOutlined /></template>
-                    </a-button>
+                    </a-button> -->
                     <BtnActivity @click="activityDrawer = true" />
                 </a-space>
             </template>

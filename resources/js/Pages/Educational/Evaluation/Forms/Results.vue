@@ -11,6 +11,10 @@
     <template #extra>
 
 
+      <Btn block gradient="primary" :icon-name="CopyOutlined" @click="copyUrl" :text="t('copy_link')" />
+
+
+      
           <a-tooltip :title="isParticipationLow ? t('export_participation_warning') : ''">
            
             <a-dropdown :disabled="isParticipationLow">
@@ -35,7 +39,6 @@
       <a-col :xs="24" :lg="8">
         <div class="space-y-6 sticky top-6">
           <!-- Form Info Card -->
-          <a-card >
           
 
 
@@ -43,34 +46,13 @@
 
 
    <!-- Header -->
-   <div class="flex items-center gap-3 mb-6">
-     
-    <div
-         class="w-12 h-12 rounded-2xl bg-indigo-500/10 flex items-center justify-center text-indigo-600"
-      >
-         <InfoCircleOutlined class="text-xl" />
-      </div>
 
-      <div>
-         <a-typography-title
-            :level="4"
-            class="!m-0 dark:!text-white"
-         >
-            {{ t('form_info_title') }}
-         </a-typography-title>
-
-         <a-typography-text class="!text-xs !text-slate-400">
-            {{ t('form_info_sub') }}
-         </a-typography-text>
-      </div>
-   </div>
 
    <!-- Content -->
    <a-descriptions
       :column="1"
       bordered
       size="middle"
-      class="custom-descriptions"
    >
       <!-- Title -->
       <a-descriptions-item :label="t('form_name')">
@@ -117,44 +99,9 @@
       </a-descriptions-item>
    </a-descriptions>
 
-          </a-card>
 
 
-<!-- Public Link Card -->
-<a-card>
-    
 
-    <!-- URL Box -->
-    <div
-      class="rounded-3xl border border-slate-200  p-5 mb-5"
-    >
-  
-
-      <div class="flex flex-col items-center gap-5">
-        
-     
-
-        <!-- QR -->
-        <div
-          class="rounded-3xl bg-white dark:bg-antdark border border-slate-200 dark:border-slate-800 p-4 shadow-sm"
-        >
-          <a-qrcode
-            :value="publicUrl"
-            :size="160"
-          />
-        </div>
-      </div>
-    </div>
-
-    <!-- Button -->
-    <Btn
-      block
-      gradient="primary"
-      :icon-name="CopyOutlined"
-      @click="copyUrl"
-      :text="t('copy_link')"
-    />
-</a-card>
         </div>
       </a-col>
 
@@ -368,6 +315,72 @@
 
 
 
+            <!-- Tab 3: Bar Chart -->
+            <a-tab-pane key="chart">
+              <template #tab>
+                <a-space>
+                  <BarChartOutlined />
+                  <span>តារាងក្រាហ្វ (Chart)</span>
+                </a-space>
+              </template>
+
+              <Deferred data="evaluations">
+                <template #fallback>
+                  <div class="p-8 space-y-4">
+                    <a-skeleton active :paragraph="{ rows: 8 }" />
+                  </div>
+                </template>
+
+                <div class="mt-4 space-y-4">
+                  <!-- Chart Filter -->
+                  <a-card size="small" class="!rounded-2xl">
+                    <a-row :gutter="[16, 0]" align="middle">
+                      <a-col :xs="24" :sm="10" :md="8">
+                        <a-typography-text type="secondary" class="text-xs block mb-1">ជ្រើសរើសគ្រូ (Filter by Teacher)</a-typography-text>
+                        <a-select
+                          v-model:value="chartTeacherId"
+                          class="w-full"
+                          allow-clear
+                          placeholder="គ្រូទាំងអស់ (All Teachers)"
+                        >
+                          <a-select-option v-for="teacher in chartTeachers" :key="teacher.id" :value="teacher.id">
+                            {{ teacher.user_information?.full_name || teacher.code }}
+                          </a-select-option>
+                        </a-select>
+                      </a-col>
+                      <a-col :xs="24" :sm="14" :md="16" class="flex items-end gap-3 pt-4 sm:pt-0">
+                        <a-tag v-if="chartTeacherId" color="indigo" class="!rounded-xl">
+                          {{ chartTeachers.find(t => t.id === chartTeacherId)?.user_information?.full_name }}
+                        </a-tag>
+                        <a-typography-text type="secondary" class="text-xs">
+                          {{ filteredChartEvals.length }} ការវាយតម្លៃ · {{ chartSeries.length }} គ្រូ
+                        </a-typography-text>
+                        <a-button
+                          v-if="chartTeacherId"
+                          size="small"
+                          @click="chartTeacherId = null"
+                          class="!rounded-xl ml-auto"
+                        >លុបការចម្រាញ់</a-button>
+                      </a-col>
+                    </a-row>
+                  </a-card>
+
+                  <!-- Chart -->
+                  <a-card size="small" class="!rounded-2xl" title="ពិន្ទុមធ្យមតាមលក្ខណៈវិនិច្ឆ័យ (Avg Score per Criteria)">
+                    <div v-if="chartSeries.length">
+                      <apexchart
+                        type="bar"
+                        height="420"
+                        :options="chartOptions"
+                        :series="chartSeries"
+                      />
+                    </div>
+                    <a-empty v-else description="មិនមានទិន្នន័យ (No data)" class="py-12" />
+                  </a-card>
+                </div>
+              </Deferred>
+            </a-tab-pane>
+
             <!-- Tab 2: Participation List -->
             <a-tab-pane key="participation">
               <template #tab>
@@ -508,7 +521,9 @@ import { useI18n } from 'vue-i18n';
 const { t } = useI18n();
 import { router, Deferred } from '@inertiajs/vue3';
 import { message } from 'ant-design-vue';
-import { 
+import apexchart from 'vue3-apexcharts';
+import { isDarkMode } from '@/theme/store/theme';
+import {
   EyeOutlined, 
   CheckCircleOutlined, 
   SmileOutlined, 
@@ -522,7 +537,8 @@ import {
   SearchOutlined,
   UserOutlined,
   FileDoneOutlined,
-  TeamOutlined
+  TeamOutlined,
+  BarChartOutlined
 } from '@ant-design/icons-vue';
 import PageHeader from '@/Pages/components/PageHeader.vue';
 import Btn from '@/Pages/components/buttons/Btn.vue';
@@ -660,6 +676,108 @@ const evaluatedCount = computed(() => props.enrolledStudents?.filter(s => s.has_
 const totalStudentsCount = computed(() => props.enrolledStudents?.length || 0);
 const participationRate = computed(() => totalStudentsCount.value > 0 ? (evaluatedCount.value / totalStudentsCount.value) * 100 : 0);
 const isParticipationLow = computed(() => props.form?.requires_login && participationRate.value < 50);
+
+// ─── CHART ───────────────────────────────────────────────────────────────────
+const chartTeacherId = ref(null);
+
+// All evaluations (unpaginated) already available via form.teachers scores
+// Build per-criteria avg from already-loaded evaluations.data
+const chartTeachers = computed(() => props.form?.teachers || []);
+
+const filteredChartEvals = computed(() => {
+  const evals = props.evaluations?.data || [];
+  if (!chartTeacherId.value) return evals;
+  return evals.filter(e => e.teacher?.id === chartTeacherId.value);
+});
+
+const criteriaLabels = computed(() => {
+  const evals = filteredChartEvals.value;
+  if (!evals.length) return [];
+  const first = evals.find(e => e.scores?.length);
+  if (!first) return [];
+  return first.scores.map(s => s.criteria?.code || s.criteria?.question?.substring(0, 20) || 'C' + s.criteria_id);
+});
+
+const chartSeries = computed(() => {
+  const evals = filteredChartEvals.value;
+  if (!evals.length || !criteriaLabels.value.length) return [];
+
+  // Group by teacher
+  const byTeacher = {};
+  evals.forEach(ev => {
+    const key = ev.teacher?.user_information?.full_name || ev.teacher?.code || 'Unknown';
+    if (!byTeacher[key]) byTeacher[key] = {};
+    (ev.scores || []).forEach(s => {
+      const label = s.criteria?.code || s.criteria?.question?.substring(0, 20) || 'C' + s.criteria_id;
+      if (!byTeacher[key][label]) byTeacher[key][label] = [];
+      byTeacher[key][label].push(parseFloat(s.score || 0));
+    });
+  });
+
+  return Object.entries(byTeacher).map(([name, criteriaMap]) => ({
+    name,
+    data: criteriaLabels.value.map(label => {
+      const vals = criteriaMap[label] || [];
+      if (!vals.length) return 0;
+      return parseFloat((vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2));
+    })
+  }));
+});
+
+const chartOptions = computed(() => {
+  const dark = isDarkMode.value;
+  const text = dark ? '#e2e8f0' : '#64748b';
+  const grid = dark ? '#334155' : '#f1f5f9';
+  const maxScore = props.form?.settings?.max_score || 5;
+  return {
+    chart: {
+      type: 'bar',
+      stacked: false,
+      background: dark ? '#0f172a' : '#fff',
+      toolbar: { show: true, tools: { download: true, selection: false, zoom: false, zoomin: false, zoomout: false, pan: false, reset: false } },
+      animations: { enabled: true, easing: 'easeinout', speed: 700, animateGradually: { enabled: true, delay: 100 } }
+    },
+    colors: ['#4f46e5','#10b981','#f59e0b','#ef4444','#8b5cf6','#06b6d4','#f97316'],
+    plotOptions: {
+      bar: {
+        horizontal: false,
+        columnWidth: '70%',
+        borderRadius: 5,
+        dataLabels: { position: 'top' },
+        distributed: false
+      }
+    },
+    dataLabels: {
+      enabled: true,
+      offsetY: -20,
+      style: { fontSize: '10px', fontWeight: 700, colors: [dark ? '#e2e8f0' : '#334155'] },
+      formatter: val => val
+    },
+    stroke: { show: true, width: 1, colors: [dark ? '#1e293b' : '#fff'] },
+    xaxis: {
+      categories: criteriaLabels.value,
+      labels: { style: { colors: text, fontSize: '12px', fontWeight: 600 } },
+      axisBorder: { color: grid },
+      axisTicks: { color: grid }
+    },
+    yaxis: {
+      min: 0,
+      max: maxScore,
+      title: { text: `ពិន្ទុ / ${maxScore}`, style: { color: text, fontWeight: 700 } },
+      labels: { style: { colors: text, fontWeight: 600 } }
+    },
+    grid: { borderColor: grid, strokeDashArray: 4, yaxis: { lines: { show: true } }, xaxis: { lines: { show: false } } },
+    legend: { position: 'top', horizontalAlign: 'right', labels: { colors: text }, markers: { radius: 6 }, itemMargin: { horizontal: 8 } },
+    fill: { opacity: 0.88 },
+    tooltip: {
+      shared: true,
+      intersect: false,
+      theme: dark ? 'dark' : 'light',
+      y: { formatter: val => val + ` /${maxScore}` }
+    }
+  };
+});
+// ─────────────────────────────────────────────────────────────────────────────
 
 // Real-time updates
 onMounted(() => {

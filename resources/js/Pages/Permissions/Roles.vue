@@ -1,13 +1,3 @@
-<style scoped>
-/* បន្ថែមស្ទីលបន្តិចបន្តួចឱ្យមើលទៅរលូន */
-.permission-selector::-webkit-scrollbar {
-    width: 6px;
-}
-
-.text-capitalize {
-    text-transform: capitalize;
-}
-</style>
 
 <template>
     <AuthenticatedLayout :header-title="t('role_management')">
@@ -24,7 +14,6 @@
             </template>
         </PageHeader>
 
-        <a-card :bordered="false" :body-style="{ padding: '16px' }" class="shadow-sm">
             <a-table 
                 :dataSource="roles.data" 
                 :columns="columns" 
@@ -72,31 +61,31 @@
                     </template>
 
                     <template v-if="column.key === 'name'">
-                        <div class="d-flex align-items-center">
-                            <a-avatar 
-                                :style="{ backgroundColor: record.color || '#1890ff' }" 
-                                class="me-2 shadow-sm" 
-                                size="small"
-                            >
+                       <div class="flex items-center gap-2">
+
+                            <a-avatar :style="{ backgroundColor: record.color || '#1890ff' }" size="small">
                                 {{ record.name?.charAt(0).toUpperCase() }}
                             </a-avatar>
-                            <div class="d-flex flex-column">
-                                <span class="fw-bold text-primary">{{ getLocalizedRoleName(record) }}</span>
-                                <small class="text-muted" style="font-size: 0.7rem;">ID: {{ text }}</small>
+
+                            <div class="flex flex-col">
+                                <span class="font-bold text-blue-600">{{ getLocalizedRoleName(record) }}</span>
+                                <small class="text-gray-500" style="font-size: 0.7rem;">ID: {{ text }}</small>
                             </div>
+
                         </div>
+
                     </template>
 
                     <template v-if="column.key === 'permissions'">
                         <div class="d-flex flex-wrap gap-1">
                             <template v-if="record.permissions && record.permissions.length">
-                                <a-tag v-for="perm in record.permissions.slice(0, 4)" :key="perm" 
+                                <a-tag v-for="perm in record.permissions.slice(0, 2)" :key="perm" 
                                     :color="getActionColor(perm)"
                                     class="rounded-pill" style="font-size: 0.7rem;">
                                     {{ getPermissionLabel(perm) }}
                                 </a-tag>
-                                <a-tag v-if="record.permissions.length > 4" class="rounded-pill" style="font-size: 0.7rem;">
-                                    +{{ record.permissions.length - 4 }}
+                                <a-tag v-if="record.permissions.length > 2" class="rounded-pill" style="font-size: 0.7rem;">
+                                    +{{ record.permissions.length - 2 }}
                                 </a-tag>
                             </template>
                             <span v-else class="text-muted small fst-italic">{{ t('no_permissions_assigned') }}</span>
@@ -129,10 +118,9 @@
                     </template>
                 </template>
             </a-table>
-        </a-card>
 
          <a-drawer v-model:open="modalVisible" @ok="submitForm"
-            :confirmLoading="form.processing" width="min(100vw, 1250px)" centered>
+            :confirmLoading="form.processing" width="min(100vw)" centered>
             <template #title>
                 <a-row type="flex" justify="space-between" align="middle" class="w-100">
                     <a-col>
@@ -209,7 +197,7 @@
 
                         <a-col :xs="24" :lg="16">
                             <div class="section-block">
-                                <div class="d-flex align-items-center justify-content-between mb-3">
+                                <!-- <div class="d-flex align-items-center justify-content-between mb-3">
                                     <h6 class="section-title mb-0"><LockOutlined class="me-2 text-primary"/>{{ t('permissions_assignment') }}</h6>
                                     <a-input-search 
                                         v-model:value="permissionSearch" 
@@ -218,7 +206,7 @@
                                         size="small"
                                         allow-clear
                                     />
-                                </div>
+                                </div> -->
 
                                 <div class="mb-3 d-flex gap-2 justify-content-between  p-2 rounded border">
                                     <a-space>
@@ -232,24 +220,30 @@
                                     </a-radio-group>
                                 </div>
 
-                                <div class="permission-selector p-3 border rounded  shadow-inner" style="max-height: 550px; overflow-y: auto;">
                                     <template v-if="activeModule && filteredGroupedPermissions[activeModule]">
                                         <a-row :gutter="[16, 16]">
-                                            <a-col v-for="(actions, resource) in filteredGroupedPermissions[activeModule]" :key="resource" :xs="24" :sm="12" :md="12">
-                                                <a-card size="small" class="h-100 border-dashed hover-shadow-sm transition-all" style="border-radius: 8px;">
+
+                                            <a-col v-for="(actions, resource) in filteredGroupedPermissions[activeModule]" :key="resource" :xs="24" :sm="12" :md="12" :lg="6">
+                                                <a-card size="small"  >
+                                                  
+
                                                     <template #title>
-                                                        <div class="d-flex justify-content-between align-items-center">
-                                                            <span class="fw-bold text-dark" style="font-size: 0.8rem;">{{ getLocalizedModule(resource) }}</span>
+                                                        {{ getLocalizedModule(resource) }}
                                                             <a-switch size="small" :checked="isAllSelected(actions)" @change="(checked) => toggleAllInGroup(checked, actions)" />
-                                                        </div>
+                                                      
                                                     </template>
-                                                    <div class="d-flex flex-wrap gap-2">
-                                                        <a-checkbox v-for="perm in actions" :key="perm.name" :checked="form.permissions.includes(perm.name)" @change="(e) => togglePermission(e.target.checked, perm.name)">
-                                                            <a-tag :color="getActionColor(perm.name)" class="m-0 cursor-pointer" style="font-size: 0.7rem; border: none;">
-                                                                {{ getLocalizedAction(perm) }}
-                                                            </a-tag>
-                                                        </a-checkbox>
-                                                    </div>
+
+                                                  <a-space direction="vertical" class="w-full">
+                                                   <a-checkbox v-for="perm in actions" :key="perm.name"
+                                                        :checked="form.permissions.includes(perm.name)"
+                                                        @change="(e) => togglePermission(e.target.checked, perm.name)">
+                                                        <a-tag :color="getActionColor(perm.name)"
+                                                            class="pointer-events-none">
+                                                            {{ getLocalizedAction(perm) }}
+                                                        </a-tag>
+                                                    </a-checkbox>
+                                                </a-space>
+
                                                 </a-card>
                                             </a-col>
                                         </a-row>
@@ -257,7 +251,6 @@
                                     <div v-else class="text-center p-5 text-muted">
                                         <a-empty :description="t('no_permissions_found') || 'No permissions found matching your search.'" />
                                     </div>
-                                </div>
                             </div>
                         </a-col>
                     </a-row>
@@ -328,20 +321,17 @@
         {
             title: '#',
             key: 'index',
-            width: '70px',
             align: 'center',
         },
         {
             title: t('role_name'),
             dataIndex: 'name',
             key: 'name',
-            width: '280px',
         },
         {
             title: t('level') || 'Level',
             dataIndex: 'level',
             key: 'level',
-            width: '80px',
             align: 'center',
             sorter: (a, b) => a.level - b.level,
         },
@@ -353,13 +343,11 @@
             title: t('default_route') || 'Default Route',
             dataIndex: 'default_route',
             key: 'default_route',
-            width: '180px',
         },
         ...(hasPermission('system.monitor.edit') ? [{
             title: t('actions'),
             key: 'action',
             align: 'center',
-            width: '120px',
         }] : []),
     ]);
 

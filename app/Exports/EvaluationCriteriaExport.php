@@ -10,11 +10,18 @@ use Maatwebsite\Excel\Concerns\WithMapping;
 class EvaluationCriteriaExport implements FromCollection, WithHeadings, WithMapping
 {
     /**
-    * @return \Illuminate\Support\Collection
-    */
+     * @return \Illuminate\Support\Collection
+     */
     public function collection()
     {
         return EvaluationCriteria::all();
+    }
+
+        public function view(): View
+    {
+        return view('Educational.exports.Criteria', [
+            'students' => $this->students,
+        ]);
     }
 
     public function headings(): array
@@ -25,6 +32,18 @@ class EvaluationCriteriaExport implements FromCollection, WithHeadings, WithMapp
             'Question',
             'Status',
             'Created At',
+        ];
+    }
+
+    public function styles(Worksheet $sheet)
+    {
+        $sheet->getStyle('A1:Z1000')->getFont()->setName('Khmer OS Battambang');
+
+        $sheet->getStyle('A1:Z1000')->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
+
+        return [
+            1 => ['font' => ['bold' => true, 'size' => 12, 'name' => 'Khmer OS Muol Light']],
+            2 => ['font' => ['bold' => true, 'size' => 12]],
         ];
     }
 

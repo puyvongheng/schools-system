@@ -71,7 +71,7 @@
             <a-space size="small" wrap class="badge-justify">
               <Btn routeName="profile.security" :iconName="LockOutlined" :text="t('security')"  />
               <Btn routeName="profile.sessions" :iconName="HistoryOutlined" :text="t('active_sessions')"  />
-              <Btn routeName="profile.notifications" :iconName="BellOutlined" :text="t('notification_settings')"  />
+              <!-- <Btn routeName="profile.notifications" :iconName="BellOutlined" :text="t('notification_settings')"  /> -->
               <Btn routeName="profile.telegram" :iconName="SendOutlined" :text="t('telegram')"  />
             </a-space>
           </a-col>

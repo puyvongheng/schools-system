@@ -153,6 +153,9 @@ const getLevelColor = (level) => {
             </template>
 
             <div style="padding: 24px">
+
+
+
             <!-- Row 1: System Stats & Queue -->
             <a-row :gutter="[24, 24]" style="margin-bottom: 24px">
                 <a-col :xs="24" :md="6">
@@ -196,7 +199,8 @@ const getLevelColor = (level) => {
                             <template #extra>
                                 <a-space>
                                     <HistoryOutlined />
-                                    <a-button type="link" size="small" @click="$inertia.visit(route('system.activity'))">View All</a-button>
+                                    <a-button type="link" size="small" @click="$inertia.visit(route('system.activities.index'))">View All</a-button>
+  
                                 </a-space>
                             </template>
                             <a-list size="small" :data-source="activity_logs">
@@ -217,7 +221,9 @@ const getLevelColor = (level) => {
                             </a-list>
                         </a-card>
 
-                        <!-- System Charts -->
+                        <!-- Syste
+                         
+                    m Charts -->
                         <a-row :gutter="[24, 24]">
                             <a-col :span="12">
                                 <a-card title="Error Intelligence">
@@ -266,35 +272,7 @@ const getLevelColor = (level) => {
                 <a-col :xs="24" :lg="8">
                     <a-space direction="vertical" style="width: 100%" size="large">
                         
-                        <!-- NEW Quick Links Section -->
-                        <a-card title="Resource Discovery">
-                            <a-list size="small">
-                                <a-list-item>
-                                    <a-button block @click="$inertia.visit(route('system.failed-jobs'))" type="dashed" danger>
-                                        <template #icon><BugOutlined /></template>
-                                        Failed Jobs Control Center
-                                    </a-button>
-                                </a-list-item>
-                                <a-list-item>
-                                    <a-button block @click="$inertia.visit(route('system.routes'))" type="dashed">
-                                        <template #icon><ApiOutlined /></template>
-                                        Browse App Routes
-                                    </a-button>
-                                </a-list-item>
-                                <a-list-item>
-                                    <a-button block @click="$inertia.visit(route('system.readme'))" type="dashed">
-                                        <template #icon><FileMarkdownOutlined /></template>
-                                        Project README
-                                    </a-button>
-                                </a-list-item>
-                                <a-list-item>
-                                    <a-button block @click="$inertia.visit(route('system.docs'))" type="dashed">
-                                        <template #icon><BookOutlined /></template>
-                                        Full Documentation
-                                    </a-button>
-                                </a-list-item>
-                            </a-list>
-                        </a-card>
+                      
 
                         <!-- Artisan Commands -->
                         <a-card title="Maintenance Commands">

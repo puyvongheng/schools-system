@@ -5,10 +5,10 @@
         >
             <template #extra>
           
-                <BtnCreate @click="openCreate" v-if="hasPermission('create_scoressettings')" />
-                      <PdfExporter :pdfUrl="exportPdfUrl">
+                <BtnCreate @click="openCreate" v-if="hasPermission('academic.scoressettings.create')" />
+                      <!-- <PdfExporter :pdfUrl="exportPdfUrl">
                     <template #button-label><span>{{ t('pdf') }}</span></template>
-                </PdfExporter>
+                </PdfExporter> -->
                 <BtnActivity @click="activityDrawer = true" v-if="hasPermission('system.activitylogs.view')" />
             </template>
         </PageHeader>

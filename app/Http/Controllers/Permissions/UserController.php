@@ -58,13 +58,22 @@ class UserController extends Controller implements HasMiddleware
                 'teacher_id' => $user->teacher?->id,
             ]);
 
-        $activities = Activity::where('log_name', 'user_management')->with('causer')->latest()->take(20)->get()
+        $activities = Activity::where('log_name', 'user_management')->with('causer', 'subject')->latest()->take(20)->get()
             ->map(fn ($a) => [
                 'id' => $a->id,
                 'description' => $a->description,
                 'event' => $a->event,
-                'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
-                'subject_id' => $a->subject_id,
+               
+             'causer_name' => $a->causer?->userInformation?->full_name ?? $a->causer?->name ?? 'System',
+            'causer_avatar' => $a->causer?->userInformation?->avatar ?? null,
+            'causer_id' => $a->causer_id,
+
+
+                'subject_id' =>  $a->subject->id ?? null, // Assuming subject is a Teacher and has userInformation
+
+                'subject_avatar' =>  $a->subject?->userInformation?->avatar ?? null,
+                    
+
                 'properties' => $a->properties,
                 'created_at' => $a->created_at?->format('d/m/Y H:i'),
             ]);
@@ -86,7 +95,14 @@ class UserController extends Controller implements HasMiddleware
             'id' => $a->id,
             'description' => $a->description,
             'event' => $a->event,
-            'causer_name' => $a->causer?->name ?? 'System',
+            'subject_id' => $a->subject_id,
+             'subject_avatar' => $a->subject?->userInformation?->avatar ?? null,
+
+            'causer_name' => $a->causer?->userInformation?->full_name ?? $a->causer?->name ?? 'System',
+            'causer_avatar' => $a->causer?->userInformation?->avatar ?? null,
+            'causer_id' => $a->causer_id,
+            
+            
             'properties' => $a->properties,
             'created_at' => $a->created_at?->format('d/m/Y H:i'),
         ];
@@ -106,7 +122,10 @@ class UserController extends Controller implements HasMiddleware
                 'teacher' => $user->teacher,
             ],
             'activity_history' => Inertia::defer(fn () => Activity::where(['subject_type' => User::class, 'subject_id' => $user->id])
-                ->where('log_name', '!=', 'user_login')->with('causer')->latest()->take(50)->get()->map($mapAct)),
+                ->where('log_name', '!=', 'user_login')
+                ->with('causer', 'subject')
+        
+                ->latest()->take(50)->get()->map($mapAct)),
             'login_history' => Inertia::defer(fn () => Activity::where(['subject_type' => User::class, 'subject_id' => $user->id, 'log_name' => 'user_login'])
                 ->latest()->take(50)->get()->map(fn ($a) => [
                     'id' => $a->id,

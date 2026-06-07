@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers\Educational\Evaluation;
 
+use App\Enums\EvaluatorType;
 use App\Http\Controllers\Controller;
 use App\Models\Educational\Calendar\AcademicYear;
 use App\Models\Educational\Calendar\Semester;
 use App\Models\Educational\Curriculum\Curriculum;
+use App\Models\Educational\Curriculum\CurriculumSubject;
+use App\Models\Educational\Evaluation\Evaluation;
 use App\Models\Educational\Evaluation\EvaluationCategory;
 use App\Models\Educational\Evaluation\EvaluationCriteria;
 use App\Models\Educational\Evaluation\EvaluationForm;
@@ -13,6 +16,7 @@ use App\Models\Educational\Structure\Department;
 use App\Models\Educational\Structure\Faculty;
 use App\Models\Educational\Structure\MajorDegreeLevel;
 use App\Models\Educational\Structure\Subject;
+use App\Models\Educational\Student\Student;
 use App\Models\Educational\Teacher\Teacher;
 use App\Models\Educational\Timetable\StudyShift;
 use App\Services\PdfService;
@@ -349,6 +353,7 @@ class EvaluationFormController extends Controller implements HasMiddleware
                 $form = EvaluationForm::create([
                     'title' => $formTitle,
                     'category_id' => $category->id,
+                    'evaluator_type' => EvaluatorType::STUDENT,
                     'academic_year_id' => $firstCurriculum->academic_year_id,
                     'generations_id' => $firstCurriculum->generation_id,
                     'semester_id' => $firstCurriculum->semester_id,
@@ -366,14 +371,12 @@ class EvaluationFormController extends Controller implements HasMiddleware
                     $criteriaData[$id] = ['sort_order' => $index];
                 }
                 $form->criteria()->sync($criteriaData);
-
                 // Sync teachers
                 $teacherSyncData = [];
                 foreach ($subjectTeachers as $st) {
                     $teacherSyncData[$st->teacher_id] = ['subject_id' => $st->subject_id];
                 }
                 $form->teachers()->sync($teacherSyncData);
-
                 $createdCount++;
             }
         });
@@ -392,6 +395,8 @@ class EvaluationFormController extends Controller implements HasMiddleware
     public function edit(Request $request, EvaluationForm $form)
     {
         $form->load(['criteria', 'teachers']);
+        $hasEvaluations = $form->evaluations()->exists();
+
         $criteria = EvaluationCriteria::getCachedList();
         $teachers = Teacher::with(['userInformation', 'department.faculty'])->get()->map(fn ($t) => [
             'id' => $t->id,
@@ -403,23 +408,19 @@ class EvaluationFormController extends Controller implements HasMiddleware
         $shifts = StudyShift::all();
         $majorDegreeLevels = MajorDegreeLevel::getCachedList()->map(fn ($mdl) => [
             'id' => $mdl->id,
-            'name' => ($mdl->major->name ?? '').' ('.($mdl->degreeLevel->name ?? '').')',
-        ]);
+            'name' => ($mdl->major->name ?? '').' ('.($mdl->degreeLevel->name ?? '').')', ]);
         $academicYears = AcademicYear::getCachedList();
         $generations = $academicYears->whereNotNull('generations')->unique('generations')->pluck('generations');
-
         $selectedAcademicYearId = $request->academic_year_id ?? $form->academic_year_id;
         $semesters = $selectedAcademicYearId ? Semester::getCachedList($selectedAcademicYearId) : [];
-
         $categories = EvaluationCategory::getCachedList();
-
         $faculties = Faculty::getCachedList();
         $departments = Department::getCachedList();
-
         $allSubjects = Subject::getCachedList();
 
         return Inertia::render('Educational/Evaluation/Forms/Form', [
             'form' => $form,
+            'hasEvaluations' => $hasEvaluations,
             'criteria' => $criteria,
             'categories' => $categories,
             'teachers' => $teachers,
@@ -436,62 +437,81 @@ class EvaluationFormController extends Controller implements HasMiddleware
 
     public function update(Request $request, EvaluationForm $form)
     {
+
+        // ១. ឆែកមើលថាតើទម្រង់នេះមានសិស្ស/គណៈគ្រប់គ្រងវាយតម្លៃហើយឬនៅ
+        $hasEvaluations = $form->evaluations()->exists();
         $request->validate([
             'title' => 'required|string|max:255',
-            'category_id' => 'required|exists:evaluation_categories,id',
-            'evaluator_type' => 'nullable|string|in:student,management',
-            'subject_ids' => 'nullable|array',
-            'subject_ids.*' => 'exists:subjects,id',
-            'academic_year_id' => 'required|exists:academic_years,id',
-            'semester_id' => 'required|exists:academic_semesters,id',
-            'major_degree_level_id' => 'exclude_if:evaluator_type,management|required|exists:major_degree_levels,id',
-            'study_shift_id' => 'exclude_if:evaluator_type,management|required|exists:academic_study_shifts,id',
-            'year_level' => 'exclude_if:evaluator_type,management|required|integer|between:1,5',
-            'teacher_ids' => 'nullable|array',
-            'teacher_ids.*' => 'exists:teachers,id',
-            'teacher_subject_pairs' => 'nullable|array',
             'expires_at' => 'nullable|date',
             'requires_login' => 'boolean',
             'response_limit' => 'nullable|integer|min:1',
-            'generations_id' => 'exclude_if:evaluator_type,management|required|exists:academic_years,id',
+            // បើមិនទាន់មានការវាយតម្លៃ គឺតម្រូវឱ្យមាន (required) បើមានហើយ សេតត្រឹម nullable បានហើយ
+            'category_id' => $hasEvaluations ? 'nullable' : 'required|exists:evaluation_categories,id',
+            'evaluator_type' => 'nullable|string|in:student,management',
+            'academic_year_id' => $hasEvaluations ? 'nullable' : 'required|exists:academic_years,id',
+            'semester_id' => $hasEvaluations ? 'nullable' : 'required|exists:academic_semesters,id',
+            'major_degree_level_id' => $hasEvaluations ? 'nullable' : 'exclude_if:evaluator_type,management|required|exists:major_degree_levels,id',
+            'study_shift_id' => $hasEvaluations ? 'nullable' : 'exclude_if:evaluator_type,management|required|exists:academic_study_shifts,id',
+            'year_level' => $hasEvaluations ? 'nullable' : 'exclude_if:evaluator_type,management|required|integer|between:1,5',
+            'generations_id' => $hasEvaluations ? 'nullable' : 'exclude_if:evaluator_type,management|required|exists:academic_years,id',
+            'subject_ids' => 'nullable|array',
+            'subject_ids.*' => 'exists:subjects,id',
+            'teacher_ids' => 'nullable|array',
+            'teacher_ids.*' => 'exists:teachers,id',
+            'teacher_subject_pairs' => 'nullable|array',
         ]);
+        DB::transaction(function () use ($request, $form, $hasEvaluations) {
 
-        DB::transaction(function () use ($request, $form) {
-            $form->update([
+            // ៣. រៀបចំទិន្នន័យសម្រាប់ Update
+            // Field ៤ នេះកែបានជានិច្ច ទោះមានការវាយតម្លៃហើយក៏ដោយ
+            $updateData = [
                 'title' => $request->title,
-                'category_id' => $request->category_id,
-                'evaluator_type' => $request->evaluator_type ?? 'student',
-                'subject_id' => $request->subject_ids ? $request->subject_ids[0] : null,
-                'academic_year_id' => $request->academic_year_id,
-                'semester_id' => $request->semester_id,
-                'major_degree_level_id' => $request->major_degree_level_id,
-                'study_shift_id' => $request->study_shift_id,
-                'generations_id' => $request->generations_id,
-                'year_level' => $request->year_level,
                 'expires_at' => $request->expires_at,
                 'requires_login' => $request->requires_login ?? false,
                 'response_limit' => $request->response_limit,
-            ]);
-
-            // Sync criteria from category (if category changed or criteria updated)
-            $category = EvaluationCategory::with('criteria')->find($request->category_id);
-            $criteriaData = [];
-            foreach ($category->criteria as $index => $c) {
-                $criteriaData[$c->id] = ['sort_order' => $c->sort_order ?? $index];
+            ];
+            // បើមិនទាន់មានការវាយតម្លៃទេ ទើបយើងអនុញ្ញាតឱ្យផ្លាស់ប្តូរ Structural Fields ទាំងនេះបាន
+            if (! $hasEvaluations) {
+                $updateData['category_id'] = $request->category_id;
+                $updateData['evaluator_type'] = $request->evaluator_type ?? 'student';
+                $updateData['subject_id'] = $request->subject_ids ? $request->subject_ids[0] : null;
+                $updateData['academic_year_id'] = $request->academic_year_id;
+                $updateData['semester_id'] = $request->semester_id;
+                $updateData['major_degree_level_id'] = $request->major_degree_level_id;
+                $updateData['study_shift_id'] = $request->study_shift_id;
+                $updateData['generations_id'] = $request->generations_id;
+                $updateData['year_level'] = $request->year_level;
             }
-            $form->criteria()->sync($criteriaData);
-
-            if ($request->teacher_subject_pairs) {
-                $form->teachers()->detach();
-                foreach ($request->teacher_subject_pairs as $pair) {
-                    $form->teachers()->attach($pair['teacher_id'], ['subject_id' => $pair['subject_id']]);
+            $form->update($updateData);
+            // ៤. គ្រប់គ្រងការ Sync Criteria និង Teachers
+            if (! $hasEvaluations) {
+                // កែ Criteria ទៅតាម Category ថ្មីបាន តែបើមានការវាយតម្លៃហើយ ដាច់ខាតមិនឱ្យដូរឡើយ
+                $category = EvaluationCategory::with('criteria')->find($request->category_id);
+                if ($category) {
+                    $criteriaData = [];
+                    foreach ($category->criteria as $index => $c) {
+                        $criteriaData[$c->id] = ['sort_order' => $c->sort_order ?? $index];
+                    }
+                    $form->criteria()->sync($criteriaData);
                 }
-            } else {
-                $form->teachers()->sync($request->teacher_ids ?? []);
+                // កែគ្រូ និងមុខវិជ្ជាបាន តែបើមានការវាយតម្លៃហើយ ក៏មិនឱ្យដូរដែរដើម្បីការពាររបាយការណ៍លទ្ធផល (Results)
+                if ($request->teacher_subject_pairs) {
+                    $syncData = [];
+                    foreach ($request->teacher_subject_pairs as $pair) {
+                        $syncData[$pair['teacher_id']] = ['subject_id' => $pair['subject_id']];
+                    }
+                    $form->teachers()->sync($syncData);
+                } else {
+                    $form->teachers()->sync($request->teacher_ids ?? []);
+                }
             }
         });
+        // ៥. ផ្ញើសារទៅកាន់ Front-end ឱ្យដឹងថា Update ក្នុងលក្ខខណ្ឌណា
+        $message = $hasEvaluations
+            ? 'ទម្រង់ត្រូវបានកែប្រែដោយជោគជ័យ! (កែបានតែព័ត៌មានទូទៅប៉ុណ្ណោះ ព្រោះមានទិន្នន័យវាយតម្លៃរួចហើយ)'
+            : 'ទម្រង់ត្រូវបានកែប្រែទាំងស្រុងដោយជោគជ័យ!';
 
-        return redirect()->route('evaluation.forms.index')->with('success', 'Form updated successfully!');
+        return redirect()->route('evaluation.forms.index')->with('success', $message);
     }
 
     public function destroy(EvaluationForm $form)
@@ -702,15 +722,9 @@ class EvaluationFormController extends Controller implements HasMiddleware
         ]);
     }
 
-    /**
-     * Delete ALL evaluation forms (and their cascaded data) for a given academic year.
-     * Only accessible to admins with the evaluations.evaluationforms.delete permission.
-     */
     public function deleteByAcademicYear(Request $request, $academicYearId)
     {
         $academicYear = AcademicYear::findOrFail($academicYearId);
-
-        // Collect all form IDs for this academic year
         $forms = EvaluationForm::where('academic_year_id', $academicYearId)->get();
 
         if ($forms->isEmpty()) {
@@ -734,9 +748,6 @@ class EvaluationFormController extends Controller implements HasMiddleware
         return back()->with('success', "បានលុបទម្រង់វាយតម្លៃចំនួន {$count} ទម្រង់ សម្រាប់ឆ្នាំសិក្សា '{$academicYear->name}' ដោយជោគជ័យ!");
     }
 
-    /**
-     * Send a notification to all students targeted by this evaluation form.
-     */
     public function notifyStudents(Request $request, EvaluationForm $form)
     {
         // Require specific permission or just create permission

@@ -206,6 +206,7 @@ const columns = [
 <template>
     <Head title="Error Intelligence Analysis" />
 
+    
     <a-config-provider>
         <PageHeader
             title="Error Intelligence Analysis"

@@ -40,17 +40,36 @@ class Address extends Model
     {
         $logName = 'address';
 
-        // ស្វែងរកថា តើអាសយដ្ឋាននេះជារបស់ Student ណា ម្នាក់
-        // ឧបមាថា Address ភ្ជាប់ជាមួយ UserInformation តាមរយៈទម្រង់ណាមួយ
-        // បើបងមានសរសេរ Relationship អាចទាញ log_name = 'student' ដូចគ្នាបាន។
+        $userInfo =$this->userInformationCurrent ?? $this->userInformationBirth;
 
+        if ($userInfo?->teacher) {
+        $logName = 'teacher';
+        } elseif ($userInfo?->student) {
+            $logName = 'student';
+        }
         return LogOptions::defaults()
             ->logOnly(['address_line1', 'village', 'commune', 'district', 'province'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
-            ->useLogName('student') // កំណត់ឱ្យចូល 'student' តែម្តងដើម្បីងាយស្រួលទាញបង្ហាញ
-            ->setDescriptionForEvent(fn (string $eventName) => 'student_updated|{"name":"បានកែប្រែអាសយដ្ឋាន"}');
+        ->useLogName($logName)
+        ->setDescriptionForEvent(fn (string $eventName) => 'student_updated|{"name":"បានកែប្រែអាសយដ្ឋាន"}');
     }
+
+    public function userInformationCurrent()
+{
+    return $this->hasOne(
+        UserInformation::class,
+        'current_address_id'
+    );
+}
+public function userInformationBirth()
+{
+    return $this->hasOne(
+        UserInformation::class,
+        'birth_address_id'
+    );
+}
+
 
     public function provinceModel()
     {

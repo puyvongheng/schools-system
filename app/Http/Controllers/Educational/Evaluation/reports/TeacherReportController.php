@@ -7,6 +7,8 @@ use App\Models\Educational\Calendar\Semester;
 use App\Models\Educational\Teacher\Teacher;
 use App\Models\Educational\Evaluation\Evaluation;
 use App\Models\Educational\Structure\Faculty;
+use App\Models\Educational\Structure\Department;
+use App\Models\Educational\Evaluation\EvaluationScore;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\DB;
@@ -120,15 +122,8 @@ class TeacherReportController extends BaseReportController
             $studentAvg = $s ? (float)$s->student_avg : 0;
             $managementAvg = $s ? (float)$s->management_avg : 0;
 
-            if ($studentAvg > 0 && $managementAvg > 0) {
-                $avg = ($studentAvg * 3 + $managementAvg * 5) / 8;
-            } elseif ($studentAvg > 0) {
-                $avg = $studentAvg;
-            } elseif ($managementAvg > 0) {
-                $avg = $managementAvg;
-            } else {
-                $avg = 0;
-            }
+          $avg = EvaluationScore::calculateWeightedAverage($studentAvg, $managementAvg);
+
 
             return [
                 'id' => $teacher->id,

@@ -10,8 +10,29 @@ import { customTheme } from './customTheme'; // new file
 // Setup Multi-Window Sync Channel
 const syncChannel = new BroadcastChannel('app_state_sync');
 
+// Initialize dark mode from localStorage BEFORE component renders
+const initDarkMode = () => {
+  if (typeof window === 'undefined') return false;
+  const saved = localStorage.getItem('darkMode');
+  const isDark = saved === 'true';
+  // Apply immediately to prevent flash
+  applyDarkMode(isDark);
+  return isDark;
+};
+
+const applyDarkMode = (isDark) => {
+  if (typeof window === 'undefined') return;
+  if (isDark) {
+    document.documentElement.classList.add('dark');
+    document.documentElement.setAttribute('data-bs-theme', 'dark');
+  } else {
+    document.documentElement.classList.remove('dark');
+    document.documentElement.setAttribute('data-bs-theme', 'light');
+  }
+};
+
 // load initial value from localStorage or default to false
-export const isDarkMode = ref(localStorage.getItem('darkMode') === 'true');
+export const isDarkMode = ref(initDarkMode());
 
 
 // Listen for changes from other tabs
@@ -76,15 +97,16 @@ export const componentSize = {
 
 watch(isDarkMode, (val) => {
   localStorage.setItem('darkMode', val);
-  document.documentElement.setAttribute('data-bs-theme', val ? 'dark' : 'light');
-  if (val) {
-    document.documentElement.classList.add('dark');
-  } else {
-    document.documentElement.classList.remove('dark');
-  }
+  applyDarkMode(val);
+  
+  // Trigger CSS variable updates for Tailwind
+  document.documentElement.style.colorScheme = val ? 'dark' : 'light';
+  
+  // Force a repaint to ensure Tailwind utilities respond
+  document.documentElement.offsetHeight;
 
   // Broadcast to other tabs
   syncChannel.postMessage({ type: 'THEME_CHANGE', payload: val });
-}, { immediate: true });
+}, { immediate: false });
 
 

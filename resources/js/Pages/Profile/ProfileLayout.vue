@@ -13,6 +13,7 @@ const props = defineProps({
             <template #extra>
             </template>
         </PageHeader>
+        
              <slot />
     </AuthenticatedLayout>
 </template>

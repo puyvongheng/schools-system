@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Dashboard;
 
 use App\Http\Controllers\Controller;
-use App\Models\Educational\Timetable\Timetable;
 use App\Models\Educational\Calendar\AcademicYear;
 use App\Models\Educational\Calendar\Semester;
 use Illuminate\Support\Facades\Auth;
@@ -61,31 +60,8 @@ class DashboardTeacherController extends Controller implements HasMiddleware
         // Get teacher basic info
         $teacher = $user->teacher()->with(['userInformation:id,first_name,last_name,gender,avatar,user_id'])->first();
 
-        // Get schedules for this teacher filtered by AY and Semester
-        $schedulesQuery = Timetable::with([
-            'subject:id,name',
-            'room:id,name',
-            'timeSlot' => function ($q) {
-                $q->select('id', 'session_day', 'session_time_start', 'session_time_end', 'shift_id')
-                    ->with('shift:id,name');
-            },
-            'majorDegreeLevel.major:id,name',
-            'majorDegreeLevel.degreeLevel:id,name',
-            'academicYear:id,name',
-            'semester:id,name',
-        ])
-        ->where('teacher_id', $teacher->id);
+      
 
-        if ($academicYearId) $schedulesQuery->where('academic_year_id', $academicYearId);
-        if ($semesterId) $schedulesQuery->where('semester_id', $semesterId);
-
-        $schedules = $schedulesQuery->get()
-            ->map(function ($item) {
-                if (!$item->shift_id && $item->timeSlot) {
-                    $item->shift_id = $item->timeSlot->shift_id;
-                }
-                return $item;
-            });
 
         // Get active announcements
         $announcements = \App\Models\Content\Announcement::where('is_active', true)
@@ -136,7 +112,6 @@ class DashboardTeacherController extends Controller implements HasMiddleware
         return Inertia::render('teachers/DashboardTeacher', [
             'data' => [
                 'teacher' => $teacher,
-                'schedules' => $schedules,
                 'announcements' => $announcements,
                 'teachingStats' => $teachingStats,
                 'evaluationStats' => [
@@ -173,26 +148,9 @@ class DashboardTeacherController extends Controller implements HasMiddleware
         $academicYearId = $request->academic_year_id;
         $semesterId = $request->semester_id;
 
-        // 1. Get Criteria Breakdown for selected period
-        $criteriaStats = DB::table('evaluation_scores')
-            ->join('evaluations', 'evaluation_scores.evaluation_id', '=', 'evaluations.id')
-            ->join('evaluation_criteria', 'evaluation_scores.criteria_id', '=', 'evaluation_criteria.id')
-            ->join('evaluation_forms', 'evaluations.form_id', '=', 'evaluation_forms.id')
-            ->where('evaluations.teacher_id', $teacher->id)
-            ->select(
-                'evaluation_criteria.id',
-                'evaluation_criteria.question',
-                'evaluation_criteria.code',
-                DB::raw('AVG(evaluation_scores.score) as avg_score'),
-                DB::raw('COUNT(evaluation_scores.id) as response_count')
-            );
-        
-        if ($academicYearId) $criteriaStats->where('evaluation_forms.academic_year_id', $academicYearId);
-        if ($semesterId) $criteriaStats->where('evaluation_forms.semester_id', $semesterId);
-
-        $criteriaBreakdown = $criteriaStats->groupBy('evaluation_criteria.id', 'evaluation_criteria.question', 'evaluation_criteria.code')
-            ->orderBy('avg_score', 'desc')
-            ->get();
+        // We reuse the logic from TeacherAnalysisReportController
+        $analysisController = app(\App\Http\Controllers\Educational\Evaluation\Reports\TeacherAnalysisReportController::class);
+        $data = $analysisController->getTeacherData($request, $teacher, true);
 
         // 2. Ranking Calculation per Semester
         $allHistoricalStats = DB::table('evaluation_scores')
@@ -232,18 +190,8 @@ class DashboardTeacherController extends Controller implements HasMiddleware
             ];
         })->filter()->values();
 
-        return Inertia::render('teachers/EvaluationDetail', [
-            'teacher' => $teacher->load('userInformation'),
-            'criteriaBreakdown' => $criteriaBreakdown,
-            'historyWithRanking' => $historyWithRanking,
-            'filters' => [
-                'academic_year_id' => (int)$academicYearId,
-                'semester_id' => (int)$semesterId,
-            ],
-            'options' => [
-                'academicYears' => AcademicYear::getCachedList()->map(fn($ay) => ['id' => $ay->id, 'name' => $ay->name])->values(),
-                'semesters' => \App\Models\Educational\Calendar\Semester::getCachedList()->map(fn($s) => ['id' => $s->id, 'name' => $s->name, 'academic_year_id' => $s->academic_year_id])->values()
-            ]
-        ]);
+        $data['historyWithRanking'] = $historyWithRanking;
+
+        return Inertia::render('teachers/EvaluationDetail', $data);
     }
 }

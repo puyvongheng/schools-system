@@ -3,7 +3,6 @@ import ProfileLayout from './ProfileLayout.vue';
 import { Deferred } from '@inertiajs/vue3';
 import Profile_Tap_Info from './Profile_Tap_Info.vue';
 import ProfileAvatar from './ProfileAvatar.vue';
-
 defineProps({
     mustVerifyEmail: Boolean,
     status: String,
@@ -23,9 +22,7 @@ defineProps({
             <div>
         <!-- 🖼️ Avatar Section -->
         <ProfileAvatar :record="record" />
-
         <br>
-
         <!-- Tab Info Section -->
         <Profile_Tap_Info :record="record" :mustVerifyEmail="mustVerifyEmail" :status="status" />
             </div>

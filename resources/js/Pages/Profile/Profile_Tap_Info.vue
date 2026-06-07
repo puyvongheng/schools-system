@@ -1,14 +1,12 @@
 <template>
-  <a-card :title="t('personal_information')">
-    <template #extra>
-      <UserOutlined />
-    </template>
+
 
     <a-form layout="vertical">
       <a-row :gutter="16">
+
         <a-col :xs="24" :sm="12" :lg="8">
           <a-form-item :label="t('code') || 'កូដ'">
-            <a-input :value="teacher?.code || student?.code || 'N/A'" readonly />
+            <a-input  :value="teacher?.code || student?.code || 'N/A'" readonly />
           </a-form-item>
         </a-col>
 
@@ -17,6 +15,7 @@
             <a-input :value="user?.email || 'N/A'" readonly />
           </a-form-item>
         </a-col>
+
 
         <a-col :xs="24" :sm="12" :lg="8">
           <a-form-item :label="t('phone_number') || 'លេខទូរស័ព្ទ'">
@@ -87,7 +86,7 @@
         </a-col>
       </a-row>
     </a-form>
-  </a-card>
+    
 </template>
 
 <script setup>
@@ -95,7 +94,6 @@ import { computed } from 'vue';
 import { usePage } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import dayjs from 'dayjs';
-import { UserOutlined } from '@ant-design/icons-vue';
 
 const props = defineProps({ record: Object });
 const { t } = useI18n();

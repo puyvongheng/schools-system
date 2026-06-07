@@ -3,41 +3,13 @@ import { reactive, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { router, Deferred } from '@inertiajs/vue3'
 import { theme } from 'ant-design-vue'
-
 import PageHeader from '@/Pages/components/PageHeader.vue'
 import AvatarTable from '@/Pages/components/AvatarTable.vue'
 import CollaborationOverlay from '@/Pages/components/real_time/CollaborationOverlay.vue'
-import Btn from '@/Pages/components/buttons/Btn.vue'
 import PdfExporter from '@/Pages/components/PdfExporter.vue'
 import PrintReportLayout from './components/PrintReportLayout.vue'
-
-
-
-import {
-  TrophyOutlined,
-  CrownOutlined,
-  WarningOutlined,
-  EyeOutlined,
-  DownloadOutlined,
-  FileExcelOutlined,
-  FileTextOutlined,
-  FilePdfOutlined,
-  ReloadOutlined,
-  ArrowLeftOutlined,
-  CalendarOutlined,
-  SolutionOutlined,
-  BankOutlined,
-  SafetyCertificateOutlined,
-  RocketOutlined,
-  TeamOutlined,
-  PrinterOutlined
-} from '@ant-design/icons-vue'
-
+import {ReloadOutlined, CalendarOutlined, SolutionOutlined, BankOutlined,TeamOutlined,} from '@ant-design/icons-vue'
 const { t } = useI18n()
-
-const { useToken } = theme
-const { token } = useToken()
-
 const props = defineProps({
   rankedTeachers: Array,
   academicYears: Array,
@@ -45,14 +17,6 @@ const props = defineProps({
   faculties: Array,
   departments: Array,
   filters: Object
-})
-
-const topTeachers = computed(() => {
-  return props.rankedTeachers ? props.rankedTeachers.slice(0, 3) : []
-})
-
-const bottomTeachers = computed(() => {
-  return props.rankedTeachers ? props.rankedTeachers.slice().reverse().slice(0, 3) : []
 })
 
 const filterData = reactive({
@@ -69,14 +33,6 @@ const handleFilter = () => {
   })
 }
 
-const handleExport = format => {
-  window.open(route('evaluation.reports.exportRanking', { ...filterData, format }), '_blank')
-}
-
-const printPage = () => {
-  window.print()
-}
-
 const resetFilters = () => {
   filterData.academic_year_id = null
   filterData.semester_id = null
@@ -84,19 +40,16 @@ const resetFilters = () => {
   filterData.department_id = null
   handleFilter()
 }
-
 const getScoreColor = score => {
   if (score >= 4.5) return '#10b981'
   if (score >= 4.0) return '#3b82f6'
   if (score >= 3.0) return '#f59e0b'
   return '#ef4444'
 }
-
 const filteredSemesters = computed(() => {
   if (!filterData.academic_year_id) return []
   return (props.semesters || []).filter(s => Number(s.academic_year_id) === Number(filterData.academic_year_id))
 })
-
 const selectedFacultyName = computed(() => {
   const f = (props.faculties || []).find(x => x.id === filterData.faculty_id)
   return f ? f.name : ''
@@ -133,42 +86,82 @@ const columns = computed(() => [
 
   { title: 'ឈ្មោះគ្រូបង្រៀន', key: 'teacher', },
   { title: 'មុខវិជ្ជា', dataIndex: 'subject', key: 'subject', width: 150 },
-  { title: 'ជំនាន់ទី', dataIndex: 'generation', key: 'generation', align: 'center',},
+  {title:  'ជំនាន់ទី',
+  
+      
+    dataIndex: 'generation', key: 'generation', align: 'center',
+  },
   { title: 'ឆ្នាំទី', dataIndex: 'year_level', key: 'year_level', align: 'center',  },
   { title: 'ពេលសិក្សា', dataIndex: 'study_shift', key: 'study_shift', align: 'center', },
  
   { 
     title: 'ការចូលរួមរបស់និស្សិត', 
     children: [
-      { title: 'សរុប', dataIndex: 'student_limit', key: 'student_limit', align: 'center', customHeaderCell: () => ({ style: { fontSize: '11px' , writingMode: 'vertical-rl', transform: 'rotate(180deg)',} }) },
-      { title: 'បានចូលរួម', dataIndex: 'student_response_count', key: 'student_response_count', align: 'center', customHeaderCell: () => ({ style: { fontSize: '11px' , writingMode: 'vertical-rl', transform: 'rotate(180deg)',} }) },
-      { title: ' (%)', key: 'student_percent', align: 'center', customHeaderCell: () => ({ style: { fontSize: '11px', color: '#10b981', writingMode: 'vertical-rl', transform: 'rotate(180deg)', } }) }
+      { title: 'សរុប', dataIndex: 'student_limit', key: 'student_limit', align: 'center', 
+
+
+      },
+
+      
+      {
+        title: 'បានចូលរួម', dataIndex: 'student_response_count', key: 'student_response_count', align: 'center',
+      },
+  
+      { title: '%' , key: 'student_percent', align: 'center'}
+
     ]
   },
   { 
     title: 'ការចូលរួមរបស់ថ្នាក់ដឹកនាំ', 
     children: [
-      { title: 'សរុប', dataIndex: 'management_limit', key: 'management_limit', align: 'center',customHeaderCell: () => ({ style: { fontSize: '11px' , writingMode: 'vertical-rl', transform: 'rotate(180deg)',} }) },
-      { title: 'បានចូលរួម', dataIndex: 'management_response_count', key: 'management_response_count', align: 'center', customHeaderCell: () => ({ style: { fontSize: '11px' , writingMode: 'vertical-rl', transform: 'rotate(180deg)',} }) },
-      { title: ' (%)', key: 'management_percent', align: 'center', customHeaderCell: () => ({ style: { fontSize: '11px', color: '#10b981', writingMode: 'vertical-rl', transform: 'rotate(180deg)', } }) }
+      {
+        title: 'សរុប', dataIndex: 'management_limit', key: 'management_limit', align: 'center',
+      },
+      {
+        title: 'បានចូលរួម', dataIndex: 'management_response_count', key: 'management_response_count',
+        align: 'center',
+      },
+     
+
+      { title:'%'
+        ,
+      key: 'management_percent',
+      align: 'center'
+    }
+    
     ]
   },
-  { title: 'ស្ថានភាពទិន្នន័យ', key: 'data_status', align: 'center'
-    }
-    ,
+
+  { title: 'ស្ថានភាពទិន្នន័យ', key: 'data_status', align: 'center' },
   { 
     title: 'ពិន្ទុទទួលបាន', 
      
     children: [
       { title: 'និស្សិត', key: 'student_avg', dataIndex: 'student_avg', align: 'center' },
       { title: 'ថ្នាក់ដឹកនាំ', key: 'management_avg', dataIndex: 'm,anagement_avg', align: 'center' },
-      { title: 'មធ្យមរួម', key: 'avg_score', dataIndex: 'avg_score', align: 'center', customCell: () => ({ style: { fontWeight: 'bold' } }) }
-    ]
+      {
+        title: 'មធ្យមរួម' ,
+        key: 'avg_score',
+        dataIndex: 'avg_score',
+        align: 'center',
+      }
+
+  ]
   },
-  { title: 'និទ្ទេស', dataIndex: 'grade', key: 'grade', align: 'center'},
-  { title: 'ចំណាត់ថ្នាក់', dataIndex: 'rank', key: 'rank', align: 'center',    customHeaderCell: () => ({ style: { writingMode: 'vertical-rl', transform: 'rotate(180deg)', whiteSpace: 'nowrap', padding: '8px 4px', height: '100px', verticalAlign: 'bottom', fontSize: '12px' } })
- }
+  {
+    title:  'និទ្ទេស',
+    dataIndex: 'grade', key: 'grade', align: 'center'
+  },
+  {
+  title:   'ចំណាត់ថ្នាក់',
+  key: 'rank',
+  dataIndex: 'rank',
+  align: 'center'
+}
+
+
 ])
+
 
 const summaryData = computed(() => {
   if (!props.rankedTeachers || props.rankedTeachers.length === 0) return null;
@@ -194,39 +187,53 @@ const summaryData = computed(() => {
   else if (overallAvg >= 2.0) overallGrade = 'D';
   else overallGrade = 'E';
 
+
+
   return {
     totalTeachers: props.rankedTeachers.length,
     studentLimit: totalStudentLimit,
     studentResponse: totalStudentResponse,
-    studentPercent: totalStudentLimit > 0 ? ((totalStudentResponse / totalStudentLimit) * 100).toFixed(1) + '%' : 'N/A',
+    studentPercent: ( ( (totalStudentResponse / totalStudentLimit) * 100)/ props.rankedTeachers.length ).toFixed(1) ,
     managementLimit: totalManagementLimit,
     managementResponse: totalManagementResponse,
-    managementPercent: totalManagementLimit > 0 ? ((totalManagementResponse / totalManagementLimit) * 100).toFixed(1) + '%' : 'N/A',
+    managementPercent: ((( totalManagementResponse / totalManagementLimit) * 100) / props.rankedTeachers.length).toFixed(1),
     avgScore: overallAvg,
     grade: overallGrade
   }
 })
+
+const printColumns = computed(() =>
+  columns.value.filter(col =>
+    !['avatar', 'student_percent', 'management_percent'].includes(col.key)
+  )
+)
+
 </script>
+
+<style scoped>
+
+  .vertical-text-wrapper {
+    writing-mode: vertical-rl !important;
+    transform: rotate(180deg) !important;
+
+    white-space: nowrap !important;
+    display: inline-block !important;
+    margin: 0 auto !important;
+    padding: 8px 0 !important;
+    font-size: 12px !important;
+  }
+  :deep(.ant-table-thead > tr > th) {
+    text-align: center !important;
+    vertical-align: middle !important;
+  }
+</style>
+
 
 <template>
   <CollaborationOverlay page-key="evaluation-teacher-ranking" class="no-print" />
 
 
-    <!-- PRINT-ONLY HEADER -->
-    <div class="print-header text-center w-full mb-6">
-      <h2 class="text-xl font-bold m-0" >
-        {{ selectedFacultyName 
-             ? t('faculty_report_title', { faculty: selectedFacultyName }) 
-             : t('university_report_title') }}
-
-      </h2>
-      
-      <div class="text-sm font-medium text-slate-500 mt-2" v-if="selectedAcademicYearName || selectedSemesterName">
-        {{ selectedAcademicYearName ? t('academic_year_prefix', { year: selectedAcademicYearName }) : '' }}
-        {{ selectedSemesterName ? ` | ${selectedSemesterName}` : '' }}
-      </div>
-    </div>
-
+ 
     <!-- Header -->
     <PageHeader class="no-print"
       :title="t('teacher_rankings_title')"
@@ -253,11 +260,16 @@ const summaryData = computed(() => {
       </template>
     </PageHeader>
 
+
+    <a-form layout="vertical">
+     
+
     <!-- Filters -->
       <a-row :gutter="[24, 24]" align="bottom"  class="no-print">
-        <a-col :xs="24" :sm="12" :md="7">
-          <a-space direction="vertical" class="w-full" size="small">
-            <a-typography-text type="secondary" class="text-xs">{{ t('academic_year') }}</a-typography-text>
+        <a-col :xs="24" :sm="12" :md="3">
+         
+            <a-form-item :label="t('academic_year')">
+
             <a-select
               v-model:value="filterData.academic_year_id"
               class="w-full"
@@ -267,16 +279,16 @@ const summaryData = computed(() => {
             >
               <template #prefix><CalendarOutlined class="opacity-50" /></template>
               <a-select-option v-for="y in academicYears" :key="y.id" :value="y.id">
-                {{ y.name }} {{ y.generations ? `(Gen ${y.generations})` : '' }}
+                {{ y.name }}
               </a-select-option>
             </a-select>
-          </a-space>
+            </a-form-item>
         </a-col>
 
-        <a-col :xs="24" :sm="12" :md="6">
-          <a-space direction="vertical" class="w-full" size="small">
-            <a-typography-text type="secondary" class="text-xs">{{ t('semester') }}</a-typography-text>
-            <a-select
+        <a-col :xs="24" :sm="12" :md="2">
+        <a-form-item :label="t('semester')">
+         
+          <a-select
               v-model:value="filterData.semester_id"
               class="w-full"
               allow-clear
@@ -285,14 +297,16 @@ const summaryData = computed(() => {
               :disabled="!filterData.academic_year_id"
             >
               <template #prefix><SolutionOutlined class="opacity-50" /></template>
-              <a-select-option v-for="s in filteredSemesters" :key="s.id" :value="s.id">{{ t('semester_num', { num: s.name }) }}</a-select-option>
+              <a-select-option v-for="s in filteredSemesters" :key="s.id" :value="s.id">{{  s.name  }}</a-select-option>
             </a-select>
-          </a-space>
+
+            </a-form-item>
+       
         </a-col>
 
-        <a-col :xs="24" :sm="12" :md="5">
-          <a-space direction="vertical" class="w-full" size="small">
-            <a-typography-text type="secondary" class="text-xs">{{ t('faculty') }}</a-typography-text>
+        <a-col :xs="24" :sm="12" :md="7">
+          <a-form-item :label="t('faculty')">
+
             <a-select
               v-model:value="filterData.faculty_id"
               class="w-full"
@@ -303,14 +317,13 @@ const summaryData = computed(() => {
               <template #prefix><BankOutlined class="opacity-50" /></template>
               <a-select-option v-for="f in faculties" :key="f.id" :value="f.id">{{ f.name }}</a-select-option>
             </a-select>
-
+          </a-form-item>
             
-          </a-space>
         </a-col>
 
         <a-col :xs="24" :sm="12" :md="5">
-          <a-space direction="vertical" class="w-full" size="small">
-            <a-typography-text type="secondary" class="text-xs">ដេប៉ាតេម៉ង់ (Department)</a-typography-text>
+          <a-form-item :label="t('department')">
+
             <a-select
               v-model:value="filterData.department_id"
               class="w-full"
@@ -322,18 +335,21 @@ const summaryData = computed(() => {
               <template #prefix><TeamOutlined class="opacity-50" /></template>
               <a-select-option v-for="d in filteredDepartments" :key="d.id" :value="d.id">{{ d.name }}</a-select-option>
             </a-select>
-          </a-space>
+            </a-form-item>
         </a-col>
 
         <a-col :xs="24" :md="4">
+          <a-form-item :label="t('reset')">
+
           <a-button  @click="resetFilters" >
             <template #icon><ReloadOutlined /></template>
             {{ t('reset') }}
           </a-button>
+          </a-form-item>
         </a-col>
       </a-row>
 
-
+  </a-form>
 
       
     <Deferred data="rankedTeachers">
@@ -354,8 +370,6 @@ const summaryData = computed(() => {
           <!-- DEDICATED PRINT LAYOUT (only shows when printing) -->
 
   
-
-  
             <a-table
               :columns="columns"
               :data-source="rankedTeachers"
@@ -366,7 +380,14 @@ const summaryData = computed(() => {
               :scroll="{ x: 'max-content' }"
             >
 
-
+            <template #headerCell="{ column }">
+    <template v-if="column.slots?.customHeader === 'verticalHeader'">
+      <span class="vertical-text-wrapper">{{ column.title }}</span>
+    </template>
+    <template v-else>
+      {{ column.title }}
+    </template>
+  </template>
 
               <template #bodyCell="{ column, record, index }">
                 <template v-if="column.key === 'index'">
@@ -375,9 +396,6 @@ const summaryData = computed(() => {
                   <template v-if="column.key === 'avatar'">
                     <AvatarTable :avatar="record.avatar" :name="record.name" :size="32" />
                 </template>
-
-
-                
 
                 <template v-if="column.key === 'teacher'">
                   <div class="flex items-center gap-2 cursor-pointer  p-1 rounded transition-colors" @click="router.get(route('evaluation.reports.teacher', record.teacher_id))">
@@ -404,22 +422,62 @@ const summaryData = computed(() => {
                         </div>
                       </div>
                     </template>
+
                     <div class="text-center cursor-help">
-                      <a-typography-text strong :style="{ color: getScoreColor(record.avg_score) }">
+                      <a-typography-text strong :style="{ color: record.grade_color }">
                         {{ record.avg_score.toFixed(2) }}
                       </a-typography-text>
-                    
+                
                     </div>
                   </a-tooltip>
                 </template>
 
-                <template v-if="column.key === 'student_avg'">
-                  <a-tooltip :title="record.student_avg > 0 ? `និស្សិត × 3 = ${(record.student_avg * 3).toFixed(2)}` : 'មិនមានទិន្នន័យ'">
-                    <div class="text-center cursor-help">
-                      <div class="font-semibold">{{ record.student_avg > 0 ? record.student_avg.toFixed(2) : '—' }}</div>
-                    </div>
-                  </a-tooltip>
-                </template>
+
+                          <template v-else-if="column.key === 'student_percent'">
+                              <a-tooltip :title="record.student_avg > 0 ? `និស្សិត × 5 = ${(record.student_avg * 5).toFixed(2)}` : 'មិនមានទិន្នន័យ'">
+                                      
+                    
+                                      <a-progress 
+                                         
+                                          type="dashboard" 
+                                          :percent="Math.round((record.student_response_count / record.student_limit) *100 )" 
+                                          :size="25" 
+                                      >
+                                
+                                      </a-progress>
+                                  
+                              </a-tooltip>
+                              
+                          </template>
+                          <template v-if="column.key === 'management_percent'">
+                              <a-tooltip
+                                :title="record.management_avg > 0 ? `ថ្នាក់ដឹកនាំ × 5 = ${(record.management_avg * 5).toFixed(2)}` : 'មិនមានទិន្នន័យ'">
+                                <div class="flex flex-col items-center justify-center gap-1 cursor-help" style="min-height: 50px;">
+
+                                  <a-progress  type="dashboard"
+                                    :percent="Math.round((record.management_response_count / record.management_limit) * 100)"
+                                    :size="25">
+                                    
+                                  </a-progress>
+                                                      <!-- {{ record.student_limit > 0 ? ((record.student_response_count / record.student_limit) * 100).toFixed(1) + '%' : 'N/A' }}
+                -->
+
+                                  
+                                </div>
+                              </a-tooltip>
+                            </template>
+                            
+
+
+
+
+                  <template v-if="column.key === 'student_avg'">
+                    <a-tooltip :title="record.student_avg > 0 ? `និស្សិត × 3 = ${(record.student_avg * 3).toFixed(2)}` : 'មិនមានទិន្នន័យ'">
+                      <div class="text-center cursor-help">
+                        <div class="font-semibold">{{ record.student_avg > 0 ? record.student_avg.toFixed(2) : '—' }}</div>
+                      </div>
+                    </a-tooltip>
+                  </template>
 
                 <template v-if="column.key === 'management_avg'">
                   <a-tooltip :title="record.management_avg > 0 ? `ថ្នាក់ដឹកនាំ × 5 = ${(record.management_avg * 5).toFixed(2)}` : 'មិនមានទិន្នន័យ'">
@@ -429,20 +487,10 @@ const summaryData = computed(() => {
                   </a-tooltip>
                 </template>
 
-                <template v-if="column.key === 'student_percent'">
-                  <div class="text-center font-medium" style="color: #10b981;">
-                    {{ record.student_limit > 0 ? ((record.student_response_count / record.student_limit) * 100).toFixed(1) + '%' : 'N/A' }}
-                  </div>
-                </template>
-
-                <template v-if="column.key === 'management_percent'">
-                  <div class="text-center font-medium" style="color: #10b981;">
-                    {{ record.management_limit > 0 ? ((record.management_response_count / record.management_limit) * 100).toFixed(1) + '%' : 'N/A' }}
-                  </div>
-                </template>
+              
 
                 <template v-if="column.key === 'grade'">
-                  <a-tag :color="getScoreColor(record.avg_score) === '#10b981' ? 'success' : 'processing'" class="!m-0">
+                  <a-tag :color="record.grade_color">
                     {{ record.grade }}
                   </a-tag>
                 </template>
@@ -465,7 +513,7 @@ const summaryData = computed(() => {
               <template #summary>
                 <a-table-summary fixed v-if="summaryData">
                   <a-table-summary-row >
-                    <a-table-summary-cell :index="0" :col-span="6" class="text-right font-bold" style="padding-right: 16px;">
+                    <a-table-summary-cell :index="0" :col-span="7" class="text-right font-bold" style="padding-right: 16px;">
                       សរុប (គ្រូបង្រៀន: {{ summaryData.totalTeachers }} នាក់)
                     </a-table-summary-cell>
                     
@@ -476,9 +524,8 @@ const summaryData = computed(() => {
                       {{ summaryData.studentResponse }}
                     </a-table-summary-cell>
                     <a-table-summary-cell :index="3" class="text-center font-bold" style="color: #10b981;">
-                      {{ summaryData.studentPercent }}
+                      {{ summaryData.studentPercent  }}
                     </a-table-summary-cell>
-                    
                     <a-table-summary-cell :index="4" class="text-center font-bold">
                       {{ summaryData.managementLimit }}
                     </a-table-summary-cell>
@@ -515,14 +562,26 @@ const summaryData = computed(() => {
 
       <PrintReportLayout
     :title="selectedFacultyName 
-             ? t('faculty_report_title', { faculty: selectedFacultyName }) 
+             ?  selectedFacultyName 
              : t('university_report_title')"
     :sub-title="[
       selectedAcademicYearName ? t('academic_year_prefix', { year: selectedAcademicYearName }) : '',
-      selectedSemesterName ? `${selectedSemesterName}` : ''
-    ].filter(Boolean).join(' | ')"
-    :faculty-name="selectedFacultyName"
-  >
+      selectedSemesterName ? `${selectedSemesterName}` : '' ].filter(Boolean).join(' | ')":faculty-name="selectedFacultyName" >
+
+
+
+
+ 
+
+
+ <a-table
+    :columns="printColumns"
+    :data-source="rankedTeachers"
+    row-key="id"
+    bordered
+    size="small"
+    :pagination="false"
+/>
 
   
               </PrintReportLayout>

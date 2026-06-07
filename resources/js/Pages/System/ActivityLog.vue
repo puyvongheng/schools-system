@@ -13,7 +13,6 @@
         </PageHeader>
 
         <!-- Filter Area -->
-        <a-card class="mb-4 shadow-sm" size="small">
             <a-form layout="vertical" class="user-select-none">
                 <a-row :gutter="[16, 16]">
                     <a-col :span="24" :md="6">
@@ -59,10 +58,8 @@
                     </a-collapse-panel>
                 </a-collapse>
             </a-form>
-        </a-card>
 
         <!-- Table Area -->
-        <a-card :bordered="false" class="shadow-sm">
             <a-table
                 :columns="columns"
                 :data-source="activities.data"
@@ -70,7 +67,6 @@
                 :loading="loading"
                 @change="handleTableChange"
                 size="small"
-                bordered
                 :scroll="{ x: 'max-content' }"
             >
                 <template #bodyCell="{ column, text, record }">
@@ -91,7 +87,6 @@
                                 :avatar="record.causer_avatar" 
                                 :name="text" 
                                 :subtitle="record.causer_email" 
-                                class="cursor-pointer hover:bg-gray-50 rounded p-1 transition-colors"
                             />
                         </Link>
 
@@ -107,6 +102,13 @@
 
                     <!-- Subject Info -->
                     <template v-if="column.key === 'subject_type'">
+
+                    <Link v-if="record.subject_id" :href="`/users/${record.subject_id}`"
+                        class="text-inherit text-decoration-none hover:text-blue-600">
+                        <AvatarTable :avatar="record.subject_avatar" :name="text" :subtitle="record.subject_email" />
+                    </Link>
+
+
                         <div class="d-flex align-items-center gap-1">
                             <span class="small text-muted">{{ text }}</span>
                             <span class="fw-bold">#{{ record.subject_id }}</span>
@@ -142,7 +144,6 @@
                     </template>
                 </template>
             </a-table>
-        </a-card>
     </AuthenticatedLayout>
 </template>
 

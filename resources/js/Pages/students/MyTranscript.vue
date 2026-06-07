@@ -69,7 +69,7 @@ const openModal = course => {
         </template>
       </PageHeader>
       <!-- Student Profile Card -->
-      <a-card >
+      <!-- <a-card >
         <a-row :gutter="[24, 24]">
           <a-col :xs="24" :md="12" :lg="6">
             <a-statistic
@@ -112,7 +112,7 @@ const openModal = course => {
             </a-statistic>
           </a-col>
         </a-row>
-      </a-card>
+      </a-card> -->
 
 
 
@@ -122,7 +122,7 @@ const openModal = course => {
 
       <a-row :gutter="[24, 24]">
         <!-- Academic History Timeline -->
-        <a-col :xs="24" :lg="16">
+        <a-col :xs="24" :lg="24">
           <a-space
             direction="vertical"
             :size="24"
@@ -158,16 +158,8 @@ const openModal = course => {
                       </a-space>
 
                       <a-space :size="24">
-                        <a-statistic
-                          title="GPA"
-                          :value="semester.gpa"
-                          :value-style="{ color: '#10b981', fontSize: '1.25rem', fontWeight: 'bold' }"
-                        />
-                        <a-statistic
-                          :title="t('credits')"
-                          :value="semester.credits"
-                          :value-style="{ color: token.colorPrimary, fontSize: '1.25rem', fontWeight: 'bold' }"
-                        />
+                       
+                     
                       </a-space>
                     </div>
                   </template>
@@ -241,47 +233,7 @@ const openModal = course => {
           </a-space>
         </a-col>
 
-        <!-- Sidebar Summary -->
-        <a-col :xs="24" :lg="8">
-          <a-space direction="vertical" :size="24" class="w-full sticky-sidebar">
-            <div class="flex items-center gap-3 px-2">
-              <div class="w-1.5 h-6 rounded-full bg-primary" :style="{ background: token.colorPrimary }"></div>
-              <a-typography-title :level="5" class="m-0">{{ t('annual_summary') }}</a-typography-title>
-            </div>
-            <a-card
-              v-for="year in academic_history"
-              :key="'summary-' + year.year"
-              :bordered="false"
-              class="summary-card"
-            >
-              <div class="flex justify-between items-center mb-6">
-                <a-typography-text strong>AY {{ year.year }}</a-typography-text>
-                <a-tag color="default">{{ t('completed_semesters', { n: year.semester_count }) }}</a-tag>
-              </div>
-
-              <a-row :gutter="16">
-                <a-col :span="12">
-                  <div class="gpa-box">
-                    <a-typography-text type="secondary" class="text-xs">{{ t('annual_gpa') }}</a-typography-text>
-                    <a-typography-title :level="3" class="m-0 text-success">{{ year.annual_gpa }}</a-typography-title>
-                  </div>
-                </a-col>
-                <a-col :span="12">
-                  <div class="credit-box">
-                    <a-typography-text type="secondary" class="text-xs">{{ t('total_credits') }}</a-typography-text>
-                    <a-typography-title :level="3" class="m-0 text-primary" :style="{ color: token.colorPrimary }">{{ year.total_credits }}</a-typography-title>
-                  </div>
-                </a-col>
-              </a-row>
-
-              <a-divider />
-              <div class="flex items-center justify-center gap-2 text-xs opacity-50">
-                <CheckCircleOutlined class="text-success" />
-                Academic Progress Complete
-              </div>
-            </a-card>
-          </a-space>
-        </a-col>
+     
       </a-row>
 
       <!-- Score Breakdown Modal -->

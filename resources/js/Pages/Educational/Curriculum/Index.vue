@@ -30,10 +30,10 @@
 
                                 <BtnCreate v-if="hasPermission('academic.curriculums.create')" @click="showCurriculumModal()" ></BtnCreate>
 
-                                <a-button v-if="hasPermission('academic.curriculums.create')" @click="batchEnrollmentVisible = true">
+                                <!-- <a-button v-if="hasPermission('academic.curriculums.create')" @click="batchEnrollmentVisible = true">
                                     <template #icon><TeamOutlined /></template>
                                     {{ t('batch_enrollment') }}
-                                </a-button>
+                                </a-button> -->
 
                                 <a-button @click="isDisplayModal = true">
                                     <template #icon><ControlOutlined /></template>

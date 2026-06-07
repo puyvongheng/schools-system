@@ -29,9 +29,9 @@
               </template>
 
                
+      
                
-               
-                <a-row :gutter="[24, 24]">
+                <a-row :gutter="[6, 6]">
                   <a-col :span="24">
                     <a-form-item label="ចំណងជើងទម្រង់ (Form Title)" required :validate-status="formData.errors.title ? 'error' : ''" :help="formData.errors.title">
                       <a-input 
@@ -43,8 +43,8 @@
                   </a-col>
 
                   <a-col :xs="24" :md="12" :lg="6">
-                    <a-form-item label="ប្រភេទអ្នកវាយតម្លៃ Type" required :validate-status="formData.errors.evaluator_type ? 'error' : ''" :help="formData.errors.evaluator_type">
-                      <a-select v-model:value="formData.evaluator_type" size="large" class="premium-select">
+                    <a-form-item label="ប្រភេទអ្នកវាយតម្លៃ Type"   required :validate-status="formData.errors.evaluator_type ? 'error' : ''" :help="formData.errors.evaluator_type">
+                      <a-select v-model:value="formData.evaluator_type" size="large" :disabled="hasEvaluations" class="premium-select">
                         <a-select-option value="student">និស្សិតវាយតម្លៃ (Student)</a-select-option>
                         <a-select-option value="management">ថ្នាក់ដឹកនាំវាយតម្លៃ (Management)</a-select-option>
                       </a-select>
@@ -52,8 +52,8 @@
                   </a-col>
                   
                   <a-col :xs="24" :md="12" :lg="5">
-                    <a-form-item label="ឆ្នាំសិក្សា " required :validate-status="formData.errors.academic_year_id ? 'error' : ''" :help="formData.errors.academic_year_id">
-                      <a-select v-model:value="formData.academic_year_id" allowClear size="large" class="premium-select">
+                    <a-form-item label="ឆ្នាំសិក្សា "  required :validate-status="formData.errors.academic_year_id ? 'error' : ''" :help="formData.errors.academic_year_id">
+                      <a-select v-model:value="formData.academic_year_id" :disabled="hasEvaluations" allowClear size="large" class="premium-select">
                         <a-select-option v-for="y in academicYears" :key="y.id" :value="y.id">
                           {{ y.name }} 
                         </a-select-option>
@@ -67,7 +67,7 @@
                         allowClear 
                         size="large" 
                         class="premium-select"
-                        :disabled="!formData.academic_year_id" 
+                        :disabled="!formData.academic_year_id || hasEvaluations" 
                         :placeholder="!formData.academic_year_id ? 'សូមជ្រើសរើសឆ្នាំសិក្សាមុន' : 'ជ្រើសរើសឆមាស'"
                       >
                         <a-select-option v-for="s in filteredSemesters" :key="s.id" :value="s.id"> {{ s.name }}</a-select-option>
@@ -78,7 +78,7 @@
 
                   <a-col :xs="24" :md="12" :lg="4" v-if="formData.evaluator_type === 'student'">
                     <a-form-item label="ជំានន់ " required :validate-status="formData.errors.generations_id ? 'error' : ''" :help="formData.errors.generations_id">
-                      <a-select v-model:value="formData.generations_id" allowClear size="large" class="premium-select" placeholder="ជ្រើសរើសជំានន់">
+                      <a-select v-model:value="formData.generations_id" :disabled="hasEvaluations" allowClear size="large" class="premium-select" placeholder="ជ្រើសរើសជំានន់">
                         <template v-for="y in academicYears" :key="y.id">
                           <a-select-option v-if="y.generations" :value="y.id"> {{ y.generations }}</a-select-option>
                         </template>
@@ -88,7 +88,7 @@
                
                   <a-col :xs="24" :md="12" :lg="4" v-if="formData.evaluator_type === 'student'">
                     <a-form-item label="ឆ្នាំទី " required :validate-status="formData.errors.year_level ? 'error' : ''" :help="formData.errors.year_level">
-                      <a-select v-model:value="formData.year_level" allowClear placeholder="ជ្រើសរើសឆ្នាំទី" size="large" class="premium-select">
+                      <a-select v-model:value="formData.year_level" :disabled="hasEvaluations" allowClear placeholder="ជ្រើសរើសឆ្នាំទី" size="large" class="premium-select">
                         <a-select-option v-for="n in 4" :key="n" :value="n"> {{ n }}</a-select-option>
                       </a-select>
                     </a-form-item>
@@ -96,34 +96,34 @@
 
                   <a-col :xs="24" :md="12" v-if="formData.evaluator_type === 'student'">
                     <a-form-item label="ជំនាញ/កម្រិត (Major/Degree)" required :validate-status="formData.errors.major_degree_level_id ? 'error' : ''" :help="formData.errors.major_degree_level_id">
-                      <a-select v-model:value="formData.major_degree_level_id" allowClear size="large" class="premium-select">
+                      <a-select v-model:value="formData.major_degree_level_id" :disabled="hasEvaluations" allowClear size="large" class="premium-select">
                         <a-select-option v-for="m in majorDegreeLevels" :key="m.id" :value="m.id">{{ m.name }}</a-select-option>
                       </a-select>
                     </a-form-item>
                   </a-col>
                   <a-col :xs="24" :md="12" v-if="formData.evaluator_type === 'student'">
                     <a-form-item label="វេនសិក្សា (Study Shift)" required :validate-status="formData.errors.study_shift_id ? 'error' : ''" :help="formData.errors.study_shift_id">
-                      <a-select v-model:value="formData.study_shift_id" allowClear size="large" class="premium-select">
+                      <a-select v-model:value="formData.study_shift_id" :disabled="hasEvaluations" allowClear size="large" class="premium-select">
                         <a-select-option v-for="sh in shifts" :key="sh.id" :value="sh.id">{{ sh.name }}</a-select-option>
                       </a-select>
                     </a-form-item>
                   </a-col>
                 </a-row>
-            </a-card>
-            <a-card >
-            <template #title>
-              <a-typography-title :level="3" >
-                ការចាត់តាំងគ្រូ និងមុខវិជ្ជា
-              </a-typography-title>
-             </template>
 
+
+
+            </a-card>
+            <a-card  >
+            <template #title>
+                ការចាត់តាំងគ្រូ និងមុខវិជ្ជា
+             </template>
              <template #extra>
               <a-radio-group v-model:value="selectionMode" >
               <a-radio-button value="curriculum"
                 v-if="formData.evaluator_type === 'student'">តាមកម្មវិធីសិក្សា</a-radio-button>
               <a-radio-button value="custom">កំណត់ដោយខ្លួនឯង</a-radio-button>
             </a-radio-group>
-        
+    
           </template>
 
             
@@ -173,11 +173,11 @@
           type="primary"
           :loading="loadingSubjects"
           @click="fetchCurriculumData"
+          :disabled="hasEvaluations"
         >
           <template #icon>
             <SyncOutlined />
           </template>
-
           ធ្វើបច្ចុប្បន្នភាពទិន្នន័យ
         </a-button>
       </a-col>
@@ -203,6 +203,7 @@
                 <a-button
                   v-if="selectionMode === 'custom'"
                   type="primary"
+                  :disabled="hasEvaluations"
                   @click="openAssignmentModal"
                 >
                   <template #icon>
@@ -309,7 +310,7 @@
               cancel-text="បោះបង់"
               @confirm="removeAssignment(index)"
             >
-              <BtnDelete />
+              <BtnDelete :disabled="hasEvaluations"/>
             </a-popconfirm>
           </a-col>
         </a-row>
@@ -336,7 +337,7 @@
               <div class="p-2">
              
 
-                <a-row :gutter="[24, 24]">
+                <a-row :gutter="[6, 6]">
                   <a-col :xs="24" :md="12" :lg="8">
                     <a-form-item label="ថ្ងៃផុតកំណត់ (Expiry Date)">
                       <a-date-picker 
@@ -351,40 +352,40 @@
                   </a-col>
 
            <a-col :xs="24" :md="6" :lg="8">
-  <a-form-item label="តម្រូវឱ្យចូលប្រើ (Requires Login)">
-    
-    <a-card size="small">
-      <a-row align="middle" justify="space-between">
-        
-        <!-- Switch -->
-        <a-col>
-          <a-switch
-            v-model:checked="formData.requires_login"
-            checked-children="បាទ"
-            un-checked-children="ទេ"
-          />
+          <a-form-item label="តម្រូវឱ្យចូលប្រើ (Requires Login)">
+            
+            <a-card size="small">
+              <a-row align="middle" justify="space-between">
+                
+                <!-- Switch -->
+                <a-col>
+                  <a-switch
+                    v-model:checked="formData.requires_login"
+                    checked-children="បាទ"
+                    un-checked-children="ទេ"
+                  />
+                </a-col>
+
+                <!-- Status -->
+                <a-col>
+                  <a-tag :color="formData.requires_login ? 'blue' : 'default'">
+                    {{
+                      formData.requires_login
+                        ? 'តម្រូវឱ្យចូល'
+                        : 'មិនតម្រូវ'
+                    }}
+                  </a-tag>
+                </a-col>
+
+              </a-row>
+            </a-card>
+
+          </a-form-item>
         </a-col>
-
-        <!-- Status -->
-        <a-col>
-          <a-tag :color="formData.requires_login ? 'blue' : 'default'">
-            {{
-              formData.requires_login
-                ? 'តម្រូវឱ្យចូល'
-                : 'មិនតម្រូវ'
-            }}
-          </a-tag>
-        </a-col>
-
-      </a-row>
-    </a-card>
-
-  </a-form-item>
-</a-col>
 
 
                   <a-col :xs="24" :md="6" :lg="8">
-                    <a-form-item label="កំណត់ចំនួនមតិ (Response Limit)">
+                    <a-form-item label="កំណត់ចំនួនមតិ (Limit)">
                       <a-input-number 
                         v-model:value="formData.response_limit" 
                         :min="1" 
@@ -420,6 +421,7 @@
 
                   <a-form-item required :validate-status="formData.errors.category_id ? 'error' : ''" :help="formData.errors.category_id">
                     <a-select 
+                    :disabled="hasEvaluations"
                       v-model:value="formData.category_id" 
                       placeholder="ជ្រើសរើសពុម្ពគំរូស្ដង់ដា"
                       size="large"
@@ -533,22 +535,17 @@
       </a-form>
 
 <!-- Assignment Modal -->
-<a-modal
+<a-drawer
   v-model:open="assignmentModalVisible"
   title="ចាត់តាំងគ្រូ និងមុខវិជ្ជា (Assignment Manager)"
-  width="1100px"
-  :footer="null"
+  width="100%"
 >
 
-  <a-row :gutter="0">
-
+  <a-row :gutter="5">
     <!-- LEFT: Teacher Selection -->
     <a-col :xs="24" :md="10">
 
-      <a-card
-        :bordered="false"
-        style="height: 650px"
-      >
+   
 
         <!-- Header -->
         <a-space
@@ -628,17 +625,12 @@
               <a-list-item-meta>
 
                 <template #avatar>
-                  <a-badge
-                    :dot="formData.teacher_ids.includes(item.id)"
-                    color="blue"
-                  >
                     <AvatarTable
                       :size="48"
                       :avatar="item.avatar"
                       :name="item.name"
                       shape="square"
                     />
-                  </a-badge>
                 </template>
 
                 <template #title>
@@ -682,16 +674,12 @@
           </template>
         </a-list>
 
-      </a-card>
     </a-col>
 
     <!-- RIGHT: Subject Assignment -->
     <a-col :xs="24" :md="14">
 
-      <a-card
-        :bordered="false"
-        style="height: 650px"
-      >
+ 
 
         <!-- Header -->
         <a-space align="center" class="mb-4">
@@ -721,6 +709,7 @@
           :columns="assignmentTableColumns"
           :data-source="assignmentTableData"
           :pagination="{ pageSize: 10, size: 'small' }"
+                      :scroll="{ x: 'max-content' }"
           row-key="key"
         >
 
@@ -729,27 +718,26 @@
             <!-- Teacher -->
             <template v-if="column.key === 'teacher'">
 
-              <a-space>
-
-                <AvatarTable
+              <div class="flex items-center space-x-5 gap-5">
+                  <AvatarTable
                   :size="40"
                   :avatar="record.teacher.avatar"
                   :name="record.teacher.name"
                  />
-
-                <a-typography-text strong>
+                <a-typography-text strong >
                   {{ record.teacher.name }}
+                <br>
                     <a-tag color="green">
                       {{ get_name_faculty(record.teacher.faculty_id)
                       }}
                     </a-tag>
                 </a-typography-text>
-              </a-space>
+              </div>
+
             </template>
             <!-- Subject -->
             <template v-else-if="column.key === 'subject'">
               <a-space>
-
                 <a-tag
                   v-if="record.subject_id"
                   color="processing"
@@ -782,7 +770,6 @@
                 >
                   <template #icon><PlusOutlined /></template>
                 </a-button>
-
                 <a-popconfirm
                   title="លុបការចាត់តាំងនេះ?"
                   ok-text="យល់ព្រម"
@@ -798,15 +785,17 @@
 
         </a-table>
 
-      </a-card>
     </a-col>
 
   </a-row>
 
-  <!-- Footer -->
-  <a-divider />
 
-  <a-row
+
+
+
+
+<template #footer>
+    <a-row
     justify="space-between"
     align="middle"
   >
@@ -825,11 +814,12 @@
         រួចរាល់ (Finish Setup)
       </a-button>
     </a-col>
-
   </a-row>
+</template>
 
-</a-modal>
+</a-drawer>
     <!-- Subject Picker Modal -->
+
 <a-modal
   v-model:open="subjectModalVisible"
   title="ជ្រើសរើសមុខវិជ្ជា (Subject Picker)"
@@ -846,7 +836,6 @@
 
     <!-- Teacher Info -->
     <a-card size="small">
-
       <a-space align="center">
 
         <a-avatar
@@ -998,6 +987,7 @@ const props = defineProps({
   subjects: Array,
   faculties: Array,
   departments: Array,
+  hasEvaluations: Boolean,
 });
 
 onMounted(() => {
@@ -1338,9 +1328,9 @@ const assignSubjectToTeacher = (teacherId, subjectId) => {
 };
 
 const assignmentTableColumns = [
-  { title: 'គ្រូបង្រៀន (Teacher)', dataIndex: 'teacher', key: 'teacher', width: '40%' },
-  { title: 'មុខវិជ្ជា (Subject)', dataIndex: 'subject', key: 'subject', width: '40%' },
-  { title: '', key: 'action', width: '20%', align: 'center' },
+  { title: 'គ្រូបង្រៀន (Teacher)', dataIndex: 'teacher', key: 'teacher' },
+  { title: 'មុខវិជ្ជា (Subject)', dataIndex: 'subject', key: 'subject' },
+  { title: '', key: 'action', align: 'center' },
 ];
 
 

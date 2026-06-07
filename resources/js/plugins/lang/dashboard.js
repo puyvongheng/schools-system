@@ -1,7 +1,7 @@
 export default {
     total_applicants: { en: 'Total Applicants', km: 'អ្នកដាក់ពាក្យសរុប' },
     people: { en: 'People', km: 'នាក់' },
-    total_students: { en: 'Total Enrolled Students', km: 'សិស្សចុះឈ្មោះសរុប' },
+    total_students: { en: 'Total  Students', km: 'សិស្សសរុប' },
     total_revenue: { en: 'Total Revenue ($)', km: 'ចំណូលសរុប ($)' },
     pending_applicants: { en: 'Pending Applications', km: 'ពាក្យកំពុងរង់ចាំ' },
     apps_unit: { en: 'Apps', km: 'ច្បាប់' },
@@ -10,7 +10,7 @@ export default {
     chart_leg_applicants: { en: 'Registrations', km: 'អ្នកចុះឈ្មោះ' },
     chart_leg_revenue: { en: 'Generated Revenue', km: 'ចំណូលដែលទទួលបាន' },
     chart_total: { en: 'Total', km: 'សរុប' },
-    title: { en: 'Smart Dashboard', km: 'ផ្ទាំងគ្រប់គ្រងទិន្នន័យ (Smart Dashboard)' },
+    title: { en: 'Smart Dashboard', km: 'ផ្ទាំងគ្រប់គ្រង' },
     subtitle: { en: 'Overview of your school performance for the year ', km: 'ទិដ្ឋភាពទូទៅនៃដំណើរការសាលារបស់អ្នកសម្រាប់ឆ្នាំ ' },
     academic_year: { en: 'Academic Year:', km: 'ឆ្នាំសិក្សា:' },
     monthly_trends_title: { en: 'Monthly Registration and Revenue Trends', km: 'និន្នាការចុះឈ្មោះ និងចំណូលប្រចាំខែ' },

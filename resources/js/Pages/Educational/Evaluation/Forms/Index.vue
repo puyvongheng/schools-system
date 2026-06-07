@@ -5,22 +5,17 @@
     <PageHeader :title="t('evaluation_forms_management')">
       <template #extra>
         
-        
-          <a-space>
-            <PdfExporter 
-              :pdf-url="route('evaluation.forms.export', { ...filterData, format: 'xlsx' })" 
-              :show-drawer="false"
-            >
-              <template #button-label>Export Excel</template>
-            </PdfExporter>
+                  <BtnCreate v-if="hasPermission('evaluations.evaluationforms.create')" @click="router.get(route('evaluation.forms.create'))" />
 
-            <PdfExporter 
-              :pdf-url="route('evaluation.forms.export', { ...filterData, format: 'pdf' })" 
-              :show-drawer="true"
-            >
-              <template #button-label>Export PDF</template>
-            </PdfExporter>
-          </a-space>
+      
+            <Btn 
+            v-if="hasPermission('evaluations.evaluationforms.create')"
+            gradient="success"
+            @click="showAutoCreateModal = true" 
+            :icon-name="SyncOutlined"
+            :text="t('auto_create')"
+          />
+
 
           <!-- ── Delete All Forms by Academic Year ── -->
           <a-popconfirm
@@ -47,17 +42,28 @@
             </a-button>
           </a-popconfirm>
 
-            <Btn 
-            v-if="hasPermission('evaluations.evaluationforms.create')"
-            gradient="success"
-            @click="showAutoCreateModal = true" 
-            :icon-name="SyncOutlined"
-            :text="t('auto_create')"
-          />
+        
 
           
-          <BtnCreate v-if="hasPermission('evaluations.evaluationforms.create')" @click="router.get(route('evaluation.forms.create'))" />
-      </template>
+    
+              <!-- <a-space>
+            <PdfExporter 
+              :pdf-url="route('evaluation.forms.export', { ...filterData, format: 'xlsx' })" 
+              :show-drawer="false"
+            >
+              <template #button-label>Export Excel</template>
+            </PdfExporter>
+
+            <PdfExporter 
+              :pdf-url="route('evaluation.forms.export', { ...filterData, format: 'pdf' })" 
+              :show-drawer="true"
+            >
+              <template #button-label>Export PDF</template>
+            </PdfExporter>
+          </a-space> -->
+
+    
+        </template>
     </PageHeader>
 
       <a-form layout="vertical">
@@ -274,27 +280,42 @@
 
 
                    <div>
-    <a-progress
-      type="circle"
-      trail-color="#e6f4ff"
-                    :percent="Number(Math.min((record.unique_evaluations_count / record.response_limit) * 100, 100).toFixed(1))" 
-      :stroke-width="20"
-      :size="12"
-      :format="number => `进行中，已完成${number}%`"
-    />
-    <span :style="{ marginLeft: 8 }">                    {{ t('missing_responses', { n: record.response_limit - record.unique_evaluations_count }) }}
 
-   
-   (
-   
-                    <span :class="record.response_limit && record.unique_evaluations_count < record.response_limit ? 'text-orange-500' : 'text-green-600'">
-                       {{ record.unique_evaluations_count }}
-                    </span>
-                    <span class="text-slate-300 mx-1">/</span>
-                    <span class="text-slate-500">{{ record.response_limit || '∞' }}</span>
-              
-)
-    </span>
+                       <a-tooltip :title="ds">
+                
+          
+
+
+                <a-progress 
+                   
+                    type="dashboard" 
+                :percent="Number(Math.min((record.unique_evaluations_count / record.response_limit) * 100, 100).toFixed(1))"                    :size="25" 
+                    :stroke-color="'#10b981'" 
+                >
+                    <template #format>
+
+
+                    </template>
+
+             
+                </a-progress>
+                <br>
+
+              (
+
+                <span
+                  :class="record.response_limit && record.unique_evaluations_count < record.response_limit ? 'text-orange-500' : 'text-green-600'">
+                  {{ record.unique_evaluations_count }}
+                </span>
+                <span class="text-slate-300 mx-1">/</span>
+                <span class="text-slate-500">{{ record.response_limit || '∞' }}</span>
+
+                )
+    
+        </a-tooltip>
+
+
+  
   </div>
 
 
@@ -705,7 +726,6 @@ const columns = computed(() => {
       { title: t('study_shift'), key: 'study_shift' },  // វេនសិក្សា
       { title: t('settings_info'), key: 'settings_info' },
       { title: t('expiry_info'), key: 'expiry_info' },
-      { title: t('question_count'), dataIndex: 'criteria_count', key: 'criteria_count', align: 'center' },
       { title: t('limit_responses'), key: 'limit_info', dataIndex: 'response_limit', align: 'center', sorter: true },
       { title: t('status'), key: 'is_active', dataIndex: 'is_active', align: 'center' },
       { title: t('action'), key: 'action', align: 'center' },

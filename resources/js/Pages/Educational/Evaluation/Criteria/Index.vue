@@ -3,8 +3,13 @@
     <CollaborationOverlay page-key="evaluation-criteria-index" />
     <PageHeader :title="t('evaluation_criteria_title')">
       <template #extra>
+
+             <BtnCreate   v-if="hasPermission('evaluations.evaluationcriteria.create')"  @click="openCreateModal"/>
+
+
+          <BtnCreate :text="t('manage_templates')" v-if="hasPermission('evaluations.evaluationcriteria.edit')" @click="openCategoryModal()"/>
+
         <!-- Export Dropdown -->
-        <a-space>
           <PdfExporter 
             :pdf-url="route('evaluation.criteria.export', { ...filterData, format: 'xlsx' })" 
             :show-drawer="false"
@@ -18,8 +23,7 @@
           >
             <template #button-label>Export PDF</template>
           </PdfExporter>
-        </a-space>
-        <a-upload
+        <!-- <a-upload
           name="file"
           :show-upload-list="false"
           :before-upload="beforeImport"
@@ -29,13 +33,9 @@
             <template #icon><UploadOutlined /></template>
             {{ t('import') }}
           </a-button>
-        </a-upload>
+        </a-upload> -->
 
-        <BtnCreate   v-if="hasPermission('evaluations.evaluationcriteria.create')"  @click="openCreateModal"/>
-
-
-           <BtnCreate :text="t('manage_templates')" v-if="hasPermission('evaluations.evaluationcriteria.edit')" @click="openCategoryModal()"/>
-
+   
 
         <BtnActivity @click="activityDrawer = true" v-if="hasPermission('system.activitylogs.view')" />
       </template>
@@ -60,7 +60,7 @@
           </a-form-item>
         </a-col>
     
-        <a-col>
+        <!-- <a-col>
           <a-form-item class="!mb-0">
             <a-space>
                <a-button @click="resetFilters">
@@ -72,7 +72,7 @@
                </a-button>
             </a-space>
           </a-form-item>
-        </a-col>
+        </a-col> -->
       </a-row>
     </a-form>
 

@@ -290,7 +290,6 @@ class MajorTotalScoreController extends Controller
             if ($enrollments->isNotEmpty()) {
                 $scores = Score::join('student_enrollments as se', 'se.id', '=', 'scores.student_enrollment_id')
                     ->whereIn('se.student_id', $enrollments->pluck('student_id'))
-                    ->whereIn('scores.semester_id', $semesterIds)
                     ->select('scores.*', 'se.student_id')
                     ->get()
                     ->groupBy('student_id');
@@ -432,7 +431,6 @@ class MajorTotalScoreController extends Controller
             if ($enrollments->isNotEmpty()) {
                 $scores = Score::join('student_enrollments as se', 'se.id', '=', 'scores.student_enrollment_id')
                     ->whereIn('se.student_id', $enrollments->pluck('student_id'))
-                    ->whereIn('scores.semester_id', $semesterIds)
                     ->select('scores.*', 'se.student_id')
                     ->get()
                     ->groupBy('student_id');
@@ -565,7 +563,6 @@ class MajorTotalScoreController extends Controller
                 ->get();
             
             $allScores = Score::whereIn('student_enrollment_id', $enrollments)
-                ->where('semester_id', $cur->semester_id)
                 ->get()
                 ->groupBy('student_enrollment_id');
 
@@ -682,7 +679,6 @@ class MajorTotalScoreController extends Controller
                     ->get();
                 
                 $studentScoresDetail = Score::whereIn('student_enrollment_id', $enrollments)
-                    ->where('semester_id', $cur->semester_id)
                     ->get()
                     ->groupBy('student_enrollment_id');
                 
@@ -882,7 +878,7 @@ class MajorTotalScoreController extends Controller
 
             if ($enrollments->isNotEmpty()) {
                 $scores = Score::whereIn('student_enrollment_id', $enrollments->pluck('enrollment_id'))
-                    ->where('semester_id', $request->semester_id)->get()->groupBy('student_enrollment_id');
+                    ->get()->groupBy('student_enrollment_id');
                 $scoreTypes = ScoreType::all()->keyBy('id');
                 $students = $enrollments->map(function ($e) use ($scores, $scoreTypes, $subjects, $gradeSettings, $request) {
                     $stScores = $scores->get($e->enrollment_id, collect());

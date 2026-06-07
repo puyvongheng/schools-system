@@ -254,18 +254,35 @@ export const getMenuData = (t, { isStudent, isTeacher, isAdmin, isLeader }) => [
     ],
   },
 
-  { key: '/announcements', href: '/announcements', label: t('menu.announcements'), icon: 'bullhorn', gradient: 'bg-gradient-to-br from-rose-400 to-red-600', can: ['academic.announcements.view'] },
-  { key: '/cms/posts', href: '/cms/posts', label: t('menu.cms_posts'), icon: 'newspaper', gradient: 'bg-gradient-to-br from-orange-400 to-rose-600', can: ['cms.posts.view'] },
-
   {
-    key: '/Banner', href: '/Banner', label: t('menu.Banner'),
-    icon: 'PictureOutlined',
-    gradient: 'bg-gradient-to-br from-fuchsia-500 to-pink-600',
-    can: ['system.banners.view']
+    key: 'cms',
+    label: t('cms'),
+    icon: 'bullhorn',
+    gradient: 'bg-gradient-to-br from-indigo-500 to-blue-700',
+    can: ['system.banners.view', 'cms.posts.view'],
+    children: [
+
+      { key: '/announcements', href: '/announcements', label: t('menu.announcements'), icon: 'bullhorn', gradient: 'bg-gradient-to-br from-rose-400 to-red-600', can: ['academic.announcements.view'] },
+     
+      { key: '/cms/posts', href: '/cms/posts', label: t('menu.cms_posts'), icon: 'newspaper', gradient: 'bg-gradient-to-br from-orange-400 to-rose-600', can: ['cms.posts.view'] },
+
+      {
+        key: '/Banner', href: '/Banner', label: t('menu.Banner'),
+        icon: 'PictureOutlined',
+        gradient: 'bg-gradient-to-br from-fuchsia-500 to-pink-600',
+        can: ['system.banners.view']
+      },
+
+
+    
+    ],
   },
+
+ 
 
   { key: '/payment-methods', href: '/payment-methods', label: t('payment_methods'), icon: 'CreditCardOutlined', gradient: 'bg-gradient-to-br from-emerald-500 to-teal-600', can: ['finance.payments.view'] },
 
+  /*
   {
     key: 'demographics',
     label: t('menu.demographics') || 'User Demographics',
@@ -277,6 +294,7 @@ export const getMenuData = (t, { isStudent, isTeacher, isAdmin, isLeader }) => [
       { key: '/system/demographics/map', href: '/system/demographics/map', label: 'Geographic Map', icon: 'EnvironmentOutlined', gradient: 'bg-gradient-to-br from-cyan-400 to-blue-500' },
     ],
   },
+  */
 
   {
     key: 'sub1',
@@ -285,11 +303,11 @@ export const getMenuData = (t, { isStudent, isTeacher, isAdmin, isLeader }) => [
     gradient: 'bg-gradient-to-br from-slate-600 to-slate-800',
     can: ['system.permissions.view'],
     children: [
-      { key: '/permissions', href: '/permissions', label: t('menu.permissions'), icon: 'LockOutlined', gradient: 'bg-gradient-to-br from-slate-500 to-slate-700', can: ['system.permissions.view'] },
+      // { key: '/permissions', href: '/permissions', label: t('menu.permissions'), icon: 'LockOutlined', gradient: 'bg-gradient-to-br from-slate-500 to-slate-700', can: ['system.permissions.view'] },
       { key: '/roles', href: '/roles', label: t('menu.roles'), icon: 'UserOutlined', gradient: 'bg-gradient-to-br from-zinc-500 to-zinc-700', can: ['system.roles.view'] },
       { key: '/users', href: '/users', label: t('menu.users'), icon: 'TeamOutlined', gradient: 'bg-gradient-to-br from-neutral-500 to-neutral-700', can: ['system.users.view'] },
       { key: '/telegram-chats', href: '/telegram-chats', label: 'Telegram Chats', icon: 'MessageOutlined', gradient: 'bg-gradient-to-br from-sky-400 to-blue-600', roles: ['Admin', 'Super-Admin'] },
-      { key: '/my-sessionspage', href: '/my-sessionspage', label: t('menu.my_sessionspage'), icon: 'user-clock', gradient: 'bg-gradient-to-br from-slate-400 to-slate-600' },
+      // { key: '/my-sessionspage', href: '/my-sessionspage', label: t('menu.my_sessionspage'), icon: 'user-clock', gradient: 'bg-gradient-to-br from-slate-400 to-slate-600' },
       { key: '/system/control', href: '/system/control', label: t('menu.system'), icon: 'SettingOutlined', gradient: 'bg-gradient-to-br from-gray-500 to-gray-700' },
     ],
   },

@@ -190,7 +190,7 @@ class StudentController extends Controller implements HasMiddleware
             ->when(! auth()->user()->can('system.activitylogs.view'), function ($query) {
                 return $query->where('id', 0); // Hide if no permission
             })
-            ->with('causer')
+            ->with('causer', 'subject') // Load both causer and subject to avoid N+1
             ->latest()
             ->take(20) // បង្កើនចំនួនបន្តិច ព្រោះពេលយើងកែវាអាចនឹងរួមចូលគ្នាខ្លះ
             ->get()
@@ -219,11 +219,16 @@ class StudentController extends Controller implements HasMiddleware
                 $uniqueDescriptions = array_unique($descriptions);
                 $finalDescription = implode(' & ', $uniqueDescriptions);
 
+
                 return [
                     'id' => $first->id,
                     'description' => $finalDescription, // នឹងបង្ហាញឧទាហរណ៍៖ "student_updated & user_info_updated"
                     'event' => $first->event,
+                
+                    'subject_id' =>  $first->subject->id,
 
+                    'subject_avatar' =>  $first->subject?->userInformation?->avatar ?? null,
+                    
                     // 👇 user info (causer)
                     'causer_id' => $first->causer_id,
                     'causer_type' => class_basename($first->causer_type),
@@ -481,13 +486,18 @@ class StudentController extends Controller implements HasMiddleware
                     ->when(! auth()->user()->can('system.activitylogs.view'), function ($query) {
                         return $query->where('id', 0); // Hide if no permission
                     })
-                    ->with('causer')
+                    ->with('causer', 'subject')
                     ->latest()
                     ->get()
                     ->map(fn ($a) => [
                         'id' => $a->id,
                         'description' => $a->description,
                         'event' => $a->event,
+                                  'causer_name' => $a->causer?->userInformation?->full_name ?? $a->causer?->name ?? 'System',
+            'causer_avatar' => $a->causer?->userInformation?->avatar ?? null,
+            'causer_id' => $a->causer_id,
+
+
                         'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
                         'properties' => $a->properties,
                         'created_at' => $a->created_at?->format('d/m/Y H:i'),

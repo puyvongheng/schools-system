@@ -11,9 +11,9 @@
 
   <label
     for="toggle-theme"
-    class="relative block w-8 h-8 rounded-full cursor-pointer transition-colors duration-300
- 
-        "
+    class="relative block w-8 h-8 rounded-full cursor-pointer transition-colors duration-300"
+    :class="{ 'opacity-50 cursor-not-allowed': isMobile }"
+    :title="isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'"
   >
     <!-- floating knob -->
     <div
@@ -65,8 +65,22 @@
 
 <script setup>
 import { isDarkMode } from '../../theme/store/theme'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 
-const isMobile = false // replace with real responsive state
+const isMobile = ref(false)
+
+const handleResize = () => {
+  isMobile.value = window.innerWidth < 768
+}
+
+onMounted(() => {
+  handleResize()
+  window.addEventListener('resize', handleResize)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', handleResize)
+})
 
 const toggleTheme = (checked) => {
   isDarkMode.value = checked

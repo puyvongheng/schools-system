@@ -13,6 +13,20 @@ import { i18n } from './plugins/i18n';
 import { ant_them, componentDefaults, componentSize } from './theme/store/theme';
 import { createHead } from '@vueuse/head'; // ✅ Import vueuse/head
 const head = createHead();
+
+// Initialize dark mode before app renders
+if (typeof window !== 'undefined') {
+  const isDark = localStorage.getItem('darkMode') === 'true';
+  if (isDark) {
+    document.documentElement.classList.add('dark');
+    document.documentElement.setAttribute('data-bs-theme', 'dark');
+    document.documentElement.style.colorScheme = 'dark';
+  } else {
+    document.documentElement.classList.remove('dark');
+    document.documentElement.setAttribute('data-bs-theme', 'light');
+    document.documentElement.style.colorScheme = 'light';
+  }
+}
 import './pwa';
 
 import NProgress from 'nprogress'; // make sure installed

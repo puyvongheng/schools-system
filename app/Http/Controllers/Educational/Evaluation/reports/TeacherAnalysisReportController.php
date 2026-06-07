@@ -8,6 +8,10 @@ use App\Models\Educational\Evaluation\Evaluation;
 use App\Models\Educational\Teacher\Teacher;
 use App\Services\PdfService;
 use App\Traits\HasAcademicPeriodFilters;
+use App\Models\Educational\Evaluation\EvaluationScore;
+
+
+
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -19,7 +23,6 @@ class TeacherAnalysisReportController extends BaseReportController
     private function buildMatrixGroups($evaluations, $subjectBreakdown, $teacher)
     {
         $groups = [];
-
         foreach ($evaluations as $ev) {
             $subjectName = 'N/A';
             if ($ev->form && $ev->form->teachers) {
@@ -135,7 +138,6 @@ class TeacherAnalysisReportController extends BaseReportController
                 }
             }
             $overallAverage = $grandCount > 0 ? $grandTotal / $grandCount : 0;
-
             $result[] = [
                 'title' => $grp['title'],
                 'questions' => $qMap,
@@ -148,18 +150,18 @@ class TeacherAnalysisReportController extends BaseReportController
         return $result;
     }
 
-    private function getTeacherData(Request $request, Teacher $teacher)
+    public function getTeacherData(Request $request, Teacher $teacher, $paginate = true)
     {
 
         $request = $this->setDefaultAcademicPeriodFilters($request);
-
         $teacher->load(['userInformation']);
         $academicYearId = $request->academic_year_id;
         $semesterId = $request->semester_id;
+        $page = $request->input('page', 1);
+        $perPage = 100; // Paginate matrix data
 
-        // Get evaluations for this teacher
-        $evaluationsQuery = Evaluation::where('teacher_id', $teacher->id)
-            ->with(['scores.criteria', 'form.academicYear', 'form.semester', 'form.majorDegreeLevel.major', 'form.teachers', 'form.studyShift']);
+        // Get evaluations for this teacher (pagination for matrix view)
+        $evaluationsQuery = Evaluation::where('teacher_id', $teacher->id);
 
         if ($academicYearId) {
             $evaluationsQuery->whereHas('form', fn ($q) => $q->where('academic_year_id', $academicYearId));
@@ -168,7 +170,23 @@ class TeacherAnalysisReportController extends BaseReportController
             $evaluationsQuery->whereHas('form', fn ($q) => $q->where('semester_id', $semesterId));
         }
 
-        $evaluations = $evaluationsQuery->latest()->get();
+        // Total count for statistics
+        $totalEvaluations = $evaluationsQuery->count();
+
+        // Paginated evaluations for matrix display (or all for export)
+        if ($paginate) {
+            $evaluations = $evaluationsQuery
+                ->with(['scores.criteria', 'form.academicYear', 'form.semester', 'form.majorDegreeLevel.major', 'form.teachers', 'form.studyShift'])
+                ->latest()
+                ->paginate($perPage, ['*'], 'page', $page);
+            $evaluationsForCalculation = $evaluations->items();
+        } else {
+            $evaluationsForCalculation = $evaluationsQuery
+                ->with(['scores.criteria', 'form.academicYear', 'form.semester', 'form.majorDegreeLevel.major', 'form.teachers', 'form.studyShift'])
+                ->latest()
+                ->get();
+            $evaluations = null;
+        }
 
         // Calculate Criteria breakdown
         $criteriaStats = DB::table('evaluation_scores')
@@ -299,16 +317,10 @@ class TeacherAnalysisReportController extends BaseReportController
         $studentAvg = $scoreRow ? (float) $scoreRow->student_avg : 0;
         $managementAvg = $scoreRow ? (float) $scoreRow->management_avg : 0;
 
-        if ($studentAvg > 0 && $managementAvg > 0) {
-            $combinedAvg = ($studentAvg * 3 + $managementAvg * 5) / 8;
-        } elseif ($studentAvg > 0) {
-            $combinedAvg = $studentAvg;
-        } elseif ($managementAvg > 0) {
-            $combinedAvg = $managementAvg;
-        } else {
-            $combinedAvg = 0;
-        }
-        $combinedAvg = round($combinedAvg, 2);
+
+
+        $combinedAvg =  EvaluationScore::calculateWeightedAverage($studentAvg, $managementAvg);
+
 
         $limitsQuery = DB::table('evaluation_form_teachers')
             ->join('evaluation_forms', 'evaluation_form_teachers.form_id', '=', 'evaluation_forms.id')
@@ -342,11 +354,20 @@ class TeacherAnalysisReportController extends BaseReportController
         $academicYears = AcademicYear::getCachedList();
         $semesters = $academicYearId ? Semester::getCachedList($academicYearId) : [];
 
-        $studentEvals = $evaluations->filter(fn ($e) => ! $e->form || $e->form->evaluator_type === 'student' || ! $e->form->evaluator_type);
-        $managementEvals = $evaluations->filter(fn ($e) => $e->form && $e->form->evaluator_type === 'management');
+        $studentEvals = collect($evaluationsForCalculation)->filter(fn ($e) => ! $e->form || $e->form->evaluator_type?->value === 'student' || ! $e->form->evaluator_type);
+        $managementEvals = collect($evaluationsForCalculation)->filter(fn ($e) => $e->form && $e->form->evaluator_type?->value === 'management');
 
         $studentMatrixGroups = $this->buildMatrixGroups($studentEvals, $subjectBreakdown, $teacher);
         $managementMatrixGroups = $this->buildMatrixGroups($managementEvals, $subjectBreakdown, $teacher);
+
+        $paginationData = $evaluations ? [
+            'current_page' => $evaluations->currentPage(),
+            'per_page' => $evaluations->perPage(),
+            'total' => $evaluations->total(),
+            'last_page' => $evaluations->lastPage(),
+            'from' => $evaluations->firstItem(),
+            'to' => $evaluations->lastItem(),
+        ] : null;
 
         return [
             'teacher' => [
@@ -355,7 +376,8 @@ class TeacherAnalysisReportController extends BaseReportController
                 'avatar' => $teacher->userInformation->avatar ? asset('storage/'.$teacher->userInformation->avatar) : null,
                 'code' => $teacher->code,
             ],
-            'evaluations' => $evaluations,
+            'evaluations' => $evaluations ? $evaluations->items() : $evaluationsForCalculation, // Return current page items or all
+            'pagination' => $paginationData,
             'studentMatrixGroups' => $studentMatrixGroups,
             'managementMatrixGroups' => $managementMatrixGroups,
             'criteriaBreakdown' => $criteriaBreakdown,
@@ -380,10 +402,16 @@ class TeacherAnalysisReportController extends BaseReportController
 
     public function exportAnalysis(Request $request, Teacher $teacher)
     {
+        // Increase memory and regex limits for large exports (especially for mPDF)
+        ini_set('memory_limit', '512M');
+        ini_set('pcre.backtrack_limit', 50000000);
+        set_time_limit(300); // 5 minutes
+
         $format = $request->format ?? 'xlsx';
         $filename = 'teacher_analysis_'.$teacher->code.'_'.date('Y-m-d_His');
 
-        $data = $this->getTeacherData($request, $teacher);
+        // Get all data without pagination for export (gets all 6k+ records)
+        $data = $this->getTeacherData($request, $teacher, false);
         $academicYearId = $request->academic_year_id;
         $semesterId = $request->semester_id;
 
@@ -406,10 +434,68 @@ class TeacherAnalysisReportController extends BaseReportController
             return $mpdf->Output($filename.'.pdf', 'I');
         }
 
+        // Convert data to arrays for Excel export (preserves question objects for template compatibility)
+        $exportData = $this->convertDataToArrays($data);
+
         return \Maatwebsite\Excel\Facades\Excel::download(
-            new \App\Exports\TeacherAnalysisExport($data, $academicYearName, $semesterName),
+            new \App\Exports\TeacherAnalysisExport($exportData, $academicYearName, $semesterName),
             $filename.'.'.$format,
             $format === 'csv' ? \Maatwebsite\Excel\Excel::CSV : \Maatwebsite\Excel\Excel::XLSX
         );
+    }
+
+    private function convertDataToArrays($data)
+    {
+        // Convert matrix groups to pure arrays for Excel
+        $studentMatrixGroups = $this->convertMatrixGroupsToArrays($data['studentMatrixGroups'] ?? []);
+        $managementMatrixGroups = $this->convertMatrixGroupsToArrays($data['managementMatrixGroups'] ?? []);
+
+        // Safe evaluation array conversion
+        $evaluations = $data['evaluations'];
+        if (is_object($evaluations) && method_exists($evaluations, 'toArray')) {
+            $evaluations = $evaluations->toArray();
+        } else {
+            $evaluations = (array) $evaluations;
+        }
+
+        return array_merge($data, [
+            'studentMatrixGroups' => $studentMatrixGroups,
+            'managementMatrixGroups' => $managementMatrixGroups,
+            'evaluations' => $evaluations,
+        ]);
+    }
+
+    private function convertMatrixGroupsToArrays($groups)
+    {
+        return array_map(function ($group) {
+            return [
+                'title' => $group['title'] ?? '',
+                'questions' => (array) ($group['questions'] ?? []), // Keep questions as objects
+                'rows' => array_map(function ($row) {
+                    return [
+                        'id' => $row['id'] ?? null,
+                        'scores' => (array) ($row['scores'] ?? []),
+                        'average' => $row['average'] ?? 0,
+                        'comments' => isset($row['comments']) ? [
+                            'good_points' => $row['comments']['good_points'] ?? '',
+                            'improvements' => $row['comments']['improvements'] ?? '',
+                        ] : ['good_points' => '', 'improvements' => ''],
+                    ];
+                }, (array) ($group['rows'] ?? [])),
+                'colStats' => (function ($colStats) {
+                    $result = [];
+                    foreach ((array) $colStats as $key => $stat) {
+                        $result[$key] = [
+                            'sum' => $stat['sum'] ?? 0,
+                            'total' => $stat['total'] ?? 0,
+                            'counts' => $stat['counts'] ?? [],
+                            'average' => $stat['average'] ?? 0,
+                        ];
+                    }
+                    return $result;
+                })($group['colStats'] ?? []),
+                'overallAverage' => (float) ($group['overallAverage'] ?? 0),
+            ];
+        }, $groups);
     }
 }

@@ -2,6 +2,7 @@
 import { reactive, computed } from 'vue'
 import { router } from '@inertiajs/vue3'
 import { theme } from 'ant-design-vue'
+import { isDarkMode } from '@/theme/store/theme'
 import dayjs from 'dayjs'
 import apexchart from "vue3-apexcharts"
 
@@ -216,82 +217,84 @@ const formatDate = date => {
 const studentCriteria = computed(() => Object.values(props.criteriaBreakdown || []).filter(item => item.evaluator_type === 'student'));
 const managementCriteria = computed(() => Object.values(props.criteriaBreakdown || []).filter(item => item.evaluator_type === 'management'));
 
+const buildBarOptions = (color, categories, maxScore = 5) => computed(() => {
+  const dark = isDarkMode.value;
+  const text = dark ? '#e2e8f0' : '#64748b';
+  const grid = dark ? '#334155' : '#f1f5f9';
+  return {
+    chart: {
+      type: 'bar',
+      stacked: false,
+      background: dark ? '#0f172a' : '#fff',
+      toolbar: { show: true, tools: { download: true, selection: false, zoom: false, zoomin: false, zoomout: false, pan: false, reset: false } },
+      animations: { enabled: true, easing: 'easeinout', speed: 700 }
+    },
+    colors: [color],
+    plotOptions: {
+      bar: { horizontal: false, columnWidth: '55%', 
+      borderRadius: 0, 
+      dataLabels: { 
+          orientation: 'vertical',
+
+        position: 'top' }, distributed: false }
+        
+    },
+
+ 
+
+    dataLabels: {
+enabled: false,
+      offsetY: -20,
+      style: { fontSize: '11px', fontWeight: 700, colors: [dark ? '#e2e8f0' : '#334155'] },
+      formatter: val => Number(val).toFixed(2)
+    },
+    stroke: { show: true, width: 1, colors: [dark ? '#1e293b' : '#fff'] },
+    xaxis: {
+      categories: categories.value,
+      labels: { 
+        rotate: -90,          // បង្ខំឱ្យបង្វិល -90 ដឺក្រេ ដើម្បីឱ្យអក្សរឈរត្រង់ស្អាត
+    rotateAlways: true,   // បើកទោះបីជាបង្គោលតិច ឬច្រើន ក៏ត្រូវតែឈរដែរ
+    minHeight: 120,       // ផ្ដល់កម្ពស់ផ្នែកខាងក្រោមឱ្យវែងបន្តិច កុំឱ្យដាច់ឈ្មោះគ្រូដែលវែងៗ
+    maxHeight: 180,       // កម្រិតកម្ពស់អតិបរមាសម្រាប់ឈ្មោះ
+
+    
+        style: { fontSize: '11px', fontWeight: 600, colors: text } },
+      axisBorder: { color: grid }, axisTicks: { color: grid }
+    },
+    yaxis: {
+      min: 0, max: maxScore,
+      title: { text: `ពិន្ទុ / ${maxScore}`, style: { color: text } },
+      labels: { style: { colors: text, fontWeight: 600 } }
+    },
+    grid: { borderColor: grid, strokeDashArray: 4, yaxis: { lines: { show: true } }, xaxis: { lines: { show: false } } },
+    legend: { show: false },
+    tooltip: {
+      theme: dark ? 'dark' : 'light',
+      y: { formatter: val => Number(val).toFixed(2) + ` /${maxScore}` }
+    }
+  };
+});
+
 const studentRadarSeries = computed(() => [{
   name: 'ពិន្ទុមធ្យម (Avg Score)',
   data: studentCriteria.value.map(item => parseFloat(item.avg_score).toFixed(2))
 }]);
-
-const studentRadarOptions = computed(() => ({
-  chart: { 
-    type: 'radar', 
-    toolbar: { show: true, tools: { download: true, selection: false, zoom: false, zoomin: false, zoomout: false, pan: false, reset: false } },
-    dropShadow: { enabled: true, color: '#000', top: 5, left: 0, blur: 5, opacity: 0.1 }
-  },
-  xaxis: {
-    categories: studentCriteria.value.map(item => item.code),
-    labels: { style: { fontSize: '11px', fontWeight: 600, colors: studentCriteria.value.map(() => '#10b981') } }
-  },
-  yaxis: { min: 0, max: 5, show: false },
-  stroke: { width: 3, colors: ['#10b981'] },
-  fill: { opacity: 0.3, colors: ['#10b981'] },
-  markers: { size: 5, colors: ['#fff'], strokeColors: ['#10b981'], strokeWidth: 3, hover: { size: 8 } }
-}));
+const studentCriteriaCategories = computed(() => studentCriteria.value.map(item => item.code));
+const studentRadarOptions = buildBarOptions('#10b981', studentCriteriaCategories);
 
 const managementRadarSeries = computed(() => [{
   name: 'ពិន្ទុមធ្យម (Avg Score)',
   data: managementCriteria.value.map(item => parseFloat(item.avg_score).toFixed(2))
 }]);
-
-const managementRadarOptions = computed(() => ({
-  chart: { 
-    type: 'radar', 
-    toolbar: { show: true, tools: { download: true, selection: false, zoom: false, zoomin: false, zoomout: false, pan: false, reset: false } },
-    dropShadow: { enabled: true, color: '#000', top: 5, left: 0, blur: 5, opacity: 0.1 }
-  },
-  xaxis: {
-    categories: managementCriteria.value.map(item => item.code),
-    labels: { style: { fontSize: '11px', fontWeight: 600, colors: managementCriteria.value.map(() => '#f59e0b') } }
-  },
-  yaxis: { min: 0, max: 5, show: false },
-  stroke: { width: 3, colors: ['#f59e0b'] },
-  fill: { opacity: 0.3, colors: ['#f59e0b'] },
-  markers: { size: 5, colors: ['#fff'], strokeColors: ['#f59e0b'], strokeWidth: 3, hover: { size: 8 } }
-}));
+const managementCriteriaCategories = computed(() => managementCriteria.value.map(item => item.code));
+const managementRadarOptions = buildBarOptions('#f59e0b', managementCriteriaCategories);
 
 const subjectBarSeries = computed(() => [{
   name: 'Average Score',
-  type: 'area',
   data: Object.values(props.subjectBreakdown || []).map(item => parseFloat(item.avg_score).toFixed(2))
 }]);
-
-const subjectBarOptions = computed(() => ({
-  chart: { 
-    type: 'area', 
-    toolbar: { 
-      show: true,
-      tools: { download: true, selection: false, zoom: false, zoomin: false, zoomout: false, pan: false, reset: false }
-    },
-    dropShadow: { enabled: true, color: '#000', top: 10, left: 0, blur: 8, opacity: 0.05 }
-  },
-  xaxis: {
-    categories: Object.values(props.subjectBreakdown || []).map(item => item.subject_code),
-    labels: { style: { fontSize: '11px', fontWeight: 600, colors: '#64748b' } },
-    axisBorder: { show: false },
-    axisTicks: { show: false },
-  },
-  yaxis: { 
-    min: 0, max: 5,
-    labels: { style: { colors: '#3b82f6', fontWeight: 600 } }
-  },
-  colors: ['#3b82f6'],
-  stroke: { width: 4, curve: 'smooth' },
-  fill: {
-    type: 'gradient',
-    gradient: { shadeIntensity: 1, opacityFrom: 0.4, opacityTo: 0.0, stops: [0, 90, 100] }
-  },
-  markers: { size: 5, colors: ['#fff'], strokeColors: ['#3b82f6'], strokeWidth: 3, hover: { size: 8 } },
-  grid: { borderColor: '#f1f5f9', strokeDashArray: 4 }
-}));
+const subjectCategories = computed(() => Object.values(props.subjectBreakdown || []).map(item => item.subject_code));
+const subjectBarOptions = buildBarOptions('#3b82f6', subjectCategories);
 
 const scoreBarSeries = computed(() => [{
   name: 'Average Score',
@@ -302,133 +305,82 @@ const scoreBarSeries = computed(() => [{
   ]
 }]);
 
-const scoreBarOptions = computed(() => ({
-  chart: { 
-    type: 'bar', 
-    toolbar: { 
-      show: true,
-      tools: { download: true, selection: false, zoom: false, zoomin: false, zoomout: false, pan: false, reset: false }
+const scoreBarOptions = computed(() => {
+  const dark = isDarkMode.value;
+  const text = dark ? '#e2e8f0' : '#64748b';
+  const grid = dark ? '#334155' : '#f1f5f9';
+  return {
+    chart: {
+      type: 'bar',
+      background: dark ? '#0f172a' : '#fff',
+      toolbar: { show: true, tools: { download: true, selection: false, zoom: false, zoomin: false, zoomout: false, pan: false, reset: false } },
+      animations: { enabled: true, easing: 'easeinout', speed: 700 }
     },
-    dropShadow: { enabled: true, color: '#000', top: 5, left: 0, blur: 5, opacity: 0.05 }
-  },
-  xaxis: {
-    categories: ['និស្សិត (Students)', 'ថ្នាក់ដឹកនាំ (Management)', 'មធ្យមរួម (Overall)'],
-    labels: { style: { fontSize: '11px', fontWeight: 600, colors: '#64748b' } },
-    axisBorder: { show: false },
-    axisTicks: { show: false }
-  },
-  yaxis: { 
-    min: 0, max: 5,
-    labels: { style: { colors: '#64748b', fontWeight: 600 } }
-  },
-  colors: ['#10b981', '#f59e0b', '#3b82f6'],
-  plotOptions: {
-    bar: { 
-      borderRadius: 6, 
-      columnWidth: '45%', 
-      distributed: true,
-      dataLabels: { position: 'top' }
-    }
-  },
-  dataLabels: {
-    enabled: true,
-    formatter: function (val) {
-      return Number(val).toFixed(2);
+    colors: ['#10b981', '#f59e0b', '#3b82f6'],
+    plotOptions: {
+      bar: { borderRadius: 0, columnWidth: '45%', distributed: true, dataLabels: { position: 'top' } }
     },
-    offsetY: -20,
+
+           // ថែម Title នៅត្រង់នេះ
+  title: {
+    text: 'ពិន្ទុទទួលបាន (Score Breakdown)', // ឈ្មោះ Title
+    align: 'left', // អាចដូរជា 'center' ឬ 'right'
+    offsetX: 0,
+    offsetY: 0,
+    floating: false,
     style: {
-      fontSize: '12px',
-      colors: ["#64748b"]
-    }
+      fontSize: '18px',
+      fontWeight: 'bold',
+      fontFamily: 'Kantumruy Pro, sans-serif', // ប្រើ Font ខ្មែរឱ្យសមរម្យ
+      color: '#263238'
+    },
   },
-  grid: { borderColor: '#f1f5f9', strokeDashArray: 4 },
-  legend: { show: false }
-}));
 
-// Donut Charts for Criteria
+    dataLabels: {
+      enabled: true,
+      offsetY: -20,
+      style: { fontSize: '12px', fontWeight: 700, colors: [dark ? '#e2e8f0' : '#64748b'] },
+      formatter: val => Number(val).toFixed(2)
+    },
+    stroke: { show: true, width: 1, colors: [dark ? '#1e293b' : '#fff'] },
+    xaxis: {
+      categories: ['និស្សិត (Students)', 'ថ្នាក់ដឹកនាំ (Management)', 'មធ្យមរួម (Overall)'],
+      labels: { style: { fontSize: '11px', fontWeight: 600, colors: text } },
+      axisBorder: { color: grid }, axisTicks: { color: grid }
+    },
+    yaxis: {
+      min: 0, max: 5,
+      title: { text: 'ពិន្ទុ / 5', style: { color: text } },
+      labels: { style: { colors: text, fontWeight: 600 } }
+    },
+    grid: { borderColor: grid, strokeDashArray: 4, yaxis: { lines: { show: true } } },
+    legend: { show: false },
+    tooltip: { theme: dark ? 'dark' : 'light', y: { formatter: val => Number(val).toFixed(2) + ' /5' } }
+  };
+});
 
-const studentDonutSeries = computed(() => studentCriteria.value.map(item => parseFloat(item.avg_score)));
-const studentDonutOptions = computed(() => ({
-  labels: studentCriteria.value.map(item => item.code),
-  chart: { 
-    fontFamily: 'inherit',
-    toolbar: { 
-      show: true, 
-      tools: { download: true, selection: false, zoom: false, zoomin: false, zoomout: false, pan: false, reset: false }
-    }
-  },
-  plotOptions: { pie: { donut: { size: '72%', labels: { show: true, name: { show: true, fontSize: '10px', color: '#64748b' }, value: { show: true, fontSize: '16px', fontWeight: 'bold', formatter: (val) => Number(val).toFixed(2) } } } } },
-  stroke: { width: 0 },
-  dataLabels: { enabled: false },
-  legend: { position: 'bottom', fontSize: '11px', fontWeight: 600 },
-  tooltip: {
-    y: {
-      formatter: function (val, { dataPointIndex }) {
-        const item = studentCriteria.value[dataPointIndex];
-        return val.toFixed(2) + " (" + item.question + ")";
-      }
-    }
-  }
-}));
+// Criteria Bar Charts (replacing donuts)
 
-const managementDonutSeries = computed(() => managementCriteria.value.map(item => parseFloat(item.avg_score)));
-const managementDonutOptions = computed(() => ({
-  labels: managementCriteria.value.map(item => item.code),
-  chart: { 
-    fontFamily: 'inherit',
-    toolbar: { 
-      show: true, 
-      tools: { download: true, selection: false, zoom: false, zoomin: false, zoomout: false, pan: false, reset: false }
-    }
-  },
-  plotOptions: { pie: { donut: { size: '72%', labels: { show: true, name: { show: true, fontSize: '10px', color: '#64748b' }, value: { show: true, fontSize: '16px', fontWeight: 'bold', formatter: (val) => Number(val).toFixed(2) } } } } },
-  stroke: { width: 0 },
-  dataLabels: { enabled: false },
-  legend: { position: 'bottom', fontSize: '11px', fontWeight: 600 },
-  tooltip: {
-    y: {
-      formatter: function (val, { dataPointIndex }) {
-        const item = managementCriteria.value[dataPointIndex];
-        return val.toFixed(2) + " (" + item.question + ")";
-      }
-    }
-  }
-}));
+const studentDonutSeries = computed(() => [{
+  name: 'ពិន្ទុមធ្យម (Avg Score)',
+  data: studentCriteria.value.map(item => parseFloat(item.avg_score).toFixed(2))
+}]);
+const studentDonutCategories = computed(() => studentCriteria.value.map(item => item.code));
+const studentDonutOptions = buildBarOptions('#10b981', studentDonutCategories);
+
+const managementDonutSeries = computed(() => [{
+  name: 'ពិន្ទុមធ្យម (Avg Score)',
+  data: managementCriteria.value.map(item => parseFloat(item.avg_score).toFixed(2))
+}]);
+const managementDonutCategories = computed(() => managementCriteria.value.map(item => item.code));
+const managementDonutOptions = buildBarOptions('#f59e0b', managementDonutCategories);
 
 const classBarSeries = computed(() => [{
   name: 'Average Score',
-  type: 'area',
   data: Object.values(props.classBreakdown || []).map(item => parseFloat(item.avg_score).toFixed(2))
 }]);
-
-const classBarOptions = computed(() => ({
-  chart: { 
-    type: 'area', 
-    toolbar: { 
-      show: true,
-      tools: { download: true, selection: false, zoom: false, zoomin: false, zoomout: false, pan: false, reset: false }
-    },
-    dropShadow: { enabled: true, color: '#000', top: 10, left: 0, blur: 8, opacity: 0.05 }
-  },
-  xaxis: {
-    categories: Object.values(props.classBreakdown || []).map(item => item.form_title),
-    labels: { style: { fontSize: '10px', fontWeight: 600, colors: '#64748b' } },
-    axisBorder: { show: false },
-    axisTicks: { show: false },
-  },
-  yaxis: { 
-    min: 0, max: 5,
-    labels: { style: { colors: '#10b981', fontWeight: 600 } }
-  },
-  colors: ['#10b981'],
-  stroke: { width: 4, curve: 'smooth' },
-  fill: {
-    type: 'gradient',
-    gradient: { shadeIntensity: 1, opacityFrom: 0.4, opacityTo: 0.0, stops: [0, 90, 100] }
-  },
-  markers: { size: 5, colors: ['#fff'], strokeColors: ['#10b981'], strokeWidth: 3, hover: { size: 8 } },
-  grid: { borderColor: '#f1f5f9', strokeDashArray: 4 }
-}));
+const classCategories = computed(() => Object.values(props.classBreakdown || []).map(item => item.form_title));
+const classBarOptions = buildBarOptions('#10b981', classCategories);
 const filteredSemesters = computed(() => {
   if (!filterData.academic_year_id) return []
   return (props.semesters || []).filter(s => Number(s.academic_year_id) === Number(filterData.academic_year_id))
@@ -516,310 +468,244 @@ const getExportUrl = (format) => {
 
     <a-row :gutter="[24, 24]">
       <!-- Left Profile Column -->
-     <a-col :xs="24" :lg="8">
-        <div class="sticky top-8">
-          <a-card  :body-style="{ padding: 0 }">
-            <div class="h-[100px]" :style="{ background: `linear-gradient(135deg, ${token.colorPrimary}, ${token.colorPrimary}CC)` }"></div>
-            <div class="px-8 pb-8 -mt-[50px] relative z-10">
-                <AvatarTable
-                  :avatar="teacher.avatar"
-                  :first-name="teacher.name"
-                  :size="100"
-                />
-              
-              <div class="text-center mt-4 mb-8 cursor-pointer hover:opacity-80 transition-opacity" @click="router.get(`/teachers/${teacher.id}`)">
-                <a-typography-title :level="4" class="m-0 hover:text-blue-600 transition-colors">{{ teacher.name }}</a-typography-title>
-                <a-typography-text type="secondary" class="text-xs uppercase tracking-widest font-bold hover:text-blue-500 transition-colors">
-                  <IdcardOutlined class="mr-1" /> {{ teacher.code }}
-                </a-typography-text>
+    <a-col :xs="24" :lg="8">
+      <a-card>
+        <div>
+
+
+
+
+
+          <div class="flex items-center gap-4">
+
+            <div class="flex-shrink-0">
+              <a-progress type="dashboard" :percent="Number(
+                (((scoreSummary.student_response_count || 0) + (scoreSummary.management_response_count || 0)) /
+                  ((scoreSummary.student_limit || 0) + (scoreSummary.management_limit || 0)) * 100).toFixed(2)
+              )" :size="100">
+                <template #format="{ percent }">
+                  <AvatarTable :avatar="teacher.avatar" shape="circle" :first-name="teacher.name" :size="70" />
+                </template>
+              </a-progress>
+            </div>
+
+            <div class="text-left cursor-pointer hover:opacity-80 transition-opacity"
+              @click="router.get(`/teachers/${teacher.id}`)">
+              <a-typography-title :level="4" class="m-0 hover:text-blue-600 transition-colors">
+                {{ teacher.name }}
+              </a-typography-title>
+              <div class="text-gray-500 text-sm mt-1">
+                {{ teacher.code }}
               </div>
+            </div>
 
-                    <a-row :gutter="16">
-                <a-col :span="12">
-                    <a-card size="small">
-                        <a-statistic
-                            title="Responses"
-                            :value="evaluations.length"
-                            :value-style="{
-                                color: token.colorPrimary
-                            }"
-                        />
-                    </a-card>
-                </a-col>
-
-                <a-col :span="12">
-                    <a-card size="small">
-                        <a-statistic
-                            title="Combined Avg"
-                            :value="scoreSummary?.combined_avg || 0"
-                            :precision="2"
-                            :value-style="{
-                                color: getScoreColor(scoreSummary?.combined_avg || 0)
-                            }"
-                        />
-                    </a-card>
-                </a-col>
-            </a-row>
+          </div>
 
 
-              <!-- Participation Section -->
-          
 
-                <div v-if="scoreSummary">
-
-    <!-- Title -->
+          <!-- Participation Section -->
 
 
-    <!-- TABLE -->
-    <div class="overflow-x-auto">
-        <table class="w-full  text-center border-collapse">
+          <div v-if="scoreSummary">
 
-            <thead>
-                <tr class="border-b border-slate-200 dark:border-slate-600">
-                    <th class="p-2">ប្រភេទ</th>
-                    <th class="p-2 ">អ្នកចូលរួម</th>
-                    <th class="p-2 ">សរុប</th>
-                    <th class="p-2 ">%</th>
-                    <th class="p-2 ">វឌ្ឍនភាព</th>
-                </tr>
-            </thead>
+            <!-- Title -->
 
-            <tbody>
 
+            <!-- TABLE -->
+            <a-card v-if="scoreSummary" size="small" class="mt-4">
+
+
+              <div class="overflow-x-auto">
+                <table class="w-full  text-center border-collapse">
+
+                  <thead>
+                    <tr class="border-b border-slate-200 ">
+                      <th class="p-2">ប្រភេទ</th>
+                      <th class="p-2 ">អ្នកចូលរួម</th>
+                      <th class="p-2 ">សរុប</th>
+                      <th class="p-2 ">%</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+
+                    <!-- Student -->
+                    <tr>
+
+                      <td class="p-2 text-left">
+                        <TeamOutlined style="color:#10b981" />
+                        និស្សិត
+                      </td>
+
+                      <td class="p-2">
+                        {{ scoreSummary.student_response_count }}
+                      </td>
+
+                      <td class="p-2">
+                        {{ scoreSummary.student_limit || 0 }}
+                      </td>
+
+
+                      <td class="p-2 ">
+                        <a-progress type="dashboard"
+                          :percent="Math.round((scoreSummary.student_response_count / scoreSummary.student_limit) * 100)"
+                          :size="25">
+                          <!-- <template #format="{ percent }">
+                           
+
+                              </template> -->
+
+                        </a-progress>
+
+
+
+
+
+
+                      </td>
+
+
+
+                    </tr>
+
+                    <!-- Management -->
+                    <tr>
+                      <td class="p-2 text-left">
+                        <TeamOutlined style="color:#f59e0b" />
+                        ថ្នាក់ដឹកនាំ
+                      </td>
+
+                      <td class="p-2">
+                        {{ scoreSummary.management_response_count }}
+                      </td>
+
+                      <td class="p-2">
+                        {{ scoreSummary.management_limit || 0 }}
+                      </td>
+
+                      <td class="p-2 ">
+                        <a-progress type="dashboard"
+                          :percent="Math.round((scoreSummary.management_response_count / scoreSummary.management_limit) * 100)"
+                          :size="25">
+                        </a-progress>
+                      </td>
+
+
+                    </tr>
+
+                  </tbody>
+                </table>
+              </div>
+            </a-card>
+
+            <!-- Score Breakdown -->
+            <a-card v-if="scoreSummary" size="small" class="mt-4">
+
+
+              <a-row :gutter="12">
                 <!-- Student -->
-                <tr class="border-b border-slate-100 dark:border-slate-800 hover:bg-black/5 dark:hover:bg-white/5 transition">
-                    <td class="p-2 text-left">
-                        <span class="inline-flex items-center gap-2">
-                            <TeamOutlined style="color:#10b981" />
-                            និស្សិត
-                        </span>
-                    </td>
+                <a-col :span="8">
+                  <div class="text-center">
+                    <a-typography-text type="secondary">
+                      និស្សិត
+                    </a-typography-text>
 
-                    <td class="p-2">
-                        <span class="px-2 py-1 rounded bg-blue-500/10 text-blue-500 font-bold">
-                            {{ scoreSummary.student_response_count }}
-                        </span>
-                    </td>
+                    <a-tooltip :title="scoreSummary.student_avg > 0
+                      ? `និស្សិត ×3 = ${(scoreSummary.student_avg * 3).toFixed(2)}`
+                      : 'មិនមានទិន្នន័យ'
+                      ">
+                      <a-statistic :value="scoreSummary.student_avg || 0" :precision="2" :value-style="{
+                        color: getScoreColor(scoreSummary.student_avg),
+                        fontSize: '20px'
+                      }" />
+                    </a-tooltip>
 
-                    <td class="p-2">
-                        <span class="px-2 py-1 rounded bg-gray-500/10">
-                            {{ scoreSummary.student_limit || 0 }}
-                        </span>
-                    </td>
 
-                    <td class="p-2 font-bold">
-                        {{
-                            scoreSummary.student_limit
-                            ? Math.round(
-                                scoreSummary.student_response_count /
-                                scoreSummary.student_limit * 100
-                            )
-                            : 0
-                        }}%
-                    </td>
-
-                    <td class="p-2">
-                        <div class="w-full bg-gray-200 dark:bg-gray-700 h-2 overflow-hidden">
-                            <div
-                                class="h-2 bg-emerald-500 transition-all"
-                                :style="{
-                                    width: (scoreSummary.student_limit
-                                        ? (scoreSummary.student_response_count /
-                                           scoreSummary.student_limit) * 100
-                                        : 0) + '%'
-                                }"
-                            ></div>
-                        </div>
-                    </td>
-                </tr>
+                  </div>
+                </a-col>
 
                 <!-- Management -->
-                <tr class="hover:bg-black/5 dark:hover:bg-white/5 transition">
-                    <td class="p-2 text-left">
-                        <span class="inline-flex items-center gap-2">
-                            <TeamOutlined style="color:#f59e0b" />
-                            ថ្នាក់ដឹកនាំ
-                        </span>
-                    </td>
+                <a-col :span="8">
+                  <div class="text-center">
+                    <a-typography-text type="secondary">
+                      ថ្នាក់ដឹកនាំ
+                    </a-typography-text>
 
-                    <td class="p-2">
-                        <span class="px-2 py-1 rounded bg-blue-500/10 text-blue-500 font-bold">
-                            {{ scoreSummary.management_response_count }}
-                        </span>
-                    </td>
+                    <a-tooltip :title="scoreSummary.management_avg > 0
+                      ? `ថ្នាក់ដឹកនាំ ×5 = ${(scoreSummary.management_avg * 5).toFixed(2)}`
+                      : 'មិនមានទិន្នន័យ'
+                      ">
+                      <a-statistic :value="scoreSummary.management_avg || 0" :precision="2" :value-style="{
+                        color: getScoreColor(scoreSummary.management_avg),
+                        fontSize: '20px'
+                      }" />
+                    </a-tooltip>
 
-                    <td class="p-2">
-                        <span class="px-2 py-1 rounded bg-gray-500/10">
-                            {{ scoreSummary.management_limit || 0 }}
-                        </span>
-                    </td>
+                  </div>
+                </a-col>
 
-                    <td class="p-2 font-bold">
-                        {{
-                            scoreSummary.management_limit
-                            ? Math.round(
-                                scoreSummary.management_response_count /
-                                scoreSummary.management_limit * 100
-                            )
-                            : 0
-                        }}%
-                    </td>
+                <!-- Combined -->
+                <a-col :span="8">
+                  <div class="text-center">
+                    <a-typography-text type="secondary">
+                      មធ្យមរួម
+                    </a-typography-text>
 
-                    <td class="p-2">
-                        <div class="w-full bg-gray-200 dark:bg-gray-700  h-2 overflow-hidden">
-                            <div
-                                class="h-2 bg-amber-500 transition-all"
-                                :style="{
-                                    width: (scoreSummary.management_limit
-                                        ? (scoreSummary.management_response_count /
-                                           scoreSummary.management_limit) * 100
-                                        : 0) + '%'
-                                }"
-                            ></div>
-                        </div>
-                    </td>
-                </tr>
+                    <a-tooltip v-if="
+                      scoreSummary.student_avg > 0 &&
+                      scoreSummary.management_avg > 0
+                    "
+                      :title="`(${scoreSummary.student_avg.toFixed(2)}×3 + ${scoreSummary.management_avg.toFixed(2)}×5) ÷ 8 = ${scoreSummary.combined_avg.toFixed(2)}`">
+                      <a-statistic :value="scoreSummary.combined_avg" :precision="2" :value-style="{
+                        color: getScoreColor(scoreSummary.combined_avg),
+                        fontSize: '24px',
+                        fontWeight: 700
+                      }" />
+                    </a-tooltip>
 
-            </tbody>
-        </table>
-    </div>
+                  </div>
+                </a-col>
 
-    <!-- TOTAL -->
-    <div class="mt-4 grid grid-cols-2 gap-4 text-center">
 
-        <div class="p-3 bg-black/5 dark:bg-white/5">
-            <div class="text-[10px]  text-slate-400 font-bold">
+              </a-row>
+            </a-card>
+
+
+            <!-- TOTAL -->
+            <div class="mt-4 grid grid-cols-2 gap-4 text-center">
+
+              <div class="p-3 bg-black/5 dark:bg-white/5">
                 អ្នកចូលរួមសរុប
-            </div>
-            <div class="text-xl font-black text-blue-500">
-                {{
+                <div class="text-xl font-black text-blue-500">
+                  {{
                     (scoreSummary.student_response_count || 0) +
                     (scoreSummary.management_response_count || 0)
-                }}
-            </div>
-        </div>
+                  }}
+                </div>
+              </div>
 
-        <div class="p-3  bg-black/5 dark:bg-white/5">
-            <div class="text-[10px] uppercase text-slate-400 font-bold">
+              <div class="p-3  bg-black/5 dark:bg-white/5">
                 ចំនួនសរុប
-            </div>
-            <div class="text-xl font-black text-slate-700 dark:text-white">
-                {{
+                <div class="text-xl font-black text-slate-700 dark:text-white">
+                  {{
                     (scoreSummary.student_limit || 0) +
                     (scoreSummary.management_limit || 0)
-                }}
+                  }}
+                </div>
+              </div>
+
             </div>
+
+          </div>
+
+
+
+
+
         </div>
+      </a-card>
 
-    </div>
-
-</div>
-
-
-
-              <!-- Score Breakdown -->
-           <a-card
-    v-if="scoreSummary"
-    size="small"
-    class="mt-4"
->
-    <template #title>
-        <span>ពិន្ទុទទួលបាន (Score Breakdown)</span>
-    </template>
-
-    <a-row :gutter="12">
-        <!-- Student -->
-        <a-col :span="8">
-            <div class="text-center">
-                <a-typography-text type="secondary">
-                    និស្សិត
-                </a-typography-text>
-
-                <a-tooltip
-                    :title="
-                        scoreSummary.student_avg > 0
-                            ? `និស្សិត ×3 = ${(scoreSummary.student_avg * 3).toFixed(2)}`
-                            : 'មិនមានទិន្នន័យ'
-                    "
-                >
-                    <a-statistic
-                        :value="scoreSummary.student_avg || 0"
-                        :precision="2"
-                        :value-style="{
-                            color: getScoreColor(scoreSummary.student_avg),
-                            fontSize: '20px'
-                        }"
-                    />
-                </a-tooltip>
-
-            
-            </div>
-        </a-col>
-
-        <!-- Management -->
-        <a-col :span="8">
-            <div class="text-center">
-                <a-typography-text type="secondary">
-                    ថ្នាក់ដឹកនាំ
-                </a-typography-text>
-
-                <a-tooltip
-                    :title="
-                        scoreSummary.management_avg > 0
-                            ? `ថ្នាក់ដឹកនាំ ×5 = ${(scoreSummary.management_avg * 5).toFixed(2)}`
-                            : 'មិនមានទិន្នន័យ'
-                    "
-                >
-                    <a-statistic
-                        :value="scoreSummary.management_avg || 0"
-                        :precision="2"
-                        :value-style="{
-                            color: getScoreColor(scoreSummary.management_avg),
-                            fontSize: '20px'
-                        }"
-                    />
-                </a-tooltip>
-
-            </div>
-        </a-col>
-
-        <!-- Combined -->
-        <a-col :span="8">
-            <div class="text-center">
-                <a-typography-text type="secondary">
-                    មធ្យមរួម
-                </a-typography-text>
-
-                <a-tooltip
-                    v-if="
-                        scoreSummary.student_avg > 0 &&
-                        scoreSummary.management_avg > 0
-                    "
-                    :title="`(${scoreSummary.student_avg.toFixed(2)}×3 + ${scoreSummary.management_avg.toFixed(2)}×5) ÷ 8 = ${scoreSummary.combined_avg.toFixed(2)}`"
-                >
-                    <a-statistic
-                        :value="scoreSummary.combined_avg"
-                        :precision="2"
-                        :value-style="{
-                            color: getScoreColor(scoreSummary.combined_avg),
-                            fontSize: '24px',
-                            fontWeight: 700
-                        }"
-                    />
-                </a-tooltip>
-
-            </div>
-        </a-col>
-
- 
-    </a-row>
-</a-card>
-
-      
-            </div>
-          </a-card>
-        </div>
-      </a-col>
+    </a-col>
 
 
       <!-- Right Analysis Column -->
@@ -830,45 +716,24 @@ const getExportUrl = (format) => {
           <a-row :gutter="[24, 24]" class="mb-6">
             <a-col :xs="24" :md="12">
               <a-card :bordered="false" title="ក្រាហ្វិកតាមលក្ខខណ្ឌ (និស្សិត)" class="!rounded-3xl shadow-sm h-full">
-                <template #extra><PieChartOutlined class="opacity-30" /></template>
+                <template #extra><BarChartOutlined class="opacity-30" /></template>
                 <div class="h-[350px]">
-                  <apexchart v-if="studentRadarSeries[0].data.length" type="radar" height="100%" :options="studentRadarOptions" :series="studentRadarSeries" />
+                  <apexchart v-if="studentRadarSeries[0].data.length" type="bar" height="100%" :options="studentRadarOptions" :series="studentRadarSeries" />
                   <div v-else class="h-full flex items-center justify-center"><a-empty description="គ្មានទិន្នន័យ (No Data)" /></div>
                 </div>
               </a-card>
             </a-col>
             <a-col :xs="24" :md="12">
               <a-card :bordered="false" title="ក្រាហ្វិកតាមលក្ខខណ្ឌ (ថ្នាក់ដឹកនាំ)" class="!rounded-3xl shadow-sm h-full">
-                <template #extra><PieChartOutlined class="opacity-30" /></template>
+                <template #extra><BarChartOutlined class="opacity-30" /></template>
                 <div class="h-[350px]">
-                  <apexchart v-if="managementRadarSeries[0].data.length" type="radar" height="100%" :options="managementRadarOptions" :series="managementRadarSeries" />
+                  <apexchart v-if="managementRadarSeries[0].data.length" type="bar" height="100%" :options="managementRadarOptions" :series="managementRadarSeries" />
                   <div v-else class="h-full flex items-center justify-center"><a-empty description="គ្មានទិន្នន័យ (No Data)" /></div>
                 </div>
               </a-card>
             </a-col>
           </a-row>
 
-          <!-- Criteria Donut Charts -->
-          <a-row :gutter="[24, 24]" class="mb-6">
-            <a-col :xs="24" :md="12">
-              <a-card :bordered="false" title="លក្ខខណ្ឌនិស្សិត (Student Questions)" class="!rounded-3xl shadow-sm h-full">
-                <template #extra><PieChartOutlined class="opacity-30" /></template>
-                <div class="h-[320px] flex items-center justify-center">
-                  <apexchart v-if="studentDonutSeries.length" type="donut" width="100%" height="320" :options="studentDonutOptions" :series="studentDonutSeries" />
-                  <a-empty v-else description="គ្មានទិន្នន័យ (No Data)" />
-                </div>
-              </a-card>
-            </a-col>
-            <a-col :xs="24" :md="12">
-              <a-card :bordered="false" title="លក្ខខណ្ឌថ្នាក់ដឹកនាំ (Management Questions)" class="!rounded-3xl shadow-sm h-full">
-                <template #extra><PieChartOutlined class="opacity-30" /></template>
-                <div class="h-[320px] flex items-center justify-center">
-                  <apexchart v-if="managementDonutSeries.length" type="donut" width="100%" height="320" :options="managementDonutOptions" :series="managementDonutSeries" />
-                  <a-empty v-else description="គ្មានទិន្នន័យ (No Data)" />
-                </div>
-              </a-card>
-            </a-col>
-          </a-row>
 
           <!-- Score Breakdown Chart -->
           <a-card :bordered="false" title="ពិន្ទុទទួលបាន (Score Breakdown)" class="!rounded-3xl shadow-sm mb-6">
@@ -882,15 +747,15 @@ const getExportUrl = (format) => {
           <a-card :bordered="false" title="ក្រាហ្វិកតាមមុខវិជ្ជា (Subject Performance Chart)" class="!rounded-3xl shadow-sm">
             <template #extra><BarChartOutlined class="opacity-30" /></template>
             <div class="h-[350px]">
-              <apexchart type="area" height="100%" :options="subjectBarOptions" :series="subjectBarSeries" />
+              <apexchart type="bar" height="100%" :options="subjectBarOptions" :series="subjectBarSeries" />
             </div>
           </a-card>
 
           <!-- Class Bar Chart -->
           <a-card :bordered="false" title="ក្រាហ្វិកតាមថ្នាក់ (Class Performance Chart)" class="!rounded-3xl shadow-sm">
-            <template #extra><RocketOutlined class="opacity-30" /></template>
+            <template #extra><BarChartOutlined class="opacity-30" /></template>
             <div class="h-[350px]">
-              <apexchart type="area" height="100%" :options="classBarOptions" :series="classBarSeries" />
+              <apexchart type="bar" height="100%" :options="classBarOptions" :series="classBarSeries" />
             </div>
           </a-card>
 

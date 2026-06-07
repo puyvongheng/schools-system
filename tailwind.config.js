@@ -3,7 +3,7 @@
 
 /** @type {import('tailwindcss').Config} */
 export default {
-    darkMode: 'class',
+    darkMode: ['class', '[data-bs-theme="dark"]'], // Support both class and data-bs-theme attribute
 
     content: [
         './vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php',

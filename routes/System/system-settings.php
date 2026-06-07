@@ -15,7 +15,7 @@ Route::get('/LoginHistory', [SessionController::class, 'LoginHistory'])->name('s
 
 use App\Http\Controllers\System\SystemMonitorController;
 Route::get('/system/control', [SystemMonitorController::class, 'index'])->name('system.control');
-Route::get('/system/activity', [SystemMonitorController::class, 'activityLogs'])->name('system.activity');
+// Route::get('/system/activity', [SystemMonitorController::class, 'activityLogs'])->name('system.activity');
 Route::get('/system/errors', [SystemMonitorController::class, 'errorIntelligence'])->name('system.errors');
 Route::get('/system/env', [SystemMonitorController::class, 'appEnvironment'])->name('system.env');
 Route::get('/system/routes', [SystemMonitorController::class, 'routesList'])->name('system.routes');
@@ -35,3 +35,4 @@ Route::middleware(['auth'])->group(
         Route::get('/my-sessionspage', [SessionController::class, 'index'])->name('my-sessions-page');
     }
 );
+

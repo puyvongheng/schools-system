@@ -143,8 +143,8 @@
                     </a-tabs>
                 </a-col>
             </a-row>
-<!-- 
-        <TeacherTeachingForm v-if="hasPermission('academic.teachers.edit')" :teacher-id="teacher.id" /> -->
+
+        <TeacherTeachingForm v-if="hasPermission('academic.teachers.edit')" :teacher-id="teacher.id" />
 
         <!-- DRAWERS & MODALS -->
         <TeacherFormModal v-model:open="isModalOpen" :teacher-data="teacher" :departments="departments" @success="() => $inertia.reload()" />

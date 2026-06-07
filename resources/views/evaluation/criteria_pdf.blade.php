@@ -1,39 +1,48 @@
 <!DOCTYPE html>
 <html>
+
 <head>
-    <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <style>
         @font-face {
             font-family: 'Khmer';
             src: url('{{ public_path('fonts/TACTENG.ttf') }}') format('truetype');
         }
+
         body {
             font-family: 'Khmer', sans-serif;
             font-size: 14px;
         }
+
         table {
             width: 100%;
             border-collapse: collapse;
             margin-top: 20px;
         }
-        th, td {
+
+        th,
+        td {
             border: 1px solid #000;
             padding: 8px;
             text-align: left;
         }
+
         th {
             background-color: #f2f2f2;
         }
+
         .header {
             text-align: center;
             margin-bottom: 30px;
         }
+
         .title {
             font-size: 20px;
             font-weight: bold;
         }
     </style>
 </head>
+
 <body>
     <div class="header">
         <div class="title">{{ $title }}</div>
@@ -41,6 +50,8 @@
     </div>
 
     <table>
+
+
         <thead>
             <tr>
                 <th width="10%">Code</th>
@@ -49,7 +60,7 @@
             </tr>
         </thead>
         <tbody>
-            @foreach($criteria as $item)
+            @foreach ($criteria as $item)
                 <tr>
                     <td>{{ $item->code }}</td>
                     <td>{{ $item->question }}</td>
@@ -59,4 +70,5 @@
         </tbody>
     </table>
 </body>
+
 </html>

@@ -208,8 +208,14 @@ const translateDay = (dayEn) => {
                     </div>
                 </template>
                 <div>
+
+                    <!-- <pre>{{ $props.data }}</pre> -->
+
+          
+                  
+                    
             <!-- Payment Alert -->
-   <transition name="fade-slide">
+   <!-- <transition name="fade-slide" >
 
 
 
@@ -250,7 +256,7 @@ const translateDay = (dayEn) => {
 
 
   </a-alert>
-</transition>
+</transition> -->
 
 
 
@@ -373,19 +379,9 @@ const translateDay = (dayEn) => {
                 <!-- Right Column -->
                 <div class="lg:col-span-4 space-y-8">
                     <!-- Academic Results -->
-                    <div class="dark:bg-antdark rounded-[2.8rem] p-8 shadow-2xl border-0 dark:border dark:border-slate-800">
+                    <div class="dark:bg-antdark border-0 dark:border dark:border-slate-800">
                         
-                        <div class="flex items-center justify-between mb-8">
-                            <div class="flex items-center gap-3">
-                                <div class="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-600 flex items-center justify-center">
-                                    <CheckCircleOutlined />
-                                </div>
-                                <a-typography-text strong class="!m-0 !text-sm !uppercase !tracking-widest !text-slate-900 dark:!text-white">{{ $t('academic_results') }}</a-typography-text>
-                            </div>
-                            <a-tooltip :title="ranking?.grade_description">
-                                <a-tag v-if="ranking?.grade" color="processing" class="m-0 rounded-lg font-black !border-none">{{ ranking.grade }}</a-tag>
-                            </a-tooltip>
-                        </div>
+                    
                         
                         <div v-if="subjects.length === 0" class="py-16 text-center opacity-30">
                             <a-empty />
@@ -393,7 +389,7 @@ const translateDay = (dayEn) => {
                         
                         <div class="space-y-3">
                             <div v-for="sub in subjects" :key="sub.id" 
-                                class="flex items-center gap-4 p-4 rounded-3xl bg-slate-50 dark:bg-white/2 border-0 hover:bg-slate-100 transition-all cursor-default">
+                                class="flex items-center gap-4 p-4   border-0 hover:bg-slate-100 transition-all cursor-default">
                                 <div class="w-14 h-14 shrink-0 relative flex items-center justify-center">
                                     <VueApexCharts 
                                         type="radialBar" 
@@ -416,8 +412,7 @@ const translateDay = (dayEn) => {
                                                     }
                                                 }
                                             }
-                                        }" 
-                                        :series="[sub.score || 0]" 
+                                        }" :series="[sub.score || 0]" 
                                     />
                                     
                                 </div>
@@ -436,7 +431,7 @@ const translateDay = (dayEn) => {
                     </div>
 
                     <!-- Announcements -->
-                    <div class="bg-white dark:bg-antdark rounded-[2.8rem] p-8 shadow-2xl border-0 dark:border dark:border-slate-800">
+                    <!-- <div class="bg-white dark:bg-antdark rounded-[2.8rem] p-8 shadow-2xl border-0 dark:border dark:border-slate-800">
                         <div class="flex items-center gap-3 mb-8">
                             <div class="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-600 flex items-center justify-center">
                                 <FileTextOutlined />
@@ -464,14 +459,26 @@ const translateDay = (dayEn) => {
                                 <a-typography-text strong class="!text-xs !text-slate-800 dark:!text-slate-200 !m-0 !leading-relaxed !line-clamp-2">{{ ann.title }}</a-typography-text>
                             </div>
                         </div>
-                    </div>
+                    </div> -->
                 </div>
+
             </div>
             </div>
+
+
+            <br>
+
+           <br>
+            <Link :href="`/evaluation/f/${$props.data.evaluation_slug}`">
+                <Btn block >
+                    ទៅកាន់ទំព័រវាយតម្លៃ
+                </Btn>
+            </Link>
+
             </Deferred>
 
             <!-- Announcement Modal -->
-            <a-modal v-model:open="detailVisible" :footer="null" centered width="600px" class="premium-modal">
+            <!-- <a-modal v-model:open="detailVisible" :footer="null" centered width="600px" class="premium-modal">
                 <div v-if="selectedAnnouncement" class="py-6 space-y-8">
                     <img v-if="selectedAnnouncement.image" :src="`/storage/${selectedAnnouncement.image}`" class="w-full h-64 object-cover rounded-[2rem] shadow-xl" />
                     <div class="space-y-6">
@@ -487,9 +494,9 @@ const translateDay = (dayEn) => {
                     </div>
                 </div>
             </a-modal>
- 
+  -->
             <!-- Class Detail Modal -->
-            <a-modal v-model:open="classDetailVisible" :title="$t('class_detail') || 'ព័ត៌មានលម្អិតនៃកម្មវិធីសិក្សា'" :footer="null" centered width="500px" class="premium-modal">
+            <!-- <a-modal v-model:open="classDetailVisible" :title="$t('class_detail') || 'ព័ត៌មានលម្អិតនៃកម្មវិធីសិក្សា'" :footer="null" centered width="500px" class="premium-modal">
                 <div v-if="selectedClass" class="py-6 space-y-8">
                     <div class="flex flex-col items-center gap-4 text-center">
                         <div class="w-20 h-20 rounded-[2rem] bg-primary text-white flex items-center justify-center text-3xl shadow-xl shadow-primary/30"
@@ -523,7 +530,7 @@ const translateDay = (dayEn) => {
                         :text="$t('close') || 'បិទ'"
                     />
                 </div>
-            </a-modal>
+            </a-modal> -->
     </AuthenticatedLayout>
 </template>
 

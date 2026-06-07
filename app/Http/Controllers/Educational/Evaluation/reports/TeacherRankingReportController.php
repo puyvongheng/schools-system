@@ -2,15 +2,19 @@
 
 namespace App\Http\Controllers\Educational\Evaluation\Reports;
 
+use App\Enums\EvaluatorType;
 use App\Models\Educational\Calendar\AcademicYear;
 use App\Models\Educational\Calendar\Semester;
+use App\Models\Educational\Evaluation\EvaluationForm;
+use App\Models\Educational\Evaluation\EvaluationScore;
 use App\Models\Educational\Structure\Faculty;
+use App\Models\Educational\Structure\Subject;
 use App\Models\Educational\Teacher\Teacher;
-use Illuminate\Http\Request;
-use Inertia\Inertia;
-use Illuminate\Support\Facades\DB;
 use App\Services\PdfService;
-    use App\Traits\HasAcademicPeriodFilters;
+use App\Traits\HasAcademicPeriodFilters;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
 
 class TeacherRankingReportController extends BaseReportController
 {
@@ -18,7 +22,7 @@ class TeacherRankingReportController extends BaseReportController
 
     public function getComputedTeacherRankings($academicYearId, $semesterId, $facultyId, $departmentId = null)
     {
-        $teacherQuery = \App\Models\Educational\Teacher\Teacher::query();
+        $teacherQuery = Teacher::query();
         if ($departmentId) {
             $teacherQuery->where('departments_id', $departmentId);
         } elseif ($facultyId) {
@@ -26,39 +30,100 @@ class TeacherRankingReportController extends BaseReportController
                 $q->where('faculty_id', $facultyId);
             });
         }
+
         $validTeacherIds = ($departmentId || $facultyId) ? $teacherQuery->pluck('id') : collect();
 
-        // 1. Overall Student Stats grouped by Teacher only
-        $studentStatsQuery = DB::table('evaluations')
-            ->join('evaluation_scores', 'evaluations.id', '=', 'evaluation_scores.evaluation_id')
+        // ១. បង្កើត Subquery ដើម្បីរកចំនួនគ្រូសរុបក្នុង Form នីមួយៗ (ការពារការបូក Response លើស)
+        $formTeacherCounts = DB::table('evaluation_form_teachers')
+            ->select('form_id', DB::raw('COUNT(teacher_id) as total_teachers'))
+            ->groupBy('form_id');
+
+        // ២. ទាញយកមូលដ្ឋានទិន្នន័យ Evaluations (រាប់ចំនួន Response ពិតប្រាកដតាមរូបមន្តចែកនឹងចំនួនគ្រូ)
+        $baseEvaluationsQuery = DB::table('evaluations')
             ->join('evaluation_forms', 'evaluations.form_id', '=', 'evaluation_forms.id')
-            ->where(function($q) {
-                $q->where('evaluation_forms.evaluator_type', 'student')
-                  ->orWhereNull('evaluation_forms.evaluator_type');
-            })
-            ->select(
-                'evaluations.teacher_id',
-                DB::raw('COUNT(DISTINCT evaluations.id) as student_response_count'),
-                DB::raw('AVG(evaluation_scores.score) as student_avg')
-            );
+            ->joinSub($formTeacherCounts, 'form_counts', function ($join) {
+                $join->on('evaluations.form_id', '=', 'form_counts.form_id');
+            });
 
         if ($academicYearId) {
-            $studentStatsQuery->where('evaluation_forms.academic_year_id', $academicYearId);
+            $baseEvaluationsQuery->where('evaluation_forms.academic_year_id', $academicYearId);
         }
         if ($semesterId) {
-            $studentStatsQuery->where('evaluation_forms.semester_id', $semesterId);
+            $baseEvaluationsQuery->where('evaluation_forms.semester_id', $semesterId);
         }
         if ($departmentId || $facultyId) {
-            $studentStatsQuery->whereIn('evaluations.teacher_id', $validTeacherIds);
+            $baseEvaluationsQuery->whereIn('evaluations.teacher_id', $validTeacherIds);
         }
 
-        $studentStats = $studentStatsQuery->groupBy('evaluations.teacher_id')->get()->keyBy('teacher_id');
+        $allEvaluations = $baseEvaluationsQuery->select(
+            'evaluations.id as evaluation_id',
+            'evaluations.teacher_id',
+            'evaluation_forms.id as ef_id', // <-- បាន Fix រួចរាល់ (ប្ដូរពី form_id មក id)
+            'evaluation_forms.evaluator_type',
+            'form_counts.total_teachers'
+        )->get();
 
-        // 2. Fetch all assigned forms for these teachers
+        $evaluationIds = $allEvaluations->pluck('evaluation_id')->toArray();
+
+        // ៣. ទាញយកមធ្យមភាគពិន្ទុពិតប្រាកដចេញពី evaluation_scores (Grouping តាមសន្លឹកនីមួយៗ ការពារ SQL Multiplier)
+        $scoresAvgMap = collect();
+        if (! empty($evaluationIds)) {
+            $scoresAvgMap = DB::table('evaluation_scores')
+                ->whereIn('evaluation_id', $evaluationIds)
+                ->select('evaluation_id', DB::raw('AVG(score) as avg_score'))
+                ->groupBy('evaluation_id')
+                ->pluck('avg_score', 'evaluation_id');
+        }
+
+        // ៤. គណនា Stat (Responses & Score) សម្រាប់គ្រូម្នាក់ៗ ញែកដាច់រវាង Student និង Management
+        $teacherStats = [];
+
+        // ១. ទាញយកតម្លៃ String ពី Enum ចេញមកក្រៅ Loop ទុកមុន (ជួយឱ្យលឿនជាងការហៅ ->value ក្នុង Loop រាប់ពាន់ដង)
+        $mgmtValue = EvaluatorType::MANAGEMENT->value;
+        $studentValue = EvaluatorType::STUDENT->value;
+
+        foreach ($allEvaluations as $eval) {
+            $tId = $eval->teacher_id;
+            $type = $eval->evaluator_type;
+            $score = $scoresAvgMap->get($eval->evaluation_id) ?: 0;
+            // $weight = 1 / $eval->total_teachers;
+            $weight = 1;
+
+            // ២. ប្រកាស Array ដើមបើមិនទាន់មាន (សរសេរខ្លីងាយយល់)
+            if (! isset($teacherStats[$tId])) {
+                $teacherStats[$tId] = [
+                    'student_responses' => 0,
+                    'student_score_sum' => 0,
+                    'student_count' => 0,
+                    'management_responses' => 0,
+                    'management_score_sum' => 0,
+                    'management_count' => 0,
+                ];
+            }
+
+            // ៣. បំប្លែងតម្លៃចេញពី DB ការពារករណីមានអក្សរធំ-តូច ឬដកឃ្លា
+            $cleanType = strtolower(trim($type));
+
+            // ៤. ប្រើ if-elseif-else ជំនួសឱ្យ if ដាច់ៗពីគ្នា (លឿនជាង ព្រោះបើត្រូវមួយហើយ វារំលងមួយទៀតភ្លាម)
+            if ($cleanType === strtolower($mgmtValue) || $cleanType === 'management') {
+                $teacherStats[$tId]['management_responses'] += $weight;
+                if ($score > 0) {
+                    $teacherStats[$tId]['management_score_sum'] += $score;
+                    $teacherStats[$tId]['management_count']++;
+                }
+            } elseif ($cleanType === strtolower($studentValue) || $cleanType === 'student') {
+                $teacherStats[$tId]['student_responses'] += $weight;
+                if ($score > 0) {
+                    $teacherStats[$tId]['student_score_sum'] += $score;
+                    $teacherStats[$tId]['student_count']++;
+                }
+            }
+        }
+
+        // ៥. ទាញយកសន្លឹក Form ទាំងអស់ដែលពាក់ព័ន្ធនឹងគ្រូ (ទាញទាំង Form ដែលបាន Assign និង Form ដែលធ្លាប់បំពេញជាក់ស្ដែង)
         $assignedTeachersQuery = DB::table('evaluation_form_teachers')
             ->join('evaluation_forms', 'evaluation_form_teachers.form_id', '=', 'evaluation_forms.id')
-            ->select('evaluation_form_teachers.teacher_id')
-            ->distinct();
+            ->select('evaluation_form_teachers.teacher_id')->distinct();
 
         if ($academicYearId) {
             $assignedTeachersQuery->where('evaluation_forms.academic_year_id', $academicYearId);
@@ -70,73 +135,59 @@ class TeacherRankingReportController extends BaseReportController
             $assignedTeachersQuery->whereIn('evaluation_form_teachers.teacher_id', $validTeacherIds);
         }
 
-        $assignedTeacherIds = $assignedTeachersQuery->pluck('teacher_id');
-
-        // 3. Management Stats grouped by teacher
-        $managementStatsQuery = DB::table('evaluations')
-            ->join('evaluation_scores', 'evaluations.id', '=', 'evaluation_scores.evaluation_id')
-            ->join('evaluation_forms', 'evaluations.form_id', '=', 'evaluation_forms.id')
-            ->where('evaluation_forms.evaluator_type', 'management')
-            ->select(
-                'evaluations.teacher_id',
-                DB::raw('COUNT(DISTINCT evaluations.id) as management_response_count'),
-                DB::raw('AVG(evaluation_scores.score) as management_avg')
-            );
-
-        if ($academicYearId) {
-            $managementStatsQuery->where('evaluation_forms.academic_year_id', $academicYearId);
-        }
-        if ($semesterId) {
-            $managementStatsQuery->where('evaluation_forms.semester_id', $semesterId);
-        }
-        if ($departmentId || $facultyId) {
-            $managementStatsQuery->whereIn('evaluations.teacher_id', $validTeacherIds);
-        }
-
-        $managementStats = $managementStatsQuery->groupBy('evaluations.teacher_id')->get()->keyBy('teacher_id');
-
-        $allTeacherIds = $assignedTeacherIds->merge($managementStats->keys())->unique()->toArray();
-
+        $allTeacherIds = array_unique(array_merge($assignedTeachersQuery->pluck('teacher_id')->toArray(), array_keys($teacherStats)));
         $teachers = Teacher::with(['userInformation'])->whereIn('id', $allTeacherIds)->get()->keyBy('id');
 
-        // Fetch all forms for these teachers in this term
-        $formsQuery = \App\Models\Educational\Evaluation\EvaluationForm::with(['generation', 'studyShift', 'majorDegreeLevel.major.department', 'teachers' => function($q) use ($allTeacherIds) {
-            $q->whereIn('teacher_id', $allTeacherIds);
-        }])->whereHas('teachers', function($q) use ($allTeacherIds) {
-            $q->whereIn('teacher_id', $allTeacherIds);
+        // រកមើល Form IDs ទាំងអស់ដែលធ្លាប់មានប្រវត្តបំពេញវាយតម្លៃលើគ្រូទាំងនេះ
+        $evaluatedFormIds = DB::table('evaluations')
+            ->whereIn('teacher_id', $allTeacherIds)
+            ->pluck('form_id')
+            ->toArray();
+
+        $formsQuery = EvaluationForm::with([
+            'generation',
+            'studyShift',
+            'majorDegreeLevel.major.department',
+            'teachers' => function ($q) use ($allTeacherIds) {
+                $q->whereIn('teacher_id', $allTeacherIds);
+            },
+        ])->where(function ($query) use ($allTeacherIds, $evaluatedFormIds) {
+            $query->whereHas('teachers', function ($q) use ($allTeacherIds) {
+                $q->whereIn('teacher_id', $allTeacherIds);
+            })->orWhereIn('id', $evaluatedFormIds);
         });
-        if ($academicYearId) $formsQuery->where('academic_year_id', $academicYearId);
-        if ($semesterId) $formsQuery->where('semester_id', $semesterId);
+
+        if ($academicYearId) {
+            $formsQuery->where('academic_year_id', $academicYearId);
+        }
+        if ($semesterId) {
+            $formsQuery->where('semester_id', $semesterId);
+        }
         $forms = $formsQuery->get();
 
         $rankedTeachers = collect();
 
         foreach ($allTeacherIds as $tId) {
             $t = $teachers->get($tId);
-            if (!$t) continue;
-
-            $sStat = $studentStats->get($tId);
-            $mStat = $managementStats->get($tId);
-
-            $studentAvg = $sStat ? (float)$sStat->student_avg : 0;
-            $studentResponses = $sStat ? (int)$sStat->student_response_count : 0;
-            $managementAvg = $mStat ? (float)$mStat->management_avg : 0;
-            $managementResponses = $mStat ? (int)$mStat->management_response_count : 0;
-
-            if ($studentAvg > 0 && $managementAvg > 0) {
-                $avg = ($studentAvg * 3 + $managementAvg * 5) / 8;
-            } elseif ($studentAvg > 0) {
-                $avg = $studentAvg;
-            } elseif ($managementAvg > 0) {
-                $avg = $managementAvg;
-            } else {
-                $avg = 0;
+            if (! $t) {
+                continue;
             }
-            
-            $avg = round($avg, 2);
 
-            $teacherForms = $forms->filter(function($f) use ($tId) {
-                return $f->teachers->contains('id', $tId);
+            $stat = $teacherStats[$tId] ?? null;
+
+            $studentResponses = $stat ? (int) round($stat['student_responses']) : 0;
+
+            $studentAvg = ($stat && $stat['student_count'] > 0) ? ($stat['student_score_sum'] / $stat['student_count']) : 0;
+
+            $managementResponses = $stat ? (int) round($stat['management_responses']) : 0;
+
+            $managementAvg = ($stat && $stat['management_count'] > 0) ? ($stat['management_score_sum'] / $stat['management_count']) : 0;
+
+            $avg = EvaluationScore::calculateWeightedAverage($studentAvg, $managementAvg);
+
+            // ចម្រោះយកតែ Form ណាដែលជារបស់គ្រូបច្ចុប្បន្នក្នុង Loop
+            $teacherForms = $forms->filter(function ($f) use ($tId, $evaluatedFormIds) {
+                return $f->teachers->contains('id', $tId) || (in_array($f->id, $evaluatedFormIds) && ($f->evaluator_type === 'management' || $f->evaluator_type === EvaluatorType::MANAGEMENT->value));
             });
 
             $subjects = [];
@@ -147,20 +198,32 @@ class TeacherRankingReportController extends BaseReportController
             $managementLimit = 0;
 
             foreach ($teacherForms as $f) {
-                $pivot = $f->teachers->where('id', $tId)->first()->pivot;
-                if ($pivot && $pivot->subject_id) {
-                    $subj = \App\Models\Educational\Structure\Subject::find($pivot->subject_id);
-                    if ($subj) $subjects[] = $subj->name;
+                $teacherPivot = $f->teachers->where('id', $tId)->first();
+                if ($teacherPivot && $teacherPivot->pivot && $teacherPivot->pivot->subject_id) {
+                    $subj = Subject::find($teacherPivot->pivot->subject_id);
+                    if ($subj) {
+                        $subjects[] = $subj->name;
+                    }
                 }
-                if ($f->generation) $generations[] = $f->generation->name;
-                if ($f->year_level) $yearLevels[] = $f->year_level;
-                if ($f->studyShift) $studyShifts[] = $f->studyShift->name;
-                
-                if ($f->evaluator_type === 'management') {
+                if ($f->generation) {
+                    $generations[] = $f->generation->generations;
+                }
+                if ($f->year_level) {
+                    $yearLevels[] = $f->year_level;
+                }
+                if ($f->studyShift) {
+                    $studyShifts[] = $f->studyShift->name;
+                }
+
+                // ឆែកលក្ខខណ្ឌ Limit ដោយប្រើ Enum ត្រឹមត្រូវដើម្បីកុំឲ្យចេញ 0 ទៀត
+                if ($f->evaluator_type === EvaluatorType::MANAGEMENT) {
                     $managementLimit += $f->response_limit;
-                } else {
+                }
+
+                if ($f->evaluator_type === EvaluatorType::STUDENT) {
                     $studentLimit += $f->response_limit;
                 }
+
             }
 
             $rankedTeachers->push([
@@ -168,7 +231,7 @@ class TeacherRankingReportController extends BaseReportController
                 'teacher_id' => $tId,
                 'form_id' => null,
                 'name' => $t->userInformation->full_name ?? $t->code,
-                'avatar' => $t->userInformation->avatar ? asset('storage/' . $t->userInformation->avatar) : null,
+                'avatar' => $t->userInformation->avatar ? asset('storage/'.$t->userInformation->avatar) : null,
                 'code' => $t->code,
                 'subject' => count($subjects) ? implode(', ', array_unique($subjects)) : 'N/A',
                 'generation' => count($generations) ? implode(', ', array_unique($generations)) : 'N/A',
@@ -180,25 +243,25 @@ class TeacherRankingReportController extends BaseReportController
                 'management_limit' => $managementLimit,
                 'student_avg' => round($studentAvg, 2),
                 'management_avg' => round($managementAvg, 2),
-                'avg_score' => (float)$avg,
-                'grade' => \App\Models\Educational\Evaluation\EvaluationScore::getScoreteacher($avg),
-                'grade_color' => $this->getGradeColor($avg),
+                'avg_score' => (float) $avg,
+                'grade' => EvaluationScore::getScoreteacher($avg),
+                'grade_color' => EvaluationScore::getGradeColor($avg), // <-- កែសម្រួលត្រង់នេះ (ទាញពណ៌ពី Model ផ្ទាល់)
+                //
+                //
             ]);
         }
 
+        // ៦. ដំណើរការរៀបចំចំណាត់ថ្នាក់ Ranking (Tie-breaker logic)
         $rankedTeachers = $rankedTeachers->sortByDesc('avg_score')->values();
-
-        // Assign rank properly based on sorted position and identical averages
         $currentRank = 1;
         $currentScore = -1;
         $tieCount = 0;
-        
-        $rankedTeachers = $rankedTeachers->map(function($item, $index) use (&$currentRank, &$currentScore, &$tieCount) {
+
+        $rankedTeachers = $rankedTeachers->map(function ($item, $index) use (&$currentRank, &$currentScore, &$tieCount) {
             if ($item['avg_score'] != $currentScore) {
                 $currentRank += $tieCount;
                 $tieCount = 1;
                 $currentScore = $item['avg_score'];
-                // Special case for first item
                 if ($index === 0) {
                     $currentRank = 1;
                 }
@@ -206,6 +269,7 @@ class TeacherRankingReportController extends BaseReportController
                 $tieCount++;
             }
             $item['rank'] = $currentRank;
+
             return $item;
         });
 
@@ -214,39 +278,30 @@ class TeacherRankingReportController extends BaseReportController
 
     public function teacherRanking(Request $request)
     {
-             $request = $this->setDefaultAcademicPeriodFilters($request);
-
-
+        $request = $this->setDefaultAcademicPeriodFilters($request);
         $academicYearId = $request->academic_year_id;
         $semesterId = $request->semester_id;
         $facultyId = $this->getAuthorizedFacultyId($request->faculty_id);
-        $departmentId = $request->department_id ? (int)$request->department_id : null;
+        $departmentId = $request->department_id ? (int) $request->department_id : null;
 
-        $getRankedTeachers = function() use ($academicYearId, $semesterId, $facultyId, $departmentId) {
+        $getRankedTeachers = function () use ($academicYearId, $semesterId, $facultyId, $departmentId) {
             return $this->getComputedTeacherRankings($academicYearId, $semesterId, $facultyId, $departmentId);
         };
 
         $academicYears = AcademicYear::getCachedList();
         $semesters = $academicYearId ? Semester::getCachedList($academicYearId) : [];
-     
-     
-     
-             $user = auth()->user();
+
+        $user = auth()->user();
 
         // ១. ឆែកលក្ខខណ្ឌថាគាត់ជា User ធម្មតាដែលត្រូវលាក់/Filter Faculty មែនទេ
-        if ($user && !$user->can('system.users.bypass_faculty_filter') && $user->faculty_id) {
+        if ($user && ! $user->can('system.users.bypass_faculty_filter') && $user->faculty_id) {
             // ចាប់យកតែ Faculty ណាដែលជារបស់គាត់ផ្ទាល់
             $faculties = Faculty::where('id', $user->faculty_id)->select('id', 'name')->get();
         } else {
             // ២. បើគាត់ជា Admin ឬមានសិទ្ធិ Bypass គឺឲ្យឃើញទាំងអស់ (អាចទាញពី Cache រួមបាន)
-               $faculties
+            $faculties
               = Faculty::getCachedList();
         }
-
-
-     
-        // $faculties = Faculty::getCachedList();
-        
 
         // Load departments filtered by selected faculty
         $departmentsQuery = \App\Models\Educational\Structure\Department::select('id', 'name', 'faculty_id');
@@ -258,6 +313,7 @@ class TeacherRankingReportController extends BaseReportController
         return Inertia::render('Educational/Evaluation/Reports/TeacherRanking', [
             'rankedTeachers' => Inertia::defer($getRankedTeachers),
             'academicYears' => $academicYears,
+
             'semesters' => $semesters,
             'faculties' => $faculties,
             'departments' => $departments,
@@ -268,7 +324,7 @@ class TeacherRankingReportController extends BaseReportController
     public function exportRanking(Request $request)
     {
         $format = $request->format ?? 'xlsx';
-        $filename = 'teacher_rankings_' . date('Y-m-d_His');
+        $filename = 'teacher_rankings_'.date('Y-m-d_His');
 
         $academicYearId = $request->academic_year_id;
         $semesterId = $request->semester_id;
@@ -281,7 +337,7 @@ class TeacherRankingReportController extends BaseReportController
                 'teachers' => $rankedTeachers,
                 'academicYear' => $academicYearId ? AcademicYear::find($academicYearId)->name : 'All',
                 'semester' => $semesterId ? Semester::find($semesterId)->name : 'All',
-                'faculty' => $facultyId ? Faculty::find($facultyId)->name : 'All Faculties',
+                'faculty' => $facultyId ? Faculty::find($facultyId)->name : null,
                 'exportedBy' => auth()->user()->email ?? 'System',
                 'date' => now()->format('d/m/Y'),
             ])->render();
@@ -289,7 +345,8 @@ class TeacherRankingReportController extends BaseReportController
             $mpdf = PdfService::createMpdf(['format' => 'A4-L']);
             $mpdf->SetTitle('ចំណាត់ថ្នាក់គ្រូបង្រៀន');
             $mpdf->WriteHTML($html);
-            return $mpdf->Output($filename . '.pdf', 'I');
+
+            return $mpdf->Output($filename.'.pdf', 'I');
         }
 
         return \Maatwebsite\Excel\Facades\Excel::download(
@@ -298,8 +355,8 @@ class TeacherRankingReportController extends BaseReportController
                 $academicYearId ? AcademicYear::find($academicYearId)->name : '',
                 $semesterId ? Semester::find($semesterId)->name : '',
                 $facultyId ? Faculty::find($facultyId)->name : ''
-            ), 
-            $filename . '.' . $format,
+            ),
+            $filename.'.'.$format,
             $format === 'csv' ? \Maatwebsite\Excel\Excel::CSV : \Maatwebsite\Excel\Excel::XLSX
         );
     }

@@ -90,7 +90,8 @@ const regForm = reactive({
     payment_method_id: 1,
     transaction_ref: '',
     remarks: '',
-    receipt_image: null
+    receipt_image: null,
+    is_custom_fee: false
 })
 
 const paymentForm = reactive({
@@ -150,7 +151,9 @@ const fetchTuitionFee = async () => {
     try {
         const res = await axios.get('/educational/tuition-fees/lookup', { params: regForm })
         if(res.data && res.data.success) {
-            regForm.base_fee = Number(res.data.fee)
+            if (!regForm.is_custom_fee) {
+                regForm.base_fee = Number(res.data.fee)
+            }
             
             // Auto-apply scholarship if exists
             if (activeScholarship.value) {
@@ -180,6 +183,14 @@ const calculateFinalFee = () => {
     regForm.final_fee = Math.max(0, regForm.base_fee - discount) + Number(regForm.admin_fee || 0);
 }
 
+// Watch for is_custom_fee changes to fetch default fee when disabled
+import { watch } from 'vue'
+watch(() => regForm.is_custom_fee, (newVal) => {
+    if (!newVal) {
+        fetchTuitionFee();
+    }
+})
+
 const submitRegistration = async () => {
     loadingReg.value = true
     try {
@@ -188,28 +199,30 @@ const submitRegistration = async () => {
         currentRegistration.value = registration
         message.success('កិច្ចសន្យាត្រូវបានរក្សាទុក')
         // Handle Instant Payment if selected
-        if(regForm.pay_now && regForm.amount_paid > 0) {
-            const formData = new FormData()
-            formData.append('registration_id', registration.id)
-            formData.append('amount_paid', regForm.amount_paid)
-            formData.append('payment_method_id', regForm.payment_method_id)
-            formData.append('transaction_ref', regForm.transaction_ref || '')
-            formData.append('remarks', regForm.remarks || '')
-            if(regForm.receipt_image) {
-                formData.append('receipt_image', regForm.receipt_image)
+        if(regForm.pay_now) {
+            if(regForm.amount_paid > 0) {
+                const formData = new FormData()
+                formData.append('registration_id', registration.id)
+                formData.append('amount_paid', regForm.amount_paid)
+                formData.append('payment_method_id', regForm.payment_method_id)
+                formData.append('transaction_ref', regForm.transaction_ref || '')
+                formData.append('remarks', regForm.remarks || '')
+                if(regForm.receipt_image) {
+                    formData.append('receipt_image', regForm.receipt_image)
+                }
+                await axios.post('/educational/student-payment', formData, {
+                    headers: { 'Content-Type': 'multipart/form-data' }
+                })
+                message.success('ការបង់ប្រាក់ភ្លាមៗបានជោគជ័យ ✅')
+                // Reset regForm payment fields
+                regForm.pay_now = false
+                regForm.amount_paid = null
+                regForm.transaction_ref = ''
+                regForm.remarks = ''
+                regForm.receipt_image = null
+            } else {
+                openPaymentModal(registration)
             }
-            await axios.post('/educational/student-payment', formData, {
-                headers: { 'Content-Type': 'multipart/form-data' }
-            })
-            message.success('ការបង់ប្រាក់ភ្លាមៗបានជោគជ័យ ✅')
-            // Reset regForm payment fields
-            regForm.pay_now = false
-            regForm.amount_paid = null
-            regForm.transaction_ref = ''
-            regForm.remarks = ''
-            regForm.receipt_image = null
-        } else {
-            openPaymentModal(registration)
         }
         
         fetchHistory()

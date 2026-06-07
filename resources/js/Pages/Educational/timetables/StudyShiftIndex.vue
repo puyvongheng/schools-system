@@ -160,9 +160,10 @@ const deleteShift = (id) => {
                             <template #icon><AppstoreOutlined /></template>
                         </a-button>
                     </a-button-group>
-                    <PdfExporter :pdfUrl="exportPdfUrl">
+                    <!-- <PdfExporter :pdfUrl="exportPdfUrl">
                         <template #button-label><span>{{ $t('pdf') }}</span></template>
-                    </PdfExporter>
+                    </PdfExporter> -->
+
                     <BtnCreate @click="openCreate" />
                     
                     <BtnActivity @click="activityDrawer = true" />

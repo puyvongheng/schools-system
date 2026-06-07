@@ -4,37 +4,32 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Mail\LoginApprovalMail;
+use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\URL;
 use Inertia\Inertia;
 use Inertia\Response;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\URL;
-use Illuminate\Support\Facades\Mail;
-use App\Mail\LoginApprovalMail;
-
-use App\Models\User;
-use Carbon\Carbon;
-use Jenssegers\Agent\Agent;
-use App\Services\Notification\NotificationService;
-use App\Services\Notification\TelegramFluent;
-use App\Jobs\SendTelegramNotification;
 
 class AuthenticatedSessionController extends Controller
 {
     public function create(): Response|RedirectResponse
     {
-        // if (Auth::check()) {
-        //     return redirect()->intended('/');
-        // }
+        if (Auth::check()) {
+            return redirect()->intended('/');
+        }
+
         return Inertia::render('Auth/Login', [
             'canResetPassword' => Route::has('password.request'),
             'status' => session('status'),
         ]);
     }
-
 
     public function store(LoginRequest $request): Response|RedirectResponse
     {
@@ -46,7 +41,7 @@ class AuthenticatedSessionController extends Controller
 
         $user = User::where('email', $request->email)->first();
 
-        if (!$user || !\Illuminate\Support\Facades\Hash::check($request->password, $user->password)) {
+        if (! $user || ! \Illuminate\Support\Facades\Hash::check($request->password, $user->password)) {
             throw \Illuminate\Validation\ValidationException::withMessages([
                 'email' => __('auth.failed'),
             ]);
@@ -71,12 +66,6 @@ class AuthenticatedSessionController extends Controller
 
         //     return back()->with('status', 'យើងបានផ្ញើតំណភ្ជាប់សុំការអនុញ្ញាតទៅកាន់អ៊ីមែលរបស់អ្នកហើយ។ សូមពិនិត្យមើលវាដើម្បីបន្តចូលប្រើប្រាស់។');
         // }
-
-
-
-
-
-
 
         $request->authenticate();
         $request->session()->regenerate();
@@ -118,11 +107,11 @@ class AuthenticatedSessionController extends Controller
                           'photo_url' => $request->telegram_photo_url,
                       ]
                   );
-                  
+
                   if ($user->userInformation) {
                       $user->userInformation->update(['telegram_chat_id' => $chat->id]);
                   }
-                  
+
                   if ($isNewlyLinked) {
                       $displayName = $user->email ?? $user->name;
                       \App\Jobs\SendTelegramNotification::dispatch(
@@ -148,7 +137,7 @@ class AuthenticatedSessionController extends Controller
      */
     public function approveLogin(Request $request, $user_id): RedirectResponse
     {
-        if (!$request->hasValidSignature()) {
+        if (! $request->hasValidSignature()) {
             abort(403, 'តំណភ្ជាប់នេះបានផុតកំណត់ហើយ។');
         }
 
@@ -157,11 +146,8 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-
-
         return $this->redirectByRole($user);
     }
-
 
     public function destroy(Request $request): RedirectResponse
     {
@@ -171,16 +157,15 @@ class AuthenticatedSessionController extends Controller
                 ->performedOn($user)
                 ->causedBy($user)
                 ->event('logout')
-                ->log("User logged out");
+                ->log('User logged out');
         }
 
         Auth::guard('web')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+
         return redirect('/');
     }
-
-
 
     public function apiLogin(Request $request)
     {
@@ -193,7 +178,7 @@ class AuthenticatedSessionController extends Controller
 
         $user = \App\Models\User::where('email', $request->email)->first();
 
-        if (!$user || !\Illuminate\Support\Facades\Hash::check($request->password, $user->password)) {
+        if (! $user || ! \Illuminate\Support\Facades\Hash::check($request->password, $user->password)) {
             return response()->json(['message' => 'Invalid credentials'], 401);
         }
 
@@ -213,7 +198,7 @@ class AuthenticatedSessionController extends Controller
         $request->user()->currentAccessToken()->delete();
 
         return response()->json([
-            'message' => 'Logged out successfully'
+            'message' => 'Logged out successfully',
         ]);
     }
 
@@ -229,9 +214,12 @@ class AuthenticatedSessionController extends Controller
 
     private function redirectByRole($user): RedirectResponse
     {
-        $role = $user->roles()->whereNotNull('default_route')->first();
+        // ✅ បន្ថែម orderBy('level', 'desc') ដើម្បីឱ្យចាប់យក Role ដែលមាន Level ធំជាងគេមុនគេ ដូចនៅ Route '/' ដែរ
+        $role = $user->roles()
+            ->whereNotNull('default_route')
+            ->orderBy('level', 'desc')
+            ->first();
+
         return redirect($role->default_route ?? '/');
     }
-
-
 }

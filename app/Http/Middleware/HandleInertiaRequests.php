@@ -49,7 +49,6 @@ class HandleInertiaRequests extends Middleware
                     'student' => $user->student ? Inertia::defer(function () use ($user) {
                         return array_merge($user->student->toArray(), [
                             'is_leader' => \App\Models\Educational\Curriculum\CurriculumLeader::where('student_id', $user->student->id)
-                                ->where('is_active', true)
                                 ->exists(),
                         ]);
                     }) : null,

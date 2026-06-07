@@ -1,19 +1,18 @@
 <?php
+
 namespace App\Models\Educational\Teacher;
+
+use App\Models\Educational\Structure\Subject;
+use App\Models\Educational\Timetable\TimeSlot;
+use App\Models\User;
 use App\Models\UserInformation\UserInformation;
-use App\Models\Educational\Timetable\{TimeSlot};
-
-
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use App\Models\Educational\Structure\Subject;
-use App\Models\Educational\Teacher\TeacherLeaveRequest;
-
-use App\Models\User;
-use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
-enum TeacherPosition: string {
+enum TeacherPosition: string
+{
     case Teacher = 'teacher';
     case Principal = 'principal';
     case HeadOfDepartment = 'head_of_department';
@@ -36,15 +35,16 @@ class Teacher extends Model
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
             ->useLogName('teacher')
-            ->setDescriptionForEvent(fn(string $eventName) => match ($eventName) {
-                'created'  => "teacher_created|{\"name\":\"{$this->code}\"}",
-                'updated'  => "teacher_updated|{\"name\":\"{$this->code}\"}",
-                'deleted'  => "teacher_deleted|{\"name\":\"{$this->code}\"}",
-                default    => "teacher_triggered|{\"event\":\"{$eventName}\",\"name\":\"{$this->code}\"}",
+          
+             ->setDescriptionForEvent(function (string $eventName) {
+                $name = $this->userInformation ? ($this->userInformation->first_name . ' ' . $this->userInformation->last_name) : 'Unknown';
+                $key = "teacher_{$eventName}";
+                return "{$key}|{\"name\":\"{$this->code} - {$name}\"} - 'id :' {$this->id}";
             });
     }
 
     protected $table = 'teachers';
+
     protected $fillable = [
         'code',
         'user_information_id',
@@ -59,7 +59,6 @@ class Teacher extends Model
         'position' => TeacherPosition::class,
         'hire_date' => 'date',
     ];
-
 
     // Relationships
     public function department()
@@ -77,34 +76,27 @@ class Teacher extends Model
         return $this->belongsTo(User::class);
     }
 
-
-
-
-
     public static function createWithUserInformation(?User $user, array $teacherData, array $userInfoData)
     {
         $userId = $user?->id ?? null;
 
         $userInfo = \App\Models\UserInformation\UserInformation::createForUser($userId, $userInfoData);
+
         return self::create(array_merge($teacherData, [
             'user_information_id' => $userInfo->id,
             // 'user_id' => $userId,
         ]));
     }
+
     public function updateWithUserInformation(array $teacherData, ?array $userInfoData = null)
     {
         $this->update($teacherData);
         if ($userInfoData && $this->userInformation) {
             $this->userInformation->updateForUser($userInfoData);
         }
+
         return $this;
     }
-
-
-
-
-
-
 
     public function leaveRequests()
     {
@@ -118,16 +110,13 @@ class Teacher extends Model
     }
 
     // ✅ New: Relationship to TimeSlots (Many-to-Many via the custom pivot/table)
+    // ✅ New: Relationship to TimeSlots (Many-to-Many via the custom pivot/table)
     public function timeSlots()
     {
         return $this->belongsToMany(TimeSlot::class, 'timetables_teacher_teaching_time', 'teacher_id', 'time_slot_id')
-            ->withPivot('note')
+            // លុប ឬ Comment ជួរ withPivot('note') នេះចេញបង
             ->withTimestamps();
     }
-
-
-
-
 
     /**
      * Scope for advanced teacher filtering.
@@ -135,7 +124,7 @@ class Teacher extends Model
     public function scopeFilter($query, array $filters)
     {
         $query->where(function ($q) use ($filters) {
-            if (!empty($filters['search'])) {
+            if (! empty($filters['search'])) {
                 $search = $filters['search'];
                 $q->where('code', 'like', "%{$search}%")
                     ->orWhereHas('userInformation', function ($sq) use ($search) {
@@ -147,21 +136,21 @@ class Teacher extends Model
                     });
             }
 
-            if (!empty($filters['position'])) {
+            if (! empty($filters['position'])) {
                 $q->where('position', $filters['position']);
             }
 
-            if (!empty($filters['subject_id'])) {
+            if (! empty($filters['subject_id'])) {
                 $q->whereHas('subjects', function ($sq) use ($filters) {
                     $sq->where('subjects.id', $filters['subject_id']);
                 });
             }
 
-            if (!empty($filters['departments_id'])) {
+            if (! empty($filters['departments_id'])) {
                 $q->where('departments_id', $filters['departments_id']);
             }
 
-            if (!empty($filters['gender'])) {
+            if (! empty($filters['gender'])) {
                 $q->whereHas('userInformation', function ($sq) use ($filters) {
                     $sq->where('gender', $filters['gender']);
                 });
@@ -169,7 +158,7 @@ class Teacher extends Model
         });
 
         // Sorting Logic
-        if (!empty($filters['sort_field']) && !empty($filters['sort_order'])) {
+        if (! empty($filters['sort_field']) && ! empty($filters['sort_order'])) {
             $field = $filters['sort_field'];
             $order = $filters['sort_order'] === 'ascend' || $filters['sort_order'] === 'asc' ? 'asc' : 'desc';
 
@@ -184,7 +173,7 @@ class Teacher extends Model
                     $query->orderBy('user_information.gender', $order);
                 }
             } else {
-                $query->orderBy('teachers.' . $field, $order);
+                $query->orderBy('teachers.'.$field, $order);
             }
         } else {
             $query->orderBy('teachers.created_at', 'desc');

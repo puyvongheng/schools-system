@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Educational\Evaluation\Reports;
 use App\Models\Educational\Calendar\AcademicYear;
 use App\Models\Educational\Calendar\Semester;
 use App\Models\Educational\Structure\Faculty;
+use App\Models\Educational\Evaluation\EvaluationScore; // បន្ថែមការ Use Model នេះ
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\DB;
@@ -17,9 +18,8 @@ class ComparisonReportController extends BaseReportController
 
     use HasAcademicPeriodFilters;
 
-    public function comparison(Request $request)
+public function comparison(Request $request)
     {
-
         $request = $this->setDefaultAcademicPeriodFilters($request);
 
         $academicYearId = $request->academic_year_id;
@@ -31,7 +31,7 @@ class ComparisonReportController extends BaseReportController
             return $q->where('id', $authorizedFacultyId);
         })->get();
 
-        // Calculate Average Scores per Faculty
+        // Calculate Average Scores per Faculty (បំបែកតាមប្រភេទអ្នកវាយតម្លៃ)
         $facultyStats = DB::table('evaluation_scores')
             ->join('evaluations', 'evaluation_scores.evaluation_id', '=', 'evaluations.id')
             ->join('evaluation_forms', 'evaluations.form_id', '=', 'evaluation_forms.id')
@@ -41,7 +41,11 @@ class ComparisonReportController extends BaseReportController
             ->select(
                 'faculties.id',
                 'faculties.name',
-                DB::raw('AVG(evaluation_scores.score) as avg_score'),
+                // គណនាមធ្យមភាគរបស់ Student ទុកឡែក
+                DB::raw("AVG(CASE WHEN evaluation_forms.evaluator_type = 'student' OR evaluation_forms.evaluator_type IS NULL THEN evaluation_scores.score END) as student_avg_score"),
+                // គណនាមធ្យមភាគរបស់ Management ទុកឡែក
+                DB::raw("AVG(CASE WHEN evaluation_forms.evaluator_type = 'management' THEN evaluation_scores.score END) as management_avg_score"),
+                
                 DB::raw('COUNT(DISTINCT evaluations.id) as response_count'),
                 DB::raw("COUNT(DISTINCT CASE WHEN evaluation_forms.evaluator_type = 'management' THEN evaluations.id END) as management_response_count"),
                 DB::raw("COUNT(DISTINCT CASE WHEN evaluation_forms.evaluator_type = 'student' OR evaluation_forms.evaluator_type IS NULL THEN evaluations.id END) as student_response_count"),
@@ -58,10 +62,8 @@ class ComparisonReportController extends BaseReportController
         if ($semesterId) {
             $facultyStats->where('evaluation_forms.semester_id', $semesterId);
         }
-
-        $results = $facultyStats->groupBy('faculties.id', 'faculties.name')
-            ->orderBy('avg_score', 'desc')
-            ->get();
+        
+        $results = $facultyStats->groupBy('faculties.id', 'faculties.name')->get();
 
         // Calculate limits per faculty
         $facultyLimitsQuery = DB::table('evaluation_forms')
@@ -88,13 +90,24 @@ class ComparisonReportController extends BaseReportController
 
         $facultyLimits = $facultyLimitsQuery->groupBy('faculties.id')->get()->keyBy('id');
 
+        // ដើរ Loop ដើម្បីបញ្ចូល Limit និងគណនា Weighted Average
         $results = $results->map(function($item) use ($facultyLimits) {
             $limits = $facultyLimits->get($item->id);
             $item->student_limit = $limits ? (int)$limits->student_limit : 0;
             $item->management_limit = $limits ? (int)$limits->management_limit : 0;
             $item->total_limit = $limits ? (int)$limits->total_limit : 0;
+
+            // ហៅមុខងារគណនាតាមមេគុណ (Weighted Average) ពី Model
+            $item->avg_score = EvaluationScore::calculateWeightedAverage(
+                $item->student_avg_score ?? 0,
+                $item->management_avg_score ?? 0
+            );
+
             return $item;
         });
+
+        // តម្រៀបទិន្នន័យពីពិន្ទុខ្ពស់ទៅទាបឡើងវិញ ក្រោយពេលគណនារួច
+        $results = $results->sortByDesc('avg_score')->values();
 
         // Historical Trends
         $trends = DB::table('evaluation_scores')
@@ -121,6 +134,9 @@ class ComparisonReportController extends BaseReportController
             'filters' => $request->only(['academic_year_id', 'semester_id']),
         ]);
     }
+
+
+
 
     public function exportComparison(Request $request)
     {

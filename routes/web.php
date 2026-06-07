@@ -47,12 +47,9 @@ Route::get('/', function () {
     // Authenticated: redirect to the role's default_route
     $user = Auth::user();
     // 🔥 ទាញយកផ្ទាល់ភ្លាមៗ (មិនប្រើ Defer ទេ) តាមរយៈលក្ខខណ្ឌ Level ពីធំទៅតូច
-    $defaultRoute = $user->roles()
-        ->orderBy('level', 'desc')
-        ->whereNotNull('default_route')
-        ->first()?->default_route;
+    $defaultRoute = $user->roles()->whereNotNull('default_route')->orderBy('level', 'desc')->first()?->default_route;
 
-    return redirect($defaultRoute ?? '/dashboard');
+    return redirect($defaultRoute ?? '/');
 })->name('welcome');
 
 Route::get('/sitemap.xml', [\App\Http\Controllers\Public\SitemapController::class, 'index']);

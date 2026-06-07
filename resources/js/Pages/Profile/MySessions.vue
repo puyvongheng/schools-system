@@ -19,9 +19,10 @@ import { message, Modal } from 'ant-design-vue';
 import axios from 'axios';
 import Btn from '@/Pages/components/buttons/Btn.vue';
 
-const props = defineProps({
-    sessions: [Array, Object]
-});
+    const props = defineProps({
+        record: Object,
+        sessions: Array
+    });
 
 const sessions = ref(props.sessions || { data: [] });
 const loading = ref(false);
@@ -77,8 +78,8 @@ const logoutOtherSessions = () => {
 
 <template>
     <a-config-provider>
-        <Head title="Login Session Management" />
-        
+
+
         <PageHeader
             title="Login Activity & Security"
             sub-title="Protect your account by managing active sessions."
@@ -90,6 +91,7 @@ const logoutOtherSessions = () => {
                 </a-space>
             </template>
         </PageHeader>
+
 
         <div style="padding: 24px">
             <Deferred data="sessions">

@@ -108,7 +108,7 @@ class Curriculum extends Model
     {
         return $this->belongsToMany(Subject::class, 'curriculum_subjects', 'curriculum_id', 'subject_id')
             ->using(CurriculumSubject::class)
-            ->withPivot('is_required', 'order', 'teacher_id', 'credit', 'hours', 'sessions')
+            ->withPivot( 'teacher_id', 'credit', 'hours', 'sessions')
             ->withTimestamps();
     }
 

@@ -14,14 +14,7 @@
             :title="t('subjects')"
             :subTitle="trashedFilter ? t('trash') : (currentFacultyName ? t('subjects_in') + ' ' + currentFacultyName + (currentTeacherName ? ` - ${t('taught_by')} ${currentTeacherName}` : '') : t('all_subjects'))"
         >
-            <template #breadcrumb>
-              <a-breadcrumb>
-                <a-breadcrumb-item>
-                  <Link :href="route('faculties.index')">{{ t('faculties') }}</Link>
-                </a-breadcrumb-item>
-                <a-breadcrumb-item>{{ t('subjects') }}</a-breadcrumb-item>
-              </a-breadcrumb>
-            </template>
+         
              <template #extra>
                 <a-space>
                     <a-popconfirm
@@ -37,9 +30,9 @@
 
                     <BtnCreate @click="openCreate" v-if="hasPermission('academic.structures.create')" />
                     
-                    <a-button @click="isDisplayModal = true">
+                    <!-- <a-button @click="isDisplayModal = true">
                         <template #icon><ControlOutlined /></template>
-                    </a-button>
+                    </a-button> -->
 
                     <BtnActivity @click="activityDrawer = true" />
                 </a-space>

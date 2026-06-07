@@ -114,11 +114,12 @@ const gradeCols = computed(() => [
                     <a-button v-if="hasPermission('create_scoressettings')" :loading="seeding" @click="seedDefaults" type="primary" shape="round" class="w-full sm:w-auto transition-transform hover:-translate-y-0.5 text-white" style="background:linear-gradient(135deg,#f59e0b,#d97706);border:none;box-shadow:0 4px 6px -1px rgba(245,158,11,.3);">
                         <ThunderboltOutlined /> {{ t('auto_seed_grades') }}
                     </a-button>
-                                        <BtnCreate @click="openCreateGrade" class="w-full sm:w-auto" v-if="hasPermission('create_scoressettings')" />
+                      <BtnCreate @click="openCreateGrade" class="w-full sm:w-auto" v-if="hasPermission('academic.scoressettings.create')" />
 
-                    <PdfExporter :pdfUrl="exportPdfUrl">
+                    <!-- <PdfExporter :pdfUrl="exportPdfUrl">
                         <template #button-label><span>{{ t('pdf') }}</span></template>
-                    </PdfExporter>
+                    </PdfExporter> -->
+
                     <BtnActivity @click="activityDrawer = true" v-if="hasPermission('system.activitylogs.view')" />
             </template>
         </PageHeader>

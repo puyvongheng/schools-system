@@ -14,7 +14,7 @@
           <template #extra>
             <LockOutlined style="font-size: 20px; opacity: 0.45;" />
           </template>
-          
+        
           <UpdatePasswordForm style="width: 100%;" />
         </a-card>
       </a-col>
@@ -27,26 +27,19 @@
 
 <script setup>
 import ProfileLayout from './ProfileLayout.vue';
-import { Head } from '@inertiajs/vue3';
-import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import UpdatePasswordForm from './Partials/UpdatePasswordForm.vue';
+  import UpdatePasswordForm from './Partials/UpdatePasswordForm.vue';
+  import Btn from '@/Pages/components/buttons/Btn.vue'
+
 import { 
     LockOutlined, 
 } from '@ant-design/icons-vue';
-import { router } from '@inertiajs/vue3';
-import { message, theme } from 'ant-design-vue';
-
-const { useToken } = theme;
-const { token } = useToken();
 
 const { t } = useI18n();
 
 const props = defineProps({
     record: Object,
 });
-
-
 
 
 </script>

@@ -4,6 +4,7 @@ namespace App\Models\Educational\Evaluation;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
+use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
 class EvaluationCategory extends Model
@@ -20,6 +21,14 @@ class EvaluationCategory extends Model
     protected $casts = [
         'name' => 'string',
     ];
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly(['name'])
+            ->logOnlyDirty()
+            ->useLogName('evaluation_category');
+    }
 
     protected static function booted()
     {

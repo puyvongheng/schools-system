@@ -14,23 +14,7 @@
             :title="t('major_degree_levels')"
             :subTitle="trashedFilter ? t('trash') : (currentFacultyName ? t('majors_in') + ' ' + currentFacultyName + (currentDepartmentName ? ` - ${currentDepartmentName}` : '') + (currentMajorName ? ` - ${currentMajorName}` : '') : t('all_major_degree_levels'))"
         >
-            <template #breadcrumb>
-              <a-breadcrumb>
-                <a-breadcrumb-item>
-                  <Link :href="route('faculties.index')">{{ t('faculties') }}</Link>
-                </a-breadcrumb-item>
-                <a-breadcrumb-item>
-                  <Link :href="route('departments.index')">{{ t('departments') }}</Link>
-                </a-breadcrumb-item>
-                <a-breadcrumb-item>
-                  <Link :href="route('majors.index')">{{ t('majors') }}</Link>
-                </a-breadcrumb-item>
-                <a-breadcrumb-item v-if="currentMajorName">
-                     {{ currentMajorName }}
-                </a-breadcrumb-item>
-                <a-breadcrumb-item>{{ t('degree_level') }}</a-breadcrumb-item>
-              </a-breadcrumb>
-            </template>
+         
 
             <template #extra>
                 <a-space>
@@ -47,9 +31,9 @@
 
                     <BtnCreate v-if="hasPermission('academic.structures.create')" @click="openModal" />
                     
-                    <a-button @click="isDisplayModal = true">
+                    <!-- <a-button @click="isDisplayModal = true">
                         <template #icon><ControlOutlined /></template>
-                    </a-button>
+                    </a-button> -->
 
                     <BtnActivity v-if="hasPermission('system.activitylogs.view')" @click="activityDrawer = true" />
                 </a-space>

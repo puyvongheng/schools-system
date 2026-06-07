@@ -128,7 +128,7 @@
                         :avatar="record.avatar"
                         :name="record.name"
                         :is-online="activeUserIds.has(record.id)"
-                        :last-seen-at="record.last_seen_at"
+                        :last-seen-at="lastSeenOverrides[record.id] || record.last_seen_at"
                       
                     />
                 </template>
@@ -623,6 +623,7 @@
 
     // ── Real-time Active Users ────────────────────────────────
     const activeUserIds = ref(new Set());
+    const lastSeenOverrides = ref({});
     const currentTime = ref(Date.now());
     let presenceChannel = null;
     let timeTicker = null;
@@ -639,6 +640,8 @@
                 })
                 .leaving((user) => {
                     activeUserIds.value.delete(user.id);
+                    // When they leave, they just went offline. Set their last seen to now.
+                    lastSeenOverrides.value[user.id] = new Date().toISOString();
                 });
         }
 

@@ -59,10 +59,15 @@ class RoleController extends Controller implements HasMiddleware
                 'id' => $a->id,
                 'description' => $a->description,
                 'event' => $a->event,
-                'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
-                'subject_id' => $a->subject_id,
-                'properties' => $a->properties,
-                'created_at' => $a->created_at?->format('d/m/Y H:i'),
+                
+                'causer_id' => $a->causer_id,
+                'causer_type' => class_basename($a->causer_type),
+                'causer_name' => $a->causer ? ($a->causer->userInformation?->full_name ?? $a->causer->name) : 'System',
+                'causer_avatar' => $a->causer?->userInformation?->avatar,
+
+            'subject_id' => $a->subject_id,
+            'properties' => $a->properties,
+            'created_at' => $a->created_at?->format('d/m/Y H:i'),
             ]);
 
         return Inertia::render('Permissions/Roles', [

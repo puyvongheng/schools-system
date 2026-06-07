@@ -24,12 +24,28 @@ const props = defineProps({
                 >
                     <div class="card-main-content">
                         <a-flex justify="space-between" align="center" class="mb-3">
-                            <div class="stat-icon-wrapper" :style="{ color: stat.color, background: `${stat.color}15` }">
+
+
+                            <div class="stat-icon-wrapper"  :style="{ color: stat.color, background: `${stat.color}15` }">
                                 <component :is="stat.icon" />
                             </div>
-                            <a-tag :color="stat.color === '#ef4444' ? 'error' : 'success'" class="trend-pill d-none d-md-inline-block">
+
+                            {{ stat.percent }}
+
+                            <a-progress type="dashboard" 
+                             :size="80"
+                       
+                                :percent="stat.percent" v-if="stat.percent">
+
+                            <template #format="percent">
+                            {{ percent }}
+                            </template>
+                            </a-progress>
+
+
+                            <!-- <a-tag  :color="stat.color === '#ef4444' ? 'error' : 'success'" class="trend-pill d-none d-md-inline-block">
                                 <ArrowUpOutlined v-if="stat.trend.includes('%')" /> {{ stat.trend }}
-                            </a-tag>
+                            </a-tag> -->
                         </a-flex>
                         <a-typography-text type="secondary" class="stat-label-text text-truncate">{{ stat.title }}</a-typography-text>
                         <div class="stat-value-container">

@@ -5,18 +5,12 @@ import { router, Link } from '@inertiajs/vue3'
 import axios from 'axios'
 import { message, theme } from 'ant-design-vue'
 import {
-    SearchOutlined,
-    PlusOutlined,
-    SettingOutlined,
+
     TableOutlined,
-    ReloadOutlined,
-    FilePdfOutlined,
-    UserOutlined,
-    NumberOutlined,
-    FilterOutlined,
-    TrophyOutlined,
+ 
     InfoCircleOutlined,
-    PrinterOutlined
+    PrinterOutlined,
+    FileExcelOutlined
 } from '@ant-design/icons-vue'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import PageHeader from '@/Pages/components/PageHeader.vue'
@@ -25,7 +19,6 @@ import AvatarTable from '@/Pages/components/AvatarTable.vue'
 import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue'
 import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue'
 import PrintReportLayout from '../Evaluation/Reports/components/PrintReportLayout.vue'
-
 const { t } = useI18n()
 const { useToken } = theme
 const { token } = useToken()
@@ -273,6 +266,14 @@ const exportPdfUrl = computed(() => {
     return `/educational/scores/pdf?${params.toString()}`
 })
 
+const exportExcelUrl = computed(() => {
+    const params = new URLSearchParams()
+    Object.keys(filters).forEach(k => {
+        if (filters[k]) params.append(k, filters[k])
+    })
+    return `/educational/scores/excel?${params.toString()}`
+})
+
 const navKey = (e, row, col) => {
     const totalRows = localStudents.value.length
     const totalCols = props.dropdowns.scoreTypes.length
@@ -331,16 +332,15 @@ const handlePrint = () => {
                     </a-tag>
                 </template>
                 <template #extra>
+                 
+
+
+                 <PdfExporter :pdfUrl="exportExcelUrl" :disabled="!isFilterComplete" :showDrawer="false" />
+
+                    
                     <PdfExporter :pdfUrl="exportPdfUrl" :disabled="!isFilterComplete"/>
                     
-                    <a-button 
-                        class="!rounded-2xl" 
-                        @click="handlePrint" 
-                        :disabled="!isFilterComplete"
-                    >
-                        <template #icon><PrinterOutlined /></template>
-                        បោះពុម្ព (Print)
-                    </a-button>
+                  
 
                     <Link
                         v-if="isFilterComplete"
@@ -355,7 +355,7 @@ const handlePrint = () => {
         <!-- ── Filter Bar ── -->
             <a-form layout="vertical">
                 <a-row :gutter="[12, 0]">
-                    <a-col :xs="24" :sm="12" :md="4">
+                    <a-col :xs="24" :sm="12" :md="3">
                         <a-form-item :label="t('academic_year')">
                             <a-select v-model:value="filters.academic_year_id" :placeholder="t('academic_year')" class="w-full" @change="filters.semester_id = null; reload()">
                                 <a-select-option v-for="y in dropdowns.academicYears" :key="y.id" :value="y.id">{{ y.name }}</a-select-option>
@@ -363,7 +363,7 @@ const handlePrint = () => {
                         </a-form-item>
                     </a-col>
                     
-                    <a-col :xs="24" :sm="12" :md="3">
+                    <a-col :xs="24" :sm="12" :md="2">
                         <a-form-item :label="t('semester')">
                             <a-select v-model:value="filters.semester_id" :placeholder="t('semester')" allow-clear class="w-full" @change="reload">
                                 <a-select-option v-for="s in dropdowns.semesters" :key="s.id" :value="s.id">{{ s.name }}</a-select-option>
@@ -371,7 +371,7 @@ const handlePrint = () => {
                         </a-form-item>
                     </a-col>
 
-                    <a-col :xs="24" :sm="12" :md="3">
+                    <a-col :xs="24" :sm="12" :md="2">
                         <a-form-item :label="t('generation')">
                             <a-select v-model:value="filters.generation_id" :placeholder="t('generation')" allow-clear class="w-full" @change="reload">
                                 <a-select-option v-for="g in dropdowns.generations" :key="g.id" :value="g.id">{{ g.generations }}</a-select-option>
@@ -380,7 +380,7 @@ const handlePrint = () => {
                     </a-col>
 
 
-                    <a-col :xs="24" :md="4">
+                    <a-col :xs="24" :md="6">
                         <a-form-item :label="t('major')">
                             <a-select v-model:value="filters.major_degree_level_id" show-search :placeholder="t('major')" allow-clear class="w-full" @change="reload">
                                 <a-select-option v-for="m in dropdowns.majors" :key="m.id" :value="m.id">{{ m.name }}</a-select-option>
@@ -398,7 +398,7 @@ const handlePrint = () => {
                         </a-form-item>
                     </a-col>
 
-                    <a-col :xs="12" :md="3">
+                    <a-col :xs="12" :md="2">
                         <a-form-item :label="t('year_level')">
                             <a-select v-model:value="filters.year_level" :placeholder="t('year_level')" allow-clear class="w-full" @change="reload">
                                 <a-select-option v-for="n in 4" :key="n" :value="String(n)">{{ n }}</a-select-option>
@@ -407,7 +407,7 @@ const handlePrint = () => {
                     </a-col>
 
 
-                             <a-col :xs="24" :md="4">
+                             <a-col :xs="24" :md="6">
                         <a-form-item :label="t('subject')">
                             <a-select v-model:value="filters.subject_id" show-search :placeholder="t('subject')" allow-clear class="w-full" @change="reload">
                                 <a-select-option v-for="s in dropdowns.subjects" :key="s.id" :value="s.id">{{ s.name }}</a-select-option>
@@ -476,25 +476,22 @@ const handlePrint = () => {
                     </template>
 
                     <template v-if="column.key === 'code'">
-                        <a-typography-text code class="text-xs">{{ record.code }}</a-typography-text>
+                       {{ record.code }}
                     </template>
 
                      <template v-if="column.key === 'name'">
                         <div class="flex flex-col leading-tight">
-                            <a-typography-text type="secondary" class="!text-[10px]">{{ record.latin_name }}</a-typography-text>
                             <a-typography-text class="!text-sm">{{ highlightSearch(record.khmer_name) }}</a-typography-text>
+                           <a-typography-text type="secondary" class="!text-[10px]">{{ record.latin_name
+                                }}</a-typography-text>
                         </div>
                     </template>
                      <template v-if="column.key === 'gender'">
-                        <a-tag :color="record.gender === 'ស្រី' || record.gender === 'Female' ? 'pink' : 'blue'" class="!m-0 !border-none">
                             {{ record.gender }}
-                        </a-tag>
                     </template>
 
                      <template v-if="column.key === 'dob'">
-                        <a-typography-text type="secondary" class="!text-xs">
                              {{ record.dob ? new Date(record.dob).toLocaleDateString('en-GB') : '—' }}
-                        </a-typography-text>
                     </template>
                     <template v-if="column.isScore">
                         <div
@@ -505,7 +502,6 @@ const handlePrint = () => {
                                 :min="0"
                                 :max="column.maxScore"
                                 :controls="false"
-                                size="small"
                                 :class="`r${index} c${column.colIdx}`"
                                 @change="recalc(record)"
                                 @blur="handleSave(record, column.typeId)"
@@ -513,25 +509,27 @@ const handlePrint = () => {
                             />
                         </div>
                     </template>
+
                      <template v-if="column.key === 'total'">
-                        <div class="flex flex-col items-center">
-                            <a-tag :color="record.rank <= 3 ? 'gold' : 'blue'" class="!m-0 !text-xs !border-none">
-                                Rank #{{ record.rank }}
+                    
+                          
+
+                            <a-tag :color="record.rank <= 3 ? 'gold' : 'blue'" >
+                               #{{ record.rank }}
                             </a-tag>
-                            <a-typography-text class="!text-lg !mt-1" :style="{ color: record.total >= 50 ? token.colorPrimary : '#ff4d4f' }">
-                                {{ record.total }}
-                            </a-typography-text>
-                        </div>
                     </template>
+
                      <template v-if="column.key === 'grade'">
-                        <div class="flex flex-col items-center">
-                            <a-tag 
-                                :color="resolveGradeInfo(record.total).is_passing ? 'success' : 'error'"
-                                class="!text-sm !px-3 !border-none"
-                            >
+                        <a-typography-text class="!text-lg !mt-1 items-center"
+                            :style="{ color: record.total >= 50 ? token.colorPrimary : '#ff4d4f' }">
+                            {{ record.total }}
+
+                            <a-tag :color="resolveGradeInfo(record.total).is_passing ? 'success' : 'error'"
+                                class="!text-sm !px-3 !border-none">
                                 {{ resolveGradeInfo(record.total).grade }}
                             </a-tag>
-                        </div>
+
+                        </a-typography-text>
                     </template>
                 </template>
 
@@ -558,7 +556,7 @@ const handlePrint = () => {
                                             {{ g.description }}
                                         </a-typography-text>
                                         <a-typography-text type="secondary" class="!text-[10px] !italic">
-                                            ({{ Number(g.min_score) }}-{{ Number(g.max_score) }}%)
+                                            {{ Number(g.min_score) }}-{{ Number(g.max_score) }}
                                         </a-typography-text>
                                     </div>
                                 </div>

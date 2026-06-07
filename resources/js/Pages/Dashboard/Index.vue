@@ -1,185 +1,188 @@
 <script setup>
-import { ref, computed } from 'vue'
-import { router } from '@inertiajs/vue3'
-import {
-    UserAddOutlined,
-    TeamOutlined,
-    DollarCircleOutlined,
-    ClockCircleOutlined,
-    FilterOutlined,
-    RightOutlined,
-    SyncOutlined,
-    WarningOutlined,
-    SolutionOutlined,
-    FilePdfOutlined
-} from '@ant-design/icons-vue'
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
-import DashboardStats from '@/Pages/components/dashboard/DashboardStats.vue'
-import DashboardCharts from '@/Pages/components/dashboard/DashboardCharts.vue'
-import PageHeader from '@/Pages/components/PageHeader.vue'
+    import { ref, computed, reactive } from 'vue'
+    import { router } from '@inertiajs/vue3'
+    import {
+        UserAddOutlined,
+        TeamOutlined,
+        DollarCircleOutlined,
+        ClockCircleOutlined,
+        FilterOutlined,
+        RightOutlined,
+        SyncOutlined,
+        WarningOutlined,
+        SolutionOutlined,
+        FilePdfOutlined
+    } from '@ant-design/icons-vue'
+    import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+    import DashboardStats from '@/Pages/components/dashboard/DashboardStats.vue'
+    import DashboardCharts from '@/Pages/components/dashboard/DashboardCharts.vue'
+    import PageHeader from '@/Pages/components/PageHeader.vue'
 
-import { theme, message } from 'ant-design-vue'
-import { Deferred } from '@inertiajs/vue3'
-import { isDarkMode } from '@/theme/store/theme'
-import { useI18n } from 'vue-i18n'
-import axios from 'axios'
+    import { theme, message } from 'ant-design-vue'
+    import { Deferred } from '@inertiajs/vue3'
+    import { isDarkMode } from '@/theme/store/theme'
+    import { useI18n } from 'vue-i18n'
+    import axios from 'axios'
 
-const { useToken } = theme
-const { token } = useToken()
-const { t } = useI18n()
+    const { useToken } = theme
+    const { token } = useToken()
+    const { t } = useI18n()
 
-// Component References
-const dashboardChartsRef = ref(null)
-const isExporting = ref(false)
+    // Component References
+    const dashboardChartsRef = ref(null)
+    const isExporting = ref(false)
 
-const props = defineProps({
-    total: { type: Object, default: () => ({}) },
-    charts: { type: Object, default: () => ({}) },
-    filters: { type: Object, default: () => ({ year: new Date().getFullYear() }) }
-})
-
-const selectedYear = ref(props.filters.year)
-const isRefreshing = ref(false)
-
-const handleYearChange = (year) => {
-    isRefreshing.value = true
-    router.get(route('dashboard'), { year }, { 
-        preserveState: true, 
-        preserveScroll: true,
-        only: ['total', 'charts', 'filters'],
-        onFinish: () => (isRefreshing.value = false)
+    const props = defineProps({
+        total: { type: Object, default: () => ({}) },
+        charts: { type: Object, default: () => ({}) },
+        filters: { type: Object, default: () => ({ academic_year_id: null, semester_id: null }) },
+        yearSummary: { type: Array, default: () => [] },
+        academicYears: { type: Array, default: () => [] },
+        semesters: { type: Array, default: () => [] },
     })
-}
 
-// KPI Stats
-const stats = computed(() => {
-    if (!props.total || Object.keys(props.total).length === 0) return []
-    
-    return [
-    {
-        title: t('dashboard.total_students'),
-        value: props.total.totalStudents,
-        suffix: t('dashboard.people'),
-        icon: TeamOutlined,
-        color: '#10b981',
-        trend: 'Active',
-        bg: isDarkMode.value ? 'linear-gradient(135deg, #064e3b 0%, #111827 100%)' : 'linear-gradient(135deg, #d1fae5 0%, #ffffff 100%)'
-    },
-    {
-        title: 'គ្រូបង្រៀនសរុប (Total Teachers)',
-        value: props.total.totalTeacher,
-        suffix: 'នាក់',
-        icon: SolutionOutlined,
-        color: '#8b5cf6',
-        trend: 'Active',
-        bg: isDarkMode.value ? 'linear-gradient(135deg, #312e81 0%, #111827 100%)' : 'linear-gradient(135deg, #ede9fe 0%, #ffffff 100%)'
-    },
-    {
-        title: 'ជំនាញសិក្សាសរុប (Total Majors)',
-        value: props.total.totalMajors,
-        suffix: 'ជំនាញ',
-        icon: UserAddOutlined,
-        color: '#6366f1',
-        trend: 'Active',
-        bg: isDarkMode.value ? 'linear-gradient(135deg, #1e1b4b 0%, #111827 100%)' : 'linear-gradient(135deg, #e0e7ff 0%, #ffffff 100%)'
-    },
-    {
-        title: 'បន្ទប់សិក្សាសរុប (Total Rooms)',
-        value: props.total.totalRooms,
-        suffix: 'បន្ទប់',
-        icon: DollarCircleOutlined,
-        color: '#f59e0b',
-        trend: 'Active',
-        bg: isDarkMode.value ? 'linear-gradient(135deg, #451a03 0%, #111827 100%)' : 'linear-gradient(135deg, #fef3c7 0%, #ffffff 100%)'
-    }
-    ]
-})
+    // បង្កើត Reactive state សម្រាប់ចងជាមួយ Input Form ឱ្យបានត្រឹមត្រូវ
+    const filterData = reactive({
+        academic_year_id: props.filters?.academic_year_id ? Number(props.filters.academic_year_id) : null,
+        semester_id: props.filters?.semester_id ? Number(props.filters.semester_id) : null
+    });
 
-const exportToPdf = async () => {
-    isExporting.value = true
-    try {
-        const chartImages = {}
-        const charts = dashboardChartsRef.value
-        
-        if (charts?.monthlyChart) {
-            const { imgURI } = await charts.monthlyChart.dataURI()
-            chartImages.monthly = imgURI
+    // ចម្រោះយក Semester មកបង្ហាញឱ្យត្រូវតាមឆ្នាំសិក្សា
+    const filteredSemesters = computed(() => {
+        if (!filterData.academic_year_id) return props.semesters || [];
+        return (props.semesters || []).filter(s => Number(s.academic_year_id) === Number(filterData.academic_year_id));
+    });
+
+    // ទាញយកឈ្មោះឆ្នាំសិក្សាដែលបានរើសសម្រាប់បង្ហាញលើ Title
+    const selectedYearName = computed(() => {
+        const currentYear = props.academicYears.find(y => Number(y.id) === Number(filterData.academic_year_id));
+        return currentYear ? currentYear.name : new Date().getFullYear();
+    });
+
+    // KPI Stats
+    const stats = computed(() => {
+        if (!props.total || Object.keys(props.total).length === 0) return []
+
+        return [
+            {
+                title: t('dashboard.total_user'),
+                value: props.total.totalUser,
+                icon: TeamOutlined,
+                color: '#10b981',
+                bg: isDarkMode.value ? 'linear-gradient(135deg, #064e3b 0%, #111827 100%)' : 'linear-gradient(135deg, #d1fae5 0%, #ffffff 100%)'
+            },
+
+
+            {
+                title: t('dashboard.total_students'),
+                value: props.total.totalStudents,
+                icon: TeamOutlined,
+                color: '#10b981',
+                bg: isDarkMode.value ? 'linear-gradient(135deg, #064e3b 0%, #111827 100%)' : 'linear-gradient(135deg, #d1fae5 0%, #ffffff 100%)'
+            },
+
+            
+            {
+                title: 'គ្រូបង្រៀនសរុប',
+                value: props.total.totalTeacher,
+                icon: SolutionOutlined,
+                color: '#8b5cf6',
+                bg: isDarkMode.value ? 'linear-gradient(135deg, #312e81 0%, #111827 100%)' : 'linear-gradient(135deg, #ede9fe 0%, #ffffff 100%)'
+            },
+            {
+                title: 'ជំនាញសិក្សាសរុប',
+                value: props.total.totalMajors,
+                icon: UserAddOutlined,
+                color: '#6366f1',
+                bg: isDarkMode.value ? 'linear-gradient(135deg, #1e1b4b 0%, #111827 100%)' : 'linear-gradient(135deg, #e0e7ff 0%, #ffffff 100%)'
+            }
+        ]
+    })
+
+    const exportToPdf = async () => {
+        isExporting.value = true
+        try {
+            const chartImages = {}
+            const charts = dashboardChartsRef.value
+
+            if (charts?.monthlyChart) {
+                const { imgURI } = await charts.monthlyChart.dataURI()
+                chartImages.monthly = imgURI
+            }
+            if (charts?.majorChart) {
+                const { imgURI } = await charts.majorChart.dataURI()
+                chartImages.majors = imgURI
+            }
+
+            const response = await axios.post(route('dashboard.pdf'), {
+                academic_year_id: filterData.academic_year_id,
+                semester_id: filterData.semester_id,
+                chartImages: chartImages
+            }, { responseType: 'blob' })
+
+            const url = window.URL.createObjectURL(new Blob([response.data]))
+            const link = document.createElement('a')
+            link.href = url
+            link.setAttribute('download', `Dashboard_Report_${selectedYearName.value}.pdf`)
+            document.body.appendChild(link)
+            link.click()
+            window.URL.revokeObjectURL(url)
+            message.success('Exported successfully!')
+        } catch (error) {
+            console.error(error)
+            message.error('Failed to export PDF')
+        } finally {
+            isExporting.value = false
         }
-        if (charts?.majorChart) {
-            const { imgURI } = await charts.majorChart.dataURI()
-            chartImages.majors = imgURI
+    }
+
+    const handleYearChange = () => {
+        // នៅពេលដូរឆ្នាំសិក្សា ត្រូវលុបឆមាសចាស់ចេញសិន ដើម្បីកុំឱ្យជាន់គ្នា
+        filterData.semester_id = null;
+        handleFilter();
+    };
+
+    const handleFilter = () => {
+        const queryParams = {};
+
+        if (filterData.academic_year_id) {
+            queryParams.academic_year_id = filterData.academic_year_id;
+        }
+        if (filterData.semester_id) {
+            queryParams.semester_id = filterData.semester_id;
         }
 
-        
-        const response = await axios.post(route('dashboard.pdf'), {
-            year: selectedYear.value,
-            chartImages: chartImages
-        }, { responseType: 'blob' })
-
-        const url = window.URL.createObjectURL(new Blob([response.data]))
-        const link = document.createElement('a')
-        link.href = url
-        link.setAttribute('download', `Dashboard_Report_${selectedYear.value}.pdf`)
-        document.body.appendChild(link)
-        link.click()
-        window.URL.revokeObjectURL(url)
-        message.success('Exported successfully!')
-    } catch (error) {
-        console.error(error)
-        message.error('Failed to export PDF')
-    } finally {
-        isExporting.value = false
-    }
-}
+        // បញ្ជូនទៅកាន់ backend តាមរយៈ Inertia
+        router.get(route('dashboard'), queryParams, {
+            preserveState: true,
+            replace: true
+        });
+    };
 </script>
 
 <template>
-    <AuthenticatedLayout :header-title="$t('Dashboard')">
-        <PageHeader :title="t('dashboard.title')">
+    <AuthenticatedLayout>
+        <PageHeader>
             <template #title>
                 {{ t('dashboard.title') }}
             </template>
             <template #subTitle>
-                {{ t('dashboard.subtitle') }} {{ selectedYear }}
+                {{ t('dashboard.subtitle') }} {{ selectedYearName }}
             </template>
-
             <template #extra>
-                        <a-select
-                            v-model:value="selectedYear"
-                            style="min-width: 100px"
-                            :loading="isRefreshing"
-                            @change="handleYearChange"
-                        >
-                            <a-select-option
-                                v-for="y in [2024, 2025, 2026]"
-                                :key="y"
-                                :value="y"
-                            >
-                                {{ y }}
-                            </a-select-option>
-                        </a-select>
+                <a-select style="width: 180px;" v-model:value="filterData.academic_year_id"
+                    placeholder="ជ្រើសរើសឆ្នាំសិក្សា" allowClear @change="handleYearChange">
+                    <a-select-option v-for="year in academicYears" :key="year.id" :value="year.id">
+                        {{ year.name }}
+                    </a-select-option>
+                </a-select>
 
-                    <a-button
-                        type="primary"
-                        @click="exportToPdf"
-                        :loading="isExporting"
-                        style="background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); border: none;"
-                    >
-                        <template #icon>
-                            <FilePdfOutlined />
-                        </template>
-                        Export PDF
-                    </a-button>
-
-                    <a-button
-                        type="primary"
-                        shape="circle"
-                        @click="handleYearChange(selectedYear)"
-                    >
-                        <template #icon>
-                            <SyncOutlined :spin="isRefreshing" />
-                        </template>
-                    </a-button>
+                <a-select style="width: 140px;" v-model:value="filterData.semester_id" placeholder="ជ្រើសរើសឆមាស"
+                    allowClear :disabled="!filterData.academic_year_id" @change="handleFilter">
+                    <a-select-option v-for="s in filteredSemesters" :key="s.id" :value="s.id">
+                        {{ s.name }}
+                    </a-select-option>
+                </a-select>
             </template>
         </PageHeader>
 
@@ -195,27 +198,92 @@ const exportToPdf = async () => {
                 <DashboardStats v-if="stats.length > 0" :stats="stats" />
             </Deferred>
 
-            <!-- CHARTS SECTION -->
-            <Deferred data="charts">
-                <template #fallback>
-                    <div class="mt-8">
-                        <a-row :gutter="[16, 16]">
-                            <a-col :xs="24" :lg="16">
-                                <a-skeleton active :paragraph="{ rows: 8 }" />
-                            </a-col>
-                            <a-col :xs="24" :lg="8">
-                                <a-skeleton active :paragraph="{ rows: 8 }" />
-                            </a-col>
-                        </a-row>
-                    </div>
-                </template>
-                <DashboardCharts 
-                    v-if="charts && Object.keys(charts).length > 0"
-                    ref="dashboardChartsRef" 
-                    :charts="charts" 
-                />
-            </Deferred>
+            <Deferred data="yearSummary">
+            <template #fallback>
+                <a-skeleton active />
+            </template>
 
+         
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 p-4">
+
+  
+            <div v-for="item in yearSummary" :key="item.year"
+                class="flex items-center gap-4 p-4 bg-white border border-gray-100 rounded-xl shadow-sm hover:shadow-md transition-shadow">
+                <div class="flex-shrink-0">
+                    <a-progress type="dashboard"
+                        :percent="item.total_student > 0 ? Number(((item.joined_student / item.total_student) * 100).toFixed(2)) : 0"
+                        :size="80">
+                        <template #format>
+                            <span class="text-xs font-bold text-gray-700">ឆ្នាំទី {{ item.year }}</span>
+                        </template>
+                    </a-progress>
+                </div>
+
+                <div class="text-left">
+                    <div class="text-gray-400 text-xs font-medium uppercase tracking-wider">និស្សិត</div>
+                    <div class="text-lg font-bold text-slate-800 mt-1">
+                    
+                    
+                    <!-- {{ item.joined_student }} /     -->
+                    {{ item.total_student }} នាក់
+                    </div>
+
+
+                    <!-- <div class="text-xs text-blue-500 mt-0.5">
+                        {{ item.total_student > 0 ? ((item.joined_student / item.total_student) * 100).toFixed(1) : 0
+                        }}%
+                        រួចរាល់
+                    </div> -->
+                </div>
+            </div>
+            </div>
+
+
+
+
+
+
+
+
+
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 p-4">
+
+
+                <div v-for="item in yearSummary" :key="item.year"
+                    class="flex items-center gap-4 p-4 bg-white border border-gray-100 rounded-xl shadow-sm hover:shadow-md transition-shadow">
+                    <div class="flex-shrink-0">
+                        <a-progress type="dashboard"
+                            :percent="item.passed_student > 0 ? Number(((item.passed_student / item.total_student) * 100).toFixed(2)) : 0"
+                            :size="80">
+                            <template #format>
+                                <span class="text-xs font-bold text-gray-700">ឆ្នាំទី {{ item.year }}</span>
+                            </template>
+                        </a-progress>
+                    </div>
+
+                    <div class="text-left">
+                        <div class="text-gray-400 text-xs font-medium uppercase tracking-wider">ដាក់ពិន្ទុក</div>
+                        <div class="text-lg font-bold text-slate-800 mt-1">
+                            <!-- {{ item.joined_student }} /     -->
+                            {{ item.passed_student }} នាក់
+                        </div>
+
+                        {{ item.passed_student }}
+                        <!-- <div class="text-xs text-blue-500 mt-0.5">
+                        {{ item.total_student > 0 ? ((item.joined_student / item.total_student) * 100).toFixed(1) : 0
+                        }}%
+                        រួចរាល់
+                    </div> -->
+                    </div>
+                </div>
+            </div>
+
+            
+
+        </Deferred>
+     
 
     </AuthenticatedLayout>
 </template>

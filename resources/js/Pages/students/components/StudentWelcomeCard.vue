@@ -28,10 +28,7 @@ const avatarSrc = computed(() => {
 </script>
 
 <template>
-  <a-card
-    :bordered="false"
-    class="welcome-card"
-  >
+
     <a-row
       :gutter="[32, 32]"
       align="middle"
@@ -58,16 +55,10 @@ const avatarSrc = computed(() => {
             :level="1"
             class="m-0"
           >
-            {{ $t('hello') }},
             {{ student?.user_information?.full_name }}
           </a-typography-title>
 
-          <a-typography-text type="secondary">
-            {{
-              $t('welcome_to_nmu_lms') ||
-              'Welcome to your academic portal'
-            }}
-          </a-typography-text>
+  
         </a-space>
 
         <!-- Stats -->
@@ -132,12 +123,6 @@ const avatarSrc = computed(() => {
         </a-space>
       </a-col>
     </a-row>
-  </a-card>
+
 </template>
 
-<style scoped>
-.welcome-card {
-  border-radius: 24px;
-  overflow: hidden;
-}
-</style>

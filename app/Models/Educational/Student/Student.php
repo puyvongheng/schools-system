@@ -59,7 +59,7 @@ class Student extends Model
             ->setDescriptionForEvent(function (string $eventName) {
                 $name = $this->userInformation ? ($this->userInformation->first_name . ' ' . $this->userInformation->last_name) : 'Unknown';
                 $key = "student_{$eventName}";
-                return "{$key}|{\"name\":\"{$this->code} - {$name}\"}";
+                return "{$key}|{\"name\":\"{$this->code} - {$name}\"} - 'id :' {$this->id}";
             });
     }
 

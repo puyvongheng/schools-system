@@ -4,23 +4,27 @@
         width: 100%;
         border-collapse: collapse;
         margin-top: 10px;
+        table-layout: auto;
+        /* ប្ដូរពី fixed មក auto ដើម្បីឲ្យ columns រួញពង្រីកតាមអក្សរ (Auto-fit) */
+
     }
 
-    /* Standard black borders */
     .data-table th,
     .data-table td {
-        border: 1px solid #000;
-        padding: 3px 5px;
+        border: 0.1pt solid #000;
+
+        padding: 5px 6px;
+        /* ការកំណត់ Alignment ជាទូទៅ */
         vertical-align: middle;
-        font-size: 10pt;
+        text-align: left;
+
     }
 
     .data-table th {
-        font-family: 'Moul', serif;
-        font-size: 10pt;
-        font-weight: normal;
         text-align: center;
-        background-color: transparent;
+        color: #fff;
+        background-color: #2d9bd9;
+        /* បន្ថែមពណ៌ផ្ទៃស្រាលបន្តិចឲ្យដូចស្ទីល Excel */
     }
 </style>
 

@@ -2,84 +2,96 @@
     .header-table {
         width: 100%;
         border: none;
-        margin-bottom: 20px;
+        border-collapse: collapse;
+        margin-bottom: 25px;
     }
 
     .header-table td {
         vertical-align: top;
         border: none;
-    }
-
-    .header-left {
-        text-align: left;
-    }
-
-    .header-center {
-        text-align: center;
-    }
-
-    .text-blue {
-        /* color: #003a8c; */
+        padding: 0;
     }
 
     .moul {
         font-family: 'muol', 'Moul', serif;
+        font-weight: normal;
+    }
+
+    .battambang {
+        font-family: 'battambang', 'Khmer OS Battambang', sans-serif;
+    }
+
+    .text-center {
+        text-align: center;
     }
 
     .text-right {
         text-align: right;
     }
 
+    .text-blue {
+        color: #000080;
+    }
+
     body {
         font-family: 'battambang', sans-serif;
         font-size: 11px;
-        line-height: 1.7;
-
+        line-height: 1.6;
+        color: #000;
     }
 </style>
 
 <table class="header-table">
     <tr>
-        <!-- Left Side / School Info matching classic style -->
-        <td width="30%" class="header-left  moul">
-            @if(($typefile ?? 'pdf') === 'pdf')
-                <div style="text-align: center; margin-bottom: 5px;">
-                    <img src="{{ public_path('img/logo/logo.png') }}" style="width: 50px; height: auto;">
-                </div>
-            @endif
-            <div style="text-align: center;">{{ $schoolName ?? 'សាកលវិទ្យាល័យជាតិមានជ័យ' }}</div>
+        <td width="35%" style="vertical-align: top;">
+            <table style="width: 100%; border: none; border-collapse: collapse;">
+                @if (($typefile ?? 'pdf') === 'pdf')
+                    <tr>
+                        <td align="center" style="text-align: center; padding-bottom: 6px; border: none;">
+                            <img src="{{ public_path('img/logo/logo.png') }}"
+                                style="width: 55px; height: 55px; display: block; margin: 0 auto;">
+                        </td>
+                    </tr>
+                @endif
+                <tr>
+                    <td align="center" class="moul"
+                        style="text-align: center; padding-top: 8px; font-size: 10.5pt; border: none; line-height: 1.5;">
+                        {{ $schoolName ?? 'សាកលវិទ្យាល័យជាតិមានជ័យ' }}
+                    </td>
+                </tr>
+            </table>
         </td>
 
-        <!-- Center Side / Kingdom of Cambodia -->
-        <td width="40%" class="header-center">
-
-
-
-            <table style="margin: 0 auto; text-align: center;">
+        <td width="35%" class="text-center" style="vertical-align: top;">
+            <table style="width: 100%; margin: 0 auto; text-align: center; border: none; border-collapse: collapse;">
                 <tr>
-                    <td class="moul" style="font-size: 12pt;">
+                    <td class="moul" style="font-size: 12pt; border: none; letter-spacing: 0.5px;">
                         ព្រះរាជាណាចក្រកម្ពុជា
                     </td>
                 </tr>
                 <tr>
-                    <td class="moul" style="font-size: 11pt; padding-top: 3px;">
+                    <td class="moul" style="font-size: 11pt; padding-top: 5px; border: none;">
                         ជាតិ សាសនា ព្រះមហាក្សត្រ
                     </td>
                 </tr>
+                <tr>
+                    <td class="text-center" style="border: none; padding-top: 2px;">
+                        <div style="font-family: 'Tacteng', serif; font-size: 22pt; color: #D4AF37; line-height: 1;">3
+                        </div>
+                    </td>
+                </tr>
             </table>
-
-
-            <div style="font-family: 'Tacteng', serif; font-size: 24pt; margin-top: -8px; color:#D4AF37">3</div>
-
-            @if(isset($title) && $title)
-                <div class="moul text-blue" style="font-size: 14pt; margin-top: 15px;">{{ $title }}</div>
-            @endif
         </td>
 
-        <!-- Right Side / Print Info -->
-        <td width="30%" class="text-right" style="font-size: 10pt; padding-top: 25px;">
-            <!-- កាលបរិច្ឆេទ: <span class="times">{{ $date ?? now()->format('d/m/Y') }}</span><br>
-            អ្នកបញ្ជូន: <span class="moul">{{ $exportedBy ?? 'N/A' }}</span> -->
+        <td width="30%" class="text-right battambang"
+            style="font-size: 10pt; padding-top: 5px; vertical-align: top;">
         </td>
     </tr>
 </table>
+
+@if (isset($title) && $title)
+    <div class="moul text-center text-blue"
+        style="font-size: 14pt; margin-top: 10px; margin-bottom: 20px; width: 100%;">
+        {{ $title }}
+    </div>
+@endif

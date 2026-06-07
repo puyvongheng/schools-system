@@ -2,28 +2,29 @@
 
 namespace App\Models\Educational\Evaluation;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
 use App\Models\Educational\Calendar\AcademicYear;
 use App\Models\Educational\Calendar\Semester;
-use App\Models\Educational\Teacher\Teacher;
 use App\Models\Educational\Structure\MajorDegreeLevel;
+use App\Models\Educational\Student\Student;
+use App\Models\Educational\Teacher\Teacher;
 use App\Models\Educational\Timetable\StudyShift;
-use Illuminate\Support\Str;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 
 class Evaluation extends Model
 {
     use HasFactory;
 
-
     protected $table = 'evaluations';
+
     protected $fillable = [
         'form_id',
         'teacher_id',
         'good_points',
         'improvements',
-         'hashed_student_token',
+        'hashed_student_token',
     ];
+
     protected $casts = [
         'form_id' => 'integer',
         'teacher_id' => 'integer',
@@ -31,7 +32,6 @@ class Evaluation extends Model
         'improvements' => 'string',
         'hashed_student_token' => 'string',
     ];
-
 
     protected static function booted()
     {
@@ -42,7 +42,6 @@ class Evaluation extends Model
 
         static::addGlobalScope(new \App\Models\Scopes\FacultyScope);
     }
-
 
     public function form()
     {
@@ -66,7 +65,7 @@ class Evaluation extends Model
 
     public function student()
     {
-        return $this->belongsTo(\App\Models\Educational\Student\Student::class);
+        return $this->belongsTo(Student::class);
     }
 
     public function majorDegreeLevel()
@@ -83,11 +82,6 @@ class Evaluation extends Model
     {
         return $this->hasMany(EvaluationScore::class);
     }
-
-
-
-
-
 
     public function getYearLevelAttribute()
     {
@@ -108,12 +102,12 @@ class Evaluation extends Model
                 }
             }
 
-            if (!$canSeeIdentity) {
+            if (! $canSeeIdentity) {
                 unset($array['student_id']);
                 unset($array['student']);
                 $array['student'] = [
                     'full_name' => 'Anonymous Student',
-                    'is_anonymous' => true
+                    'is_anonymous' => true,
                 ];
             }
         }
@@ -122,26 +116,17 @@ class Evaluation extends Model
     }
 
 
-
-
-
-    /**
-     * បង្កើត One-Way Hash (សុវត្ថិភាពបំផុត)
-     * រួមបញ្ចូលទាំង (សិស្ស + គ្រូ + វិញ្ញាសា + ឆ្នាំសិក្សា)
-     */
     public static function generate_hash($auth_id, $teacherId, $formId, $academicYearId)
     {
-        if (!$auth_id || !$teacherId || !$formId)
-            return null;
+        if (! $auth_id || ! $teacherId || ! $formId) { return null;  }
         $salt = config('app.key');
-        return hash('sha256', $auth_id . $salt . $teacherId . $formId . $academicYearId);
+        return hash('sha256', $auth_id.$salt.$teacherId.$formId.$academicYearId);
     }
+
 
     public static function verify($formId, $academicYearId, $teacherIds)
     {
-        if (empty($teacherIds)) {
-            return false;
-        }
+        if (empty($teacherIds)) { return false; }
         $identifier = auth()->check() ? auth()->id() : session()->getId();
         foreach ($teacherIds as $teacherId) {
             $hash = static::generate_hash($identifier, $teacherId, $formId, $academicYearId);
@@ -152,26 +137,21 @@ class Evaluation extends Model
         return false;
     }
 
-
-
-    /**
-     * 
-     * បង្កើតការវាយតម្លៃដោយប្រើ Hashing (Zero-Knowledge)
-     */
+    
+    
     public static function createWithHashing(array $attributes = [])
     {
         $studentId = auth()->id();
         $teacherId = $attributes['teacher_id'] ?? null;
         $formId = $attributes['form_id'] ?? null;
 
-        if (!$formId) {
-            throw new \Exception("តម្រូវឱ្យមាន Form ID ដើម្បីវាយតម្លៃ។");
+        if (! $formId) {
+            throw new \Exception('តម្រូវឱ្យមាន Form ID ដើម្បីវាយតម្លៃ។');
         }
-
         $form = EvaluationForm::findOrFail($formId);
         $academicYearId = $form->academic_year_id;
-        if (!$studentId && $form->requires_login) {
-            throw new \Exception("តម្រូវឱ្យមានការចូលប្រើប្រាស់ប្រព័ន្ធ (Login) ដើម្បីវាយតម្លៃ។");
+        if (! $studentId && $form->requires_login) {
+            throw new \Exception('តម្រូវឱ្យមានការចូលប្រើប្រាស់ប្រព័ន្ធ (Login) ដើម្បីវាយតម្លៃ។');
         }
         // Use Session ID as identifier for guests
         $identifier = $studentId ?: session()->getId();
@@ -181,9 +161,9 @@ class Evaluation extends Model
         // ពិនិត្យភាពស្ទួន
         if (static::where('hashed_student_token', $hashedToken)->exists()) {
             if ($studentId) {
-                throw new \Exception("អ្នកបានវាយតម្លៃគ្រូនេះសម្រាប់ឆមាស/ឆ្នាំសិក្សានេះរួចរាល់ហើយ។");
+                throw new \Exception('អ្នកបានវាយតម្លៃគ្រូនេះសម្រាប់ឆមាស/ឆ្នាំសិក្សានេះរួចរាល់ហើយ។');
             } else {
-                throw new \Exception("អ្នកបានវាយតម្លៃគ្រូនេះរួចរាល់ហើយ (Guest Submission Detected)។");
+                throw new \Exception('អ្នកបានវាយតម្លៃគ្រូនេះរួចរាល់ហើយ (Guest Submission Detected)។');
             }
         }
 
@@ -197,4 +177,3 @@ class Evaluation extends Model
         ]);
     }
 }
-

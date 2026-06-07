@@ -31,7 +31,7 @@ class StudentsExport implements FromView, WithStyles, ShouldAutoSize
         $sheet->getStyle('A1:Z1000')->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
         
         return [
-            1 => ['font' => ['bold' => true, 'size' => 14, 'name' => 'Khmer OS Muol Light']],
+            1 => ['font' => ['bold' => true, 'size' => 12, 'name' => 'Khmer OS Muol Light']],
             2 => ['font' => ['bold' => true, 'size' => 12]],
         ];
     }

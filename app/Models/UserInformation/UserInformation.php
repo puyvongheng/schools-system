@@ -83,6 +83,9 @@ class UserInformation extends Model
                 'dob',
                 'phone',
                 'profession',
+
+    'birth_address_id',
+    'current_address_id',
             ])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
